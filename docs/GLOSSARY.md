@@ -1253,6 +1253,8 @@ UI name (since v2.1411) for a **contract template** — a named bundle of Contra
 Assigning a packet materializes each of its documents on the person as an unsent copy (existing copies are kept and filled from the book when empty).
 Managed on the **Packets** tab of the **Contract library** modal (which merged the old Contract Book and Manage templates modals);
 one-off sends don't need a packet — see quick send (v2.1410).
+A **kept paper** (v2.8807, punch list #451) is a library document of plain words made from a paper built from settings for one set of picks, by **Keep these words as a paper** in the window **Build a paper from settings** on a site's Turn on panel ([`KeptPaperBuilderWindow.tsx`](../src/components/contracts/KeptPaperBuilderWindow.tsx), [`keptPaper.ts`](../src/lib/contracts/keptPaper.ts)).
+Its tags keep the built paper, the revision and the level, and its line says whether an attorney has read that revision.
 
 **Database**: `contract_templates`, `contract_template_documents` (the Contract library documents live here too, one copy per packet), `person_contract_assignments`, `person_contract_documents`
 
