@@ -20,24 +20,10 @@ import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import type { ContractBookTemplate, ContractBookTemplateDocument } from '../../lib/contracts/contractsLibraryIo'
 
-export type ContractBookTemplate = { id: string; name: string; sequence_order: number }
-
-export type ContractBookTemplateDocument = {
-  updated_at?: string | null
-  book_version_date?: string | null
-  audience?: string | null
-  /** Contract Forms (v2.2794): set = this entry is a fillable form; the signer fills the template's PDF. */
-  form_template_id?: string | null
-  id: string
-  template_id: string
-  document_name: string
-  sequence_order: number
-  book_body_html: string | null
-  book_body_format: string
-  tags: string[]
-  canonical_document_url?: string | null
-}
+/** A book's templates and their documents. The types live in `src/lib/contracts/contractsLibraryIo.ts`, beside the read that loads them (punch list #434). */
+export type { ContractBookTemplate, ContractBookTemplateDocument }
 
 type ContractBookModalProps = {
   open: boolean

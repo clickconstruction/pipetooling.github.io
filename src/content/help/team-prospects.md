@@ -111,6 +111,14 @@ When a candidate looks promising, you press {{button:blue|Advance}} on their Scr
 - After the call, you press {{button:outline|My review}}. You leave **your own** three ratings plus remarks. Under each rating slider is an optional comment box. You say *why* you scored Ability, Drive or Integrity the way you did, right where you set the number. Each reviewer gets exactly one review per candidate. You open it again to revise it. Everyone's reviews show on the row. The sourcing scores, the reviewer verdicts and any per-rating comments sit side by side.
 - Then you decide. You press {{button:green|Advance}} to send them to Hire. Or you press **Passed**. Or you press **Back to Screen** if they need more sourcing time.
 
+## Keep the conversation on Messages
+
+Press **Open their thread** on a card in **Interview** or on a **Try-out**. It opens the candidate's thread on Messages. A first press starts the thread from the number and email on the card.
+
+Send a text or an email from the thread, or log the call there. Each one is kept as a line on their thread.
+
+Only the people who hold the Hiring board see the press. A candidate's thread is closed to everyone else, and it does not show on Follow up. Open it from the card.
+
 ## Trying a helper out
 
 A helper is judged on a job, not on a phone call. So every Screen and Interview card in a **helper column** carries {{button:green|Try out}}. The helper columns are Helper, Apprentice and Laborer. One press does two things.

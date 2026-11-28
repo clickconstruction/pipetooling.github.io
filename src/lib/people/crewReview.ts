@@ -6,7 +6,7 @@
  *
  * No React, no Supabase here. `teamFeedback.ts` does the I/O.
  */
-import { RATING_DEFS, type RatingKey } from '../../components/prospects/ratingDimensions'
+import { RATING_DEFS, type RatingKey } from './ratingDefs'
 import { averageLatestRatings, latestReviewsByReviewer, type TeamMemberReviewRow } from '../prospects/teamMemberReviews'
 
 export type CrewReviewSource = 'office' | 'crew'

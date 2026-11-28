@@ -6,7 +6,7 @@ import type { FollowUpRows } from '../lib/followUp/followUpRows'
 import { QUEUE_READ_OFFLINE_WORDS } from '../lib/followUp/queue'
 import { OFFLINE_ERROR_MESSAGE } from '../lib/networkErrorMessage'
 import { plainWordsFailures } from '../lib/plainWords'
-import { DatabaseError } from '../utils/errorHandling'
+import { AUTH_LOCK_ERROR_MESSAGE, DatabaseError } from '../utils/errorHandling'
 import { useFollowUpQueue } from './useFollowUpQueue'
 
 afterEach(cleanup)
@@ -221,5 +221,40 @@ describe('useFollowUpQueue', () => {
     expect(ok).toBe(false)
     expect(result.current.problem).toBe('That conversation is not there.')
     expect(result.current.pressing).toBeNull()
+  })
+
+  it('says whose words the problem holds: the read’s, or a refused press’s over a read that still stands failed (finding 333)', async () => {
+    const lock = Object.assign(new Error('Lock was stolen by another request'), { name: 'AbortError' })
+    const refused = new DatabaseError('Failed to take a conversation: That conversation is not there.', 'P0001', null, { serverMessage: 'That conversation is not there.' })
+    const loadQueue = vi.fn<FollowUpIo['loadQueue']>(async () => ROWS)
+    const io = fakeIo({ loadQueue, takeIt: vi.fn(async () => Promise.reject(refused)) })
+    const { result } = renderHook(() => useFollowUpQueue({ io, userNames: {}, todayYmd: '2026-10-02' }))
+    await waitFor(() => expect(result.current.queue).not.toBeNull())
+    expect(result.current.problemFrom).toBeNull()
+
+    loadQueue.mockImplementation(async () => Promise.reject(lock))
+    await act(async () => {
+      await result.current.reload()
+    })
+    expect(result.current.problem).toBe(AUTH_LOCK_ERROR_MESSAGE)
+    expect(result.current.problemFrom).toBe('read')
+    expect(result.current.readFailure).toEqual({ kind: 'unknown', message: AUTH_LOCK_ERROR_MESSAGE, neverSent: true })
+    // The rows already read stay.
+    expect(result.current.queue).not.toBeNull()
+
+    await act(async () => {
+      await result.current.press('take it', (x) => x.takeIt('nobody'))
+    })
+    expect(result.current.problem).toBe('That conversation is not there.')
+    expect(result.current.problemFrom).toBe('press')
+    expect(result.current.readFailure?.neverSent).toBe(true)
+
+    loadQueue.mockImplementation(async () => ROWS)
+    await act(async () => {
+      await result.current.reload()
+    })
+    expect(result.current.problem).toBeNull()
+    expect(result.current.problemFrom).toBeNull()
+    expect(result.current.readFailure).toBeNull()
   })
 })

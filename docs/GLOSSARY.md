@@ -443,6 +443,7 @@ A role column is deletable **only when empty** (FK `ON DELETE RESTRICT`).
 Statuses `active` / `calling` / `trial` / `hired` / `passed`;
 **Talked today** stamps `last_contact`.
 A **try-out** (v2.3627) is the stage between Interview and Hire for a helper column: *Try out* makes the person a **trial helper** — a regular `helpers` login (`users.trial_prospect_id` set, so they are on every roster and schedulable on purpose) linked to the card (`trial_user_id`, `trial_started_at`) — until the office presses Hire or Pass.
+Since v2.8794 a candidate's card in Interview or on a Try-out has **Open their thread**, the board's door to their Messages thread (`CandidateThreadPress.tsx` over `contact_for_team_prospect`), drawn for a holder of the board alone, since a candidate's lines read only to them, and a candidate stays off Follow up.
 Access is **per-user** (v2.714): `user_has_team_prospects_access()` = prospects staff access AND `users.team_prospects_access` (dev-granted on the person desk's Extra access row, default off).
 A **column share** (v2.3798, `team_prospect_role_shares`) lets a full holder hand one role column to an account with prospects staff access but not the switch — they see that column's cards on Screen, Interview and Try-out and may add, edit, rank, Advance and Try out inside it, never Hire, Pass, move, delete, or see another column;
 `user_hiring_shared_role_ids()` is the rule the policies read.
@@ -2576,7 +2577,7 @@ Since v2.8174 a write-up carries up to four photos (`writeUpPhotos.ts`, the priv
 Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*) goes once no kept write-up is waiting, a sent one reads *Sent to HR at* with the time it went, and a refused one shows no sent word while its row, **Not sent**, carries the reason.
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
-Since v2.8760 a task window on a phone marks the same store (`TaskWindowShell`), so the pill leaves the bar at its foot too.
+Since v2.8798 a window that fills a phone marks the same store as its own kind (`markPhoneWindowOpen`: the task window's `TaskWindowShell`, the On site tab's `Sheet` and a thread's `ThreadWindow`), and the pill waits until it closes (`updatePillStands`).
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.

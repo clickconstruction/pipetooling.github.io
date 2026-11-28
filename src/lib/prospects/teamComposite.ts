@@ -3,8 +3,8 @@
  * monthly ratings into one weighted, recency-decayed score with an explicit
  * confidence gate — the number the leaderboard ranks by.
  */
-import { RATING_DEFS } from '../../components/prospects/ratingDimensions'
-import type { RatingKey } from '../../components/prospects/ratingDimensions'
+import { RATING_DEFS } from '../people/ratingDefs'
+import type { RatingKey } from '../people/ratingDefs'
 import { adjustedRating } from './reviewerCalibration'
 import type { DimensionMeans, ReviewerBaseline } from './reviewerCalibration'
 import type { TeamMemberReviewRow } from './teamMemberReviews'

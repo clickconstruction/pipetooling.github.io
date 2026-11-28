@@ -156,6 +156,16 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
     return () => document.removeEventListener('visibilitychange', onBack)
   }, [open])
 
+  // A paper written in another tab, or another window of the app, shows when the person comes back to this one.
+  useEffect(() => {
+    if (!open) return
+    const onBack = () => {
+      if (document.visibilityState === 'visible') setPanelAttempt((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onBack)
+    return () => document.removeEventListener('visibilitychange', onBack)
+  }, [open])
+
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
   // A pick whose paper left the library, or lost its words, is no pick.
   useEffect(() => {
