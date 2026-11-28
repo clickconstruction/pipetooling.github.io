@@ -893,24 +893,24 @@ describe('the Materials on site move (v2.6808, punch list #209)', () => {
     expect(writeRpcBody('apply_materials_move', { move: { from_job: FROM, to_job: TO } })).toMatchObject({ ok: false, error: expect.stringContaining('needs plan_hash') })
     expect(writeRpcBody('plan_materials_move', {})).toMatchObject({ ok: false, error: expect.stringContaining('needs move') })
     expect(writeRpcBody('plan_materials_move', { move: { from_job: FROM } })).toMatchObject({ ok: false, error: expect.stringContaining('needs move') })
-    expect(writeRpcBody('plan_materials_move', { move: { from_job: 'JP972', to_job: TO } })).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
+    expect(writeRpcBody('plan_materials_move', { move: { from_job: 'JP9003', to_job: TO } })).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
     expect(writeRpcBody('plan_materials_move', { move: { from_job: FROM, to_job: FROM.toUpperCase() } })).toMatchObject({ ok: false, error: expect.stringContaining('the same job') })
   })
   it('the plan hash commits to both jobs\' counts, the labels renumbered and the places joined, never to dry_run', async () => {
     const move = { from_job: FROM, to_job: TO }
-    const counts = (containers: number, movements: number) => ({ places: 2, containers, retired_containers: 0, movements, container_moves: 4, photos: 91, lines_on_hand: 117, parts_on_hand: 900 })
-    const reply = { ok: true, dry_run: true, from: { id: FROM, label: 'JP972', name: 'ZZ wrong job' }, to: { id: TO, label: 'JP1091', name: 'ZZ right job' }, moved: { containers: 92, movements: 280 }, places_merged: [{ name: 'Arena', containers: 90 }], unsorted_folded: null, labels_renamed: [{ code: '7D759246', kind: 'cage', from: 'G6', to: 'G6 (2)' }], before: { from: counts(92, 280), to: counts(2, 2) }, after: { from: counts(0, 0), to: counts(94, 282) } }
+    const counts = (containers: number, movements: number) => ({ places: 2, containers, retired_containers: 0, movements, container_moves: 2, photos: 30, lines_on_hand: 50, parts_on_hand: 900 })
+    const reply = { ok: true, dry_run: true, from: { id: FROM, label: 'JP9003', name: 'ZZ wrong job' }, to: { id: TO, label: 'JP9002', name: 'ZZ right job' }, moved: { containers: 40, movements: 118 }, places_merged: [{ name: 'Yard', containers: 29 }], unsorted_folded: null, labels_renamed: [{ code: '1A2B3C4D', kind: 'cage', from: 'G3', to: 'G3 (2)' }], before: { from: counts(40, 118), to: counts(2, 2) }, after: { from: counts(0, 0), to: counts(42, 282) } }
     const built = writeRpcBody('plan_materials_move', { move })
     const h1 = await planHash('plan_materials_move', pOf(built), reply)
     expect(h1).toBe(await planHash('apply_materials_move', pOf(writeRpcBody('apply_materials_move', { move, plan_hash: HASH })), { ...reply, dry_run: false }))
     // A press on the source since the plan, a box added on the target, a label that now collides: each is another plan.
-    expect(h1).not.toBe(await planHash('plan_materials_move', pOf(built), { ...reply, before: { ...reply.before, from: counts(92, 281) } }))
+    expect(h1).not.toBe(await planHash('plan_materials_move', pOf(built), { ...reply, before: { ...reply.before, from: counts(40, 119) } }))
     expect(h1).not.toBe(await planHash('plan_materials_move', pOf(built), { ...reply, before: { ...reply.before, to: counts(3, 2) } }))
     expect(h1).not.toBe(await planHash('plan_materials_move', pOf(built), { ...reply, labels_renamed: [] }))
     expect(h1).not.toBe(await planHash('plan_materials_move', pOf(writeRpcBody('plan_materials_move', { move: { from_job: TO, to_job: FROM } })), reply))
     expect(planCommitment('plan_materials_move', reply)).not.toHaveProperty('dry_run')
     // The office's window reads the same reply (v2.7305): the plan is one shape for both doors.
-    expect(readMovePlan(reply)).toMatchObject({ dryRun: true, from: { label: 'JP972' }, to: { label: 'JP1091' }, moved: { containers: 92, movements: 280 }, placesMerged: [{ name: 'Arena', containers: 90 }], labelsRenamed: [{ from: 'G6', to: 'G6 (2)' }], before: { from: { containers: 92 } }, after: { to: { containers: 94 } } })
+    expect(readMovePlan(reply)).toMatchObject({ dryRun: true, from: { label: 'JP9003' }, to: { label: 'JP9002' }, moved: { containers: 40, movements: 118 }, placesMerged: [{ name: 'Yard', containers: 29 }], labelsRenamed: [{ from: 'G3', to: 'G3 (2)' }], before: { from: { containers: 40 } }, after: { to: { containers: 42 } } })
     // The reply the wrapper builds carries no clock and no made id, so the same plan hashes the same a minute later.
     const wrapper = newestDefinition('dev_on_site_move_job').body
     expect(wrapper).not.toMatch(/now\(\)|gen_random_uuid|clock_timestamp/)
