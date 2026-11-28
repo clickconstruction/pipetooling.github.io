@@ -39,6 +39,15 @@ export type RollRow = {
   endorsements: string[]
   company: string
   insurance_ends_on: string | null
+  /**
+   * What the board's file lists for a responsible master's company: the street lines, the city, the state and the
+   * phone. Empty on every other file, and where the board's line gives none. For a one-person shop the address may
+   * be a home, so a screen shows these as the state's and never as checked. The address's ZIP is the row's `zip`.
+   */
+  business_address: string
+  business_city: string
+  business_state: string
+  business_phone: string
 }
 
 /** A row already kept, as the pull reads it back. */
@@ -173,6 +182,25 @@ export function nameKeyOf(last: string, first: string, middle: string, zip: stri
   return [clean(last), clean(first), clean(middle).slice(0, 1), zip5(zip)].join('|')
 }
 
+/**
+ * A phone as it is kept: ten digits when the state wrote a plain US number, with a leading 1 dropped. Anything else
+ * the state wrote, an extension or a short number, is kept as its own words, cut at 40 characters. Empty when blank.
+ */
+export function phoneAsKept(raw: string | undefined): string {
+  const text = (raw ?? '').trim().replace(/\s+/g, ' ')
+  if (!text) return ''
+  const hasWords = /[a-z]/i.test(text)
+  const digits = text.replace(/\D/g, '')
+  if (!hasWords && digits.length === 10) return digits
+  if (!hasWords && digits.length === 11 && digits.startsWith('1')) return digits.slice(1)
+  return text.slice(0, 40)
+}
+
+/** The street lines the state gives, joined as one: `100 EXAMPLE RD, SUITE 4`. A blank line is skipped. */
+export function addressLines(...lines: string[]): string {
+  return lines.map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean).join(', ')
+}
+
 /** The state's endorsement columns, and the word each is kept under. */
 const TSBPE_ENDORSEMENTS: Record<string, string> = {
   MEDGAS_ENDR: 'medical_gas',
@@ -201,7 +229,7 @@ export function tsbpeRows(file: TsbpeFile, text: string): FileRead {
     if (!head.includes(need)) throw new Error(`The board's ${file.file} file has no ${need} column. Its layout changed.`)
   }
   const at = (name: string) => head.indexOf(name)
-  const col = { nbr: at('LICENSE_NBR'), status: at('LIC_STATUS'), lic: at('LICENSE_DATE'), exp: at('EXPIRATION_DTE'), last: at('LAST_NAME'), first: at('FIRST_NAME'), middle: at('MIDDLE_NAME'), suffix: at('SUFFIX'), zip: at('ZIP'), county: at('COUNTY'), company: at('PLUMB_COMPANY'), ins: at('INS_EXPIRY_DTE') }
+  const col = { nbr: at('LICENSE_NBR'), status: at('LIC_STATUS'), lic: at('LICENSE_DATE'), exp: at('EXPIRATION_DTE'), last: at('LAST_NAME'), first: at('FIRST_NAME'), middle: at('MIDDLE_NAME'), suffix: at('SUFFIX'), zip: at('ZIP'), county: at('COUNTY'), company: at('PLUMB_COMPANY'), ins: at('INS_EXPIRY_DTE'), addr1: at('ADDR1'), addr2: at('ADDR2'), addr3: at('ADDR3'), city: at('CITY'), state: at('STATE'), phone: at('PHONE') }
   const endorsementCols = Object.keys(TSBPE_ENDORSEMENTS).map((name) => ({ word: TSBPE_ENDORSEMENTS[name]!, i: at(name) })).filter((e) => e.i >= 0)
   const cell = (line: string[], i: number) => (i >= 0 ? (line[i] ?? '').trim() : '')
   const rows: RollRow[] = []
@@ -220,6 +248,10 @@ export function tsbpeRows(file: TsbpeFile, text: string): FileRead {
     met.add(number)
     const middle = cell(line, col.middle)
     const zip = cell(line, col.zip)
+    // The address and phone columns are on the responsible master file alone. The state writes TX on every line,
+    // so a state with no street and no city says nothing and is not kept.
+    const businessAddress = addressLines(cell(line, col.addr1), cell(line, col.addr2), cell(line, col.addr3))
+    const businessCity = cell(line, col.city).replace(/\s+/g, ' ')
     const endorsements = [...new Set(endorsementCols.filter((e) => cell(line, e.i).toLowerCase() === 'yes').map((e) => e.word))].sort()
     rows.push({
       source: 'tsbpe',
@@ -239,6 +271,10 @@ export function tsbpeRows(file: TsbpeFile, text: string): FileRead {
       endorsements,
       company: cell(line, col.company),
       insurance_ends_on: ymdFromUsDate(cell(line, col.ins)),
+      business_address: businessAddress,
+      business_city: businessCity,
+      business_state: businessAddress || businessCity ? cell(line, col.state).toUpperCase() : '',
+      business_phone: phoneAsKept(cell(line, col.phone)),
     })
   }
   return { rows, seen: lines.length > 0 ? lines.length - 1 : 0, skipped }
@@ -332,6 +368,9 @@ export function rowChanges(was: KeptRow, now: RollRow): { patch: Partial<RollRow
   if (was.licensed_on !== now.licensed_on) patch.licensed_on = now.licensed_on
   if (was.company !== now.company) patch.company = now.company
   if (was.insurance_ends_on !== now.insurance_ends_on) patch.insurance_ends_on = now.insurance_ends_on
+  for (const f of ['business_address', 'business_city', 'business_state', 'business_phone'] as const) {
+    if (was[f] !== now[f]) patch[f] = now[f]
+  }
   return { patch, changes }
 }
 

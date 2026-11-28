@@ -29,7 +29,9 @@ import { COMPOSITION_LABELS } from '../../lib/bids/pricingComposition'
 import { TapeDragGrip } from './TapeDragGrip'
 import { kindCardRows, priceCardInput, tagCardRows } from '../../lib/bids/breakdownCardInputs'
 import { workbenchEffectiveRows, workbenchEffectiveTotals } from '../../lib/bids/workbenchEffectiveRows'
-import { parseSplitDollars, rowPriceSplit } from '../../lib/bids/rowPriceSplit'
+import { rowPriceSplit } from '../../lib/bids/rowPriceSplit'
+import { PricingSplitRows } from './PricingSplitRows'
+import { usePriceBookForms } from '../../hooks/usePriceBookForms'
 import { matchCountRowsToBookEntries, type BookEntryMatch } from '../../lib/bids/bookEntryMatching'
 import { needsFreezeAfterWrite, resolvePricingWriteTarget } from '../../lib/bids/pricingWriteTarget'
 import { compareSentVsToday, sentVsTodayText } from '../../lib/bids/sentVsToday'
@@ -120,7 +122,6 @@ import { PricedMarginLine } from './PricedMarginLine'
 import { useBidDifficulty, type BidDifficultyOnScreen } from '../../hooks/useBidDifficulty'
 import { useDifficultyPrice } from '../../hooks/useDifficultyPrice'
 import { bidDifficultyAmountOnRows } from '../../lib/bids/bidDifficulty'
-import { difficultyPriceVersionWords } from '../../lib/bids/difficultyPrice'
 import BidDifficultyStrip from './BidDifficultyStrip'
 import BidScoreHoldLine from './BidScoreHoldLine'
 import BidSitePick from './BidSitePick'
@@ -372,28 +373,6 @@ export function BidsPricingTab({
   const confirmDialog = useConfirmDialog()
 
   const [pricingSearchQuery, setPricingSearchQuery] = useState('')
-  const [pricingVersionFormOpen, setPricingVersionFormOpen] = useState(false)
-  const [editingPricingVersion, setEditingPricingVersion] = useState<PriceBookVersion | null>(null)
-  const [pricingVersionNameInput, setPricingVersionNameInput] = useState('')
-  const [savingPricingVersion, setSavingPricingVersion] = useState(false)
-  const [pricingEntryFormOpen, setPricingEntryFormOpen] = useState(false)
-  // v2.2398: entry form opened from an assign search targets the bid's ACTIVE pricing
-  // (what the dropdowns search), not the drawer's template catalog.
-  const [entryFormTargetPricing, setEntryFormTargetPricing] = useState(false)
-  const [editingPricingEntry, setEditingPricingEntry] = useState<PriceBookEntryWithFixture | null>(null)
-  const [pricingEntryFixtureName, setPricingEntryFixtureName] = useState('')
-  const [pricingEntryRoughIn, setPricingEntryRoughIn] = useState('')
-  const [pricingEntryTopOut, setPricingEntryTopOut] = useState('')
-  const [pricingEntryTrimSet, setPricingEntryTrimSet] = useState('')
-  const [pricingEntryTotal, setPricingEntryTotal] = useState('')
-  // Combined-mode Price input keeps the raw string the user types; binding it to the
-  // auto-toFixed(2) total reformatted the field on every keystroke ("21.00" → "2.01").
-  const [pricingEntryCombinedPrice, setPricingEntryCombinedPrice] = useState('')
-  const [savingPricingEntry, setSavingPricingEntry] = useState(false)
-  const [deletePricingVersionModalOpen, setDeletePricingVersionModalOpen] = useState(false)
-  const [pricingVersionToDelete, setPricingVersionToDelete] = useState<PriceBookVersion | null>(null)
-  const [deletePricingVersionNameInput, setDeletePricingVersionNameInput] = useState('')
-  const [deletePricingVersionError, setDeletePricingVersionError] = useState<string | null>(null)
   const [priceBookSearchQuery, setPriceBookSearchQuery] = useState('')
   // The price-book drawer (v2.2384, owner-approved prototype): the strip chip is
   // the one door to the book. It edits the shared TEMPLATE catalog only — the
@@ -439,9 +418,6 @@ export function BidsPricingTab({
     bookOfferTokenRef.current++
     setPendingBookOffer(null)
   }, [selectedPricingVersionId, editingTemplateId])
-  // What kind of version the version-form modal is creating.
-  const [pricingFormMode, setPricingFormMode] = useState<'template' | 'pricing-blank' | 'pricing-clone'>('pricing-blank')
-  const [pricingCloneSourceId, setPricingCloneSourceId] = useState<string | null>(null)
   const [pricingAssignmentSearches, setPricingAssignmentSearches] = useState<Record<string, string>>({})
   // Assign-search matching mode (v2.2397, Wendi: "i want exact matching as an option").
   // Similar = any word, ranked; Exact = every word must appear. Per device, both dropdowns.
@@ -818,37 +794,52 @@ export function BidsPricingTab({
   }
 
 
-  // Close price book modals when service type changes
-  useEffect(() => {
-    setPricingVersionFormOpen(false)
-    setPricingEntryFormOpen(false)
-    setDeletePricingVersionModalOpen(false)
-    setEditingPricingVersion(null)
-    setEditingPricingEntry(null)
-    setPricingVersionToDelete(null)
-    setPricingVersionNameInput('')
-    setPricingEntryFixtureName('')
-    setPricingEntryRoughIn('')
-    setPricingEntryTopOut('')
-    setPricingEntryTrimSet('')
-    setPricingEntryTotal('')
-    setPricingEntryCombinedPrice('')
-    setDeletePricingVersionNameInput('')
-    setDeletePricingVersionError(null)
-  }, [selectedServiceTypeId])
-
-  // Auto-calculate price book entry total
-  useEffect(() => {
-    const rough = parseFloat(pricingEntryRoughIn) || 0
-    const top = parseFloat(pricingEntryTopOut) || 0
-    const trim = parseFloat(pricingEntryTrimSet) || 0
-    const calculatedTotal = rough + top + trim
-
-    // Only auto-update if the current total is different (allows manual override)
-    if (calculatedTotal !== (parseFloat(pricingEntryTotal) || 0)) {
-      setPricingEntryTotal(calculatedTotal.toFixed(2))
-    }
-  }, [pricingEntryRoughIn, pricingEntryTopOut, pricingEntryTrimSet])
+  // The three price-book forms (the version form, the delete window, the entry form): their twenty state values,
+  // the two effects that stood here and the doors that open and close them are `usePriceBookForms` since v2.8755
+  // (punch list #46 row 1), moved as they stood and called where the effects stood so they keep their place. The
+  // four writes (save and delete, a book and an entry) stay in the tab and read what this returns.
+  const {
+    pricingVersionFormOpen,
+    editingPricingVersion,
+    pricingVersionNameInput,
+    setPricingVersionNameInput,
+    savingPricingVersion,
+    setSavingPricingVersion,
+    pricingEntryFormOpen,
+    entryFormTargetPricing,
+    editingPricingEntry,
+    pricingEntryFixtureName,
+    setPricingEntryFixtureName,
+    pricingEntryRoughIn,
+    setPricingEntryRoughIn,
+    pricingEntryTopOut,
+    setPricingEntryTopOut,
+    pricingEntryTrimSet,
+    setPricingEntryTrimSet,
+    pricingEntryTotal,
+    pricingEntryCombinedPrice,
+    setPricingEntryCombinedPrice,
+    savingPricingEntry,
+    setSavingPricingEntry,
+    deletePricingVersionModalOpen,
+    setDeletePricingVersionModalOpen,
+    pricingVersionToDelete,
+    setPricingVersionToDelete,
+    deletePricingVersionNameInput,
+    setDeletePricingVersionNameInput,
+    deletePricingVersionError,
+    setDeletePricingVersionError,
+    pricingFormMode,
+    pricingCloneSourceId,
+    openAddTemplate,
+    openEditPricingVersion,
+    closePricingVersionForm,
+    openDeletePricingVersionModal,
+    openNewPricingEntry,
+    openAddEntryFromAssignSearch,
+    openEditPricingEntry,
+    closePricingEntryForm,
+  } = usePriceBookForms({ selectedServiceTypeId, setError, closeAssignDropdown: () => setPricingAssignmentDropdownOpen(null) })
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -925,16 +916,6 @@ export function BidsPricingTab({
   function selectPanelVersion(id: string) {
     setEditingTemplateId(id)
     void loadTemplateEntries(id)
-  }
-
-  // Version-form openers (the modal's Save branches on `pricingFormMode`).
-  function openAddTemplate() {
-    setEditingPricingVersion(null)
-    setPricingFormMode('template')
-    setPricingCloneSourceId(null)
-    setPricingVersionNameInput('')
-    setError(null)
-    setPricingVersionFormOpen(true)
   }
 
   function resolvePricingEntryForCountRow(countRowId: string): PriceBookEntryWithFixture | null {
@@ -1037,18 +1018,6 @@ export function BidsPricingTab({
     return res.error
   }
 
-  function openEditPricingVersion(v: PriceBookVersion) {
-    setEditingPricingVersion(v)
-    setPricingVersionNameInput(v.name)
-    setPricingVersionFormOpen(true)
-  }
-
-  function closePricingVersionForm() {
-    setPricingVersionFormOpen(false)
-    setEditingPricingVersion(null)
-    setPricingVersionNameInput('')
-  }
-
   async function savePricingVersion(e: React.FormEvent) {
     e.preventDefault()
     const name = pricingVersionNameInput.trim()
@@ -1136,13 +1105,6 @@ export function BidsPricingTab({
     setSavingPricingVersion(false)
   }
 
-  function openDeletePricingVersionModal(v: PriceBookVersion) {
-    setPricingVersionToDelete(v)
-    setDeletePricingVersionNameInput('')
-    setDeletePricingVersionError(null)
-    setDeletePricingVersionModalOpen(true)
-  }
-
   async function confirmDeletePricingVersion() {
     if (!pricingVersionToDelete) {
       setDeletePricingVersionModalOpen(false)
@@ -1205,64 +1167,6 @@ export function BidsPricingTab({
     setPricingVersionToDelete(null)
     setDeletePricingVersionNameInput('')
     setDeletePricingVersionError(null)
-  }
-
-  function openNewPricingEntry() {
-    setEditingPricingEntry(null)
-    setPricingEntryFixtureName('')
-    setPricingEntryRoughIn('')
-    setPricingEntryTopOut('')
-    setPricingEntryTrimSet('')
-    setPricingEntryTotal('')
-    setPricingEntryCombinedPrice('')
-    setError(null)
-    setPricingEntryFormOpen(true)
-  }
-
-  /**
-   * Add-from-the-assign-search (v2.2398, Wendi: "need ability to add new from dropdown
-   * like on the old page"): opens the entry form pre-filled with the search term and
-   * targets the bid's ACTIVE pricing — the set the assign dropdowns actually search.
-   * (The panel form targets the template catalog since the drawer rework, so an entry
-   * added there never appeared back in the dropdown.)
-   */
-  function openAddEntryFromAssignSearch(term: string) {
-    setEditingPricingEntry(null)
-    setPricingEntryFixtureName(term.trim())
-    setPricingEntryRoughIn('')
-    setPricingEntryTopOut('')
-    setPricingEntryTrimSet('')
-    setPricingEntryTotal('')
-    setPricingEntryCombinedPrice('')
-    setEntryFormTargetPricing(true)
-    setError(null)
-    setPricingEntryFormOpen(true)
-    setPricingAssignmentDropdownOpen(null)
-  }
-
-  function openEditPricingEntry(entry: PriceBookEntryWithFixture) {
-    setEditingPricingEntry(entry)
-    setPricingEntryFixtureName(entry.fixture_types?.name ?? '')
-    setPricingEntryRoughIn(String(entry.rough_in_price))
-    setPricingEntryTopOut(String(entry.top_out_price))
-    setPricingEntryTrimSet(String(entry.trim_set_price))
-    setPricingEntryTotal(String(entry.total_price))
-    setPricingEntryCombinedPrice(String(entry.total_price))
-    setError(null)
-    setPricingEntryFormOpen(true)
-  }
-
-  function closePricingEntryForm() {
-    setPricingEntryFormOpen(false)
-    setEditingPricingEntry(null)
-    setPricingEntryFixtureName('')
-    setPricingEntryRoughIn('')
-    setPricingEntryTopOut('')
-    setPricingEntryTrimSet('')
-    setPricingEntryTotal('')
-    setPricingEntryCombinedPrice('')
-    setEntryFormTargetPricing(false)
-    setError(null)
   }
 
   /**
@@ -3161,7 +3065,8 @@ export function BidsPricingTab({
                               lastWrite={bidDifficulty.lastWrite}
                               marginPct={wbMarginPct}
                               sent={!!selectedBidForPricing.bid_date_sent}
-                              priceVersionWords={difficultyPrice ? difficultyPriceVersionWords(difficultyPrice) : null}
+                              priceVersion={difficultyPrice}
+                              loaded={bidDifficulty.loaded}
                               byName={profileName ?? ''}
                               onReadIn={() => bidDifficulty.readIn()}
                               onTakeOff={(key, reason) => bidDifficulty.takeOff(key, reason, profileName ?? '')}
@@ -3753,133 +3658,10 @@ export function BidsPricingTab({
                                   </button>
                                 </td>
                               </tr>
-                              {splitOpen
-                                ? (() => {
-                                    // #128: the split as child rows in the parent's own columns — Cost/unit · Sale
-                                    // price/unit · Revenue · Profit · Margin per part, so a part reads like a row.
-                                    const s = splitOf(r)
-                                    const n = r.count > 0 ? r.count : 1
-                                    const priced = r.effRevenue > 0
-                                    const taxPct = derived.taxPercent
-                                    const matCostEa = r.materialsBeforeTax / n
-                                    // Equipment is an item of its own (a row whose kind is Equipment), never a part of a
-                                    // fixture's price — the owner's call; so a fixture splits three ways, an equipment
-                                    // row not at all.
-                                    const isEquipmentRow = s.equipmentSource === 'kind'
-                                    const parts: Array<{
-                                      key: 'material' | 'tax' | 'equipment' | 'labor'
-                                      name: string
-                                      note: string
-                                      costEa: number | null
-                                      priceEa: number
-                                      typed: boolean
-                                      editable: boolean
-                                      toggle?: () => void
-                                    }> = isEquipmentRow
-                                      ? [{ key: 'equipment', name: 'Equipment', note: 'an item of its own; its cost is on the Labor tab\'s rentals', costEa: null, priceEa: s.equipment / n, typed: false, editable: false }]
-                                      : [
-                                          { key: 'material', name: 'Material', note: s.materialSource === 'typed' ? 'typed' : s.materialSource === 'takeoff' ? `the takeoff +${Math.round(s.markup * 1000) / 10}%` : 'none', costEa: matCostEa, priceEa: s.material / n, typed: s.materialSource === 'typed', editable: true },
-                                          { key: 'tax', name: 'Sales tax', note: s.taxable ? `${taxPct}% on material` : 'tax-free', costEa: matCostEa * (taxPct / 100), priceEa: s.tax / n, typed: !s.taxable, editable: false, toggle: () => updateRowMarks(r.countRow.id, (m) => ({ ...m, split: { ...(m.split ?? {}), taxable: !s.taxable } })) },
-                                          { key: 'labor', name: 'Labor', note: 'what is left', costEa: r.laborCost > 0 ? r.laborCost / n : null, priceEa: s.labor / n, typed: false, editable: false },
-                                        ]
-                                    const childTd = (extra?: React.CSSProperties): React.CSSProperties => ({ padding: '0.15rem 0.7rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-muted)', fontSize: '0.78rem', color: 'var(--text-700)', verticalAlign: 'middle', ...extra })
-                                    const money = (v: number | null, sign = false) => (v == null ? '—' : `${sign && v < 0 ? '−' : ''}$${formatCurrency(Math.abs(v))}`)
-                                    if (!priced)
-                                      return (
-                                        <tr key={`${r.countRow.id}-unpriced`} id={`wb-split-${r.countRow.id}`}>
-                                          <td style={childTd({ borderBottom: '1px solid var(--border)' })} />
-                                          <td colSpan={9} style={childTd({ borderBottom: '1px solid var(--border)', paddingLeft: '2.1rem', color: 'var(--text-faint)' })}>
-                                            <span style={{ marginRight: '0.4rem' }}>└</span>No price on this row yet, so nothing to split.
-                                          </td>
-                                        </tr>
-                                      )
-                                    return parts.map((part, i) => {
-                                      const last = i === parts.length - 1
-                                      const revenue = part.priceEa * n
-                                      const costRow = part.costEa == null ? null : part.costEa * n
-                                      const profit = costRow == null ? null : revenue - costRow
-                                      const margin = profit != null && revenue > 0 ? profit / revenue : null
-                                      const under = part.key === 'labor' && s.labor < -0.005
-                                      const td = (extra?: React.CSSProperties) => childTd({ ...(last ? { borderBottom: '1px solid var(--border)' } : {}), ...extra })
-                                      return (
-                                        <tr key={`${r.countRow.id}-${part.key}`} id={i === 0 ? `wb-split-${r.countRow.id}` : undefined}>
-                                          <td style={td()} />
-                                          <td style={td({ paddingLeft: '2.1rem' })}>
-                                            <span style={{ color: 'var(--text-faint)', marginRight: '0.4rem' }}>{last ? '└' : '├'}</span>
-                                            <span style={{ fontWeight: part.key === 'labor' ? 600 : 500, color: under ? 'var(--text-red-700)' : 'var(--text-strong)' }}>{part.name}</span>
-                                            {part.toggle ? (
-                                              <button type="button" onClick={part.toggle} aria-pressed={s.taxable} title={s.taxable ? 'Taxed — press to make this row tax-free' : 'Tax-free — press to tax its material'} style={{ marginLeft: '0.5rem', font: 'inherit', fontSize: '0.66rem', color: 'var(--text-link)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-                                                {part.note}
-                                              </button>
-                                            ) : part.key === 'material' && s.materialSource === 'takeoff' ? (
-                                              <span style={{ marginLeft: '0.5rem', fontSize: '0.66rem', color: 'var(--text-faint)', whiteSpace: 'nowrap' }}>
-                                                the takeoff +
-                                                <input
-                                                  type="text"
-                                                  inputMode="decimal"
-                                                  value={wbMarkupDraft?.rowId === r.countRow.id ? wbMarkupDraft.text : String(Math.round(s.markup * 1000) / 10)}
-                                                  aria-label={`The material markup, percent, on ${r.countRow.fixture ?? 'row'}`}
-                                                  title={s.markupSource === 'row' ? `This row's own markup; the bid's is ${Math.round(materialMarkup * 1000) / 10}%. Clear it to go back.` : "The bid's markup. Type one for this row alone."}
-                                                  onFocus={(e) => setWbMarkupDraft({ rowId: r.countRow.id, text: e.target.value })}
-                                                  onChange={(e) => setWbMarkupDraft({ rowId: r.countRow.id, text: e.target.value })}
-                                                  onBlur={(e) => {
-                                                    setWbMarkupDraft(null)
-                                                    commitRowMarkupText(r.countRow.id, e.target.value)
-                                                  }}
-                                                  onKeyDown={(e) => {
-                                                    if (e.key !== 'Enter') return
-                                                    e.stopPropagation()
-                                                    e.currentTarget.blur()
-                                                  }}
-                                                  style={{ width: '2.6em', font: 'inherit', fontSize: '0.66rem', textAlign: 'right', padding: '0 0.15rem', margin: '0 0.05rem', borderRadius: 3, border: `1px ${s.markupSource === 'row' ? 'solid' : 'dashed'} var(--border-strong)`, background: 'var(--surface)', color: s.markupSource === 'row' ? 'var(--text-strong)' : 'var(--text-700)' }}
-                                                />
-                                                %
-                                              </span>
-                                            ) : (
-                                              <span style={{ marginLeft: '0.5rem', fontSize: '0.66rem', color: 'var(--text-faint)' }}>{part.note}</span>
-                                            )}
-                                          </td>
-                                          <td style={td({ textAlign: 'center', color: 'var(--text-faint)' })}>{priced ? r.count : ''}</td>
-                                          <td style={td({ textAlign: 'right', fontVariantNumeric: 'tabular-nums' })}>{priced ? <MoneyText text={money(part.costEa)} /> : ''}</td>
-                                          <td style={td()} />
-                                          <td style={td({ textAlign: 'right' })}>
-                                            {!priced ? (
-                                              <span style={{ color: 'var(--text-faint)' }}>—</span>
-                                            ) : part.editable ? (
-                                              <input
-                                                type="text"
-                                                inputMode="decimal"
-                                                key={`${r.countRow.id}-${part.key}-${part.typed ? 't' : 'd'}-${Math.round(part.priceEa * 100)}`}
-                                                defaultValue={part.priceEa > 0 || part.typed ? formatCurrency(part.priceEa) : ''}
-                                                placeholder="—"
-                                                aria-label={`${part.name} per unit in the price of ${r.countRow.fixture ?? 'row'}`}
-                                                title={part.typed ? 'Typed for this row — clear it to go back to the rule' : `The rule: ${part.note}. Type over it for this row.`}
-                                                onBlur={(e) => {
-                                                  const v = parseSplitDollars(e.target.value)
-                                                  updateRowMarks(r.countRow.id, (m) => ({ ...m, split: { ...(m.split ?? {}), material: v == null ? null : Math.round(v * n * 100) / 100 } }))
-                                                }}
-                                                onKeyDown={(e) => {
-                                                  if (e.key !== 'Enter') return
-                                                  e.stopPropagation()
-                                                  e.currentTarget.blur()
-                                                }}
-                                                style={{ ...wbCellStyle('6rem'), fontSize: '0.78rem', color: part.typed ? 'var(--text-strong)' : 'var(--text-700)', borderBottomStyle: part.typed ? 'solid' : 'dashed' }}
-                                              />
-                                            ) : (
-                                              <span style={{ display: 'inline-block', width: '6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: under ? 'var(--text-red-700)' : part.key === 'labor' ? 'var(--text-strong)' : 'var(--text-700)', fontWeight: part.key === 'labor' ? 600 : 400, textDecoration: part.key === 'tax' && !s.taxable ? 'line-through' : 'none' }}>
-                                                <MoneyText text={money(part.priceEa, true)} />
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td style={td({ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: under ? 'var(--text-red-700)' : undefined, fontWeight: part.key === 'labor' ? 600 : 400 })}>{priced ? <MoneyText text={money(revenue, true)} /> : ''}</td>
-                                          <td style={td({ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: profit != null && profit < 0 ? 'var(--text-red-700)' : undefined })}>{priced ? <MoneyText text={money(profit, true)} /> : ''}</td>
-                                          <td style={td({ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: margin == null ? 'var(--text-faint)' : mColor(margin) })}>{priced && margin != null ? `${Math.round(margin * 100)}%` : ''}</td>
-                                          <td style={td()} />
-                                        </tr>
-                                      )
-                                    })
-                                  })()
-                                : null}
+                              {/* #128: the split as child rows in the parent's own columns. The rows are `PricingSplitRows` since v2.8754 (punch list #46 row 1), moved as they stood. */}
+                              {splitOpen ? (
+                                <PricingSplitRows r={r} s={splitOf(r)} taxPct={derived.taxPercent} materialMarkup={materialMarkup} wbMarkupDraft={wbMarkupDraft} setWbMarkupDraft={setWbMarkupDraft} commitRowMarkupText={commitRowMarkupText} updateRowMarks={updateRowMarks} priceCellStyle={wbCellStyle('6rem')} mColor={mColor} />
+                              ) : null}
                               </Fragment>
                             )
                           })}

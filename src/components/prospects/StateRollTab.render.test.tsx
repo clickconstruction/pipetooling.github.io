@@ -12,6 +12,8 @@ import type { RollPullsRead } from '../../lib/licenseRoll/rollPullsIo'
  */
 const io = vi.hoisted(() => ({ readRollPulls: vi.fn(), pullRollFile: vi.fn() }))
 vi.mock('../../lib/licenseRoll/rollPullsIo', () => io)
+const everyoneIo = vi.hoisted(() => ({ EVERYONE_PAGE: 50, readEveryoneFrame: vi.fn(), readEveryonePage: vi.fn(), readPersonSheet: vi.fn(), readNotesFor: vi.fn(), addRollNote: vi.fn(), deleteRollNote: vi.fn(), leaveOffRoll: vi.fn(), putBackOnRoll: vi.fn() }))
+vi.mock('../../lib/licenseRoll/everyoneIo', () => everyoneIo)
 
 import { StateRollTab } from './StateRollTab'
 
@@ -88,6 +90,27 @@ describe('StateRollTab · Pulls', () => {
     expect(screen.queryByText('journeymen kept')).toBeNull()
     fireEvent.click(press)
     await waitFor(() => expect(io.pullRollFile).toHaveBeenCalledTimes(4))
+  })
+
+  it('draws the view pills at a desk control’s height, first on the page', async () => {
+    renderWithProviders(<StateRollTab />, { route: PULLS })
+    await screen.findByText('Plumbing · journeyman')
+    const views = screen.getByRole('group', { name: 'State roll views' })
+    expect([...views.querySelectorAll('button')].map((b) => [b.textContent, b.style.minHeight, b.getAttribute('aria-current')])).toEqual([
+      ['Everyone', '32px', null],
+      ['Pulls', '32px', 'true'],
+    ])
+  })
+
+  it('on Everyone, gives the search the pills’ own line', async () => {
+    everyoneIo.readEveryoneFrame.mockResolvedValue({ counties: ['BEXAR'], notes: [], current: 12, lapsed: 3, withNotes: 0, leftOff: [] })
+    everyoneIo.readEveryonePage.mockResolvedValue({ rows: [], total: 0 })
+    renderWithProviders(<StateRollTab canSeeOwn />, { route: '/prospects?tab=roll&roll=everyone' })
+    const search = await screen.findByPlaceholderText('Search a name or a license number')
+    const views = screen.getByRole('group', { name: 'State roll views' })
+    expect(views.querySelectorAll('button').length).toBe(3)
+    expect(views.parentElement).toBe(search.parentElement)
+    expect(views.parentElement?.hasAttribute('data-roll-head')).toBe(true)
   })
 
   it('says why when the roll cannot be read, and reads again on the press', async () => {

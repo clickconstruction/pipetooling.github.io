@@ -12,8 +12,20 @@ const VIEW = 'view'
 const LOOKS = 'looks'
 const CITY = 'city'
 
-/** The views of the Permits tab that ride the address. Every other view opens from Skim. */
-export type PermitsLinkView = 'builders' | 'market'
+/**
+ * The views of the Permits tab that ride the address. Every other view opens from Skim. The three places an
+ * answered permit sits ride it since v2.8772 (punch list #450), so Prospects' Decide step has an address.
+ */
+export type PermitsLinkView = 'builders' | 'market' | 'investigating' | 'pursuing' | 'closed'
+
+/** The tab's own name for a place an answered permit sits: Investigating is `kept` there. */
+export type PermitsLinkPlace = 'kept' | 'pursuing' | 'closed'
+const PLACE_OF: Partial<Record<string, PermitsLinkPlace>> = { investigating: 'kept', pursuing: 'pursuing', closed: 'closed' }
+/** The address's word for a view of the tab, or null for a view that does not ride it. */
+export function permitsLinkViewOf(view: string): PermitsLinkView | null {
+  if (view === 'builders' || view === 'market' || view === 'pursuing' || view === 'closed') return view
+  return view === 'kept' ? 'investigating' : null
+}
 
 /** What the address asks of the Permits tab. */
 export type PermitsLink = {
@@ -21,6 +33,8 @@ export type PermitsLink = {
   builders: boolean
   /** Open on Market, not on Skim. */
   market: boolean
+  /** Open on Investigating, Pursuing or Closed. */
+  place: PermitsLinkPlace | null
   /** The **Looks like a customer** chip is on. Only on Builders. */
   looks: boolean
   /** The city to open in, when it is one the pull reads. */
@@ -29,7 +43,7 @@ export type PermitsLink = {
 
 export function readPermitsLink(params: URLSearchParams): PermitsLink {
   const builders = params.get(VIEW) === 'builders'
-  return { builders, market: params.get(VIEW) === 'market', looks: builders && params.get(LOOKS) === '1', city: permitCity(params.get(CITY))?.name ?? null }
+  return { builders, market: params.get(VIEW) === 'market', place: PLACE_OF[params.get(VIEW) ?? ''] ?? null, looks: builders && params.get(LOOKS) === '1', city: permitCity(params.get(CITY))?.name ?? null }
 }
 
 /** Builders with the **Looks like a customer** chip on, in a city when one is named. */

@@ -14,6 +14,8 @@ import type { ContactChannelRow, ContactJobRow, ContactRecordRows } from '../con
 import type { JobRef } from '../messages/load'
 import type { DayKept } from '../messages/owed'
 import type { HeardPromiseKind } from '../messages/promises'
+import type { PushHoursByUser } from '../messages/pushHours'
+import { loadPushHoursOf } from '../messages/pushHoursIo'
 import { supabase } from '../supabase'
 import { checkSupabaseError, DatabaseError, formatErrorMessage } from '../../utils/errorHandling'
 import { formatDenverCalendarDayShort } from '../../utils/dateUtils'
@@ -75,6 +77,11 @@ export interface FollowUpIo {
   callMove(id: string, dueYmd: string): Promise<void>
   /** The customer's say (v2.5597): text, email or either, from the thread's menu. */
   setPrefers(contactId: string, prefers: 'text' | 'email' | 'either'): Promise<void>
+  /**
+   * The team's Push me hours (v2.8768), for the moon on a row's face: one row a person who set hours, none for any
+   * time. Fail-soft: a read that fails answers nobody, so no face draws a moon it cannot stand behind.
+   */
+  loadPushHours?(userIds: readonly string[]): Promise<PushHoursByUser>
 }
 
 const CONTACT_COLUMNS = [
@@ -278,6 +285,7 @@ export function supabaseFollowUpIo(client: unknown = supabase): FollowUpIo {
     async setPrefers(contactId, prefers) {
       await call('contact_set_prefers', { p_contact: contactId, p_prefers: prefers }, 'set how they hear from us')
     },
+    loadPushHours: (userIds) => loadPushHoursOf(userIds, db),
     async putBack(id) {
       await call('email_put_back', { p_id: id }, 'put a notice back')
     },

@@ -207,7 +207,6 @@ import {
   buildJobsStagesBoardLists,
   filterJobsByGcCustomer,
   gcFilterOptionsFromJobs,
-  developmentFilterOptionsFromJobs,
   filterJobsByDevelopment,
   accountManFilterOptionsFromJobs,
   filterJobsByAccountMan,
@@ -286,6 +285,10 @@ import type { SessionNotesJobIdentity } from '../../lib/jobs/sessionNotesSearch'
 import { findJobsByNumber, stagesSectionKeyForJobRow } from '../../lib/jobs/stagesJobNumberJump'
 import { BoardSnapshotAgeChip } from './BoardSnapshotAgeChip'
 import { NON_PAID_SCOPES } from '../../lib/jobs/boardScopes'
+import { readDevelopmentFilterParam, writeDevelopmentFilterParam } from '../../lib/developments/developmentFilterMenu'
+import { developmentPageHref } from '../../lib/developments/developmentWindow'
+import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
+import { JOBS_BILLING_TAB, jobsBillingCardBySlug, jobsBillingCardVisible } from '../../lib/settings/jobsBillingGroups'
 import { fetchLeanJobIdsByNumber, fetchLeanJobSearchIds } from '../../lib/jobs/leanJobSearch'
 import { fetchJobsLedgerWithDetailsForStages } from '../../lib/fetchJobsLedgerWithDetailsForStages'
 import {
@@ -545,8 +548,12 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     jobThreadStatsByJobId,
     refreshJobThreadStatsForJobIds,
   } = props
-  /** Read-only here (loading block + return-to-edit banner); the URL router that WRITES params stays in Jobs.tsx. */
-  const [searchParams] = useSearchParams()
+  /**
+   * Read-only here (loading block + return-to-edit banner); the URL router that WRITES params stays in Jobs.tsx.
+   * The one write is the development filter's pick, `?development=`, which the bar's house sets and nothing in
+   * Jobs.tsx reads: its writers copy the params they are handed, so the pick rides along with every tab.
+   */
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   // Job accounts at the counter (v2.3430): the Fix-ups chip's count — the RPC gates on the office set itself.
   const { gaps: jobAccountEvidenceGaps } = useJobAccountEvidenceGapsNudge(active && Boolean(authUser))
@@ -1463,9 +1470,15 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
   /** Stages GC filter (v2.1183): '' = all, STAGES_GC_FILTER_NO_GC = jobs without a GC, else gc customer id. */
   const [stagesGcFilter, setStagesGcFilter] = useState('')
   const stagesGcFilterOptions = useMemo(() => gcFilterOptionsFromJobs(jobs), [jobs])
-  /** Stages development filter: '' = all, STAGES_DEVELOPMENT_FILTER_NONE = jobs without one, else development id. */
-  const [stagesDevelopmentFilter, setStagesDevelopmentFilter] = useState('')
-  const stagesDevelopmentFilterOptions = useMemo(() => developmentFilterOptionsFromJobs(jobs), [jobs])
+  /**
+   * Stages development filter: '' = all, STAGES_DEVELOPMENT_FILTER_NONE = jobs without one, else development id.
+   * The pick lives in the address as `?development=` (the same rule as the Bid Board's), so a link to one
+   * development's jobs can be sent and Back takes the pick off. The bar's round house sets it.
+   */
+  const stagesDevelopmentFilter = readDevelopmentFilterParam(searchParams)
+  const setStagesDevelopmentFilter = useCallback((filter: string) => setSearchParams((prev) => writeDevelopmentFilterParam(prev, filter)), [setSearchParams])
+  /** The house's menu is open: the board reads the rest of its live sections, so the menu's counts are whole. */
+  const [stagesDevelopmentMenuOpen, setStagesDevelopmentMenuOpen] = useState(false)
   /** Stages Account Man filter (v2.1477): '' = all, STAGES_ACCOUNT_MAN_FILTER_NONE = jobs without one, else user id. */
   const [stagesAccountManFilter, setStagesAccountManFilter] = useState('')
   /** The Checklist left chip (punch list #246, PR 2, v2.6551): on, the board narrows to the jobs with a question left on a stage checklist. */
@@ -1486,9 +1499,11 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     billedTotalByNameModalOpen ||
     bankPaymentsModalOpen ||
     capableToBillModalOpen ||
-    // ⋯ tools menu (v2.1827): its GC/development/account-man dropdowns derive
+    // ⋯ tools menu (v2.1827): its GC/account-man dropdowns derive
     // their options from loaded rows — open it, get the whole board.
-    stagesToolsMenuOpen
+    stagesToolsMenuOpen ||
+    // The development filter's house: its menu lists and counts the loaded rows too.
+    stagesDevelopmentMenuOpen
   const stagesHasActiveDisplayFilter =
     countStagesExclusions(stagesExcludeFilters) > 0 ||
     Boolean(stagesGcFilter) ||
@@ -1557,6 +1572,15 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     })
   }, [])
   const stagesExclusionCount = countStagesExclusions(stagesExcludeFilters)
+  /**
+   * What the development filter's menu counts: the loaded jobs less the hidden groups, before the search and the
+   * other filters, so a count holds still while a person types. Until every live section is in, the menu draws …
+   * for a count (`counting`): a count over half the board would read as the whole.
+   */
+  const stagesDevelopmentRecords = useMemo(() => filterJobsByExclusions(jobs, stagesExcludeFilters), [jobs, stagesExcludeFilters])
+  const stagesDevelopmentCounting = NON_PAID_SCOPES.some((scope) => !cacheMergedScopes.has(scope))
+  /** The house filter's door to the list: for the roles Settings shows Manage developments to. */
+  const canManageDevelopments = jobsBillingCardVisible(jobsBillingCardBySlug('developments'), authRole)
   /** The jobs every board filter but the Checklist left chip lets through: the chip counts over these, so its number holds while it is on. */
   const stagesJobsBeforeChecklist = useMemo(
     () =>
@@ -2895,7 +2919,6 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     gc: stagesGcFilter,
     gcOptions: stagesGcFilterOptions,
     development: stagesDevelopmentFilter,
-    developmentOptions: stagesDevelopmentFilterOptions,
     accountMan: stagesAccountManFilter,
     accountManOptions: stagesAccountManFilterOptions,
     exclusionCount: stagesExclusionCount,
@@ -3212,7 +3235,17 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
             onClearContract={() => setStagesContractFilter('')}
             onClearKind={() => setStagesKindFilter('')}
             onClearGc={() => setStagesGcFilter('')}
-            onClearDevelopment={() => setStagesDevelopmentFilter('')}
+            developmentFilter={{
+              records: stagesDevelopmentRecords,
+              onChange: setStagesDevelopmentFilter,
+              counting: stagesDevelopmentCounting,
+              phone: isMobile,
+              onOpenChange: setStagesDevelopmentMenuOpen,
+              onOpen: (development) => {
+                if (!openDevelopmentWindow(development)) navigate(developmentPageHref(development.id))
+              },
+              onManage: canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined,
+            }}
             onClearAccountMan={() => setStagesAccountManFilter('')}
             onOpenHideGroups={() => setStagesHideGroupsModalOpen(true)}
             onToggleChecklistLeft={() => setStagesChecklistLeftFilter((v) => !v)}
@@ -3225,7 +3258,6 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
                       onContractFilterChange={setStagesContractFilter}
                       onKindFilterChange={setStagesKindFilter}
                       onGcFilterChange={setStagesGcFilter}
-                      onDevelopmentFilterChange={setStagesDevelopmentFilter}
                       onAccountManFilterChange={setStagesAccountManFilter}
                       gates={{
                         lienDesk: lienDeskEligible,

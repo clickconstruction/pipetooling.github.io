@@ -6,7 +6,7 @@ keywords: prospects, subs, trade partners, bench, remove from the bench, cold ca
 where: /prospects?kind=subs&tab=board
 order: 71
 ---
-**Prospects → Subs** is the calling deck for trade companies we have not hired yet. A sub is a company that does a trade we buy out on a GC project. You call them, log how it ended, and press {{button:purple|Add to the bench ✓}} when they will quote for us.
+**Prospects → Subs** finds trade companies we have not hired yet. Its four steps sit in a row under the tab. **1 Identify** is the list by trade. **2 Decide** is the Board. **3 Contact** is the calling deck. **Ours** opens Trade partners. A sub is a company that does a trade we buy out on a GC project. You call them, log how it ended, and press {{button:purple|Add to the bench ✓}} when they will quote for us.
 
 The deck works like the customer deck. The queue, the timer, callbacks and the Activity report are the same. Only the facts on the card and the last press change.
 
@@ -50,7 +50,7 @@ When a project is picked in **For**, the window offers one more tick. It reads *
 
 A strip sits over the Subs lane. It reads {{chip:gray|To call}} → {{chip:gray|Called}} → {{chip:gray|Talked}} → {{chip:purple|On the bench}} → {{chip:purple|Quoted}}, each with its count. Nothing is typed to move a company. {{button:amber|Didn't Answer}} moves it to Called. {{button:green|Answered}} moves it to Talked. {{button:purple|Add to the bench ✓}} puts it on the bench. Their first quote on the bench moves it to Quoted. The last two boxes open Trade partners. Can't reach and Not a fit are folded under the list.
 
-The **Prospect List** on Subs is grouped by trade, in the same order as the needs panel. Each group names the bench's state beside it. Each row shows the trades, a stage chip and the last touch. Press {{button:blue|Call now →}} on a row to open the deck on it. A row we have talked to also offers {{button:purple|Add to the bench ✓}}. The bench is one press from the list. Press {{button:outline|Call for Concrete →}} on a group to work that trade alone on the deck.
+The list on **1 Identify** is grouped by trade, in the same order as the needs panel. Each group names the bench's state beside it. Each row shows the trades, a stage chip and the last touch. Press {{button:blue|Call now →}} on a row to open the deck on it. A row we have talked to also offers {{button:purple|Add to the bench ✓}}. The bench is one press from the list. Press {{button:outline|Call for Concrete →}} on a group to work that trade alone on the deck.
 
 :::example A list after a week of calls
 The strip reads To call 96, Called 5, Talked 3, On the bench 2, Quoted 1. The Concrete group reads 1 on the bench, wants 2 more. Ridgeway Concrete shows {{chip:blue|Talked}} and the two presses. Kendall Concrete shows {{chip:green|To call}} and Call now →.
@@ -62,7 +62,7 @@ Pick the project in **For** over the list. The picker lists the projects out for
 
 ## The Board
 
-**Prospects → Subs → Board** is one column a trade, in the same order as the needs panel. Each column's head says how the bench stands on that trade. Each card has a number, the company, a chip for how they answer, and three presses. The chip reads {{chip:green|answers}}, {{chip:yellow|hit or miss}}, {{chip:gray|new to us}} or {{chip:red|often silent}}. The words are the bench's own, judged on our calls instead of asks. A column puts who answers first, then never called, then coldest. {{chip:green|call next}} marks the first card nobody has called. {{chip:blue|also in: Sitework}} means the company sits in that column too.
+**2 Decide** is the Board. It is one column a trade, in the same order as the needs panel. Each column's head says how the bench stands on that trade. Each card has a number, the company, a chip for how they answer, and three presses. The chip reads {{chip:green|answers}}, {{chip:yellow|hit or miss}}, {{chip:gray|new to us}} or {{chip:red|often silent}}. The words are the bench's own, judged on our calls instead of asks. A column puts who answers first, then never called, then coldest. {{chip:green|call next}} marks the first card nobody has called. {{chip:blue|also in: Sitework}} means the company sits in that column too.
 
 Pick the project in **For** over the board. Its trades' columns come forward with the project's ask on the head. The rest fold behind {{button:outline|14 trades folded · Press to show all}}.
 

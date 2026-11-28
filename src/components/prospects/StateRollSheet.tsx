@@ -15,6 +15,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog, usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import { historyLines, leaveOffAsk, noteDraft, NOTE_MAX, personName, sheetFacts, sheetNotes, classWords } from '../../lib/licenseRoll/everyone'
 import { addRollNote, deleteRollNote, leaveOffRoll, readNotesFor, readPersonSheet, type LeaveOffOutcome, type SheetRead } from '../../lib/licenseRoll/everyoneIo'
+import { companyPermitLines, companyPermitTotal } from '../../lib/licenseRoll/companyPermits'
 import { formatCompactNoteDateTime, todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
@@ -169,6 +170,32 @@ export function StateRollSheet({
                 ))}
               </ValueLines>
             </div>
+
+            {(read.permits.kind === 'read' || read.permits.kind === 'failed') && (
+              <div data-roll-permits>
+                <h3 style={cap}>On permits we hold</h3>
+                {read.permits.kind === 'failed' ? (
+                  <div role="alert">
+                    <div style={{ color: 'var(--text-strong)', fontWeight: 700 }}>The permits could not be read.</div>
+                    <div style={{ ...quiet, margin: '4px 0 10px' }}>{read.permits.why}</div>
+                    <button type="button" onClick={() => void load()} style={press}>
+                      Read them again
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <ValueLines>
+                      {companyPermitLines(read.permits.permits, row.business_phone).map((f) => (
+                        <ValueLine key={f.label} label={f.label}>
+                          <ValueSentence text={f.text} />
+                        </ValueLine>
+                      ))}
+                    </ValueLines>
+                    {companyPermitTotal(read.permits.permits) > 0 && <div style={{ ...quiet, marginTop: 6 }}>Matched by the company’s name. Check it before you rely on it.</div>}
+                  </>
+                )}
+              </div>
+            )}
 
             <h3 style={cap}>What changed, as we saw it</h3>
             {read.changes.length === 0 ? (
