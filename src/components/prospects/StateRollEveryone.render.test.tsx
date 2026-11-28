@@ -71,6 +71,7 @@ function sheet(over: Partial<SheetRead> = {}): SheetRead {
     ],
     notes: [note()],
     firstPullDay: '2026-11-21',
+    permits: { kind: 'none' },
     ...over,
   }
 }
@@ -275,6 +276,45 @@ describe('StateRollEveryone', () => {
     expect(screen.getByText('Company address')).toBeTruthy()
     expect(screen.getByText(/12 Sample Rd, Sample City, TX/)).toBeTruthy()
     expect(screen.getByText(/It may be a home/)).toBeTruthy()
+  })
+  it('shows the permits we hold under a responsible master’s company, as a match to check', async () => {
+    io.readPersonSheet.mockResolvedValue(
+      sheet({
+        row: row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC', business_phone: '5125550177' }),
+        permits: { kind: 'read', permits: { cities: [{ city: 'Big City', count: 12, newest: '2026-11-16' }, { city: 'Sample City', count: 2, newest: '2026-10-09' }], phones: ['5125550177'] } },
+      }),
+    )
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('On permits we hold')).toBeTruthy()
+    expect(screen.getByText('Plumbing permits')).toBeTruthy()
+    expect(screen.getByText('Big City')).toBeTruthy()
+    expect(screen.getByText('Nov 16, 2026')).toBeTruthy()
+    expect(screen.getByText('Phone on a permit')).toBeTruthy()
+    expect(screen.getByText(/the same number the state lists/)).toBeTruthy()
+    expect(screen.getByText('Matched by the company’s name. Check it before you rely on it.')).toBeTruthy()
+  })
+  it('says so when no permit names the company, with nothing to check', async () => {
+    io.readPersonSheet.mockResolvedValue(sheet({ row: row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC' }), permits: { kind: 'read', permits: { cities: [], phones: [] } } }))
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('No permit we hold names this company')).toBeTruthy()
+    expect(screen.queryByText(/Check it before you rely on it/)).toBeNull()
+  })
+  it('draws nothing about permits for a person who may not open Permits, and for a row with no company', async () => {
+    io.readPersonSheet.mockResolvedValue(sheet({ row: row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC' }), permits: { kind: 'closed' } }))
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('Endorsements')).toBeTruthy()
+    expect(screen.queryByText('On permits we hold')).toBeNull()
+  })
+  it('says the reason when the permits could not be read, and reads again on the press', async () => {
+    io.readPersonSheet.mockResolvedValue(sheet({ row: row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC' }), permits: { kind: 'failed', why: 'The connection was lost.' } }))
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('The permits could not be read.')).toBeTruthy()
+    expect(screen.getByText('The connection was lost.')).toBeTruthy()
+    // The person is still drawn.
+    expect(screen.getByText('Endorsements')).toBeTruthy()
+    const before = io.readPersonSheet.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: 'Read them again' }))
+    await waitFor(() => expect(io.readPersonSheet.mock.calls.length).toBe(before + 1))
   })
   it('draws no phone and no address line for a person the state lists none for', async () => {
     renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
