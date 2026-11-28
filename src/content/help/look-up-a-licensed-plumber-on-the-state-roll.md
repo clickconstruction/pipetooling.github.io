@@ -2,13 +2,13 @@
 title: look up a licensed plumber on the state roll
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: state roll, everyone, licensed plumber, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
+keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
 where: /prospects?tab=roll&roll=everyone
 order: 128
 ---
 The Everyone view lists every licensed plumber the app keeps for our counties. Press a name to see that person's sheet with our notes.
 
-The list comes from the state plumbing board's public files. The app reads them every Monday morning. The list has no phone, street address or email. The state does not publish those.
+The list comes from the state plumbing board's public files. The app reads them every Monday morning. The list has no home address, home phone or email. The state does not publish those.
 
 ## Who sees it
 
@@ -48,6 +48,20 @@ The list shows fifty people at a time. Press **Show 50 more** at the bottom to s
 ## Read a person's sheet
 
 Press a row to open the sheet. The top lists what the state says. That is the license, its number, its dates, the county and the endorsements.
+
+A responsible master plumber answers for a company. Their sheet names it. It also shows **Company phone** and **Company address** when the state lists them.
+
+:::example A responsible master's sheet
+**Company** Sample Plumbing LLC
+
+**Company phone** (830) 555-0100, as the state lists it
+
+**Company address** 12 Sample Rd, Sample City, TX 78000, as the state lists it. It may be a home.
+:::
+
+These two lines come from the state's file. Nobody here has checked them. For a one-person shop the address may be the owner's home.
+
+A journeyman, a tradesman and a plain master show no phone and no address. The state names no company for them.
 
 **What changed, as we saw it** lists what each Monday read found. That can be a renewal, a lapse or a move to another county. The state keeps no history. So the list starts on the day of our first read.
 

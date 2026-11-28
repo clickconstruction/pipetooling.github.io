@@ -30,6 +30,9 @@ export function countKeysFor(door: DevelopmentDoor): CountKey[] {
 export const OFFICE_READS_MONEY = 'The office reads the money on this site.'
 export const OFFICE_READS_MONEY_CHIP = 'the office reads it'
 
+/** What the page's read says when the development's row does not come: gone, or hidden by the row policies. The Development window reads this to tell a closed door from a failed read. */
+export const DEVELOPMENT_NOT_HERE_WORDS = 'This development is not here.'
+
 /** The words under a job's number when a reader with no `jobs_ledger` read presses it. */
 export function jobDoorClosedWords(jobLabel: string): string {
   return `${jobLabel} opens for the office and Dispatch. Its stage, crew, plans and history are on this page.`

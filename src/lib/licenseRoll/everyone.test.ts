@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  businessAddressWords,
   changeWords,
   classesAskedFor,
   companyWords,
@@ -13,6 +14,7 @@ import {
   notedNumbers,
   oursTags,
   personName,
+  phoneWords,
   pickClass,
   pickStatus,
   rollViewFor,
@@ -47,6 +49,10 @@ function row(over: Partial<EveryoneRow> = {}): EveryoneRow {
     endorsements: [],
     company: '',
     insurance_ends_on: null,
+    business_address: '',
+    business_city: '',
+    business_state: '',
+    business_phone: '',
     ours: false,
     first_seen_on: '2026-11-21',
     gone_on: null,
@@ -143,6 +149,28 @@ describe('the sheet', () => {
     expect(plain(by['Lives in']!.text)).toBe('Bexar County, 78000')
     expect(values(by.Endorsements!.text)).toEqual(['Medical gas', 'Water supply protection'])
     expect(by.Company).toBeUndefined()
+    expect(by['Company phone']).toBeUndefined()
+    expect(by['Company address']).toBeUndefined()
+  })
+  it('shows the phone and address the state lists for a responsible master’s company, as the state’s', () => {
+    const master = row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC', business_address: '12 SAMPLE RD, SUITE 4', business_city: 'SAMPLE CITY', business_state: 'TX', business_phone: '8305550100', zip: '78000-1234' })
+    const by = Object.fromEntries(sheetFacts(master, '2026-11-28').map((f) => [f.label, f]))
+    expect(values(by['Company phone']!.text)).toEqual(['(830) 555-0100'])
+    expect(plain(by['Company phone']!.text)).toBe('(830) 555-0100, as the state lists it')
+    expect(values(by['Company address']!.text)).toEqual(['12 Sample Rd, Suite 4, Sample City, TX 78000-1234'])
+    expect(plain(by['Company address']!.text)).toBe('12 Sample Rd, Suite 4, Sample City, TX 78000-1234, as the state lists it. It may be a home.')
+    // The lines sit under the company they belong to.
+    const labels = sheetFacts(master, '2026-11-28').map((f) => f.label)
+    expect(labels.slice(labels.indexOf('Company'), labels.indexOf('Company') + 3)).toEqual(['Company', 'Company phone', 'Company address'])
+  })
+  it('reads a phone and an address as a person writes them', () => {
+    expect(phoneWords('8305550100')).toBe('(830) 555-0100')
+    expect(phoneWords('830 555 0100 ext 4')).toBe('830 555 0100 ext 4')
+    expect(phoneWords('')).toBe('')
+    expect(businessAddressWords({ business_address: 'P O BOX 12', business_city: 'SAMPLE CITY', business_state: 'tx', zip: '78000' })).toBe('PO Box 12, Sample City, TX 78000')
+    expect(businessAddressWords({ business_address: '', business_city: 'SAMPLE CITY', business_state: 'TX', zip: '' })).toBe('Sample City, TX')
+    // A ZIP alone is where the row is, not an address.
+    expect(businessAddressWords({ business_address: '', business_city: '', business_state: '', zip: '78000' })).toBe('')
   })
   it('says a lapse, a row gone from the file and a responsible master’s insurance', () => {
     const facts = sheetFacts(row({ status: 'expired', gone_on: '2026-11-16', company: 'SAMPLE PLUMBING LLC', insurance_ends_on: '2026-12-02' }), '2026-11-23')
