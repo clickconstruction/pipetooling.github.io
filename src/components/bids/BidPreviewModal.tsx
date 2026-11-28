@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, type UserRole } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -16,6 +16,8 @@ import { formatBidLedgerNumberLabel, resolveBidLedgerPrefix } from '../../lib/le
 import { toAppTzYmd } from '../../utils/datetimeLocal'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import { bidDevelopmentName } from '../../lib/bids/bidBoardDevelopment'
+import { DEVELOPMENT_LINE_NAV, developmentLineTitle, developmentWindowAskFor } from '../../lib/developments/developmentWindow'
+import { openDevelopmentFromWindow } from '../../lib/developments/developmentWindowDoor'
 import { RecordQuestions } from '../developments/RecordQuestions'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { BID_WINDOW_LINE_DRAWN, bidWindowChipPress, bidWindowClosePress, bidWindowHeadPress, bidWindowHeadStacks, bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
@@ -265,6 +267,7 @@ export function BidPreviewModal({
 }: BidPreviewModalProps) {
   const { role } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { showToast } = useToastContext()
   const ledgerPrefixMap = useLedgerPrefixMap()
   const [notesTab, setNotesTab] = useState<BidBoardNotesTab>('all')
@@ -445,17 +448,18 @@ export function BidPreviewModal({
                 ) : null}
               </div>
             ) : null}
-            {/* The development the bid sits in (punch list #208): the house line is the door to the Development page (PR 2, design spike). */}
-            {bid && bidDevelopmentName(bid) && bid.development?.id ? (
+            {/* The development the bid sits in (punch list #208): the house line opens the Development window, the Bid Board's own door (v2.8766), and the window has the press to the page. */}
+            {bid && developmentWindowAskFor(bid) ? (
               <button
                 type="button"
-                title={`Open ${bidDevelopmentName(bid)}: every bid and job on the site, what changed, the plans and the questions`}
+                title={developmentLineTitle(bidDevelopmentName(bid) ?? '')}
                 data-testid="bid-preview-development"
+                data-nav={DEVELOPMENT_LINE_NAV}
                 onClick={() => {
-                  const id = bid.development?.id
-                  if (!id) return
+                  const ask = developmentWindowAskFor(bid)
+                  if (!ask) return
                   onClose()
-                  navigate(`/developments/${id}`)
+                  openDevelopmentFromWindow(ask, pathname, navigate)
                 }}
                 style={{
                   display: 'flex',

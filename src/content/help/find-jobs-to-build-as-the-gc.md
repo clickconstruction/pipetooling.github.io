@@ -6,7 +6,7 @@ keywords: prospects, jobs to gc, gc lead, owner, developer, architect, owner's r
 where: /prospects?kind=gc-leads
 order: 72
 ---
-**Prospects → Jobs to GC** is the calling deck for owners, developers and architects. Each has a job we could build as the GC. You call them, log how it ended, and press {{button:purple|Asked us ✓}} when they ask us to bid.
+The **Jobs to build** deck in Prospects is the calling deck for owners, developers and architects. Open **Prospects**, press **Jobs**, then **3 Contact**. Set **Who** to **Jobs to build**. Each has a job we could build as the GC. You call them, log how it ended, and press {{button:purple|Asked us ✓}} when they ask us to bid.
 
 The deck works like the customer deck. The queue, the timer, callbacks and the Activity report are the same. Only the facts on the card and the last press change.
 
@@ -28,7 +28,7 @@ A lead can have several jobs over the years. Each one is a row in the Jobs box o
 - **Drop** marks a job that is not happening. **Reopen** brings either back.
 - **Remove** takes a lost or dropped job off the card.
 
-The queue has a third order on Jobs to GC, **Soonest bid**. It puts the lead whose job bids soonest first, then never called, then coldest.
+The queue has a third order on Jobs to build, **Soonest bid**. It puts the lead whose job bids soonest first, then never called, then coldest.
 
 :::example A developer from PlanHub
 You type Hill Country Developers, A developer, PlanHub. Then a job: retail shell on FM 1431, 12,000 sq ft, bids due Nov 3. The row reads "Nov 3 · bids due · 19 days".

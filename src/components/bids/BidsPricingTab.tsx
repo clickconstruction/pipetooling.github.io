@@ -122,7 +122,6 @@ import { PricedMarginLine } from './PricedMarginLine'
 import { useBidDifficulty, type BidDifficultyOnScreen } from '../../hooks/useBidDifficulty'
 import { useDifficultyPrice } from '../../hooks/useDifficultyPrice'
 import { bidDifficultyAmountOnRows } from '../../lib/bids/bidDifficulty'
-import { difficultyPriceVersionWords } from '../../lib/bids/difficultyPrice'
 import BidDifficultyStrip from './BidDifficultyStrip'
 import BidScoreHoldLine from './BidScoreHoldLine'
 import BidSitePick from './BidSitePick'
@@ -2955,7 +2954,8 @@ export function BidsPricingTab({
                               lastWrite={bidDifficulty.lastWrite}
                               marginPct={wbMarginPct}
                               sent={!!selectedBidForPricing.bid_date_sent}
-                              priceVersionWords={difficultyPrice ? difficultyPriceVersionWords(difficultyPrice) : null}
+                              priceVersion={difficultyPrice}
+                              loaded={bidDifficulty.loaded}
                               byName={profileName ?? ''}
                               onReadIn={() => bidDifficulty.readIn()}
                               onTakeOff={(key, reason) => bidDifficulty.takeOff(key, reason, profileName ?? '')}

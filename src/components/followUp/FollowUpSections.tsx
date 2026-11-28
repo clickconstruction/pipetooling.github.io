@@ -16,7 +16,7 @@ import { PUT_BACK, setAsideLines, setAsideTitle, type SetAsideRow } from '../../
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { callFirst, callTitle, CALL_WORDS, dayAfter, type CallTaskRow } from '../../lib/calls/callTasks'
 import { boxForNew } from '../../lib/messages/boxes'
-import { LONG_NAME_FIT, ONE_COLUMN } from '../../lib/messages/pageFit'
+import { LONG_NAME_FIT, ONE_COLUMN, WAIT_LINE_FIT, WAIT_LINE_WORDS_FIT } from '../../lib/messages/pageFit'
 import { lineGcProject } from '../../lib/followUp/askArchitect'
 import type { FollowUpContact, FollowUpLine } from '../../lib/followUp/followUpRows'
 import { NEW_LANE_EMPTY, type NewLaneRow } from '../../lib/followUp/newLane'
@@ -33,7 +33,9 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { deskRead, deskReadOf, type Desk } from '../../lib/messages/rowDesk'
 import { DESK_BAND } from '../../lib/messages/deskMarks'
 import { DeskBand } from './DeskBand'
+import { OurMoveChip } from './OurMoveChip'
 import { WhoHasItPill, type Teammate } from './WhoHasItPill'
+import type { PushHoursByUser } from '../../lib/messages/pushHours'
 import { CallButton } from '../messages/CallButton'
 import { EmptyState } from '../EmptyState'
 
@@ -92,6 +94,8 @@ export interface FollowUpSectionsProps<C, N extends { contactId: string }> {
   setAside?: readonly SetAsideRow[]
   /** The rows are the device's kept read (#183 PR 5): every press that writes on a row waits, with *reading again…* as its hover. */
   held?: boolean
+  /** The team's Push me hours (v2.8768), for the moon on a row's face and the off words in its window; none reads as nobody off. */
+  pushHours?: PushHoursByUser
 }
 
 export type LaneLook = 'plain' | 'bands'
@@ -224,7 +228,11 @@ function Section({ id, name, count, note, look, color, action, children }: { id:
 /**
  * One person's row: a press anywhere off its buttons opens the thread at its line. `lead` draws before the name, `beside`
  * and `pill` after it. `band` (v2.6507) is the desk that finishes the row, drawn as a strip on the row's left edge with
- * the row's padding moved right by its width; null draws the row as it was.
+ * the row's padding moved right by its width; null draws the row as it was. Who has them is a face at the row's right
+ * (v2.8768, `WhoHasItPill`'s `face`); on a phone it rides the name's own line, so the grey line under it keeps the
+ * row's whole width and no row gives the pill a line of its own. `wait` is the row's wait chip (v2.8784): by the name
+ * at a desk, after `pill`, and leading the grey line on a phone, where the address after the name had pushed it to a
+ * line of its own.
  */
 function Row<C, N extends { contactId: string }>({
   contact,
@@ -232,6 +240,7 @@ function Row<C, N extends { contactId: string }>({
   lead,
   beside,
   pill,
+  wait,
   sub,
   snippet,
   acts,
@@ -243,14 +252,39 @@ function Row<C, N extends { contactId: string }>({
   lead?: ReactNode
   beside?: ReactNode
   pill?: ReactNode
+  wait?: ReactNode
   sub: string
   snippet?: ReactNode
   acts?: ReactNode
   band?: { desk: Desk; why: string } | null
   props: FollowUpSectionsProps<C, N>
 }) {
-  const { me, team, contacts, todayYmd, nowIso, actions, pressing, held } = props
+  const { me, team, contacts, todayYmd, nowIso, actions, pressing, held, pushHours } = props
   const phone = useIsMobile()
+  const who = (
+    <WhoHasItPill
+      face
+      contact={contact}
+      me={me}
+      team={team}
+      everyone={contacts}
+      todayYmd={todayYmd}
+      nowIso={nowIso}
+      busy={pressing === `hand ${contact.id}`}
+      held={held}
+      onHand={(userId) => actions.hand(contact.id, userId)}
+      {...(pushHours ? { pushHours } : {})}
+    />
+  )
+  const nameLine = (
+    <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+      {lead}
+      <strong style={LONG_NAME_FIT}>{contact.name}</strong>
+      {beside}
+      {pill}
+      {!phone && wait}
+    </span>
+  )
   const bandWidth = band ? (phone ? DESK_BAND.phone.width : DESK_BAND.desk.width) : 0
   return (
     <Card style={{ padding: '0.6rem 0.8rem', ...(band ? { position: 'relative', paddingLeft: `calc(0.8rem + ${bandWidth}px)` } : {}) }}>
@@ -277,25 +311,24 @@ function Row<C, N extends { contactId: string }>({
             {initials(contact)}
           </span>
           <span style={{ display: 'grid', gridTemplateColumns: ONE_COLUMN, flex: 1, minWidth: 180 }}>
-            <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              {lead}
-              <strong style={LONG_NAME_FIT}>{contact.name}</strong>
-              {beside}
-              {pill}
-            </span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{sub}</span>
+            {phone ? (
+              <span data-who-on-name-line style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem', alignItems: 'start' }}>
+                {nameLine}
+                {who}
+              </span>
+            ) : (
+              nameLine
+            )}
+            {phone && wait ? (
+              <span data-wait-line style={{ fontSize: '0.8rem', color: 'var(--text-muted)', ...WAIT_LINE_FIT }}>
+                {wait}
+                {sub && <span style={WAIT_LINE_WORDS_FIT}>{sub}</span>}
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{sub}</span>
+            )}
           </span>
-          <WhoHasItPill
-            contact={contact}
-            me={me}
-            team={team}
-            everyone={contacts}
-            todayYmd={todayYmd}
-            nowIso={nowIso}
-            busy={pressing === `hand ${contact.id}`}
-            held={held}
-            onHand={(userId) => actions.hand(contact.id, userId)}
-          />
+          {!phone && who}
         </div>
         {snippet && <div style={{ fontSize: '0.875rem', color: 'var(--text-base)' }}>{snippet}</div>}
         {acts && <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>{acts}</div>}
@@ -413,10 +446,12 @@ function SetAsideFold({ rows, nowIso, pressing, held, onPutBack }: { rows: reado
  * A person who still needs sorting. One control, the sort's question before the name (*Who is this? ›*, since v2.6191;
  * beside it from v2.5793), opens the thread at the sort card, as the row itself does; nothing repeats it under the
  * subject. After the name, the address or the number the line came from (`row.reach`), quiet, unless the name is it
- * already. When the app texted back after their missed call (v2.6012) a quiet line says so, and that the row still waits.
+ * already, then the wait as the chip Needs a reply has (*Our move · 3 h*, v2.8773; grey words in the line under the
+ * name until then, `row.when`, which the Sort all desk's card still reads). When the app texted back after their
+ * missed call (v2.6012) a quiet line says so, and that the row still waits.
  */
 function NewRowView<C, N extends { contactId: string }>({ row, contact, ...props }: { row: NewLaneRow; contact: FollowUpContact } & FollowUpSectionsProps<C, N>) {
-  const { actions } = props
+  const { actions, nowIso } = props
   return (
     <Row
       contact={contact}
@@ -435,7 +470,9 @@ function NewRowView<C, N extends { contactId: string }>({ row, contact, ...props
           </span>
         ) : undefined
       }
-      sub={[contact.kind === 'unknown' ? '' : companyOf(contact), row.via, row.when].filter(Boolean).join(' · ')}
+      // The wait, said once (v2.8773): the chip Needs a reply has, counted from the row's own line against the clock.
+      wait={<OurMoveChip since={row.at} nowIso={nowIso} />}
+      sub={[contact.kind === 'unknown' ? '' : companyOf(contact), row.via].filter(Boolean).join(' · ')}
       snippet={clip(row.words)}
       acts={
         row.autoLine ? (
@@ -459,13 +496,7 @@ function ReplyRowView<C, N extends { contactId: string }>({ row, contact, ...pro
       landOn={row.landOnId}
       // The desk band (PR 2 of #258, v2.6616): the same rule as New's rows, read from the sender and the line they wrote on.
       band={deskReadOf(contact, line ?? null)}
-      pill={
-        row.waitingSince ? (
-          <Chip tone="amber" title="Their word was last, so the next move is ours. It counts from their last message.">
-            Our move · {agoWords(row.waitingSince, nowIso)}
-          </Chip>
-        ) : undefined
-      }
+      wait={<OurMoveChip since={row.waitingSince} nowIso={nowIso} />}
       sub={companyOf(contact)}
       snippet={
         line ? (

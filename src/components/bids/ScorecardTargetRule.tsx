@@ -1,5 +1,5 @@
 /**
- * Bid Board → Pricing rules → **The score's target** (team scorecard, punch list #360, PR 3): the profit on each paid
+ * Pricing rules → **The score's target** (team scorecard, punch list #360, PR 3): the profit on each paid
  * field hour the owner wants on top of break-even, the one number the hurdle is built from. It sits beside what a
  * GC's difficulty costs because both are rules the office sets for pricing; unlike the price list it is one setting
  * and not a version, so it has its own press. The owner and a dev set it; the rest of the board reads it.
