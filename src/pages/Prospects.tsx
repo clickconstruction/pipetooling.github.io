@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useLitPillInView } from '../hooks/useLitPillInView'
 import { prospectsPagePadding } from '../lib/prospects/pagePadding'
@@ -29,7 +29,8 @@ import {
 } from '../lib/prospects/prospectConversion'
 import { opensOnOverview, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
 import { ProspectsOverview } from '../components/prospects/ProspectsOverview'
-import { PROSPECT_KINDS, PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
+import { prospectsPillRow, type ProspectsPill } from '../lib/prospects/prospectsPills'
+import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
 import { addGcCompany, askGcCompanies } from '../lib/gc/gcIo'
 import { kindFromSearch } from '../lib/prospects/laneLoad'
 import { doubleLaneParams, type CompanyDouble } from '../lib/prospects/companyDouble'
@@ -89,6 +90,18 @@ type ProspectsTopTab = 'overview' | 'customers' | 'team' | 'research' | 'roll'
 type ProspectsTab = 'follow-up' | 'board' | 'prospect-list' | 'convert' | 'activity'
 
 const PROSPECTS_TABS: ProspectsTab[] = ['follow-up', 'board', 'prospect-list', 'convert', 'activity']
+
+/** A funnel's name over its pills in the top row: small, quiet, with a rule to its left. */
+const PILL_LABEL_STYLE: CSSProperties = {
+  fontSize: '0.6875rem',
+  textTransform: 'uppercase',
+  letterSpacing: '0.06em',
+  fontWeight: 700,
+  color: 'var(--text-faint)',
+  padding: '0 0 0 0.6rem',
+  borderLeft: '1px solid var(--border)',
+  flexShrink: 0,
+}
 
 const tabStyle = (active: boolean) => ({
   ...pageTabStyle(active),
@@ -1296,6 +1309,19 @@ export default function Prospects() {
   const pillRowRef = useRef<HTMLDivElement>(null)
   useLitPillInView(pillRowRef, [topTab, kind, canAccessFollowUp, canOpenHiring, canResearch, canReadRoll, authLoading, isMobile].join(':'))
 
+  // The top row's pills (punch list #450): which is lit, what a press opens and what it says. Their order is
+  // `prospectsPillRow`'s, each funnel from its first step to its last.
+  const lanePill = (k: ProspectKind) => ({ lit: topTab === 'customers' && kind === k, open: () => setKindTab(k), words: PROSPECT_KIND_WORDS[k].tab })
+  const PILLS: Record<ProspectsPill, { lit: boolean; open: () => void; words: string }> = {
+    overview: { lit: topTab === 'overview', open: openOverviewTab, words: 'Overview' },
+    permits: { lit: topTab === 'research', open: openResearchTab, words: 'Permits' },
+    customers: lanePill('customer'),
+    'gc-leads': lanePill('gc_lead'),
+    roll: { lit: topTab === 'roll', open: openRollTab, words: 'State roll' },
+    hiring: { lit: topTab === 'team', open: openTeamTab, words: 'Hiring' },
+    subs: lanePill('sub'),
+  }
+
   if (authLoading) {
     return (
       <div style={{ padding: '1rem 1.5rem' }}>
@@ -1323,29 +1349,21 @@ export default function Prospects() {
       <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border)', marginBottom: isMobile ? '0.5rem' : '1rem', overflow: 'hidden' }}>
         <div ref={pillRowRef} style={{ flex: 1, minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: 'max-content' }}>
-            <button type="button" aria-current={topTab === 'overview' ? 'true' : undefined} onClick={openOverviewTab} style={pageTabStyle(topTab === 'overview')}>
-              Overview
-            </button>
-            {canAccessFollowUp && PROSPECT_KINDS.map((k) => (
-              <button key={k} type="button" aria-current={topTab === 'customers' && kind === k ? 'true' : undefined} onClick={() => setKindTab(k)} style={pageTabStyle(topTab === 'customers' && kind === k)}>
-                {PROSPECT_KIND_WORDS[k].tab}
-              </button>
-            ))}
-            {canOpenHiring && (
-              <button type="button" aria-current={topTab === 'team' ? 'true' : undefined} onClick={openTeamTab} style={pageTabStyle(topTab === 'team')}>
-                Hiring
-              </button>
-            )}
-            {canResearch && (
-              <button type="button" aria-current={topTab === 'research' ? 'true' : undefined} onClick={openResearchTab} style={pageTabStyle(topTab === 'research')}>
-                Permits
-              </button>
-            )}
-            {canReadRoll && (
-              <button type="button" aria-current={topTab === 'roll' ? 'true' : undefined} onClick={openRollTab} style={pageTabStyle(topTab === 'roll')}>
-                State roll
-              </button>
-            )}
+            {prospectsPillRow({ deck: canAccessFollowUp, permits: canResearch, hiring: canOpenHiring, roll: canReadRoll }).map((item) => {
+              if (item.kind === 'label') {
+                return (
+                  <span key={`label-${item.text}`} data-pill-label style={PILL_LABEL_STYLE}>
+                    {item.text}
+                  </span>
+                )
+              }
+              const pill = PILLS[item.pill]
+              return (
+                <button key={item.pill} type="button" aria-current={pill.lit ? 'true' : undefined} onClick={pill.open} style={pageTabStyle(pill.lit)}>
+                  {pill.words}
+                </button>
+              )
+            })}
           </div>
         </div>
         <h1 style={{ margin: 0, marginLeft: '1rem', flexShrink: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-strong)' }}>Prospects</h1>

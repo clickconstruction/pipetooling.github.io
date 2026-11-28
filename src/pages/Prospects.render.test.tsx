@@ -558,6 +558,32 @@ describe('Overview, the landing page', () => {
   })
 })
 
+describe('the top row runs in the order of the work', () => {
+  /** The row as it reads: a funnel's label in brackets, then its pills. */
+  const topRow = () => {
+    const row = screen.getByRole('button', { name: 'Overview' }).parentElement as HTMLElement
+    return [...row.children].map((el) => (el.hasAttribute('data-pill-label') ? `[${el.textContent}]` : el.textContent))
+  }
+
+  it('Overview, then Jobs from Permits to the lanes, then People from the State roll to Subs', async () => {
+    await overview('/prospects?tab=overview')
+    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits', 'Customers', 'Jobs to GC', '[People]', 'State roll', 'Hiring', 'Subs'])
+  })
+
+  it('an estimator with Permits alone gets Overview and Permits under Jobs', async () => {
+    world.role = 'estimator'
+    world.teamProspectsAccess = false
+    await overview('/prospects?tab=overview')
+    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits'])
+  })
+
+  it('a lane’s pill is still the lit one on its lane', async () => {
+    await deck('/prospects?tab=follow-up&kind=subs')
+    expect(screen.getByRole('button', { name: 'Subs' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Customers' }).getAttribute('aria-current')).toBeNull()
+  })
+})
+
 describe('who may open what', () => {
   it.each(['master_technician', 'assistant', 'controller'])('%s works the deck', async (role) => {
     world.role = role

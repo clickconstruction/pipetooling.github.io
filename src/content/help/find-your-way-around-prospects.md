@@ -47,6 +47,6 @@ An empty step says what fills it. Its button opens the step that feeds it. Inter
 
 ## The other tabs
 
-The tabs beside **Overview** still open each part directly. Every old link still opens the place it always did. A link that names a prospect still opens that card on the deck.
+The tabs beside **Overview** still open each part directly. They run in the order of the work. **Jobs** comes first, from Permits to the calling lanes. **People** follows, from the State roll to Subs. Every old link still opens the place it always did. A link that names a prospect still opens that card on the deck.
 
 To work the deck, read [work the prospect calling queue](/help/work-the-prospect-calling-queue). To skim permits, read [research the permits a city issues](/help/research-permits-for-work-to-bid).
