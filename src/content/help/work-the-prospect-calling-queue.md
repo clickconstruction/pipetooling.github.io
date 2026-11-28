@@ -11,7 +11,7 @@ A prospect is a company we want something from. Everything you record feeds the 
 
 ## Three kinds of prospect
 
-The top row picks what you are finding. **Customers** are GCs and owners who could send us plans for our trades. **Jobs to GC** are owners, developers and architects with a job we could build as the GC. **Subs** are trade companies for the bench. Each kind has its own queue and its own last press. Read [find jobs to build as the GC](/help/find-jobs-to-build-as-the-gc) and [find subs for the bench](/help/find-subs-for-the-bench). The rest of this guide is the same on every kind.
+The deck finds three kinds of company. Press **Jobs**, then **3 Contact**, for the first two. The **Who** switch picks between them. **Plumbing work** is GCs and owners who could send us plans for our trades. **Jobs to build** is owners, developers and architects with a job we could build as the GC. Press **Subs** in the top row for trade companies for the bench. Each kind has its own queue and its own last press. Read [find jobs to build as the GC](/help/find-jobs-to-build-as-the-gc) and [find subs for the bench](/help/find-subs-for-the-bench). The rest of this guide is the same on every kind.
 
 ## The person and the company
 
@@ -51,6 +51,14 @@ Just *looking* at a prospect changes nothing for anyone else. Working it does. Y
 :::example Someone got there first
 If a colleague started the same prospect in the last half hour (say you both opened it from the Prospect List), your card shows a quiet {{chip:gray|Danny is calling this one}} chip. Nothing stops you — it's a heads-up, not a lock on the door — but check with them before you dial twice.
 :::
+
+## Keep them on Messages
+
+Press **Open their thread** on the card. It opens their thread on Messages. A first press starts the thread from the number and email on the card.
+
+Send a text or an email from the thread, or log the call there. Messages then holds the person in **Follow up**, with whose move it is and who has them. Nobody you reach is left behind.
+
+A text still waits on a Yes to **May we text?**. An email and a logged call do not.
 
 ## Where the numbers go
 

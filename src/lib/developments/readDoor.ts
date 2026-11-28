@@ -8,7 +8,7 @@
  * price and a job's figure are not drawn, and a job's number opens nothing (the Job window reads
  * `jobs_ledger` too). Pure: the page asks for the door once and hands it down.
  */
-import type { UserRole } from '../../hooks/useAuth'
+import type { UserRole } from '../../types/userRole'
 import { isStaffFullJobLedgerDetailRole } from '../jobDetailModalRole'
 import type { CountKey } from './countCards'
 import type { MemberBid, MemberJob } from './overview'
@@ -29,6 +29,9 @@ export function countKeysFor(door: DevelopmentDoor): CountKey[] {
 /** What the Money look says, and the strip's chip, when the reader has no money. */
 export const OFFICE_READS_MONEY = 'The office reads the money on this site.'
 export const OFFICE_READS_MONEY_CHIP = 'the office reads it'
+
+/** What the page's read says when the development's row does not come: gone, or hidden by the row policies. The Development window reads this to tell a closed door from a failed read. */
+export const DEVELOPMENT_NOT_HERE_WORDS = 'This development is not here.'
 
 /** The words under a job's number when a reader with no `jobs_ledger` read presses it. */
 export function jobDoorClosedWords(jobLabel: string): string {

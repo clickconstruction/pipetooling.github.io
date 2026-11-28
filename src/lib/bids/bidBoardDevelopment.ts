@@ -1,10 +1,12 @@
 /**
  * The development on the Bid Board (punch list #208, PR 1, v2.6019): the house line under a
  * row's customer, the search by name and the house filter beside the search. The Pipeline's
- * `developmentFilterOptionsFromJobs` / `filterJobsByDevelopment` (`jobsStagesBoard.ts`) are the
- * pattern; these are the bid versions over the board's own rows, so the two boards read a
- * development the same way.
+ * `filterJobsByDevelopment` (`jobsStagesBoard.ts`) is the pattern; these are the bid versions over
+ * the board's own rows, so the two boards read a development the same way. The filter's press and
+ * its menu are `developments/developmentFilterMenu.ts`, one kernel for both boards.
  */
+import { DEVELOPMENT_FILTER_NONE } from '../developments/developmentFilterMenu'
+import { getSubmissionSectionKey, type SubmissionSectionSource } from './submissionSections'
 
 /** The embedded `development:development_id(id, name)` join a bid row carries. */
 export type BidDevelopmentJoin = { id: string; name: string | null } | null | undefined
@@ -13,7 +15,7 @@ export type BidDevelopmentJoin = { id: string; name: string | null } | null | un
 export type BidWithDevelopment = { development?: BidDevelopmentJoin }
 
 /** Sentinel for the house filter: only bids WITHOUT a development (the fill-them-in worklist). */
-export const BID_BOARD_DEVELOPMENT_FILTER_NONE = 'no-development'
+export const BID_BOARD_DEVELOPMENT_FILTER_NONE = DEVELOPMENT_FILTER_NONE
 
 /** A bid's development name as the row prints it: trimmed, or null when the bid has none. */
 export function bidDevelopmentName(bid: BidWithDevelopment): string | null {
@@ -22,16 +24,18 @@ export function bidDevelopmentName(bid: BidWithDevelopment): string | null {
   return (d.name ?? '').trim() || '—'
 }
 
-/** Distinct developments among the loaded bids, name-sorted, for the house filter's list. */
-export function developmentFilterOptionsFromBids(bids: readonly BidWithDevelopment[]): Array<{ id: string; name: string }> {
-  const byId = new Map<string, string>()
-  for (const b of bids) {
-    const d = b.development
-    if (d?.id && !byId.has(d.id)) byId.set(d.id, (d.name ?? '').trim() || '—')
-  }
-  return [...byId.entries()]
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+/**
+ * The bids the board draws in one of its sections: every loaded bid but an unsent one archived off
+ * the working board, which waits in the Archived window. The house filter's menu counts these, so a
+ * row's count is the number of bids the board shows after the pick, and a development whose only
+ * bids are archived is not on the list. The rule is the buckets' own (`getSubmissionSectionKey` and
+ * the archived-working exclusion).
+ */
+export function bidsDrawnOnTheBoard<T extends SubmissionSectionSource & { working_board_archived_at?: string | null }>(bids: readonly T[]): T[] {
+  return bids.filter((b) => {
+    const section = getSubmissionSectionKey(b)
+    return section != null && !(section === 'unsent' && b.working_board_archived_at)
+  })
 }
 
 /** '' / null = every bid; BID_BOARD_DEVELOPMENT_FILTER_NONE = bids without a development; else one development's bids. */

@@ -23,6 +23,10 @@
  * date with it, and 159 px at 320. The list is now `LANE_LIST`. The words keep `SEARCH_WORDS_ROOM` and may break
  * where they must, and when the date does not fit beside them it drops to a line of its own, at the right.
  *
+ * A row's wait chip (v2.8773) sat by the name. On a phone the address after the name pushed it to a line of its own,
+ * on all 32 of New's rows the day it shipped. Since v2.8784 it leads the grey line under the name there instead
+ * (`WAIT_LINE_FIT`), on New and on Needs a reply, and stays by the name at a desk.
+ *
  * Pure: the styles the page, its two lanes and its search draw.
  */
 import type { CSSProperties } from 'react'
@@ -62,6 +66,20 @@ export const WENT_OUT_WHEN_FIT: CSSProperties = { marginLeft: 'auto', minWidth: 
  * break where it must. At 320 px such a name stood 34 px out of its row.
  */
 export const LONG_NAME_FIT: CSSProperties = { overflowWrap: 'anywhere', minWidth: 0 }
+
+/** The room the grey words keep beside the wait chip before they move to a line of their own. */
+export const WAIT_LINE_WORDS_ROOM = '7rem'
+
+/**
+ * The grey line under a name on a phone, when the wait chip leads it (v2.8784): the chip, then the words, on one line
+ * when both fit. By the name the chip dropped under the address the line came from, a line of its own on every such
+ * row, and its place moved with the length of each name. Here it shares a line the row already had, at the same left
+ * edge on every row.
+ */
+export const WAIT_LINE_FIT: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.15rem 0.4rem', minWidth: 0 }
+
+/** The grey words after the chip: they take the room that is left, and break where they must. */
+export const WAIT_LINE_WORDS_FIT: CSSProperties = { flex: `1 1 ${WAIT_LINE_WORDS_ROOM}`, minWidth: 0, overflowWrap: 'anywhere' }
 
 /** The room a search hit's words keep before its date moves to a line of its own. */
 export const SEARCH_WORDS_ROOM = '11rem'

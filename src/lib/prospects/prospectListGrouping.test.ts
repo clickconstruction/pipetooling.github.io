@@ -66,23 +66,40 @@ describe('groupProspectsForList', () => {
     expect(g.recent).toHaveLength(0)
   })
 
-  it('buckets called prospects by last_contact age: <30 recent, 30–89 going cold, 90+ cold', () => {
-    const rows = [
-      prospect({ id: 'r', last_contact: daysAgo(29) }),
-      prospect({ id: 'g1', last_contact: daysAgo(30) }),
-      prospect({ id: 'g2', last_contact: daysAgo(89) }),
-      prospect({ id: 'c', last_contact: daysAgo(90) }),
-    ]
-    const g = groupProspectsForList(rows, new Set(['r', 'g1', 'g2', 'c']), NOW)
-    expect(g.recent.map((p) => p.id)).toEqual(['r'])
-    expect(g.going_cold.map((p) => p.id).sort()).toEqual(['g1', 'g2'])
-    expect(g.cold.map((p) => p.id)).toEqual(['c'])
+  it('a called prospect touched in the last 30 days is recent, whether it answered or not', () => {
+    const rows = [prospect({ id: 'r', last_contact: daysAgo(29) }), prospect({ id: 'ra', last_contact: daysAgo(3) })]
+    const g = groupProspectsForList(rows, new Set(['r', 'ra']), NOW, new Set(['ra']))
+    expect(g.recent.map((p) => p.id).sort()).toEqual(['r', 'ra'])
   })
 
-  it('sends a called prospect with no last_contact to cold', () => {
-    const rows = [prospect({ id: 'x', last_contact: null })]
-    const g = groupProspectsForList(rows, new Set(['x']), NOW)
-    expect(g.cold.map((p) => p.id)).toEqual(['x'])
+  it('past 30 days a called prospect sits by whether it ever answered (punch list #450)', () => {
+    const rows = [
+      prospect({ id: 'a1', last_contact: daysAgo(30) }),
+      prospect({ id: 'a2', last_contact: daysAgo(200) }),
+      prospect({ id: 'o1', last_contact: daysAgo(31) }),
+      prospect({ id: 'o2', last_contact: daysAgo(400) }),
+    ]
+    const g = groupProspectsForList(rows, new Set(['a1', 'a2', 'o1', 'o2']), NOW, new Set(['a1', 'a2']))
+    expect(g.answered_before.map((p) => p.id)).toEqual(['a1', 'a2'])
+    expect(g.old_list.map((p) => p.id)).toEqual(['o1', 'o2'])
+    expect(g.recent).toHaveLength(0)
+  })
+
+  it('a called prospect with no last_contact is not recent: answered before, or the old list', () => {
+    const rows = [prospect({ id: 'x', last_contact: null }), prospect({ id: 'y', last_contact: null })]
+    const g = groupProspectsForList(rows, new Set(['x', 'y']), NOW, new Set(['y']))
+    expect(g.old_list.map((p) => p.id)).toEqual(['x'])
+    expect(g.answered_before.map((p) => p.id)).toEqual(['y'])
+  })
+
+  it('with no answered set handed in, nobody reads as answered', () => {
+    const g = groupProspectsForList([prospect({ id: 'x', last_contact: daysAgo(60) })], new Set(['x']), NOW)
+    expect(g.old_list.map((p) => p.id)).toEqual(['x'])
+  })
+
+  it('opens Answered before with the two live sections, and leaves the old list closed', () => {
+    expect(LIST_SECTION_ORDER.slice(0, 4)).toEqual(['answered_before', 'never_called', 'recent', 'old_list'])
+    expect([...LIST_SECTIONS_DEFAULT_OPEN].sort()).toEqual(['answered_before', 'never_called', 'recent'])
   })
 
   it('sorts never_called oldest entry first and the rest newest touch first', () => {

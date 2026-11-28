@@ -1,5 +1,7 @@
 /**
- * Bid Board → Pricing rules (punch list #357, PR 4): the price list that turns a GC's rating into cost lines.
+ * Pricing rules (punch list #357, PR 4): the price list that turns a GC's rating into cost lines. Opened from a bid's
+ * Pricing tab (`PricingRulesDoor`, v2.8775); the Bid Board mounts it for `/bids?tab=bid-board&rules=1` and has had no
+ * press for it since v2.8781.
  *
  * The owner, the controller and a dev edit; everyone else with the board reads. The sheet opens on the published
  * version's numbers; an edit makes a draft, and **Save as version N** writes the draft and publishes it in one press

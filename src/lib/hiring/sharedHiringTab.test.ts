@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardIntro, coerceStage, hiringTabPowers, stageAllowed } from './sharedHiringTab'
+import { boardIntro, coerceStage, hiringTabPowers, stageAllowed, stagesBesideStage } from './sharedHiringTab'
 
 describe('the shared Hiring tab', () => {
   it('keeps Hire and Review for the board', () => {
@@ -27,5 +27,20 @@ describe('the shared Hiring tab', () => {
     expect(boardIntro(true, 2)).toMatch(/^Two columns were shared with you/)
     expect(boardIntro(true, 5)).toMatch(/^5 columns were shared with you/)
     expect(boardIntro(false, 3)).toMatch(/^One column per role/)
+  })
+})
+
+describe('stagesBesideStage (punch list #450)', () => {
+  it('names the stages that share a step, and none for a step of one stage', () => {
+    expect(stagesBesideStage('screen', false)).toEqual([])
+    expect(stagesBesideStage('interview', false)).toEqual(['interview', 'tryout'])
+    expect(stagesBesideStage('tryout', false)).toEqual(['interview', 'tryout'])
+    expect(stagesBesideStage('hire', false)).toEqual(['hire', 'review'])
+    expect(stagesBesideStage('review', false)).toEqual(['hire', 'review'])
+  })
+
+  it('a share holder sees Interview and Try-out together and nothing of the office’s', () => {
+    expect(stagesBesideStage('interview', true)).toEqual(['interview', 'tryout'])
+    expect(stagesBesideStage('screen', true)).toEqual([])
   })
 })

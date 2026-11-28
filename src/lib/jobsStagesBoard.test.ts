@@ -17,7 +17,6 @@ import {
   gcFilterOptionsFromJobs,
   STAGES_ACCOUNT_MAN_FILTER_NONE,
   STAGES_GC_FILTER_NO_GC,
-  developmentFilterOptionsFromJobs,
   filterJobsByDevelopment,
   STAGES_DEVELOPMENT_FILTER_NONE,
   jobBillingUnallocatedDollars,
@@ -33,6 +32,7 @@ import {
   reclampedPartialInvoiceInput,
 } from './jobsStagesBoard'
 import type { JobWithDetails } from '../types/jobWithDetails'
+import { DEVELOPMENT_FILTER_NONE, developmentFilterOptions } from './developments/developmentFilterMenu'
 
 function jobStub(overrides: Partial<JobWithDetails> & Pick<JobWithDetails, 'id' | 'invoices'>): JobWithDetails {
   return {
@@ -497,10 +497,12 @@ describe('filterJobsByStagesSearch', () => {
     const w = jobStub({ id: 'j3', invoices: [], development: { id: 'dev-a', name: 'ash creek' } })
     const none = jobStub({ id: 'j4', invoices: [] })
     const jobsList = [s1, s2, w, none]
-    expect(developmentFilterOptionsFromJobs(jobsList)).toEqual([
+    // The list and its counts are the shared kernel's, over the same rows.
+    expect(developmentFilterOptions(jobsList)).toEqual([
       { id: 'dev-a', name: 'ash creek' },
       { id: 'dev-s', name: 'Sagemoor Phase 2' },
     ])
+    expect(STAGES_DEVELOPMENT_FILTER_NONE).toBe(DEVELOPMENT_FILTER_NONE)
     expect(filterJobsByDevelopment(jobsList, null).map((j) => j.id)).toEqual(['j1', 'j2', 'j3', 'j4'])
     expect(filterJobsByDevelopment(jobsList, 'dev-s').map((j) => j.id)).toEqual(['j1', 'j2'])
     expect(filterJobsByDevelopment(jobsList, STAGES_DEVELOPMENT_FILTER_NONE).map((j) => j.id)).toEqual(['j4'])

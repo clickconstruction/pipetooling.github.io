@@ -5,42 +5,48 @@
  * prospects sat at warmth 0 when this shipped), so the list rendered as one
  * giant bucket. These sections follow the pipeline instead:
  *
- *   never_called → recent (<30d) → going_cold (30–90d) → cold (90d+)
+ *   answered_before → never_called → recent (<30d) → old_list
  *   then the terminal states: converted, cant_reach, not_a_fit
+ *
+ * Since v2.8779 (punch list #450) a row with no touch in 30 days sits by whether it ever picked up, where it sat
+ * by how long ago (going cold at 30 to 90 days, cold past 90). **Answered before** is the people who picked up and
+ * were not gone back to: it is first and open. **Old list** is the ones called and never reached: it is closed.
+ * The owner's Customers list of early 2026 is why: two thirds of it had not been touched in 90 days, and the ones
+ * who had answered sat folded away among the ones who never did. No row changes; this is how the list is drawn.
  *
  * "Called" matches the Follow Up queue's definition (v2.2301): the prospect
  * has at least one `didnt_answer` / `answered` comment. A site-visit note or
  * email bumps `last_contact` but is not a call, so a noted-but-never-called
  * prospect stays in `never_called`.
  *
- * Recency buckets use `last_contact` age (any touch counts as contact);
- * a called prospect with no `last_contact` lands in `cold`.
+ * Recent uses `last_contact` age (any touch counts as contact); a called prospect with no `last_contact` is not
+ * recent. Answered is at least one `answered` comment, ever.
  */
 
 export type ListSectionKey =
+  | 'answered_before'
   | 'never_called'
   | 'recent'
-  | 'going_cold'
-  | 'cold'
+  | 'old_list'
   | 'converted'
   | 'cant_reach'
   | 'not_a_fit'
 
 export const LIST_SECTION_ORDER: readonly ListSectionKey[] = [
+  'answered_before',
   'never_called',
   'recent',
-  'going_cold',
-  'cold',
+  'old_list',
   'converted',
   'cant_reach',
   'not_a_fit',
 ]
 
 export const LIST_SECTION_LABELS: Record<ListSectionKey, string> = {
+  answered_before: 'Answered before — they picked up, and no touch in 30+ days',
   never_called: 'Never called',
   recent: 'Recently contacted — any touch in the last 30 days',
-  going_cold: 'Going cold — last touch 30–90 days ago',
-  cold: 'Cold — no touch in 90+ days',
+  old_list: 'Old list — called and never answered, no touch in 30+ days',
   converted: 'Converted',
   cant_reach: "Can't reach",
   not_a_fit: 'No longer a fit',
@@ -48,10 +54,10 @@ export const LIST_SECTION_LABELS: Record<ListSectionKey, string> = {
 
 /** Short names for the count chips above the list. */
 export const LIST_SECTION_CHIP_LABELS: Record<ListSectionKey, string> = {
+  answered_before: 'Answered before',
   never_called: 'Never called',
   recent: 'Recent',
-  going_cold: 'Going cold',
-  cold: 'Cold',
+  old_list: 'Old list',
   converted: 'Converted',
   cant_reach: "Can't reach",
   not_a_fit: 'Not a fit',
@@ -59,13 +65,13 @@ export const LIST_SECTION_CHIP_LABELS: Record<ListSectionKey, string> = {
 
 /** Sections that start expanded; everything else starts collapsed. */
 export const LIST_SECTIONS_DEFAULT_OPEN: ReadonlySet<ListSectionKey> = new Set([
+  'answered_before',
   'never_called',
   'recent',
 ])
 
 const DAY_MS = 86_400_000
 const RECENT_MAX_DAYS = 30
-const GOING_COLD_MAX_DAYS = 90
 
 export type ListGroupableProspect = {
   id: string
@@ -109,12 +115,14 @@ export function groupProspectsForList<T extends ListGroupableProspect>(
   prospects: readonly T[],
   calledIds: ReadonlySet<string>,
   nowMs: number,
+  /** The prospects with at least one answered call, ever. Left out, nobody reads as answered. */
+  answeredIds: ReadonlySet<string> = new Set(),
 ): Record<ListSectionKey, T[]> {
   const sections: Record<ListSectionKey, T[]> = {
+    answered_before: [],
     never_called: [],
     recent: [],
-    going_cold: [],
-    cold: [],
+    old_list: [],
     converted: [],
     cant_reach: [],
     not_a_fit: [],
@@ -131,8 +139,8 @@ export function groupProspectsForList<T extends ListGroupableProspect>(
     } else {
       const d = daysSince(p.last_contact, nowMs)
       if (d != null && d < RECENT_MAX_DAYS) sections.recent.push(p)
-      else if (d != null && d < GOING_COLD_MAX_DAYS) sections.going_cold.push(p)
-      else sections.cold.push(p)
+      else if (answeredIds.has(p.id)) sections.answered_before.push(p)
+      else sections.old_list.push(p)
     }
   }
 
