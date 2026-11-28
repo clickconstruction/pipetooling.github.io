@@ -36,7 +36,7 @@ The four columns are added in one `ALTER TABLE`, so the table is locked once, fo
 
 ## Applying it
 
-`supabase db push`, once the file is on `main`. Then regenerate `src/types/database.ts`. Nothing reads or writes the columns until the pull and the sheet ship, in the next PR, and `license-roll-pull` is deployed after that merge.
+`supabase db push`, once the file is on `main`. Then regenerate `src/types/database.ts`. Nothing read or wrote the columns until the pull and the sheet shipped in v2.8771, with `license-roll-pull` deployed after that merge.
 
 ## To check it
 
@@ -47,3 +47,5 @@ SELECT column_name, data_type, column_default, is_nullable
  ORDER BY 1;                                                              -- four rows, text, '', NO
 SELECT count(*) FROM public.license_roll WHERE business_phone <> '';     -- 0 until the pull is deployed and runs
 ```
+
+**Applied** to prod by 2026-11-28: `npm run check:migration-drift` read 1,515 versions applied against 1,515 files on `origin/main`, this version among them (read in the docs pass after #10121); types regenerated in #10132. `license-roll-pull` and `dev-mcp` read current the same day (`EDGE_DRIFT_GRACE_HOURS=0 npm run check:edge-drift`, all 203 functions).
