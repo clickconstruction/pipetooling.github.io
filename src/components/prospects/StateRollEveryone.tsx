@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
+import { RollChip as Chip } from './StateRollChip'
+import { filterHeight, LIT_LINE } from './stateRollFilterLook'
 import { StateRollSheet } from './StateRollSheet'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -53,44 +55,6 @@ const th = { textAlign: 'left', padding: '7px 8px', fontSize: '0.75rem', color: 
 const td = { textAlign: 'left', padding: '8px', borderBottom: '1px solid var(--border)', verticalAlign: 'top', fontSize: '0.875rem', color: 'var(--text)' } as const
 
 const SEARCH_WAIT_MS = 300
-
-/** The line a lit filter is drawn with. A saturated status colour, so it stays literal. */
-const LIT_LINE = '#93b4f5'
-
-/** A filter press is a thumb tall on a phone and the height of a desk control on a desk. */
-const filterHeight = (thumb: boolean): number => (thumb ? 44 : 30)
-
-function Chip({ on, label, count, thumb, onPress }: { on: boolean; label: string; count?: number; thumb: boolean; onPress: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onPress}
-      style={{
-        fontFamily: 'inherit',
-        minHeight: filterHeight(thumb),
-        padding: thumb ? '0 14px' : '0 10px',
-        borderRadius: 999,
-        fontSize: '0.8125rem',
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        cursor: 'pointer',
-        border: `1px solid ${on ? LIT_LINE : 'var(--border)'}`,
-        background: on ? 'var(--bg-blue-tint)' : 'var(--surface)',
-        color: on ? 'var(--text-blue-700)' : 'var(--text)',
-        fontWeight: on ? 600 : 400,
-      }}
-    >
-      {label}
-      {count != null && (
-        <>
-          {' '}
-          <WorkedOutValue>{countWords(count)}</WorkedOutValue>
-        </>
-      )}
-    </button>
-  )
-}
 
 /**
  * The standing, as one two-part switch: **Current** and **Lapsed**, each with its count for the whole roll. One
