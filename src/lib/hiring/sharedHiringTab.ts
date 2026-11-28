@@ -22,6 +22,19 @@ export function coerceStage(wanted: string | null, shared: boolean): HiringStage
   return stageAllowed(stage, shared) ? stage : null
 }
 
+/**
+ * The Hiring stages as Prospects' steps hold them (punch list #450): Screen is Decide, Interview and Try-out are
+ * Contact, Hire is Ours. Review rides with Hire until it moves to People. When the page draws its step row over the
+ * board, the board's own stage row shows only the stages that share the step on screen, and nothing for a step
+ * of one stage.
+ */
+export const STAGE_GROUPS: readonly (readonly HiringStage[])[] = [['screen'], ['interview', 'tryout'], ['hire', 'review']]
+
+export function stagesBesideStage(stage: HiringStage, shared: boolean): HiringStage[] {
+  const group = (STAGE_GROUPS.find((g) => g.includes(stage)) ?? []).filter((s) => stageAllowed(s, shared))
+  return group.length > 1 ? group : []
+}
+
 export type HiringTabPowers = {
   /** Passed on a Screen / Interview card. */
   canPass: boolean

@@ -4,19 +4,23 @@
  * Moved verbatim out of `JobsStagesTab.tsx` (the rest of region 2 of
  * `docs/JOBS_STAGES_TAB_ARCHITECTURE.md`, after the ⋯ menu left in v2.3532): New Job,
  * Follow-ups with its badge, Forecast, the search box with its two busy hints, the Session
- * notes chip, the # jump chip, the applied-filter chips (tap to clear; the hidden-groups chip
- * opens the manage modal instead, v2.1476), and the ⋯ menu handed in as `toolsMenu`. The
- * only state it owns is the search box's focus ring. The chips read the same `filters`
- * object the menu's selects do, so the bar can never show a filter the menu does not have.
+ * notes chip, the # jump chip, the development filter's round house, the applied-filter chips
+ * (tap to clear; the hidden-groups chip opens the manage modal instead, v2.1476), and the ⋯ menu
+ * handed in as `toolsMenu`. The only state it owns is the search box's focus ring. The chips read
+ * the same `filters` object the menu's selects do, so the bar can never show a filter the menu
+ * does not have. The development filter is the one filter the bar holds itself
+ * (`DevelopmentFilterPress`, round): a grey house beside the #, and with a pick the bar's own blue
+ * pill in its place, whose name opens the menu again and whose × clears it.
  */
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import GcHardHatIcon from '../icons/GcHardHatIcon'
-import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DevelopmentFilterPress } from '../developments/DevelopmentFilterPress'
+import type { DevelopmentFilterRecord } from '../../lib/developments/developmentFilterMenu'
 import AccountManIcon from '../icons/AccountManIcon'
 import { STAGES_CONTRACT_FILTER_LABELS } from '../../lib/jobs/jobContractCoverage'
 import { STAGES_KIND_FILTER_LABELS } from '../../lib/jobs/jobKind'
 import { STAGES_SORT_MODE_ACTIVE_CHIP_LABELS } from '../../lib/jobsStagesSortMode'
-import { STAGES_ACCOUNT_MAN_FILTER_NONE, STAGES_DEVELOPMENT_FILTER_NONE, STAGES_GC_FILTER_NO_GC } from '../../lib/jobsStagesBoard'
+import { STAGES_ACCOUNT_MAN_FILTER_NONE, STAGES_GC_FILTER_NO_GC } from '../../lib/jobsStagesBoard'
 import { StagesJobNumberJumpChip } from './StagesJobNumberJumpChip'
 import type { StagesToolsFilters } from './JobsStagesToolsMenu'
 import { ORANGE_UNDER_WORDS, WORDS_ON_ORANGE } from '../../lib/orangeUnderWords'
@@ -48,13 +52,29 @@ export type JobsStagesCommandBarProps = {
   /** The job-kind filter's chip (punch list #238); absent where the board has no kind filter. */
   onClearKind?: () => void
   onClearGc: () => void
-  onClearDevelopment: () => void
+  /** The development filter's house, beside the #. Null draws none (a caller with no development filter). */
+  developmentFilter: StagesDevelopmentFilter | null
   onClearAccountMan: () => void
   onOpenHideGroups: () => void
   /** The Checklist left chip's press (punch list #246, PR 2): on narrows the board to the jobs with a question left, off shows every job. */
   onToggleChecklistLeft?: () => void
   /** The ⋯ tools menu, rendered at the bar's right edge. */
   toolsMenu: ReactNode
+}
+
+/** What the development filter's house needs of the board: the rows its menu counts, and what its presses do. */
+export type StagesDevelopmentFilter = {
+  /** The board's rows before its search and its other filters. */
+  records: readonly DevelopmentFilterRecord[]
+  onChange: (filter: string) => void
+  /** The board is still reading its sections: the menu draws … for a count until every one is in. */
+  counting: boolean
+  phone: boolean
+  /** Told when the menu opens and closes, so the board reads the rest of its sections while it is open. */
+  onOpenChange: (open: boolean) => void
+  onOpen: (development: { id: string; name: string }) => void
+  /** The door to the list in Settings, for the roles that may open it. */
+  onManage?: () => void
 }
 
 /**
@@ -102,7 +122,7 @@ export function JobsStagesCommandBar({
   onClearContract,
   onClearKind,
   onClearGc,
-  onClearDevelopment,
+  developmentFilter,
   onClearAccountMan,
   onOpenHideGroups,
   onToggleChecklistLeft,
@@ -352,6 +372,23 @@ export function JobsStagesCommandBar({
           </button>
         ) : null}
         <StagesJobNumberJumpChip onJump={onJumpToNumber} />
+        {/* The development filter's house: the bar's third round button. With a pick it is the bar's blue pill,
+            which shrinks to its words' ellipsis as the applied-filter chips do. */}
+        {developmentFilter ? (
+          <DevelopmentFilterPress
+            shape="round"
+            records={developmentFilter.records}
+            filter={filters.development}
+            onChange={developmentFilter.onChange}
+            noun={{ one: 'job', many: 'jobs' }}
+            phone={developmentFilter.phone}
+            counting={developmentFilter.counting}
+            onOpenChange={developmentFilter.onOpenChange}
+            onOpen={developmentFilter.onOpen}
+            onManage={developmentFilter.onManage}
+            style={filters.development ? { flexShrink: 1, minWidth: '2.75rem', maxWidth: 'clamp(6rem, 30vw, 12rem)' } : { flexShrink: 0 }}
+          />
+        ) : null}
         {/* v2.1232: the GC/development selects moved into the ⋯ tools menu.
             The bar only shows an APPLIED filter, as a tap-to-clear chip —
             hidden active filters would make the board look short. */}
@@ -424,29 +461,6 @@ export function JobsStagesCommandBar({
               {filters.gc === STAGES_GC_FILTER_NO_GC
                 ? 'No GC set'
                 : filters.gcOptions.find((o) => o.id === filters.gc)?.name ?? 'GC'}
-            </span>
-            <span aria-hidden style={{ flexShrink: 0 }}>
-              ×
-            </span>
-          </button>
-        ) : null}
-        {filters.development ? (
-          <button
-            type="button"
-            onClick={() => onClearDevelopment()}
-            title="Filtered by development — tap to clear"
-            aria-label={`Clear development filter: ${
-              filters.development === STAGES_DEVELOPMENT_FILTER_NONE
-                ? 'No development set'
-                : filters.developmentOptions.find((o) => o.id === filters.development)?.name ?? 'Development'
-            }`}
-            style={stagesActiveFilterChipStyle}
-          >
-            <DevelopmentHouseIcon size={13} style={{ flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
-              {filters.development === STAGES_DEVELOPMENT_FILTER_NONE
-                ? 'No development set'
-                : filters.developmentOptions.find((o) => o.id === filters.development)?.name ?? 'Development'}
             </span>
             <span aria-hidden style={{ flexShrink: 0 }}>
               ×

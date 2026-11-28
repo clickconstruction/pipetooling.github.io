@@ -17,7 +17,6 @@ import { stagesToolsMenuItemStyle } from './stagesToolsMenuStyles'
 import { LOOK_ALIKE_WORDS } from '../../lib/addresses/lookAlikes'
 import { StagesToolsMenuGlyph } from './StagesToolsMenuGlyph'
 import GcHardHatIcon from '../icons/GcHardHatIcon'
-import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import AccountManIcon from '../icons/AccountManIcon'
 import {
   parseStagesContractFilter,
@@ -29,7 +28,6 @@ import { STAGES_SORT_MODE_LABELS, STAGES_SORT_MODES, type StagesBoardSortMode } 
 import { parseStagesKindFilter, STAGES_KIND_FILTERS, stagesKindFilterOptionLabel, type StagesKindFilter } from '../../lib/jobs/jobKind'
 import {
   STAGES_ACCOUNT_MAN_FILTER_NONE,
-  STAGES_DEVELOPMENT_FILTER_NONE,
   STAGES_GC_FILTER_NO_GC,
 } from '../../lib/jobsStagesBoard'
 
@@ -45,8 +43,8 @@ export type StagesToolsFilters = {
   kindCounts?: Record<StagesKindFilter, number> | null
   gc: string
   gcOptions: readonly FilterOption[]
+  /** The development filter's pick. The bar's round house sets it and shows it (`DevelopmentFilterPress`); this menu holds no box for it. */
   development: string
-  developmentOptions: readonly FilterOption[]
   accountMan: string
   accountManOptions: readonly FilterOption[]
   /** Groups hidden through "Hide groups…" (v2.1476). */
@@ -90,7 +88,6 @@ export type JobsStagesToolsMenuProps = {
   onContractFilterChange: (value: StagesContractFilter | '') => void
   onKindFilterChange?: (value: StagesKindFilter | '') => void
   onGcFilterChange: (value: string) => void
-  onDevelopmentFilterChange: (value: string) => void
   onAccountManFilterChange: (value: string) => void
   gates: StagesToolsGates
   lienDeskCount: number | null
@@ -155,7 +152,6 @@ export function JobsStagesToolsMenu({
   onContractFilterChange,
   onKindFilterChange,
   onGcFilterChange,
-  onDevelopmentFilterChange,
   onAccountManFilterChange,
   gates,
   lienDeskCount,
@@ -204,12 +200,12 @@ export function JobsStagesToolsMenu({
         border: 'none',
         borderRadius: 8,
         background:
-          open || filters.kind || filters.gc || filters.development || filters.accountMan || filters.exclusionCount > 0 || filters.sortMode !== 'number'
+          open || filters.kind || filters.gc || filters.accountMan || filters.exclusionCount > 0 || filters.sortMode !== 'number'
             ? 'var(--bg-blue-tint)'
             : 'transparent',
         cursor: 'pointer',
         color:
-          open || filters.kind || filters.gc || filters.development || filters.accountMan || filters.exclusionCount > 0 || filters.sortMode !== 'number'
+          open || filters.kind || filters.gc || filters.accountMan || filters.exclusionCount > 0 || filters.sortMode !== 'number'
             ? 'var(--text-link)'
             : 'var(--text-muted)',
         fontSize: '1.2rem',
@@ -412,30 +408,6 @@ export function JobsStagesToolsMenu({
                       </option>
                     ))}
                     <option value={STAGES_GC_FILTER_NO_GC}>No GC set</option>
-                  </select>
-                </div>
-              ) : null}
-              {filters.developmentOptions.length > 0 ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.2rem 0.75rem 0.35rem' }}>
-                  <DevelopmentHouseIcon size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                  <select
-                    value={filters.development}
-                    onChange={(e) => onDevelopmentFilterChange(e.target.value)}
-                    aria-label="Filter the Pipeline board by development"
-                    title="Filter the Pipeline board by development"
-                    style={{
-                      ...stagesToolsMenuFilterSelectStyle,
-                      background: filters.development ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                      color: filters.development ? 'var(--text-link)' : 'inherit',
-                    }}
-                  >
-                    <option value="">All developments</option>
-                    {filters.developmentOptions.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                    <option value={STAGES_DEVELOPMENT_FILTER_NONE}>No development set</option>
                   </select>
                 </div>
               ) : null}

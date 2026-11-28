@@ -2,7 +2,7 @@
 /**
  * People → Review → Scores (team scorecard, design spike 2026-11-15): the two numbers with their verdicts
  * and the hurdle, the jobs drill-down with a no-bill row flagged, the bids drill-down with the to-finish
- * list, the closeouts and the waiting proposals; the target's door to the Bid Board's Pricing rules. The kernels' suites hold the
+ * list, the closeouts and the waiting proposals; the target's door to Pricing rules. The kernels' suites hold the
  * arithmetic.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -101,9 +101,10 @@ describe('PeopleScoresTab', () => {
     expect(screen.getByTestId('scores-rule').textContent).toContain('Break-even is $22/h')
     // #360 PR 4: the read was made on the server, and the tab says so.
     expect(screen.getByTestId('scores-source').textContent).toBe('Read on the server. The hours and the dollars come to this page; nobody’s wage does.')
-    // #360 PR 3: the target is set on the Bid Board's Pricing rules; the tab carries the door, not a form.
+    // #360 PR 3: the target is set in Pricing rules; the tab carries the door, not a form. v2.8781: the Bid Board has
+    // no press for the window, so the line names the window and the link opens it by its address.
     expect(screen.queryByRole('button', { name: 'Save the target' })).toBeNull()
-    expect(screen.getByTestId('scores-target-door').textContent).toBe('The owner sets the target on the Bid Board, under Pricing rules. Open Pricing rules')
+    expect(screen.getByTestId('scores-target-door').textContent).toBe('The owner sets the target in Pricing rules. Open Pricing rules')
     expect(screen.getByRole('link', { name: 'Open Pricing rules' }).getAttribute('href')).toBe('/bids?tab=bid-board&rules=1')
   })
 

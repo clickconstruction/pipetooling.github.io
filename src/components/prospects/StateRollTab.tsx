@@ -5,6 +5,9 @@
  * Leave off. Pulls: what is kept, when each of the state's files was last read, and what the read changed. The view
  * that says who to call comes later.
  *
+ * The view pills are the first line of every view, at the height of a desk control on a desk and a thumb tall on a
+ * phone. Everyone takes them in as `viewPills` and puts its search on the same line (v2.8765).
+ *
  * Values are drawn in place: a count or a day stands apart from its words, one fact a line. Every value here is
  * worked out by the app, so each is plain bold.
  */
@@ -17,6 +20,7 @@ import { rollViewFor, type RollView } from '../../lib/licenseRoll/everyone'
 import { pageSubTabStyle } from '../../lib/pageTabStyle'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { usePeopleAccess } from '../../hooks/usePeopleAccess'
 import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
@@ -78,6 +82,7 @@ const ROLL_VIEWS: readonly { key: RollView; label: string }[] = [
  */
 export function StateRollTab({ canSeeOwn = false, authUserId = null }: { canSeeOwn?: boolean; authUserId?: string | null }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const narrow = useNarrowViewport640()
   const view = rollViewFor(searchParams.get('roll'), canSeeOwn)
   const pick = (next: RollView) =>
     setSearchParams(
@@ -89,16 +94,25 @@ export function StateRollTab({ canSeeOwn = false, authUserId = null }: { canSeeO
       },
       { replace: true },
     )
+  const viewPills = (
+    <div role="group" aria-label="State roll views" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flexShrink: 0 }}>
+      {ROLL_VIEWS.filter((v) => canSeeOwn || v.key !== 'own').map((v) => (
+        <button key={v.key} type="button" aria-current={view === v.key ? 'true' : undefined} onClick={() => pick(v.key)} style={{ ...pageSubTabStyle(view === v.key), fontFamily: 'inherit', minHeight: narrow ? 44 : 32, padding: '0.3rem 1rem' }}>
+          {v.label}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 980 }}>
-      <div role="group" aria-label="State roll views" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {ROLL_VIEWS.filter((v) => canSeeOwn || v.key !== 'own').map((v) => (
-          <button key={v.key} type="button" aria-current={view === v.key ? 'true' : undefined} onClick={() => pick(v.key)} style={{ ...pageSubTabStyle(view === v.key), fontFamily: 'inherit', minHeight: 44, padding: '0.3rem 1rem' }}>
-            {v.label}
-          </button>
-        ))}
-      </div>
-      {view === 'own' ? <StateRollOwn /> : view === 'everyone' ? <StateRollEveryone canSeeOwn={canSeeOwn} authUserId={authUserId} /> : <StateRollPulls />}
+      {view === 'everyone' ? (
+        <StateRollEveryone canSeeOwn={canSeeOwn} authUserId={authUserId} viewPills={viewPills} />
+      ) : (
+        <>
+          {viewPills}
+          {view === 'own' ? <StateRollOwn /> : <StateRollPulls />}
+        </>
+      )}
     </div>
   )
 }

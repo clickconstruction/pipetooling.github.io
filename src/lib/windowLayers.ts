@@ -9,6 +9,9 @@
 /** The thread's window (`ThreadWindow`). */
 export const THREAD_WINDOW_Z = 1200
 
+/** Who has it (`WhoHasItPill`'s window, v2.8768): over the thread's window, whose header draws the pill too. */
+export const WHO_WINDOW_Z = 1210
+
 /** Add a task (`ChecklistAddModal`): over the thread's window, Job Detail and Edit Job. */
 export const ADD_TASK_WINDOW_Z = 1210
 

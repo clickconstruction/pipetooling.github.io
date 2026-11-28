@@ -11,7 +11,7 @@ covers:
   - src/components/jobs/JobsStagesUnifiedTable.tsx
 mapped_at: af364443c
 audience: Developers, AI Agents
-last_updated: 2026-11-25
+last_updated: 2026-11-28
 ---
 
 > **Line numbers are as of v2.7774** (2026-11-18). They were carried forward from `58caa94ee` at v2.7719 by the diff's hunks, each checked against its line's text, and every cut since re-stamps them the same way. The per-cluster hook counts in §1 are still the `58caa94ee` census. This is the hottest surface in the repo (260 commits in 90 days on the tab, 52 on `jobsStagesRowShared`) — search the symbol, and trust a range only while the symbol still sits at it.
@@ -30,7 +30,7 @@ last_updated: 2026-11-25
 
 > **v2.6096 (after `mapped_at`) — the GC Review shell glue is shared:** the print (`printGcReviewGroups`, filed as a send) and the copy for email (`copyGcReviewGroupForEmail`) that the tab wired inline since v2.1414 live in `lib/jobs/gcReviewShellIo.ts` and the tab calls them, so the Needs you line's `GcReviewWindow` (the Pipeline's own `JobsGcReviewModal` over the Dashboard) drives the modal with the same words (`docs/recent-features/v2.6096.md`).
 
-> **v2.6201 (after `mapped_at`) — the development name on a row opens its page:** in both identity lines of `jobsStagesRowShared.tsx` (`renderJobCustomerLine`, `renderJobCustomerAndAddressLine`) the development name is a `Link` to `/developments/<id>` (`data-nav="development-page"`, stopping the row's own click; a name with no id keeps the plain span), and the `onDevelopmentFilter` prop left `StagesRowRenderContext`, `JobsStagesTable.tsx`, `JobsStagesUnifiedTable.tsx`, the card list and the tab; filtering the board to one development stays in the Tools menu's house dropdown (`onDevelopmentFilterChange`) (`docs/recent-features/v2.6201.md`).
+> **v2.6201 (after `mapped_at`) — the development name on a row opens its page:** in both identity lines of `jobsStagesRowShared.tsx` (`renderJobCustomerLine`, `renderJobCustomerAndAddressLine`) the development name is a `Link` to `/developments/<id>` (`data-nav="development-window"` since v2.8766, when a plain press began to open the Development window through `developmentLinkPress` while the link keeps the page's address for a new tab; `development-page` before; stopping the row's own click; a name with no id keeps the plain span), and the `onDevelopmentFilter` prop left `StagesRowRenderContext`, `JobsStagesTable.tsx`, `JobsStagesUnifiedTable.tsx`, the card list and the tab; filtering the board to one development stays in the Tools menu's house dropdown (`onDevelopmentFilterChange`) (`docs/recent-features/v2.6201.md`).
 
 > **v2.6226 (after `mapped_at`) — a combined job's prior numbers on the number chip:** the row's number chip in `jobsStagesRowShared.tsx` carries `priorNumbersBare(job.prior_numbers)` (`lib/jobs/priorNumbers.ts`) in its title, the HCP and C# numbers a source job answered to before a combine; `search_jobs_ledger` matches them too, so every picker on that RPC finds a job by an old number (`docs/recent-features/v2.6226.md`).
 

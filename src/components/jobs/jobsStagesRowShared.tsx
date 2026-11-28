@@ -41,6 +41,8 @@ import CustomerPortalGlobeButton from '../customers/CustomerPortalGlobeButton'
 import { MessagesButton } from '../messages/MessagesButton'
 import OwnerShareChip from './OwnerShareChip'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DEVELOPMENT_LINE_LABEL, DEVELOPMENT_LINE_NAV, developmentPageHref } from '../../lib/developments/developmentWindow'
+import { developmentLinkPress } from '../../lib/developments/developmentWindowDoor'
 import { contractRowChipForJob, type ContractRowChip } from '../../lib/jobs/contractRowChip'
 import type { LegalMatterRow } from '../../lib/legal/legalMatters'
 import type { BuildWait } from '../../lib/bridge/build/buildWaits'
@@ -654,14 +656,16 @@ function renderJobCustomerLineTail(
           ) : null}
           {developmentName ? (
             job.development?.id ? (
-              // The name is a door to the development's page (v2.6201, the owner's ask after his walk of
-              // the Gray Fox page); the board's filter by development lives in the house dropdown by the search.
+              // The name is a door to the development (v2.6201, the owner's ask after his walk of the Gray Fox
+              // page); since v2.8766 a plain press opens the Development window over the board, as a bid's house
+              // line does, and the link keeps the page's address for a new tab. The board's filter by development
+              // lives in the house dropdown by the search.
               <Link
-                to={`/developments/${job.development.id}`}
-                onClick={(e) => e.stopPropagation()}
-                title="Open the development's page"
-                aria-label="Open the development's page"
-                data-nav="development-page"
+                to={developmentPageHref(job.development.id)}
+                onClick={developmentLinkPress({ id: job.development.id, name: developmentName })}
+                title={DEVELOPMENT_LINE_LABEL}
+                aria-label={DEVELOPMENT_LINE_LABEL}
+                data-nav={DEVELOPMENT_LINE_NAV}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'inherit', textDecoration: 'underline dotted', textUnderlineOffset: '2px' }}
               >
                 <DevelopmentHouseIcon size={13} style={{ flexShrink: 0 }} />

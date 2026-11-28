@@ -5,7 +5,7 @@ import { boardAlternateAddOn } from '../../lib/bids/coverLetterAddAlternates'
 import { acceptanceWords, bidIsWon, boardAlternateState } from '../../lib/bids/alternateAcceptance'
 import { formatCurrency } from '../../lib/format'
 import { parseCoverLetterAltTexts } from '../../lib/bids/coverLetterSamePage'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { bidBoardJobLinkLabel, type BidBoardJobLink } from '../../lib/bids/bidBoardJobLinks'
 import { BID_ESTIMATE_STATUS_WORDS, isWonOutcome, type BidBoardBudgetChip } from '../../lib/bids/bidBoardBudgetChips'
 import { perGcSentSummary, type GcPacket } from '../../lib/bids/gcPackets'
@@ -55,7 +55,8 @@ import { GcDifficultyAsksPress } from './GcDifficultyAsk'
 import { useBidScoreReadiness } from '../../hooks/useBidScoreReadiness'
 import BidDifficultyPriceModal from './BidDifficultyPriceModal'
 import { useDifficultyPrice } from '../../hooks/useDifficultyPrice'
-import { DIFFICULTY_PRICE_WORDS, difficultyCanRate } from '../../lib/bids/difficultyPrice'
+import { difficultyCanRate } from '../../lib/bids/difficultyPrice'
+import { pricingRulesFlagIn } from '../../lib/bids/pricingRulesAddress'
 import {
   bidBoardSearchPlaceholder,
   bidBoardToolsAskStyle,
@@ -63,6 +64,7 @@ import {
   bidBoardToolsGroupStyle,
   bidBoardToolsMarkedStyle,
   bidBoardToolsPressStyle,
+  bidBoardFilterChipNarrow,
   bidBoardToolsRowLayout,
   bidBoardToolsRowStyle,
   bidBoardToolsSearchStyle,
@@ -102,16 +104,16 @@ import { setOnlyMarkedBids, toggleBidMarkNow } from '../../lib/bids/bidMarksStor
 import { BID_MARK_SAVE_FAILED, BidMarkInitial, MarkedBidsToggle, useBidMarkRequests, useFinishBidRequests } from './BidMarkControls'
 import { bidBoardEmptyWords, bidGroupEmptyWords } from '../../lib/bids/bidsEmptyWords'
 import { EmptyState } from '../EmptyState'
-import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DevelopmentLinePress } from '../developments/DevelopmentLinePress'
+import { modalStackDepth } from '../../lib/modalStack'
+import { bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
 import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE } from '../../lib/bids/bidStyles'
-import {
-  BID_BOARD_DEVELOPMENT_FILTER_NONE,
-  bidDevelopmentName,
-  bidMatchesDevelopmentQuery,
-  developmentFilterLabel,
-  developmentFilterOptionsFromBids,
-  filterBidsByDevelopment,
-} from '../../lib/bids/bidBoardDevelopment'
+import { bidDevelopmentName, bidMatchesDevelopmentQuery, bidsDrawnOnTheBoard, developmentFilterLabel, filterBidsByDevelopment } from '../../lib/bids/bidBoardDevelopment'
+import { developmentFilterIsStale, developmentFilterOptions, readDevelopmentFilterParam, writeDevelopmentFilterParam } from '../../lib/developments/developmentFilterMenu'
+import { developmentPageHref } from '../../lib/developments/developmentWindow'
+import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
+import { JOBS_BILLING_TAB, jobsBillingCardBySlug, jobsBillingCardVisible } from '../../lib/settings/jobsBillingGroups'
+import { DevelopmentFilterPress } from '../developments/DevelopmentFilterPress'
 
 type BidBoardSectionOpenState = {
   unsent: boolean
@@ -341,11 +343,22 @@ export function BidsBidBoardTab({
   // The names that are us on a plumbing permit (Settings → Company): our own permit reads ours, never another name.
   // The development on bids (punch list #208, v2.6019): the house filter beside the search, the
   // Pipeline's house filter mirrored — it appears once any bid on the board has a development.
-  const [developmentFilter, setDevelopmentFilter] = useState('')
-  const developmentOptions = useMemo(() => developmentFilterOptionsFromBids(bids), [bids])
+  // Since the house press (`DevelopmentFilterPress`): the pick lives in the address as `?development=`, so a link to
+  // one development's bids can be sent and Back takes the pick off. The menu counts the bids the board draws.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const developmentFilter = readDevelopmentFilterParam(searchParams)
+  const setDevelopmentFilter = useCallback(
+    (filter: string, how?: { replace: boolean }) => setSearchParams((prev) => writeDevelopmentFilterParam(prev, filter), how),
+    [setSearchParams],
+  )
+  const developmentMenuBids = useMemo(() => bidsDrawnOnTheBoard(bids), [bids])
+  const developmentOptions = useMemo(() => developmentFilterOptions(developmentMenuBids), [developmentMenuBids])
+  // A pick the board does not hold (another trade's development, an old link) comes off, once the bids are in: an
+  // empty board holds no development at all, and a link must not lose its pick to the first paint.
   useEffect(() => {
-    if (developmentFilter && developmentFilter !== BID_BOARD_DEVELOPMENT_FILTER_NONE && !developmentOptions.some((o) => o.id === developmentFilter)) setDevelopmentFilter('')
-  }, [developmentFilter, developmentOptions])
+    if (!loading && bids.length > 0 && developmentFilterIsStale(developmentFilter, developmentOptions)) setDevelopmentFilter('', { replace: true })
+  }, [loading, bids.length, developmentFilter, developmentOptions, setDevelopmentFilter])
+  const navigate = useNavigate()
   // Bid marks (v2.4287): the person's own marks — the lighter wash on a row, the hold that makes one, the Marked switch.
   // Marks for a teammate (v2.4297): a row marked for you wears the sender's initial and the wash;
   // a hold on it finishes it. A row you marked for someone wears their initial, outlined.
@@ -379,19 +392,20 @@ export function BidsBidBoardTab({
   const narrowViewport = useNarrowViewport660()
   // GC difficulty (punch list #357 PR 2): the rated GCs, for the chip beside the GC's name; Rate them for the office on the opened row only (PR 3: twenty links on one screen was loud).
   const gcDifficulty = useGcDifficultyStandings(true)
-  // #357 PR 4: the Bid Board's price list says who may rate; the Pricing rules door opens it.
+  // #357 PR 4: the price list says who may rate. Its window, Pricing rules, is still mounted here for its address;
+  // the tools row's press left in v2.8781, and the door is on a bid's Pricing tab (`PricingRulesDoor`).
   const difficultyPrice = useDifficultyPrice(true)
   const boardRole = useOptionalAuth()?.role
   const canRateGc = difficultyCanRate(difficultyPrice?.body ?? null, boardRole)
+  // The house filter's door to the list: for the roles Settings shows Manage developments to.
+  const canManageDevelopments = jobsBillingCardVisible(jobsBillingCardBySlug('developments'), boardRole)
   const [pricingRulesOpen, setPricingRulesOpen] = useState(false)
   // #360 PR 3: /bids?tab=bid-board&rules=1 opens Pricing rules (the Scores tab's door to the target), then drops the flag.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('rules') !== '1') return
+    const flag = pricingRulesFlagIn(window.location.search)
+    if (!flag.open) return
     setPricingRulesOpen(true)
-    params.delete('rules')
-    const rest = params.toString()
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${flag.rest}${window.location.hash}`)
   }, [])
   // #357 PR 5: the master's sheet, opened from a row's GC chip (or Rate them on an opened row) for that bid.
   const [rateSheetBid, setRateSheetBid] = useState<BidWithBuilder | null>(null)
@@ -400,7 +414,7 @@ export function BidsBidBoardTab({
   // The tools row draws by its own measured width and by whether the ask to rate a GC is open (v2.7927).
   const [toolsRowRef, toolsRowWidth] = useMeasuredWidth<HTMLDivElement>()
   const [toolsAskOpen, setToolsAskOpen] = useState(false)
-  const toolsRow = bidBoardToolsRowLayout({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen })
+  const toolsRow = bidBoardToolsRowLayout({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen, filter: developmentFilter ? 'chip' : developmentOptions.length > 0 ? 'house' : 'none' })
   const [sectionShowAll, setSectionShowAll] = useState<Record<CappedSectionKey, boolean>>({
     pending: false,
     lost: false,
@@ -663,7 +677,8 @@ export function BidsBidBoardTab({
   useEffect(() => {
     if (!expandedBidBoardBidId) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExpandedBidBoardBidId(null)
+      // Escape belongs to the window on top while one is open (the Development window, a bid's): the row under it stays as it was.
+      if (e.key === 'Escape' && modalStackDepth() === 0) setExpandedBidBoardBidId(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -1427,7 +1442,7 @@ export function BidsBidBoardTab({
           {bidDevelopmentName(bid) ? (
             <div>
               <span style={labelStyle}>Development</span>
-              {bidDevelopmentName(bid)}
+              <DevelopmentLinePress bid={bid} variant="field" />
             </div>
           ) : null}
           <div>
@@ -1565,15 +1580,8 @@ export function BidsBidBoardTab({
               )}
               {bid.customer_id ? <GcDifficultyChip standing={gcDifficulty.get(bid.customer_id)} customerId={bid.customer_id} onRate={canRateGc ? () => setRateSheetBid(bid) : undefined} /> : null}
               {renderScoreHoldChip(bid)}
-              {bidDevelopmentName(bid) ? (
-                <span
-                  title="Development for this bid"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', maxWidth: '100%', minWidth: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}
-                >
-                  <DevelopmentHouseIcon size={11} style={{ flexShrink: 0 }} />
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bidDevelopmentName(bid)}</span>
-                </span>
-              ) : null}
+              {/* The house line is a press (v2.8766): it opens the development in a window over the board. */}
+              <DevelopmentLinePress bid={bid} style={{ display: 'inline-flex' }} />
               {!gcRowsWorthShowing(gcPacketsByBid[bid.id]) && (recipientsByBidId[bid.id]?.length ?? 0) > 0 ? (
                 <span
                   title={`Also sent to: ${recipientsByBidId[bid.id]!.map((r) => r.name).join(', ')}`}
@@ -1792,15 +1800,8 @@ export function BidsBidBoardTab({
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
         {permitNews?.chips.get(bid.id) ? <div style={{ margin: '0.15rem 0', minWidth: 0 }}><PermitNewsChip bidId={bid.id} news={permitNews} /></div> : null}
-        {bidDevelopmentName(bid) ? (
-          <div
-            title="Development for this bid"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.1rem 0 0.15rem', minWidth: 0 }}
-          >
-            <DevelopmentHouseIcon size={11} style={{ flexShrink: 0 }} />
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bidDevelopmentName(bid)}</span>
-          </div>
-        ) : null}
+        {/* The card is the phone's layout: the line is padded to a thumb's height, and its margin gives the same back (`bidWindowLinePress`). */}
+        <DevelopmentLinePress bid={bid} style={{ margin: '0.1rem 0 0.15rem', ...bidWindowLinePress(narrowViewport, { height: 15, marginTop: 2 }) }} />
         <div
           style={{
             fontSize: '0.75rem',
@@ -1863,9 +1864,9 @@ export function BidsBidBoardTab({
 
   return (
     <div>
-      {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter, the ask to rate a GC when
-          one is open, then Marked, Archived, Pricing rules, Reply book and Customer review. Every control is 36 px.
-          The three book presses fold to their icons before the search is squeezed, and the row wraps before it
+      {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
+          when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
+          The two book presses fold to their icons before the search is squeezed, and the row wraps before it
           spills. On a phone the search takes the first line whole and the ask shares the filter's line. */}
       <div ref={toolsRowRef} data-bid-board-tools-row style={bidBoardToolsRowStyle()}>
         <input
@@ -1875,35 +1876,22 @@ export function BidsBidBoardTab({
           onChange={(e) => setBidBoardSearchQuery(e.target.value)}
           style={bidBoardToolsSearchStyle(narrowViewport)}
         />
-        {developmentOptions.length > 0 ? (
-          <label title="Filter the Bid Board by development" style={bidBoardToolsFilterStyle(narrowViewport)}>
-            <DevelopmentHouseIcon size={14} style={{ flexShrink: 0, color: developmentFilter ? 'var(--text-link)' : 'var(--text-muted)' }} />
-            <select
-              aria-label="Filter the Bid Board by development"
-              value={developmentFilter}
-              onChange={(e) => setDevelopmentFilter(e.target.value)}
-              style={{
-                height: 36,
-                minWidth: 0,
-                padding: '0 0.4rem',
-                border: '1px solid var(--border-strong)',
-                borderRadius: 4,
-                boxSizing: 'border-box',
-                fontSize: '0.8125rem',
-                fontFamily: 'inherit',
-                background: developmentFilter ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                color: developmentFilter ? 'var(--text-link)' : 'inherit',
-              }}
-            >
-              <option value="">All developments</option>
-              {developmentOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-              <option value={BID_BOARD_DEVELOPMENT_FILTER_NONE}>No development set</option>
-            </select>
-          </label>
+        {/* The house press: grey with nothing picked, a chip with the name and an × with one. It shows once a bid on
+            the board has a development, and stays while a pick is on so the pick can always be seen and cleared. */}
+        {developmentOptions.length > 0 || developmentFilter ? (
+          <DevelopmentFilterPress
+            records={developmentMenuBids}
+            filter={developmentFilter}
+            onChange={setDevelopmentFilter}
+            noun={{ one: 'bid', many: 'bids' }}
+            phone={narrowViewport}
+            narrow={bidBoardFilterChipNarrow({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen })}
+            onOpen={(development) => {
+              if (!openDevelopmentWindow(development)) navigate(developmentPageHref(development.id))
+            }}
+            onManage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
+            style={bidBoardToolsFilterStyle(narrowViewport, Boolean(developmentFilter))}
+          />
         ) : null}
         {/* #357 PR 5: the asks at the end of a job, for the job's master; nothing with none open. It leads the presses. */}
         <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />
@@ -1920,18 +1908,6 @@ export function BidsBidBoardTab({
               <path d="M64 128C64 110.3 78.3 96 96 96L544 96C561.7 96 576 110.3 576 128L576 160C576 177.7 561.7 192 544 192L96 192C78.3 192 64 177.7 64 160L64 128zM96 240L544 240L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 240zM248 304C234.7 304 224 314.7 224 328C224 341.3 234.7 352 248 352L392 352C405.3 352 416 341.3 416 328C416 314.7 405.3 304 392 304L248 304z" />
             </svg>
             {workingBoardArchivedBids.length > 0 ? `(${workingBoardArchivedBids.length})` : ''}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPricingRulesOpen(true)}
-            title="Pricing rules: what a GC's difficulty rating costs on a bid"
-            aria-label={DIFFICULTY_PRICE_WORDS.door}
-            style={bidBoardToolsPressStyle(!toolsRow.words)}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
-              <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-            {toolsRow.words ? DIFFICULTY_PRICE_WORDS.door : null}
           </button>
           <button
             type="button"

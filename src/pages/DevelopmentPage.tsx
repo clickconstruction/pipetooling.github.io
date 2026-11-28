@@ -43,6 +43,7 @@ import { jobHoverCardLookup } from '../lib/developments/jobHoverCard'
 import { DevelopmentQuestionsLook } from '../components/developments/DevelopmentQuestionsLook'
 import { Card, capStyle, FoldButton, money, shortDay, SmallButton, LinkButton } from '../components/developments/developmentPageBits'
 import { DevelopmentCounts, type CountTileSpec } from '../components/developments/DevelopmentCounts'
+import { buildCountTiles } from '../lib/developments/countTiles'
 import { buildAtAddressCard, buildCountCard, type CountCard, type CountDoor, type CountFootDoor, type CountKey, type CountPress } from '../lib/developments/countCards'
 import { DevelopmentNotInChips, type NotInChip } from '../components/developments/DevelopmentNotInChips'
 import { DevelopmentMoney } from '../components/developments/DevelopmentMoney'
@@ -61,7 +62,7 @@ import { useSiteCardHolders } from '../hooks/useSiteCardHolders'
 import { useSiteLabor } from '../hooks/useSiteLabor'
 import { useSiteOverhead } from '../hooks/useSiteOverhead'
 import { buildSiteMoney, moneyLookWords, MONEY_SORT_LABELS, sortMoneyRows, unbilledTileWords, type MoneySortMode } from '../lib/developments/siteMoney'
-import { countKeysFor, developmentDoorFor, jobDoorClosedWords, OFFICE_READS_MONEY, OFFICE_READS_MONEY_CHIP } from '../lib/developments/readDoor'
+import { developmentDoorFor, jobDoorClosedWords, OFFICE_READS_MONEY, OFFICE_READS_MONEY_CHIP } from '../lib/developments/readDoor'
 import { isFolded, readFolds, readMoneySort, readMoneyView, readPlansView, readScoreboardCut, readScoreboardWindow, toggleFold, writeFolds, writeMoneySort, writeMoneyView, writePlansView, writeScoreboardCut, writeScoreboardWindow, type MoneyView, type PlansView } from '../lib/developments/devicePrefs'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../utils/dateUtils'
 import { foldSameDayRuns } from '../lib/developments/historyFolds'
@@ -123,6 +124,7 @@ import { useSiteIsFar } from '../hooks/useSiteIsFar'
 import { useSiteStartChecks, type SiteStartJob } from '../hooks/useSiteStartChecks'
 import { useLandOnLook } from '../hooks/useLandOnLook'
 import { asksForTripsLook, DEVELOPMENT_LOOK_PARAM, tripIdAsked, tripRowAnchor, tripRowAsked } from '../lib/trips/jobTrips'
+import { asksForMaterialsReport, withoutReport } from '../lib/materials/siteReportDoor'
 import { plansByDateTrips } from '../lib/trips/tripLane'
 import { photosCardMeta, photosLookWords } from '../lib/photos/sitePhotos'
 import { tripHistoryLines } from '../lib/trips/tripHistory'
@@ -137,7 +139,7 @@ import { foldPhotoBatches } from '../lib/developments/photoLines'
 export default function DevelopmentPage() {
   const { id: developmentId = '' } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const phone = useMatchMedia(DEVELOPMENT_PHONE_QUERY)
   // The Money look's order and folds, and which looks are folded, remembered on the device.
   const [moneySort, setMoneySort] = useState<MoneySortMode>(() => readMoneySort(developmentId))
@@ -212,10 +214,17 @@ export default function DevelopmentPage() {
   // The material location report (punch list #268): the site's cages and boxes on one paper, read when the window opens.
   const [reportOpen, setReportOpen] = useState(false)
   // `?report=materials` (punch list #330): the site's materials screen links here to print, and the window opens by itself for the office door.
-  const reportAsked = searchParams.get('report') === 'materials'
+  const reportAsked = asksForMaterialsReport(searchParams)
   useEffect(() => {
     if (reportAsked && moneyShown) setReportOpen(true)
   }, [reportAsked, moneyShown])
+  // On close the mark leaves the address too (finding 325): it stayed, so a reload drew the paper again. A replace,
+  // so Back still goes to the materials screen the person came from.
+  const closeReport = () => {
+    setReportOpen(false)
+    const next = withoutReport(searchParams)
+    if (next) setSearchParams(next, { replace: true })
+  }
   const [olderOpen, setOlderOpen] = useState(false)
   const [feedQuery, setFeedQuery] = useState('')
   // The History look (the owner's pick A of history-mockup.html): the chips that narrow, the piece from a Pieces row, the whole of a long line, the composer's door, and the entries people keep (read with the page, a kept one prepended).
@@ -1264,19 +1273,8 @@ export default function DevelopmentPage() {
     bidUndecided: buildCountCard('bidUndecided', cardInputs),
     openOnBills: buildCountCard('openOnBills', cardInputs),
   }
-  // The office's five; the overview door's three, with no dollar in them (`countKeysFor`).
-  const tileKeys = countKeysFor(door)
-  const tiles: CountTileSpec[] = (
-    [
-      { key: 'waiting', cap: 'Waiting', tone: counts.waiting.count ? 'amber' : undefined, value: counts.waiting.count ? `${counts.waiting.count} ${pluralNoun('question', counts.waiting.count)}` : 'Nothing', sub: counts.waiting.count ? `oldest ${counts.waiting.oldestAgeDays ?? 0} ${counts.waiting.oldestAgeDays === 1 ? 'day' : 'days'}` : 'on the office' },
-      { key: 'bids', cap: 'Bids', value: counts.bids.total, sub: `${counts.bids.sent} sent · ${counts.bids.undecided} undecided${counts.bids.archived ? ` · ${counts.bids.archived} archived` : ''}` },
-      { key: 'jobs', cap: 'Jobs', value: counts.jobs.total, sub: `${counts.jobs.open} open · ${counts.jobs.working} working` },
-      { key: 'bidUndecided', cap: 'Bid, undecided', value: money(counts.bidUndecidedUsd), sub: counts.bids.undecided ? `${counts.bids.undecided} ${pluralNoun('bid', counts.bids.undecided)}` : counts.bids.archived ? 'none in play' : 'every bid is decided' },
-      unbilled
-        ? { key: 'openOnBills', cap: unbilled.cap, tone: 'amber', value: unbilled.value, sub: unbilled.sub }
-        : { key: 'openOnBills', cap: 'Open on bills', tone: counts.openOnBillsUsd ? 'green' : undefined, value: money(counts.openOnBillsUsd), sub: counts.openOnBillsUsd ? 'billed, not yet paid' : 'nothing unpaid' },
-    ] as CountTileSpec[]
-  ).filter((t) => tileKeys.includes(t.key))
+  // The office's five; the overview door's three, with no dollar in them (`countTiles.ts`, which the Development window reads too).
+  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money })
   // Each look folds to one line that says what its strip chip says.
   const foldFor = (key: DevelopmentJumpKey, line: string) => ({ open: !isFolded(lookFolds, key, false), onToggle: () => toggleLook(key), line })
   const lineOf = (look: DevelopmentLook) => (look.need && look.need !== look.count ? `${look.count} · ${look.need}` : look.need ?? look.count)
@@ -1835,7 +1833,7 @@ export default function DevelopmentPage() {
         </Card>
 
         {/* Papers for this site (punch list #439): what outside companies were sent for this development or a job in it. Drawn only when there is one. */}
-        <DevelopmentSitePapers developmentId={dev.id} addresses={siteAddresses} />
+        <DevelopmentSitePapers developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
         <SiteSecrecy site={{ developmentId: dev.id }} role={role} testId="development-site-secrecy" />
@@ -1926,7 +1924,7 @@ export default function DevelopmentPage() {
           site={{ name: dev.name, customer: data.customer?.name ?? null, address: address || null }}
           jobs={shown.jobs.map((j) => ({ id: j.id, label: jobLabel(j), name: (j.job_name ?? '').trim() }))}
           printedBy={profileName}
-          onClose={() => setReportOpen(false)}
+          onClose={closeReport}
         />
       ) : null}
     </div>

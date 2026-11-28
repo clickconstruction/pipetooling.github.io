@@ -74,4 +74,5 @@ export const WINDOW_NAMES = {
   review: 'The review',
   personDesk: 'The desk',
   map: 'The map',
+  development: 'The development',
 } as const

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addressLines,
   fileLooksCutShort,
   GONE_KEPT_DAYS,
   isLeftOff,
   nameKeyOf,
   ownPlumbingNumbers,
   parseCsv,
+  phoneAsKept,
   planRollPull,
   pullErrorWords,
   rollNumberKey,
@@ -54,6 +56,10 @@ function row(over: Partial<RollRow> = {}): RollRow {
     endorsements: ['medical_gas'],
     company: '',
     insurance_ends_on: null,
+    business_address: '',
+    business_city: '',
+    business_state: '',
+    business_phone: '',
     ...over,
   }
 }
@@ -132,9 +138,36 @@ describe('tsbpeRows', () => {
     ].join('\n')
     const [r] = tsbpeRows(RMP, text).rows
     expect(r).toMatchObject({ license_class: 'responsible_master', company: 'PRUETT PLUMBING', insurance_ends_on: '2026-12-02', county: 'GUADALUPE', zip: '78155' })
-    // The business address and phone are in the file and are not kept.
-    expect(JSON.stringify(r)).not.toContain('Sample Rd')
-    expect(JSON.stringify(r)).not.toContain('8305550100')
+    // The insurer and the insurance agent's phone are in the file and are not kept.
+    expect(JSON.stringify(r)).not.toContain('Sample Mutual')
+    expect(JSON.stringify(r)).not.toContain('0111')
+  })
+  it('keeps the address and phone the board lists for a responsible master’s company', () => {
+    const head = 'RANK,LICENSE_NBR,LIC_STATUS,LICENSE_DATE,EXPIRATION_DTE,LAST_NAME,FIRST_NAME,MIDDLE_NAME,SUFFIX,ADDR1,ADDR2,ADDR3,CITY,STATE,ZIP,PHONE,COUNTY,MEDGAS_ENDR,MRF_ENDR,WS_ENDR,INS_EXPIRY_DTE,PLUMB_COMPANY,INSURANCE_COMPANY,AGENT_PHONE'
+    const text = [
+      head,
+      'M,000044,Current,06/01/2009,05/31/2027,PRUETT,HARLAN,,,12 Sample Rd,  Suite 4 ,,Seguin,TX,78155,(830) 555-0100,GUADALUPE,No,No,No,12/02/2026,PRUETT PLUMBING,Sample Mutual,830-555-0111',
+      // The state writes TX on a line with no street and no city. A state alone says nothing.
+      'M,000045,Current,06/01/2011,05/31/2027,ORTEGA,LUCIA,,,,,,,TX,,,COMAL,No,No,No,12/02/2026,ORTEGA PLUMBING LLC,Sample Mutual,830-555-0111',
+      'M,000046,Current,06/01/2012,05/31/2027,BLYTHE,OWEN,,,P O BOX 12,,,Sample City,tx,78000,5125550100 x12,TRAVIS,No,No,No,12/02/2026,BLYTHE PLUMBING,Sample Mutual,830-555-0111',
+    ].join('\n')
+    const [a, b, c] = tsbpeRows(RMP, text).rows
+    expect(a).toMatchObject({ business_address: '12 Sample Rd, Suite 4', business_city: 'Seguin', business_state: 'TX', business_phone: '8305550100', zip: '78155' })
+    expect(b).toMatchObject({ company: 'ORTEGA PLUMBING LLC', business_address: '', business_city: '', business_state: '', business_phone: '' })
+    expect(c).toMatchObject({ business_address: 'P O BOX 12', business_city: 'Sample City', business_state: 'TX', business_phone: '5125550100 x12' })
+  })
+  it('keeps no address and no phone off a file that has none', () => {
+    expect(tsbpeRows(JP, JP_TEXT).rows[0]).toMatchObject({ business_address: '', business_city: '', business_state: '', business_phone: '' })
+  })
+  it('keeps a phone as ten digits when the state wrote a plain number, else as its own words', () => {
+    expect(phoneAsKept('8305550100')).toBe('8305550100')
+    expect(phoneAsKept(' (830) 555-0100 ')).toBe('8305550100')
+    expect(phoneAsKept('1-830-555-0100')).toBe('8305550100')
+    expect(phoneAsKept('830 555 0100 ext 4')).toBe('830 555 0100 ext 4')
+    expect(phoneAsKept('555-0100')).toBe('555-0100')
+    expect(phoneAsKept('')).toBe('')
+    expect(phoneAsKept(undefined)).toBe('')
+    expect(addressLines(' 12 Sample  Rd ', '', 'Suite 4')).toBe('12 Sample Rd, Suite 4')
   })
   it('refuses a file whose layout changed, naming the column', () => {
     expect(() => tsbpeRows(JP, 'RANK,LICENSE_NBR,LAST_NAME\nJ,1,X')).toThrow('The board’s JP file has no LIC_STATUS column'.replace('’', "'"))
@@ -173,6 +206,13 @@ describe('rowChanges', () => {
     const d = rowChanges(kept(), row({ endorsements: ['medical_gas', 'water_supply'], last_name: 'FENWICK-ROCHE', name_key: 'fenwickroche|marlon|t|78130' }))
     expect(d.changes.map((c) => c.kind)).toEqual(['endorsement', 'named'])
     expect(d.patch).toMatchObject({ endorsements: ['medical_gas', 'water_supply'], last_name: 'FENWICK-ROCHE', name_key: 'fenwickroche|marlon|t|78130' })
+  })
+  it('keeps the company’s address and phone in step with no line of history', () => {
+    const d = rowChanges(kept(), row({ business_address: '12 Sample Rd', business_city: 'Seguin', business_state: 'TX', business_phone: '8305550100' }))
+    expect(d.changes).toEqual([])
+    expect(d.patch).toEqual({ business_address: '12 Sample Rd', business_city: 'Seguin', business_state: 'TX', business_phone: '8305550100' })
+    const same = rowChanges(kept({ business_phone: '8305550100' }), row({ business_phone: '8305550100' }))
+    expect(same.patch).toEqual({})
   })
   it('keeps the insurance day in step with no line of history', () => {
     const d = rowChanges(kept({ insurance_ends_on: '2026-12-02' }), row({ insurance_ends_on: '2027-12-02' }))

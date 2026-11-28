@@ -20,6 +20,7 @@ export function useProspectListTab({
   setSearchParams,
   prospectListProspects,
   prospectLastCallMap,
+  answeredProspectIds,
   showDeck,
 }: {
   /** The Prospect List is the tab on screen. */
@@ -29,6 +30,8 @@ export function useProspectListTab({
   setSearchParams: SetURLSearchParams
   prospectListProspects: Prospect[]
   prospectLastCallMap: Record<string, ProspectLastCall>
+  /** The prospects that ever answered: the list sits a row by it (v2.8779). */
+  answeredProspectIds: ReadonlySet<string>
   /** Put Follow Up on screen: a row's Call now opens the deck on it. */
   showDeck: () => void
 }) {
@@ -46,7 +49,7 @@ export function useProspectListTab({
     const p = prospectListProspects.find((x) => x.id === prospectId)
     if (p) {
       setSelectedProspectForList(p)
-      const grouped = groupProspectsForList([p], new Set(Object.keys(prospectLastCallMap)), Date.now())
+      const grouped = groupProspectsForList([p], new Set(Object.keys(prospectLastCallMap)), Date.now(), answeredProspectIds)
       const sectionKey = LIST_SECTION_ORDER.find((k) => grouped[k].length > 0)
       if (sectionKey && !LIST_SECTIONS_DEFAULT_OPEN.has(sectionKey)) {
         setProspectListSectionOpen((prev) => ({ ...prev, [sectionKey]: true }))
