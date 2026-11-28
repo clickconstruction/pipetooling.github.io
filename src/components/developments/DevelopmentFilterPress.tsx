@@ -16,6 +16,11 @@
  * The host passes what its row needs: `phone` for 44 px rows and a menu as wide as the screen,
  * `narrow` for a phone line the chip shares with another press, and `style` for the wrapper's place
  * in the row. `onOpen` and `onManage` are the foot's doors, each drawn only when it is passed.
+ *
+ * `shape` is the row's own: `square` is the Bid Board's tools row, a 36 px box and a 36 px chip.
+ * `round` is the Pipeline's search bar (the owner's pick, 2026-11-28, `pipeline-mockup.html` option
+ * 2): a round button the size of the bar's clock and its #, and the pill the bar draws for a filter
+ * that is on. `counting` is a board still reading its rows: a count is drawn as … until it is whole.
  */
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { emptyWordsWithPress } from '../../lib/emptyWords'
@@ -37,8 +42,11 @@ import {
 import { EmptyState } from '../EmptyState'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 
-/** The press is this tall, the height of a board's tools row. */
+/** The square press is this tall, the height of the Bid Board's tools row. */
 export const DEVELOPMENT_FILTER_PRESS_HEIGHT = 36
+/** The round press is this wide and tall, the Pipeline bar's round buttons' 2.1rem. Its pill is the bar's chip height. */
+export const DEVELOPMENT_FILTER_ROUND_SIZE = '2.1rem'
+const ROUND_PILL_HEIGHT = 26
 /** How many rows of developments the menu shows before its list scrolls. */
 const ROWS_IN_VIEW = 7
 
@@ -60,10 +68,16 @@ export type DevelopmentFilterPressProps = {
   onManage?: () => void
   /** The wrapper's place in its row: a cap on the chip's width, a margin, a shrink rule. */
   style?: CSSProperties
+  /** The row's own shape: the Bid Board's square box, or the Pipeline bar's round button and pill. */
+  shape?: 'square' | 'round'
+  /** The board is still reading its rows: every count is drawn as … until the board is whole. */
+  counting?: boolean
+  /** Told when the menu opens and closes, for a board that reads the rest of its rows while it is open. */
+  onOpenChange?: (open: boolean) => void
 }
 
-/** A target of 44 px on a phone for a press drawn at 36: an unseen pad that hands its taps to the button it sits in. */
-const fingerPad = <span aria-hidden style={{ position: 'absolute', inset: '-4px 0' }} />
+/** A target of 44 px on a phone for a press drawn shorter: an unseen pad that hands its taps to the button it sits in. */
+const fingerPad = (drawn: number) => <span aria-hidden style={{ position: 'absolute', inset: `-${Math.max(0, (44 - drawn) / 2)}px 0` }} />
 
 const strokeIcon = (children: ReactNode) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
@@ -86,7 +100,7 @@ const gearIcon = strokeIcon(
 
 const RULE: CSSProperties = { borderTop: '1px solid var(--border)', margin: '4px 0' }
 
-export function DevelopmentFilterPress({ records, filter, onChange, noun, phone = false, narrow = false, onOpen, onManage, style }: DevelopmentFilterPressProps) {
+export function DevelopmentFilterPress({ records, filter, onChange, noun, phone = false, narrow = false, onOpen, onManage, style, shape = 'square', counting = false, onOpenChange }: DevelopmentFilterPressProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [lit, setLit] = useState(0)
@@ -105,6 +119,15 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
   const menu = useMemo(() => developmentFilterMenu({ records, filter, query, canManage }), [records, filter, query, canManage])
   const rows = useMemo(() => developmentFilterMenuRows(menu), [menu])
   const door = onOpen ? menu.open : null
+  const round = shape === 'round'
+  // What the press draws at, for the phone's pad: the round button's 2.1rem is 33.6 px.
+  const drawn = round ? (press.on ? ROUND_PILL_HEIGHT : 34) : DEVELOPMENT_FILTER_PRESS_HEIGHT
+
+  useEffect(() => {
+    onOpenChange?.(open)
+    // The host hears each change of `open` once, whatever function it passes this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const close = (refocus: boolean) => {
     setOpen(false)
@@ -230,13 +253,13 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
         style={{
           display: 'inline-flex',
           alignItems: 'stretch',
-          height: DEVELOPMENT_FILTER_PRESS_HEIGHT,
-          minWidth: press.on ? 0 : DEVELOPMENT_FILTER_PRESS_HEIGHT,
+          height: round ? (press.on ? ROUND_PILL_HEIGHT : DEVELOPMENT_FILTER_ROUND_SIZE) : DEVELOPMENT_FILTER_PRESS_HEIGHT,
+          minWidth: press.on ? 0 : round ? DEVELOPMENT_FILTER_ROUND_SIZE : DEVELOPMENT_FILTER_PRESS_HEIGHT,
           maxWidth: '100%',
           boxSizing: 'border-box',
-          borderRadius: 4,
+          borderRadius: round ? 999 : 4,
           ...(press.on
-            ? { border: '1px solid var(--text-link)', background: 'var(--bg-blue-tint)', color: 'var(--text-link)', fontSize: phone ? '0.8125rem' : '0.875rem', fontWeight: 600, boxShadow: open ? '0 0 0 3px var(--border-blue)' : undefined }
+            ? { border: '1px solid var(--text-link)', background: 'var(--bg-blue-tint)', color: 'var(--text-link)', fontSize: phone || round ? '0.8125rem' : '0.875rem', fontWeight: 600, boxShadow: open ? '0 0 0 3px var(--border-blue)' : undefined }
             : // The row's own press box. Under the mouse, and while its menu is open, the border and the house darken.
               { border: `1px solid ${hover || open ? 'var(--text-muted)' : 'var(--border-strong)'}`, background: 'var(--bg-muted)', color: hover || open ? 'var(--text-strong)' : 'var(--text-600)' }),
         }}
@@ -255,12 +278,13 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: press.on ? 'flex-start' : 'center',
-            gap: 6,
+            gap: round ? 5 : 6,
             flex: '1 1 auto',
             minWidth: 0,
-            padding: !press.on ? 0 : phone ? '0 5px 0 8px' : '0 7px 0 9px',
+            padding: !press.on ? 0 : round ? '0 6px 0 9px' : phone ? '0 5px 0 8px' : '0 7px 0 9px',
             border: 'none',
-            borderRadius: 0,
+            // The button takes its box's corners, so the focus ring follows the round shape.
+            borderRadius: !round ? 0 : press.on ? '999px 0 0 999px' : 999,
             background: 'transparent',
             color: 'inherit',
             fontFamily: 'inherit',
@@ -269,13 +293,13 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
             cursor: 'pointer',
           }}
         >
-          <DevelopmentHouseIcon size={press.on ? 15 : 16} outline={press.hollow} style={{ flexShrink: 0 }} />
+          <DevelopmentHouseIcon size={round ? (press.on ? 13 : 15) : press.on ? 15 : 16} outline={press.hollow} style={{ flexShrink: 0 }} />
           {press.on ? (
             <span data-development-filter-name style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {press.label}
             </span>
           ) : null}
-          {phone ? fingerPad : null}
+          {phone ? fingerPad(drawn) : null}
         </button>
         {press.on ? (
           <button
@@ -286,10 +310,10 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
               setOpen(false)
               onChange('')
             }}
-            style={{ position: 'relative', width: 30, flexShrink: 0, padding: 0, border: 'none', borderLeft: '1px solid var(--border-blue)', borderRadius: 0, background: 'transparent', color: 'inherit', fontFamily: 'inherit', fontSize: '1.125rem', fontWeight: 400, lineHeight: 1, cursor: 'pointer' }}
+            style={{ position: 'relative', width: round ? 26 : 30, flexShrink: 0, padding: 0, border: 'none', borderLeft: '1px solid var(--border-blue)', borderRadius: round ? '0 999px 999px 0' : 0, background: 'transparent', color: 'inherit', fontFamily: 'inherit', fontSize: round ? '0.9375rem' : '1.125rem', fontWeight: 400, lineHeight: 1, cursor: 'pointer' }}
           >
             <span aria-hidden>×</span>
-            {phone ? fingerPad : null}
+            {phone ? fingerPad(drawn) : null}
           </button>
         ) : null}
       </span>
@@ -340,16 +364,16 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
               />
             </div>
           ) : null}
-          <MenuRow row={menu.all} id={rowId(menu.all)} noun={noun} height={rowHeight} lit={litId === rowId(menu.all)} onLight={() => setLit(rows.indexOf(menu.all))} onPick={() => pick(menu.all.value)} />
+          <MenuRow row={menu.all} id={rowId(menu.all)} noun={noun} counting={counting} height={rowHeight} lit={litId === rowId(menu.all)} onLight={() => setLit(rows.indexOf(menu.all))} onPick={() => pick(menu.all.value)} />
           <div style={RULE} />
           <div ref={listRef} style={{ position: 'relative', maxHeight: rowHeight * ROWS_IN_VIEW, overflowY: 'auto' }}>
             {menu.developments.map((row) => (
-              <MenuRow key={row.value} row={row} id={rowId(row)} noun={noun} height={rowHeight} lit={litId === rowId(row)} onLight={() => setLit(rows.indexOf(row))} onPick={() => pick(row.value)} />
+              <MenuRow key={row.value} row={row} id={rowId(row)} noun={noun} counting={counting} height={rowHeight} lit={litId === rowId(row)} onLight={() => setLit(rows.indexOf(row))} onPick={() => pick(row.value)} />
             ))}
             {menu.noMatch ? <EmptyState compact {...emptyWordsWithPress(menu.noMatch, { onPress: () => setQuery('') })} /> : null}
           </div>
           <div style={RULE} />
-          <MenuRow row={menu.none} id={rowId(menu.none)} noun={noun} height={rowHeight} lit={litId === rowId(menu.none)} onLight={() => setLit(rows.indexOf(menu.none))} onPick={() => pick(menu.none.value)} />
+          <MenuRow row={menu.none} id={rowId(menu.none)} noun={noun} counting={counting} height={rowHeight} lit={litId === rowId(menu.none)} onLight={() => setLit(rows.indexOf(menu.none))} onPick={() => pick(menu.none.value)} />
           {items.length > rows.length ? <div style={RULE} /> : null}
           {items.slice(rows.length).map((item, i) => {
             const isOpenDoor = Boolean(door) && i === 0
@@ -395,8 +419,9 @@ export function DevelopmentFilterPress({ records, filter, onChange, noun, phone 
   )
 }
 
-function MenuRow({ row, id, noun, height, lit, onLight, onPick }: { row: DevelopmentFilterRow; id: string; noun: DevelopmentFilterNoun; height: number; lit: boolean; onLight: () => void; onPick: () => void }) {
-  const name = developmentFilterRowName(row, noun)
+function MenuRow({ row, id, noun, counting, height, lit, onLight, onPick }: { row: DevelopmentFilterRow; id: string; noun: DevelopmentFilterNoun; counting: boolean; height: number; lit: boolean; onLight: () => void; onPick: () => void }) {
+  // While the board is still reading its rows a count would be a part of the truth, so the row is named by its words alone.
+  const name = counting ? row.label : developmentFilterRowName(row, noun)
   return (
     <button
       id={id}
@@ -439,7 +464,7 @@ function MenuRow({ row, id, noun, height, lit, onLight, onPick }: { row: Develop
           <span style={{ marginLeft: 6, padding: '0 4px', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text-muted)', fontSize: '0.6875rem', fontWeight: 600 }}>{DEVELOPMENT_FILTER_WORDS.test}</span>
         ) : null}
       </span>
-      <span style={{ minWidth: 28, textAlign: 'right', color: row.picked ? 'inherit' : 'var(--text-muted)', fontSize: '0.8125rem', fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{row.count}</span>
+      <span style={{ minWidth: 28, textAlign: 'right', color: row.picked ? 'inherit' : 'var(--text-muted)', fontSize: '0.8125rem', fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{counting ? '…' : row.count}</span>
     </button>
   )
 }
