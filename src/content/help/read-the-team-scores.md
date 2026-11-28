@@ -17,21 +17,23 @@ The Scores tab holds two numbers for the team. The field's number is gross profi
 
 The hurdle is what one paid field hour has to make before the company keeps anything. Break-even is the window's overhead divided by its paid field hours. The hurdle adds the target profit per hour.
 
-The owner sets the target on the Bid Board. The hurdle follows the same window as the score.
+The owner sets the target in **Pricing rules**. The hurdle follows the same window as the score.
 
 ## Set the target
 
 :::steps
 
-1. Open **Bids** and press **Bid Board**.
-2. Press {{button:outline|Pricing rules}} in the tools row.
+1. On the Scores tab, find **The hurdle**.
+2. Press **Open Pricing rules**.
 3. Find **The score's target** under the price list.
 4. Type the dollars of profit you want on each paid field hour.
 5. Press {{button:blue|Save the target}}.
 
 :::
 
-The Scores tab has a shortcut. Under **The hurdle**, press **Open Pricing rules**. The owner and a dev change the target. Everyone else with the Bid Board reads it.
+A bid's **Pricing** tab opens the same sheet. Under the Workbench's totals, press **Pricing rules**. See [set what difficulty costs](/help/set-what-difficulty-costs#open-the-price-list).
+
+The owner and a dev change the target. Everyone else with Bids reads it.
 
 ## The field
 

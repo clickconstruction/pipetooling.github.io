@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, estimator
 keywords: try out, trial helper, try-out, prospects, team, hiring, candidates, rank, crew, recruiting, hire, roles, columns, board, roster, office, add to roster, onboarding
 order: 40
 ---
-The Hiring tab on Prospects is a board of people who might join the crew. When a spot opens up, you already know who to call first.
+The Hiring board is a board of people who might join the crew. It sits under **Hires** on Prospects, from **2 Decide** to **Ours**. When a spot opens up, you already know who to call first.
 
 The Prospects page has two pipelines, or lists. **Customers** are leads who might buy work. **Hiring** is people who might join the crew. The Hiring board has one column for each role you are hiring for.
 
@@ -61,11 +61,11 @@ You can delete a role column only once **every candidate in it has been deleted 
 
 ## Who can see this
 
-The Hiring tab is granted **per person**, on top of normal Prospects access. If you don't see the tab, you have not been granted it.
+The Hiring board is granted **per person**, on top of normal Prospects access. If you don't see **Hires**, you have not been granted it.
 
 A dev turns it on for someone on that person's desk. You open the desk from People → Users. Under **Access & account**, the dev ticks the **Hiring board** box on the **Extra access** row.
 
-**If a column was shared with you** instead, the Hiring tab shows just the columns shared with you. It shows them on **Screen, Interview and Try-out** only. There is no Hire or Review stage, no Sources table and no other column.
+**If a column was shared with you** instead, **Hires** shows just the columns shared with you. It shows them on **Screen, Interview and Try-out** only. There is no Hire or Review stage, no Sources table and no other column.
 
 You can add and edit candidates and mark Talked today. You can drag to re-rank, press Advance and press Try out. The office presses Hire, Pass and Keep trying. See "Sharing a column with an assistant" below for what the person sharing sees.
 

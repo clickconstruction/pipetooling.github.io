@@ -7,7 +7,7 @@
  * `countCards.ts`, the mechanics from `useHoverCards` (shared with the *not in it* line's chips);
  * this file is the shape.
  */
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import type { CountCard, CountDoor, CountFootDoor, CountKey, CountPress } from '../../lib/developments/countCards'
 import { capStyle, LinkButton, SmallButton } from './developmentPageBits'
 import { JobChip } from './JobChip'
@@ -88,8 +88,16 @@ export function CountCardBody({ card, sheet, bare, onRow, onFoot, onPress, onClo
   )
 }
 
-export function DevelopmentCounts({ tiles, cards, phone, onRow, onFoot, onPress }: { tiles: CountTileSpec[]; cards: Record<CountKey, CountCard>; phone: boolean; onRow: (door: CountDoor) => void; onFoot: (door: CountFootDoor) => void; onPress: (action: CountPress) => void }) {
-  const { open, pinned, wrapRef, hover, leave, stay, press, act, close } = useHoverCards<CountKey>(phone)
+/**
+ * `cards` null draws the tiles alone, with no card under them and no press: the Development window on
+ * the Bids page reads the counts and leaves the cards, whose rows ask and put in, to the page.
+ */
+export function DevelopmentCounts({ tiles, cards, phone, onRow, onFoot, onPress }: { tiles: CountTileSpec[]; cards: Record<CountKey, CountCard> | null; phone: boolean; onRow?: (door: CountDoor) => void; onFoot?: (door: CountFootDoor) => void; onPress?: (action: CountPress) => void }) {
+  const { open: openKey, pinned, wrapRef, hover, leave, stay, press, act, close } = useHoverCards<CountKey>(phone)
+  const open = cards ? openKey : null
+  const row = (d: CountDoor) => act(() => onRow?.(d))
+  const foot = (d: CountFootDoor) => act(() => onFoot?.(d))
+  const kind = (a: CountPress) => act(() => onPress?.(a))
 
   return (
     <div ref={wrapRef} style={{ margin: '12px 0' }}>
@@ -102,51 +110,55 @@ export function DevelopmentCounts({ tiles, cards, phone, onRow, onFoot, onPress 
           return (
             <div
               key={t.key}
-              className="developmentCountTile"
+              className={cards ? 'developmentCountTile' : undefined}
               data-open={isOpen ? '1' : undefined}
               data-pinned={isOpen && pinned ? '1' : undefined}
               data-spans={spans ? '1' : undefined}
               data-testid={`development-count-${t.key}`}
               style={{ position: 'relative', minWidth: 0, gridColumn: spans ? '1 / -1' : undefined, borderRight: phone ? (i % 2 === 0 && !spans ? '1px solid var(--border)' : 'none') : last ? 'none' : '1px solid var(--border)', borderBottom: phone && i < tiles.length - 1 ? '1px solid var(--border)' : 'none', borderRadius: i === 0 ? '8px 0 0 8px' : last && !phone ? '0 8px 8px 0' : spans ? '0 0 8px 8px' : 0 }}
-              onMouseEnter={() => hover(t.key)}
-              onMouseLeave={leave}
+              onMouseEnter={cards ? () => hover(t.key) : undefined}
+              onMouseLeave={cards ? leave : undefined}
             >
               <div
-                role="button"
-                tabIndex={0}
-                aria-expanded={isOpen}
-                aria-haspopup="dialog"
-                title={phone ? 'Tap for the detail' : 'Rest here for the detail; press to keep it open'}
-                onClick={() => press(t.key)}
-                onFocus={() => hover(t.key)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    press(t.key)
-                  }
-                }}
-                style={{ padding: '10px 14px', cursor: 'pointer', outline: 'none' }}
+                {...(cards
+                  ? {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-expanded': isOpen,
+                      'aria-haspopup': 'dialog' as const,
+                      title: phone ? 'Tap for the detail' : 'Rest here for the detail; press to keep it open',
+                      onClick: () => press(t.key),
+                      onFocus: () => hover(t.key),
+                      onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          press(t.key)
+                        }
+                      },
+                    }
+                  : {})}
+                style={{ padding: '10px 14px', cursor: cards ? 'pointer' : 'default', outline: 'none' }}
               >
                 <div style={capStyle}>{t.cap}</div>
                 <div style={{ fontSize: '1.1rem', fontWeight: 700, color: t.tone === 'amber' ? 'var(--text-amber-800)' : t.tone === 'green' ? 'var(--text-green-700)' : 'var(--text-strong)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{t.value}</div>
                 {t.sub ? <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>{t.sub}</div> : null}
               </div>
-              {isOpen && !phone ? (
+              {isOpen && !phone && cards ? (
                 <div
                   style={{ position: 'absolute', top: 'calc(100% + 6px)', ...(i >= tiles.length - 2 ? { right: 0 } : { left: 0 }), width: 380, maxWidth: '92vw', zIndex: 30 }}
                   onMouseEnter={stay}
                   onMouseLeave={leave}
                 >
-                  <CountCardBody card={cards[t.key]} sheet={false} onRow={(d) => act(() => onRow(d))} onFoot={(d) => act(() => onFoot(d))} onPress={(a) => act(() => onPress(a))} onClose={close} />
+                  <CountCardBody card={cards[t.key]} sheet={false} onRow={row} onFoot={foot} onPress={kind} onClose={close} />
                 </div>
               ) : null}
             </div>
           )
         })}
       </div>
-      {open && phone ? (
+      {open && phone && cards ? (
         <div style={{ marginTop: 8 }} data-testid="development-count-sheet">
-          <CountCardBody card={cards[open]} sheet onRow={(d) => act(() => onRow(d))} onFoot={(d) => act(() => onFoot(d))} onPress={(a) => act(() => onPress(a))} onClose={close} />
+          <CountCardBody card={cards[open]} sheet onRow={row} onFoot={foot} onPress={kind} onClose={close} />
         </div>
       ) : null}
     </div>

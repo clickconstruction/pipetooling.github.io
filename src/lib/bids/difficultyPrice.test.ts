@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  DIFFICULTY_PRICE_WORDS,
   DIFFICULTY_PRICE_V1,
   DIFFICULTY_RATERS_DEFAULT,
   difficultyCanEditPrice,
   difficultyCanRate,
   difficultyPayingRuleOf,
+  difficultyPriceDoorWords,
+  difficultyPriceOfPin,
   difficultyPriceProblems,
   difficultyPriceVersionWords,
   difficultyPriceWords,
@@ -125,5 +128,27 @@ describe('difficultyPrice (punch list #357, PR 4)', () => {
     ])
     expect(difficultyPriceVersionWords({ version: 2, publishedAt: '2026-11-20T15:00:00Z', publishedByName: 'Taunya' })).toBe('price list version 2 · 2026-11-20 by Taunya')
     expect(difficultyPriceVersionWords({ version: 1, publishedAt: null, publishedByName: '' })).toBe('price list version 1')
+  })
+})
+
+describe('the Pricing tab’s door to the rules (v2.8775)', () => {
+  const V1 = { id: 'p1', version: 1, publishedAt: '2026-11-15T10:00:00Z', publishedByName: 'the app' }
+  const V2 = { id: 'p2', version: 2, publishedAt: '2026-11-20T15:00:00Z', publishedByName: 'Taunya' }
+
+  it('a bid names the version its pin holds, and never the newest one once a later version is out', () => {
+    expect(difficultyPriceOfPin('p1', V1, null)).toBe(V1)
+    // Version 2 is saved while the bid is open: the pin still says p1, so the published list is not its version.
+    expect(difficultyPriceOfPin('p1', V2, null)).toBeNull()
+    expect(difficultyPriceOfPin('p1', V2, V1)).toBe(V1)
+    // A row read for another pin is never taken for this one.
+    expect(difficultyPriceOfPin('p1', V2, { ...V2, id: 'p0' })).toBeNull()
+    expect(difficultyPriceOfPin(null, V2, V1)).toBeNull()
+    expect(difficultyPriceOfPin('p1', null, null)).toBeNull()
+  })
+
+  it('the press reads the version and a screen reader hears the window’s name first', () => {
+    expect(difficultyPriceDoorWords('price list version 1 · 2026-11-15 by the app')).toEqual({ text: 'price list version 1 · 2026-11-15 by the app', label: 'Pricing rules: price list version 1 · 2026-11-15 by the app' })
+    expect(difficultyPriceDoorWords(null)).toEqual({ text: 'Pricing rules', label: 'Pricing rules' })
+    expect(difficultyPriceDoorWords(null).text).toBe(DIFFICULTY_PRICE_WORDS.door)
   })
 })

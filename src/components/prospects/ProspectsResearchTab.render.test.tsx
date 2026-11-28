@@ -36,7 +36,7 @@ vi.mock('../../lib/research/permitResearchIo', () => io)
 const siteIo = vi.hoisted(() => ({ loadAllNameAnswers: vi.fn(), loadAllNameContactMatches: vi.fn(), loadCustomerNames: vi.fn(), loadRecentBidsWithCustomer: vi.fn(), loadPermitsByHouseNumber: vi.fn(), recordNameAnswer: vi.fn() }))
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 // Market's own reads (punch list #405): its render test holds what it draws; here it only has to open.
-const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), recordLookupCheck: vi.fn() }))
+const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
@@ -50,8 +50,8 @@ vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => false }))
 // The map canvases are lazy and heavy; a list of pin buttons drives the same callbacks (the Bid Board smoke's stand-in).
 vi.mock('../map/PinsMapGoogleCanvas', () => ({ default: () => <div data-testid="google-canvas" /> }))
 vi.mock('../map/PinsMapCanvas', () => ({
-  default: (p: { pins: Array<{ id: string; title: string; color: string }>; onSelect: (id: string) => void }) => (
-    <div data-testid="canvas">
+  default: (p: { pins: Array<{ id: string; title: string; color: string }>; onSelect: (id: string) => void; clusterNoun?: string }) => (
+    <div data-testid="canvas" data-cluster-noun={p.clusterNoun ?? ''}>
       {p.pins.map((pin) => (
         <button key={pin.id} type="button" onClick={() => p.onSelect(pin.id)} data-color={pin.color}>
           pin {pin.title}
@@ -183,6 +183,8 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     await openLedger()
     fireEvent.click(screen.getByRole('button', { name: 'Map' }))
     await waitFor(() => expect(screen.getByTestId('canvas')).toBeTruthy())
+    // A group of its pins is named *permits* (finding 327): every group on this map read *N bids here*.
+    expect(screen.getByTestId('canvas').getAttribute('data-cluster-noun')).toBe('permits')
     const pin = screen.getByRole('button', { name: /pin 100 SAMPLE ST/ })
     expect(pin.getAttribute('data-color')).toBe('#2563eb')
     fireEvent.click(pin)
@@ -986,5 +988,30 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(within(picker).getByRole('option', { name: 'Austin' })).toBeTruthy()
       expect(within(picker).getByRole('option', { name: /^New Braunfels · quiet since/ })).toBeTruthy()
     })
+  })
+})
+
+describe('the tab as a step of Prospects (punch list #450)', () => {
+  const strip = () => within(screen.getByRole('group', { name: 'Where the permits are' })).getAllByRole('button').map((b) => b.textContent?.replace(/\s*\d+$/, '') || b.getAttribute('aria-label'))
+
+  it('Identify shows the views that find a permit, and none of the places an answered one sits', async () => {
+    renderWithProviders(<ProspectsResearchTab authUserId="u1" step="identify" />)
+    await screen.findByRole('button', { name: 'Ledger' })
+    expect(strip()).toEqual(['Find a permit', 'Skim', 'Builders', 'Market', 'Ledger', 'Map'])
+  })
+
+  it('Decide opens on Investigating with the three places, writes its view to the address, and has no Find', async () => {
+    renderWithProviders(
+      <>
+        <ProspectsResearchTab authUserId="u1" step="decide" />
+        <Address />
+      </>,
+    )
+    const investigating = await screen.findByRole('button', { name: /^Investigating/ })
+    expect(investigating.getAttribute('aria-pressed')).toBe('true')
+    expect(strip()).toEqual(['Investigating', 'Pursuing', 'Closed'])
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?view=investigating'))
+    fireEvent.click(screen.getByRole('button', { name: /^Pursuing/ }))
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?view=pursuing'))
   })
 })

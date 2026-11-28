@@ -8,6 +8,8 @@ import JobKindChip from './JobKindChip'
 import { jobKindOfRow } from '../../lib/jobs/jobKind'
 import { Link } from 'react-router-dom'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DEVELOPMENT_LINE_LABEL, DEVELOPMENT_LINE_NAV, developmentPageHref } from '../../lib/developments/developmentWindow'
+import { developmentLinkPress } from '../../lib/developments/developmentWindowDoor'
 
 /** The green strip a right-swipe uncovers; past this fraction of it the release advances. */
 export const PHONE_ROW_REVEAL_PX = 96
@@ -197,15 +199,16 @@ export function StagesPhoneRow({
               {/* The job's kind (punch list #238): on the second line, so the first keeps the job's name. */}
               <JobKindChip read={jobKindOfRow(job)} size="sm" style={{ flexShrink: 0 }} />
               {developmentName && developmentId ? (
-                // The development's house line (v2.6204): a door to its page, as the desk row's is. It is marked
-                // as a chip so the row's tap stays the job's; the name gives way to the next line when both are long.
+                // The development's house line (v2.6204): a door to the development, as the desk row's is, and since
+                // v2.8766 it opens the Development window over the board. It is marked as a chip so the row's tap
+                // stays the job's; the name gives way to the next line when both are long.
                 <Link
-                  to={`/developments/${developmentId}`}
+                  to={developmentPageHref(developmentId)}
                   data-phone-row-chip
-                  data-nav="development-page"
-                  title="Open the development's page"
-                  aria-label="Open the development's page"
-                  onClick={(e) => e.stopPropagation()}
+                  data-nav={DEVELOPMENT_LINE_NAV}
+                  title={DEVELOPMENT_LINE_LABEL}
+                  aria-label={DEVELOPMENT_LINE_LABEL}
+                  onClick={developmentLinkPress({ id: developmentId, name: developmentName })}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'inherit', textDecoration: 'underline dotted', textUnderlineOffset: 2, minWidth: 0, maxWidth: '55%', flexShrink: 1 }}
                 >
                   <DevelopmentHouseIcon size={12} style={{ flexShrink: 0 }} />

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { JobsStagesCommandBar, type JobsStagesCommandBarProps } from './JobsStagesCommandBar'
+import { JobsStagesCommandBar, type JobsStagesCommandBarProps, type StagesDevelopmentFilter } from './JobsStagesCommandBar'
 
 function props(overrides: Partial<JobsStagesCommandBarProps> = {}): JobsStagesCommandBarProps {
   return {
@@ -31,7 +31,6 @@ function props(overrides: Partial<JobsStagesCommandBarProps> = {}): JobsStagesCo
       gc: '',
       gcOptions: [{ id: 'gc-1', name: 'Kestrin Homes' }],
       development: '',
-      developmentOptions: [],
       accountMan: '',
       accountManOptions: [],
       exclusionCount: 0,
@@ -40,13 +39,71 @@ function props(overrides: Partial<JobsStagesCommandBarProps> = {}): JobsStagesCo
     onClearContract: vi.fn(),
     onClearKind: vi.fn(),
     onClearGc: vi.fn(),
-    onClearDevelopment: vi.fn(),
+    developmentFilter: null,
     onClearAccountMan: vi.fn(),
     onOpenHideGroups: vi.fn(),
     toolsMenu: <button type="button">menu-slot</button>,
     ...overrides,
   }
 }
+
+/** The house's side of the bar: three jobs in Harlow Ranch, one in none. */
+function house(overrides: Partial<StagesDevelopmentFilter> = {}): StagesDevelopmentFilter {
+  const harlow = { development: { id: 'dev-h', name: 'Harlow Ranch' } }
+  return {
+    records: [harlow, harlow, harlow, { development: null }],
+    onChange: vi.fn(),
+    counting: false,
+    phone: false,
+    onOpenChange: vi.fn(),
+    onOpen: vi.fn(),
+    ...overrides,
+  }
+}
+
+describe('JobsStagesCommandBar, the development filter', () => {
+  it('draws no house for a caller that passes none', () => {
+    render(<JobsStagesCommandBar {...props()} />)
+    expect(screen.queryByRole('button', { name: /^Filter by development/ })).toBeNull()
+  })
+
+  it('draws the grey house beside the #, and its menu counts jobs and picks one', () => {
+    const developmentFilter = house()
+    render(<JobsStagesCommandBar {...props({ developmentFilter })} />)
+    const press = screen.getByRole('button', { name: 'Filter by development' })
+    expect(press.textContent).toBe('')
+    expect(developmentFilter.onOpenChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(press)
+    expect(developmentFilter.onOpenChange).toHaveBeenLastCalledWith(true)
+    expect(screen.getAllByRole('menuitemradio').map((r) => r.getAttribute('aria-label'))).toEqual(['All developments, 4 jobs', 'Harlow Ranch, 3 jobs', 'No development set, 1 job'])
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Harlow Ranch/ }))
+    expect(developmentFilter.onChange).toHaveBeenCalledWith('dev-h')
+    expect(developmentFilter.onOpenChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('with a pick the house is the bar’s pill: its name opens the menu, its × clears, and the foot opens the development', () => {
+    const developmentFilter = house()
+    const p = props({ developmentFilter })
+    render(<JobsStagesCommandBar {...p} filters={{ ...p.filters, development: 'dev-h' }} />)
+    const press = screen.getByRole('button', { name: 'Filter by development: Harlow Ranch' })
+    expect(press.textContent).toBe('Harlow Ranch')
+    fireEvent.click(screen.getByRole('button', { name: 'Show all developments' }))
+    expect(developmentFilter.onChange).toHaveBeenCalledWith('')
+    fireEvent.click(press)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Harlow Ranch' }))
+    expect(developmentFilter.onOpen).toHaveBeenCalledWith({ id: 'dev-h', name: 'Harlow Ranch' })
+    // No door to Settings for a role that may not manage the list.
+    fireEvent.click(press)
+    expect(screen.queryByRole('menuitem', { name: 'Manage developments' })).toBeNull()
+  })
+
+  it('draws … for a count while the board is still reading its sections', () => {
+    render(<JobsStagesCommandBar {...props({ developmentFilter: house({ counting: true }) })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by development' }))
+    const row = screen.getByRole('menuitemradio', { name: 'Harlow Ranch' })
+    expect(row.textContent).toBe('Harlow Ranch…')
+  })
+})
 
 describe('JobsStagesCommandBar', () => {
   it('renders the buttons, the search box, the session-notes chip and the menu slot for an office user', () => {
@@ -108,7 +165,6 @@ describe('JobsStagesCommandBar', () => {
         gc: 'gc-1',
         gcOptions: [{ id: 'gc-1', name: 'Kestrin Homes' }],
         development: '',
-        developmentOptions: [],
         accountMan: '',
         accountManOptions: [],
         exclusionCount: 2,
@@ -121,7 +177,7 @@ describe('JobsStagesCommandBar', () => {
     expect(p.onClearContract).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByLabelText('Clear GC filter: Kestrin Homes'))
     expect(p.onClearGc).toHaveBeenCalledTimes(1)
-    expect(screen.queryByLabelText(/^Clear development filter/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Filter by development/ })).toBeNull()
     expect(screen.queryByLabelText(/^Clear Account Man filter/)).toBeNull()
     fireEvent.click(screen.getByLabelText('2 groups hidden from the board — review'))
     expect(p.onOpenHideGroups).toHaveBeenCalledTimes(1)

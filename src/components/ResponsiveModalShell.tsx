@@ -109,7 +109,7 @@ export default function ResponsiveModalShell({
           // Phone: nudge the focused field to mid-screen once the software
           // keyboard starts opening, so it never sits underneath it.
           const t = e.target as HTMLElement
-          if (!window.matchMedia('(max-width: 640px)').matches) return
+          if (!isPhoneWidth()) return
           if (!(t instanceof HTMLTextAreaElement) && !(t instanceof HTMLInputElement)) return
           window.setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)
         }}

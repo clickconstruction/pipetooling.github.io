@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -383,6 +383,13 @@ the Hiring board is the fourth top tab (next entry) and **Permits** the fifth (v
 guide *research the permits a city issues and find work to bid*).
 **State roll** is the sixth top tab (v2.8198, punch list #411;
 see **State roll** below).
+**Overview** is the page's landing since v2.8767 (punch list #450, `?tab=overview`, first in the row): Jobs, Hires and Subs as **funnels** of four **steps**, Identify, Decide, Contact and Ours, each with its count and the press that opens it, the **through ratio** on the slope between two steps (how many go in for each one that comes through, `250:1`, `throughRatio`), and a **Next** line naming the one step that most needs a person (`src/lib/prospects/funnelOverview.ts`;
+guide *find your way around prospects*).
+Since v2.8772 **Jobs** is one top tab with a **step row** under it (`FunnelStepRow`, the steps the viewer holds with their counts): Identify and Decide are the Permits tab drawn as a step, Contact the calling deck, where **Who** picks **Plumbing work** (the Customers lane) or **Jobs to build** (the Jobs to GC lane), and Ours is Convert, while `funnelPlaceOf` reads any address of the page as a funnel and a step.
+Since v2.8774 **Subs** has its step row too: Identify is the list by trade, where the pill opens, Decide the Board, Contact the deck, and Ours a door to Trade partners.
+Since v2.8776 **Hires** is one top tab where State roll and Hiring were two, so the row reads Overview, Jobs, Hires, Subs: Identify is the State roll, Decide the Hiring board's Screen, Contact its Interview and Try-out, Ours its Hire, and the board keeps its stage on the address as `?stage=`.
+Since v2.8778 a prospect's card has **Open their thread**, the door to their Messages thread: the contact on their row or one made through `contact_for_prospect`, then `/messages?thread=`, so a text, an email or a logged call puts the person in Follow up (`src/lib/prospects/threadDoor.ts`), and Overview's Contact step counts the ones who wait on us there.
+Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -394,6 +401,7 @@ An answer on the call list, **Pursue** or **Not for us**, is kept in `builder_ca
 Since v2.8112 the name is offered again after that day only once it has a job open now that it applied for after the answer (`backWithNewJob`).
 Since v2.8121 **Ask for** on a call-list row shows what a one-time lookup found about the name (`builder_lookups`): the kind of company, an office phone, and a person and title, each with its page and day.
 A looked-up fact reads **looked up, not checked** and is drawn grey until a person presses **Checked**, and a press of **Wrong** takes it off the row (`builder_lookup_checks`, the newest press per fact).
+Since v2.8732 the builder's sheet draws the same **Ask for** block for its one name, read as the sheet opens (`loadBuilderLookupOf`) and folded and pressed as the call list's is.
 A looked-up kind tags a name and, once checked, moves it in the list's order (`lookupOrder`), and it never takes a name off the list or sets the builder's kind.
 Since v2.5559 (punch list #110) the deck finds three **kinds** of company, one `prospects.kind`: **Customers** (a GC or an owner who could send us plans for our trades;
 every row before then), **Jobs to GC** (an owner, developer, architect or owner's rep with a job we could build as the GC;
@@ -550,6 +558,7 @@ GC projects' **Messages** pill opens it with Trade partners picked since v2.5717
 every person one row, newest conversation first, which on `/messages` is **Everyone we have talked with** behind **Show everyone** (v2.5700, `everyone.ts`, read only on the press).
 Under the pills since v2.5701 the search box, *Search any words in every message* (`searchLines.ts`): two letters or more turn the lists into **Lines that match (N)**, the lines whose words hold them, an email's subject counted, the app's event lines never, newest first, at most 50, each opening the thread at its line, the words kept in the address as `?q=` (v2.5708);
 on a phone the three lists fold to *Nothing waiting* when nothing waits (`queuesFold.ts`).
+Since v2.8734 the search keeps its rows when a re-read behind it fails, and says the failure where the hits go only when no view is held (`searchListShows`).
 **Went out** lists every text and, since v2.5707, every email we sent in the last 7 days (💬 or 📧, **Both · Texts · Emails**, an estimate email's **opened** or **accepted** chip from the thread's event lines;
 a person nobody has named read by the line's channel, *An address nobody has named* on an email, v2.5994).
 A sent text carries Quo's answer since v2.5703 (`deliveryMark`): **✓ delivered**, **⚠ not sent** (it never went) or **⚠ not delivered** (sent, never reached the phone), on the thread and on Went out, a failed row red with **☎ Call them**.
@@ -603,6 +612,8 @@ Its presses are the nudge itself, **Hold until Mon** (`nudge_hold_until`, until 
 nudges count on no badge.
 **Who has it** is the teammate who claimed a conversation (`contacts.has_user_id`): the pill reads *Nobody has it · Take it* until someone does, then the holder by name whoever is looking, *Robert has this* (v2.6521;
 the toast after a hand-off still answers the presser, *You have Greg.*), and every take or hand-off is a line in the thread.
+Since v2.8768 a Follow up row draws the pill as a **face** with those words as its name and its hover: a teammate's letters on a tint, yours on a solid fill inside a ring, a plus in a dashed ring for nobody, and a moon while whoever has it is off by their own Push me hours.
+A press on the pill or the face opens the **Who has it?** window: **I'll take it**, or a name typed in the box to hand it to someone.
 Only the office team can be handed one, and since v2.6506 the pill's menu finds a person by typed name and lists the office and the estimators first, then the owner and the devs (`messages/handToOrder.ts`), never a sample, a twin or the walk tester.
 The same pill sits in the thread's header, beside ⋯'s No reply needed, Remind me Monday and Reopen (v2.5314);
 since v2.7029 (punch list #324) **No reply needed** also sits in the thread's status row while the conversation is Open, a grey chip says who closed it and when with **Reopen**, and a fold under the lanes lists what was done with no reply this week (v2.7030).
@@ -919,7 +930,9 @@ A gone row is taken off 28 days later.
 **Left off** means a person asked not to be listed, and no pull keeps them.
 Since v2.8380 the sheet's **Leave off** press writes it and takes the person's rows off at once, by number and by name and ZIP.
 **Put back on the list**, at the foot of Everyone, removes it, and the next pull keeps the person again.
-The roll holds no phone, street address or email, since the state gives none for a person.
+The roll holds no home address, home phone or email, since the state gives none for a person.
+Since v2.8771 a responsible master's row keeps the **company phone** and **company address** the board's file lists (`business_phone`, `business_address`, `business_city`, `business_state`), on about half those rows, and the sheet shows them as the state's with *It may be a home*.
+Since v2.8785 a responsible master's sheet also draws **On permits we hold**: the plumbing permits whose `builder_key` is the company's name key (`companyPermitKeys`, each side of a DBA too), counted a city with the newest day and any phone a feed lists, for a reader who passes `user_can_research_permits()`, as a match to check.
 It is not People → Licenses, which holds our own team's licenses.
 **Our own** (v2.8233) is the tab's view that lays each plumbing license we hold beside the state's row of the same number and rank, for a person who may also open People → Licenses.
 **Use the state's date** saves the state's expiry on that license's `person_licenses` row.
@@ -1375,6 +1388,7 @@ An answer changes no job's address.
 **Fix the spelling…** on a pair is the separate press that does: it rewrites the picked jobs and bids to one of the pair's two spellings, and **Open the job** on a **No street number** row opens a job on its ringed Job Address box (v2.8542).
 The job form's address box lists the addresses **Already on file** above Google's, so a new job takes the spelling its place already has (v2.8520).
 Since v2.8640 the form also asks **Is this the same place?** about a typed address the map puts at the same spot as one on file, and keeps the answer in the same table (`sameSpotOnFile.ts`, `JobFormAddressSameSpot.tsx`).
+Since v2.8756 the read of the addresses on file tries again when it loses the sign-in lock (`everyRow` over `withRetry`), for the site picker, the job form's box and this window alike.
 
 ### Combine (jobs)
 Two job cards for one piece of work become one: Pipeline → the tools menu → **Combine / Separate…** → **Combine** picks the source (the card that goes away) and the target (the card that stays), and `migrate_job_ledger_costs_and_delete(p_from, p_to, p_allow_billed)` (latest `20261104130000_combine_moves_soft_job_links.sql`, v2.6492;
@@ -1581,11 +1595,12 @@ Since v2.6706 a visit whose job embed came back empty — a superintendent reads
 My Schedule and My day the same through `withKnownScheduledJobMeta`), and the Customer line says *Shows once you clock in here.* for no row and the failure's reason for a failed read, never *Loading…* for good.
 
 **The superintendent's line** (punch list #242, PR 4, **v2.6335**): for a superintendent whose current or next job is a project, the card draws **[`SuperintendentCard`](../src/components/jobMode/SuperintendentCard.tsx)** above the job's details — the headline (ahead or behind at this pace), the pace strip with the job's real days and stages, the office's target when one is set, the money when it leads, the proof and the one move with **Set the %** and **Open the checklist** — from the same read (`list_project_board`) and the same `projectPace` the office's Projects board stands on, so the two never disagree.
-Since **v2.8048** (punch list #406) the card's face has a name, **Job pace**, and reads hours and never money (`lib/jobMode/paceReading.ts`, `PaceReadingFace.tsx`).
+Since **v2.8048** (punch list #406) the card's face has a name, **Job pace**, and shows hours and never a dollar (`lib/jobMode/paceReading.ts`, `PaceReadingFace.tsx`).
 Since **v2.8122** the card also draws for his next stop when the Job Mode card has no job of its own, clocked in with no job linked or onto a bid, with one line, *Next stop: PLUM 1044 · Maple Court* (`lib/jobMode/paceNextStop.ts`).
 It draws **Hours used** and **Work done** as two bars on one scale, with the gap hatched on the hours bar.
 Its headlines are *Hours are ahead of the work.*, *On track.*, *The work is ahead of the hours.* and, when hours went in after the percent was last said, *Is 40% still right?* in amber with **Still 40%**.
-Money that leads is one grey line on the phone, and the word *points* is on no screen that reads the line.
+Since **v2.8720** (call 1, flipped) money that leads while the hours do not is the card's own warning: amber, with the headline *Money spent is ahead of the work.*, the hours' line kept under the bars, and the hours' warning winning when both lead.
+Money that leads is one grey line on the phone only on a card that cannot compare hours and work (no percent, no hours budget, or under 8 hours), and the word *points* is on no screen that reads the line.
 Since **v2.8120** a gap under a crew day still reads ahead or behind when it is a tenth of the hours budget or more (`hoursVerdict`), said in hours, *6 hours behind.*, so a small job cannot read on pace at 140% of its hours.
 
 Since v2.7797 (punch list #396) the card's face is shown, not told: the job's stages top to bottom as a rail that ends in the finish day ([`PaceRail`](../src/components/jobMode/PaceRail.tsx)), the hours as one bar and **Set the %** on the stage in hand, with everything the card used to say behind **How this is figured** (`lib/jobMode/paceCard.ts`).
@@ -2075,14 +2090,16 @@ It is not the superintendents' **Scoreboard** beside it in the Review group (*Pr
 The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`canSeeScoreboardTab`).
 
 - **The hurdle** (`hurdle.ts`): break-even, the window's overhead pool over the same window's paid field hours, plus the **target** profit per paid field hour.
-  The target is one `app_settings` row, `scorecard_hurdle_v1` (`{ targetProfitPerHourUsd }`, 25 until someone saves one), set by the owner or a dev on Bid Board → **Pricing rules** → **The score’s target** (`ScorecardTargetRule.tsx`, **Save the target**, dollars from 0 to 1,000;
+  The target is one `app_settings` row, `scorecard_hurdle_v1` (`{ targetProfitPerHourUsd }`, 25 until someone saves one), set by the owner or a dev in **Pricing rules** → **The score’s target** (`ScorecardTargetRule.tsx`, **Save the target**, dollars from 0 to 1,000;
   everyone else with the board reads it).
-  The tab's **Open Pricing rules** goes there (`/bids?tab=bid-board&rules=1`).
+  The tab's **Open Pricing rules** goes there (`/bids?tab=bid-board&rules=1`, read by `pricingRulesFlagIn`).
+  Since v2.8781 the tab's line names the window and not the Bid Board (`hurdleTargetDoor.ts`).
   The target is not versioned: last month's score read today uses today's target.
 - **Field** (`fieldScore.ts`): gross profit ÷ paid field hours.
   Gross profit is what the window's hours earned of their jobs' contracts, less those hours' wages at the burden factor (`labor_burden_factor_v1`), the materials and the subs dated in the window.
   The burden factor stands for depreciation on the tools and the truck a person uses (Taunya, 2026-11-27, who kept it at 1.20).
   A dev reads what it is, where it reaches and where it does not on Settings → Data & recovery → **Labor burden factor (dev)**, which is read only (`laborBurdenWords.ts`).
+  Since v2.8731 a job's burn prices its team labor at the factor too (`burnAtBurden.ts`, punch list #448), on the Costs tab's verdict and chart, Job Summary's Burn column, the Pipeline's burn card and Bid vs actual, while Where the money went, the Labor column, Crew P&L and pay stubs keep the wages paid.
   Every paid field hour on a job counts.
   The drill-down is one row per job, a job with hours and no bill flagged with a door to bill it, and above the jobs the score cut by who runs them (the Scoreboard's own mapping).
 - **Estimating & sales** (`estimatorScore.ts`), one number the estimator and the account manager share: a bid counts its priced gross profit (the *Priced margin*'s revenue less its cost, frozen at send) at award, when that profit over the award's labor hours clears the hurdle;
@@ -2233,6 +2250,7 @@ kernels in `src/lib/bridge/<stage>/`, `Bridge<Stage>Desk.tsx`): each card ends i
 since v2.5938 a row whose % sits below an older report reads both, `pctAbove`).
 Since v2.8723 (punch list #192, write A) a quiet job can be marked as waiting, with a reason: **Name why it waits ›** on a stalled row opens a small window with six reasons, and the job moves to a fifth group and a tile of its own, *Waits, with a reason*, out of Stalled and its money (`build/buildWaits.ts`, `BuildWaitWindow.tsx`, the table `job_build_waits` through `set_job_build_wait`).
 **Lift the wait ›** puts the job back, each change writes a line on the job's Activity, and the job wears a *Waits · … · since …* chip on its Stages card (`BuildWaitChip`, `useOpenBuildWaits`).
+Since v2.8726 the job window's Edit tab draws a **Waits** fact row under the status rail on a waiting job, *Since Oct 26 · the GC is not ready for us · Dana*, with **Lift the wait** for the office, so a wait ends without the Bridge (`JobBuildWaitFactRow`, `useJobBuildWait`).
 Bill's (`bill/billDesk.ts`, v2.5930) is *Where billing leaks*: the three leaks the reads prove — finished and never billed, a remainder behind a part-bill, hours on a job with no price — biggest first, each with how long it has sat and its door;
 since v2.5938 the bills marked billed by hand with no send on file sit apart under the leaks and off the headline (`billHandMarked`;
 a GC's pay application is recorded that way);
@@ -2556,6 +2574,7 @@ Since v2.8174 a write-up carries up to four photos (`writeUpPhotos.ts`, the priv
 Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*) goes once no kept write-up is waiting, a sent one reads *Sent to HR at* with the time it went, and a refused one shows no sent word while its row, **Not sent**, carries the reason.
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
+Since v2.8760 a task window on a phone marks the same store (`TaskWindowShell`), so the pill leaves the bar at its foot too.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
@@ -3125,6 +3144,7 @@ The charges the text cannot finish are a **Needs you** line, *N card charges wai
 The same state shows as a chip beside a recent card charge on Banking's ledger and User Sort and in the **Receipt** column of Job Summary's card-charge drill-down (`lib/tickets/receiptState.ts`, `components/tickets/ReceiptStateChip.tsx`, v2.7152).
 A row for a charge texted and reminded with no receipt also has **Text again** (v2.8697, `receiptAgainPress`): the press reads *Text Jordan again*, a window asks first, and the office's own text goes on a new link.
 The office may text again twice for one charge, twelve hours apart (`RECEIPT_AGAIN_MAX`, `RECEIPT_AGAIN_REST_HOURS`), and the row rests off the list for twelve hours after each press.
+Since v2.8728 the Team queue's line on that charge says so, *The office texted again Wed 9:02 AM.*, and the Banking chip's title with it (`lib/tickets/receiptAgainLine.ts`, beside the shared kernel so the function is not redeployed).
 **Function**: `receipt-request`, called by the cron of the same name.
 The office's Text again calls the same function, signed in.
 **Guides**: *turn on receipt texts for card charges* (the owner), *answer the text about a charge on your card* (the holder), *sort the team's card purchases from the office* (the office).
@@ -3303,6 +3323,7 @@ Tomorrow is stored as a date;
 since v2.7190 the bar's words follow the screen's width and shorten with … rather than being cut, `WHEN_BAR_FONT` / `WHEN_BAR_PAD` in `TaskWhenBar.tsx`), **Where** (the place shelf, since v2.7364 the **Map** press, which puts a painted map on the task, and the Photo press;
 → *Painted map*, On a task) and **Add** (the rare things by name, each opening under the row and showing its value once set: Remind, Tell someone else, Link, Due by, Done when…, whose hint is one line since v2.7203 (`DONE_WHEN_HINT` in `src/lib/tasks/taskRowsOnAPhone.ts`, one for each window), Photo at the finish, Just for the day).
 The bar at the bottom carries `newTaskSentence` (plain words, dead with the one thing missing), the **Tell me** bell and a Send that names who gets it (`taskSendLabel`).
+Since v2.8763 in Edit task a day that has passed reads *has had it since*, where a new task and a day to come keep *gets it* (`alreadyGiven`, `taskDayHasPassed`).
 On a phone the card is no taller than the room the keyboard leaves and, since v2.7155, starts where the part of the page that shows starts (`useVisualViewportBox` over `taskWindowPhoneFrame` in `src/lib/tasks/taskWindowFrame.ts`, which reads `visibleBand` in `src/lib/visibleBand.ts`;
 since v2.7188 **Where is it?**, `PhoneSheet` and the dispatch job picker read the same band, and since v2.8583 so does every sheet of the Tally's On site tab, `onSiteSheetScrim.ts`), because an iPhone slides the page under a field that sits where the keyboard will be;
 the field that has the keyboard is scrolled back into the form (`scrollTopToReveal`;
@@ -3310,6 +3331,8 @@ since v2.7190 a field inside an element marked `data-keyboard-reveal="top"`, the
 The bar's Send is the only one: the second Send at the top of a phone came off in v2.7155.
 Since v2.8278 (punch list #334) the window sits on the modal stack (`useModalStackEntry`) and Escape closes it as the × does, the draft gone, when it is the top window and no task is being sent.
 A list open under **Tell someone else** takes the first Escape, and the next one closes the window.
+Since v2.8762 the window opens on the role the app already holds for the signed-in person (`newTaskWindowRole`) where it waited on its own read of it, and a read that fails no longer takes an open window away.
+Since v2.8761 a Space in the people search types a space unless the arrows lit a row (`spaceInSearchTicks`), here and in the job form's people picker, Manage a job's people and the schedule window.
 Kernel `src/lib/tasks/newTaskWindow.ts`;
 pieces in `src/components/checklist/newTask/`.
 Since v2.7092 the rows (`TaskFormRows`) and the frame (`TaskWindowShell`) are shared, and **Edit task** (Checklist → Manage → ⋮ → Edit;
@@ -3550,6 +3573,7 @@ Ignore/Un-ignore buttons move task types between sections.
 The bar under the Dashboard's Financials cards (punch list #191) that answers "what is coming in this week, and what has not come in from last week".
 **Landed** is money in the bank or in Stripe this week: a Stripe payment on its paid day, a payment matched at Accounts Receivable on the day its deposit posted, a posted deposit not applied yet, a non-check payment typed in by hand.
 **At the bank** is a deposit Mercury still holds as pending, placed two bank days out.
+Since v2.8737 (punch list #437, piece 2) a pending check's chip also carries the bank's own day and the number the bank read off the check (`bankCheckFacts` in `jobs/checkCleared.ts`, over `raw.estimatedDeliveryDate` and `raw.checkNumber`): the bank's day takes the guess's place when it is no later than the guess, and when it is later the chip stays on the guessed posting day and its line adds *the bank says it clears Dec 2* (`pendingDepositDay`, `pendingDepositWords`).
 **In the drawer** is a check typed in but not yet seen at the bank, for `AR_UNBANKED_CHECK_DAYS` (10);
 after that it is Accounts Receivable's *never deposited* case.
 **Last week still out** is what last week expected (a promise, a claim's mail day, a payer's pace) with the bill still open, plus last week's returned checks.
@@ -4018,7 +4042,7 @@ Set in **Edit Job → Project | Plans | Bid | Development** (select + inline "+ 
 autosaves via the identity slice like Plans) and in **Edit Bid → the Links row, beside Project** (the same select and inline create, `BidFormDevelopmentPicker` over `useDevelopmentPicker`;
 rides the Edit tab's autosave diff).
 Shown with a house icon on **Jobs → Pipeline** (Job column, sharing the GC's muted line;
-since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, and since v2.6204 the phone row's second line leads with the same door — filtering the board to one development stays in the Tools menu's house dropdown), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number, a door to the Development page since v2.6040);
+since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development is the search bar's round house since v2.8786, `DevelopmentFilterPress` beside the # with the pick in the address as `?development=`, where it was a box in the Tools menu), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766 (the Bid window's went straight to the Development page from v2.6040 until then);
 matched by the **Stages search** and the **Bid Board search**, and each board has a house **filter** beside its search with *No development set* (`jobsStagesBoard.ts`, `src/lib/bids/bidBoardDevelopment.ts`).
 **New Job from a won bid** copies the bid's development with the customer and the address.
 **The suggestion by address** (`src/lib/developments/notInIt.ts`, `useDevelopmentAddressSuggestion`): a saved bid or job with no development whose normalized address (case, punctuation, a trailing zip and the common street suffixes ignored) other members of one development share gets one line on Edit Bid and Edit Job — *N bids and M jobs at this address are in <name>* — with **Put it in <name>**, which sets the field.
@@ -4028,7 +4052,13 @@ the client kernel `resolveDevelopmentIdForJobPayload` (`src/lib/jobs/jobDevelopm
 Managed (rename / default GC / archive / delete) in **Settings → Jobs & dispatch → Manage developments** (v2.1218;
 the office's card since v2.6756, a dev's before).
 
-**Development page** (`/developments/:id`, v2.6040): one site's bids and jobs as one unit, opened from the house line on a bid or a job: the customer, the GC and who is on site, five count tiles with cards (the *Bid, undecided* tile counts bids sent or working;
+**Development window** (v2.8766): a development opened over the page a bid is on, from the house line on the Bid Board (the table row, the phone's card and the opened row's fact, `DevelopmentLinePress`), in the Bid window, in the Job window at a desk and on a phone since v2.8782 (both close their own window first, `openDevelopmentFromWindow`) or on a Pipeline row (`developmentLinkPress`), near full screen at a desk and the whole screen on a phone.
+It is a read-first look, not the page in a window: it makes the page's one read (`fetchDevelopmentPage`) and draws the head, the count tiles with no cards (`buildCountTiles` in `lib/developments/countTiles.ts`, which the page calls too), Jobs & bids and History with the page's own kernels and components, and nothing in it writes.
+**Open the Development page ›** is its one press that leaves, a bid's or a job's number opens the Bid or the Job window above it, and ×, Escape (while no other dialog stands on top) and a click on the backdrop close it with the board as it was.
+A development the reader may not read, a read that fails and a development with nothing in it each draw their own words (`lib/developments/developmentWindow.ts` holds the window's rules and `developmentLook.ts` builds what it draws).
+Any screen asks for the window through `developmentWindowDoor.ts`, and `DevelopmentWindowHost` in the Layout answers.
+
+**Development page** (`/developments/:id`, v2.6040): one site's bids and jobs as one unit, opened from the house line on a bid or a job (through the Development window's **Open the Development page ›** since v2.8766 for a bid and v2.8782 for a job's window): the customer, the GC and who is on site, five count tiles with cards (the *Bid, undecided* tile counts bids sent or working;
 an archived bid sits apart, listed as *Archived · N* on the card and never in the figure, `bidUndecided`, v2.6179), and six looks, History, Jobs & bids (*Pieces* until v2.6206), Money, Plans, Questions and, since v2.6371 (punch list #247), **Photos** — the site's uploaded photos as one row scrolled sideways, newest at the left, a day tick where the day changes, a job picker and the source chips, *Show more* at the right end, each tile opening the Photos tab's viewer (`DevelopmentPhotosLook.tsx` over `src/lib/photos/sitePhotos.ts` and `useSitePhotos`;
 the rows are `uploaded_photos` scoped to the site's jobs and bids, so the view's policies decide who sees what: an estimator, with no `jobs_ledger` read, gets only the text and email pictures, and since v2.6469 the look says the crews' photos are for the office) (guide `see-everything-on-a-development`);
 since v2.6373 (PR 2) the same rows draw **History** lines placed by `taken_at` — photos on one piece by one person within an hour fold into one *Photos* line with up to four thumbnails and a *+ N* tile (`src/lib/developments/photoLines.ts`), the chip row gains **Photos**, the search reads every caption, and a thumbnail opens the viewer inside the batch;
@@ -4502,12 +4532,13 @@ Kernels `src/lib/bids/gcDifficultyRating.ts`, `gcDifficultyRatingIo.ts`, `useGcD
 fewer than 3 bills reads no point), writes the point into the rating with its words (`pick_reasons`), and the card says when the bills and the rating that stands disagree;
 the office may set it **by hand** with a reason.
 **The price list** (v2.7301, `difficulty_price_versions`, `difficultyPrice.ts`;
-Bid Board → **Pricing rules**, `BidDifficultyPriceModal.tsx`): what a point costs, versioned like the criteria — a field point a percent of the bid's field hours at its labor rate, an office point office hours at the office rate, a site point a percent of field hours, the paying point a rate a month on the price for the days past the threshold, all lines together at most a percent of the bid's own cost, the Paying rule's numbers, and **who may rate** (`raters`: the office, the estimators, the masters;
+**Pricing rules**, opened from the Workbench's difficulty strip on Bids → Pricing since v2.8775 and from there alone since v2.8781, when the press left the Bid Board's tools row, `BidDifficultyPriceModal.tsx`): what a point costs, versioned like the criteria — a field point a percent of the bid's field hours at its labor rate, an office point office hours at the office rate, a site point a percent of field hours, the paying point a rate a month on the price for the days past the threshold, all lines together at most a percent of the bid's own cost, the Paying rule's numbers, and **who may rate** (`raters`: the office, the estimators, the masters;
 all three since version 2, v2.7468, and the rating table's insert rule asks the same list through `gc_difficulty_can_rate()`, the twin of `difficultyCanRate`);
 the owner, the controller and a dev edit and *Save as version N*, estimators read.
 **The lines** (`difficultyLines.ts`, `bid_difficulty`, `bidDifficulty.ts`, `useBidDifficulty`): when the Workbench first costs a bid to a rated GC it turns the rating into one line per scale and writes them as rows of `cost_estimate_other_rows` (the note *Difficulty · Their office 1 · 12 office hours at $80*, the dollars split by stage as the field hours are), pinned on the bid with the rating and the two versions they came from;
 the Labor tab draws them with the chip **difficulty**, read only;
 the Workbench strip (`BidDifficultyStrip.tsx`) reads *Difficulty · 4 points · +$6,420 in cost*, its fold the lines, **Take a line off this bid…** with a reason, and *rated higher since this was priced* with **Read the new rating in** when the GC was rated again;
+since v2.8775 the fold's price list version is the door to Pricing rules (`PricingRulesDoor.tsx`) and names the version the pin holds (`difficultyPriceOfPin`, `usePinnedDifficultyPrice`), never the newest one, and a bid with no lines draws the door alone as **Pricing rules** with the published version beside it;
 the stamp keeps `bids.priced_difficulty_usd` apart.
 **The master's sheet** (v2.7358, `DifficultyRateSheet.tsx` over `PhoneSheet`, kernel `difficultyRateSheet.ts`): *Rate <GC>* from a bid row on the Bid Board (the chip, or **Rate them** on an opened row) for whoever the price list lets rate, while everyone else's chip still opens the card as it does on the Workbench, a sheet from the bottom on a phone;
 the same scales and the same save as the card, Paying locked, and the **consequence** before Save: `difficultyLines` over the bid's own numbers (its pin, else the margin kept on it with its estimate's field hours) as *4 points · about +$5,150 in cost*, the hours behind it and what that is on the price, then how decided bids to this GC have gone;
@@ -4979,7 +5010,7 @@ A lead, a sub, a supply house and a candidate have no seat of their own and go t
 A number nobody knows, or an empty seat, goes to nobody, so whoever answers first takes it.
 The seats live in `app_settings.messages_assign_rule_v1`;
 the owner and a dev set them on Settings → **Phone and texts** (`settings-phone-texts`), and the office team reads them there.
-Whoever gets it shows on the row's who-has-it pill, and anyone can take it.
+Whoever gets it shows on the row's who-has-it face, and anyone can take it.
 **Company phone seats** is the card under it (Messages, cut 5): each of Quo's workspace users, picked from Quo's members since v2.5718 (by Quo's `US…` id, typed by hand when Quo does not list one or no key is saved), matched to the teammate who answers on it, or marked **Shared by the office** when one login is on several phones (v2.5548, `SEAT_SHARED` in `quo/rows.ts`), so a text from the reply box goes from the sender's own seat, else the shared one, and a call or a text that comes in names the seat it rang, the shared one as *the office* (`app_settings.messages_quo_seats_v1`, set by the owner or a dev;
 guide `match-each-company-phone-seat-to-a-person`).
 
@@ -5053,6 +5084,7 @@ The other grouping, **By sub** (`&by=sub`), is one row per person with what was 
 A name opens that person's **statement** (`&sub=<people id>`): oldest first, a sheet adds what was agreed, a payment or back-charge takes away, and the last column is what we owed after each line;
 with a period it opens on *Brought forward*.
 Its foot is held against People → Subs' Balance due.
+Since v2.8729 a sub we owe nothing reads *settled* on the Roster, on a job's Subs tab and on the Ledger alike, one word named once (`WE_OWE_NOTHING` beside `weOweWords`).
 **People → Subs → Ledger** (`/people?tab=subs&view=ledger`) is the same screen opened on By sub.
 The kernel is `src/lib/subWorkOrders/subPaymentsLedger.ts`.
 
@@ -5974,6 +6006,7 @@ see *Add a file* under *Where files go*).
 Every text field of the embedded form is 16 px on a phone, so an iPhone does not zoom the page.
 Since v2.7309 every press under 40 px in the window's body gets an unseen pad to a 44 px square (`pressPad` in `lib/jobs/jobWindowPhone.ts`;
 `watchSmallPresses` in `components/jobs/jobWindowPressPad.ts` marks `data-press-pad`, and since v2.7376 measures again when a fold opens).
+Since v2.8753 the pad adds a press's border back on each side that grows (`pressPadFromInside`), so a press with a 1 px border takes a tap of 44 px where it took 42.
 **The crew's window on a phone** (v2.7355, punch list #355 direction C, the crew half;
 `phoneCrew`, the words in `lib/jobs/jobWindowCrewPhone.ts`): the plain window fills the screen and reads the name with the status chip, a quiet line of the number and the customer, ⋯ over ✕ (the icon row's doors as named rows of `JobWindowMoreSheet`), then **Where · Photos · Who · Today's work · What's happening · More on this job**, with the same press pad.
 **Today's work** (v2.7376, `CrewTodaysWork.tsx`) is the open stage as a card with the job's percent by its stages (`useJobStageRows` over `list_job_stage_progress`;
@@ -6895,6 +6928,8 @@ Since **v2.8510** (piece 3) a place has **One check for this place ›**, the **
 A **held line** there pays part of a Stripe bill and goes through the bill's own window, and **money open with no lien** is a job at the place with open bills and no filed lien, shown under the place and never part of what pays the liens off (`lienPayoffCheck.ts`).
 Since **v2.8525** (punch list #437, piece 1) a release waits for the bank: a check has **cleared** once the bank has posted it and the day the bank names for it has come (`checkCleared.ts`, over the bank's own row).
 A lien whose bills read paid by a check that has not cleared stands on a fourth step, **bank**, with *Waits for the bank* in the press's place, and the Release of record tab holds its print and save the same way until a reason is typed under *Release it anyway…*.
+Since v2.8735 (punch list #437, call 4) only a leader, a controller or a dev is offered that press on a check that has not cleared (`canActBeforeCheckClears` in `checkCleared.ts`), and anyone else reads who can.
+Since v2.8740 the same three alone are offered it with money still open too (`canReleaseAnyway`), so *Release it anyway…* is theirs wherever it stands.
 The check pane does not record a check the bank holds and has not cleared, and a place says when **a check for exactly what pays its liens off** is at the bank and when it is ready to record.
 A check the bank shows no deposit of waits seven days from the day typed, as before.
 Since **v2.8632** (punch list #435, piece 4) each open place carries the **payoff card**: five **stops**, *Money recorded*, *Check clears*, *Releases*, *Recorded at the county* and *Copies sent*, each done, now, later or in red, over one line that says what to do today (`lienPayoffCard.ts`).
@@ -7136,7 +7171,7 @@ The one press for every trade that is ready reaches only a trade awarded on the 
 Above that press a line for each ready party names who its email goes to (`batchGoesTo`, v2.8487), a reason that holds more than three parties reads as one counted line that opens the names (`heldLines`, v2.8435), the press to one party names its contact whole (`pressName`, v2.8433) and a row says how many times its send went (`sentWords`, v2.8437).
 Since v2.8024 a walked builder is typed on **what a GC sees**: each piece of words on the flow is a field named by a **path** into the paper, and a **page** is the flow's own, a topic at a level among them ([`paperEdit.ts`](../src/lib/documentBuilder/paperEdit.ts)).
 Since v2.8460 a topic's section name, the names of the facts above the basis slider, the basis page's line while the paper is Off and the last step's press with the line under it are fields too, each at the path [`flowFields.ts`](../src/lib/documentBuilder/flowFields.ts) names.
-The levels' names, and the paper's title, job, company and party, are not fields.
+The levels' names are not fields.
 The **map** is a row a topic and a column a level, each cell opening its page, and nobody types in it.
 A page is **changed** while it differs from the published revision, with **Back to revision N** to put it back, and **Publish revision N** makes the draft what everyone outside sees.
 Since v2.8439 that press asks first, with **Not yet** as the safe answer (`walkedPublishConfirm`), and since v2.8511 the insurance sheet's two publish presses ask the same way (`jobPublishConfirm`, `usualPublishConfirm`).
@@ -7145,6 +7180,8 @@ The **open cell** is the map's cell for the page the flow shows on the right, ou
 In the code the one thing a builder makes is a *paper* (`PaperDef`, `PaperSettings`), and the folders are `documentBuilder`.
 Since v2.8468 a walked builder's left column has two **sides** behind a switch: **Edit**, the map and the changed pages, and **Share**, the builder's link and the send ([`builderSide.ts`](../src/lib/documentBuilder/builderSide.ts)).
 The side is in the address as `side=share`, both sides stay drawn so a half typed note survives a look at the map, and on a phone the Share side stands without what a GC sees under it.
+Since v2.8469 the paper's own **names**, its title, the job, the company and who it protects, are fields on a card of the Edit side, at paths under `paper.` on a page of their own that no step of the flow shows ([`paperNames.ts`](../src/lib/documentBuilder/paperNames.ts)).
+A name left empty holds the publish, and a name is not held to the plain-words rules.
 Since v2.8264 (step 6) a trade's **certificate is held against a job's sheet**, one certificate for each job: the card **Certificates for this job** says where each stands, and **Check it against the sheet** ticks one line for each name, the place, the certificate holder and each coverage with its amount (`certificates.ts`, `sheetAsks`).
 A certificate is **outdated** when one of those lines changes on the published sheet, and not when the sheet's other words do.
 
@@ -7171,10 +7208,13 @@ Since v2.8419 (punch list #403, step 6) **Who is it with?** finds a sub by their
 Since v2.8325 (punch list #403, the owner's third decision of 2026-11-22) a company that already has the picked paper out, and since v2.8660 out with no site named, is named before the email window opens: a small window says who has it and the day it went, and offers **Send it to … again** or **Send a second copy to someone else**, which is a row of its own ([`partyPaperOut.ts`](../src/lib/documents/partyPaperOut.ts)).
 Since v2.8660 (punch list #439, piece 3) an outside company's paper can name a **site**, an address on file under its cleaned key, picked in the window the email window's site press opens ([`PaperSitePicker.tsx`](../src/components/documents/PaperSitePicker.tsx)), and a company holds a paper once for each site and once for none ([`paperSite.ts`](../src/lib/addresses/paperSite.ts), the four `site_` columns of `person_contract_documents`).
 Since v2.8676 (punch list #439, piece 3) such a paper shows its signer the site's address only when the office ticked **Print the site’s address on the paper** under the site ([`PaperSiteLine.tsx`](../src/components/documents/PaperSiteLine.tsx)), by one rule the signer's function, the signing and the signed PDF all read ([`paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)).
+Since v2.8743 the site picker follows the part of a phone's screen that shows, its title and × never scroll, and under 480 px its lead and **It is not for a site** give way to the address box and the rows (`pickerRoom` in [`paperSitePickerFrame.ts`](../src/lib/addresses/paperSitePickerFrame.ts)).
 Since v2.8691 a paper's line says *printed on the paper* after its site when that box was ticked, on a company's own list and on Documents → Agreements (`paperSiteNote` in [`paperSite.ts`](../src/lib/addresses/paperSite.ts)).
 Since v2.8665 a site's papers show on each job at it, as **Papers for this site** on the job's Documents tab ([`JobDocumentsSitePapers.tsx`](../src/components/jobs/JobDocumentsSitePapers.tsx), [`sitePapers.ts`](../src/lib/addresses/sitePapers.ts)), and a company's own list of papers says a paper's site on its line.
 Since v2.8668 the Agreements tab's **Find by site…** asks the list for one site's papers, by the site's keys on the view's `site_address_key` (`AgreementsQuery.site`, `agreementsLedgerIo.ts`), and a line says its paper's site.
 Since v2.8669 a development's page has **Papers for this site** too: the papers that name the development or the address of a job or a bid in it ([`DevelopmentSitePapers.tsx`](../src/components/developments/DevelopmentSitePapers.tsx), `developmentSiteScope` in `sitePapers.ts`), drawn by the list the job's tab shares ([`SitePapersList.tsx`](../src/components/jobs/SitePapersList.tsx)).
+Since v2.8710 **The proof** sits under those lines ([`SiteProof.tsx`](../src/components/developments/SiteProof.tsx), [`siteProof.ts`](../src/lib/addresses/siteProof.ts)): it counts the companies that signed and the ones asked, and **Make the packet** opens the packet as it prints, each company with who signed and the day, our own people as a count, with **Print**, which keeps a copy under Sent copies as `site_proof_packet`.
+Since v2.8715 the packet's window has **Download**, which makes one PDF in the browser, the list and then each signed copy as its record's **Open the PDF** gives it ([`siteProofPdf.ts`](../src/lib/addresses/siteProofPdf.ts), `siteProofCopiesIo.ts`): a copy that cannot be had is left out and named with its reason, the press names how many copies it goes for, and the PDF is kept under Sent copies as `site_proof_packet`.
 Since v2.8693 a development's page has the block **Secrecy on this site** ([`SiteSecrecy.tsx`](../src/components/jobs/SiteSecrecy.tsx), [`siteSecrecy.ts`](../src/lib/addresses/siteSecrecy.ts)): off, it offers **Turn on secrecy for this site**, whose panel picks the paper our own people sign and counts the jobs that shut and the people asked before its last press, and on, it says since when, the paper, the jobs that carry it and who has signed, with **Turn it off…**.
 A job's roster reads a site's paper with no **Take off**, and a sub who is not asked it as *not asked* (`siteSecrecyId`, `asked` in [`jobPapers.ts`](../src/lib/jobs/jobPapers.ts)).
 Since v2.8486 the look for a copy that is already out (v2.8325) reads the company's own contact and each named contact that points at it (`partyContactsToLook`, `findPartyContacts`), so a copy out under a person named there is found, and Escape closes the three windows the press draws.

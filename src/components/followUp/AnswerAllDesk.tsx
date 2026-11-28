@@ -35,16 +35,17 @@ import type { JobTile } from '../../lib/messages/jobTiles'
 import { loadContact as loadContactIo, type MessagesView } from '../../lib/messages/messagesIo'
 import { supabaseReplyIo, type ReplyIo } from '../../lib/messages/replyIo'
 import type { QuickRepliesIo } from '../../lib/quickReplies/quickRepliesIo'
-import { agoWords, channelWord, lineWhen, snippetOf, threadOf } from '../../lib/messages/thread'
+import { channelWord, lineWhen, snippetOf, threadOf } from '../../lib/messages/thread'
 import { waitingOnThem, type WaitingRow, type WaitLine } from '../../lib/messages/waitingOnThem'
 import { loadWaitingOnThem } from '../../lib/messages/waitingOnThemIo'
 import { telHrefFor } from '../../lib/phoneContact'
 import ResponsiveModalShell from '../ResponsiveModalShell'
-import { Btn, Chip } from '../gc/gcUi'
+import { Btn } from '../gc/gcUi'
 import { OpenThreadContext, type OpenThread } from '../gc/messages/openThread'
 import { ReplyBox } from '../gc/messages/reply/ReplyBox'
 import { MessagesRereadContext } from '../gc/messages/useMessagesReread'
 import type { OpenThreadMore } from '../gc/messages/useThreadWindow'
+import { OurMoveChip } from './OurMoveChip'
 
 /** The thread's read for the box: the host's view (null while it reads), its clock and its job search. */
 export interface AnswerThread {
@@ -249,11 +250,7 @@ export function AnswerAllDesk({ lane, weOwe, contacts, lines, reread, noReplyNee
             >
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ fontSize: '1.05rem', fontWeight: 600 }}>{person.name}</div>
-                {row.waitingSince && (
-                  <Chip tone="amber" title="Their word was last, so the next move is ours. It counts from their last message.">
-                    Our move · {agoWords(row.waitingSince, nowIso)}
-                  </Chip>
-                )}
+                <OurMoveChip since={row.waitingSince} nowIso={nowIso} />
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }} data-answer-all-has>
                   {person.has ? `${person.has} has it` : 'nobody has it'}
                 </span>

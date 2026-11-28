@@ -76,7 +76,7 @@ Point them at [get started as a sub or helper](?g=start-here-as-a-sub). It is wr
 
 | What | Where |
 |---|---|
-| Hiring board and onboarding checklist | Prospects → Hiring → Hire |
+| Hiring board and onboarding checklist | Prospects → Hires → Ours |
 | Create a login / invite | People → Users → Add to roster with *Also attach a login* ticked, or *Accounts · dev* |
 | Link a roster-only sub to their login | People → Users → the row's ⋯ → Link account |
 | Assign packets, send for signature, signed copies | People → Contracts |
