@@ -65,7 +65,7 @@ describe('developmentFilterMenu', () => {
   })
 
   it('offers the door to the picked development, and to none when none is picked', () => {
-    expect(developmentFilterMenu({ records: SMALL, filter: 'harlow' }).open).toEqual({ developmentId: 'harlow', label: 'Open Harlow Ranch' })
+    expect(developmentFilterMenu({ records: SMALL, filter: 'harlow' }).open).toEqual({ id: 'harlow', name: 'Harlow Ranch', label: 'Open Harlow Ranch' })
     expect(developmentFilterMenu({ records: SMALL, filter: '' }).open).toBeNull()
     expect(developmentFilterMenu({ records: SMALL, filter: DEVELOPMENT_FILTER_NONE }).open).toBeNull()
     expect(developmentFilterMenu({ records: SMALL, filter: 'gone' }).open).toBeNull()

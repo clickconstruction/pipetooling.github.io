@@ -66,8 +66,8 @@ export type DevelopmentFilterMenu = {
   searchBox: boolean
   /** What the list says when the search leaves no development; null while it leaves one, or with no search. */
   noMatch: EmptyWords | null
-  /** The foot's door to the picked development, null when none is picked. */
-  open: { developmentId: string; label: string } | null
+  /** The foot's door to the picked development, null when none is picked: the development, and the row's words. */
+  open: { id: string; name: string; label: string } | null
   /** Whether the foot offers the door to Settings, where the list is kept. */
   manage: boolean
 }
@@ -125,7 +125,7 @@ export function developmentFilterMenu({
     none: { kind: 'none', value: DEVELOPMENT_FILTER_NONE, label: DEVELOPMENT_FILTER_WORDS.none, count: none, picked: filter === DEVELOPMENT_FILTER_NONE, test: false },
     searchBox,
     noMatch: q && developments.length === 0 ? emptyWords({ kind: 'filter', noun: 'developments', query: query.trim() }) : null,
-    open: picked ? { developmentId: picked.id, label: `Open ${picked.name}` } : null,
+    open: picked ? { id: picked.id, name: picked.name, label: `Open ${picked.name}` } : null,
     manage: canManage,
   }
 }
