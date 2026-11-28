@@ -4,13 +4,15 @@
  * band, a customer's text on the team line the Dispatch band, and a sender nobody has named none; the band's label is
  * the desk's word then why; at 1400 the band is 22 wide and the row's padding moves right by it, at 375 it is 18; and a
  * press on the band opens the thread as the row does. Since v2.6616 (PR 2) the same band on Needs a reply's rows, read
- * from the sender and the line they wrote on. Every person is made up.
+ * from the sender and the line they wrote on. Since v2.8773 a New row's wait is the chip Needs a reply has, by the name,
+ * and the grey line under the name says it no more. Every person is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { newLane, type NewLaneContact, type NewLaneMessage } from '../../lib/followUp/newLane'
 import type { FollowUpContact, FollowUpLine } from '../../lib/followUp/followUpRows'
 import type { FollowUpQueue, NeedsReplyRow } from '../../lib/followUp/queue'
+import { OUR_MOVE_WHY } from '../../lib/followUp/waitChip'
 import { DESK_BAND, DESK_MARKS } from '../../lib/messages/deskMarks'
 import { FollowUpSections, type FollowUpSectionActions } from './FollowUpSections'
 import type { Teammate } from './WhoHasItPill'
@@ -123,6 +125,39 @@ describe('the band on a New row', () => {
   })
 })
 
+describe('the wait chip on a New row (v2.8773)', () => {
+  const chipOf = (id: string) => within(rowOf(id)).getByTitle(OUR_MOVE_WHY)
+
+  it('at 1400: the chip Needs a reply has sits by the name, counted from the row’s own line, and the grey line says the wait no more', () => {
+    draw(1400)
+    expect(chipOf('dale').textContent).toBe('Our move · 1 d')
+    expect(chipOf('priya').textContent).toBe('Our move · 1 d')
+    // The number is a worked-out value, apart from its words.
+    expect(chipOf('priya').querySelector('b[data-value="worked-out"]')?.textContent).toBe('1 d')
+    // By the name: last on the name's own line, after the press, the name and the number the line came from.
+    expect([...chipOf('priya').parentElement!.children].map((el) => el.tagName)).toEqual(['BUTTON', 'STRONG', 'SPAN', 'SPAN'])
+    expect(chipOf('priya').parentElement!.lastElementChild).toBe(chipOf('priya'))
+    expect(chipOf('dale').previousElementSibling?.textContent).toBe('dale@ridgeway.example')
+    expect(within(rowOf('priya')).getByText('Text on the team number', { exact: false }).textContent).toMatch(/Text on the team number$/)
+    expect(rowOf('dale').textContent).not.toMatch(/yesterday|today at/)
+  })
+
+  it('at 375: the chip stays on the name’s line, which may wrap, beside the face', () => {
+    draw(375)
+    const nameLine = rowOf('priya').querySelector<HTMLElement>('[data-who-on-name-line]')!
+    expect(nameLine.contains(chipOf('priya'))).toBe(true)
+    expect(chipOf('priya').parentElement?.style.flexWrap).toBe('wrap')
+    expect(chipOf('priya').parentElement?.style.minWidth).toBe('0')
+  })
+
+  it('counts against the clock the lane is handed, not the words the kernel kept', () => {
+    atWidth(1400)
+    const later = '2026-11-26T15:00:00Z'
+    render(<FollowUpSections queue={queueOf()} contacts={CONTACTS.map(followUpContact)} lines={new Map()} me={ME} team={[ME]} todayYmd="2026-11-26" nowIso={later} actions={actions()} />)
+    expect(chipOf('priya').textContent).toBe('Our move · 23 d')
+  })
+})
+
 describe('the band on a Needs a reply row (PR 2 of #258, v2.6616)', () => {
   const ridge: NewLaneContact = { id: 'ridge', kind: 'trade', name: 'Ridgeway Builders', company: 'Ridgeway Builders', jobIds: [], defaultJobId: null, has: null, channels: [{ kind: 'email', value: 'bids@ridgeway.example' }] }
   const lineOf = (id: string, contactId: string, channel: 'email' | 'text', mailbox: 'team' | 'bids'): FollowUpLine =>
@@ -143,6 +178,8 @@ describe('the band on a Needs a reply row (PR 2 of #258, v2.6616)', () => {
     expect(ridgeBand.style.background).toBe(hexToRgb(DESK_MARKS.estimating.fill))
     expect(within(rowOf('jesse')).queryByRole('img')).toBeNull()
     expect(document.querySelectorAll('[data-desk-band]')).toHaveLength(2)
+    // The wait chip is the one piece New's rows draw (v2.8773), counted from their last message.
+    expect(within(rowOf('ridge')).getByTitle(OUR_MOVE_WHY).textContent).toBe('Our move · 1 d')
   })
   it('at 375: the band narrows to 18 on a Needs a reply row too', () => {
     drawReplies(375)

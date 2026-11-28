@@ -27484,6 +27484,10 @@ export type Database = {
       }
       license_roll: {
         Row: {
+          business_address: string
+          business_city: string
+          business_phone: string
+          business_state: string
           company: string
           county: string
           created_at: string
@@ -27510,6 +27514,10 @@ export type Database = {
           zip: string
         }
         Insert: {
+          business_address?: string
+          business_city?: string
+          business_phone?: string
+          business_state?: string
           company?: string
           county?: string
           created_at?: string
@@ -27536,6 +27544,10 @@ export type Database = {
           zip?: string
         }
         Update: {
+          business_address?: string
+          business_city?: string
+          business_phone?: string
+          business_state?: string
           company?: string
           county?: string
           created_at?: string
