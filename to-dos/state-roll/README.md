@@ -15,7 +15,7 @@ next: >
   Merge v2.8380 (PR #9511), push its migration, regenerate the types, then arm v2.8390 and walk Everyone and the sheet on the live site. Walk the Our own view too. Then step four: Call this week.
 ask: office · decide · Say whether to press Use the state's date on the real license cards.
 size: L as a train of five (M · M · M · M · S)
-ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390 · 8769 · 8771
+ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390 · 8769 · 8771 · 8785
 blocker: None. A lawyer's answer is wanted before the first call from the list, which is step four.
 opinion: build — start with the pull and Our own, which are worth having with no outreach at all
 ---
@@ -50,6 +50,7 @@ Read from the sources on 2026-11-20. Nothing was written anywhere, and the sampl
 - **The plumbing files.** Responsible master, master, tradesman and inspector are made on request at `/download-csv/{RMP|MP|TP|PI}/`. Journeyman and apprentice are zips under `/wp-content/uploads/2015/03/{JP|PA}.csv.zip`, and ran up to a week behind the other four.
 - **The columns.** `RANK, LICENSE_NBR, LIC_STATUS, LICENSE_DATE, EXPIRATION_DTE, LAST_NAME, FIRST_NAME, MIDDLE_NAME, SUFFIX, ZIP, COUNTY`, then endorsements as Yes or No: `MEDGAS_ENDR`, `MRF_ENDR` (residential fire sprinkler) and `WS_ENDR` (water supply protection) on a journeyman or master, `TDC_ENDR` (drain cleaner) on a tradesman.
 - **The responsible master file adds** a company, a business address and phone on about half its rows, and the day the insurance on file with the board ends. Those are the people who contract with the public: subs and competitors, not hires. The address and phone are kept since [v2.8771](../../docs/recent-features/v2.8771.md), on the owner's go of 2026-11-28, and the sheet shows them as the state's.
+- **Permits under a company.** Since [v2.8785](../../docs/recent-features/v2.8785.md) a responsible master's sheet shows the plumbing permits we hold under the company's name, a city, with the newest day and a phone when a feed lists one. No feed carries a license number, so it is a match by name, to check.
 - **A step up shows in one pull, journeyman to master only.** The board lets a person hold both, so a new master row matches a journeyman row on name and ZIP. License numbers differ per rank.
 - **A/C endorsements are visible.** A contractor's subtype gives class A or B with E (environmental air conditioning) or R (commercial refrigeration). A technician reads `REG` or `CER`. A plumbing license carries no A/C endorsement.
 - **Why there is no phone.** Texas Government Code § 552.11765, in force since 2023-09-01, keeps a license holder's home address, home phone and email confidential. Name, number and status stay public. A records request would not get them.

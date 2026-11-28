@@ -2,7 +2,7 @@
 title: look up a licensed plumber on the state roll
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
+keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, permits we hold, phone on a permit, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
 where: /prospects?tab=roll&roll=everyone
 order: 128
 ---
@@ -62,6 +62,18 @@ A responsible master plumber answers for a company. Their sheet names it. It als
 These two lines come from the state's file. Nobody here has checked them. For a one-person shop the address may be the owner's home.
 
 A journeyman, a tradesman and a plain master show no phone and no address. The state names no company for them.
+
+**On permits we hold** lists the plumbing permits under that company's name. You see it when you can open Permits. It shows how many permits each city holds, the newest day, and a phone when a city's feed lists one.
+
+:::example On permits we hold
+**Plumbing permits** 12 in San Antonio, 2 in Austin
+
+**Newest** Nov 16, 2026
+
+**Phone on a permit** (512) 555-0177
+:::
+
+The match is by the company's name alone. No permit carries a license number. So check the name before you rely on it.
 
 **What changed, as we saw it** lists what each Monday read found. That can be a renewal, a lapse or a move to another county. The state keeps no history. So the list starts on the day of our first read.
 

@@ -22,6 +22,8 @@ import {
   type LeftOffRow,
   type NoteRow,
 } from './everyone'
+import { companyPermitKeys, foldCompanyPermits, permitDay, type CityPermits, type CompanyPermitsRead } from './companyPermits'
+import { PERMIT_CITY_NAMES } from '../../../supabase/functions/_shared/permitCities'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -114,7 +116,59 @@ export async function readEveryonePage(input: {
 }
 
 /** What the sheet draws for one person. `row` is null when the row is no longer on the roll. */
-export type SheetRead = { row: EveryoneRow | null; changes: ChangeRow[]; notes: NoteRow[]; firstPullDay: string | null }
+export type SheetRead = { row: EveryoneRow | null; changes: ChangeRow[]; notes: NoteRow[]; firstPullDay: string | null; permits: CompanyPermitsRead }
+
+/** The most rows read for a company's phones. Only Austin's feed lists one, and a company's are few. */
+const COMPANY_PHONE_ROWS = 200
+
+/**
+ * The plumbing permits we hold under a responsible master's company (step three of `to-dos/state-roll-contacts/`).
+ * A read of what the city feeds already brought in: nobody is looked up.
+ *
+ * - The reader must be one who may open Permits. A Hiring holder who may not would read zero rows with no error,
+ *   and the sheet would say *no permits* falsely, so the gate is asked first and a no draws nothing.
+ * - One read a city, each a count with its newest row, so `permits_city_builder_key_idx` answers it. One more read
+ *   for the phones.
+ * - A failure is answered, never thrown: the sheet still draws the person.
+ */
+export async function readCompanyPermits(company: string): Promise<CompanyPermitsRead> {
+  const keys = companyPermitKeys(company)
+  if (keys.length === 0) return { kind: 'none' }
+  try {
+    const may = await db.rpc('user_can_research_permits')
+    if (may.error) throw may.error
+    if (may.data !== true) return { kind: 'closed' }
+    const [cities, phones] = await Promise.all([
+      Promise.all(
+        PERMIT_CITY_NAMES.map(async (city): Promise<CityPermits> => {
+          const r = await db
+            .from('permits')
+            .select('issued_on, submitted_on', { count: 'exact' })
+            .eq('kind', 'plumbing')
+            .eq('city', city)
+            .in('builder_key', keys)
+            .order('issued_on', { ascending: false, nullsFirst: false })
+            .limit(1)
+          if (r.error) throw r.error
+          const newest = ((r.data ?? []) as { issued_on: string | null; submitted_on: string | null }[])[0]
+          return { city, count: r.count ?? 0, newest: newest ? permitDay(newest) : null }
+        }),
+      ),
+      db
+        .from('permits')
+        .select('contact_phone')
+        .eq('kind', 'plumbing')
+        .in('builder_key', keys)
+        .not('contact_phone', 'is', null)
+        .order('issued_on', { ascending: false, nullsFirst: false })
+        .limit(COMPANY_PHONE_ROWS),
+    ])
+    if (phones.error) throw phones.error
+    return { kind: 'read', permits: foldCompanyPermits(cities, (phones.data ?? []) as { contact_phone: string | null }[]) }
+  } catch (e) {
+    return { kind: 'failed', why: formatErrorMessage(e) }
+  }
+}
 
 export async function readPersonSheet(rollId: string): Promise<SheetRead> {
   const [rowRes, changes, firstPull] = await Promise.all([
@@ -128,8 +182,11 @@ export async function readPersonSheet(rollId: string): Promise<SheetRead> {
   const row = (rowRes.data ?? null) as unknown as EveryoneRow | null
   const firstStarted = ((firstPull.data ?? []) as { started_at: string }[])[0]?.started_at ?? null
   const firstPullDay = firstStarted ? firstStarted.slice(0, 10) : null
-  if (!row) return { row: null, changes: [], notes: [], firstPullDay }
-  return { row, changes: (changes.data ?? []) as ChangeRow[], notes: await readNotesFor(row), firstPullDay }
+  if (!row) return { row: null, changes: [], notes: [], firstPullDay, permits: { kind: 'none' } }
+  // Only a responsible master's row names a company. The state names no employer for anyone else.
+  const named = row.license_class === 'responsible_master' && row.company.trim() !== ''
+  const [notes, permits] = await Promise.all([readNotesFor(row), named ? readCompanyPermits(row.company) : Promise.resolve<CompanyPermitsRead>({ kind: 'none' })])
+  return { row, changes: (changes.data ?? []) as ChangeRow[], notes, firstPullDay, permits }
 }
 
 /** The notes on a row's number, and on any number under the same name and ZIP. Two reads, merged by the kernel. */

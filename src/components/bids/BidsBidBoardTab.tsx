@@ -5,7 +5,7 @@ import { boardAlternateAddOn } from '../../lib/bids/coverLetterAddAlternates'
 import { acceptanceWords, bidIsWon, boardAlternateState } from '../../lib/bids/alternateAcceptance'
 import { formatCurrency } from '../../lib/format'
 import { parseCoverLetterAltTexts } from '../../lib/bids/coverLetterSamePage'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { bidBoardJobLinkLabel, type BidBoardJobLink } from '../../lib/bids/bidBoardJobLinks'
 import { BID_ESTIMATE_STATUS_WORDS, isWonOutcome, type BidBoardBudgetChip } from '../../lib/bids/bidBoardBudgetChips'
 import { perGcSentSummary, type GcPacket } from '../../lib/bids/gcPackets'
@@ -64,6 +64,7 @@ import {
   bidBoardToolsGroupStyle,
   bidBoardToolsMarkedStyle,
   bidBoardToolsPressStyle,
+  bidBoardFilterChipNarrow,
   bidBoardToolsRowLayout,
   bidBoardToolsRowStyle,
   bidBoardToolsSearchStyle,
@@ -103,19 +104,16 @@ import { setOnlyMarkedBids, toggleBidMarkNow } from '../../lib/bids/bidMarksStor
 import { BID_MARK_SAVE_FAILED, BidMarkInitial, MarkedBidsToggle, useBidMarkRequests, useFinishBidRequests } from './BidMarkControls'
 import { bidBoardEmptyWords, bidGroupEmptyWords } from '../../lib/bids/bidsEmptyWords'
 import { EmptyState } from '../EmptyState'
-import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import { DevelopmentLinePress } from '../developments/DevelopmentLinePress'
 import { modalStackDepth } from '../../lib/modalStack'
 import { bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
 import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE } from '../../lib/bids/bidStyles'
-import {
-  BID_BOARD_DEVELOPMENT_FILTER_NONE,
-  bidDevelopmentName,
-  bidMatchesDevelopmentQuery,
-  developmentFilterLabel,
-  developmentFilterOptionsFromBids,
-  filterBidsByDevelopment,
-} from '../../lib/bids/bidBoardDevelopment'
+import { bidDevelopmentName, bidMatchesDevelopmentQuery, bidsDrawnOnTheBoard, developmentFilterLabel, filterBidsByDevelopment } from '../../lib/bids/bidBoardDevelopment'
+import { developmentFilterIsStale, developmentFilterOptions, readDevelopmentFilterParam, writeDevelopmentFilterParam } from '../../lib/developments/developmentFilterMenu'
+import { developmentPageHref } from '../../lib/developments/developmentWindow'
+import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
+import { JOBS_BILLING_TAB, jobsBillingCardBySlug, jobsBillingCardVisible } from '../../lib/settings/jobsBillingGroups'
+import { DevelopmentFilterPress } from '../developments/DevelopmentFilterPress'
 
 type BidBoardSectionOpenState = {
   unsent: boolean
@@ -345,11 +343,22 @@ export function BidsBidBoardTab({
   // The names that are us on a plumbing permit (Settings → Company): our own permit reads ours, never another name.
   // The development on bids (punch list #208, v2.6019): the house filter beside the search, the
   // Pipeline's house filter mirrored — it appears once any bid on the board has a development.
-  const [developmentFilter, setDevelopmentFilter] = useState('')
-  const developmentOptions = useMemo(() => developmentFilterOptionsFromBids(bids), [bids])
+  // Since the house press (`DevelopmentFilterPress`): the pick lives in the address as `?development=`, so a link to
+  // one development's bids can be sent and Back takes the pick off. The menu counts the bids the board draws.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const developmentFilter = readDevelopmentFilterParam(searchParams)
+  const setDevelopmentFilter = useCallback(
+    (filter: string, how?: { replace: boolean }) => setSearchParams((prev) => writeDevelopmentFilterParam(prev, filter), how),
+    [setSearchParams],
+  )
+  const developmentMenuBids = useMemo(() => bidsDrawnOnTheBoard(bids), [bids])
+  const developmentOptions = useMemo(() => developmentFilterOptions(developmentMenuBids), [developmentMenuBids])
+  // A pick the board does not hold (another trade's development, an old link) comes off, once the bids are in: an
+  // empty board holds no development at all, and a link must not lose its pick to the first paint.
   useEffect(() => {
-    if (developmentFilter && developmentFilter !== BID_BOARD_DEVELOPMENT_FILTER_NONE && !developmentOptions.some((o) => o.id === developmentFilter)) setDevelopmentFilter('')
-  }, [developmentFilter, developmentOptions])
+    if (!loading && bids.length > 0 && developmentFilterIsStale(developmentFilter, developmentOptions)) setDevelopmentFilter('', { replace: true })
+  }, [loading, bids.length, developmentFilter, developmentOptions, setDevelopmentFilter])
+  const navigate = useNavigate()
   // Bid marks (v2.4287): the person's own marks — the lighter wash on a row, the hold that makes one, the Marked switch.
   // Marks for a teammate (v2.4297): a row marked for you wears the sender's initial and the wash;
   // a hold on it finishes it. A row you marked for someone wears their initial, outlined.
@@ -388,6 +397,8 @@ export function BidsBidBoardTab({
   const difficultyPrice = useDifficultyPrice(true)
   const boardRole = useOptionalAuth()?.role
   const canRateGc = difficultyCanRate(difficultyPrice?.body ?? null, boardRole)
+  // The house filter's door to the list: for the roles Settings shows Manage developments to.
+  const canManageDevelopments = jobsBillingCardVisible(jobsBillingCardBySlug('developments'), boardRole)
   const [pricingRulesOpen, setPricingRulesOpen] = useState(false)
   // #360 PR 3: /bids?tab=bid-board&rules=1 opens Pricing rules (the Scores tab's door to the target), then drops the flag.
   useEffect(() => {
@@ -403,7 +414,7 @@ export function BidsBidBoardTab({
   // The tools row draws by its own measured width and by whether the ask to rate a GC is open (v2.7927).
   const [toolsRowRef, toolsRowWidth] = useMeasuredWidth<HTMLDivElement>()
   const [toolsAskOpen, setToolsAskOpen] = useState(false)
-  const toolsRow = bidBoardToolsRowLayout({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen })
+  const toolsRow = bidBoardToolsRowLayout({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen, filter: developmentFilter ? 'chip' : developmentOptions.length > 0 ? 'house' : 'none' })
   const [sectionShowAll, setSectionShowAll] = useState<Record<CappedSectionKey, boolean>>({
     pending: false,
     lost: false,
@@ -1853,8 +1864,8 @@ export function BidsBidBoardTab({
 
   return (
     <div>
-      {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter, the ask to rate a GC when
-          one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
+      {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
+          when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
           The two book presses fold to their icons before the search is squeezed, and the row wraps before it
           spills. On a phone the search takes the first line whole and the ask shares the filter's line. */}
       <div ref={toolsRowRef} data-bid-board-tools-row style={bidBoardToolsRowStyle()}>
@@ -1865,35 +1876,22 @@ export function BidsBidBoardTab({
           onChange={(e) => setBidBoardSearchQuery(e.target.value)}
           style={bidBoardToolsSearchStyle(narrowViewport)}
         />
-        {developmentOptions.length > 0 ? (
-          <label title="Filter the Bid Board by development" style={bidBoardToolsFilterStyle(narrowViewport)}>
-            <DevelopmentHouseIcon size={14} style={{ flexShrink: 0, color: developmentFilter ? 'var(--text-link)' : 'var(--text-muted)' }} />
-            <select
-              aria-label="Filter the Bid Board by development"
-              value={developmentFilter}
-              onChange={(e) => setDevelopmentFilter(e.target.value)}
-              style={{
-                height: 36,
-                minWidth: 0,
-                padding: '0 0.4rem',
-                border: '1px solid var(--border-strong)',
-                borderRadius: 4,
-                boxSizing: 'border-box',
-                fontSize: '0.8125rem',
-                fontFamily: 'inherit',
-                background: developmentFilter ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                color: developmentFilter ? 'var(--text-link)' : 'inherit',
-              }}
-            >
-              <option value="">All developments</option>
-              {developmentOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-              <option value={BID_BOARD_DEVELOPMENT_FILTER_NONE}>No development set</option>
-            </select>
-          </label>
+        {/* The house press: grey with nothing picked, a chip with the name and an × with one. It shows once a bid on
+            the board has a development, and stays while a pick is on so the pick can always be seen and cleared. */}
+        {developmentOptions.length > 0 || developmentFilter ? (
+          <DevelopmentFilterPress
+            records={developmentMenuBids}
+            filter={developmentFilter}
+            onChange={setDevelopmentFilter}
+            noun={{ one: 'bid', many: 'bids' }}
+            phone={narrowViewport}
+            narrow={bidBoardFilterChipNarrow({ phone: narrowViewport, rowWidth: toolsRowWidth, askOpen: toolsAskOpen })}
+            onOpen={(development) => {
+              if (!openDevelopmentWindow(development)) navigate(developmentPageHref(development.id))
+            }}
+            onManage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
+            style={bidBoardToolsFilterStyle(narrowViewport, Boolean(developmentFilter))}
+          />
         ) : null}
         {/* #357 PR 5: the asks at the end of a job, for the job's master; nothing with none open. It leads the presses. */}
         <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />
