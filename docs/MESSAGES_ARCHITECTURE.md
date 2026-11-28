@@ -5,7 +5,7 @@ file: docs/MESSAGES_ARCHITECTURE.md
 type: Engineering / Architecture
 purpose: One page for a developer new to Messages — the contact spine, the thread and its slots, Follow up, the flows and the morning run, the channels (Quo texts, email in and out, the portals, push), who sees what, the switches and crons, how to test it live, how it deploys, and what is still open. Everything here is a pointer into code and the per-version record; nothing is repeated that a kernel's header or a fragment already says.
 audience: Developers, AI Agents
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 ---
 
 ## What it is, in one paragraph
@@ -159,7 +159,7 @@ two slot hooks that put them in the thread. The Dashboard's Customers line (and 
 
 **The page fits a phone** (v2.8232, the phone walk of 2026-11-21). `/messages`, a lane's list and a day inside *Went out* are each a grid of one named column, `ONE_COLUMN` (`minmax(0, 1fr)`) from [`lib/messages/pageFit.ts`](../src/lib/messages/pageFit.ts): with no column named, each was as wide as its widest row wanted, and a row whose last line is held to one line wants its whole length, so the page was 1,014 px wide at 375. A *Waiting on them* row and a *Went out* row wrap (`WAITING_*_FIT`, `WENT_OUT_*_FIT`): the name keeps its room, 11 rem and 9 rem, and what stands at the right drops to its own line when it does not fit beside it. A name with no space in it breaks inside its column (`LONG_NAME_FIT`), in both lanes and on a follow-up row. A person's thread window is still pinned to the page on a phone, so its header leaves the screen when the keyboard comes up: what that needs is on punch list #348.
 
-**A thread in the room a keyboard leaves** (v2.8267, punch list #348). On a phone `ThreadWindow` follows the part of the page that shows (`threadWindowPlace` over `visibleBand`), so the keyboard no longer slides its header off the screen. While under 480 px shows, [`threadRoom`](../src/lib/messages/threadWindowFrame.ts) keeps the reply box whole and the header's first row, marks the header's other rows and the flow strip `data-thread-tight-fold`, which one rule in `index.css` hides unless the row holds the focus, and drops the lines' floor. The lines and the box scroll as one on a phone, so a box taller than the room is reached and not cut. A page pinched larger (`isPagePinched`), a desk and a browser with no visual viewport keep the window pinned as it was.
+**A thread in the room a keyboard leaves** (v2.8267, punch list #348). On a phone `ThreadWindow` follows the part of the page that shows (`threadWindowPlace` over `visibleBand`), so the keyboard no longer slides its header off the screen. While under 480 px shows, [`threadRoom`](../src/lib/messages/threadWindowFrame.ts) keeps the reply box whole and the header's first row, marks the header's other rows and the flow strip `data-thread-tight-fold`, which one rule in `index.css` hides unless the row holds the focus, and drops the lines' floor. The lines and the box scroll as one on a phone, so a box taller than the room is reached and not cut. Since v2.8736 the column follows the box's foot while the box holds the focus, when the folded box wakes and when the room falls (`showReplyFoot` in [`replyFoot.ts`](../src/components/gc/messages/replyFoot.ts) over `replyFootScroll` and `roomFell`), so the send press comes up above the keys with no scroll. A page pinched larger (`isPagePinched`), a desk and a browser with no visual viewport keep the window pinned as it was.
 
 ## Flows, steps and the morning run
 
