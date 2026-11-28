@@ -185,7 +185,7 @@ Pick the job the material belongs on. The jobs on the same site are listed first
 
 The plan says what moves, table by table. It names a place that becomes one with a place of the same name. It names a box whose stencil the other job already has, and the new name that box takes. It reads each job's boxes and parts before and after. Nothing has moved yet.
 
-The button names the move with its counts, such as {{button:blue|Move 91 boxes and 284 presses to JP1091}}. Press it and the boxes move. Every box keeps its code, its label and its history. Only the job it sits under changes. A note lands on both jobs.
+The button names the move with its counts, such as {{button:blue|Move 40 boxes and 120 presses to JP9002}}. Press it and the boxes move. Every box keeps its code, its label and its history. Only the job it sits under changes. A note lands on both jobs.
 
 The wrong job's page then reads empty. The right job's page reads the boxes. The box photos' files follow to that job's Drive folder by themselves. A strip above the boxes shows them on their way.
 

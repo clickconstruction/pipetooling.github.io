@@ -51,7 +51,7 @@ With no pin, the robot's set stands in. The line under the list says so.
 
 A job opened from this bid starts building from the pinned set. Open the job and press **Documents**. **Building from** names the set. See [keep the plans on a job](/help/keep-the-plans-on-a-job#a-job-opened-from-a-bid).
 
-Sometimes the job's part moves on to a newer set after the bid was priced. An amber note under the list then says which set, and that the bid was priced on the old one. Press {{button:outline|Open the set ↗}} to read the newer set. Press **Open JP972 ›** to open the job's Documents tab.
+Sometimes the job's part moves on to a newer set after the bid was priced. An amber note under the list then says which set, and that the bid was priced on the old one. Press {{button:outline|Open the set ↗}} to read the newer set. Press **Open JP9003 ›** to open the job's Documents tab.
 
 ## Check or change a set
 

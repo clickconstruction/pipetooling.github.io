@@ -97,7 +97,7 @@ describe('the inbox sweep', () => {
     const jobs = openJobSweepJobsByBidId([
       { bid_id: 'b1', hcp_number: '', click_number: '1085' },
       { bid_id: 'b1', hcp_number: '1007', click_number: null },
-      { bid_id: 'b2', hcp_number: ' 1090 ', click_number: '1091' },
+      { bid_id: 'b2', hcp_number: ' 1090 ', click_number: '9002' },
       { bid_id: 'b3', hcp_number: null, click_number: '  ' },
       { bid_id: null, hcp_number: '1100', click_number: null },
     ])

@@ -16,7 +16,7 @@ describe('marksFromPurchases', () => {
   it('every job a purchase was sorted to is a mark on the swipe day; an unsorted purchase is none', () => {
     expect(
       marksFromPurchases([
-        { job_splits: [{ job_id: 'a', hcp_number: '972', job_name: 'x' }, { job_id: 'b' }], raw: { createdAt: '2026-10-24T22:10:00Z' }, posted_at: '2026-10-26T06:00:00Z' },
+        { job_splits: [{ job_id: 'a', hcp_number: '9003', job_name: 'x' }, { job_id: 'b' }], raw: { createdAt: '2026-10-24T22:10:00Z' }, posted_at: '2026-10-26T06:00:00Z' },
         { job_splits: [], raw: null, posted_at: '2026-10-25T06:00:00Z' },
         { job_splits: null, raw: null, posted_at: '2026-10-25T06:00:00Z' },
       ]),

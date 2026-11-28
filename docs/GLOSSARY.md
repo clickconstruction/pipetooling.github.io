@@ -7536,7 +7536,7 @@ A box that leaves the job is **retired**, one at a time on the phone or, since v
 Every change is one row: delivered, moved, used, returned, taken, cannot find, damaged or counted;
 **on hand** is the sum, a **count** resets the line and keeps its difference, and that difference is what the office reads as **missing**;
 **walked away** is what was bought and added less what was used, returned, taken or is still on site.
-A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `7D75-9246`, since v2.6796).
+A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `1A2B-3C4D`, since v2.6796).
 Scanned with no sign-in it opens the **box page** (v2.6797, punch list #294;
 `box-read`): since v2.7379 nothing a box holds, and since v2.7405 the company's card: the company's mark and name with the box's name under them on one plate, **Ask for a bid**, **Call**, *Moved, damaged or in the way?* and *Work with us* each opening a choice of a text or an email, and **Sign in to see what is inside**, never a part, a count, a photo, a place, the job, a price or a name (from v2.6797 it listed the parts with their counts, the newest photo and the place, and from v2.6799 searched that box's job;
 Taunya's call of 2026-11-15 put what is inside behind the sign-in);
