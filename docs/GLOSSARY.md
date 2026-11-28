@@ -931,6 +931,7 @@ A gone row is taken off 28 days later.
 Since v2.8380 the sheet's **Leave off** press writes it and takes the person's rows off at once, by number and by name and ZIP.
 **Put back on the list**, at the foot of Everyone, removes it, and the next pull keeps the person again.
 The roll holds no home address, home phone or email, since the state gives none for a person.
+Since v2.8791 the sheet's **Add to Screen** makes the person's card on the Hiring board, on Screen under Unsorted, with the license as *Journeyman 12345* and Source *State roll* (`StateRollToScreen.tsx` over `rollToScreen.ts`), and a person with a card already reads where it stands.
 Since v2.8771 a responsible master's row keeps the **company phone** and **company address** the board's file lists (`business_phone`, `business_address`, `business_city`, `business_state`), on about half those rows, and the sheet shows them as the state's with *It may be a home*.
 Since v2.8785 a responsible master's sheet also draws **On permits we hold**: the plumbing permits whose `builder_key` is the company's name key (`companyPermitKeys`, each side of a DBA too), counted a city with the newest day and any phone a feed lists, for a reader who passes `user_can_research_permits()`, as a match to check.
 It is not People → Licenses, which holds our own team's licenses.

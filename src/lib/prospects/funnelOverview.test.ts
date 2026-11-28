@@ -236,7 +236,8 @@ describe('buildOverview', () => {
     expect(talk.empty).toEqual({ main: 'No candidates in Interview yet.', next: 'Screen', tail: 'is where one is advanced.' })
     expect(talk.press).toEqual({ label: 'Open Screen', to: '/prospects?tab=team&stage=screen' })
     expect(funnel(page, 'subs').steps[1]!.empty?.main).toBe('No companies ranked yet.')
-    expect(funnel(page, 'hires').steps[0]!.thenGap).toBe(true)
+    expect(funnel(page, 'hires').steps[0]!.then).toBe('Then: Add to Screen puts one on the Hiring board.')
+    expect(funnel(page, 'hires').steps[0]!.thenGap).toBe(false)
   })
 
   it('says on Contact how many wait on us in Messages, and nothing when the threads were not read', () => {
