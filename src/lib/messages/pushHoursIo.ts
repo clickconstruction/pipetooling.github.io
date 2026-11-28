@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { checkSupabaseError } from '../../utils/errorHandling'
 import type { OfficeHours } from './hasRule'
-import { parsePushHours, pushRowOf } from './pushHours'
+import { parsePushHours, pushRowOf, type PushHoursByUser } from './pushHours'
 
 export interface PushHoursIo {
   /** The person's hours, or null for any time. Never rejects: a read that fails reads as any time. */
@@ -16,6 +16,20 @@ export interface PushHoursIo {
   save(userId: string, hours: OfficeHours): Promise<void>
   /** Any time: the row removed. */
   clear(userId: string): Promise<void>
+}
+
+/**
+ * Several people's hours at once, for the who-has-it pill: the thread's header (v2.6060) and Follow up's rows
+ * (v2.8768). One row a person who set hours; a person with none is any time. Never rejects: a read that fails answers
+ * nobody, so nothing says a person is off on a guess.
+ */
+export async function loadPushHoursOf(userIds: readonly string[], client: unknown = supabase): Promise<PushHoursByUser> {
+  const out = new Map<string, OfficeHours | null>()
+  if (userIds.length === 0) return out
+  const result = await (client as SupabaseClient).from('user_push_hours').select('user_id, days, opens, closes').in('user_id', [...userIds])
+  if (result.error) return out
+  for (const row of (result.data ?? []) as Array<{ user_id: string; days: unknown; opens: unknown; closes: unknown }>) out.set(row.user_id, parsePushHours(row))
+  return out
 }
 
 export function supabasePushHoursIo(client: unknown = supabase): PushHoursIo {
