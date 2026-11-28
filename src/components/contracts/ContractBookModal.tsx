@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
+import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
+import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
   effectiveBookVersionLabel,
@@ -39,6 +41,11 @@ type ContractBookModalProps = {
   sentCountByDocName?: ReadonlyMap<string, number>
   /** Per-entry "Send to…" quick-send hook (v2.1411). */
   onQuickSend?: (documentName: string) => void
+  /**
+   * Opens the window's Packets tab (punch list #439). A paper is kept in a packet, so with no packet there is no
+   * **Add Contract** here: the line that says so then offers the press to the tab where a packet is made.
+   */
+  onOpenPackets?: () => void
 }
 
 const badgeStyle: CSSProperties = {
@@ -109,6 +116,7 @@ export function ContractBookModal({
   embedded = false,
   sentCountByDocName,
   onQuickSend,
+  onOpenPackets,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -481,9 +489,16 @@ export function ContractBookModal({
         ) : null}
 
         {templates.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
-            No packets yet. Create one on the <strong>Packets</strong> tab first, then you can add library documents here.
-          </p>
+          onOpenPackets ? (
+            // The first paper's one detour, said where the person meets it, with its press (punch list #439).
+            <div data-testid="contract-book-no-packets" style={{ marginBottom: '0.75rem' }}>
+              <EmptyState compact finger {...NO_PACKETS_WORDS} next={{ label: NO_PACKETS_WORDS.next, onPress: onOpenPackets }} />
+            </div>
+          ) : (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
+              No packets yet. Create one on the <strong>Packets</strong> tab first, then you can add library documents here.
+            </p>
+          )
         ) : null}
 
         {templates.length > 0 && addPanelOpen ? (

@@ -9,8 +9,13 @@ import {
   type JobPaperPerson,
   type JobPapersRoster,
   type PickablePaper,
+  ALL_PAPERS_ON_JOB,
+  FROM_LIBRARY,
+  FROM_LIBRARY_FORM,
   GC_OWN_FORM,
   NO_PAPERS_WORDS,
+  OPEN_LIBRARY,
+  PICK_FROM_LIBRARY,
   SITE_PAPER_WORDS,
   canBeGcOwn,
   cellFor,
@@ -65,7 +70,7 @@ function OwnTick({ paperName, checked, disabled, onChange }: { paperName: string
 
 /**
  * Papers before this job opens (step 2 of seven): on the job window's Documents tab the office picks papers from
- * the Contract Book and saves, and everyone signs each one, the office too. The save button names its count and the
+ * the Contract library and saves, and everyone signs each one, the office too. The save button names its count and the
  * line under it says how many people it reaches. Below, the roster: each person against each paper, with a press
  * that copies their signing links to text them. Whoever saves owes the papers too: the job's prompt asks them at once
  * (`JobPapersGateModal`). Taking a paper off keeps every signature. Office only: the caller draws it for an office role.
@@ -184,7 +189,7 @@ export function JobDocumentsRequiredPapers({
       setBook(rows)
       setBookFailure(null)
     } catch (e) {
-      if (live.current) setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract Book'))
+      if (live.current) setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract library'))
     }
   }, [io])
 
@@ -353,7 +358,7 @@ export function JobDocumentsRequiredPapers({
                 <Fragment key={p.id}>
                 <div style={paperRow} data-job-paper="live">
                   <b style={{ color: 'var(--text-strong)', fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
-                  <span style={muted} data-job-paper-from="">{set ? 'Built from this job’s settings' : own ? GC_OWN_FORM.from : p.isForm ? 'A form from the Contract Book' : 'From the Contract Book'}</span>
+                  <span style={muted} data-job-paper-from="">{set ? 'Built from this job’s settings' : own ? GC_OWN_FORM.from : p.isForm ? FROM_LIBRARY_FORM : FROM_LIBRARY}</span>
                   {/* The row's presses wrap together on a narrow screen, never one alone on a line of its own. */}
                   <span style={rowPresses}>
                     {ownIds && !set && p.isForm ? <OwnTick paperName={p.paperName} checked={own} disabled={busy != null} onChange={(next) => void markOwn(p, next)} /> : null}
@@ -424,7 +429,7 @@ export function JobDocumentsRequiredPapers({
               {adding ? (
                 <div data-job-paper-picker="" style={{ border: '1px solid var(--border-strong)', borderRadius: 7, padding: '0.5rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', background: 'var(--bg-subtle)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ ...muted, flex: 1, fontWeight: 600, color: 'var(--text-700)' }}>Pick a paper from the Contract Book</span>
+                    <span style={{ ...muted, flex: 1, fontWeight: 600, color: 'var(--text-700)' }}>{PICK_FROM_LIBRARY}</span>
                     <button type="button" style={linkPress} onClick={() => setAdding(false)}>
                       Close the list
                     </button>
@@ -434,7 +439,7 @@ export function JobDocumentsRequiredPapers({
                   ) : book == null ? (
                     <p style={muted}>Loading…</p>
                   ) : pickable.length === 0 ? (
-                    <EmptyState compact main="Every paper in the Contract Book is already on this job." next={{ label: 'Open the Contract Book', to: '/people?tab=contracts' }} tail="to write a new one." />
+                    <EmptyState compact main={ALL_PAPERS_ON_JOB} next={{ label: OPEN_LIBRARY, to: '/people?tab=contracts' }} tail="to write a new one." />
                   ) : (
                     <>
                     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>

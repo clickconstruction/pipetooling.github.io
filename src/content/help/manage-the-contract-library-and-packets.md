@@ -7,13 +7,14 @@ order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
 
-You open it with the {{button:blue|Contract library}} button on **People → Contracts**.
+You open it with the {{button:blue|Contract library}} button on **People → Contracts**. The same button is on **Documents → Agreements**. A development's **Secrecy on this site** opens it too, from its Turn on panel.
 
 ## Documents: the library itself
 
 There is one entry per library document. This is the Contract Book. Each entry shows its text, version date, tags, and now **how many people it's been sent to**. A {{button:blue|Send to…}} sits on every entry for one-off sends.
 
 - {{button:green|Add Contract}} creates a new library document.
+- A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
 - {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 
 :::example Outside the library

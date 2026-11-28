@@ -246,7 +246,7 @@ export function jobPapersChip(count: number): { label: string; title: string } |
   return { label: `${count} ${pluralNoun(PAPER_NOUN, count)} to sign`, title: 'Everyone signs these before the job opens to them. The list is on the Documents tab.' }
 }
 
-/** A Contract Book entry the picker can offer. */
+/** A Contract library entry the picker can offer. The table behind it is the old Contract Book's. */
 export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_kind?: string | null; /** The settings list of a paper built from settings (#389). */ settings_def?: unknown }
 
 /**
@@ -254,6 +254,18 @@ export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_k
  * step 3). The page that sets them is step 4, so until then the picker shows the paper and holds it, in these words.
  */
 export const BUILT_FROM_SETTINGS_PICK = 'Built from settings. Pick it to set this job’s settings.'
+
+/**
+ * Where a paper comes from, in the picker and on a required paper's row. The place is the **Contract library**: the
+ * name on the button that opens it, on People and on Documents (punch list #439). One name on every screen.
+ */
+export const FROM_LIBRARY = 'From the Contract library'
+export const FROM_LIBRARY_FORM = 'A form from the Contract library'
+export const NO_WORDS_YET = 'No words yet. Write it in the Contract library first.'
+/** A job's picker: its head, its empty list and the press that leaves for the library. */
+export const PICK_FROM_LIBRARY = 'Pick a paper from the Contract library'
+export const ALL_PAPERS_ON_JOB = 'Every paper in the Contract library is already on this job.'
+export const OPEN_LIBRARY = 'Open the Contract library'
 
 export interface PickablePaper {
   bookDocumentId: string
@@ -291,7 +303,7 @@ export function pickablePapers(book: readonly BookPaperRow[], live: readonly Job
         isForm,
         hasWords,
         built,
-        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? 'No words yet. Write it in the Contract Book first.' : isForm ? 'A form from the Contract Book' : 'From the Contract Book',
+        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? NO_WORDS_YET : isForm ? FROM_LIBRARY_FORM : FROM_LIBRARY,
       }
     })
 }
