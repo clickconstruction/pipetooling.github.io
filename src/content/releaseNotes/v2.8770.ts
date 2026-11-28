@@ -9,6 +9,7 @@ const note: ReleaseNote = {
     'The tabs across the top of Prospects now run in the order you work them, under two small labels.',
     'Jobs comes first: Permits, then Customers, then Jobs to GC. People follows: State roll, then Hiring, then Subs.',
     'Nothing was renamed and every link opens where it did. You still see only the tabs you may open.',
+    'A link that names a lane with no tab, such as the guide’s door to Jobs to GC, opens that lane’s deck again.',
   ],
 }
 

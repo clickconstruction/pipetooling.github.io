@@ -27,7 +27,7 @@ import {
   markProspectOnBench,
   sourceProspectOf,
 } from '../lib/prospects/prospectConversion'
-import { opensOnOverview, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
+import { landingInputOf, opensOnOverview, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
 import { ProspectsOverview } from '../components/prospects/ProspectsOverview'
 import { prospectsPillRow, type ProspectsPill } from '../lib/prospects/prospectsPills'
 import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
@@ -347,9 +347,9 @@ export default function Prospects() {
       }
     } else if (!tab) {
       // No tab named (the nav link): Overview, the landing page (punch list #450). An address that names a
-      // prospect or asks for New Prospect still opens the deck. Kernel: resolveProspectsLanding.
+      // prospect or a lane, or asks for New Prospect, still opens the deck. Kernel: resolveProspectsLanding.
       const followUpOk = !!authUser && canAccessProspectPipeline(authRole, estimatorProspectsAccess)
-      const landing = resolveProspectsLanding({ namesAProspect: params.has('prospect_id'), asksForNewProspect: params.get('newProspect') === 'true' })
+      const landing = resolveProspectsLanding(landingInputOf(params))
       // The deck is landed on only by a person who holds it: anyone else gets Permits when they hold that, else Overview.
       const dest = landing === 'follow-up' && !followUpOk ? (canResearch ? 'permits' : 'overview') : landing
       setSearchParams((p) => {

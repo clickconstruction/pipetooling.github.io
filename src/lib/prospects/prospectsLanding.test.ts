@@ -3,15 +3,19 @@ import { opensOnOverview, resolveProspectsLanding } from './prospectsLanding'
 
 describe('resolveProspectsLanding (punch list #450)', () => {
   it('a bare address opens Overview', () => {
-    expect(resolveProspectsLanding({ namesAProspect: false, asksForNewProspect: false })).toBe('overview')
+    expect(resolveProspectsLanding({ namesAProspect: false, asksForNewProspect: false, namesALane: false })).toBe('overview')
   })
 
   it('an address that names a prospect opens the deck, which puts that card up', () => {
-    expect(resolveProspectsLanding({ namesAProspect: true, asksForNewProspect: false })).toBe('follow-up')
+    expect(resolveProspectsLanding({ namesAProspect: true, asksForNewProspect: false, namesALane: false })).toBe('follow-up')
   })
 
   it('the Dashboard’s quick add opens the deck, where the New Prospect window opens', () => {
-    expect(resolveProspectsLanding({ namesAProspect: false, asksForNewProspect: true })).toBe('follow-up')
+    expect(resolveProspectsLanding({ namesAProspect: false, asksForNewProspect: true, namesALane: false })).toBe('follow-up')
+  })
+
+  it('an address that names a lane opens that lane’s deck', () => {
+    expect(resolveProspectsLanding({ namesAProspect: false, asksForNewProspect: false, namesALane: true })).toBe('follow-up')
   })
 })
 
@@ -26,5 +30,7 @@ describe('opensOnOverview', () => {
     expect(at('tab=team')).toBe(false)
     expect(at('prospect_id=p1')).toBe(false)
     expect(at('newProspect=true')).toBe(false)
+    expect(at('kind=gc-leads')).toBe(false)
+    expect(at('kind=subs')).toBe(false)
   })
 })

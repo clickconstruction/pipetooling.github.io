@@ -397,6 +397,12 @@ describe('the address picks the tab and the lane (dev)', () => {
     expect(onCard()).toContain('Bravo Homes')
   })
 
+  it('a bare address that names a lane opens that lane’s deck, as the guides’ doors do', async () => {
+    await deck('/prospects?kind=gc-leads')
+    expect(where()).toBe('/prospects?kind=gc-leads&tab=follow-up')
+    expect(onCard()).toContain('Echo Owner')
+  })
+
   it('the Dashboard’s quick add opens the deck with the New Prospect window over it', async () => {
     await deck('/prospects?newProspect=true')
     expect(where()).toBe('/prospects?tab=follow-up')
