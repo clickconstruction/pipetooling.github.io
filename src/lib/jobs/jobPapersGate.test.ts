@@ -61,7 +61,8 @@ describe('jobPapersGateView', () => {
     const v = jobPapersGateView(mine('none', 'none', false))
     expect(v.next).toBeNull()
     expect(v.nextLabel).toBeNull()
-    expect(v.blocked).toBe('Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.')
+    // The line names the two presses that fix it, so the office person asked knows what to press.
+    expect(v.blocked).toBe('Your login is not tied to your file yet. Ask the office to open your desk on People and press Create roster row or Link account. Then you can sign.')
   })
   it('a job with no number still has a title, and a job with no papers is not signed', () => {
     expect(jobPapersGateView({ jobNumber: '', linked: true, papers: [] }).title).toBe('Before you open this job')
