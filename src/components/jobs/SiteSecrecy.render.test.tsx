@@ -255,4 +255,46 @@ describe('SiteSecrecy', () => {
     expect(within(block).queryByRole('button', { name: 'Open the Contract library' })).toBeNull()
     expect(screen.queryByTestId('library-window')).toBeNull()
   })
+
+  it('names the jobs at the address that are outside the development before the blue press, with the page’s own press', async () => {
+    const onPutIn = vi.fn()
+    const preview = vi.fn<SiteSecrecyIo['preview']>(async () => ({ jobs: 3, people: 12 }))
+    const io = fakeIo({ preview })
+    const outside = { jobs: 2, address: '118 Old Quarry Trl, Sampleton, TX', putInLabel: 'Put the 2 in Harlow Ranch', onPutIn }
+    const view = renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} outside={outside} />)
+    const block = await screen.findByTestId('site-secrecy')
+    // Nothing is said until someone means to turn it on.
+    expect(screen.queryByTestId('site-secrecy-outside')).toBeNull()
+    fireEvent.click(within(block).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('site-secrecy-panel')
+    const line = await within(panel).findByTestId('site-secrecy-outside')
+    expect(line.textContent).toContain('2 jobs at 118 Old Quarry Trl, Sampleton, TX are not in this development. They would stay open.')
+    // The line stands before the blue press.
+    const last = within(panel).getByRole('button', { name: /^Turn it on/ })
+    expect(line.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(within(line).getByRole('button', { name: 'Put the 2 in Harlow Ranch' }))
+    expect(onPutIn).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(1))
+    // The page put them in: the line goes, and the jobs and the people are counted again.
+    preview.mockResolvedValue({ jobs: 5, people: 14 })
+    view.rerender(<SiteSecrecy site={SITE} role="controller" io={io} outside={{ ...outside, jobs: 0, putInLabel: 'Put the 0 in Harlow Ranch' }} />)
+    await waitFor(() => expect(screen.queryByTestId('site-secrecy-outside')).toBeNull())
+    expect(await within(panel).findByText('5 jobs')).toBeTruthy()
+    expect(within(panel).getByRole('button', { name: 'Turn it on and ask 14 people to sign' })).toBeTruthy()
+  })
+
+  it('while secrecy is on, says the jobs outside are open, and holds its press while the page is busy', async () => {
+    const io = fakeIo({ readLive: vi.fn(async () => ON) })
+    renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} outside={{ jobs: 1, address: null, putInLabel: 'Put the 1 in Harlow Ranch', onPutIn: () => {}, busy: true }} />)
+    const line = await screen.findByTestId('site-secrecy-outside')
+    expect(line.textContent).toContain('1 job at this address is not in this development. It is open to everyone.')
+    expect((within(line).getByRole('button', { name: 'Put the 1 in Harlow Ranch' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('says nothing of jobs outside to an estimator, who presses nothing', async () => {
+    const io = fakeIo({ readLive: vi.fn(async () => ON) })
+    renderWithProviders(<SiteSecrecy site={SITE} role="estimator" io={io} outside={{ jobs: 2, address: null, putInLabel: 'Put the 2 in Harlow Ranch', onPutIn: () => {} }} />)
+    await screen.findByTestId('site-secrecy')
+    expect(screen.queryByTestId('site-secrecy-outside')).toBeNull()
+  })
 })

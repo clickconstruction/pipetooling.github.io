@@ -1836,7 +1836,12 @@ export default function DevelopmentPage() {
         <DevelopmentSitePapers developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
-        <SiteSecrecy site={{ developmentId: dev.id }} role={role} testId="development-site-secrecy" />
+        <SiteSecrecy
+          site={{ developmentId: dev.id }}
+          role={role}
+          testId="development-site-secrecy"
+          outside={{ jobs: atAddress.jobs.length, address: address ?? null, putInLabel: putInLabel(atAddress, dev.name), onPutIn: doPutAllIn, busy }}
+        />
 
         {/* The seventh look (punch list #379): trips to a site away from home. Mounted for the office door; the card draws only when the look shows. */}
         {moneyShown ? (

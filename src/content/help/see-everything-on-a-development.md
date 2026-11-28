@@ -161,6 +161,8 @@ Press {{button:blue|Put the N in}} to put them all in at once. A window shows th
 
 Press {{button:outline|Show the N here}} to draw them in the Jobs & bids table first. Edit Bid and Edit Job still put one record in at a time.
 
+Secrecy on a site shuts only the jobs that are in the development. A job in that line stays open. **Secrecy on this site** says so, with the same press. See [require papers before a job opens](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
+
 ## Read the money
 
 Money shows the site's progress as one bar, then every job by stage with what is billed, paid and left. Press a column head to sort a section. Press the band's note about jobs with no percent to sort by percent and light them. Two more views sit at the top of Money, the Scoreboard and the Timeline.
