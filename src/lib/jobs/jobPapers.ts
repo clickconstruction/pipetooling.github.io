@@ -6,6 +6,7 @@
  */
 import { countedLabel, pluralNoun } from '../batchWords'
 import { listQuickAddBookDocuments, type QuickSendBookRow } from '../contractsQuickSend'
+import { NO_FILE_WORDS } from './jobPapersNoFile'
 
 /** `none` until the person has a copy of the paper; then the copy's own status. */
 export type JobPaperStatus = 'none' | 'unsent' | 'sent' | 'signed'
@@ -237,7 +238,15 @@ export function signingLinksText(links: readonly { paperName: string; url: strin
 /** Why a person's row has no signing link to copy, or null when it has one. */
 export function noLinkReason(person: Pick<JobPaperPerson, 'linked' | 'hasLogin'>): string | null {
   if (person.linked) return null
-  return person.hasLogin ? 'No file is linked to this login. Link it on People, then they can sign.' : 'Not on the roster yet. Add them on People, then they can sign.'
+  return person.hasLogin ? NO_FILE_WORDS.rosterHasLogin : NO_FILE_WORDS.rosterNoLogin
+}
+
+/**
+ * The people on a roster who owe a paper and cannot sign it yet: their login is tied to no file, or they have no
+ * file at all. The office is told who, over the table, so nobody learns it from a crew member at a locked job.
+ */
+export function peopleWhoCannotSign(roster: JobPapersRoster): JobPaperPerson[] {
+  return roster.people.filter((p) => !p.linked && owedPapers(p, roster.papers).length > 0)
 }
 
 /** The chip on the job: how many papers it requires. Null when it requires none. */
@@ -246,7 +255,7 @@ export function jobPapersChip(count: number): { label: string; title: string } |
   return { label: `${count} ${pluralNoun(PAPER_NOUN, count)} to sign`, title: 'Everyone signs these before the job opens to them. The list is on the Documents tab.' }
 }
 
-/** A Contract Book entry the picker can offer. */
+/** A Contract library entry the picker can offer. The table behind it is the old Contract Book's. */
 export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_kind?: string | null; /** The settings list of a paper built from settings (#389). */ settings_def?: unknown }
 
 /**
@@ -254,6 +263,18 @@ export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_k
  * step 3). The page that sets them is step 4, so until then the picker shows the paper and holds it, in these words.
  */
 export const BUILT_FROM_SETTINGS_PICK = 'Built from settings. Pick it to set this job’s settings.'
+
+/**
+ * Where a paper comes from, in the picker and on a required paper's row. The place is the **Contract library**: the
+ * name on the button that opens it, on People and on Documents (punch list #439). One name on every screen.
+ */
+export const FROM_LIBRARY = 'From the Contract library'
+export const FROM_LIBRARY_FORM = 'A form from the Contract library'
+export const NO_WORDS_YET = 'No words yet. Write it in the Contract library first.'
+/** A job's picker: its head, its empty list and the press that leaves for the library. */
+export const PICK_FROM_LIBRARY = 'Pick a paper from the Contract library'
+export const ALL_PAPERS_ON_JOB = 'Every paper in the Contract library is already on this job.'
+export const OPEN_LIBRARY = 'Open the Contract library'
 
 export interface PickablePaper {
   bookDocumentId: string
@@ -291,7 +312,7 @@ export function pickablePapers(book: readonly BookPaperRow[], live: readonly Job
         isForm,
         hasWords,
         built,
-        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? 'No words yet. Write it in the Contract Book first.' : isForm ? 'A form from the Contract Book' : 'From the Contract Book',
+        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? NO_WORDS_YET : isForm ? FROM_LIBRARY_FORM : FROM_LIBRARY,
       }
     })
 }
@@ -378,7 +399,7 @@ export function jobPapersGateView(mine: MyJobPapers, today: string | null = null
       : signed > 0
         ? `This job has ${count} to sign first. ${left} ${left === 1 ? 'paper is' : 'papers are'} left.`
         : `This job has ${count} to sign first. It opens when ${total === 1 ? 'it is' : total === 2 ? 'both are' : 'all are'} signed.`
-  const blocked = left > 0 && !mine.linked ? 'Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.' : null
+  const blocked = left > 0 && !mine.linked ? NO_FILE_WORDS.crew : null
   const next = left > 0 && !blocked ? owed[0]! : null
   return {
     title: `Before you open ${mine.jobNumber || 'this job'}`,

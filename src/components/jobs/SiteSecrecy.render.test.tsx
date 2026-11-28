@@ -3,7 +3,7 @@
  * **Secrecy on this site** (punch list #439, piece 4): the block's wiring, with a fake for its reads and presses.
  * Made-up names only.
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteSecrecyRow } from '../../lib/addresses/siteSecrecy'
 import type { SiteSecrecyIo } from '../../lib/addresses/siteSecrecyIo'
@@ -20,6 +20,21 @@ vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock({ role: 'assistant' })
 })
+
+// The Contract library is its own file's window. Here it says it is open, and its presses stand for a save and its ×.
+vi.mock('../documents/AgreementsContractLibrary', () => ({
+  AgreementsContractLibrary: (p: { open: boolean; onClose: () => void; onChanged?: () => void; onQuickSend?: unknown }) =>
+    p.open ? (
+      <div data-testid="library-window" data-sends={String(p.onQuickSend != null)}>
+        <button type="button" onClick={p.onChanged}>
+          fake save
+        </button>
+        <button type="button" onClick={p.onClose}>
+          fake close
+        </button>
+      </div>
+    ) : null,
+}))
 
 const SITE = { developmentId: 'dev-1' }
 const book: BookPaperRow[] = [
@@ -61,7 +76,7 @@ describe('SiteSecrecy', () => {
     expect(io.preview).toHaveBeenCalledWith(SITE)
     // A paper built from settings is not offered. One with no words is there, dead.
     const picks = within(panel).getAllByRole('radio')
-    expect(picks.map((p) => p.textContent)).toEqual(['Blank paperNo words yet. Write it in the Contract Book first.', 'ZZ Test site secrecy paperFrom the Contract Book'])
+    expect(picks.map((p) => p.textContent)).toEqual(['Blank paperNo words yet. Write it in the Contract library first.', 'ZZ Test site secrecy paperFrom the Contract library'])
     expect((picks[0] as HTMLButtonElement).disabled).toBe(true)
     // The last press is dead until a paper is picked, and it names its count.
     const last = within(panel).getByRole('button', { name: 'Turn it on and ask 12 people to sign' }) as HTMLButtonElement
@@ -172,5 +187,72 @@ describe('SiteSecrecy', () => {
     const block = await screen.findByTestId('site-secrecy')
     expect(block.getAttribute('data-secrecy')).toBe('unread')
     expect(within(block).getByText(/Only the office reads a site’s secrecy\./)).toBeTruthy()
+  })
+
+  it('with nothing to pick, the panel says so and opens the Contract library in place; closing it reads the library again', async () => {
+    const readBook = vi.fn<SiteSecrecyIo['readBook']>(async () => [book[2]!])
+    const io = fakeIo({ readBook })
+    renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
+    fireEvent.click(within(await screen.findByTestId('site-secrecy')).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('site-secrecy-panel')
+    // The only paper is built from settings, so nothing can be picked. The line names the place by its button's name.
+    expect(await within(panel).findByText('Nothing in the Contract library can be picked yet.')).toBeTruthy()
+    expect(panel.textContent).not.toContain('Contract Book')
+    expect(screen.queryByTestId('library-window')).toBeNull()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Open the Contract library' }))
+    // The window opens over the page, and sends nothing from here.
+    expect((await screen.findByTestId('library-window')).getAttribute('data-sends')).toBe('false')
+    expect(readBook).toHaveBeenCalledTimes(1)
+    // The paper is written there and the window closed: the panel reads again and offers it.
+    readBook.mockResolvedValue(book)
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    expect(await within(panel).findByRole('radio', { name: /ZZ Test site secrecy paper/ })).toBeTruthy()
+    expect(screen.queryByTestId('library-window')).toBeNull()
+    expect(within(panel).queryByText('Nothing in the Contract library can be picked yet.')).toBeNull()
+  })
+
+  it('under a list of papers the same press stands, and a save in the library reads the list again', async () => {
+    const readBook = vi.fn<SiteSecrecyIo['readBook']>(async () => [book[1]!])
+    const io = fakeIo({ readBook })
+    renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} />)
+    fireEvent.click(within(await screen.findByTestId('site-secrecy')).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('site-secrecy-panel')
+    await within(panel).findByRole('radio', { name: /Blank paper/ })
+    expect(within(panel).getByText('Is the paper not here?')).toBeTruthy()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Open the Contract library' }))
+    await screen.findByTestId('library-window')
+    readBook.mockResolvedValue(book)
+    fireEvent.click(screen.getByRole('button', { name: 'fake save' }))
+    // The window is still open, and the list under it already holds the new paper.
+    expect(await within(panel).findByRole('radio', { name: /ZZ Test site secrecy paper/ })).toBeTruthy()
+    expect(screen.getByTestId('library-window')).toBeTruthy()
+  })
+
+  it('reads the library again when the person comes back to the tab, and drops a pick whose paper is gone', async () => {
+    const readBook = vi.fn<SiteSecrecyIo['readBook']>(async () => book)
+    const io = fakeIo({ readBook })
+    renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} />)
+    fireEvent.click(within(await screen.findByTestId('site-secrecy')).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('site-secrecy-panel')
+    fireEvent.click(await within(panel).findByRole('radio', { name: /ZZ Test site secrecy paper/ }))
+    const last = () => within(panel).getByRole('button', { name: 'Turn it on and ask 12 people to sign' }) as HTMLButtonElement
+    expect(last().disabled).toBe(false)
+    expect(readBook).toHaveBeenCalledTimes(1)
+    // Someone deleted the paper in another tab. Coming back reads the library, and the blue press is dead again.
+    readBook.mockResolvedValue([book[1]!])
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(readBook).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(within(panel).queryByRole('radio', { name: /ZZ Test site secrecy paper/ })).toBeNull())
+    expect(last().disabled).toBe(true)
+  })
+
+  it('an estimator, who presses nothing, is offered no library', async () => {
+    const io = fakeIo()
+    renderWithProviders(<SiteSecrecy site={SITE} role="estimator" io={io} />)
+    const block = await screen.findByTestId('site-secrecy')
+    expect(within(block).queryByRole('button', { name: 'Open the Contract library' })).toBeNull()
+    expect(screen.queryByTestId('library-window')).toBeNull()
   })
 })

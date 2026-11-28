@@ -21,6 +21,8 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { useLeaveSecretDevelopment } from '../../hooks/useLeaveSecretDevelopment'
+import { canReadSecrecy } from '../../lib/addresses/siteSecrecy'
 import { buildServiceTypeTradePill } from '../../lib/serviceTypeTradePill'
 import { supabase } from '../../lib/supabase'
 import { fetchActiveUsers } from '../../lib/people/fetchActiveUsers'
@@ -1005,6 +1007,8 @@ export default function JobFormModal({
     [editing, prefixMap],
   )
   const billTripsSiteName = useMemo(() => developments.find((d) => d.id === developmentId)?.name?.trim() ?? '', [developments, developmentId])
+  // The Development pick asks first when it would take a saved job out of a development whose secrecy is on (punch list #439).
+  const pickDevelopment = useLeaveSecretDevelopment({ enabled: mode === 'edit' && !!editing?.id && canReadSecrecy(authRole), developmentId, setDevelopmentId, developments })
   const tripLineAdded = useCallback(
     async (fixtureId: string) => {
       if (!editing?.id) return
@@ -2853,10 +2857,10 @@ export default function JobFormModal({
               onOpenBidLinkChoice={() => setJobBidLinkChoiceOpen(true)}
               projectDisconnectRef={jobFormProjectDisconnectRef}
               developmentId={developmentId}
-              setDevelopmentId={setDevelopmentId}
+              setDevelopmentId={pickDevelopment}
               developments={developments}
               onCreateDevelopment={createDevelopmentFromPicker}
-              developmentSuggestion={<DevelopmentAddressSuggestionLine suggestion={developmentSuggestion} onPut={(id) => setDevelopmentId(id)} />}
+              developmentSuggestion={<DevelopmentAddressSuggestionLine suggestion={developmentSuggestion} onPut={(id) => pickDevelopment(id)} />}
               projectLinksGate={projectFilesPlansExpanded}
             />
             </>
@@ -2971,7 +2975,7 @@ export default function JobFormModal({
                 onOpenBidLinkChoice={() => setJobBidLinkChoiceOpen(true)}
                 projectDisconnectRef={jobFormProjectDisconnectRef}
                 developmentId={developmentId}
-                setDevelopmentId={setDevelopmentId}
+                setDevelopmentId={pickDevelopment}
                 developments={developments}
                 onCreateDevelopment={createDevelopmentFromPicker}
               />
