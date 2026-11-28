@@ -3,8 +3,8 @@ import {
   BID_BOARD_DEVELOPMENT_FILTER_NONE,
   bidDevelopmentName,
   bidMatchesDevelopmentQuery,
+  bidsDrawnOnTheBoard,
   developmentFilterLabel,
-  developmentFilterOptionsFromBids,
   filterBidsByDevelopment,
 } from './bidBoardDevelopment'
 
@@ -28,16 +28,24 @@ describe('bidDevelopmentName', () => {
   })
 })
 
-describe('developmentFilterOptionsFromBids', () => {
-  it('lists each development once, name-sorted without regard to case', () => {
-    expect(developmentFilterOptionsFromBids(bids)).toEqual([
-      { id: 'dev-a', name: 'ash creek' },
-      { id: 'dev-h', name: 'Harlow Ranch' },
-    ])
+describe('bidsDrawnOnTheBoard', () => {
+  const row = (id: string, over: { outcome?: string | null; bid_date_sent?: string | null; working_board_archived_at?: string | null } = {}) => ({ id, outcome: null, bid_date_sent: null, working_board_archived_at: null, ...over })
+
+  it('keeps every bid a section draws, and leaves out an unsent bid archived off the working board', () => {
+    const board = [
+      row('unsent'),
+      row('unsent-archived', { working_board_archived_at: '2026-05-15T11:07:30Z' }),
+      row('pending', { bid_date_sent: '2026-08-27' }),
+      row('pending-archived', { bid_date_sent: '2026-08-27', working_board_archived_at: '2026-09-01T00:00:00Z' }),
+      row('won', { outcome: 'won' }),
+      row('started', { outcome: 'started_or_complete', working_board_archived_at: '2026-09-01T00:00:00Z' }),
+      row('lost', { outcome: 'lost' }),
+    ]
+    expect(bidsDrawnOnTheBoard(board).map((b) => b.id)).toEqual(['unsent', 'pending', 'pending-archived', 'won', 'started', 'lost'])
   })
 
-  it('is empty when no bid has a development, so the house filter stays hidden', () => {
-    expect(developmentFilterOptionsFromBids([{ development: null }, {}])).toEqual([])
+  it('is empty for an empty board', () => {
+    expect(bidsDrawnOnTheBoard([])).toEqual([])
   })
 })
 
@@ -68,7 +76,10 @@ describe('bidMatchesDevelopmentQuery', () => {
 
 describe('developmentFilterLabel', () => {
   it('names the development, the no-development words, or a plain fallback', () => {
-    const options = developmentFilterOptionsFromBids(bids)
+    const options = [
+      { id: 'dev-a', name: 'ash creek' },
+      { id: 'dev-h', name: 'Harlow Ranch' },
+    ]
     expect(developmentFilterLabel('dev-h', options)).toBe('Harlow Ranch')
     expect(developmentFilterLabel(BID_BOARD_DEVELOPMENT_FILTER_NONE, options)).toBe('No development set')
     expect(developmentFilterLabel('gone', options)).toBe('Development')
