@@ -390,6 +390,7 @@ Since v2.8774 **Subs** has its step row too: Identify is the list by trade, wher
 Since v2.8776 **Hires** is one top tab where State roll and Hiring were two, so the row reads Overview, Jobs, Hires, Subs: Identify is the State roll, Decide the Hiring board's Screen, Contact its Interview and Try-out, Ours its Hire, and the board keeps its stage on the address as `?stage=`.
 Since v2.8778 a prospect's card has **Open their thread**, the door to their Messages thread: the contact on their row or one made through `contact_for_prospect`, then `/messages?thread=`, so a text, an email or a logged call puts the person in Follow up (`src/lib/prospects/threadDoor.ts`), and Overview's Contact step counts the ones who wait on us there.
 Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
+Since v2.8780 a call logged on the deck is written on the person's Messages thread too, once they have one: an Answered with words as a logged call (`log_call`), a call nobody picked up as a team note (`deckCallLine`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -432,9 +433,9 @@ since v2.5810 Add to the bench ✓ from a run, or from the board with a project 
 Kernel `src/lib/prospects/prospectKinds.ts`;
 guides *find subs for the bench*, *find jobs to build as the GC*, *work the prospect calling queue*.
 
-### Team prospects (Prospects → Hiring tab — labelled "Team" until v2.1253; URL key `?tab=team`)
+### Team prospects (Prospects → Hires, the Hiring board — a tab labelled "Team" until v2.1253 and "Hiring" until v2.8776; URL key `?tab=team`)
 Prospective **hires** — candidates for the crew, tracked separately from customer leads.
-The Prospects page has two top-level tabs: **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709).
+The Prospects page had two top-level tabs when the board landed, **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709), and since v2.8776 the board is the Decide, Contact and Ours steps under **Hires**.
 The Team tab is a **board with one drag-ranked column per role** being hired for (v2.712): users add role columns as needed;
 drag re-ranks within a column (#1 = top candidate) or moves a candidate across columns;
 `role_id` NULL rows show in a virtual **Unsorted** column.
@@ -921,7 +922,7 @@ Created from templates or built from scratch.
 
 ### State roll (Prospects, v2.8198)
 
-The state's public roll of licensed tradespeople, kept for our counties and for our own people's numbers, and the Prospects tab that shows it (`/prospects?tab=roll`, punch list #411).
+The state's public roll of licensed tradespeople, kept for our counties and for our own people's numbers, and the Prospects view that shows it (`/prospects?tab=roll`, punch list #411), a top tab until v2.8776 and **1 Identify** under **Hires** since.
 A **pull** is one read of one of the state's files by `license-roll-pull`, logged in `license_roll_pulls`.
 **Kept** means a row's county is in `license_roll_counties`, or since v2.8202 its number is one of our own people's on People → Licenses or the roster (`ours`), wherever they live;
 the apprentice file is read for ours alone.
@@ -4042,7 +4043,7 @@ Set in **Edit Job → Project | Plans | Bid | Development** (select + inline "+ 
 autosaves via the identity slice like Plans) and in **Edit Bid → the Links row, beside Project** (the same select and inline create, `BidFormDevelopmentPicker` over `useDevelopmentPicker`;
 rides the Edit tab's autosave diff).
 Shown with a house icon on **Jobs → Pipeline** (Job column, sharing the GC's muted line;
-since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development is the search bar's round house since v2.8786, `DevelopmentFilterPress` beside the # with the pick in the address as `?development=`, where it was a box in the Tools menu), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766 (the Bid window's went straight to the Development page from v2.6040 until then);
+since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development is the search bar's round house since v2.8786, `DevelopmentFilterPress` beside the # with the pick in the address as `?development=`, where it was a box in the Tools menu), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766, Job Detail's since v2.8782 (the Bid window's went straight to the Development page from v2.6040 until then);
 matched by the **Stages search** and the **Bid Board search**, and each board has a house **filter** beside its search with *No development set* (`jobsStagesBoard.ts`, `src/lib/bids/bidBoardDevelopment.ts`).
 **New Job from a won bid** copies the bid's development with the customer and the address.
 **The suggestion by address** (`src/lib/developments/notInIt.ts`, `useDevelopmentAddressSuggestion`): a saved bid or job with no development whose normalized address (case, punctuation, a trailing zip and the common street suffixes ignored) other members of one development share gets one line on Edit Bid and Edit Job — *N bids and M jobs at this address are in <name>* — with **Put it in <name>**, which sets the field.

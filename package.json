@@ -150,6 +150,7 @@
     "test:pg:primary-money-desks": "bash scripts/pgtest-primary-money-desks.sh",
     "test:pg:stripe-email-sends-trail": "bash scripts/pgtest-stripe-email-sends-trail.sh",
     "test:pg:contact-for-customer": "bash scripts/pgtest-contact-for-customer.sh",
+    "test:pg:contact-for-team-prospect": "bash scripts/pgtest-contact-for-team-prospect.sh",
     "test:pg:messages-tech-send": "bash scripts/pgtest-messages-tech-send.sh",
     "test:pg:stage-checklist-items": "bash scripts/pgtest-stage-checklist-items.sh",
     "test:pg:start-checks": "bash scripts/pgtest-start-checks.sh",

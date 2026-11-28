@@ -54,6 +54,8 @@ const world = vi.hoisted(() => ({
   /** The arguments of the newest call of each RPC, and every call of the door that starts a thread. */
   rpcArgs: {} as Record<string, unknown>,
   threadsStarted: [] as string[],
+  /** The lines the deck wrote on a Messages thread: the door's name and its arguments. */
+  threadLines: [] as Array<{ rpc: string; args: unknown }>,
   nextId: 1,
 }))
 
@@ -116,6 +118,10 @@ vi.mock('../lib/supabase', () => {
         world.contacts = [...world.contacts, made]
         return { data: made.id, error: null }
       }
+      case 'rpc:log_call':
+      case 'rpc:add_note':
+        world.threadLines.push({ rpc: table.slice(4), args: world.rpcArgs[table.slice(4)] })
+        return { data: `m-${world.nextId++}`, error: null }
       case 'rpc:permit_funnel':
         return { data: world.permitFunnel, error: null }
       case 'rpc:permit_skim_wait':
@@ -332,6 +338,7 @@ function seed() {
   world.prospectsRefused = false
   world.rpcArgs = {}
   world.threadsStarted = []
+  world.threadLines = []
   world.nextId = 1
 }
 
@@ -781,6 +788,32 @@ describe('Open their thread, the card’s door to Messages', () => {
     await deck('/prospects?tab=follow-up&kind=subs')
     press('Open their thread')
     await waitFor(() => expect(where()).toBe('/messages?thread=ct-9'))
+  })
+
+  it('an Answered with words is a logged call on their thread, and a call nobody picked up is a note', async () => {
+    world.contacts = [
+      { id: 'ct-1', prospect_id: 'cu-1', state: 'waiting' },
+      { id: 'ct-2', prospect_id: 'cu-2', state: 'done' },
+    ]
+    await deck('/prospects?tab=follow-up')
+    fireEvent.change(screen.getByPlaceholderText(/Type what happened/), { target: { value: 'Send plans Thursday' } })
+    press('Answered')
+    await waitFor(() => expect(world.threadLines).toHaveLength(1))
+    expect(world.threadLines[0]).toMatchObject({ rpc: 'log_call', args: { p_contact_id: 'ct-1', p_said: 'Send plans Thursday' } })
+    press('Next Prospect →')
+    await waitFor(() => expect(onCard()).toContain('Bravo Homes'))
+    press('Didn\'t Answer')
+    await waitFor(() => expect(world.threadLines).toHaveLength(2))
+    expect(world.threadLines[1]).toMatchObject({ rpc: 'add_note', args: { p_contact_id: 'ct-2', p_body: 'Called from Prospects. No answer.' } })
+  })
+
+  it('a call on a prospect with no thread writes nothing on Messages', async () => {
+    await deck('/prospects?tab=follow-up')
+    press('Answered')
+    await waitFor(() => expect(writesTo('prospect_comments', 'insert')).toHaveLength(1))
+    await settle()
+    expect(world.threadLines).toEqual([])
+    expect(world.threadsStarted).toEqual([])
   })
 
   it('Overview says how many of the deck’s people wait on us in Messages', async () => {
