@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SHEET_CLOSE_STYLE, SHEET_TOUCH_MIN, Sheet } from './OnSiteSheet'
+import { isPhoneSheetOpen, isPhoneWindowOpen, resetPhoneSheetOpenForTests, updatePillStands } from '../../lib/phoneSheetOpen'
 
 afterEach(cleanup)
 
@@ -122,5 +123,41 @@ describe('the On site sheet and the keyboard (punch list #398)', () => {
     setPhone(false)
     render(<Sheet title="More for G12" onClose={() => {}}><p>Edit G12</p></Sheet>)
     expect(document.querySelector('[data-on-site-sheet-tail]')).toBeNull()
+  })
+})
+
+describe('the On site sheet and the app’s new version pill (finding 351)', () => {
+  const setPhone = (phone: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: phone && query.includes('max-width'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+  }
+  afterEach(() => {
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia
+    resetPhoneSheetOpenForTests()
+  })
+  const sheet = (
+    <Sheet title="Add a part to ZZ4" onClose={() => {}} footer={<button type="button">Add 1 to ZZ4</button>}>
+      <p>How many?</p>
+    </Sheet>
+  )
+  const stands = () => updatePillStands({ sheetOpen: isPhoneSheetOpen(), windowOpen: isPhoneWindowOpen() })
+
+  it('on a phone the sheet marks the store while it is drawn, so the pill waits and its last press stays clear', () => {
+    setPhone(true)
+    expect(stands()).toBe('bottom')
+    const drawn = render(sheet)
+    expect(screen.getByRole('button', { name: 'Add 1 to ZZ4' })).toBeTruthy()
+    expect(isPhoneWindowOpen()).toBe(true)
+    expect(stands()).toBe('wait')
+    drawn.unmount()
+    expect(isPhoneWindowOpen()).toBe(false)
+    expect(stands()).toBe('bottom')
+  })
+
+  it('at a desk the sheet marks nothing', () => {
+    setPhone(false)
+    const drawn = render(sheet)
+    expect(isPhoneWindowOpen()).toBe(false)
+    expect(stands()).toBe('bottom')
+    drawn.unmount()
   })
 })
