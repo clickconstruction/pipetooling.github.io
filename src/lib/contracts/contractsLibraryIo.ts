@@ -8,8 +8,30 @@ import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { isCompanyPaperName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName } from './paperParty'
-import type { ContractBookTemplate, ContractBookTemplateDocument } from '../../components/contracts/ContractBookModal'
 import type { QuickSendPersonRow } from '../contractsQuickSend'
+
+/**
+ * A contract book's templates and their documents, as `ContractBookModal` draws them. Their home is here, beside
+ * the read that loads them (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/contracts/ContractBookModal.tsx` exports them again.
+ */
+export type ContractBookTemplate = { id: string; name: string; sequence_order: number }
+
+export type ContractBookTemplateDocument = {
+  updated_at?: string | null
+  book_version_date?: string | null
+  audience?: string | null
+  /** Contract Forms (v2.2794): set = this entry is a fillable form; the signer fills the template's PDF. */
+  form_template_id?: string | null
+  id: string
+  template_id: string
+  document_name: string
+  sequence_order: number
+  book_body_html: string | null
+  book_body_format: string
+  tags: string[]
+  canonical_document_url?: string | null
+}
 
 export const CONTRACT_PACKET_COLUMNS = 'id, name, sequence_order, created_at'
 export const CONTRACT_BOOK_COLUMNS =

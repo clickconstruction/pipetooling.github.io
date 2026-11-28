@@ -8,6 +8,8 @@ import {
   MIN_MIN,
 } from '@/lib/dispatchAddBlockTime'
 import { DOT_DRAG_SNAP_MINUTES, type BoundaryDot } from '@/lib/dayScheduleDotDrag'
+import type { DispatchOccupiedBand } from '../../lib/quickfillScheduleSegments'
+import type { DispatchSecondaryBand } from '../../lib/clockSessionsToDispatchSecondaryBands'
 
 const THUMB_PX = 22
 const THUMB_HALF = THUMB_PX / 2
@@ -151,26 +153,8 @@ function thumbPixelX(
   }
 }
 
-export type DispatchOccupiedBand = {
-  blockId: string
-  label: string
-  startSlotIndex: number
-  endSlotIndex: number
-  /** When set with `onOccupiedBandClick`, Quickfill can navigate to Schedule Dispatch for this job. */
-  jobId?: string
-}
-
-/** Read-only strip under the rail (e.g. clock sessions); same slot geometry as occupied bands. */
-export type DispatchSecondaryBand = {
-  id: string
-  startSlotIndex: number
-  endSlotIndex: number
-  label?: string
-  /** One-line job + notes (ellipsis); full times stay in `label` / `title`. */
-  displayLabel?: string
-  /** Roster user for opening My Time (Quickfill). */
-  sessionUserId?: string
-}
+/** The two band types live beside the kernels that build them, `src/lib/quickfillScheduleSegments.ts` and `src/lib/clockSessionsToDispatchSecondaryBands.ts` (punch list #434). */
+export type { DispatchOccupiedBand, DispatchSecondaryBand }
 
 /** Schedule blocks and clock-session strips use the same bar height and label size (Quickfill Schedule). */
 const DISPATCH_TIMELINE_STRIP_BAR_HEIGHT_PX = 8

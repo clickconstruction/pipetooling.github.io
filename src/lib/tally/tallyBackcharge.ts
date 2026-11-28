@@ -5,7 +5,7 @@
 // builds the form's first draft.
 
 import type { Json } from '../../types/database'
-import type { PersonOffsetInitialDraft } from '../../components/pay/PersonOffsetFormModal'
+import type { PersonOffsetInitialDraft } from '../pay/personOffsetDraft'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
