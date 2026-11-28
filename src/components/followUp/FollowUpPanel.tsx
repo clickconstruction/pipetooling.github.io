@@ -43,6 +43,7 @@ import { bidHref } from './useNewLaneThreadSlots'
 import { AnswerAllDesk, type AnswerAllDeskProps, type AnswerThread } from './AnswerAllDesk'
 import type { OpenThreadMore } from '../gc/messages/useThreadWindow'
 import type { Teammate } from './WhoHasItPill'
+import { NO_PUSH_HOURS, type PushHoursByUser } from '../../lib/messages/pushHours'
 
 const DEFAULT_IO = supabaseFollowUpIo()
 const DEFAULT_SORT_IO = supabaseNewLaneCardIo()
@@ -134,6 +135,22 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
   const source = keptSource ?? liveSource
   const count = source?.queue.count
   const reload = () => void q.reload()
+  // Who is off (v2.8768): the team's own Push me hours, read once the team is known, for the moon on a row's face.
+  const [pushHours, setPushHours] = useState<PushHoursByUser>(NO_PUSH_HOURS)
+  const teamIds = useMemo(() => [...new Set([...team.map((t) => t.id), me.id])].filter(Boolean).sort().join(' '), [team, me.id])
+  useEffect(() => {
+    if (!enabled || !teamIds || !io.loadPushHours) return
+    let live = true
+    void io
+      .loadPushHours(teamIds.split(' '))
+      .then((hours) => {
+        if (live) setPushHours(hours)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [enabled, teamIds, io])
   // v2.5572: a new line or a teammate's press elsewhere re-reads the queue, one read after the settle.
   useMessagesLive(enabled, reload)
   // A lost signal reads again by itself once it is back. With nothing on screen `OfflineRetryPanel` does that; this is the same over rows already drawn.
@@ -247,6 +264,7 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
           pressing={q.pressing}
           laneLook={laneLook}
           held={held}
+          pushHours={pushHours}
           {...(clauses ? { renderClauses: clauses.render } : {})}
           {...(nudges ? { renderNudges: nudges.render } : {})}
         />

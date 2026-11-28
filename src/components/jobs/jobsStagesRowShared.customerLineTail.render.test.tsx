@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { installDomShims, makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
 import type { StagesRowRenderContext } from './jobsStagesRowShared'
+import { onDevelopmentWindowAsk } from '../../lib/developments/developmentWindowDoor'
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -61,17 +62,23 @@ describe('the tail both customer lines share', () => {
   })
 
   for (const [name, render] of LINES) {
-    it(`${name}: a development with a page is a link to it, and one without is plain words`, () => {
+    it(`${name}: a development with a page is a link that opens its window, and one without is plain words`, () => {
       const linked = makeJob({ customer_id: 'c-owner', customer_name: 'Lee Park', development: { id: 'dev-7', name: 'Pretend Acres' } })
       renderWithProviders(<>{render(ctxWith(), linked)}</>)
-      const link = screen.getByRole('link', { name: "Open the development's page" })
+      const link = screen.getByRole('link', { name: 'Open the development in a window' })
       expect(link.getAttribute('href')).toBe('/developments/dev-7')
-      expect(link.getAttribute('data-nav')).toBe('development-page')
+      expect(link.getAttribute('data-nav')).toBe('development-window')
       expect(link.textContent).toBe('Pretend Acres')
+      // A plain press asks the door for the window (v2.8766) and the link does not go. A press for a new tab is the link's (`developmentWindow.test.ts`).
+      const asked: string[] = []
+      const stop = onDevelopmentWindowAsk((ask) => asked.push(`${ask.id}:${ask.name}`))
+      expect(fireEvent.click(link)).toBe(false)
+      stop()
+      expect(asked).toEqual(['dev-7:Pretend Acres'])
       cleanup()
       const loose = makeJob({ customer_id: 'c-owner', customer_name: 'Lee Park', development: { id: null, name: 'Pretend Acres' } })
       renderWithProviders(<>{render(ctxWith(), loose)}</>)
-      expect(screen.queryByRole('link', { name: "Open the development's page" })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Open the development in a window' })).toBeNull()
       expect(screen.getByTitle('Development for this job').textContent).toBe('Pretend Acres')
     })
 
@@ -79,7 +86,7 @@ describe('the tail both customer lines share', () => {
       const bare = renderWithProviders(<>{render(ctxWith(), makeJob({ customer_id: 'c-owner', customer_name: 'Lee Park' }))}</>)
       expect(screen.queryByTitle('GC/Builder for this job')).toBeNull()
       expect(screen.queryByTitle('Development for this job')).toBeNull()
-      expect(screen.queryByRole('link', { name: "Open the development's page" })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Open the development in a window' })).toBeNull()
       // Not even the row's empty box.
       expect(bare.container.querySelectorAll(ROLL_UP_ROW)).toHaveLength(0)
       cleanup()

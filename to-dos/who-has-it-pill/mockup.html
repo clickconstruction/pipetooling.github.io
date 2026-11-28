@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who has it: shown, not told</title>
+<style>
+  /* Who has it on the Messages lists: a mock-up. Every name, number, address and line in these frames is made up.
+     The frames use the app's own token names with the app's light values (src/index.css). One static file, no script. */
+  :root {
+    color-scheme: light;
+    --paper: #eceae4; --ink: #1f2937;
+    --bg-page: #f0f2f5; --surface: #ffffff; --bg-muted: #f3f4f6; --bg-subtle: #f9fafb;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-base: #1a1a1a; --text-strong: #111827; --text-600: #4b5563; --text-muted: #6b7280; --text-link: #2563eb;
+    --bg-blue-tint: #eff6ff; --bg-blue-200: #dbeafe; --text-blue-800: #1e40af; --border-blue: #bfdbfe;
+    --bg-amber-100: #fef3c7; --bg-amber-tint: #fffbeb; --text-amber-800: #92400e; --border-amber: #fcd34d;
+    --text-green-700: #15803d; --bg-green-tint: #f0fdf4; --text-red-700: #b91c1c;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font); }
+  main { max-width: 1460px; margin: 0 auto; padding: 20px 16px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; color: var(--text-strong); }
+  h2 { font-size: 21px; margin: 52px 0 6px; color: var(--text-strong); padding-top: 14px; border-top: 2px solid var(--border-strong); }
+  h3 { font-size: 16px; margin: 22px 0 6px; color: var(--text-strong); }
+  p, li { max-width: 82ch; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .lede { color: var(--text-600); }
+  blockquote { margin: 10px 0; padding: 8px 14px; border-left: 4px solid var(--border-strong); background: var(--surface); max-width: 82ch; color: var(--text-strong); }
+  .madeup { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: var(--bg-amber-tint); border: 1px solid var(--border-amber); color: var(--text-amber-800); font-size: 13px; }
+  .pick { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #15803d; color: #fff; font-size: 12px; font-weight: 700; vertical-align: middle; margin-left: 6px; }
+  .note { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; max-width: 82ch; margin: 10px 0; }
+
+  /* fact lines: one fact a line, the values in a column */
+  .facts { display: grid; gap: 0; margin: 10px 0; max-width: 900px; border-top: 1px solid var(--border); }
+  .facts > div { display: grid; grid-template-columns: minmax(150px, 290px) 1fr; gap: 14px; padding: 5px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+  .facts dt { color: var(--text-600); }
+  .facts dd { margin: 0; }
+  .facts dd b { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+  .facts dd span { color: var(--text-muted); margin-left: 8px; font-size: 13.5px; }
+
+  table.plain { border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); margin: 10px 0; font-size: 14px; max-width: 100%; display: block; width: fit-content; overflow-x: auto; }
+  table.plain th, table.plain td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  table.plain th { background: var(--bg-muted); color: var(--text-600); font-weight: 600; white-space: nowrap; }
+  table.plain td.num, table.plain th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.plain tr.win td { background: var(--bg-green-tint); }
+  table.plain q, .q { quotes: none; font-style: italic; color: var(--text-600); }
+
+  /* the frames */
+  .pair { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; margin-top: 12px; }
+  .frame.desk { width: 1000px; max-width: 100%; }
+  .frame.phone { width: 375px; max-width: 100%; }
+  .cap { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+  .cap b { color: var(--text-strong); }
+  .cap span { color: var(--text-muted); font-size: 13px; }
+  .screen { background: var(--bg-page); padding: 16px; border-radius: 10px; border: 1px solid var(--border); font-size: 16px; line-height: 1.4; color: var(--text-base); }
+  .device { background: #4b5563; border-radius: 22px; padding: 14px 0; }
+  .device .screen { border-radius: 0; border: 0; }
+
+  /* the app's own pieces, as FollowUpSections.tsx and gcUi.tsx draw them */
+  .lane { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; padding: 0.5rem 0.75rem; border-left: 4px solid #3b82f6; background: color-mix(in srgb, #3b82f6 9%, var(--surface)); border-radius: 0 8px 8px 0; }
+  .lane.reply { border-left-color: #ea580c; background: color-mix(in srgb, #ea580c 9%, var(--surface)); }
+  .lane h4 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-strong); }
+  .lane .count { padding: 0 0.55rem; border-radius: 999px; background: color-mix(in srgb, #3b82f6 24%, var(--surface)); font-size: 0.75rem; }
+  .lane.reply .count { background: color-mix(in srgb, #ea580c 24%, var(--surface)); }
+  .lane .once { margin-left: auto; font-size: 0.8rem; color: var(--text-600); display: inline-flex; align-items: center; gap: 4px; }
+  .rows { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
+  .card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; display: grid; gap: 0.35rem; grid-template-columns: minmax(0, 1fr); }
+  .card.banded { padding-left: calc(0.8rem + 22px); }
+  .phone .card.banded { padding-left: calc(0.8rem + 18px); }
+  .band { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; border-radius: 7px 0 0 7px; display: grid; place-items: center; color: #fff; }
+  .phone .band { width: 18px; }
+  .band.dispatch { background: #0369a1; }
+  .band.estimating { background: #7c3aed; }
+  .top { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .av { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--bg-muted); font-weight: 700; font-size: 0.8rem; flex: none; }
+  .nm { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 180px; }
+  .nm1 { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .nmrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; }
+  .phone .nmrow .who { margin: -11px -8px; }
+  .nm1 strong { overflow-wrap: anywhere; min-width: 0; }
+  .reach { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; min-width: 0; }
+  .sub { font-size: 0.8rem; color: var(--text-muted); }
+  .snip { font-size: 0.875rem; color: var(--text-base); }
+  .sort { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; background: #2563eb; color: #fff; border: 1px solid #2563eb; font-family: inherit; font-size: 0.75rem; font-weight: 600; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+  .sort.bid { background: #6d28d9; border-color: #6d28d9; }
+  .chip { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .chip.amber { background: var(--bg-amber-100); color: var(--text-amber-800); }
+  .chip b { font-weight: 800; }
+  .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.85rem; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-base); white-space: nowrap; }
+  .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+  /* today's pill, as WhoHasItPill.tsx draws it */
+  .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-base); font-family: inherit; font-size: 0.8rem; white-space: nowrap; cursor: pointer; flex: none; }
+  .pill.mine { background: var(--bg-blue-tint); }
+  .pf { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--bg-muted); color: var(--text-muted); font-size: 0.7rem; font-weight: 700; }
+  .pf.on { background: var(--bg-blue-200); color: var(--text-blue-800); }
+  .held { opacity: 0.5; cursor: not-allowed !important; }
+
+  /* the face */
+  .who { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; border-radius: 999px; cursor: pointer; flex: none; font-family: inherit; }
+  .phone .who { width: 44px; height: 44px; margin: -8px; }
+  .who .face { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; line-height: 1; }
+  .who.theirs .face { background: var(--bg-blue-200); color: var(--text-blue-800); }
+  .who.mine .face { background: #2563eb; color: #fff; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #2563eb; }
+  .who.nobody .face { border: 1.5px dashed var(--border-strong); color: var(--text-muted); font-size: 1rem; font-weight: 500; }
+  .who:hover .face { outline: 2px solid var(--border-blue); outline-offset: 2px; }
+  .moon { position: absolute; right: -5px; bottom: -5px; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text-600); }
+  .moon.inl { position: static; margin-left: 5px; vertical-align: -3px; }
+
+  /* option B: Take it, with a ▾ */
+  .split { display: inline-flex; flex: none; }
+  .split .take, .split .more { font-family: inherit; font-size: 0.8rem; font-weight: 600; height: 28px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-base); cursor: pointer; white-space: nowrap; }
+  .split .take { padding: 0 0.6rem; border-radius: 999px 0 0 999px; display: inline-flex; align-items: center; }
+  .split .more { width: 26px; border-left: 0; border-radius: 0 999px 999px 0; padding: 0; color: var(--text-600); font-size: 1rem; line-height: 1; }
+  .phone .split .take, .phone .split .more { height: 44px; }
+  .phone .split .more { width: 44px; font-size: 1.25rem; }
+
+  /* option C: a group's heading */
+  .ghead { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.7rem 0 0.4rem; font-size: 0.85rem; font-weight: 700; color: var(--text-600); }
+  .ghead:first-of-type { margin-top: 0.2rem; }
+  .ghead .count { padding: 0 0.5rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.75rem; }
+  .ghead.mine { color: var(--text-blue-800); }
+  .ghead .goff { font-weight: 500; color: var(--text-600); display: inline-flex; align-items: center; }
+  .ghead .goff .moon.inl { margin: 0 4px 0 0; }
+  .states .ghead { margin: 0; }
+
+  /* option D: a strip on the row's right edge */
+  .card.edged { padding-right: calc(0.8rem + 6px); }
+  .edge { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; border-radius: 0 7px 7px 0; }
+  .edge.mine { background: #2563eb; }
+  .edge.theirs { background: repeating-linear-gradient(135deg, var(--border-strong) 0 4px, var(--surface) 4px 8px); }
+  .edge.nobody { background: transparent; border-left: 1.5px dashed var(--border-strong); }
+  .states .edge { position: static; display: inline-block; height: 34px; }
+
+  /* the states strip */
+  table.states { border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); margin: 12px 0 4px; font-size: 14px; max-width: 100%; display: block; width: fit-content; overflow-x: auto; }
+  table.states th, table.states td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.states th { background: var(--bg-muted); color: var(--text-600); font-weight: 600; }
+  table.states td.mk { font-size: 16px; white-space: nowrap; }
+
+  /* the menu, drawn open */
+  .menuwrap { position: relative; display: inline-block; padding: 14px 16px 16px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 10px; font-size: 16px; }
+  .menuanchor { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .menu { width: 300px; display: grid; gap: 2px; padding: 0.4rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+  .mhead { font-size: 0.8rem; color: var(--text-muted); padding: 0.2rem 0.3rem; }
+  .moff { font-size: 0.8rem; color: var(--text-600); padding: 0 0.3rem 0.2rem; }
+  .minput { display: block; padding: 0.4rem 0.6rem; margin: 0 0 0.2rem; font-size: 0.85rem; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-subtle); color: var(--text-muted); }
+  .mgroup { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); padding: 0.35rem 0.3rem 0.1rem; margin-top: 0.2rem; border-top: 1px solid var(--border); }
+  .mrow { display: grid; grid-template-columns: 24px 1fr; gap: 0.5rem; align-items: center; padding: 0.35rem 0.4rem; border-radius: 6px; min-height: 44px; }
+  .mrow.lit { background: var(--bg-muted); }
+  .mrow.on { background: var(--bg-blue-tint); }
+  .mav { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--bg-muted); font-size: 0.7rem; font-weight: 700; }
+  .mrow.lit .mav { background: var(--surface); }
+  .mrow b { display: block; font-weight: 600; font-size: 0.85rem; }
+  .mrow i { display: block; font-style: normal; font-size: 0.75rem; color: var(--text-muted); }
+
+  .sidebyside { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .mix { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-strong); max-width: 700px; margin: 8px 0 4px; font-size: 12.5px; font-weight: 700; }
+  .mix span { display: grid; place-items: center; white-space: nowrap; overflow: hidden; }
+  .mix .n { background: repeating-linear-gradient(135deg, var(--surface) 0 6px, var(--bg-muted) 6px 12px); color: var(--text-600); }
+  .mix .t { background: var(--bg-blue-200); color: var(--text-blue-800); border-left: 1px solid var(--border-strong); }
+  .mix .w { background: #2563eb; color: #fff; border-left: 1px solid var(--border-strong); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Who has it: shown, not told</h1>
+<p class="lede">The right edge of every row on Messages. A mock-up to pick from. Nothing is built.</p>
+<blockquote>“On the right side of messages, I don't like how much space this text takes up identifying who has what and what has who. I would love to do a better job of showing instead of telling. How can I offer this? Maybe I should also include the number of days since the last response or note from any of these people?”</blockquote>
+<span class="madeup">Every name, number, address and line in the frames is made up. Marta is you. Rosa and Evan are teammates.</span>
+
+<h2>The short answer</h2>
+<div class="note">
+  <p><b>Pick A, the face alone.</b> The holder's initials in a round face. An empty dashed ring with a plus when nobody has it. A small moon when they are off. The words stay as the face's name for a screen reader, as its hover, and in the menu a press opens. It is the look the thread's folded header already wears on a phone.</p>
+  <p>The column goes from <b>175 px</b> to <b>28 px</b> of every row. The words down six rows go from <b>28</b> to <b>0</b>. Taking a conversation stays two presses, as it is today.</p>
+  <p><b>Days since the last word: no second number.</b> Each row already counts one wait, and all but New's say it in a chip by the name. New says it in grey words. Give New the same chip instead. It is drawn near the end of this page.</p>
+</div>
+
+<h2>What the pill says today</h2>
+<p>One control, <code>WhoHasItPill</code>, on every row of New, Needs you, Needs a reply and We owe them. A press opens the team list. It never takes in one press, though its words say <i>Take it</i>.</p>
+<table class="plain">
+  <thead><tr><th>State</th><th>The pill</th><th>Its hover</th></tr></thead>
+  <tbody>
+    <tr><td>Someone else has it</td><td><button type="button" class="pill" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this</button></td><td><q>Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM.</q></td></tr>
+    <tr><td>You have it</td><td><button type="button" class="pill mine" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">M</span>Marta has this</button></td><td><q>You claimed it, so the team leaves it to you. Since…</q> The pill is tinted blue. It names you by name since v2.6521, which Grace asked for.</td></tr>
+    <tr><td>Nobody has it</td><td><button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button></td><td><q>Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone.</q></td></tr>
+    <tr><td>The holder is off</td><td><button type="button" class="pill" title="Rosa has the replies and is off until 6 AM. The office hears at once. Rosa sees what waited on their Dashboard at 6 AM. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this · off until 6 AM</button></td><td><q>Rosa has the replies and is off until 6 AM. The office hears at once…</q></td></tr>
+    <tr><td>Nobody has it and the whole office is off</td><td><button type="button" class="pill" title="Everyone in the office is off until 6 AM. The reply waits on Needs a reply. Each of them sees it on their Dashboard at 6 AM. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · the office is off until 6 AM</button></td><td><q>Everyone in the office is off until 6 AM. The reply waits on Needs a reply…</q></td></tr>
+    <tr><td>The page is reading again</td><td><button type="button" class="pill held" title="reading again…"><span class="pf on" aria-hidden="true">R</span>Rosa has this</button></td><td><q>reading again…</q> The pill is faded and a press does nothing until the live read lands.</td></tr>
+    <tr><td>Its own press is running</td><td><button type="button" class="pill" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this</button></td><td>The pill is dead and the pointer waits.</td></tr>
+    <tr><td>The write is refused</td><td><button type="button" class="pill" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this</button></td><td>The pill stays as it was. A red line at the top of the lists names the reason.</td></tr>
+  </tbody>
+</table>
+<p>The thread's own header has two slimmer looks already. At a desk it is the same words with no border, 28 px tall. On a phone's folded header it is the face alone, with the words kept as its name and its hover.</p>
+
+<h2>What is on the page today</h2>
+<p>Read from the live app on 2026-11-28, read only. 35 conversations are open or snoozed.</p>
+<div class="mix" role="img" aria-label="23 nobody has, 10 one teammate has, 2 another teammate has">
+  <span class="n" style="flex: 23">Nobody has 23</span><span class="t" style="flex: 10">One teammate 10</span><span class="w" style="flex: 2">2</span>
+</div>
+<dl class="facts"><div><dt>Nobody has it</dt><dd><b>23 of 35</b><span>two rows in three</span></dd></div><div><dt>Held</dt><dd><b>12 of 35</b><span>by two people</span></dd></div><div><dt>Handed by the rule as the mail came in</dt><dd><b>10 of the 12</b><span>all to one seat</span></dd></div><div><dt>Taken or handed by a press</dt><dd><b>2 of the 12</b></dd></div><div><dt>The oldest hold</dt><dd><b>32 days</b><span>the newest is 3 days</span></dd></div></dl>
+<p>Two facts from the code shape the answer.</p>
+<ul>
+  <li><b>Nobody's rows live in New, by design.</b> A person nobody has, whose word is the newest, sits in New with <i>Who has it?</i> or <i>Who is this?</i> as the row's own blue press. So on those rows the pill asks the row's question a second time.</li>
+  <li><b>Nearly every row in Needs a reply has a holder.</b> The rule hands a known person's mail to a seat as it comes in, and a person nobody has goes to New. There the column is names, and each name is news.</li>
+</ul>
+<p>The page also has <b>Show: Mine · Everyone</b> on its bar. Under Mine every row is yours and the column says nothing new at all.</p>
+
+<h2>What a person needs from this column at a glance</h2>
+<p>I agree with the two: <b>is it mine</b>, and <b>is it nobody's</b>. I would add one and a half.</p>
+<ul>
+  <li><b>Whose it is, when it is someone else's.</b> It costs nothing once there is a face, and it stops a second person answering.</li>
+  <li><b>That the holder is off</b>, as a mark and not a sentence. The hour can wait for the hover or the press.</li>
+</ul>
+<p>Everything else waits: since when, the hours, what a press does, who else could take it.</p>
+<p><b>Which rows should carry anything?</b> Every row keeps a press in the same spot, so the eye and a thumb never hunt for it. Only a held row carries ink. Nobody's is the quiet default: an empty ring. Two rows in three are nobody's, so the quiet state should be the common one.</p>
+
+<h2>Before</h2>
+<p>Today's rows, the mix in the screenshot: one held, five nobody's.</p>
+
+  <div class="pair">
+    <div class="frame desk" id="before-desk"><div class="cap"><b>At a desk</b><span>1000 px</span></div><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      <button type="button" class="pill" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this</button>
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div>
+    <div class="frame phone" id="before-phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      <button type="button" class="pill" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="pf on" aria-hidden="true">R</span>Rosa has this</button>
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      <button type="button" class="pill" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="pf" aria-hidden="true">?</span>Nobody has it · Take it</button>
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div></div>
+  </div>
+<dl class="facts"><div><dt>Row width the column takes, at a desk</dt><dd><b>175 px</b><span>nobody's rows. 122 px on the held row.</span></dd></div><div><dt>On a phone</dt><dd><b>a line of its own</b><span>the pill does not fit beside the name, so it drops under it. That is 39 px of height on every row.</span></dd></div><div><dt>Words down six rows</dt><dd><b>28</b><span>25 of them are the same five words, five times</span></dd></div><div><dt>To take it</dt><dd><b>2 presses</b><span>the pill, then I’ll take it</span></dd></div><div><dt>To hand it on</dt><dd><b>2 presses</b><span>the pill, then a name</span></dd></div></dl>
+
+<h2>Option A · The face alone <span class="pick">my pick</span></h2>
+<p>Initials for a holder. Yours is filled solid with a ring, so it reads apart from a teammate's with no colour at all. Nobody's is an empty dashed ring with a plus. A moon sits on the face when they are off. Hover any mark here for its words.</p>
+
+  <div class="pair">
+    <div class="frame desk" id="a-desk"><div class="cap"><b>At a desk</b><span>1000 px</span></div><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div>
+    <div class="frame phone" id="a-phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span><button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div></div>
+  </div>
+<h3>Its states</h3>
+
+  <table class="states">
+    <thead><tr><th>State</th><th>What the row draws</th><th>Its name to a screen reader, and its hover</th></tr></thead>
+    <tbody>
+      <tr><td>Someone else has it</td><td class="mk"><button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button></td><td class="q">Rosa has this</td></tr><tr><td>You have it</td><td class="mk"><button type="button" class="who mine" aria-label="Marta has this" aria-haspopup="menu" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">M</span></button></td><td class="q">Marta has this</td></tr><tr><td>Nobody has it</td><td class="mk"><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></td><td class="q">Nobody has it · Take it</td></tr><tr><td>The holder is off</td><td class="mk"><button type="button" class="who theirs" aria-label="Rosa has this · off until 6 AM" aria-haspopup="menu" title="Rosa has the replies and is off until 6 AM. The office hears at once. Rosa sees what waited on their Dashboard at 6 AM. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R<span class="moon"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></span></button></td><td class="q">Rosa has this · off until 6 AM</td></tr><tr><td>Nobody has it and the office is off</td><td class="mk"><button type="button" class="who nobody" aria-label="Nobody has it · the office is off until 6 AM" aria-haspopup="menu" title="Everyone in the office is off until 6 AM. The reply waits on Needs a reply. Each of them sees it on their Dashboard at 6 AM. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+<span class="moon"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></span></button></td><td class="q">Nobody has it · the office is off until 6 AM</td></tr><tr><td>The page is reading again</td><td class="mk"><button type="button" class="who theirs held" aria-label="Rosa has this" aria-haspopup="menu" title="reading again…"><span class="face" aria-hidden="true">R</span></button></td><td class="q">reading again…</td></tr>
+    </tbody>
+  </table>
+<h3>The same face on Needs a reply, where nearly every row has a holder</h3>
+<p>This is where the column earns its place. Two are yours, three are Rosa's, one is Evan's and Evan is off.</p>
+<div class="pair"><div class="frame desk"><div class="screen"><div class="lane reply"><h4>Needs a reply <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">TB</span>
+      <span class="nm">
+        <span class="nm1"><strong>Tom Becker</strong><span class="chip amber">Our move · 6 d</span></span>
+        <span class="sub">Becker Custom Homes</span>
+      </span>
+      <button type="button" class="who mine" aria-label="Marta has this" aria-haspopup="menu" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">M</span></button>
+    </div>
+    <div class="snip">Text, Sun Nov 22: Did the permit come back on the Larkspur house?</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><strong>Dale Ferris</strong><span class="chip amber">Our move · 4 d</span></span>
+        <span class="sub">Ridgeway Builders</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Email, Tue Nov 24: Sending the revised drawings for building C.</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">JW</span>
+      <span class="nm">
+        <span class="nm1"><strong>June Whitaker</strong><span class="chip amber">Our move · 2 d</span></span>
+        <span class="sub">customer</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Evan has this · off until 6 AM" aria-haspopup="menu" title="Evan has the replies and is off until 6 AM. The office hears at once. Evan sees what waited on their Dashboard at 6 AM. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">E<span class="moon"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></span></button>
+    </div>
+    <div class="snip">Voicemail, Thu Nov 26: Calling about the bill from the 12th.</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><strong>Kevin Alvarez</strong><span class="chip amber">Our move · 1 d</span></span>
+        <span class="sub">Alvarez Homes</span>
+      </span>
+      <button type="button" class="who mine" aria-label="Marta has this" aria-haspopup="menu" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">M</span></button>
+    </div>
+    <div class="snip">Text, yesterday at 4:10 PM: Can we move lot 9 to Thursday?</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">MS</span>
+      <span class="nm">
+        <span class="nm1"><strong>Mara Singh</strong><span class="chip amber">Our move · 5 h</span></span>
+        <span class="sub">architect · Holt and Singh</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Email, today at 7:02 AM: Answer on the riser question, sheet P2.</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><strong>Lena Ortiz</strong><span class="chip amber">Our move · 3 h</span></span>
+        <span class="sub">customer</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Text, today at 8:44 AM: Is the tech still coming this afternoon?</div>
+    <div class="acts"><span class="btn primary">Reply</span><span class="btn">No reply needed</span><span class="btn">Remind me Monday</span></div>
+  </div></div></div></div></div>
+<dl class="facts"><div><dt>Row width the column takes, at a desk</dt><dd><b>28 px</b><span>147 px back to the name and the words</span></dd></div><div><dt>On a phone</dt><dd><b>28 px, on the name’s line</b><span>the press pad is 44 px. Every row is 39 px shorter than today.</span></dd></div><div><dt>Words down six rows</dt><dd><b>0</b></dd></div><div><dt>To take it</dt><dd><b>2 presses</b><span>the ring, then I’ll take it. At a desk the ring then Enter, since I’ll take it is lit first.</span></dd></div><div><dt>To hand it on</dt><dd><b>2 presses</b><span>the face, then a name</span></dd></div><div><dt>A screen reader hears</dt><dd><b>the sentence the pill says today</b><span>“Nobody has it. Take it”, “Rosa has this, off until 6 AM”</span></dd></div><div><dt>A phone, with no hover</dt><dd><b>a press opens the menu</b><span>its head says who has them and since when, and who is off</span></dd></div></dl>
+<h3>The menu a press opens, the same in every option</h3>
+<div class="sidebyside">
+  
+  <div class="menuwrap">
+    <div class="menuanchor"><button type="button" class="who theirs" aria-label="Rosa has this · off until 6 AM" aria-haspopup="menu" title="Rosa has the replies and is off until 6 AM. The office hears at once. Rosa sees what waited on their Dashboard at 6 AM. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R<span class="moon"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></span></button></div>
+    <div class="menu" role="menu" aria-label="Who has Dale Ferris">
+      <span class="mhead">Rosa has Dale Ferris since Sat Nov 7, 2:30 PM. Hand it to:</span>
+      <span class="moff">Rosa has the replies and is off until 6 AM. The office hears at once. Rosa sees what waited on their Dashboard at 6 AM.</span>
+      <span class="minput">Type a name</span>
+      <span class="mrow lit"><span class="mav">M</span><span><b>I'll take it</b><i>Rosa sees it move to you. The thread says so.</i></span></span>
+      <span class="mgroup">Office and estimators</span>
+      <span class="mrow"><span class="mav">E</span><span><b>Evan</b><i>estimator · holds 2 waiting</i></span></span>
+      <span class="mrow on"><span class="mav">R</span><span><b>Rosa · has it now</b><i>office · holds 9 waiting</i></span></span>
+      <span class="mgroup">Owner and devs</span>
+      <span class="mrow"><span class="mav">S</span><span><b>Sam</b><i>owner · holds 0 waiting</i></span></span>
+      <span class="mrow"><span class="mav">?</span><span><b>Nobody</b><i>Put it back for whoever answers first.</i></span></span>
+    </div>
+  </div>
+  <div style="max-width: 46ch">
+    <p>Nothing here changes. It is today's menu. The head names the person and since when. The line under it says who is off, which the folded header's face added for a phone.</p>
+    <p>With nothing typed, <b>I'll take it</b> is the lit row. So at a desk a press and Enter takes it.</p>
+  </div>
+</div>
+
+<h2>Option B · The face, and a Take it press where nobody has it</h2>
+<p>A held row is option A's face. A row nobody has says <b>Take it</b>, and this time one press takes it. The ▾ beside it opens the menu to hand it to someone else.</p>
+
+  <div class="pair">
+    <div class="frame desk" id="b-desk"><div class="cap"><b>At a desk</b><span>1000 px</span></div><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      <span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span>
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      <span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span>
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      <span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span>
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      <span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span>
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      <span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span>
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div>
+    <div class="frame phone" id="b-phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span><button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div></div>
+  </div>
+<h3>Its states</h3>
+
+  <table class="states">
+    <thead><tr><th>State</th><th>What the row draws</th><th>Its name to a screen reader, and its hover</th></tr></thead>
+    <tbody>
+      <tr><td>Someone else has it</td><td class="mk"><button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button></td><td class="q">Rosa has this</td></tr><tr><td>You have it</td><td class="mk"><button type="button" class="who mine" aria-label="Marta has this" aria-haspopup="menu" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">M</span></button></td><td class="q">Marta has this</td></tr><tr><td>Nobody has it</td><td class="mk"><span class="split"><button type="button" class="take" title="Takes it in one press. The thread says so.">Take it</button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></td><td class="q">Nobody has it · Take it</td></tr><tr><td>The holder is off</td><td class="mk"><button type="button" class="who theirs" aria-label="Rosa has this · off until 6 AM" aria-haspopup="menu" title="Rosa has the replies and is off until 6 AM. The office hears at once. Rosa sees what waited on their Dashboard at 6 AM. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R<span class="moon"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></span></button></td><td class="q">Rosa has this · off until 6 AM</td></tr><tr><td>Nobody has it and the office is off</td><td class="mk"><span class="split"><button type="button" class="take" title="Takes it in one press. Everyone in the office is off until 6 AM.">Take it<span class="moon inl"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span></button><button type="button" class="more" aria-label="Hand it to someone" aria-haspopup="menu" title="Hand it to someone">▾</button></span></td><td class="q">Nobody has it · the office is off until 6 AM</td></tr><tr><td>The page is reading again</td><td class="mk"><button type="button" class="who theirs held" aria-label="Rosa has this" aria-haspopup="menu" title="reading again…"><span class="face" aria-hidden="true">R</span></button></td><td class="q">reading again…</td></tr>
+    </tbody>
+  </table>
+<dl class="facts"><div><dt>Row width the column takes, at a desk</dt><dd><b>88 px</b><span>on nobody’s rows. 28 px on a held row.</span></dd></div><div><dt>On a phone</dt><dd><b>106 px of the name’s line</b><span>two 44 px presses side by side. A name wraps under them, so a row gets back about 10 of the 39 px, and a long one grows.</span></dd></div><div><dt>Words down six rows</dt><dd><b>10</b><span>Take it, five times</span></dd></div><div><dt>To take it</dt><dd><b>1 press</b><span>the one gain. A toast says You have Lena Ortiz, and the menu’s Nobody puts it back.</span></dd></div><div><dt>To hand it on</dt><dd><b>2 presses</b><span>the ▾ or the face, then a name</span></dd></div><div><dt>A screen reader hears</dt><dd><b>“Take it” and “Hand it to someone”</b><span>two stops on a row nobody has</span></dd></div><div><dt>A phone, with no hover</dt><dd><b>the words are on the press</b><span>the ▾ opens the menu</span></dd></div></dl>
+
+<h2>Option C · Said once, in a heading</h2>
+<p>The list is grouped by who has it. <i>Nobody has these</i> is said once with its count. A row carries nothing at its right.</p>
+
+  <div class="pair">
+    <div class="frame desk" id="c-desk"><div class="cap"><b>At a desk</b><span>1000 px</span></div><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div>
+    <div class="ghead"><span>Nobody has these</span><span class="count">5</span></div><div class="rows">
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div>
+    <div class="ghead"><span>Rosa has these</span><span class="count">1</span></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div></div></div></div>
+    <div class="frame phone" id="c-phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div>
+    <div class="ghead"><span>Nobody has these</span><span class="count">5</span></div><div class="rows">
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div>
+    <div class="ghead"><span>Rosa has these</span><span class="count">1</span></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div></div></div></div></div>
+  </div>
+<h3>Its states</h3>
+
+  <table class="states">
+    <thead><tr><th>State</th><th>What the list draws, once a group</th><th>What a row draws</th></tr></thead>
+    <tbody>
+      <tr><td>Someone else has it</td><td class="mk"><div class="ghead"><span>Rosa has these</span><span class="count">1</span></div></td><td class="q">nothing</td></tr>
+      <tr><td>You have it</td><td class="mk"><div class="ghead mine"><span>You have these</span><span class="count">2</span></div></td><td class="q">nothing</td></tr>
+      <tr><td>Nobody has it</td><td class="mk"><div class="ghead"><span>Nobody has these</span><span class="count">5</span></div></td><td class="q">nothing</td></tr>
+      <tr><td>The holder is off</td><td class="mk"><div class="ghead"><span>Rosa has these</span><span class="count">1</span><span class="goff"><span class="moon inl"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span>off until 6 AM</span></div></td><td class="q">nothing</td></tr>
+      <tr><td>Nobody has it and the office is off</td><td class="mk"><div class="ghead"><span>Nobody has these</span><span class="count">5</span><span class="goff"><span class="moon inl"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path fill="currentColor" d="M6.2.6a7.4 7.4 0 1 0 9.2 9.2A6 6 0 0 1 6.2.6z"/></svg></span>the office is off until 6 AM</span></div></td><td class="q">nothing</td></tr>
+      <tr><td>The page is reading again</td><td class="mk"><div class="ghead held"><span>Rosa has these</span><span class="count">1</span></div></td><td class="q">nothing</td></tr>
+    </tbody>
+  </table>
+<dl class="facts"><div><dt>Row width the column takes</dt><dd><b>0 px</b><span>there is no column</span></dd></div><div><dt>On a phone</dt><dd><b>a heading line per group</b><span>two to four more lines in every lane</span></dd></div><div><dt>Words down six rows</dt><dd><b>6</b><span>two headings of three words. None repeats.</span></dd></div><div><dt>To take it</dt><dd><b>3 presses</b><span>open the row, the thread’s own pill, then I’ll take it. A row has no press of its own.</span></dd></div><div><dt>To hand it on</dt><dd><b>3 presses</b><span>the same way</span></dd></div><div><dt>A screen reader hears</dt><dd><b>the heading, once</b><span>a row says nothing about who has it</span></dd></div><div><dt>A phone, with no hover</dt><dd><b>reads the heading</b></dd></div></dl>
+
+<h2>Option D · A mark on the row's edge</h2>
+<p>A strip on the right edge. Solid for yours, hatched for a teammate's, a dashed line for nobody's. The left edge is taken: the Dispatch and Estimating bands sit there.</p>
+
+  <div class="pair">
+    <div class="frame desk" id="d-desk"><div class="cap"><b>At a desk</b><span>1000 px</span></div><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded edged">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span><span class="edge theirs" role="img" aria-label="Rosa has this" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card edged">
+    <span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div>
+    <div class="frame phone" id="d-phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">6</span></h4></div><div class="rows">
+  <div class="card banded edged">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span><span class="edge theirs" role="img" aria-label="Rosa has this" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@ · three weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>512-555-0142</strong></span>
+        <span class="sub">Text on the team number · two weeks ago</span>
+      </span>
+      
+    </div>
+    <div class="snip">Hi, is this the plumber who did the water heater on Juniper? Ours is leaking.</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">KA</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Kevin Alvarez</strong></span>
+        <span class="sub">Alvarez Homes · Text on the team number · last week</span>
+      </span>
+      
+    </div>
+    <div class="snip">Any word on the inspection for lot 14?</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">PN</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort bid">Bid it? ›</button><strong>Priya Nair</strong><span class="reach">priya@northgate.example</span></span>
+        <span class="sub">Northgate Construction · Email to bids@ · last Saturday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Invitation to bid: Northgate Medical Pavilion, plumbing. Bids are due Dec 9.</div>
+  </div>
+  <div class="card edged">
+    <span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong></span>
+        <span class="sub">Email to the team box · yesterday</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded edged">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong></span>
+        <span class="sub">customer · Text on the team number · today at 8:44 AM</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div></div>
+  </div>
+<h3>Its states</h3>
+<table class="states">
+  <thead><tr><th>State</th><th>What the row draws</th><th>Its name to a screen reader, and its hover</th></tr></thead>
+  <tbody>
+    <tr><td>Someone else has it</td><td class="mk"><span class="edge theirs" role="img" aria-label="Rosa has this" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."></span></td><td class="q">Rosa has this</td></tr>
+    <tr><td>You have it</td><td class="mk"><span class="edge mine" role="img" aria-label="Marta has this" title="You claimed it, so the team leaves it to you. Since last Saturday, Sat Nov 21, 2:30 PM."></span></td><td class="q">Marta has this</td></tr>
+    <tr><td>Nobody has it</td><td class="mk"><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span></td><td class="q">Nobody has it</td></tr>
+    <tr><td>The holder is off</td><td class="mk"><span class="edge theirs" role="img" aria-label="Rosa has this" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."></span></td><td class="q">The strip has no room to say it. The hover does.</td></tr>
+    <tr><td>Nobody has it and the office is off</td><td class="mk"><span class="edge nobody" role="img" aria-label="Nobody has it · Take it" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."></span></td><td class="q">The strip has no room to say it. The hover does.</td></tr>
+    <tr><td>The page is reading again</td><td class="mk"><span class="edge theirs held" role="img" aria-label="Rosa has this" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."></span></td><td class="q">reading again…</td></tr>
+  </tbody>
+</table>
+<dl class="facts"><div><dt>Row width the column takes</dt><dd><b>6 px</b></dd></div><div><dt>On a phone</dt><dd><b>6 px</b></dd></div><div><dt>Words down six rows</dt><dd><b>0</b></dd></div><div><dt>To take it</dt><dd><b>3 presses</b><span>open the row, the thread’s own pill, then I’ll take it. A 6 px strip is no press for a thumb.</span></dd></div><div><dt>To hand it on</dt><dd><b>3 presses</b><span>the same way</span></dd></div><div><dt>A screen reader hears</dt><dd><b>the sentence, as an image’s name</b><span>it cannot act on it from the row</span></dd></div><div><dt>A phone, with no hover</dt><dd><b>cannot learn whose it is</b><span>a hatched strip says a teammate, never which one</span></dd></div></dl>
+
+<h2>Days since the last word</h2>
+<p>The idea can mean three numbers. The rows already carry two of them, and the third is in the hover.</p>
+<table class="plain">
+  <thead><tr><th>Whose last word</th><th>Where a row says it today</th><th>How it reads</th></tr></thead>
+  <tbody>
+    <tr><td><b>Theirs.</b> How long they have waited on us.</td><td>Needs a reply: a chip by the name, counted from their last message.<br>New: grey words in the line under the name.<br>We owe them: the day it is due, and who marked it how long ago.</td><td><span class="chip amber">Our move · 3 d</span><br><q>Text on the team number · three weeks ago</q><br><q>due Fri · marked by Rosa 2 d</q></td></tr>
+    <tr><td><b>Ours.</b> How long since we last wrote or called.</td><td>Waiting on them: a chip at the right, counted from our last line.</td><td><span class="chip amber">Their move · 6 d</span></td></tr>
+    <tr><td><b>The holder's.</b> How long whoever has it has had it.</td><td>The pill's hover, and the head of its menu.</td><td><q>Since last Saturday, Sat Nov 21, 2:30 PM.</q></td></tr>
+  </tbody>
+</table>
+<p><b>My answer: no second number.</b> A row should count one wait, and each row already does.</p>
+<ul>
+  <li><b>Theirs and ours</b> are the same clock seen from two lanes. A row in Needs a reply counts from their word. The same person in Waiting on them counts from ours. A row never needs both.</li>
+  <li><b>The holder's</b> is nearly always the row's own number. Ten of the twelve holds were handed by the rule as the mail came in, so the hold is as old as the wait. A second number beside the face would say <i>23 d</i> twice on one row.</li>
+  <li><b>A team note</b> is the one thing no number counts. A note with a day already lifts the row into Needs you. A logged call already counts as our answer.</li>
+</ul>
+<h3>The one place it earns a spot: New</h3>
+<p>New is where two rows in three sit, and it is the one lane with no chip. It says its wait in grey words: <i>yesterday</i>, <i>last Saturday</i>, <i>three weeks ago</i>. Those are easy to pass over, and they do not line up with the other lanes. So give a New row the chip Needs a reply has, built from the same line, and take the grey words out. It is still one number a row.</p>
+<p>How it reads today, at one day and at many days. The number is bold, apart from its words.</p>
+<div class="pair">
+  <div class="frame desk"><div class="cap"><b>New, with the chip</b><span>on option A</span></div><div class="screen"><div class="lane"><h4>New <span class="count">3</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span><span class="chip amber">Our move · <b>23 d</b></span></span>
+        <span class="sub">Ridgeway Builders · Email to bids@</span>
+      </span>
+      <button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button>
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong><span class="chip amber">Our move · <b>1 d</b></span></span>
+        <span class="sub">Email to the team box</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong><span class="chip amber">Our move · <b>3 h</b></span></span>
+        <span class="sub">customer · Text on the team number</span>
+      </span>
+      <button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button>
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div>
+  <div class="frame phone"><div class="cap"><b>On a phone</b><span>375 px</span></div><div class="device"><div class="screen"><div class="lane"><h4>New <span class="count">3</span></h4></div><div class="rows">
+  <div class="card banded">
+    <span class="band estimating" role="img" aria-label="Estimating finishes this row" title="Estimating finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11.6 1.6a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-1 1-2.8-2.8zM9.7 3.5l2.8 2.8-6.9 6.9-3.5.8.8-3.6z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">DF</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Which job? ›</button><strong>Dale Ferris</strong><span class="reach">dale@ridgeway.example</span><span class="chip amber">Our move · <b>23 d</b></span></span><button type="button" class="who theirs" aria-label="Rosa has this" aria-haspopup="menu" title="Rosa claimed it, so nobody else answers it. Since last Saturday, Sat Nov 21, 2:30 PM."><span class="face" aria-hidden="true">R</span></button></span>
+        <span class="sub">Ridgeway Builders · Email to bids@</span>
+      </span>
+      
+    </div>
+    <div class="snip">Can you send the revised number for the Pecan Street units before the walk?</div>
+  </div>
+  <div class="card">
+    
+    <div class="top">
+      <span class="av" aria-hidden="true">?</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who is this? ›</button><strong>notices@alamosurety.example</strong><span class="chip amber">Our move · <b>1 d</b></span></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">Email to the team box</span>
+      </span>
+      
+    </div>
+    <div class="snip">Your bond renewal statement is ready to view.</div>
+  </div>
+  <div class="card banded">
+    <span class="band dispatch" role="img" aria-label="Dispatch finishes this row" title="Dispatch finishes this row"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5a1 1 0 0 1 1 1v.6a4.5 4.5 0 0 1 3.5 4.4v2.6l1.2 1.8a.6.6 0 0 1-.5.9H2.8a.6.6 0 0 1-.5-.9l1.2-1.8V7.5A4.5 4.5 0 0 1 7 3.1v-.6a1 1 0 0 1 1-1zM6.5 13.6h3a1.5 1.5 0 0 1-3 0z"/></svg></span>
+    <div class="top">
+      <span class="av" aria-hidden="true">LO</span>
+      <span class="nm">
+        <span class="nmrow"><span class="nm1"><button type="button" class="sort">Who has it? ›</button><strong>Lena Ortiz</strong><span class="chip amber">Our move · <b>3 h</b></span></span><button type="button" class="who nobody" aria-label="Nobody has it · Take it" aria-haspopup="menu" title="Nobody has it. Whoever answers first takes it. Press to take it or hand it to someone."><span class="face" aria-hidden="true">+</span></button></span>
+        <span class="sub">customer · Text on the team number</span>
+      </span>
+      
+    </div>
+    <div class="snip">Is the tech still coming this afternoon?</div>
+  </div></div></div></div></div>
+</div>
+<p>Under a day it counts hours, <b>3 h</b>, then <b>1 d</b>, then <b>23 d</b>. These are the words the thread's own header chip uses, so the row and the thread agree. On a phone the chip drops under a long name, as it does on Needs a reply today. This is a change of its own, after the pill. It touches New's row and nothing else.</p>
+
+<h2>Is this the best we can do?</h2>
+<table class="plain">
+  <thead><tr><th>Option</th><th class="num">Row width</th><th class="num">Words in six rows</th><th class="num">Take it</th><th class="num">Hand it on</th><th>What it costs</th></tr></thead>
+  <tbody>
+    <tr><td>Today</td><td class="num">175 px</td><td class="num">28</td><td class="num">2 presses</td><td class="num">2 presses</td><td>The same five words on two rows in three. A line of its own on every phone row.</td></tr>
+    <tr class="win"><td><b>A · The face alone</b></td><td class="num">28 px</td><td class="num">0</td><td class="num">2 presses</td><td class="num">2 presses</td><td>A new person has to learn that a blue initial at the right is who has it. Two teammates with one initial need a second letter.</td></tr>
+    <tr><td>B · Face and Take it</td><td class="num">88 px</td><td class="num">10</td><td class="num">1 press</td><td class="num">2 presses</td><td>Still a repeated phrase on two rows in three. On a phone it crowds the name. A take with no second look can be a slip of the thumb.</td></tr>
+    <tr><td>C · Said once in a heading</td><td class="num">0 px</td><td class="num">6</td><td class="num">3 presses</td><td class="num">3 presses</td><td>The list stops being longest wait first. A row jumps groups when it is handed on. More headings on a phone. Mine · Everyone already groups by mine.</td></tr>
+    <tr><td>D · A mark on the edge</td><td class="num">6 px</td><td class="num">0</td><td class="num">3 presses</td><td class="num">3 presses</td><td>It cannot say which teammate, cannot say they are off, and is no press. The left edge is taken by the desk band, so a second strip reads as noise.</td></tr>
+  </tbody>
+</table>
+<h3>Why the others lost</h3>
+<ul>
+  <li><b>B</b> fixes the width and keeps the habit. The complaint was the same words down the column, and <i>Take it</i> five times is still that. Its one gain is a press saved on a take. Nobody has asked for that press, and answering a person already takes them.</li>
+  <li><b>C</b> is the purest answer to <i>say it once</i>, and it breaks two things that work: the order by longest wait, and a press on the row itself.</li>
+  <li><b>D</b> shows the least. A strip can hold three states and no name.</li>
+  <li><b>A face that takes on its own press</b>, with Undo on a toast, would make a take one press with no words. I dropped it. A bare ring that writes when pressed says nothing of what it will do.</li>
+  <li><b>Words that appear on hover</b> at a desk, the ring growing into <i>Take it</i>, would do nothing on a phone and would shift the row under the pointer.</li>
+  <li><b>The holder's face in place of the customer's initials at the left</b> would cost no width at all, since that circle only repeats the name beside it. I dropped it. Every list teaches that the left face is the person who wrote.</li>
+  <li><b>The face with the first name beside it</b>, <i>R Rosa</i>, is the closest loser. A name is a fact and not a repeat. It costs about 50 px on held rows only. It is decision 2 below.</li>
+</ul>
+<h3>What I would do</h3>
+<p><b>Option A.</b> It is the only one that takes the words away and keeps both presses where they are. It is already the app's own look for this control on a phone's folded header, so the team has met it. Then, as its own small change, the chip on New's rows.</p>
+<h3>The decisions that are yours, my pick first</h3>
+<ol>
+  <li><b>Which option?</b> <b>A</b>, the face alone. Or B, if a one press take matters more than the last 60 px.</li>
+  <li><b>Initials alone, or initials and the first name on a held row?</b> <b>Initials alone.</b> The hover and the menu name them. Grace asked on Nov 4 that the pill always name the holder, you included. So ask her before the name goes, or pick the name beside the face.</li>
+  <li><b>Does a take stay two presses?</b> <b>Yes.</b> It is two today. The ring opens the menu with I'll take it lit.</li>
+  <li><b>The moon alone when someone is off, or the hour beside it?</b> <b>The moon alone.</b> The hour is in the hover and the menu. At night every row would say <i>until 6 AM</i>, which is the same repeat again.</li>
+  <li><b>The days chip on New's rows?</b> <b>Yes, as its own change after this one.</b> And no second number anywhere.</li>
+  <li><b>Does the thread's header change?</b> <b>No.</b> At a desk it keeps its words, since the header has the room. Its folded face on a phone takes the new ring and the moon, so one face means one thing everywhere.</li>
+</ol>
+
+<h2>What the build needs that this page cannot show</h2>
+<ul>
+  <li><b>Three help guides quote the pill's words</b> and draw it as a button: <i>answer everyone waiting on us from one page</i>, <i>know what to do when the app is slow</i>, <i>see who is waiting on us and what we owe them</i>. Each needs the face in its place, and the third lists all five states.</li>
+  <li><b>The render smokes</b> that find the pill by its words: <code>WhoHasItPill.render.test.tsx</code>, both <code>FollowUpPanel</code> smokes, the desk band smoke and the two desks'. A face is found by its name instead.</li>
+  <li><b>The thread header's two looks</b>, <code>bare</code> at a desk and <code>face</code> on a folded header, stay as they are unless decision 6 says otherwise.</li>
+  <li><b>A 44 px press pad on a phone.</b> Today's <code>face</code> is 22 px with no pad. The row's face needs the pad and must not open the thread when the pad is pressed.</li>
+  <li><b>Yours without colour.</b> The fill and the ring carry it. The build checks the pair in dark too, where the blue tint turns deep.</li>
+  <li><b>Two teammates with one initial.</b> The face takes a second letter when two people on the team would draw the same one.</li>
+  <li><b>The kept read.</b> The face waits faded with <i>reading again…</i> until the live read lands, as the pill does.</li>
+  <li><b>Docs.</b> The who has it sentences in <code>docs/MESSAGES_ARCHITECTURE.md</code> and the Glossary are amended in place.</li>
+  <li><b>Not measured here.</b> The mix is a count of open conversations, not of rows as the lanes draw them. A person held off Follow up is in the 35.</li>
+</ul>
+
+</main>
+</body>
+</html>
