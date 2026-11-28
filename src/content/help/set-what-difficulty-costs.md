@@ -2,14 +2,26 @@
 title: set what difficulty costs
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
-keywords: pricing rules, price list, difficulty, gc rating, points, cost lines, field hours, office hours, paying point, cap, bid board, workbench, take a line off, rated higher since this was priced, who may rate, the site, site scale, pick the site, occupied building, phases
+keywords: pricing rules, price list, price list version, difficulty, gc rating, points, cost lines, field hours, office hours, paying point, cap, bid board, pricing tab, workbench, take a line off, rated higher since this was priced, who may rate, the site, site scale, pick the site, occupied building, phases
 ---
 
 A GC's rating is points. The price list says what a point costs on a bid. The owner and the controller set it once, on the Bid Board. Every bid to a rated GC reads it when the Pricing tab first costs the bid. The points become cost lines on the Labor tab. Margin stays margin.
 
 ## Open the price list
 
-Open **Bids** and press **Bid Board**. Press {{button:outline|Pricing rules}} in the tools row. The sheet opens on the published version. Estimators read it. The owner, the controller and a dev edit it.
+There are two doors. Both open the same sheet.
+
+Open **Bids** and press **Bid Board**. Press {{button:outline|Pricing rules}} in the tools row.
+
+Or open a bid on the **Pricing** tab. Under the Workbench's totals, press **Pricing rules**. The price list version in force reads beside it.
+
+:::example The door under the Workbench's totals
+**Pricing rules** price list version 2 · 2026-11-16 by the app
+:::
+
+A bid with difficulty lines shows the difficulty chip there. Press the chip, then press the price list version in the fold.
+
+The sheet opens on the published version. Estimators read it. The owner, the controller and a dev edit it.
 
 ## What the rules say
 
@@ -53,13 +65,13 @@ The sheet also says who may rate a GC: the office, the estimators, the masters. 
 
 :::steps
 
-1. Press {{button:outline|Pricing rules}} on the Bid Board.
+1. Press {{button:outline|Pricing rules}} on the Bid Board, or **Pricing rules** on a bid's Pricing tab.
 2. Change a number. The try-it line under the rules reads the new numbers on an example bid at once.
 3. Press {{button:blue|Save as version 2}}. The press names the next version.
 
 :::
 
-A saved version is never changed. Bids priced under version 1 keep their lines. Press **Every version** at the foot of the sheet to read each one.
+A saved version is never changed. Bids priced under version 1 keep their lines. A bid that is open while you save keeps its lines too. Press **Every version** at the foot of the sheet to read each one.
 
 ## The score's target
 
@@ -67,7 +79,7 @@ Under the price list the sheet holds one more rule, **The score's target**. It i
 
 ## What a bid shows
 
-Open a bid on the **Pricing** tab. The Workbench writes the lines the first time it costs a bid to a rated GC. They land on the Labor tab's direct costs. Under the priced-margin line the Workbench reads {{chip:yellow|Difficulty · 4 points · +$6,420 in cost}}. Beside it, what that is on the price at the target margin. Press the chip to open the fold. It lists each line with its arithmetic and its sentence. It says who rated and who priced. It has the door to the GC's rating.
+Open a bid on the **Pricing** tab. The Workbench writes the lines the first time it costs a bid to a rated GC. The lines land on the Labor tab's direct costs. Under the priced-margin line the Workbench reads {{chip:yellow|Difficulty · 4 points · +$6,420 in cost}}. Beside the chip, what that is on the price at the target margin. Press the chip to open the fold. The fold lists each line with its arithmetic and its sentence. The fold says who rated and who priced. The fold names the price list version the bid was priced under. Press that version to open the price list. The door to the GC's rating is in the fold too.
 
 On the **Labor** tab the lines sit in **Direct costs** with the chip {{chip:yellow|difficulty}}. They read like any other direct cost. They cannot be typed over or removed there.
 
