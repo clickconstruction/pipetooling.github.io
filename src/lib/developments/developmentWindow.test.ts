@@ -15,7 +15,7 @@ import {
   isOnDevelopmentPage,
   isPlainPress,
 } from './developmentWindow'
-import { developmentLinkPress, onDevelopmentWindowAsk, openDevelopmentWindow } from './developmentWindowDoor'
+import { developmentLinkPress, onDevelopmentWindowAsk, openDevelopmentFromWindow, openDevelopmentWindow } from './developmentWindowDoor'
 import type { DevelopmentPageData } from './fetchDevelopmentPage'
 import { headCounts, type MemberBid, type MemberJob } from './overview'
 import { DEVELOPMENT_NOT_HERE_WORDS } from './readDoor'
@@ -147,6 +147,33 @@ describe('a house line that is a link (the Pipeline’s)', () => {
   })
   it('its name for the click log and a screen reader never names the site', () => {
     expect(DEVELOPMENT_LINE_LABEL).toBe('Open the development in a window')
+  })
+})
+
+describe('a house line inside the Bid window or the Job window', () => {
+  const ask = { id: 'dev-zz', name: 'ZZ Test development' }
+  it('opens the Development window and goes nowhere', () => {
+    const heard: string[] = []
+    const went: string[] = []
+    const stop = onDevelopmentWindowAsk((a) => heard.push(a.id))
+    openDevelopmentFromWindow(ask, '/jobs', (href) => went.push(href))
+    stop()
+    expect(heard).toEqual(['dev-zz'])
+    expect(went).toEqual([])
+  })
+  it('on the development’s own page it opens nothing: the page is already under the window that closed', () => {
+    const heard: string[] = []
+    const went: string[] = []
+    const stop = onDevelopmentWindowAsk((a) => heard.push(a.id))
+    openDevelopmentFromWindow(ask, '/developments/dev-zz', (href) => went.push(href))
+    stop()
+    expect(heard).toEqual([])
+    expect(went).toEqual([])
+  })
+  it('with no host listening it goes to the page', () => {
+    const went: string[] = []
+    openDevelopmentFromWindow(ask, '/jobs', (href) => went.push(href))
+    expect(went).toEqual(['/developments/dev-zz'])
   })
 })
 

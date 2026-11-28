@@ -2,7 +2,7 @@
  * GC difficulty rating (punch list #357, PR 4): the price list, what a point costs.
  *
  * The owner's call of 2026-11-14: the points become cost lines, never a multiple and never margin points. The office
- * owns the numbers — the owner and the controller edit them from the Bid Board behind *Pricing rules*, estimators
+ * owns the numbers — the owner and the controller edit them in the *Pricing rules* window, estimators
  * read them — and they are versioned like the criteria: a published version is immutable, a bid priced under it keeps
  * its lines when the next is published. One row of `difficulty_price_versions` holds one version's `body`, the
  * shape here.
