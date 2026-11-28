@@ -103,7 +103,7 @@ One `?tab=` param selects the top tab and the sub-tab together, and `?kind=` sel
 
 ### Access gates
 
-- **`canAccessFollowUp`** (1258): signed in AND [`canAccessProspectPipeline`](../src/lib/prospects/prospectConversion.ts)`(authRole, estimatorProspectsAccess)`. That means dev, master_technician, assistant or controller, or an estimator with the flag. It gates the three lane pills, Follow Up, the Board, Prospect List and Convert (each shows "You do not have access" otherwise) and the New Prospect button. The page hands it to each tab as a prop. An estimator without the flag gets an early-return page (1268–1279), except on Overview and the Permits tab.
+- **`canAccessFollowUp`** (1258): signed in AND [`canAccessProspectPipeline`](../src/lib/prospects/prospectConversion.ts)`(authRole, estimatorProspectsAccess)`. That means dev, master_technician, assistant or controller, or an estimator with the flag. It gates the Subs pill, the deck's steps under Jobs with the **Who** switch (the three lane pills until v2.8772), Follow Up, the Board, Prospect List and Convert (each shows "You do not have access" otherwise) and the New Prospect button. The page hands it to each tab as a prop. An estimator without the flag gets an early-return page (1268–1279), except on Overview and the Permits tab.
 - **`canAccessActivityTab`** (244): `authRole === 'dev' || isAssistantLike(authRole)`.
 - **`canOpenHiring`** (108): `teamProspectsAccess || myHiringShares.length > 0`. `useMyHiringShares` (107) reads the viewer's own `team_prospect_role_shares` rows. A share holder without the switch gets the trimmed board, because the page passes `shared={!teamProspectsAccess}`.
 - **`canResearch`** (110): `canResearchPermits(authRole)`, the office and every estimator, flagged or not.
