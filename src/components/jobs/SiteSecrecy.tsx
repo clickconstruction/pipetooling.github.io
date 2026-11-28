@@ -28,6 +28,9 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
+import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
+import { keptPaperOf } from '../../lib/contracts/keptPaper'
+import { KEPT_WINDOW_WORDS, builtPapers } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
@@ -85,6 +88,9 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
   const [panelAttempt, setPanelAttempt] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
+  // The builder's window, and the paper it kept: picked once the library is read again and holds it.
+  const [builderOpen, setBuilderOpen] = useState(false)
+  const [wantPick, setWantPick] = useState<string | null>(null)
   const [busy, setBusy] = useState<'on' | 'off' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const live = useRef(true)
@@ -148,10 +154,28 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
   }, [open])
 
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
+  // What each kept paper says of itself, by its entry's id.
+  const keptLines = useMemo(() => {
+    const m = new Map<string, { line: string; read: string }>()
+    for (const row of book ?? []) {
+      const k = keptPaperOf(row, book ?? [])
+      if (k) m.set(k.id, { line: k.line, read: k.read })
+    }
+    return m
+  }, [book])
   // A pick whose paper left the library, or lost its words, is no pick.
   useEffect(() => {
     if (picked && papers && !papers.some((p) => p.bookDocumentId === picked && p.hasWords)) setPicked(null)
   }, [picked, papers])
+  // The paper the builder just kept is picked as soon as the list holds it.
+  useEffect(() => {
+    if (wantPick && papers?.some((p) => p.bookDocumentId === wantPick && p.hasWords)) {
+      setPicked(wantPick)
+      setWantPick(null)
+    }
+  }, [wantPick, papers])
+  // A paper built from settings is not in the list, but its words can be kept as one that is.
+  const canBuild = useMemo(() => (book ? builtPapers(book).length > 0 : false), [book])
   const row = read.kind === 'read' ? read.row : null
 
   const close = useCallback(() => {
@@ -159,6 +183,8 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     setPicked(null)
     setError(null)
     setLibraryOpen(false)
+    setBuilderOpen(false)
+    setWantPick(null)
   }, [])
 
   const turnOn = useCallback(async () => {
@@ -265,7 +291,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
               ) : papers == null ? (
                 <p style={muted}>Loading…</p>
               ) : papers.length === 0 ? (
-                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={W.noPapersTail} />
+                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={W.noPapersTail} {...(canBuild ? { orNext: { label: KEPT_WINDOW_WORDS.open, onPress: () => setBuilderOpen(true) } } : {})} />
               ) : (
                 <div role="radiogroup" aria-label={W.pickPaper} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   {papers.map((p) => {
@@ -283,6 +309,12 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
                         <span aria-hidden="true" style={{ ...dot, ...(on ? { borderColor: '#2563eb', background: '#2563eb', boxShadow: 'inset 0 0 0 3px var(--surface)' } : {}) }} />
                         <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
                         <span style={muted}>{p.from}</span>
+                        {/* A paper kept from the builder says its level and whether an attorney read it, before it is picked. */}
+                        {keptLines.get(p.bookDocumentId) ? (
+                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.read} style={{ ...muted, flexBasis: '100%', color: keptLines.get(p.bookDocumentId)!.read === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' }}>
+                            {keptLines.get(p.bookDocumentId)!.line}
+                          </span>
+                        ) : null}
                       </button>
                     )
                   })}
@@ -294,6 +326,11 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
                   <button type="button" style={{ ...linkPress, alignSelf: 'center' }} disabled={busy != null} onClick={() => setLibraryOpen(true)}>
                     {W.openLibrary}
                   </button>
+                  {canBuild ? (
+                    <button type="button" style={{ ...linkPress, alignSelf: 'center' }} disabled={busy != null} onClick={() => setBuilderOpen(true)}>
+                      {KEPT_WINDOW_WORDS.open}
+                    </button>
+                  ) : null}
                 </p>
               ) : null}
               <p style={step}>{W.whatHappens}</p>
@@ -347,6 +384,18 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
             setPanelAttempt((n) => n + 1)
           }}
           onChanged={() => setPanelAttempt((n) => n + 1)}
+        />
+      ) : null}
+      {/* The builder, in a window over the panel (punch list #451): its words are kept as a paper, and the panel picks it. */}
+      {canTurn && open && builderOpen && book ? (
+        <KeptPaperBuilderWindow
+          book={book}
+          onClose={() => setBuilderOpen(false)}
+          onKept={(id) => {
+            setBuilderOpen(false)
+            setWantPick(id)
+            setPanelAttempt((n) => n + 1)
+          }}
         />
       ) : null}
     </section>
