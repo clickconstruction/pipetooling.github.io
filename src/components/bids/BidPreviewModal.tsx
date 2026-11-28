@@ -16,7 +16,7 @@ import { formatBidLedgerNumberLabel, resolveBidLedgerPrefix } from '../../lib/le
 import { toAppTzYmd } from '../../utils/datetimeLocal'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import { bidDevelopmentName } from '../../lib/bids/bidBoardDevelopment'
-import { developmentLineTitle, developmentPageHref, developmentWindowAskFor, isOnDevelopmentPage } from '../../lib/developments/developmentWindow'
+import { DEVELOPMENT_LINE_NAV, developmentLineTitle, developmentPageHref, developmentWindowAskFor, isOnDevelopmentPage } from '../../lib/developments/developmentWindow'
 import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
 import { RecordQuestions } from '../developments/RecordQuestions'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -454,6 +454,7 @@ export function BidPreviewModal({
                 type="button"
                 title={developmentLineTitle(bidDevelopmentName(bid) ?? '')}
                 data-testid="bid-preview-development"
+                data-nav={DEVELOPMENT_LINE_NAV}
                 onClick={() => {
                   const ask = developmentWindowAskFor(bid)
                   if (!ask) return

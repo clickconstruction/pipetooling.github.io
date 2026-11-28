@@ -10,10 +10,12 @@ import {
   developmentPageHref,
   developmentWindowAskFor,
   developmentWindowFace,
+  DEVELOPMENT_LINE_LABEL,
   isDevelopmentClosedError,
   isOnDevelopmentPage,
+  isPlainPress,
 } from './developmentWindow'
-import { onDevelopmentWindowAsk, openDevelopmentWindow } from './developmentWindowDoor'
+import { developmentLinkPress, onDevelopmentWindowAsk, openDevelopmentWindow } from './developmentWindowDoor'
 import type { DevelopmentPageData } from './fetchDevelopmentPage'
 import { headCounts, type MemberBid, type MemberJob } from './overview'
 import { DEVELOPMENT_NOT_HERE_WORDS } from './readDoor'
@@ -109,6 +111,42 @@ describe('the ask travels by the door', () => {
     stop()
     expect(openDevelopmentWindow({ id: 'dev-two', name: 'Another' })).toBe(false)
     expect(heard).toEqual(['dev-zz'])
+  })
+})
+
+describe('a house line that is a link (the Pipeline’s)', () => {
+  const press = (over: Partial<{ button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => {
+    const e = { ...over, stopped: 0, prevented: 0, stopPropagation() { this.stopped += 1 }, preventDefault() { this.prevented += 1 } }
+    return e
+  }
+  it('a plain press is the window’s, and a press for a new tab is the link’s', () => {
+    expect(isPlainPress({})).toBe(true)
+    expect(isPlainPress({ button: 0 })).toBe(true)
+    expect(isPlainPress({ button: 1 })).toBe(false)
+    expect(isPlainPress({ metaKey: true })).toBe(false)
+    expect(isPlainPress({ ctrlKey: true })).toBe(false)
+    expect(isPlainPress({ shiftKey: true })).toBe(false)
+    expect(isPlainPress({ altKey: true })).toBe(false)
+  })
+  it('the row never hears the press, the window opens and the link does not go', () => {
+    const heard: string[] = []
+    const stop = onDevelopmentWindowAsk((ask) => heard.push(ask.id))
+    const plain = press()
+    developmentLinkPress({ id: 'dev-zz', name: 'ZZ Test development' })(plain)
+    const newTab = press({ metaKey: true })
+    developmentLinkPress({ id: 'dev-zz', name: 'ZZ Test development' })(newTab)
+    stop()
+    expect(heard).toEqual(['dev-zz'])
+    expect([plain.stopped, plain.prevented]).toEqual([1, 1])
+    expect([newTab.stopped, newTab.prevented]).toEqual([1, 0])
+  })
+  it('with no host listening the link goes to the page', () => {
+    const plain = press()
+    developmentLinkPress({ id: 'dev-zz', name: 'ZZ Test development' })(plain)
+    expect([plain.stopped, plain.prevented]).toEqual([1, 0])
+  })
+  it('its name for the click log and a screen reader never names the site', () => {
+    expect(DEVELOPMENT_LINE_LABEL).toBe('Open the development in a window')
   })
 })
 

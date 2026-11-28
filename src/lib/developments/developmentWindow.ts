@@ -42,6 +42,20 @@ export function developmentLineTitle(name: string): string {
   return `Open ${name}: its bids and jobs, the counts and what changed last`
 }
 
+/** The name a house line gives the click log and a screen reader: it never names the site. */
+export const DEVELOPMENT_LINE_LABEL = 'Open the development in a window'
+
+/** The click log's key for a house line that opens the window (`data-nav`). */
+export const DEVELOPMENT_LINE_NAV = 'development-window'
+
+/**
+ * A house line that is a link (the Pipeline's) keeps its address: a plain press opens the window, and
+ * a press that asks for a new tab or a new window (a modifier key, the middle button) goes to the page.
+ */
+export function isPlainPress(e: { button?: number; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean }): boolean {
+  return (e.button ?? 0) === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+}
+
 /**
  * The Bid window opens from the Development page too. There its house line names the page already
  * under it, so the press closes the Bid window and opens nothing.
@@ -73,7 +87,8 @@ export function developmentEmptyWords(name: string): { main: string; tail: strin
 }
 
 const errorCode = (e: unknown): string => (typeof e === 'object' && e !== null && typeof (e as { code?: unknown }).code === 'string' ? (e as { code: string }).code : '')
-const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : typeof e === 'object' && e !== null && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : '')
+// Read to sort the failure, never to show it: the window's words for a failure come from `formatErrorMessage`.
+const errorMessage = (e: unknown): string => (typeof e === 'object' && e !== null && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : '')
 
 /**
  * True when the read failed because this reader may not read the development: the row did not come

@@ -9,7 +9,7 @@
 import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BidWithDevelopment } from '../../lib/bids/bidBoardDevelopment'
-import { developmentLineTitle, developmentPageHref, developmentWindowAskFor } from '../../lib/developments/developmentWindow'
+import { DEVELOPMENT_LINE_NAV, developmentLineTitle, developmentPageHref, developmentWindowAskFor } from '../../lib/developments/developmentWindow'
 import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 
@@ -22,6 +22,7 @@ export function DevelopmentLinePress({ bid, variant = 'line', style }: { bid: Bi
     <button
       type="button"
       data-testid="bid-development-press"
+      data-nav={DEVELOPMENT_LINE_NAV}
       title={developmentLineTitle(ask.name)}
       onClick={() => {
         if (!openDevelopmentWindow(ask)) navigate(developmentPageHref(ask.id))
