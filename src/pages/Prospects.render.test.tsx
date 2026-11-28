@@ -216,7 +216,7 @@ vi.mock('../components/prospects/TeamProspectsTab', () => ({
 }))
 
 vi.mock('../components/prospects/ProspectsResearchTab', () => ({
-  ProspectsResearchTab: () => <div data-testid="permits-tab" />,
+  ProspectsResearchTab: (props: { step?: string }) => <div data-testid="permits-tab" data-step={props.step} />,
 }))
 
 vi.mock('../lib/gc/gcIo', async (importOriginal) => {
@@ -238,6 +238,7 @@ vi.mock('../lib/gc/gcIo', async (importOriginal) => {
 
 import Prospects from './Prospects'
 import { installDomShims, settle } from '../test/renderSmokeMocks'
+import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
 function prospect(id: string, kind: 'customer' | 'gc_lead' | 'sub', company: string, extra: Row = {}): Row {
   return {
@@ -349,6 +350,8 @@ const writesTo = (table: string, method?: string): Write[] => world.writes.filte
 beforeEach(() => {
   seed()
   window.localStorage.clear()
+  // The funnels' counts are held in a store outside React: each case starts with none.
+  resetFunnelCounts()
 })
 afterEach(() => cleanup())
 
@@ -370,6 +373,8 @@ async function overview(route: string) {
 const funnel = (name: string) => screen.getByRole('region', { name })
 /** A step's box inside a funnel, by its key. */
 const stepOf = (name: string, key: string) => funnel(name).querySelector(`[data-step="${key}"]`) as HTMLElement
+/** A step's press in the step row over a funnel's tabs. */
+const stepLink = (key: string) => document.querySelector(`[data-step-row] [data-step="${key}"]`) as HTMLAnchorElement
 /** The company on the card, read off the queue rail's row that says it is yours. */
 const onCard = () => screen.getByText('← you').closest('button')?.textContent ?? ''
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
@@ -386,7 +391,8 @@ describe('the address picks the tab and the lane (dev)', () => {
     await deck('/prospects?tab=follow-up')
     expect(where()).toBe('/prospects?tab=follow-up')
     expect(onCard()).toContain('Alpha Builders')
-    expect(screen.getByRole('button', { name: 'Convert' })).toBeTruthy()
+    expect(stepLink('ours').getAttribute('href')).toBe('/prospects?tab=convert')
+    expect(stepLink('contact').getAttribute('aria-current')).toBe('step')
     expect(screen.queryByRole('button', { name: 'Board' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Converted ✓' })).toBeTruthy()
   })
@@ -460,7 +466,7 @@ describe('the address picks the tab and the lane (dev)', () => {
     const litPills = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.textContent)
     const permits = open('/prospects?tab=permits')
     expect(await screen.findByTestId('permits-tab')).toBeTruthy()
-    expect(litPills()).toEqual(['Permits'])
+    expect(litPills()).toEqual(['Jobs'])
     permits.unmount()
     open('/prospects?tab=team')
     expect(await screen.findByTestId('hiring-tab')).toBeTruthy()
@@ -477,10 +483,16 @@ describe('the address picks the tab and the lane (dev)', () => {
     expect(onCard()).toContain('Golf Concrete')
     press('Board')
     await screen.findByText('Call the 2 here →')
-    press('Jobs to GC')
+    // Jobs is one pill: it opens on Permits, its first step, and Contact is the deck.
+    press('Jobs')
+    await screen.findByTestId('permits-tab')
+    fireEvent.click(stepLink('contact'))
+    await screen.findByRole('button', { name: 'Converted ✓' })
+    press('Jobs to build')
     await screen.findByRole('button', { name: 'Asked us ✓' })
     expect(where()).toBe('/prospects?tab=follow-up&kind=gc-leads')
-    press('Customers')
+    expect(stepLink('contact').getAttribute('href')).toBe('/prospects?tab=follow-up&kind=gc-leads')
+    press('Plumbing work')
     await screen.findByRole('button', { name: 'Converted ✓' })
     expect(where()).toBe('/prospects?tab=follow-up')
   })
@@ -571,22 +583,77 @@ describe('the top row runs in the order of the work', () => {
     return [...row.children].map((el) => (el.hasAttribute('data-pill-label') ? `[${el.textContent}]` : el.textContent))
   }
 
-  it('Overview, then Jobs from Permits to the lanes, then People from the State roll to Subs', async () => {
+  it('Overview, then Jobs, then People from the State roll to Subs', async () => {
     await overview('/prospects?tab=overview')
-    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits', 'Customers', 'Jobs to GC', '[People]', 'State roll', 'Hiring', 'Subs'])
+    expect(topRow()).toEqual(['Overview', 'Jobs', '[People]', 'State roll', 'Hiring', 'Subs'])
   })
 
-  it('an estimator with Permits alone gets Overview and Permits under Jobs', async () => {
+  it('an estimator with Permits alone gets Overview and Jobs', async () => {
     world.role = 'estimator'
     world.teamProspectsAccess = false
     await overview('/prospects?tab=overview')
-    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits'])
+    expect(topRow()).toEqual(['Overview', 'Jobs'])
   })
 
   it('a lane’s pill is still the lit one on its lane', async () => {
     await deck('/prospects?tab=follow-up&kind=subs')
     expect(screen.getByRole('button', { name: 'Subs' }).getAttribute('aria-current')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Customers' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Jobs' }).getAttribute('aria-current')).toBeNull()
+  })
+})
+
+describe('Jobs is one pill with its steps in a row under it', () => {
+  it('opens on Permits as Identify, and the row carries each step’s count', async () => {
+    world.permitFunnel = { arrived: 40, skimmed: 4, kept: 2, pursuing: 1 }
+    await overview('/prospects?tab=overview')
+    press('Jobs')
+    expect((await screen.findByTestId('permits-tab')).getAttribute('data-step')).toBe('identify')
+    expect(where()).toBe('/prospects?tab=permits')
+    expect(stepLink('identify').getAttribute('aria-current')).toBe('step')
+    expect(stepLink('identify').textContent).toContain('200')
+    expect(stepLink('decide').textContent).toContain('10')
+    expect(stepLink('contact').textContent).toContain('5')
+    expect([...document.querySelectorAll('[data-step-row] [data-step]')].map((e) => e.getAttribute('data-step'))).toEqual(['identify', 'decide', 'contact', 'ours'])
+  })
+
+  it('Decide is Permits on Investigating, drawn again as that step', async () => {
+    open('/prospects?tab=permits')
+    await screen.findByTestId('permits-tab')
+    fireEvent.click(stepLink('decide'))
+    await waitFor(() => expect(screen.getByTestId('permits-tab').getAttribute('data-step')).toBe('decide'))
+    expect(where()).toBe('/prospects?tab=permits&view=investigating')
+    expect(stepLink('decide').getAttribute('aria-current')).toBe('step')
+  })
+
+  it('an old Permits link to Pursuing lights Decide, and one to Builders lights Identify', async () => {
+    const a = open('/prospects?tab=permits&view=pursuing')
+    expect((await screen.findByTestId('permits-tab')).getAttribute('data-step')).toBe('decide')
+    a.unmount()
+    open('/prospects?tab=permits&view=builders&looks=1')
+    expect((await screen.findByTestId('permits-tab')).getAttribute('data-step')).toBe('identify')
+    expect(stepLink('identify').getAttribute('aria-current')).toBe('step')
+  })
+
+  it('Ours is Convert, with no second row over it', async () => {
+    open('/prospects?tab=convert')
+    await screen.findByLabelText('Who are you converting?')
+    expect(stepLink('ours').getAttribute('aria-current')).toBe('step')
+    expect(screen.queryByRole('button', { name: 'Follow Up' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Who' })).toBeNull()
+  })
+
+  it('an estimator with Permits alone gets the first two steps and no others', async () => {
+    world.role = 'estimator'
+    world.teamProspectsAccess = false
+    open('/prospects?tab=permits')
+    await screen.findByTestId('permits-tab')
+    expect([...document.querySelectorAll('[data-step-row] [data-step]')].map((e) => e.getAttribute('data-step'))).toEqual(['identify', 'decide'])
+  })
+
+  it('the Subs lane has no step row yet, and no Who switch', async () => {
+    await deck('/prospects?tab=follow-up&kind=subs')
+    expect(document.querySelector('[data-step-row]')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Who' })).toBeNull()
   })
 })
 
@@ -623,7 +690,7 @@ describe('who may open what', () => {
     expect(where()).toBe('/prospects?tab=overview')
     expect(screen.queryByRole('button', { name: 'Customers' })).toBeNull()
     const jobs = within(funnel('Jobs'))
-    expect(jobs.getByRole('link', { name: 'Skim permits' }).getAttribute('href')).toBe('/prospects?tab=permits')
+    expect(within(stepOf('Jobs', 'identify')).getByRole('link', { name: 'Skim permits' }).getAttribute('href')).toBe('/prospects?tab=permits')
     expect(jobs.getByText('The office calls the builders you pursue.')).toBeTruthy()
     expect(jobs.queryByRole('link', { name: 'Call the deck' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Hires' })).toBeNull()
@@ -1152,9 +1219,12 @@ describe('Convert, the form', () => {
   it('the picked prospect and a typed card are still there after a look at another tab', async () => {
     await pick('charlie')
     fireEvent.change(screen.getByPlaceholderText('Project name'), { target: { value: 'Test Office Shell' } })
+    // Ours has no second row: the step row is the way to the deck and back.
+    fireEvent.click(stepLink('contact'))
+    await screen.findByText('How did the call end?')
     press('Prospect List')
     await screen.findByText('Never called (2)')
-    press('Convert')
+    fireEvent.click(stepLink('ours'))
     expect(await screen.findByText('1. Customer details')).toBeTruthy()
     expect((screen.getByPlaceholderText('Project name') as HTMLInputElement).value).toBe('Test Office Shell')
     expect(document.querySelector('.convertProspectSummary')?.textContent).toContain('Charlie Group')
@@ -1281,7 +1351,7 @@ describe('the calling order and the deck’s order', () => {
 
   it('switching lanes reloads the deck for the new lane and leaves no card of the old one', async () => {
     await deck('/prospects?tab=follow-up')
-    press('Jobs to GC')
+    press('Jobs to build')
     await waitFor(() => expect(onCard()).toContain('Echo Owner'))
     expect(screen.queryByText('Alpha Builders')).toBeNull()
     expect(screen.getByText('1 of 2')).toBeTruthy()

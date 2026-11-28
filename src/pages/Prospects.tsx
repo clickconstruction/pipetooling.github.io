@@ -30,6 +30,11 @@ import {
 import { landingInputOf, opensOnOverview, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
 import { ProspectsOverview } from '../components/prospects/ProspectsOverview'
 import { prospectsPillRow, type ProspectsPill } from '../lib/prospects/prospectsPills'
+import { FunnelStepRow } from '../components/prospects/FunnelStepRow'
+import { useFunnelCounts } from '../hooks/useFunnelCounts'
+import { ensureFunnelPart, shownFunnelParts } from '../lib/prospects/funnelCountsStore'
+import { buildOverview, type OverviewDoors } from '../lib/prospects/funnelOverview'
+import { STEP_HOMES, funnelPlaceOfSearch } from '../lib/prospects/funnelPlace'
 import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
 import { addGcCompany, askGcCompanies } from '../lib/gc/gcIo'
 import { kindFromSearch } from '../lib/prospects/laneLoad'
@@ -454,17 +459,6 @@ export default function Prospects() {
         params.delete('for')
       }
       return params
-    })
-  }
-
-  const openResearchTab = () => {
-    setTopTab('research')
-    setSearchParams((p) => {
-      // The tab's name opens it on Skim: what Builders left on the address from an earlier visit is dropped.
-      const next = permitsLinkCleared(p)
-      next.set('tab', 'permits')
-      next.delete('prospect_id')
-      return next
     })
   }
 
@@ -1307,16 +1301,31 @@ export default function Prospects() {
   // The pills scroll sideways on a phone, and the lit one can sit past the edge (v2.7878): the row
   // moves to show it when the page opens, when the tab changes and when a pill comes or goes.
   const pillRowRef = useRef<HTMLDivElement>(null)
-  useLitPillInView(pillRowRef, [topTab, kind, canAccessFollowUp, canOpenHiring, canResearch, canReadRoll, authLoading, isMobile].join(':'))
+  // Where the address sits (punch list #450): which funnel and which step. An old link lights the right pill and step.
+  const place = funnelPlaceOfSearch(searchParams)
+  useLitPillInView(pillRowRef, [topTab, kind, place?.funnel, canAccessFollowUp, canOpenHiring, canResearch, canReadRoll, authLoading, isMobile].join(':'))
+
+  // The funnels' counts, for the step row over a funnel's tabs. Overview reads them fresh; here a part that
+  // answered a moment ago is kept, so opening the deck does not read the permits again.
+  const funnelDoors: OverviewDoors = { deck: canAccessFollowUp, permits: canResearch, hiring: canOpenHiring, hiringWhole: teamProspectsAccess, roll: canReadRoll, report: canAccessActivityTab }
+  const funnelSnapshot = useFunnelCounts()
+  const authUserId = authUser?.id
+  const inJobs = place?.funnel === 'jobs'
+  useEffect(() => {
+    if (!authUserId || authLoading || !inJobs) return
+    const reader = { userId: authUserId, hideZz }
+    if (canAccessFollowUp) ensureFunnelPart('deck', reader)
+    if (canResearch) ensureFunnelPart('permits', reader)
+  }, [authUserId, authLoading, inJobs, canAccessFollowUp, canResearch, hideZz, searchParams])
+  const jobsFunnel = inJobs ? buildOverview(funnelSnapshot.counts, funnelDoors, Date.now()).buckets.flatMap((b) => b.funnels).find((f) => f.key === 'jobs') : undefined
 
   // The top row's pills (punch list #450): which is lit, what a press opens and what it says. Their order is
   // `prospectsPillRow`'s, each funnel from its first step to its last.
   const lanePill = (k: ProspectKind) => ({ lit: topTab === 'customers' && kind === k, open: () => setKindTab(k), words: PROSPECT_KIND_WORDS[k].tab })
   const PILLS: Record<ProspectsPill, { lit: boolean; open: () => void; words: string }> = {
     overview: { lit: topTab === 'overview', open: openOverviewTab, words: 'Overview' },
-    permits: { lit: topTab === 'research', open: openResearchTab, words: 'Permits' },
-    customers: lanePill('customer'),
-    'gc-leads': lanePill('gc_lead'),
+    // Jobs opens on its first step the viewer holds: Permits, or the deck for a person without it.
+    jobs: { lit: inJobs, open: () => navigate(canResearch ? STEP_HOMES.jobs.identify : STEP_HOMES.jobs.contact), words: 'Jobs' },
     roll: { lit: topTab === 'roll', open: openRollTab, words: 'State roll' },
     hiring: { lit: topTab === 'team', open: openTeamTab, words: 'Hiring' },
     subs: lanePill('sub'),
@@ -1369,7 +1378,18 @@ export default function Prospects() {
         <h1 style={{ margin: 0, marginLeft: '1rem', flexShrink: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-strong)' }}>Prospects</h1>
       </div>
 
-      {topTab === 'customers' && (
+      {jobsFunnel && (
+        <FunnelStepRow
+          funnel={jobsFunnel}
+          current={place?.step ?? null}
+          parts={shownFunnelParts(funnelSnapshot)}
+          isMobile={isMobile}
+          // Contact keeps the lane a person is on: a press on it from Jobs to build stays on Jobs to build.
+          homeOf={(step) => (step === 'contact' && kind === 'gc_lead' ? '/prospects?tab=follow-up&kind=gc-leads' : undefined)}
+        />
+      )}
+
+      {topTab === 'customers' && !(kind !== 'sub' && activeTab === 'convert') && (
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', borderBottom: '2px solid var(--border)', marginBottom: '2rem', flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -1394,18 +1414,6 @@ export default function Prospects() {
         >
           Prospect List
         </button>
-        {kind === 'customer' && (
-          <>
-            <span style={{ color: 'var(--text-faint)', padding: '0 0.1rem', position: 'relative', top: '-1px', fontSize: '0.875rem' }}>|</span>
-            <button
-              type="button"
-              onClick={() => setTab('convert')}
-              style={tabStyle(activeTab === 'convert')}
-            >
-              Convert
-            </button>
-          </>
-        )}
         {canAccessActivityTab && (
           <>
             <span style={{ color: 'var(--text-faint)', padding: '0 0.1rem', position: 'relative', top: '-1px', fontSize: '0.875rem' }}>|</span>
@@ -1417,6 +1425,25 @@ export default function Prospects() {
               Activity
             </button>
           </>
+        )}
+        {kind !== 'sub' && canAccessFollowUp && (
+          // Who (punch list #450): the two calling lanes of Jobs on one deck. Jobs to GC was a pill of its own.
+          <span role="group" aria-label="Who" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: '0.75rem', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Who</span>
+            <span style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
+              {(['customer', 'gc_lead'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kind === k}
+                  onClick={() => setKindTab(k)}
+                  style={{ border: 'none', padding: '0.3rem 0.7rem', minHeight: isMobile ? 44 : 30, fontFamily: 'inherit', fontSize: '0.8125rem', cursor: 'pointer', fontWeight: kind === k ? 700 : 400, backgroundColor: kind === k ? 'var(--text-strong)' : 'var(--surface)', color: kind === k ? 'var(--surface)' : 'var(--text-600)' }}
+                >
+                  {PROSPECT_KIND_WORDS[k].who}
+                </button>
+              ))}
+            </span>
+          </span>
         )}
         {canAccessFollowUp && (
           <button
@@ -1435,6 +1462,7 @@ export default function Prospects() {
           doors={{ deck: canAccessFollowUp, permits: canResearch, hiring: canOpenHiring, hiringWhole: teamProspectsAccess, roll: canReadRoll, report: canAccessActivityTab }}
           hideZz={hideZz}
           isMobile={isMobile}
+          userId={authUser.id}
         />
       )}
 
@@ -1442,7 +1470,8 @@ export default function Prospects() {
         <TeamProspectsTab authUserId={authUser.id} isDev={authRole === 'dev'} canEditOnboarding={isOwnerOrDev(authRole)} resolveMasterId={getEffectiveMasterId} shared={!teamProspectsAccess} />
       )}
 
-      {topTab === 'research' && canResearch && authUser?.id && <ProspectsResearchTab authUserId={authUser.id} />}
+      {/* The tab is drawn as the step the address names, and made again when the step changes, so it opens on that step's first view. */}
+      {topTab === 'research' && canResearch && authUser?.id && <ProspectsResearchTab key={place?.step === 'decide' ? 'decide' : 'identify'} authUserId={authUser.id} step={place?.step === 'decide' ? 'decide' : 'identify'} />}
       {topTab === 'roll' && canReadRoll && authUser?.id && <StateRollTabForUser authUserId={authUser.id} />}
 
       {topTab === 'customers' && activeTab === 'follow-up' && (

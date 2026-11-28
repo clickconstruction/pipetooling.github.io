@@ -38,6 +38,8 @@ export function urlKeyForKind(kind: ProspectKind): string {
 export interface ProspectKindWords {
   /** The top tab. */
   tab: string
+  /** The lane's name on the Jobs deck's Who switch (punch list #450): what we are calling them about. */
+  who: string
   /** "a customer", for sentences. */
   one: string
   /** The kind card's line on New Prospect: who this is. */
@@ -61,6 +63,7 @@ export interface ProspectKindWords {
 export const PROSPECT_KIND_WORDS: Record<ProspectKind, ProspectKindWords> = {
   customer: {
     tab: 'Customers',
+    who: 'Plumbing work',
     one: 'a customer',
     card: 'A GC or an owner who could send us plans for our trades.',
     lastPress: 'Converted ✓',
@@ -74,6 +77,7 @@ export const PROSPECT_KIND_WORDS: Record<ProspectKind, ProspectKindWords> = {
   },
   gc_lead: {
     tab: 'Jobs to GC',
+    who: 'Jobs to build',
     one: 'a job to GC',
     card: "An owner, developer, architect or owner's rep with a job we could build as the GC.",
     lastPress: 'Asked us ✓',
@@ -87,6 +91,7 @@ export const PROSPECT_KIND_WORDS: Record<ProspectKind, ProspectKindWords> = {
   },
   sub: {
     tab: 'Subs',
+    who: 'Subs',
     one: 'a sub',
     card: 'A company that does a trade we buy out.',
     lastPress: 'Add to the bench ✓',
