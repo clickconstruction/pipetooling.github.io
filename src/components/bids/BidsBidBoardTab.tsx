@@ -55,7 +55,8 @@ import { GcDifficultyAsksPress } from './GcDifficultyAsk'
 import { useBidScoreReadiness } from '../../hooks/useBidScoreReadiness'
 import BidDifficultyPriceModal from './BidDifficultyPriceModal'
 import { useDifficultyPrice } from '../../hooks/useDifficultyPrice'
-import { DIFFICULTY_PRICE_WORDS, difficultyCanRate } from '../../lib/bids/difficultyPrice'
+import { difficultyCanRate } from '../../lib/bids/difficultyPrice'
+import { pricingRulesFlagIn } from '../../lib/bids/pricingRulesAddress'
 import {
   bidBoardSearchPlaceholder,
   bidBoardToolsAskStyle,
@@ -382,19 +383,18 @@ export function BidsBidBoardTab({
   const narrowViewport = useNarrowViewport660()
   // GC difficulty (punch list #357 PR 2): the rated GCs, for the chip beside the GC's name; Rate them for the office on the opened row only (PR 3: twenty links on one screen was loud).
   const gcDifficulty = useGcDifficultyStandings(true)
-  // #357 PR 4: the Bid Board's price list says who may rate; the Pricing rules door opens it.
+  // #357 PR 4: the price list says who may rate. Its window, Pricing rules, is still mounted here for its address;
+  // the tools row's press left in v2.8781, and the door is on a bid's Pricing tab (`PricingRulesDoor`).
   const difficultyPrice = useDifficultyPrice(true)
   const boardRole = useOptionalAuth()?.role
   const canRateGc = difficultyCanRate(difficultyPrice?.body ?? null, boardRole)
   const [pricingRulesOpen, setPricingRulesOpen] = useState(false)
   // #360 PR 3: /bids?tab=bid-board&rules=1 opens Pricing rules (the Scores tab's door to the target), then drops the flag.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('rules') !== '1') return
+    const flag = pricingRulesFlagIn(window.location.search)
+    if (!flag.open) return
     setPricingRulesOpen(true)
-    params.delete('rules')
-    const rest = params.toString()
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${flag.rest}${window.location.hash}`)
   }, [])
   // #357 PR 5: the master's sheet, opened from a row's GC chip (or Rate them on an opened row) for that bid.
   const [rateSheetBid, setRateSheetBid] = useState<BidWithBuilder | null>(null)
@@ -1854,8 +1854,8 @@ export function BidsBidBoardTab({
   return (
     <div>
       {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter, the ask to rate a GC when
-          one is open, then Marked, Archived, Pricing rules, Reply book and Customer review. Every control is 36 px.
-          The three book presses fold to their icons before the search is squeezed, and the row wraps before it
+          one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
+          The two book presses fold to their icons before the search is squeezed, and the row wraps before it
           spills. On a phone the search takes the first line whole and the ask shares the filter's line. */}
       <div ref={toolsRowRef} data-bid-board-tools-row style={bidBoardToolsRowStyle()}>
         <input
@@ -1910,18 +1910,6 @@ export function BidsBidBoardTab({
               <path d="M64 128C64 110.3 78.3 96 96 96L544 96C561.7 96 576 110.3 576 128L576 160C576 177.7 561.7 192 544 192L96 192C78.3 192 64 177.7 64 160L64 128zM96 240L544 240L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 240zM248 304C234.7 304 224 314.7 224 328C224 341.3 234.7 352 248 352L392 352C405.3 352 416 341.3 416 328C416 314.7 405.3 304 392 304L248 304z" />
             </svg>
             {workingBoardArchivedBids.length > 0 ? `(${workingBoardArchivedBids.length})` : ''}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPricingRulesOpen(true)}
-            title="Pricing rules: what a GC's difficulty rating costs on a bid"
-            aria-label={DIFFICULTY_PRICE_WORDS.door}
-            style={bidBoardToolsPressStyle(!toolsRow.words)}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
-              <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-            {toolsRow.words ? DIFFICULTY_PRICE_WORDS.door : null}
           </button>
           <button
             type="button"

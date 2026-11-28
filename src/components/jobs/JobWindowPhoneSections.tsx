@@ -6,6 +6,7 @@ import { whenWords } from '../../lib/messages/thread'
 import type { JobActivityMessage } from '../../lib/jobs/jobActivityMessages'
 import { newestCustomerLines, openThreadWords, threadRows } from '../../lib/jobs/jobWindowPhoneSections'
 import type { ThreadSummary } from '../../lib/jobs/threadSummary'
+import { DEVELOPMENT_LINE_NAV } from '../../lib/developments/developmentWindow'
 import CustomerPortalGlobeButton from '../customers/CustomerPortalGlobeButton'
 
 /**
@@ -130,7 +131,7 @@ export function JobWindowWho({
       {gcName ? <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>GC: {gcName}</div> : null}
       {developmentName ? (
         onOpenDevelopment ? (
-          <button type="button" onClick={onOpenDevelopment} style={{ ...BLUE, fontSize: '0.8125rem', fontWeight: 600, textAlign: 'left' }}>
+          <button type="button" onClick={onOpenDevelopment} data-testid="job-window-development-door" data-nav={DEVELOPMENT_LINE_NAV} style={{ ...BLUE, fontSize: '0.8125rem', fontWeight: 600, textAlign: 'left' }}>
             {developmentName} · Open ›
           </button>
         ) : (
