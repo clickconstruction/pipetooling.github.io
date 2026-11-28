@@ -127,7 +127,7 @@ export const BID_DIFFICULTY_WORDS = {
   wrote: (n: number, total: string) => `Read the GC’s rating in: ${n} line${n === 1 ? '' : 's'}, ${total} in cost, on the Labor tab.`,
   tookOff: (name: string) => `${name} is off this bid.`,
   laborChip: 'difficulty',
-  laborChipTitle: 'From the GC’s rating by the Bid Board’s pricing rules. Take it off from the Pricing tab’s Workbench, with a reason.',
+  laborChipTitle: 'From the GC’s rating by the pricing rules. Take it off from the Pricing tab’s Workbench, with a reason.',
   pricedBy: (byName: string, day: string) => `priced ${byName ? `by ${byName} ` : ''}on ${day}`,
 } as const
 
