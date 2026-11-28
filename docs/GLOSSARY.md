@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -551,6 +551,7 @@ GC projects' **Messages** pill opens it with Trade partners picked since v2.5717
 every person one row, newest conversation first, which on `/messages` is **Everyone we have talked with** behind **Show everyone** (v2.5700, `everyone.ts`, read only on the press).
 Under the pills since v2.5701 the search box, *Search any words in every message* (`searchLines.ts`): two letters or more turn the lists into **Lines that match (N)**, the lines whose words hold them, an email's subject counted, the app's event lines never, newest first, at most 50, each opening the thread at its line, the words kept in the address as `?q=` (v2.5708);
 on a phone the three lists fold to *Nothing waiting* when nothing waits (`queuesFold.ts`).
+Since v2.8734 the search keeps its rows when a re-read behind it fails, and says the failure where the hits go only when no view is held (`searchListShows`).
 **Went out** lists every text and, since v2.5707, every email we sent in the last 7 days (💬 or 📧, **Both · Texts · Emails**, an estimate email's **opened** or **accepted** chip from the thread's event lines;
 a person nobody has named read by the line's channel, *An address nobody has named* on an email, v2.5994).
 A sent text carries Quo's answer since v2.5703 (`deliveryMark`): **✓ delivered**, **⚠ not sent** (it never went) or **⚠ not delivered** (sent, never reached the phone), on the thread and on Went out, a failed row red with **☎ Call them**.
@@ -1376,6 +1377,7 @@ An answer changes no job's address.
 **Fix the spelling…** on a pair is the separate press that does: it rewrites the picked jobs and bids to one of the pair's two spellings, and **Open the job** on a **No street number** row opens a job on its ringed Job Address box (v2.8542).
 The job form's address box lists the addresses **Already on file** above Google's, so a new job takes the spelling its place already has (v2.8520).
 Since v2.8640 the form also asks **Is this the same place?** about a typed address the map puts at the same spot as one on file, and keeps the answer in the same table (`sameSpotOnFile.ts`, `JobFormAddressSameSpot.tsx`).
+Since v2.8756 the read of the addresses on file tries again when it loses the sign-in lock (`everyRow` over `withRetry`), for the site picker, the job form's box and this window alike.
 
 ### Combine (jobs)
 Two job cards for one piece of work become one: Pipeline → the tools menu → **Combine / Separate…** → **Combine** picks the source (the card that goes away) and the target (the card that stays), and `migrate_job_ledger_costs_and_delete(p_from, p_to, p_allow_billed)` (latest `20261104130000_combine_moves_soft_job_links.sql`, v2.6492;
@@ -2560,6 +2562,7 @@ Since v2.8174 a write-up carries up to four photos (`writeUpPhotos.ts`, the priv
 Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*) goes once no kept write-up is waiting, a sent one reads *Sent to HR at* with the time it went, and a refused one shows no sent word while its row, **Not sent**, carries the reason.
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
+Since v2.8760 a task window on a phone marks the same store (`TaskWindowShell`), so the pill leaves the bar at its foot too.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
@@ -3308,6 +3311,7 @@ Tomorrow is stored as a date;
 since v2.7190 the bar's words follow the screen's width and shorten with … rather than being cut, `WHEN_BAR_FONT` / `WHEN_BAR_PAD` in `TaskWhenBar.tsx`), **Where** (the place shelf, since v2.7364 the **Map** press, which puts a painted map on the task, and the Photo press;
 → *Painted map*, On a task) and **Add** (the rare things by name, each opening under the row and showing its value once set: Remind, Tell someone else, Link, Due by, Done when…, whose hint is one line since v2.7203 (`DONE_WHEN_HINT` in `src/lib/tasks/taskRowsOnAPhone.ts`, one for each window), Photo at the finish, Just for the day).
 The bar at the bottom carries `newTaskSentence` (plain words, dead with the one thing missing), the **Tell me** bell and a Send that names who gets it (`taskSendLabel`).
+Since v2.8763 in Edit task a day that has passed reads *has had it since*, where a new task and a day to come keep *gets it* (`alreadyGiven`, `taskDayHasPassed`).
 On a phone the card is no taller than the room the keyboard leaves and, since v2.7155, starts where the part of the page that shows starts (`useVisualViewportBox` over `taskWindowPhoneFrame` in `src/lib/tasks/taskWindowFrame.ts`, which reads `visibleBand` in `src/lib/visibleBand.ts`;
 since v2.7188 **Where is it?**, `PhoneSheet` and the dispatch job picker read the same band, and since v2.8583 so does every sheet of the Tally's On site tab, `onSiteSheetScrim.ts`), because an iPhone slides the page under a field that sits where the keyboard will be;
 the field that has the keyboard is scrolled back into the form (`scrollTopToReveal`;
@@ -3315,6 +3319,8 @@ since v2.7190 a field inside an element marked `data-keyboard-reveal="top"`, the
 The bar's Send is the only one: the second Send at the top of a phone came off in v2.7155.
 Since v2.8278 (punch list #334) the window sits on the modal stack (`useModalStackEntry`) and Escape closes it as the × does, the draft gone, when it is the top window and no task is being sent.
 A list open under **Tell someone else** takes the first Escape, and the next one closes the window.
+Since v2.8762 the window opens on the role the app already holds for the signed-in person (`newTaskWindowRole`) where it waited on its own read of it, and a read that fails no longer takes an open window away.
+Since v2.8761 a Space in the people search types a space unless the arrows lit a row (`spaceInSearchTicks`), here and in the job form's people picker, Manage a job's people and the schedule window.
 Kernel `src/lib/tasks/newTaskWindow.ts`;
 pieces in `src/components/checklist/newTask/`.
 Since v2.7092 the rows (`TaskFormRows`) and the frame (`TaskWindowShell`) are shared, and **Edit task** (Checklist → Manage → ⋮ → Edit;
@@ -5059,6 +5065,7 @@ The other grouping, **By sub** (`&by=sub`), is one row per person with what was 
 A name opens that person's **statement** (`&sub=<people id>`): oldest first, a sheet adds what was agreed, a payment or back-charge takes away, and the last column is what we owed after each line;
 with a period it opens on *Brought forward*.
 Its foot is held against People → Subs' Balance due.
+Since v2.8729 a sub we owe nothing reads *settled* on the Roster, on a job's Subs tab and on the Ledger alike, one word named once (`WE_OWE_NOTHING` beside `weOweWords`).
 **People → Subs → Ledger** (`/people?tab=subs&view=ledger`) is the same screen opened on By sub.
 The kernel is `src/lib/subWorkOrders/subPaymentsLedger.ts`.
 
@@ -5980,6 +5987,7 @@ see *Add a file* under *Where files go*).
 Every text field of the embedded form is 16 px on a phone, so an iPhone does not zoom the page.
 Since v2.7309 every press under 40 px in the window's body gets an unseen pad to a 44 px square (`pressPad` in `lib/jobs/jobWindowPhone.ts`;
 `watchSmallPresses` in `components/jobs/jobWindowPressPad.ts` marks `data-press-pad`, and since v2.7376 measures again when a fold opens).
+Since v2.8753 the pad adds a press's border back on each side that grows (`pressPadFromInside`), so a press with a 1 px border takes a tap of 44 px where it took 42.
 **The crew's window on a phone** (v2.7355, punch list #355 direction C, the crew half;
 `phoneCrew`, the words in `lib/jobs/jobWindowCrewPhone.ts`): the plain window fills the screen and reads the name with the status chip, a quiet line of the number and the customer, ⋯ over ✕ (the icon row's doors as named rows of `JobWindowMoreSheet`), then **Where · Photos · Who · Today's work · What's happening · More on this job**, with the same press pad.
 **Today's work** (v2.7376, `CrewTodaysWork.tsx`) is the open stage as a card with the job's percent by its stages (`useJobStageRows` over `list_job_stage_progress`;
@@ -7181,6 +7189,7 @@ Since v2.8419 (punch list #403, step 6) **Who is it with?** finds a sub by their
 Since v2.8325 (punch list #403, the owner's third decision of 2026-11-22) a company that already has the picked paper out, and since v2.8660 out with no site named, is named before the email window opens: a small window says who has it and the day it went, and offers **Send it to … again** or **Send a second copy to someone else**, which is a row of its own ([`partyPaperOut.ts`](../src/lib/documents/partyPaperOut.ts)).
 Since v2.8660 (punch list #439, piece 3) an outside company's paper can name a **site**, an address on file under its cleaned key, picked in the window the email window's site press opens ([`PaperSitePicker.tsx`](../src/components/documents/PaperSitePicker.tsx)), and a company holds a paper once for each site and once for none ([`paperSite.ts`](../src/lib/addresses/paperSite.ts), the four `site_` columns of `person_contract_documents`).
 Since v2.8676 (punch list #439, piece 3) such a paper shows its signer the site's address only when the office ticked **Print the site’s address on the paper** under the site ([`PaperSiteLine.tsx`](../src/components/documents/PaperSiteLine.tsx)), by one rule the signer's function, the signing and the signed PDF all read ([`paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)).
+Since v2.8743 the site picker follows the part of a phone's screen that shows, its title and × never scroll, and under 480 px its lead and **It is not for a site** give way to the address box and the rows (`pickerRoom` in [`paperSitePickerFrame.ts`](../src/lib/addresses/paperSitePickerFrame.ts)).
 Since v2.8691 a paper's line says *printed on the paper* after its site when that box was ticked, on a company's own list and on Documents → Agreements (`paperSiteNote` in [`paperSite.ts`](../src/lib/addresses/paperSite.ts)).
 Since v2.8665 a site's papers show on each job at it, as **Papers for this site** on the job's Documents tab ([`JobDocumentsSitePapers.tsx`](../src/components/jobs/JobDocumentsSitePapers.tsx), [`sitePapers.ts`](../src/lib/addresses/sitePapers.ts)), and a company's own list of papers says a paper's site on its line.
 Since v2.8668 the Agreements tab's **Find by site…** asks the list for one site's papers, by the site's keys on the view's `site_address_key` (`AgreementsQuery.site`, `agreementsLedgerIo.ts`), and a line says its paper's site.
