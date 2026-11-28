@@ -24,6 +24,8 @@ A new version is ready. {{button:blue|Reload}} Not now
 
 The pill sits at the bottom of the screen. On a phone, a sheet that rises from the bottom keeps its last button there. While such a sheet is open, the pill sits at the top of the screen. So it never covers a button like **Send write-up to HR**.
 
+Some windows fill a phone from top to bottom. A task window does. So does a thread in Messages, and so does a sheet on the On site tab. While one is open on a phone, the pill waits. It shows at the bottom of the screen as soon as you close the window.
+
 The app also checks for new versions on its own about once an hour. It checks again when you return to a tab that has been sitting in the background. So a phone left open overnight finds the morning's update by itself.
 
 ## When you press Reload over words you typed
