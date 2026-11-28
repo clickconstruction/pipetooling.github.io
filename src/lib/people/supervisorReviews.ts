@@ -7,7 +7,7 @@
  * reviewer and month, beside the office's rows on the Review stage. Nothing here is
  * anonymous and nothing is assigned: the deck is read off the schedule and the clock.
  */
-import type { RatingKey, RatingValues } from '../../components/prospects/ratingDimensions'
+import type { RatingKey, RatingValues } from './ratingDefs'
 
 export type SupervisorDeckPerson = { user_id: string; name: string | null; role: string | null; days: number; jobs: string[]; reviewed: boolean }
 

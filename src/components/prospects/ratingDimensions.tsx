@@ -4,16 +4,11 @@
  * mapping, and the RatingSliders control. Moved verbatim from
  * TeamProspectsTab.tsx in v2.948 when Team → Review started reusing them.
  */
+import { RATING_DEFS, type RatingKey, type RatingValues } from '../../lib/people/ratingDefs'
 
-/** The three candidate rating dimensions (Edit modal sliders + card bars). */
-export const RATING_DEFS = [
-  { key: 'rating_ability', short: 'Ability', label: 'Evidence of Exceptional Ability (Talent / Problem-Solving)', color: 'var(--text-blue-500)' },
-  { key: 'rating_drive', short: 'Drive', label: 'Drive / Work Ethic / Intrinsic Motivation', color: '#f59e0b' },
-  { key: 'rating_integrity', short: 'Integrity', label: 'Trustworthiness / Goodness of Heart / Integrity', color: '#16a34a' },
-] as const
-export type RatingKey = (typeof RATING_DEFS)[number]['key']
-
-export type RatingValues = Record<RatingKey, number | null>
+/** The three dimensions and their key types live in `src/lib/people/ratingDefs.ts`, so the review kernels can read them without this file (punch list #434). */
+export { RATING_DEFS }
+export type { RatingKey, RatingValues }
 
 /** Review-table comment column for each rating dimension (v2.946). */
 export const COMMENT_KEY_BY_RATING = {
