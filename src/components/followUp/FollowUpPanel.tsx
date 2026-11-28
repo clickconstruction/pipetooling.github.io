@@ -12,8 +12,9 @@
  * the device's kept read under the stamp *Who was waiting at 7:52 AM · reading again…*, the root carries
  * `data-kept-read` so the counts mute, every press that writes on a row is held, and the two desks wait; once every
  * read landed the live queue replaces it and is written back for next time. A failed read over a kept queue keeps it
- * with the stamp's Retry; with nothing kept, `OfflineRetryPanel` names the failure by its class. Either way a lost
- * signal reads again by itself when it is back, and a refusal shows its reason with no read of its own.
+ * with the stamp's Retry; with no kept queue up, `OfflineRetryPanel` names the failure by its class, over the live rows
+ * as over none (finding 333, `queueTroubleLook`). Either way a lost signal reads again by itself when it is back, a
+ * request the sign-in lock never sent offers Retry, and a refusal shows its reason with no read of its own.
  */
 import { PUT_BACK_WORDS } from '../../lib/followUp/setAsideFold'
 import { reopenedWords } from '../../lib/followUp/doneFold'
@@ -26,6 +27,7 @@ import { supabaseNewLaneCardIo, type NewLaneCardIo } from '../../lib/followUp/ne
 import type { FollowUpContact } from '../../lib/followUp/followUpRows'
 import { CALL_WORDS } from '../../lib/calls/callTasks'
 import { anotherDay, BACK_CLEARED_TOAST, hasToast, QUEUE_READ_OFFLINE_WORDS, stateToast, type FollowUpQueue, type OnPortal } from '../../lib/followUp/queue'
+import { queueTroubleLook } from '../../lib/followUp/queueTrouble'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { useFollowUpQueue } from '../../hooks/useFollowUpQueue'
 import { useKeptRead } from '../../hooks/useKeptRead'
@@ -153,8 +155,10 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
   }, [enabled, teamIds, io])
   // v2.5572: a new line or a teammate's press elsewhere re-reads the queue, one read after the settle.
   useMessagesLive(enabled, reload)
-  // A lost signal reads again by itself once it is back. With nothing on screen `OfflineRetryPanel` does that; this is the same over rows already drawn.
-  const lostSignal = q.readFailure?.kind === 'network' && source != null
+  // What went wrong, and where it draws: a failed read on the retry panel unless the kept queue is up, a refused press on its own line.
+  const trouble = queueTroubleLook({ readFailure: q.readFailure, problem: q.problem, problemFrom: q.problemFrom, held })
+  // A lost signal reads again by itself once it is back. `OfflineRetryPanel` does that where it draws; this is the same over the kept queue.
+  const lostSignal = trouble.listens
   const readAgain = q.reload
   useEffect(() => {
     if (!lostSignal) return
@@ -235,20 +239,15 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
     ...(answerAll ? { answerAll: () => answerAll.onChange(true) } : {}),
   }
 
-  // The read failed with nothing kept: the failure by its class, with Retry when the signal was the trouble.
-  const readBroken = q.readFailure != null && !drawn
   return (
     <div style={{ display: 'grid', gap: '0.6rem' }} data-kept-read={held ? '' : undefined} data-follow-up-panel>
       {held && keptAt != null && <KeptReadStamp readAt={keptAt} lead={MESSAGES_KEPT_LEAD} failed={kept.failed} onRetry={reload} className="keptReadStampTight" />}
-      {readBroken && q.readFailure ? (
-        <OfflineRetryPanel failure={q.readFailure} onRetry={reload} surface="messages-queue" idempotent busy={q.loading} offlineMessage={QUEUE_READ_OFFLINE_WORDS} />
-      ) : (
-        // Over a kept queue a lost signal needs no line of its own: the stamp and the strip say it. Any other failure keeps its reason.
-        q.problem && !(held && q.readFailure?.kind === 'network') && (
-          <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem' }}>
-            {q.problem}
-          </div>
-        )
+      {/* The read failed with no kept queue up: the failure by its class, with Retry when the signal was the trouble or the request was never sent. Over rows already drawn too (finding 333). */}
+      {trouble.panel && <OfflineRetryPanel failure={trouble.panel} onRetry={reload} surface="messages-queue" idempotent busy={q.loading} offlineMessage={QUEUE_READ_OFFLINE_WORDS} />}
+      {trouble.line && (
+        <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem' }}>
+          {trouble.line}
+        </div>
       )}
       {drawn && source ? (
         <FollowUpSections<C, N>
