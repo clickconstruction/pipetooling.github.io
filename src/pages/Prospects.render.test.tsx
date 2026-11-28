@@ -212,7 +212,7 @@ vi.mock('../hooks/useMyHiringShares', () => ({
 }))
 
 vi.mock('../components/prospects/TeamProspectsTab', () => ({
-  default: (props: { shared: boolean }) => <div data-testid="hiring-tab" data-shared={String(props.shared)} />,
+  default: (props: { shared: boolean; withStepRow?: boolean }) => <div data-testid="hiring-tab" data-shared={String(props.shared)} data-with-step-row={String(!!props.withStepRow)} />,
 }))
 
 vi.mock('../components/prospects/ProspectsResearchTab', () => ({
@@ -470,7 +470,7 @@ describe('the address picks the tab and the lane (dev)', () => {
     permits.unmount()
     open('/prospects?tab=team')
     expect(await screen.findByTestId('hiring-tab')).toBeTruthy()
-    expect(litPills()).toEqual(['Hiring'])
+    expect(litPills()).toEqual(['Hires'])
     fireEvent.click(screen.getByRole('button', { name: 'Subs' }))
     await waitFor(() => expect(litPills()).toEqual(['Subs']))
   })
@@ -580,15 +580,15 @@ describe('Overview, the landing page', () => {
 })
 
 describe('the top row runs in the order of the work', () => {
-  /** The row as it reads: a funnel's label in brackets, then its pills. */
+  /** The row as it reads. */
   const topRow = () => {
     const row = screen.getByRole('button', { name: 'Overview' }).parentElement as HTMLElement
-    return [...row.children].map((el) => (el.hasAttribute('data-pill-label') ? `[${el.textContent}]` : el.textContent))
+    return [...row.children].map((el) => el.textContent)
   }
 
-  it('Overview, then Jobs, then People from the State roll to Subs', async () => {
+  it('Overview, then the three funnels: Jobs, Hires, Subs', async () => {
     await overview('/prospects?tab=overview')
-    expect(topRow()).toEqual(['Overview', 'Jobs', '[People]', 'State roll', 'Hiring', 'Subs'])
+    expect(topRow()).toEqual(['Overview', 'Jobs', 'Hires', 'Subs'])
   })
 
   it('an estimator with Permits alone gets Overview and Jobs', async () => {
@@ -691,6 +691,57 @@ describe('Subs is one pill with its steps in a row under it', () => {
   })
 })
 
+describe('Hires is one pill with its steps in a row under it', () => {
+  const rowSteps = () => [...document.querySelectorAll('[data-step-row] [data-step]')].map((e) => e.getAttribute('data-step'))
+
+  it('the Hiring board is drawn under the step row, with Screen as Decide and the board’s counts on the row', async () => {
+    world.rollCount = 520
+    world.hiringRoles = [{ id: 'r1', name: 'Plumber' }]
+    world.candidates = [
+      { status: 'active', role_id: 'r1', created_at: '2026-07-17T12:00:00Z' },
+      { status: 'calling', role_id: 'r1', created_at: '2026-07-18T12:00:00Z' },
+      { status: 'hired', role_id: 'r1', created_at: '2026-07-19T12:00:00Z' },
+    ]
+    open('/prospects?tab=team')
+    expect((await screen.findByTestId('hiring-tab')).getAttribute('data-with-step-row')).toBe('true')
+    expect(rowSteps()).toEqual(['identify', 'decide', 'contact', 'ours'])
+    expect(stepLink('decide').getAttribute('aria-current')).toBe('step')
+    await waitFor(() => expect(stepLink('identify').textContent).toContain('520'))
+    expect(stepLink('contact').textContent).toContain('1')
+    expect(stepLink('identify').getAttribute('href')).toBe('/prospects?tab=roll&roll=everyone')
+    expect(stepLink('contact').getAttribute('href')).toBe('/prospects?tab=team&stage=interview')
+    expect(stepLink('ours').getAttribute('href')).toBe('/prospects?tab=team&stage=hire')
+  })
+
+  it('a stage on the address lights its step, and Team review keeps Hires lit with no step', async () => {
+    const a = open('/prospects?tab=team&stage=tryout')
+    await screen.findByTestId('hiring-tab')
+    expect(stepLink('contact').getAttribute('aria-current')).toBe('step')
+    a.unmount()
+    open('/prospects?tab=team&stage=review&rate=u-1')
+    await screen.findByTestId('hiring-tab')
+    expect(screen.getByRole('button', { name: 'Hires' }).getAttribute('aria-current')).toBe('true')
+    expect(document.querySelector('[data-step-row] [aria-current]')).toBeNull()
+  })
+
+  it('the pill opens the State roll as Identify', async () => {
+    await overview('/prospects?tab=overview')
+    press('Hires')
+    await waitFor(() => expect(where()).toBe('/prospects?tab=roll&roll=everyone'))
+    expect(stepLink('identify').getAttribute('aria-current')).toBe('step')
+  })
+
+  it('a shared Hiring column gets Screen and the talking step, and the pill opens Screen', async () => {
+    world.teamProspectsAccess = false
+    world.hiringShares = ['r1']
+    await overview('/prospects?tab=overview')
+    press('Hires')
+    expect((await screen.findByTestId('hiring-tab')).getAttribute('data-shared')).toBe('true')
+    expect(where()).toBe('/prospects?tab=team&stage=screen')
+    expect(rowSteps()).toEqual(['decide', 'contact'])
+  })
+})
+
 describe('who may open what', () => {
   it.each(['master_technician', 'assistant', 'controller'])('%s works the deck', async (role) => {
     world.role = role
@@ -740,7 +791,7 @@ describe('who may open what', () => {
     world.teamProspectsAccess = false
     await deck('/prospects?tab=team')
     expect(where()).toBe('/prospects?tab=follow-up')
-    expect(screen.queryByRole('button', { name: 'Hiring' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hires' })).toBeNull()
     cleanup()
     world.hiringShares = ['role-1']
     open('/prospects?tab=team')

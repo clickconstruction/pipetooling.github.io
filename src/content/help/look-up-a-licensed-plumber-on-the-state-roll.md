@@ -12,7 +12,7 @@ The list comes from the state plumbing board's public files. The app reads them 
 
 ## Who sees it
 
-You see it when you hold the Hiring switch. It sits on the State roll tab of [Prospects](/prospects?tab=roll&roll=everyone).
+You see it when you hold the Hiring switch. It sits under **Hires** on [Prospects](/prospects?tab=roll&roll=everyone), as **1 Identify**.
 
 ## Open it
 
