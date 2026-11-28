@@ -2,7 +2,7 @@
 title: sort new messages before anyone answers them
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: band, left edge, dispatch, estimating, desk, bell, pencil, laptop, short screen, fold, other ways, messages, follow up, new, sort, set aside, put back, who is this, which job, who has it, lead, unknown number, default job, star, take it, hand it on, badge, count, teammate, our team, roster, customer we know, new customer, link to a customer, invitation to bid, bid it, start a bid, not for us, addendum, solicitation, rfp, itb, due date, notice, newsletter, not a person, unsubscribe, leave out
+keywords: our move, how long, waited, wait, chip, band, left edge, dispatch, estimating, desk, bell, pencil, laptop, short screen, fold, other ways, messages, follow up, new, sort, set aside, put back, who is this, which job, who has it, lead, unknown number, default job, star, take it, hand it on, badge, count, teammate, our team, roster, customer we know, new customer, link to a customer, invitation to bid, bid it, start a bid, not for us, addendum, solicitation, rfp, itb, due date, notice, newsletter, not a person, unsubscribe, leave out
 where: /messages
 order: 119
 ---
@@ -17,7 +17,9 @@ New messages that need sorting wait at the top of Follow up. Sort each one so th
 - **Which job?** means someone on two or more active jobs wrote. Their line went to their starred job on its own.
 - **Who has it?** means someone wrote and nobody is on the conversation yet.
 
-A person in **New** is not in **Needs a reply** too. Once sorted, they move to **Needs a reply** until someone answers.
+The person waiting longest is first. The {{chip:yellow|Our move · 3 h}} chip by the name says how long they have waited. It counts from their last message. The line under the name says how the message came in, such as *Text on the team number*.
+
+A person in **New** is not in **Needs a reply** too. Once sorted, they move to **Needs a reply** until someone answers. The chip goes with them.
 
 The count on **Messages** in the header is everyone waiting on us. A person in **New** counts there once.
 
