@@ -103,6 +103,9 @@ import { BID_MARK_SAVE_FAILED, BidMarkInitial, MarkedBidsToggle, useBidMarkReque
 import { bidBoardEmptyWords, bidGroupEmptyWords } from '../../lib/bids/bidsEmptyWords'
 import { EmptyState } from '../EmptyState'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DevelopmentLinePress } from '../developments/DevelopmentLinePress'
+import { modalStackDepth } from '../../lib/modalStack'
+import { bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
 import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE } from '../../lib/bids/bidStyles'
 import {
   BID_BOARD_DEVELOPMENT_FILTER_NONE,
@@ -663,7 +666,8 @@ export function BidsBidBoardTab({
   useEffect(() => {
     if (!expandedBidBoardBidId) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExpandedBidBoardBidId(null)
+      // Escape belongs to the window on top while one is open (the Development window, a bid's): the row under it stays as it was.
+      if (e.key === 'Escape' && modalStackDepth() === 0) setExpandedBidBoardBidId(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -1427,7 +1431,7 @@ export function BidsBidBoardTab({
           {bidDevelopmentName(bid) ? (
             <div>
               <span style={labelStyle}>Development</span>
-              {bidDevelopmentName(bid)}
+              <DevelopmentLinePress bid={bid} variant="field" />
             </div>
           ) : null}
           <div>
@@ -1565,15 +1569,8 @@ export function BidsBidBoardTab({
               )}
               {bid.customer_id ? <GcDifficultyChip standing={gcDifficulty.get(bid.customer_id)} customerId={bid.customer_id} onRate={canRateGc ? () => setRateSheetBid(bid) : undefined} /> : null}
               {renderScoreHoldChip(bid)}
-              {bidDevelopmentName(bid) ? (
-                <span
-                  title="Development for this bid"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', maxWidth: '100%', minWidth: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}
-                >
-                  <DevelopmentHouseIcon size={11} style={{ flexShrink: 0 }} />
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bidDevelopmentName(bid)}</span>
-                </span>
-              ) : null}
+              {/* The house line is a press (v2.8766): it opens the development in a window over the board. */}
+              <DevelopmentLinePress bid={bid} style={{ display: 'inline-flex' }} />
               {!gcRowsWorthShowing(gcPacketsByBid[bid.id]) && (recipientsByBidId[bid.id]?.length ?? 0) > 0 ? (
                 <span
                   title={`Also sent to: ${recipientsByBidId[bid.id]!.map((r) => r.name).join(', ')}`}
@@ -1792,15 +1789,8 @@ export function BidsBidBoardTab({
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
         {permitNews?.chips.get(bid.id) ? <div style={{ margin: '0.15rem 0', minWidth: 0 }}><PermitNewsChip bidId={bid.id} news={permitNews} /></div> : null}
-        {bidDevelopmentName(bid) ? (
-          <div
-            title="Development for this bid"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.1rem 0 0.15rem', minWidth: 0 }}
-          >
-            <DevelopmentHouseIcon size={11} style={{ flexShrink: 0 }} />
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bidDevelopmentName(bid)}</span>
-          </div>
-        ) : null}
+        {/* The card is the phone's layout: the line is padded to a thumb's height, and its margin gives the same back (`bidWindowLinePress`). */}
+        <DevelopmentLinePress bid={bid} style={{ margin: '0.1rem 0 0.15rem', ...bidWindowLinePress(narrowViewport, { height: 15, marginTop: 2 }) }} />
         <div
           style={{
             fontSize: '0.75rem',
