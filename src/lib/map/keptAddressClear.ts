@@ -71,6 +71,9 @@ export const KEPT_ADDRESS_SOURCES: ReadonlyArray<KeptAddressSource> = [
   { table: 'person_contract_documents', column: 'site_address', one: '1 paper’s site', many: '{n} papers’ sites' },
   // The site secrecy was turned on for, as written then (punch list #439, piece 4). Its made key is left out below.
   { table: 'site_secrecy', column: 'address', one: '1 site’s secrecy', many: '{n} sites’ secrecy' },
+  // The address the state lists for a responsible master's company (punch list #411). No screen maps it yet, and a
+  // street address is listed all the same: listing one can only keep a kept address, never clear one.
+  { table: 'license_roll', column: 'business_address', one: '1 licensed plumber’s company', many: '{n} licensed plumbers’ companies' },
   // The office's own address lives in a setting's text, and the clocked-in map keys the cache with it.
   { table: 'app_settings', column: 'value_text', one: '1 setting', many: '{n} settings' },
 ]

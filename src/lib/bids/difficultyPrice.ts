@@ -186,8 +186,31 @@ export function difficultyPriceVersionWords(v: { version: number; publishedAt: s
   return when ? `price list version ${v.version} · ${when}` : `price list version ${v.version}`
 }
 
+/**
+ * The price list a bid's lines were priced under (v2.8775). The pin names it by id. The newest published list is that
+ * version only until the next one is saved, so a bid priced under version 1 never reads "version 2" once version 2 is
+ * out. `read` is the one row read by id for a pin whose version is no longer the newest. Null when the pin names no
+ * version, or while that read is out.
+ */
+export function difficultyPriceOfPin<T extends { id: string }>(pinVersionId: string | null | undefined, published: T | null, read: T | null): T | null {
+  if (!pinVersionId) return null
+  if (published?.id === pinVersionId) return published
+  return read?.id === pinVersionId ? read : null
+}
+
+/**
+ * The Pricing tab's door to the Pricing rules window (v2.8775). In the strip's fold the press reads the version the
+ * bid was priced under; with no version to name it reads the window's own name. A screen reader hears the window's
+ * name first either way.
+ */
+export function difficultyPriceDoorWords(versionWords: string | null): { text: string; label: string } {
+  const door = DIFFICULTY_PRICE_WORDS.door
+  return versionWords ? { text: versionWords, label: `${door}: ${versionWords}` } : { text: door, label: door }
+}
+
 export const DIFFICULTY_PRICE_WORDS = {
   door: 'Pricing rules',
+  doorTitle: 'Open Pricing rules: what a point costs on a bid',
   title: 'Pricing rules · what difficulty costs',
   lead: 'The owner and the controller edit, estimators read.',
   readOnly: 'The owner and the controller set what a point costs. You can read it here.',

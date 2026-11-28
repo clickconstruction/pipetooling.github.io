@@ -125,3 +125,25 @@ export function loadPublishedDifficultyPrice(): Promise<DifficultyPriceVersion |
 export function dropDifficultyPrice(): void {
   held = null
 }
+
+const heldById = new Map<string, Promise<DifficultyPriceVersion | null>>()
+
+/**
+ * One version by id (v2.8775), for a bid pinned to a version that is no longer the newest. A published version never
+ * changes, so the read is held for the session; a failed read is not held.
+ */
+export function loadDifficultyPriceVersion(id: string): Promise<DifficultyPriceVersion | null> {
+  const had = heldById.get(id)
+  if (had) return had
+  const read = (async () => {
+    const result = (await supabase.from(TABLE).select(COLS).eq('id', id).limit(1)) as unknown as Result
+    checkSupabaseError(result as never, 'read the pricing rules')
+    const row = result.data?.[0]
+    return row ? rowFrom(row) : null
+  })()
+  heldById.set(id, read)
+  read.catch(() => {
+    if (heldById.get(id) === read) heldById.delete(id)
+  })
+  return read
+}

@@ -33,6 +33,7 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { deskRead, deskReadOf, type Desk } from '../../lib/messages/rowDesk'
 import { DESK_BAND } from '../../lib/messages/deskMarks'
 import { DeskBand } from './DeskBand'
+import { OurMoveChip } from './OurMoveChip'
 import { WhoHasItPill, type Teammate } from './WhoHasItPill'
 import type { PushHoursByUser } from '../../lib/messages/pushHours'
 import { CallButton } from '../messages/CallButton'
@@ -433,10 +434,12 @@ function SetAsideFold({ rows, nowIso, pressing, held, onPutBack }: { rows: reado
  * A person who still needs sorting. One control, the sort's question before the name (*Who is this? ›*, since v2.6191;
  * beside it from v2.5793), opens the thread at the sort card, as the row itself does; nothing repeats it under the
  * subject. After the name, the address or the number the line came from (`row.reach`), quiet, unless the name is it
- * already. When the app texted back after their missed call (v2.6012) a quiet line says so, and that the row still waits.
+ * already, then the wait as the chip Needs a reply has (*Our move · 3 h*, v2.8773; grey words in the line under the
+ * name until then, `row.when`, which the Sort all desk's card still reads). When the app texted back after their
+ * missed call (v2.6012) a quiet line says so, and that the row still waits.
  */
 function NewRowView<C, N extends { contactId: string }>({ row, contact, ...props }: { row: NewLaneRow; contact: FollowUpContact } & FollowUpSectionsProps<C, N>) {
-  const { actions } = props
+  const { actions, nowIso } = props
   return (
     <Row
       contact={contact}
@@ -455,7 +458,9 @@ function NewRowView<C, N extends { contactId: string }>({ row, contact, ...props
           </span>
         ) : undefined
       }
-      sub={[contact.kind === 'unknown' ? '' : companyOf(contact), row.via, row.when].filter(Boolean).join(' · ')}
+      // The wait, said once (v2.8773): the chip Needs a reply has, counted from the row's own line against the clock.
+      pill={<OurMoveChip since={row.at} nowIso={nowIso} />}
+      sub={[contact.kind === 'unknown' ? '' : companyOf(contact), row.via].filter(Boolean).join(' · ')}
       snippet={clip(row.words)}
       acts={
         row.autoLine ? (
@@ -479,13 +484,7 @@ function ReplyRowView<C, N extends { contactId: string }>({ row, contact, ...pro
       landOn={row.landOnId}
       // The desk band (PR 2 of #258, v2.6616): the same rule as New's rows, read from the sender and the line they wrote on.
       band={deskReadOf(contact, line ?? null)}
-      pill={
-        row.waitingSince ? (
-          <Chip tone="amber" title="Their word was last, so the next move is ours. It counts from their last message.">
-            Our move · {agoWords(row.waitingSince, nowIso)}
-          </Chip>
-        ) : undefined
-      }
+      pill={<OurMoveChip since={row.waitingSince} nowIso={nowIso} />}
       sub={companyOf(contact)}
       snippet={
         line ? (
