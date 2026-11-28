@@ -75,12 +75,12 @@
 </style></head><body><main>
 
 <h1>State roll: finding a way to reach a person</h1>
-<p class="lede">Prospects → State roll · the step between <i>we like this person</i> and <i>we contact them</i> · a plan for Robert's pick · nothing is built and nobody was looked up · every person, company, license number, phone and address on this page is made up · this is not legal advice.</p>
+<p class="lede">Prospects → State roll · the step between <i>we like this person</i> and <i>we contact them</i> · a plan for Robert's pick · nothing is built · a pilot of ten ran on Nov 28 · every person, company, license number, phone and address on this page is made up · this is not legal advice.</p>
 
 <div class="box rec"><b>What Robert asked, Nov 28.</b> <i>“The purpose of this area is to then find information about these people, to contact them if we can. This could be their LinkedIn, this could be their cell phone numbers, this could be their home addresses … anything that we can find that might be publicly available online. I need to figure out what those things are and how they can be found, and then … come up with a way to find them where an agent like yourself does the majority of the work.”</i></div>
 
 <nav class="toc" aria-label="On this page">
-  <a href="#short">The short answer</a><a href="#hold">What we hold</a><a href="#sources">Sources</a><a href="#dont">What not to do</a><a href="#rules">Rules for contacting</a><a href="#method">The method</a><a href="#sheet">The sheet, drawn</a><a href="#seat">Which seat</a><a href="#best">Best we can do?</a><a href="#build">Build order</a><a href="#yours">Robert's decisions</a>
+  <a href="#short">The short answer</a><a href="#pilot">The pilot</a><a href="#hold">What we hold</a><a href="#sources">Sources</a><a href="#dont">What not to do</a><a href="#rules">Rules for contacting</a><a href="#method">The method</a><a href="#sheet">The sheet, drawn</a><a href="#seat">Which seat</a><a href="#best">Best we can do?</a><a href="#build">Build order</a><a href="#yours">Robert's decisions</a>
 </nav>
 
 <h2 id="short">The short answer</h2>
@@ -95,6 +95,26 @@
 </ol>
 </div>
 <div class="box warn"><b>This changes something Taunya settled.</b> The State roll card (punch list #411) says, from her go of Nov 21: <i>“Nobody is looked up. The app never searches for a person's phone or address. A number is one a person here adds.”</i> Robert's ask reverses that for business facts. The card also still waits on a lawyer's answer before the first call from the list. Both are named again under <a href="#yours">Robert's decisions</a>.</div>
+
+<h2 id="pilot">The pilot, run Nov 28</h2>
+<div class="box rec">
+<p>Robert said yes to the pilot and to a random draw. Ten people were drawn from the live roll: five responsible masters and five journeymen, all current, none of ours. Their names and finds are in a private note on Robert's Mac, not in this repo. Only business facts were looked for.</p>
+<div class="lines">
+  <span class="lab">The state's own file</span><span>A company for <span class="val">5 of 5</span>. A phone for <span class="val">2</span>. An address for <span class="val">2</span>, one of them a PO box.</span>
+  <span class="lab">Permits we hold</span><span>All <span class="val">5</span> companies are named on a plumbing permit. <span class="val">1</span> carries a phone, a second number for a shop the state also lists.</span>
+  <span class="lab">The open web</span><span><span class="val">15</span> searches on the five shops. No shop's own website was found. Two thin directory pages, neither usable.</span>
+  <span class="lab">The five journeymen</span><span><span class="val">Nothing</span>, in 5 searches. The search tool itself would not search three of them by name.</span>
+  <span class="lab">In all</span><span>A phone for <span class="val">2 of 10</span> and a mailing address for <span class="val">2 of 10</span>. Every one came from data we already read.</span>
+</div>
+<p><b>What it changes.</b></p>
+<ul>
+  <li><b>Build steps 2 and 3 first.</b> Keeping the state's phone and address, and showing the permits, gave every find in the pilot. Neither needs an agent.</li>
+  <li><b>The open-web agent did not earn its place.</b> Small shops have almost no web presence a search can find. The next thing to test is two keyed lookups, Google's listing and the Comptroller's record. Both are plain code. The twin lane in step 7 waits on that test.</li>
+  <li><b>Journeymen came back empty, as expected.</b> Indeed and the crew are the route.</li>
+  <li><b>The state's address could not be told from a home</b> without a property lookup, which was not done. Treat it as a mailing address, good for a letter.</li>
+  <li><b>Ten is a small sample.</b> The state's phone was on 2 of 5 here, against about half on the whole file.</li>
+</ul>
+</div>
 
 <h2 id="hold">1 · What we hold today</h2>
 <p>Read on the live roll on Nov 28, counts only. The class counts came through the dev seat. The seat has no count verb, so the county and people counts came from head counts in a signed-in local preview. Nothing was written.</p>
@@ -453,7 +473,8 @@
   <tr><td><b>The dev seat, plan then apply</b></td><td><code>dev-mcp</code>, 156 write verbs, each a <code>plan_</code> and an <code>apply_</code>.</td><td>Good for the pilot: Robert's own session, a handful of people, the plan read before anything is kept.</td><td>It is one developer's key, not the office's flow. The session reading the open web would hold a key with 156 write verbs. Approval would happen twice.</td></tr>
   <tr><td><b>A scheduled agent</b></td><td><code>bill-read</code> already calls a model from an edge function with a key from the Vault. The roll's pull already runs on a Monday cron.</td><td>Runs with no Mac and no person.</td><td>It reads the open web in the same process as the service key. It collects facts about private people with nobody watching. Edge functions time out in minutes.</td></tr>
 </table></div>
-<p><b>Recommendation.</b> Station 4 is plain code inside the pull that already runs, with no model at all. Station 5 is a new twin lane. The pilot, before any of it is built, is a dev-seat session on ten people Robert picks.</p>
+<p><b>Recommendation.</b> Station 4 is plain code inside the pull that already runs, with no model at all. Station 5 is a new twin lane, if it is built at all.</p>
+<p><b>After the pilot.</b> The twin is still the right seat for an agent, and the pilot says an agent is not needed yet. Open-web search found nothing on five small shops. If the two keyed lookups find shops, they join station 4 as code. A twin lane is worth building only if a later test shows pages that need reading.</p>
 
 <h3>Rough cost for a hundred people</h3>
 <div class="box">
@@ -486,13 +507,13 @@
 <h2 id="build">8 · Build order, in small PRs</h2>
 <div class="box">
 <ol>
-  <li><b>The pilot. No code.</b> Ten people Robert picks, half with a company and half without. One dev-seat session reads the sources in this plan's order and writes its finds to a private note. It answers three questions: how many are found, how long a person takes to check them, and whether the state's address is a shop or a home.</li>
+  <li><b>The pilot. No code. <span class="pill ok">Done Nov 28</span></b> Ten people drawn at random, half with a company and half without. The result is at <a href="#pilot">the top of this page</a>. Still to test, with a key each: Google's listing lookup and the Comptroller's record.</li>
   <li><b>Keep the state's business phone and address.</b> A migration alone adds the columns. Then the pull maps them and the sheet shows them under <i>The state says</i>.</li>
   <li><b>On permits we hold.</b> A read, no new table. The sheet shows the permits under the same company name, as a match to check.</li>
   <li><b>The tables.</b> Found facts, the lookup queue and Do not contact, behind the roll's gate, with the four fences. A migration alone.</li>
   <li><b>Reach, by hand.</b> The sheet's Reach block, a fact a person types with its source, Do not contact, Delete what we hold. Useful with no agent.</li>
   <li><b>Find a way to reach.</b> The press, the three stops, the cap of 25, and a Lookups view beside Pulls.</li>
-  <li><b>The twin lane.</b> <code>next_roll_lookup</code>, <code>put_roll_findings</code>, <code>finish_roll_lookup</code>, and the brief <code>docs/twins/roll-lookup.md</code> with the never list in it.</li>
+  <li><b>The twin lane. Waits on the keyed-lookup test.</b> <code>next_roll_lookup</code>, <code>put_roll_findings</code>, <code>finish_roll_lookup</code>, and the brief <code>docs/twins/roll-lookup.md</code> with the never list in it.</li>
   <li><b>Approve.</b> The dashed cards, Approve, Not them, Wrong, and the counted <i>Approve 2 sure ones</i>.</li>
   <li><b>The doors.</b> Call with its log line, OK to text, Print a letter, Open the profile, Pursue to Hiring. The bridge into Messages is the funnel session's.</li>
   <li><b>The guide and the time gate.</b> A help guide, and a rule that a first text or call to a number goes only in the hours the rules allow.</li>
@@ -511,7 +532,7 @@
   <li><b>Who is queued?</b><br><span class="pill ok">Pick</span> Only a person's press at first, 25 open at most. <span class="sub">Other: let Call this week's rule add the week's names.</span></li>
   <li><b>Who approves a found fact?</b><br><span class="pill ok">Pick</span> Anyone who holds the Hiring switch. Never the agent, and never a twin.</li>
   <li><b>How is a stranger first contacted?</b><br><span class="pill ok">Pick</span> A letter or an email to a business address, or a message through Indeed or LinkedIn. A call to a published business number once Quo has answered. Never a cold text. <span class="sub">The one thing to do this week: ask Quo in writing whether a hand-dialled hiring call to a business number breaks its cold-call rule.</span></li>
-  <li><b>Go for the pilot of ten?</b> It is the first time a real person is searched anywhere.<br><span class="pill ok">Pick</span> Yes, with Robert choosing the ten.</li>
+  <li><b>Go for the pilot of ten?</b> <span class="pill ok">Answered Nov 28</span> Yes, by a random draw. It ran the same day.<br><b>Next: make the two keys?</b> A Google Maps key and a Comptroller API key, so the two lookups can be tested on the same five shops.<br><span class="pill ok">Pick</span> Yes. Both are free at this size.</li>
   <li><b>The lawyer.</b> The roll's card already waits on one. The questions are listed at the end of the rules above.<br><span class="pill ok">Pick</span> Ask before the first call from the list, as Taunya planned.</li>
 </ol>
 </div>
@@ -519,7 +540,7 @@
 <h2>How this page was made</h2>
 <div class="box">
 <ul>
-  <li><b>Nobody on the roll was searched on any outside source.</b> Each source was tested from its own terms, documentation, blank forms and column lists.</li>
+  <li><b>Before the pilot, nobody on the roll was searched on any outside source.</b> Each source was tested from its own terms, documentation, blank forms and column lists. The pilot then searched ten people, on Robert's go, for business facts only.</li>
   <li><b>Counts are from the live roll, read-only,</b> on Nov 28. No name, number or address left the database.</li>
   <li><b>Where a source's terms could not be opened</b> the table says less, not more. BeenVerified, Intelius and Whitepages are reported from second-hand copies of their terms. LinkedIn's seat price is a third-party figure.</li>
   <li><b>What only a real test can answer</b> is in the pilot: the found rate, and whether the state's address is a shop or a home.</li>
