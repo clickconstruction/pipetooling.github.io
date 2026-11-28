@@ -27,7 +27,8 @@ import {
   markProspectOnBench,
   sourceProspectOf,
 } from '../lib/prospects/prospectConversion'
-import { readRememberedProspectsTopTab, rememberProspectsTopTab, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
+import { opensOnOverview, resolveProspectsLanding } from '../lib/prospects/prospectsLanding'
+import { ProspectsOverview } from '../components/prospects/ProspectsOverview'
 import { PROSPECT_KINDS, PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
 import { addGcCompany, askGcCompanies } from '../lib/gc/gcIo'
 import { kindFromSearch } from '../lib/prospects/laneLoad'
@@ -83,7 +84,7 @@ import { formatErrorMessage } from '../utils/errorHandling'
 import { releaseCallingLock } from '../lib/prospects/callingLockIo'
 import { type Prospect, type ProspectComment } from '../lib/prospects/prospectRow'
 
-type ProspectsTopTab = 'customers' | 'team' | 'research' | 'roll'
+type ProspectsTopTab = 'overview' | 'customers' | 'team' | 'research' | 'roll'
 
 type ProspectsTab = 'follow-up' | 'board' | 'prospect-list' | 'convert' | 'activity'
 
@@ -118,7 +119,9 @@ export default function Prospects() {
   const promptDialog = usePromptDialog()
   const newCustomerModal = useNewCustomerModal()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [topTab, setTopTab] = useState<ProspectsTopTab>('customers')
+  // Overview is read from the address before the first paint (punch list #450), so a landing never loads the deck
+  // under it. Every other tab still starts on the deck and is set by the `?tab=` effect, as before.
+  const [topTab, setTopTab] = useState<ProspectsTopTab>(() => (opensOnOverview(searchParams) ? 'overview' : 'customers'))
   const [activeTab, setActiveTab] = useState<ProspectsTab>('follow-up')
   // Which kind of company the deck is finding (v2.5559): customers, jobs to GC or subs. `?kind=`.
   // The lane from the link before the first load (v2.5578): starting on the customer deck and reading
@@ -300,6 +303,9 @@ export default function Prospects() {
         setTopTab('customers')
         setActiveTab('follow-up')
       }
+    } else if (tab === 'overview') {
+      // Overview (punch list #450): the landing page. It draws only the doors the viewer holds.
+      setTopTab('overview')
     } else if (tab === 'roll') {
       // The State roll tab (punch list #411): the Hiring switch opens it; anyone else goes to the deck.
       if (canReadRoll) {
@@ -327,17 +333,12 @@ export default function Prospects() {
         setActiveTab(tab as ProspectsTab)
       }
     } else if (!tab) {
-      // No tab named (the nav link): a Hiring holder who cannot work the
-      // customer deck lands on Hiring, not a live prospect card with a timer
-      // (v2.2910, J25-F1). Kernel: resolveProspectsLanding.
+      // No tab named (the nav link): Overview, the landing page (punch list #450). An address that names a
+      // prospect or asks for New Prospect still opens the deck. Kernel: resolveProspectsLanding.
       const followUpOk = !!authUser && canAccessProspectPipeline(authRole, estimatorProspectsAccess)
-      const landing = resolveProspectsLanding({
-        canAccessFollowUp: followUpOk,
-        teamProspectsAccess: canOpenHiring,
-        remembered: readRememberedProspectsTopTab(),
-      })
-      // An estimator with no Prospects flag has one door here: Permits (punch list #292).
-      const dest = landing === 'follow-up' && !followUpOk && canResearch ? 'permits' : landing
+      const landing = resolveProspectsLanding({ namesAProspect: params.has('prospect_id'), asksForNewProspect: params.get('newProspect') === 'true' })
+      // The deck is landed on only by a person who holds it: anyone else gets Permits when they hold that, else Overview.
+      const dest = landing === 'follow-up' && !followUpOk ? (canResearch ? 'permits' : 'overview') : landing
       setSearchParams((p) => {
         const next = new URLSearchParams(p)
         next.set('tab', dest)
@@ -354,6 +355,8 @@ export default function Prospects() {
       setSearchParams((p) => {
         const next = new URLSearchParams(p)
         next.delete('newProspect')
+        // The window opens over the deck: a bare address would otherwise land on Overview once the key is gone.
+        if (!next.get('tab')) next.set('tab', 'follow-up')
         return next
       }, { replace: true })
     }
@@ -376,7 +379,6 @@ export default function Prospects() {
   function openDoubleProspect(twin: Extract<CompanyDouble, { door: 'open_prospect' }>) {
     const lane = doubleLaneParams(twin)
     setNewProspectModalOpen(false)
-    rememberProspectsTopTab('follow-up')
     setTopTab('customers')
     setActiveTab('follow-up')
     setSearchParams((prev) => {
@@ -411,7 +413,6 @@ export default function Prospects() {
   }
 
   const setTab = (tab: ProspectsTab) => {
-    rememberProspectsTopTab('follow-up')
     setTopTab('customers')
     setActiveTab(tab)
     setSearchParams((p) => {
@@ -424,7 +425,6 @@ export default function Prospects() {
 
   /** The three kind pills (v2.5559): the same deck, finding a different kind of company. */
   const setKindTab = (next: ProspectKind) => {
-    rememberProspectsTopTab('follow-up')
     setTopTab('customers')
     setKind(next)
     const tab: ProspectsTab = (activeTab === 'convert' && next !== 'customer') || (activeTab === 'board' && next !== 'sub') ? 'follow-up' : activeTab
@@ -466,8 +466,13 @@ export default function Prospects() {
     })
   }
 
+  /** Overview (punch list #450): the landing page. What Permits and a lane left on the address is dropped. */
+  const openOverviewTab = () => {
+    setTopTab('overview')
+    setSearchParams(() => new URLSearchParams({ tab: 'overview' }))
+  }
+
   const openTeamTab = () => {
-    rememberProspectsTopTab('team')
     setTopTab('team')
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
@@ -1299,7 +1304,7 @@ export default function Prospects() {
     )
   }
 
-  if (authRole === 'estimator' && !estimatorProspectsAccess && topTab !== 'research') {
+  if (authRole === 'estimator' && !estimatorProspectsAccess && topTab !== 'research' && topTab !== 'overview') {
     return (
       <div style={{ padding: '2rem', textAlign: 'center' }}>
         <p style={{ color: 'var(--text-muted)' }}>
@@ -1318,6 +1323,9 @@ export default function Prospects() {
       <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border)', marginBottom: isMobile ? '0.5rem' : '1rem', overflow: 'hidden' }}>
         <div ref={pillRowRef} style={{ flex: 1, minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: 'max-content' }}>
+            <button type="button" aria-current={topTab === 'overview' ? 'true' : undefined} onClick={openOverviewTab} style={pageTabStyle(topTab === 'overview')}>
+              Overview
+            </button>
             {canAccessFollowUp && PROSPECT_KINDS.map((k) => (
               <button key={k} type="button" aria-current={topTab === 'customers' && kind === k ? 'true' : undefined} onClick={() => setKindTab(k)} style={pageTabStyle(topTab === 'customers' && kind === k)}>
                 {PROSPECT_KIND_WORDS[k].tab}
@@ -1402,6 +1410,14 @@ export default function Prospects() {
           </button>
         )}
       </div>
+      )}
+
+      {topTab === 'overview' && authUser?.id && (
+        <ProspectsOverview
+          doors={{ deck: canAccessFollowUp, permits: canResearch, hiring: canOpenHiring, hiringWhole: teamProspectsAccess, roll: canReadRoll, report: canAccessActivityTab }}
+          hideZz={hideZz}
+          isMobile={isMobile}
+        />
       )}
 
       {topTab === 'team' && canOpenHiring && authUser?.id && (

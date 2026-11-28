@@ -15,7 +15,7 @@ covers:
   - src/lib/prospects/ (the kernels: prospectKinds, prospectRow, prospectFormat, prospectCopyTemplates, prospectTimerSums, prospectTimerIo, prospectWeekReportIo, subsDeckOrder, benchRead, callingLockIo, subsLane, gcLeadLane, laneLoad, companyDouble, deckWords, windowLeave, zzProspects, stripState, personBlock, mapsShareText, textingRule, subsStages, benchOrigin, subsBoard, subRecord, callRun, subsRanks, benchAsk, needTones, gcNeeds, pagePadding)
 mapped_at: 82094de18b
 audience: Developers, AI Agents
-last_updated: 2026-11-23
+last_updated: 2026-11-28
 sections: What this surface is; Master summary table; Shared substrate; Per-tab dossiers; TeamProspectsTab sub-decomposition; Page-level windows; URL / navigation router; Test coverage by region; Stage-A pure-logic inventory; Preserve-quirks list; Recommended extraction order; Hazards
 ---
 
@@ -69,6 +69,7 @@ Out before the cuts, each in `src/components/prospects/` unless named: `SubsBoar
 | 2026-10-28 | v2.6032 | 5,546 | the run's first text starts a thread |
 | 2026-11-17 | `6af60c5bcf` | 5,600 | the Permits tab's mount (v2.6782, v2.6787), the phone padding (v2.6869), sweeps; the second map's anchor |
 | 2026-11-18 | `82094de18b` | 1,556 | the thirteen cuts of 2026-11-17 (v2.7595–v2.7638) and the two fixes they found (v2.7656, v2.7657) |
+| 2026-11-28 | v2.8767 | 1,612 | Overview, the landing page (punch list #450): the pill, the `?tab=overview` branch, the mount, and the landing rule rewritten; the page itself is [`ProspectsOverview`](../src/components/prospects/ProspectsOverview.tsx) over `lib/prospects/funnelOverview.ts` and `funnelOverviewIo.ts` |
 | 2026-11-21 | v2.8233 | 1,596 | the State roll pill, its gate `canReadRoll`, its `?tab=roll` branch and its mount (punch list #411, v2.8198); the tab's Our own view (v2.8233) landed in the tab's own files |
 
 1,560 of the 1,638 lines between the first two anchors came in the ten days from 2026-10-15 to 2026-10-24, all of them on the lanes. Each feature put its rules in a tested kernel under `src/lib/prospects/`, and left its state, its effects, its handlers and its JSX in the page, which had no render test. The cuts gave it one first (v2.7615), then moved everything but the shell out, each move run against the same cases before and after.
@@ -78,13 +79,13 @@ Out before the cuts, each in `src/components/prospects/` unless named: `SubsBoar
 The page switches on **four levels of state**:
 
 ```
-topTab:    'customers' | 'team' | 'research' | 'roll'                     (ProspectsTopTab; 'research' is the Permits tab, ?tab=permits; 'roll' is State roll, ?tab=roll)
+topTab:    'overview' | 'customers' | 'team' | 'research' | 'roll'        (ProspectsTopTab; 'overview' is the landing page, ?tab=overview; 'research' is the Permits tab, ?tab=permits; 'roll' is State roll, ?tab=roll)
 kind:      'customer' | 'gc_lead' | 'sub'                                 (ProspectKind, lib/prospects/prospectKinds.ts; state 121; only under 'customers')
 activeTab: 'follow-up' | 'board' | 'prospect-list' | 'convert' | 'activity' (ProspectsTab 86, PROSPECTS_TABS 88; only under 'customers')
 stage:     'screen' | 'interview' | 'tryout' | 'hire' | 'review'          (TeamProspectsTab 806; HiringStage in lib/hiring/sharedHiringTab.ts)
 ```
 
-The top row (1290–1311) draws six pills: **Customers**, **Jobs to GC** and **Subs** (one per `PROSPECT_KINDS`, each sets `kind` through `setKindTab`, 1293–1297), then **Hiring** (1299), **Permits** (1304) and **State roll** (punch list #411: v2.8198 the pill, the gate and the Pulls view, [`StateRollTab`](../src/components/prospects/StateRollTab.tsx), shown to `teamProspectsAccess` alone, its lines in [`rollPulls.ts`](../src/lib/licenseRoll/rollPulls.ts) and its reads in `rollPullsIo.ts`; v2.8233 its **Our own** view, [`StateRollOwn`](../src/components/prospects/StateRollOwn.tsx) over [`ownLicenses.ts`](../src/lib/licenseRoll/ownLicenses.ts), mounted through `StateRollTabForUser` so the view strip waits for who the person is). The pills scroll sideways beside the title on a phone; the lit one carries `aria-current` and [`useLitPillInView`](../src/hooks/useLitPillInView.ts) moves the row, never the page, to show it. The second row (1307–1366) shows under the three lanes only: **Follow Up**, **Board** (Subs only), **Prospect List**, **Convert** (Customers only, 1332–1343), **Activity** (dev and assistant-like, 1344–1355), and the **New Prospect** button (1356–1364).
+The top row (1290–1311) draws seven pills: **Overview** (v2.8767, the landing page, shown to everyone who reaches the page), then **Customers**, **Jobs to GC** and **Subs** (one per `PROSPECT_KINDS`, each sets `kind` through `setKindTab`, 1293–1297), then **Hiring** (1299), **Permits** (1304) and **State roll** (punch list #411: v2.8198 the pill, the gate and the Pulls view, [`StateRollTab`](../src/components/prospects/StateRollTab.tsx), shown to `teamProspectsAccess` alone, its lines in [`rollPulls.ts`](../src/lib/licenseRoll/rollPulls.ts) and its reads in `rollPullsIo.ts`; v2.8233 its **Our own** view, [`StateRollOwn`](../src/components/prospects/StateRollOwn.tsx) over [`ownLicenses.ts`](../src/lib/licenseRoll/ownLicenses.ts), mounted through `StateRollTabForUser` so the view strip waits for who the person is). The pills scroll sideways beside the title on a phone; the lit one carries `aria-current` and [`useLitPillInView`](../src/hooks/useLitPillInView.ts) moves the row, never the page, to show it. The second row (1307–1366) shows under the three lanes only: **Follow Up**, **Board** (Subs only), **Prospect List**, **Convert** (Customers only, 1332–1343), **Activity** (dev and assistant-like, 1344–1355), and the **New Prospect** button (1356–1364).
 
 | Tab | Shows on | Owns |
 |---|---|---|
@@ -93,6 +94,7 @@ The top row (1290–1311) draws six pills: **Customers**, **Jobs to GC** and **S
 | Prospect List | every lane | every row of the lane, grouped by pipeline stage (by trade on Subs), with the row actions |
 | Convert | Customers | prospect → customer with contact persons and first bids, on one form |
 | Activity | every lane, dev and assistant-like | the week report, Source success on a lane, Marked / Updated by day |
+| Overview (`overview`) | — | `ProspectsOverview`: Jobs, Hires and Subs as funnels of four steps, with their counts, the ratio between two steps, the Next line and a press for each step; its own four reads, one for each door |
 | Hiring (`team`) | — | `TeamProspectsTab`: the five-stage hiring board |
 | Permits (`permits`) | — | `ProspectsResearchTab`: the cities' permit feeds, the skim, Investigate / Pursue / Pass / Has a plumber, Builders, Market, Find |
 | State roll (`roll`) | `?roll=own` · `?roll=pulls` | `StateRollTabForUser` → `StateRollTab`: the state's licensed plumbers kept for our counties and our own numbers. Our own (`StateRollOwn`, for `canAccessLicenses`) and Pulls |
@@ -101,7 +103,7 @@ One `?tab=` param selects the top tab and the sub-tab together, and `?kind=` sel
 
 ### Access gates
 
-- **`canAccessFollowUp`** (1258): signed in AND [`canAccessProspectPipeline`](../src/lib/prospects/prospectConversion.ts)`(authRole, estimatorProspectsAccess)`. That means dev, master_technician, assistant or controller, or an estimator with the flag. It gates the three lane pills, Follow Up, the Board, Prospect List and Convert (each shows "You do not have access" otherwise) and the New Prospect button. The page hands it to each tab as a prop. An estimator without the flag gets an early-return page (1268–1279), except on the Permits tab.
+- **`canAccessFollowUp`** (1258): signed in AND [`canAccessProspectPipeline`](../src/lib/prospects/prospectConversion.ts)`(authRole, estimatorProspectsAccess)`. That means dev, master_technician, assistant or controller, or an estimator with the flag. It gates the three lane pills, Follow Up, the Board, Prospect List and Convert (each shows "You do not have access" otherwise) and the New Prospect button. The page hands it to each tab as a prop. An estimator without the flag gets an early-return page (1268–1279), except on Overview and the Permits tab.
 - **`canAccessActivityTab`** (244): `authRole === 'dev' || isAssistantLike(authRole)`.
 - **`canOpenHiring`** (108): `teamProspectsAccess || myHiringShares.length > 0`. `useMyHiringShares` (107) reads the viewer's own `team_prospect_role_shares` rows. A share holder without the switch gets the trimmed board, because the page passes `shared={!teamProspectsAccess}`.
 - **`canResearch`** (110): `canResearchPermits(authRole)`, the office and every estimator, flagged or not.
@@ -483,8 +485,9 @@ All of it is in the page.
   - `permits` (or the older `research`, rewritten to `permits`) requires `canResearch` (278–295); otherwise it rewrites.
   - `roll` requires `canReadRoll`; otherwise it rewrites to `follow-up` (`replace: true`) and lands on the calling deck.
   - `activity` requires `canAccessActivityTab`, `convert` the Customers lane, `board` the Subs lane (299); otherwise it rewrites.
-  - A missing tab resolves through [`resolveProspectsLanding`](../src/lib/prospects/prospectsLanding.ts) and is written into the URL (314–327). An estimator with no Prospects flag lands on `permits` (322).
-  - `setTab`, `setKindTab`, `openTeamTab` and `openDoubleProspect` remember the clicked top tab in localStorage (`prospects:lastTopTab`); `openResearchTab` and URL-driven landings never write it. Each also sets `?tab=` and deletes `prospect_id`.
+  - `overview` opens the landing page for anyone who reaches the page. `topTab` starts on it when the address opens on it (`opensOnOverview`), so the deck is not loaded under it (quirk 37 holds for every other tab).
+  - A missing tab resolves through [`resolveProspectsLanding`](../src/lib/prospects/prospectsLanding.ts) and is written into the URL: `overview`, or `follow-up` when the address carries `?prospect_id=` or `?newProspect=true`. A person who does not hold the deck gets `permits` there when they hold it, else `overview`.
+  - `setTab`, `setKindTab`, `openTeamTab` and `openDoubleProspect` each set `?tab=` and delete `prospect_id`. `openOverviewTab` writes `?tab=overview` alone, dropping what a lane or Permits left on the address. Nothing is remembered per browser since v2.8767.
 - **`?kind=`** (`gc-leads`, `subs`; bare for Customers): read first by `kindFromSearch` for the state's initial value (121), then by the `?tab=` effect (263). Written by `setKindTab` (408–427), which also drops `trade` and `for` off the Subs lane, by `openDoubleProspect`, and by `loadFollowUpProspects` when an inbound `?prospect_id=` is another lane's row (`useProspectsData.ts` 155–158).
 - **`?prospect_id=`:**
   - read by `loadFollowUpProspects` (fetch-and-prepend when missing), the index-sync effect (`useProspectsData.ts` 209–215), and the Prospect List effect (`useProspectListTab.ts` 42–61, which opens the right section, then strips the param)
@@ -493,7 +496,7 @@ All of it is in the page.
 - **`?trade=`** (Subs): the deck's trade filter. Read at 180 and inside `loadFollowUpProspects` (`useProspectsData.ts` 131); written by `setTradeFilter` (375–383, which also drops `prospect_id`); inbound from the bench's *Find N more* (`subsLaneHref`) and the list's **Call for ‹trade› →**.
 - **`?for=`** (Subs): the project a set of plans is for. Read at 184; written by `setPlansFor` (386–393); carried by the run and by `boardHref`.
 - **`?run=`** with `?trade=`, `?for=`, `?pkg=` (Subs): the run's ids, fixed at the press (`runFromSearch` / `runHref`, `callRun.ts`). Read at 188 and inside `loadFollowUpProspects` (`useProspectsData.ts` 126); written by the Board's `onCall` (1484).
-- **`?newProspect=true`** (Dashboard quick-add): effect 332–342 opens the New Prospect window and strips the param.
+- **`?newProspect=true`** (Dashboard quick-add): effect 332–342 opens the New Prospect window and strips the param, writing `tab=follow-up` when the address named no tab, so the window stays over the deck.
 - **`?stage=` / `?rate=`** (from the Dashboard pinned row, Needs you and the Person desk, e.g. `/prospects?tab=team&stage=review&rate=<id>`): handled **inside** TeamProspectsTab (effect 814–826). It passes through `coerceStage(wanted, shared)`, so a share holder's `hire`/`review` is ignored. It is applied once, then stripped.
 - **`?view=` / `?looks=` / `?city=`** (Permits): handled **inside** `ProspectsResearchTab` through `permitsLink.ts`. The parent only clears them in `openResearchTab`.
 - **`?roll=`** (State roll, v2.8233): `own` or `pulls`, read and written **inside** `StateRollTab` (`useSearchParams`, `replace: true`); a person without `canAccessLicenses` gets Pulls whatever the value, and one with it and no value gets Our own. `openRollTab` clears the Permits keys through `permitsLinkCleared` and never writes `roll`.
@@ -502,11 +505,12 @@ All of this stays in the parent (playbook rule), except the keys the two extract
 
 ## Test coverage by region
 
-`Prospects.tsx` has a render smoke since v2.7615, [`Prospects.render.test.tsx`](../src/pages/Prospects.render.test.tsx): 125 cases, the Hiring board and the Permits tab stubbed, its supabase stand-in lazy the way the real client is (a query is recorded only when it is awaited). Every cut ran its cases against the page before its move and after it. The pieces cut out are proven through it; none of them has a render test of its own. No e2e spec opens `/prospects`. TeamProspectsTab has [`TeamProspectsTab.render.test.tsx`](../src/components/prospects/TeamProspectsTab.render.test.tsx) with 6 cases. There is **no money math on this surface**, and the time sums and the copy-template rules are tested kernels now.
+`Prospects.tsx` has a render smoke since v2.7615, [`Prospects.render.test.tsx`](../src/pages/Prospects.render.test.tsx): 134 cases since v2.8767, the Hiring board and the Permits tab stubbed, its supabase stand-in lazy the way the real client is (a query is recorded only when it is awaited). Every cut ran its cases against the page before its move and after it. The pieces cut out are proven through it; none of them has a render test of its own. No e2e spec opens `/prospects`. TeamProspectsTab has [`TeamProspectsTab.render.test.tsx`](../src/components/prospects/TeamProspectsTab.render.test.tsx) with 6 cases. There is **no money math on this surface**, and the time sums and the copy-template rules are tested kernels now.
 
 | Region | Tested kernels (`it` blocks) | Render test | Untested inline logic |
 |---|---|---|---|
-| Shell / router | `prospectsLanding` (4), `prospectConversion` (23, incl. `canAccessProspectPipeline`), `laneLoad` (6), `prospectKinds` (21), `pagePadding` (2), `permitsLink` (9) | the smoke: every `?tab=` key on every lane, the lane doors, the roles | the `?tab` rewrite effect 246–329 and `setKindTab`'s param rules 408–427, both pressed by the smoke |
+| Overview | `funnelOverview` (21) | the smoke: the counts and presses, the ratio, Hires, a shared column, a part that cannot be read, the pill and back | the four reads' wiring (`funnelOverviewIo.ts`) |
+| Shell / router | `prospectsLanding` (5), `prospectConversion` (23, incl. `canAccessProspectPipeline`), `laneLoad` (6), `prospectKinds` (21), `pagePadding` (2), `permitsLink` (9) | the smoke: every `?tab=` key on every lane, the lane doors, the roles | the `?tab` rewrite effect 246–329 and `setKindTab`'s param rules 408–427, both pressed by the smoke |
 | Data seam | `subsDeckOrder` (9), `callingOrder` (31), `callLogState` (10) | the smoke: the calling orders, By rank with pins, Soonest bid, the ZZ rule, a lane switch | — |
 | The lanes | `subsLane` (13), `gcNeeds` (13), `subsStages` (12), `gcLeadLane` (14), `stripState` (1), `zzProspects` (2), `companyDouble` (9), `benchAsk` (2), `benchOrigin` (3), `benchRead` (5) | `ProspectJobsBox` (7), `ProspectBenchModal` (6), the smoke | `handleBenchSave`'s cache and pointer patch (page 924–943); `handleAskedUs`'s chain |
 | Follow Up | `callingOrder` (31), `callingLock` (10), `callingLockIo` (2), `callLogState` (10), `callRun` (17), `deckWords` (6), `textingRule` (1), `personBlock` (9), `phoneContact` (5), `prospectCopyTemplates` (27), `prospectFormat` (13), `prospectTimerSums` (11), `prospectTimerIo` (4), `leadThread` (18) | the smoke: the outcomes, the pointer, a run and its text, the lock, the copy templates | `writeCallOutcome`'s insert-then-delete (page 1066–1088) |
