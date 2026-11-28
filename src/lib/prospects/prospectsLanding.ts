@@ -1,52 +1,32 @@
 /**
- * Where `/prospects` lands when the URL names no `?tab=` (v2.2910, journey-map
- * J25-F1). The page has two top-level pipelines — Customers (the cold-call
- * deck with its timer) and Hiring (the prospective-hires board, per-user
- * `users.team_prospects_access`). Before this kernel every cold landing went to
- * the calling deck, so a hiring-only user was handed a live prospect card and a
- * running timer with the Hiring pill a small button away.
+ * Where `/prospects` lands when the address names no `?tab=` (punch list #450). The page has an Overview since
+ * v2.8767, the three funnels with their counts and the press that opens each step, and a bare address opens it for
+ * everyone: the nav link, a bookmark, a role that holds one door of the page or all of them.
  *
- * Rules, in order:
- * 1. Holds Hiring but cannot work the customer pipeline → Hiring. The deck would
- *    render its "no access" state anyway.
- * 2. No Hiring access → the calling deck (the only pipeline they have).
- * 3. Holds both → wherever they last chose (remembered per browser); the calling
- *    deck when nothing is remembered, because callers with a Hiring grant are
- *    still callers first.
+ * Two bare addresses still open the calling deck, because they ask for something only the deck has:
+ * 1. `?prospect_id=` names a prospect, and the deck puts that card up.
+ * 2. `?newProspect=true` is the Dashboard's quick add, and the New Prospect window opens over the deck.
+ *
+ * Until v2.8767 a bare address opened the deck or the Hiring board, whichever the person had pressed last
+ * (v2.2910, journey-map J25-F1), remembered per browser. The Overview draws only the doors a person holds, so
+ * nothing is left to remember.
  */
-export type ProspectsLandingTab = 'follow-up' | 'team'
-
-/** localStorage key for rule 3. Written on explicit top-tab clicks only, never on URL-driven landings. */
-export const PROSPECTS_LAST_TOP_TAB_KEY = 'prospects:lastTopTab'
+export type ProspectsLandingTab = 'overview' | 'follow-up'
 
 export type ProspectsLandingInput = {
-  /** `canAccessProspectPipeline(role, estimatorProspectsAccess)` — may the viewer work the customer deck? */
-  canAccessFollowUp: boolean
-  /** May the viewer open the Hiring board — `users.team_prospects_access`, or (v2.3805) a column shared with them? */
-  teamProspectsAccess: boolean
-  /** Last top tab the viewer clicked, if the browser remembers one. */
-  remembered?: string | null
+  /** The address carries `?prospect_id=`. */
+  namesAProspect: boolean
+  /** The address carries `?newProspect=true`. */
+  asksForNewProspect: boolean
 }
 
 export function resolveProspectsLanding(input: ProspectsLandingInput): ProspectsLandingTab {
-  if (!input.teamProspectsAccess) return 'follow-up'
-  if (!input.canAccessFollowUp) return 'team'
-  return input.remembered === 'team' ? 'team' : 'follow-up'
+  return input.namesAProspect || input.asksForNewProspect ? 'follow-up' : 'overview'
 }
 
-/** Best-effort read of the remembered top tab — storage can be absent or throw (private windows, blocked site data). */
-export function readRememberedProspectsTopTab(): string | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(PROSPECTS_LAST_TOP_TAB_KEY)
-  } catch {
-    return null
-  }
-}
-
-export function rememberProspectsTopTab(tab: ProspectsLandingTab): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(PROSPECTS_LAST_TOP_TAB_KEY, tab)
-  } catch {
-    // Storage is a convenience; landing still resolves without it.
-  }
+/** True when an address opens on Overview: it names it, or it names no tab and nothing only the deck has. */
+export function opensOnOverview(params: URLSearchParams): boolean {
+  const tab = params.get('tab')
+  if (tab) return tab === 'overview'
+  return resolveProspectsLanding({ namesAProspect: params.has('prospect_id'), asksForNewProspect: params.get('newProspect') === 'true' }) === 'overview'
 }

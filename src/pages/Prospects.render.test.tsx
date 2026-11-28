@@ -43,6 +43,14 @@ const world = vi.hoisted(() => ({
   gcProjects: [] as Array<Record<string, unknown>>,
   /** The Project Board's read fails (the Jobs to GC strip says so). */
   gcProjectsRefused: false,
+  /** What Overview reads beyond the deck: a city's permit count and skim wait, the State roll, the Hiring board. */
+  permitFunnel: { arrived: 0, skimmed: 0, kept: 0, pursuing: 0 } as Record<string, number>,
+  skimWait: { waiting: 0, oldest_on: null as string | null },
+  rollCount: 0,
+  candidates: [] as Array<Record<string, unknown>>,
+  hiringRoles: [] as Array<Record<string, unknown>>,
+  /** The deck's rows cannot be read: Overview says so on its card and offers the read again. */
+  prospectsRefused: false,
   nextId: 1,
 }))
 
@@ -52,7 +60,7 @@ vi.mock('../lib/supabase', () => {
   const eqs = (steps: Step[]) => Object.fromEntries(steps.filter((s) => s.method === 'eq').map((s) => [String(s.args[0]), s.args[1]]))
   const inList = (steps: Step[], col: string) => steps.find((s) => s.method === 'in' && s.args[0] === col)?.args[1] as unknown[] | undefined
 
-  function answer(table: string, steps: Step[]): { data: unknown; error: { message: string } | null } {
+  function answer(table: string, steps: Step[]): { data: unknown; error: { message: string } | null; count?: number } {
     const single = has(steps, 'single') || has(steps, 'maybeSingle')
     const list = (rows: Row[]) => ({ data: single ? (rows[0] ?? null) : rows, error: null })
     const filters = eqs(steps)
@@ -95,7 +103,18 @@ vi.mock('../lib/supabase', () => {
       return { data: null, error: null }
     }
     switch (table) {
+      case 'rpc:permit_funnel':
+        return { data: world.permitFunnel, error: null }
+      case 'rpc:permit_skim_wait':
+        return { data: [world.skimWait], error: null }
+      case 'license_roll':
+        return { data: null, error: null, count: world.rollCount }
+      case 'team_prospects':
+        return list(world.candidates)
+      case 'team_prospect_roles':
+        return list(world.hiringRoles)
       case 'prospects': {
+        if (world.prospectsRefused) return { data: null, error: { message: 'permission denied for table prospects' } }
         let rows = world.prospects
         if (filters.kind) rows = rows.filter((p) => p.kind === filters.kind)
         if (filters.id) rows = rows.filter((p) => p.id === filters.id)
@@ -288,6 +307,12 @@ function seed() {
   world.gcBoard = null
   world.gcProjects = []
   world.gcProjectsRefused = false
+  world.permitFunnel = { arrived: 0, skimmed: 0, kept: 0, pursuing: 0 }
+  world.skimWait = { waiting: 0, oldest_on: null }
+  world.rollCount = 0
+  world.candidates = []
+  world.hiringRoles = []
+  world.prospectsRefused = false
   world.nextId = 1
 }
 
@@ -334,18 +359,48 @@ async function deck(route: string) {
   await settle()
   return r
 }
+/** Overview is up and its reads have answered: no step still says it is being read. */
+async function overview(route: string) {
+  const r = open(route)
+  await screen.findByText(/Prospects turns work we could win/)
+  await waitFor(() => expect(screen.queryByText('Reading…')).toBeNull())
+  await settle()
+  return r
+}
+const funnel = (name: string) => screen.getByRole('region', { name })
+/** A step's box inside a funnel, by its key. */
+const stepOf = (name: string, key: string) => funnel(name).querySelector(`[data-step="${key}"]`) as HTMLElement
 /** The company on the card, read off the queue rail's row that says it is yours. */
 const onCard = () => screen.getByText('← you').closest('button')?.textContent ?? ''
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('the address picks the tab and the lane (dev)', () => {
-  it('with no tab named, lands on Follow Up on the Customers lane and writes the tab into the address', async () => {
-    await deck('/prospects')
+  it('with no tab named, lands on Overview and writes the tab into the address', async () => {
+    await overview('/prospects')
+    expect(where()).toBe('/prospects?tab=overview')
+    expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.queryByText('How did the call end?')).toBeNull()
+  })
+
+  it('Follow Up by name opens the Customers lane', async () => {
+    await deck('/prospects?tab=follow-up')
     expect(where()).toBe('/prospects?tab=follow-up')
     expect(onCard()).toContain('Alpha Builders')
     expect(screen.getByRole('button', { name: 'Convert' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Board' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Converted ✓' })).toBeTruthy()
+  })
+
+  it('a bare address that names a prospect opens the deck on that card', async () => {
+    await deck('/prospects?prospect_id=cu-2')
+    expect(where()).toBe('/prospects?prospect_id=cu-2&tab=follow-up')
+    expect(onCard()).toContain('Bravo Homes')
+  })
+
+  it('the Dashboard’s quick add opens the deck with the New Prospect window over it', async () => {
+    await deck('/prospects?newProspect=true')
+    expect(where()).toBe('/prospects?tab=follow-up')
+    expect(screen.getByRole('heading', { name: /New Prospect/ })).toBeTruthy()
   })
 
   it.each([
@@ -425,10 +480,88 @@ describe('the address picks the tab and the lane (dev)', () => {
   })
 })
 
+describe('Overview, the landing page', () => {
+  it('draws the three funnels with the counts the deck holds, and each box’s press opens its step', async () => {
+    await overview('/prospects?tab=overview')
+    // Three customers and two leads are on the deck; the one who cannot be reached left it.
+    expect(within(stepOf('Jobs', 'contact')).getByText('5')).toBeTruthy()
+    expect(within(stepOf('Jobs', 'contact')).getByText('to call')).toBeTruthy()
+    expect(within(stepOf('Jobs', 'contact')).getByRole('link', { name: 'Call the deck' }).getAttribute('href')).toBe('/prospects?tab=follow-up')
+    expect(within(stepOf('Jobs', 'ours')).getByRole('link', { name: 'Make a customer' }).getAttribute('href')).toBe('/prospects?tab=convert')
+    expect(within(stepOf('Subs', 'identify')).getByText('3')).toBeTruthy()
+    expect(within(stepOf('Subs', 'identify')).getByRole('link', { name: 'Open the list by trade' }).getAttribute('href')).toBe('/prospects?tab=prospect-list&kind=subs')
+    expect(within(stepOf('Subs', 'decide')).getByRole('link', { name: 'Open the Board' }).getAttribute('href')).toBe('/prospects?tab=board&kind=subs')
+    expect(within(stepOf('Hires', 'identify')).getByRole('link', { name: 'Open the State roll' }).getAttribute('href')).toBe('/prospects?tab=roll&roll=everyone')
+    expect(funnel('Subs').querySelector('[data-next]')?.textContent).toBe('Next: rank. 3 companies wait and none is ranked.')
+    expect(screen.queryByText(/You see the doors you hold/)).toBeNull()
+  })
+
+  it('floats the ratio on the slope between two steps, and none yet where nothing came through', async () => {
+    world.permitFunnel = { arrived: 40, skimmed: 4, kept: 2, pursuing: 1 }
+    world.skimWait = { waiting: 6, oldest_on: '2026-11-09' }
+    await overview('/prospects?tab=overview')
+    // Five cities at 40 permits and 2 kept: 200 on file, 10 being looked at.
+    expect(within(stepOf('Jobs', 'identify')).getByText('200')).toBeTruthy()
+    expect(within(stepOf('Jobs', 'decide')).getByText('10')).toBeTruthy()
+    const through = [...funnel('Jobs').querySelectorAll('[data-through]')].map((e) => e.textContent)
+    expect(through).toEqual(['20:1', '2:1', 'none yet'])
+    expect(funnel('Jobs').querySelector('[data-next]')?.textContent).toBe('Next: skim. 30 permits wait, the oldest since Nov 9.')
+    // The Subs deck holds three companies, none ranked and none called.
+    expect([...funnel('Subs').querySelectorAll('[data-through]')].map((e) => e.textContent)).toEqual(['none yet'])
+  })
+
+  it('reads the Hiring board and the State roll into Hires', async () => {
+    world.rollCount = 520
+    world.hiringRoles = [{ id: 'r1', name: 'Plumber' }]
+    world.candidates = [
+      { status: 'active', role_id: 'r1', created_at: '2026-07-17T12:00:00Z' },
+      { status: 'active', role_id: 'r1', created_at: '2026-07-18T12:00:00Z' },
+      { status: 'passed', role_id: 'r1', created_at: '2026-07-18T12:00:00Z' },
+      { status: 'hired', role_id: 'r1', created_at: '2026-07-19T12:00:00Z' },
+    ]
+    await overview('/prospects?tab=overview')
+    expect(within(stepOf('Hires', 'identify')).getAllByText('520').length).toBeGreaterThan(0)
+    expect(within(stepOf('Hires', 'decide')).getAllByText('2').length).toBeGreaterThan(0)
+    expect(within(stepOf('Hires', 'decide')).getByText('Plumber')).toBeTruthy()
+    expect(within(stepOf('Hires', 'ours')).getByText('hired')).toBeTruthy()
+    expect([...funnel('Hires').querySelectorAll('[data-through]')].map((e) => e.textContent)).toEqual(['260:1', 'none yet'])
+    expect(within(stepOf('Hires', 'contact')).getAllByRole('link', { name: /Screen/ })[0]?.getAttribute('href')).toBe('/prospects?tab=team&stage=screen')
+  })
+
+  it('a shared Hiring column opens Screen from Overview, and Hire stays the office’s', async () => {
+    world.teamProspectsAccess = false
+    world.hiringShares = ['r1']
+    await overview('/prospects?tab=overview')
+    expect(within(stepOf('Hires', 'decide')).getByRole('link', { name: 'Open Screen' })).toBeTruthy()
+    expect(within(stepOf('Hires', 'identify')).getByText('The State roll opens with the Hiring switch.')).toBeTruthy()
+    expect(within(stepOf('Hires', 'ours')).getByText('The office hires from the board.')).toBeTruthy()
+    expect(within(funnel('Hires')).queryByRole('link', { name: 'Open Hire' })).toBeNull()
+  })
+
+  it('says which part could not be read, and the other funnels still draw', async () => {
+    world.prospectsRefused = true
+    world.rollCount = 12
+    open('/prospects?tab=overview')
+    expect(await within(funnel('Jobs')).findByText(/permission denied for table prospects/)).toBeTruthy()
+    expect(within(stepOf('Jobs', 'contact')).getByText('This part was not read.')).toBeTruthy()
+    await waitFor(() => expect(within(stepOf('Hires', 'identify')).getAllByText('12').length).toBeGreaterThan(0))
+  })
+
+  it('the Overview pill leaves a lane for the landing page, and a box’s press comes back', async () => {
+    await deck('/prospects?tab=follow-up&kind=subs&trade=Concrete')
+    press('Overview')
+    await screen.findByText(/Prospects turns work we could win/)
+    expect(where()).toBe('/prospects?tab=overview')
+    fireEvent.click(await within(funnel('Jobs')).findByRole('link', { name: 'Call the deck' }))
+    await screen.findByText('How did the call end?')
+    expect(where()).toBe('/prospects?tab=follow-up')
+  })
+})
+
 describe('who may open what', () => {
   it.each(['master_technician', 'assistant', 'controller'])('%s works the deck', async (role) => {
     world.role = role
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(onCard()).toContain('Alpha Builders')
     expect(screen.getByRole('button', { name: 'New Prospect' })).toBeTruthy()
   })
@@ -447,17 +580,23 @@ describe('who may open what', () => {
   it('an estimator with the Prospects flag works the deck', async () => {
     world.role = 'estimator'
     world.estimatorProspectsAccess = true
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(onCard()).toContain('Alpha Builders')
   })
 
-  it('an estimator without the flag lands on Permits, and the deck’s address shows the way there', async () => {
+  it('an estimator without the flag lands on Overview with Permits as their door, and the deck’s address shows the way there', async () => {
     world.role = 'estimator'
     world.teamProspectsAccess = false
-    const a = open('/prospects')
-    expect(await screen.findByTestId('permits-tab')).toBeTruthy()
-    expect(where()).toBe('/prospects?tab=permits')
+    const a = await overview('/prospects')
+    expect(where()).toBe('/prospects?tab=overview')
     expect(screen.queryByRole('button', { name: 'Customers' })).toBeNull()
+    const jobs = within(funnel('Jobs'))
+    expect(jobs.getByRole('link', { name: 'Skim permits' }).getAttribute('href')).toBe('/prospects?tab=permits')
+    expect(jobs.getByText('The office calls the builders you pursue.')).toBeTruthy()
+    expect(jobs.queryByRole('link', { name: 'Call the deck' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Hires' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Subs' })).toBeNull()
+    expect(screen.getByText(/You see the doors you hold/)).toBeTruthy()
     a.unmount()
     open('/prospects?tab=follow-up')
     expect(await screen.findByText(/You don’t have access to Prospects/)).toBeTruthy()
@@ -497,7 +636,7 @@ describe('the deck', () => {
   })
 
   it('Next Prospect brings up the next card, names it in the address and logs the time', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Next Prospect →')
     await waitFor(() => expect(onCard()).toContain('Bravo Homes'))
     expect(where()).toBe('/prospects?tab=follow-up&prospect_id=cu-2')
@@ -514,14 +653,14 @@ describe('the deck', () => {
   })
 
   it('a row of the queue jumps to its card', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(screen.getByText('Charlie Group'))
     await waitFor(() => expect(onCard()).toContain('Charlie Group'))
     expect(where()).toBe('/prospects?tab=follow-up&prospect_id=cu-3')
   })
 
   it('Not a fit marks the prospect, notes it, logs the time and brings up the card that followed', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Not a fit')
     await waitFor(() => expect(onCard()).toContain('Bravo Homes'))
     expect(writesTo('prospects', 'update')).toEqual([{ table: 'prospects', method: 'update', payload: { prospect_fit_status: 'not_a_fit' }, filters: { id: 'cu-1' } }])
@@ -549,7 +688,7 @@ describe('the deck', () => {
   })
 
   it('Didn’t Answer logs the call, keeps the card up and clears its never-called chip', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(within(screen.getByText('← you').closest('button') as HTMLElement).getByText('never called')).toBeTruthy()
     press('Didn\'t Answer')
     await waitFor(() => expect(writesTo('prospect_comments', 'insert')).toHaveLength(1))
@@ -560,7 +699,7 @@ describe('the deck', () => {
   })
 
   it('Didn’t Answer moves to the next card when the caller ticked the box', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(screen.getByRole('checkbox', { name: /Automatically move to the next prospect/ }))
     press('Didn\'t Answer')
     await waitFor(() => expect(onCard()).toContain('Bravo Homes'))
@@ -569,7 +708,7 @@ describe('the deck', () => {
   })
 
   it('Answered logs the call with the typed words and warms the prospect by one', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.change(screen.getByPlaceholderText(/^Type what happened/), { target: { value: 'Send plans next week' } })
     press('Answered')
     await waitFor(() => expect(writesTo('prospect_comments', 'insert')).toHaveLength(1))
@@ -579,7 +718,7 @@ describe('the deck', () => {
 
   it('the calling order switch reloads the deck never-called first and remembers the choice', async () => {
     world.comments = [...world.comments, { id: 'c-9', prospect_id: 'cu-1', created_by: 'x', created_at: '2026-09-01T12:00:00Z', comment_text: 'no answer', interaction_type: 'didnt_answer' }]
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(onCard()).toContain('Alpha Builders')
     press('Never called')
     await waitFor(() => expect(screen.getByText('1 of 3')).toBeTruthy())
@@ -1056,13 +1195,13 @@ describe('the calling order and the deck’s order', () => {
 
   it('a remembered order is the one the deck loads in', async () => {
     remember('never_called_first')
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     await waitFor(() => expect(railOrder(/^(Alpha Builders|Bravo Homes|Charlie Group)$/)).toEqual(['Alpha Builders', 'Charlie Group', 'Bravo Homes']))
     expect(rail().getByRole('button', { name: 'Never called' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('the default order is coldest first', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(railOrder(/^(Alpha Builders|Bravo Homes|Charlie Group)$/)).toEqual(['Alpha Builders', 'Bravo Homes', 'Charlie Group'])
     expect(rail().getByRole('button', { name: 'Coldest' }).getAttribute('aria-pressed')).toBe('true')
   })
@@ -1091,7 +1230,7 @@ describe('the calling order and the deck’s order', () => {
 
   it('a lane that has no such order falls back to its own rows, and the switch offers only its own orders', async () => {
     remember('soonest_bid')
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(railOrder(/^(Alpha Builders|Bravo Homes|Charlie Group)$/)).toEqual(['Alpha Builders', 'Bravo Homes', 'Charlie Group'])
     expect(rail().queryByRole('button', { name: 'Soonest bid' })).toBeNull()
     expect(rail().queryByRole('button', { name: 'By rank' })).toBeNull()
@@ -1100,7 +1239,7 @@ describe('the calling order and the deck’s order', () => {
   it('a ZZ test company stays off the deck and the list for the office', async () => {
     world.role = 'assistant'
     world.prospects = [...world.prospects, prospect('cu-zz', 'customer', 'ZZ Test Company', { last_contact: '2026-08-01T12:00:00Z' })]
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(screen.getByText('1 of 3')).toBeTruthy()
     expect(screen.queryByText('ZZ Test Company')).toBeNull()
     press('Prospect List')
@@ -1109,7 +1248,7 @@ describe('the calling order and the deck’s order', () => {
   })
 
   it('switching lanes reloads the deck for the new lane and leaves no card of the old one', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Jobs to GC')
     await waitFor(() => expect(onCard()).toContain('Echo Owner'))
     expect(screen.queryByText('Alpha Builders')).toBeNull()
@@ -1145,7 +1284,7 @@ describe('the calling lock', () => {
   const lockUpserts = () => writesTo('prospect_calling_locks', 'upsert')
 
   it('looking at a card takes no lock; focusing the composer takes it, once', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(lockUpserts()).toHaveLength(0)
     const composer = screen.getByPlaceholderText(/^Type what happened/)
     fireEvent.focus(composer)
@@ -1157,7 +1296,7 @@ describe('the calling lock', () => {
   })
 
   it('an outcome press takes the lock for its card, and the next card takes its own', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Didn\'t Answer')
     await waitFor(() => expect(lockUpserts()).toHaveLength(1))
     press('Next Prospect →')
@@ -1171,7 +1310,7 @@ describe('the calling lock', () => {
   const mine = (prospectId: string) => ({ prospect_id: prospectId, user_id: 'smoke-auth-user-1' })
 
   it('moving to another card releases the lock this tab took', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.focus(screen.getByPlaceholderText(/^Type what happened/))
     await waitFor(() => expect(lockUpserts()).toHaveLength(1))
     expect(world.locks).toHaveLength(1)
@@ -1182,7 +1321,7 @@ describe('the calling lock', () => {
   })
 
   it('leaving the deck for another tab releases it too', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.focus(screen.getByPlaceholderText(/^Type what happened/))
     await waitFor(() => expect(lockUpserts()).toHaveLength(1))
     press('Prospect List')
@@ -1191,7 +1330,7 @@ describe('the calling lock', () => {
   })
 
   it('a card nobody locked is not released when the caller only looks and moves on by the queue', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(screen.getByText('Charlie Group'))
     await waitFor(() => expect(onCard()).toContain('Charlie Group'))
     await settle()
@@ -1199,7 +1338,7 @@ describe('the calling lock', () => {
   })
 
   it('an outcome that takes the card off the deck releases the caller’s lock on it', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Not a fit')
     await waitFor(() => expect(onCard()).toContain('Bravo Homes'))
     expect(lockReleases()).toContainEqual(mine('cu-1'))
@@ -1209,7 +1348,7 @@ describe('the calling lock', () => {
   })
 
   it('Didn’t Answer and Answered keep the lock: the caller is still on the card', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Didn\'t Answer')
     await waitFor(() => expect(writesTo('prospect_comments', 'insert')).toHaveLength(1))
     await settle()
@@ -1219,13 +1358,13 @@ describe('the calling lock', () => {
 
   it('a colleague’s live lock keeps its prospect off the deck', async () => {
     world.locks = [{ prospect_id: 'cu-1', user_id: 'other-user', locked_at: new Date().toISOString() }]
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     expect(onCard()).toContain('Bravo Homes')
     expect(screen.getByText('1 of 2')).toBeTruthy()
   })
 
   it('a colleague who took the card after it came up is named on it, and their lock is left alone', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     world.locks = [{ prospect_id: 'cu-1', user_id: 'other-user', locked_at: new Date().toISOString() }]
     fireEvent.focus(screen.getByPlaceholderText(/^Type what happened/))
     expect(await screen.findByText('Pat Office is calling this one')).toBeTruthy()
@@ -1233,7 +1372,7 @@ describe('the calling lock', () => {
   })
 
   it('a colleague’s stale lock is taken over', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     world.locks = [{ prospect_id: 'cu-1', user_id: 'other-user', locked_at: '2026-01-01T00:00:00Z' }]
     fireEvent.focus(screen.getByPlaceholderText(/^Type what happened/))
     await waitFor(() => expect(lockUpserts()).toHaveLength(1))
@@ -1248,7 +1387,7 @@ describe('the calling lock', () => {
   it('a takeover the database refuses claims no lock, and the next sign of intent tries again', async () => {
     // What the caller met before the policy let a stale row be taken, and what a colleague who dials in the same
     // second still meets: the upsert comes back refused. The lock is advisory, so the card carries on without it.
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     world.locks = [{ prospect_id: 'cu-1', user_id: 'other-user', locked_at: '2026-01-01T00:00:00Z' }]
     world.refuseLockUpserts = true
     fireEvent.focus(screen.getByPlaceholderText(/^Type what happened/))
@@ -1274,7 +1413,7 @@ describe('the copy templates', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     world.appSettings = [{ key: 'prospect_copy_phone_followup_email', value_text: 'Hi [prospect contact name], call me at [user phone number].' }]
     world.prospects = world.prospects.map((p) => (p.id === 'cu-1' ? { ...p, contact_name: null } : p))
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(await screen.findByRole('button', { name: 'Phone call Follow up Email' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Missing information')).toBeTruthy()
@@ -1285,7 +1424,7 @@ describe('the copy templates', () => {
   it('Edit template saves a person’s own words, and Copy then uses them', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click((await screen.findAllByTitle('Edit template'))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Edit No Response Email')).toBeTruthy()
@@ -1304,7 +1443,7 @@ describe('the copy templates', () => {
     const fake = { href: '' }
     Object.defineProperty(window, 'location', { value: fake, configurable: true, writable: true })
     try {
-      await deck('/prospects')
+      await deck('/prospects?tab=follow-up')
       fireEvent.click((await screen.findAllByTitle('Open in email'))[0] as HTMLElement)
       await waitFor(() => expect(writesTo('prospect_email_sent', 'upsert')).toHaveLength(1))
       expect(fake.href).toBe(`mailto:${encodeURIComponent('pat@example.test')}?subject=&body=${encodeURIComponent('Hello Alpha Builders, this is Pat Office.')}`)
@@ -1380,7 +1519,7 @@ describe('the windows', () => {
 
   it('an empty lane’s New Prospect opens with clean boxes, whatever was typed before', async () => {
     world.prospects = world.prospects.filter((p) => p.kind !== 'sub')
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('New Prospect')
     let dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('Company'), { target: { value: 'Half Typed' } })
@@ -1406,7 +1545,7 @@ describe('the windows', () => {
   })
 
   it('Edit prospect opens on the card’s facts and saves them', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Edit prospect')
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Edit Prospect')).toBeTruthy()
@@ -1420,7 +1559,7 @@ describe('the windows', () => {
   })
 
   it('New Prospect closes on Escape while untouched, and asks once something is typed', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('New Prospect')
     let dialog = await screen.findByRole('dialog')
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -1434,7 +1573,7 @@ describe('the windows', () => {
   })
 
   it('New Prospect with nobody named says what is missing and writes nothing', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('New Prospect')
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -1445,7 +1584,7 @@ describe('the windows', () => {
   })
 
   it('New Prospect picked as another kind saves that kind and moves to its lane', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('New Prospect')
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('radio', { name: /A sub/ }))
@@ -1458,7 +1597,7 @@ describe('the windows', () => {
   })
 
   it('Edit prospect on the card warms it with +, and Delete asks, deletes it and brings up the next card', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Edit prospect')
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: '+1' }))
@@ -1474,7 +1613,7 @@ describe('the windows', () => {
   })
 
   it('Edit prospect asks before it throws away a change', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Edit prospect')
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('Company'), { target: { value: 'Alpha Builders West' } })
@@ -1484,7 +1623,7 @@ describe('the windows', () => {
   })
 
   it('Set callback opens its window and saves a callback for the card', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Set callback')
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Set Call back date and time')).toBeTruthy()
@@ -1495,7 +1634,7 @@ describe('the windows', () => {
 
   it('the card’s clock opens Timer history, and my time opens My time', async () => {
     world.timerEvents = [{ id: 't-1', created_at: '2026-10-01T12:00:00Z', timer_seconds: 125, button_name: 'next_prospect', prospect: { company_name: 'Alpha Builders' } }]
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(screen.getByTitle(/Click to view history/))
     const history = await screen.findByRole('dialog')
     expect(within(history).getByText('Timer history')).toBeTruthy()
@@ -1509,7 +1648,7 @@ describe('the windows', () => {
   })
 
   it('Timer history with nothing timed says so', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(screen.getByTitle(/Click to view history/))
     const history = await screen.findByRole('dialog')
     expect(await within(history).findByText('No events yet.')).toBeTruthy()
@@ -1517,7 +1656,7 @@ describe('the windows', () => {
 
   it('My time adds up the caller’s timed seconds', async () => {
     world.timerEvents = [{ id: 't-1', created_at: '2026-10-01T12:00:00Z', timer_seconds: 125, button_name: 'next_prospect', prospect: null }]
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('my time')
     const mine = await screen.findByRole('dialog')
     await waitFor(() => expect(within(mine).getAllByText('02:05')).toHaveLength(4))
@@ -1527,7 +1666,7 @@ describe('the windows', () => {
   })
 
   it('Set callback saves the typed note, and Cancel saves nothing', async () => {
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     press('Set callback')
     let dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -1547,7 +1686,7 @@ describe('the windows', () => {
   it('a template’s Copy puts the filled words on the clipboard', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    await deck('/prospects')
+    await deck('/prospects?tab=follow-up')
     fireEvent.click(await screen.findByRole('button', { name: 'No Response Email' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('Hello Alpha Builders, this is Pat Office.'))
   })

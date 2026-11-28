@@ -2876,10 +2876,10 @@ A training-mode account cannot sign, since starting a paper is a write.
   **The share holder's tab** (v2.3805): the Prospects page opens the Hiring pill for anyone with a share (`useMyHiringShares`) and renders the board `shared` — Screen / Interview / Try-out only, `hiringTabPowers()` withholding every office control (Passed, Advance to Hire, Hire / Pass / Keep trying, Delete, Merge, Add role, the column ⋯, Unsorted, the Passed bucket, Sources);
   the rest of the trimming is the policies returning only the shared columns' cards.
   A share never turns `team_prospects_access` on
-  - **Cold landing** (v2.2910, J25-F1): `/prospects` with no `?tab=` resolves through `resolveProspectsLanding` (`src/lib/prospects/prospectsLanding.ts`): a Hiring holder who cannot work the customer pipeline (`canAccessProspectPipeline` false) lands on Hiring;
-    a holder of both lands on the top tab they last clicked (per-browser `localStorage`), the calling deck by default;
-    no Hiring grant → the calling deck.
-    Nothing about access changes — only which of the tabs the viewer already holds opens first.
+  - **Cold landing** (v2.8767, punch list #450): `/prospects` with no `?tab=` lands on **Overview** for everyone, through `resolveProspectsLanding` (`src/lib/prospects/prospectsLanding.ts`);
+    an address that names a prospect or asks for New Prospect still opens the calling deck, for a person who holds it.
+    Overview draws a funnel when the viewer holds one of its doors, and a step behind a door they do not hold as words with no count and no press: `canAccessFollowUp` for the deck's steps and Subs, `canResearch` for Jobs' first two steps, `canOpenHiring` for Screen and the talking step, the Hiring switch itself for the State roll and Hire.
+    Nothing about access changes — each read runs under the tables' own row policies.
     Note the Layout nav still shows "Prospects" to estimators only with `estimator_prospects_access`, so an estimator holding Hiring alone has no nav entry to the board;
     since v2.6782 the nav reads **Permits** for an estimator without the flag (`/prospects?tab=permits`).
   - **Hire → roster hand-off** (v2.2910, J25-F4/F5): the `people` INSERT the modal performs is available from every Hire card ("Add to roster"), not only in the moment after the hired transition;

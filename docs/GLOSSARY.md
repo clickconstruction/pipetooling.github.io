@@ -383,6 +383,8 @@ the Hiring board is the fourth top tab (next entry) and **Permits** the fifth (v
 guide *research the permits a city issues and find work to bid*).
 **State roll** is the sixth top tab (v2.8198, punch list #411;
 see **State roll** below).
+**Overview** is the page's landing since v2.8767 (punch list #450, `?tab=overview`, first in the row): Jobs, Hires and Subs as **funnels** of four **steps**, Identify, Decide, Contact and Ours, each with its count and the press that opens it, the **through ratio** on the slope between two steps (how many go in for each one that comes through, `250:1`, `throughRatio`), and a **Next** line naming the one step that most needs a person (`src/lib/prospects/funnelOverview.ts`;
+guide *find your way around prospects*).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
