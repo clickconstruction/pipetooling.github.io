@@ -397,6 +397,12 @@ describe('the address picks the tab and the lane (dev)', () => {
     expect(onCard()).toContain('Bravo Homes')
   })
 
+  it('a bare address that names a lane opens that lane’s deck, as the guides’ doors do', async () => {
+    await deck('/prospects?kind=gc-leads')
+    expect(where()).toBe('/prospects?kind=gc-leads&tab=follow-up')
+    expect(onCard()).toContain('Echo Owner')
+  })
+
   it('the Dashboard’s quick add opens the deck with the New Prospect window over it', async () => {
     await deck('/prospects?newProspect=true')
     expect(where()).toBe('/prospects?tab=follow-up')
@@ -555,6 +561,32 @@ describe('Overview, the landing page', () => {
     fireEvent.click(await within(funnel('Jobs')).findByRole('link', { name: 'Call the deck' }))
     await screen.findByText('How did the call end?')
     expect(where()).toBe('/prospects?tab=follow-up')
+  })
+})
+
+describe('the top row runs in the order of the work', () => {
+  /** The row as it reads: a funnel's label in brackets, then its pills. */
+  const topRow = () => {
+    const row = screen.getByRole('button', { name: 'Overview' }).parentElement as HTMLElement
+    return [...row.children].map((el) => (el.hasAttribute('data-pill-label') ? `[${el.textContent}]` : el.textContent))
+  }
+
+  it('Overview, then Jobs from Permits to the lanes, then People from the State roll to Subs', async () => {
+    await overview('/prospects?tab=overview')
+    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits', 'Customers', 'Jobs to GC', '[People]', 'State roll', 'Hiring', 'Subs'])
+  })
+
+  it('an estimator with Permits alone gets Overview and Permits under Jobs', async () => {
+    world.role = 'estimator'
+    world.teamProspectsAccess = false
+    await overview('/prospects?tab=overview')
+    expect(topRow()).toEqual(['Overview', '[Jobs]', 'Permits'])
+  })
+
+  it('a lane’s pill is still the lit one on its lane', async () => {
+    await deck('/prospects?tab=follow-up&kind=subs')
+    expect(screen.getByRole('button', { name: 'Subs' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Customers' }).getAttribute('aria-current')).toBeNull()
   })
 })
 
