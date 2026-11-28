@@ -16,7 +16,7 @@ import { PUT_BACK, setAsideLines, setAsideTitle, type SetAsideRow } from '../../
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { callFirst, callTitle, CALL_WORDS, dayAfter, type CallTaskRow } from '../../lib/calls/callTasks'
 import { boxForNew } from '../../lib/messages/boxes'
-import { LONG_NAME_FIT, ONE_COLUMN } from '../../lib/messages/pageFit'
+import { LONG_NAME_FIT, ONE_COLUMN, WAIT_LINE_FIT, WAIT_LINE_WORDS_FIT } from '../../lib/messages/pageFit'
 import { lineGcProject } from '../../lib/followUp/askArchitect'
 import type { FollowUpContact, FollowUpLine } from '../../lib/followUp/followUpRows'
 import { NEW_LANE_EMPTY, type NewLaneRow } from '../../lib/followUp/newLane'
@@ -230,7 +230,9 @@ function Section({ id, name, count, note, look, color, action, children }: { id:
  * and `pill` after it. `band` (v2.6507) is the desk that finishes the row, drawn as a strip on the row's left edge with
  * the row's padding moved right by its width; null draws the row as it was. Who has them is a face at the row's right
  * (v2.8768, `WhoHasItPill`'s `face`); on a phone it rides the name's own line, so the grey line under it keeps the
- * row's whole width and no row gives the pill a line of its own.
+ * row's whole width and no row gives the pill a line of its own. `wait` is the row's wait chip (v2.8784): by the name
+ * at a desk, after `pill`, and leading the grey line on a phone, where the address after the name had pushed it to a
+ * line of its own.
  */
 function Row<C, N extends { contactId: string }>({
   contact,
@@ -238,6 +240,7 @@ function Row<C, N extends { contactId: string }>({
   lead,
   beside,
   pill,
+  wait,
   sub,
   snippet,
   acts,
@@ -249,6 +252,7 @@ function Row<C, N extends { contactId: string }>({
   lead?: ReactNode
   beside?: ReactNode
   pill?: ReactNode
+  wait?: ReactNode
   sub: string
   snippet?: ReactNode
   acts?: ReactNode
@@ -278,6 +282,7 @@ function Row<C, N extends { contactId: string }>({
       <strong style={LONG_NAME_FIT}>{contact.name}</strong>
       {beside}
       {pill}
+      {!phone && wait}
     </span>
   )
   const bandWidth = band ? (phone ? DESK_BAND.phone.width : DESK_BAND.desk.width) : 0
@@ -314,7 +319,14 @@ function Row<C, N extends { contactId: string }>({
             ) : (
               nameLine
             )}
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{sub}</span>
+            {phone && wait ? (
+              <span data-wait-line style={{ fontSize: '0.8rem', color: 'var(--text-muted)', ...WAIT_LINE_FIT }}>
+                {wait}
+                {sub && <span style={WAIT_LINE_WORDS_FIT}>{sub}</span>}
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{sub}</span>
+            )}
           </span>
           {!phone && who}
         </div>
@@ -459,7 +471,7 @@ function NewRowView<C, N extends { contactId: string }>({ row, contact, ...props
         ) : undefined
       }
       // The wait, said once (v2.8773): the chip Needs a reply has, counted from the row's own line against the clock.
-      pill={<OurMoveChip since={row.at} nowIso={nowIso} />}
+      wait={<OurMoveChip since={row.at} nowIso={nowIso} />}
       sub={[contact.kind === 'unknown' ? '' : companyOf(contact), row.via].filter(Boolean).join(' · ')}
       snippet={clip(row.words)}
       acts={
@@ -484,7 +496,7 @@ function ReplyRowView<C, N extends { contactId: string }>({ row, contact, ...pro
       landOn={row.landOnId}
       // The desk band (PR 2 of #258, v2.6616): the same rule as New's rows, read from the sender and the line they wrote on.
       band={deskReadOf(contact, line ?? null)}
-      pill={<OurMoveChip since={row.waitingSince} nowIso={nowIso} />}
+      wait={<OurMoveChip since={row.waitingSince} nowIso={nowIso} />}
       sub={companyOf(contact)}
       snippet={
         line ? (

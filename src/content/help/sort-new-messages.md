@@ -17,7 +17,7 @@ New messages that need sorting wait at the top of Follow up. Sort each one so th
 - **Which job?** means someone on two or more active jobs wrote. Their line went to their starred job on its own.
 - **Who has it?** means someone wrote and nobody is on the conversation yet.
 
-The person waiting longest is first. The {{chip:yellow|Our move · 3 h}} chip by the name says how long they have waited. It counts from their last message. The line under the name says how the message came in, such as *Text on the team number*.
+The person waiting longest is first. The {{chip:yellow|Our move · 3 h}} chip by the name says how long they have waited. It counts from their last message. The line under the name says how the message came in, such as *Text on the team number*. On a phone the chip starts that line.
 
 A person in **New** is not in **Needs a reply** too. Once sorted, they move to **Needs a reply** until someone answers. The chip goes with them.
 

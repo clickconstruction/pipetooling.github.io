@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   BID_BOARD_SEARCH_FLOOR,
   BID_BOARD_TOOLS_HEIGHT,
+  BID_BOARD_FILTER_WIDTH,
+  BID_BOARD_NONE_CHIP_WIDTH,
   BID_BOARD_WORDS_ROW,
   BID_BOARD_WORDS_ROW_WITH_ASK,
+  bidBoardFilterChipNarrow,
   bidBoardSearchPlaceholder,
   bidBoardToolsAskStyle,
   bidBoardToolsFilterStyle,
@@ -13,6 +16,7 @@ import {
   bidBoardToolsRowLayout,
   bidBoardToolsRowStyle,
   bidBoardToolsSearchStyle,
+  bidBoardWordsRow,
 } from './bidBoardToolsRow'
 
 /** The row's width at each window measured on 2026-11-19: the window less the page's padding. */
@@ -55,6 +59,38 @@ describe('bidBoardToolsRowLayout', () => {
     expect(BID_BOARD_WORDS_ROW_WITH_ASK).toBe(BID_BOARD_WORDS_ROW + 183 + 8)
   })
 
+  it('with nothing picked the house gives the row back 142 px, so the words stay on a narrower row', () => {
+    expect(BID_BOARD_FILTER_WIDTH.chip - BID_BOARD_FILTER_WIDTH.house).toBe(142)
+    expect(bidBoardWordsRow({ askOpen: false, filter: 'chip' })).toBe(BID_BOARD_WORDS_ROW)
+    expect(bidBoardWordsRow({ askOpen: false })).toBe(BID_BOARD_WORDS_ROW)
+    expect(bidBoardWordsRow({ askOpen: false, filter: 'house' })).toBe(BID_BOARD_WORDS_ROW - 142)
+    expect(bidBoardWordsRow({ askOpen: true, filter: 'house' })).toBe(BID_BOARD_WORDS_ROW_WITH_ASK - 142)
+    // No bid has a development: no filter is drawn, and its gap goes with it.
+    expect(bidBoardWordsRow({ askOpen: false, filter: 'none' })).toBe(BID_BOARD_WORDS_ROW - 178 - 8)
+    // At 1280 px with an ask open the words folded. With the house they stay.
+    expect(bidBoardToolsRowLayout({ phone: false, rowWidth: ROW.w1280, askOpen: true, filter: 'chip' }).words).toBe(false)
+    expect(bidBoardToolsRowLayout({ phone: false, rowWidth: ROW.w1280, askOpen: true, filter: 'house' }).words).toBe(true)
+    // At 1024 px the words folded for everyone. With the house and no ask they stay: 320 + 36 + 468 and two gaps is 840.
+    expect(bidBoardWordsRow({ askOpen: false, filter: 'house' })).toBe(320 + 36 + 468 + 16)
+    expect(bidBoardToolsRowLayout({ phone: false, rowWidth: ROW.w1024, askOpen: false, filter: 'house' }).words).toBe(true)
+    expect(bidBoardToolsRowLayout({ phone: false, rowWidth: ROW.w1024, askOpen: true, filter: 'house' }).words).toBe(false)
+    // At 768 px they fold whatever the filter draws.
+    expect(bidBoardToolsRowLayout({ phone: false, rowWidth: ROW.w768, askOpen: false, filter: 'house' }).words).toBe(false)
+  })
+
+  it('a phone’s chip reads its short words where its line cannot hold No development set', () => {
+    // A 375 px phone: 343 px of row. Beside the four presses the chip has 128 px, beside the ask 152.
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: 343, askOpen: false })).toBe(true)
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: 343, askOpen: true })).toBe(true)
+    // A wide phone, or a tablet under the card width, has the room.
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: 568, askOpen: false })).toBe(false)
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: 207 + 8 + BID_BOARD_NONE_CHIP_WIDTH, askOpen: false })).toBe(false)
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: 207 + 8 + BID_BOARD_NONE_CHIP_WIDTH - 1, askOpen: false })).toBe(true)
+    // Unmeasured, a phone reads as short. A desk never does.
+    expect(bidBoardFilterChipNarrow({ phone: true, rowWidth: null, askOpen: false })).toBe(true)
+    expect(bidBoardFilterChipNarrow({ phone: false, rowWidth: 343, askOpen: true })).toBe(false)
+  })
+
   it('before the row is measured a desk draws its words, as it always has', () => {
     expect(bidBoardToolsRowLayout({ phone: false, rowWidth: null, askOpen: true })).toEqual({ words: true, markedCompact: false })
   })
@@ -75,11 +111,20 @@ describe('the row never spills', () => {
     expect(bidBoardToolsSearchStyle(false).minWidth).toBe(0)
   })
 
-  it('the filter keeps the left of a wrapped line, capped at 7.5rem on a phone', () => {
-    expect(bidBoardToolsFilterStyle(true).marginRight).toBe('auto')
-    expect(bidBoardToolsFilterStyle(true).maxWidth).toBe('7.5rem')
-    expect(bidBoardToolsFilterStyle(false).maxWidth).toBe('13rem')
-    expect(bidBoardToolsFilterStyle(false).flexShrink).toBe(0)
+  it('the house keeps the left of a wrapped line and never shrinks, at a desk and on a phone', () => {
+    for (const phone of [true, false]) {
+      expect(bidBoardToolsFilterStyle(phone).marginRight).toBe('auto')
+      expect(bidBoardToolsFilterStyle(phone).flexShrink).toBe(0)
+      expect(bidBoardToolsFilterStyle(phone).maxWidth).toBeUndefined()
+    }
+  })
+
+  it('a pick is a chip: capped at 13rem at a desk, and on a phone it takes what its line has left', () => {
+    expect(bidBoardToolsFilterStyle(false, true).maxWidth).toBe('13rem')
+    expect(bidBoardToolsFilterStyle(false, true).flexShrink).toBe(0)
+    expect(bidBoardToolsFilterStyle(false, true).marginRight).toBe('auto')
+    // It asks for 7.5rem, so the ask stays on its line, and grows from there.
+    expect(bidBoardToolsFilterStyle(true, true)).toEqual({ flex: '1 1 0', minWidth: '7.5rem' })
   })
 
   it('a group wider than its line shrinks to the line and wraps its presses (v2.7912), at every width now', () => {

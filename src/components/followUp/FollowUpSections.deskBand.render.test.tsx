@@ -142,12 +142,23 @@ describe('the wait chip on a New row (v2.8773)', () => {
     expect(rowOf('dale').textContent).not.toMatch(/yesterday|today at/)
   })
 
-  it('at 375: the chip stays on the name’s line, which may wrap, beside the face', () => {
+  it('at 375: the chip leaves the name’s line and leads the grey line under it, the words after it (v2.8784)', () => {
     draw(375)
     const nameLine = rowOf('priya').querySelector<HTMLElement>('[data-who-on-name-line]')!
-    expect(nameLine.contains(chipOf('priya'))).toBe(true)
-    expect(chipOf('priya').parentElement?.style.flexWrap).toBe('wrap')
-    expect(chipOf('priya').parentElement?.style.minWidth).toBe('0')
+    expect(nameLine.contains(chipOf('priya'))).toBe(false)
+    const line = rowOf('priya').querySelector<HTMLElement>('[data-wait-line]')!
+    expect(line.firstElementChild).toBe(chipOf('priya'))
+    expect([...line.children].map((el) => el.textContent)).toEqual(['Our move · 1 d', 'customer · Text on the team number'])
+    expect([line.style.display, line.style.flexWrap, line.style.minWidth]).toEqual(['flex', 'wrap', '0'])
+    expect((line.lastElementChild as HTMLElement).style.overflowWrap).toBe('anywhere')
+    // The wait is said once: one chip a row, and one grey line.
+    expect(within(rowOf('priya')).getAllByTitle(OUR_MOVE_WHY)).toHaveLength(1)
+    expect(rowOf('dale').querySelectorAll('[data-wait-line]')).toHaveLength(1)
+  })
+
+  it('at 1400 no row draws the phone’s line: the chip stays by the name', () => {
+    draw(1400)
+    expect(document.querySelector('[data-wait-line]')).toBeNull()
   })
 
   it('counts against the clock the lane is handed, not the words the kernel kept', () => {
@@ -184,6 +195,10 @@ describe('the band on a Needs a reply row (PR 2 of #258, v2.6616)', () => {
   it('at 375: the band narrows to 18 on a Needs a reply row too', () => {
     drawReplies(375)
     expect(within(rowOf('ridge')).getByRole('img', { name: /Estimating/ }).style.width).toBe(`${DESK_BAND.phone.width}px`)
+    // The wait chip leads the grey line here as on New (v2.8784): before the company, or the kind's word with none.
+    const lineOfRow = (id: string) => [...rowOf(id).querySelector<HTMLElement>('[data-wait-line]')!.children].map((el) => el.textContent)
+    expect(lineOfRow('ridge')).toEqual(['Our move · 1 d', 'Ridgeway Builders'])
+    expect(lineOfRow('jesse')).toEqual(['Our move · 1 d', 'who is this?'])
   })
 })
 

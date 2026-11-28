@@ -28,7 +28,7 @@ Press anywhere on a row to open the person's thread at their message. The button
 
 ## Needs a reply
 
-The person waiting longest is at the top. The {{chip:yellow|Our move · 2 d}} chip says how long they have waited. It counts minutes, then hours, then days. A row in **New** wears the same chip. The row shows their last message.
+The person waiting longest is at the top. The {{chip:yellow|Our move · 2 d}} chip says how long they have waited. It counts minutes, then hours, then days. A row in **New** wears the same chip. On a phone the chip starts the line under the name. The row shows their last message.
 
 - Press {{button:blue|Reply}} to open their thread and answer. A number we do not know shows {{button:blue|Who is this?}} instead.
 - Press {{button:outline|No reply needed}} when nothing is owed. The row leaves Follow up.

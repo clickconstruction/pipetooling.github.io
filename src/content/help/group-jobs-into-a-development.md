@@ -43,7 +43,7 @@ The match reads the address alone. Spelling, capitals and a zip code do not matt
 - **Pipeline development filter**: once any job has a development, a house-icon dropdown appears next to the search. Pick a development to see only its jobs. Every section and total follows. Pick **No development set** to see the jobs still needing one.
 - **Bids → Bid Board**: under the GC on the row, marked with the same house icon. Open the row and the development reads beside the GC. Press the name in either place to open the development in a window.
 - **Bid Board search**: typing a development's name surfaces every bid in it.
-- **Bid Board development filter**: once any bid has a development, a house-icon dropdown appears next to the search. Pick a development to see only its bids. Pick **No development set** to see the bids still needing one.
+- **Bid Board development filter**: once any bid has a development, a grey house appears next to the search. Press the house and pick a development to see only its bids. Each row of the menu shows how many bids it holds. The house then turns into a blue chip with the development's name. Press the **×** on the chip to see every bid again. Pick **No development set** to see the bids still needing one. With a development picked, the foot of the menu opens it in a window. The address keeps your pick, so you can send the link to a teammate.
 - **Bid window**: under the bid number on the Bid tab. Press the name to open the development in a window.
 
 ## Review money by development
