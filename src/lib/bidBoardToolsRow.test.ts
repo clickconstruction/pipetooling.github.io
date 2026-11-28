@@ -19,7 +19,7 @@ import {
 const ROW = { w1440: 1328, w1280: 1168, w1024: 912, w768: 704 }
 
 describe('bidBoardToolsRowLayout', () => {
-  it('a phone draws the three book presses as icons and Marked as its circle, whatever the row measures', () => {
+  it('a phone draws the two book presses as icons and Marked as its circle, whatever the row measures', () => {
     expect(bidBoardToolsRowLayout({ phone: true, rowWidth: 343, askOpen: false })).toEqual({ words: false, markedCompact: true })
     expect(bidBoardToolsRowLayout({ phone: true, rowWidth: null, askOpen: true })).toEqual({ words: false, markedCompact: true })
   })
@@ -47,6 +47,12 @@ describe('bidBoardToolsRowLayout', () => {
     expect(bidBoardToolsRowLayout({ phone: false, rowWidth: BID_BOARD_WORDS_ROW_WITH_ASK, askOpen: true }).words).toBe(true)
     expect(bidBoardToolsRowLayout({ phone: false, rowWidth: BID_BOARD_WORDS_ROW_WITH_ASK - 1, askOpen: true }).words).toBe(false)
     expect(BID_BOARD_WORDS_ROW_WITH_ASK).toBeGreaterThan(BID_BOARD_WORDS_ROW)
+  })
+
+  it('the widths are the row’s measured parts: the filter, four worded presses, two gaps and the search’s 320 px', () => {
+    // v2.8781: Pricing rules left the row. It was 128 px and a gap of 8, so both widths came down by 135.
+    expect(BID_BOARD_WORDS_ROW).toBe(178 + 468 + 16 + 320)
+    expect(BID_BOARD_WORDS_ROW_WITH_ASK).toBe(BID_BOARD_WORDS_ROW + 183 + 8)
   })
 
   it('before the row is measured a desk draws its words, as it always has', () => {

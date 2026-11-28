@@ -5,15 +5,11 @@ roles: dev, master_technician, assistant, controller, estimator
 keywords: pricing rules, price list, price list version, difficulty, gc rating, points, cost lines, field hours, office hours, paying point, cap, bid board, pricing tab, workbench, take a line off, rated higher since this was priced, who may rate, the site, site scale, pick the site, occupied building, phases
 ---
 
-A GC's rating is points. The price list says what a point costs on a bid. The owner and the controller set it once, on the Bid Board. Every bid to a rated GC reads it when the Pricing tab first costs the bid. The points become cost lines on the Labor tab. Margin stays margin.
+A GC's rating is points. The price list says what a point costs on a bid. The owner and the controller set it once, in **Pricing rules**. Every bid to a rated GC reads it when the Pricing tab first costs the bid. The points become cost lines on the Labor tab. Margin stays margin.
 
 ## Open the price list
 
-There are two doors. Both open the same sheet.
-
-Open **Bids** and press **Bid Board**. Press {{button:outline|Pricing rules}} in the tools row.
-
-Or open a bid on the **Pricing** tab. Under the Workbench's totals, press **Pricing rules**. The price list version in force reads beside it.
+Open a bid on the **Pricing** tab. Under the Workbench's totals, press **Pricing rules**. The price list version in force reads beside it.
 
 :::example The door under the Workbench's totals
 **Pricing rules** price list version 2 · 2026-11-16 by the app
@@ -22,6 +18,8 @@ Or open a bid on the **Pricing** tab. Under the Workbench's totals, press **Pric
 A bid with difficulty lines shows the difficulty chip there. Press the chip, then press the price list version in the fold.
 
 The sheet opens on the published version. Estimators read it. The owner, the controller and a dev edit it.
+
+The rules are the company's and not one bid's. Every bid with a Workbench opens the same sheet. A bid with nothing to price yet has no Workbench, so open a bid that has counts.
 
 ## What the rules say
 
@@ -65,7 +63,7 @@ The sheet also says who may rate a GC: the office, the estimators, the masters. 
 
 :::steps
 
-1. Press {{button:outline|Pricing rules}} on the Bid Board, or **Pricing rules** on a bid's Pricing tab.
+1. Open a bid on the **Pricing** tab and press **Pricing rules** under the Workbench's totals.
 2. Change a number. The try-it line under the rules reads the new numbers on an example bid at once.
 3. Press {{button:blue|Save as version 2}}. The press names the next version.
 
