@@ -15,7 +15,7 @@ covers:
   - src/lib/prospects/ (the kernels: prospectKinds, prospectRow, prospectFormat, prospectCopyTemplates, prospectTimerSums, prospectTimerIo, prospectWeekReportIo, subsDeckOrder, benchRead, callingLockIo, subsLane, gcLeadLane, laneLoad, companyDouble, deckWords, windowLeave, zzProspects, stripState, personBlock, mapsShareText, textingRule, subsStages, benchOrigin, subsBoard, subRecord, callRun, subsRanks, benchAsk, needTones, gcNeeds, pagePadding)
 mapped_at: 82094de18b
 audience: Developers, AI Agents
-last_updated: 2026-11-23
+last_updated: 2026-11-28
 sections: What this surface is; Master summary table; Shared substrate; Per-tab dossiers; TeamProspectsTab sub-decomposition; Page-level windows; URL / navigation router; Test coverage by region; Stage-A pure-logic inventory; Preserve-quirks list; Recommended extraction order; Hazards
 ---
 
@@ -95,7 +95,7 @@ The top row (1290–1311) draws six pills: **Customers**, **Jobs to GC** and **S
 | Activity | every lane, dev and assistant-like | the week report, Source success on a lane, Marked / Updated by day |
 | Hiring (`team`) | — | `TeamProspectsTab`: the five-stage hiring board |
 | Permits (`permits`) | — | `ProspectsResearchTab`: the cities' permit feeds, the skim, Investigate / Pursue / Pass / Has a plumber, Builders, Market, Find |
-| State roll (`roll`) | `?roll=own` · `?roll=pulls` | `StateRollTabForUser` → `StateRollTab`: the state's licensed plumbers kept for our counties and our own numbers. Our own (`StateRollOwn`, for `canAccessLicenses`) and Pulls |
+| State roll (`roll`) | `?roll=own` · `?roll=everyone` · `?roll=pulls` | `StateRollTabForUser` → `StateRollTab`: the state's licensed plumbers kept for our counties and our own numbers. Our own (`StateRollOwn`, for `canAccessLicenses`), Everyone (`StateRollEveryone`, which takes the tab's view pills in as `viewPills` and puts its search on their line) and Pulls |
 
 One `?tab=` param selects the top tab and the sub-tab together, and `?kind=` selects the lane (`gc-leads` or `subs`; the customer deck keeps its bare URL). See [URL / navigation router](#url--navigation-router-parent-permanent).
 

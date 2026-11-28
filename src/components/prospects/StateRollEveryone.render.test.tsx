@@ -88,9 +88,12 @@ describe('StateRollEveryone', () => {
     renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />)
     await screen.findByText('Pat Sample')
     expect(io.readEveryonePage).toHaveBeenCalledWith(expect.objectContaining({ counties: ['BEXAR', 'GUADALUPE'], page: 0, search: '', filter: expect.objectContaining({ status: 'current' }) }))
-    expect(screen.getByRole('button', { name: /Current · 5,687/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: /Lapsed · 819/ }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: /Has our notes · 1/ })).toBeTruthy()
+    // The standing is one two-part switch, each half with its count for the whole roll.
+    const standing = screen.getByRole('group', { name: 'Standing' })
+    expect(within(standing).getByRole('button', { name: 'Current 5,687' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(standing).getByRole('button', { name: 'Lapsed 819' }).getAttribute('aria-pressed')).toBe('false')
+    expect(within(screen.getByRole('group', { name: 'Rank' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Master', 'Journeyman', 'Tradesman', 'Medical gas'])
+    expect(screen.getByRole('button', { name: 'Has our notes 1' })).toBeTruthy()
     const table = document.querySelector('[data-roll-everyone="table"]') as HTMLElement
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'License', 'Since', 'Expires', 'County', 'Ours'])
     const pat = document.querySelector('[data-roll-row="r1"]') as HTMLElement
@@ -103,7 +106,73 @@ describe('StateRollEveryone', () => {
     expect(long.textContent).toContain('Maximiliana Esperanza Vanderhoogstraaten-Macallister III')
     expect(long.textContent).toContain('One of ours')
     expect(long.textContent).toContain('Lapsed')
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Showing 2 of 2.')
+    // A current license is its date alone: only a lapsed one says so, so a row stays one line.
+    expect(pat.textContent).not.toContain('Current')
+    // The count sits at the right end of the filter line, which is the table's top edge.
+    const filters = document.querySelector('[data-roll-filters="table"]') as HTMLElement
+    expect(filters.querySelector('[aria-live="polite"]')?.textContent).toBe('Showing 2 of 2.')
+    expect(filters.parentElement?.parentElement?.contains(table)).toBe(true)
+    expect(document.querySelectorAll('[aria-live="polite"]').length).toBe(1)
+  })
+
+  it('puts the search on the line of the view pills the tab hands in', async () => {
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" viewPills={<div data-pills>Our own Everyone Pulls</div>} />)
+    await screen.findByText('Pat Sample')
+    const head = document.querySelector('[data-roll-head]') as HTMLElement
+    expect(head.querySelector('[data-pills]')).toBeTruthy()
+    expect(head.contains(screen.getByPlaceholderText('Search a name or a license number'))).toBe(true)
+  })
+
+  it('keeps the view pills on the page while the roll is read and when it cannot be read', async () => {
+    io.readEveryoneFrame.mockRejectedValueOnce(new Error('permission denied for table license_roll'))
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" viewPills={<div data-pills>Pulls</div>} />)
+    expect(document.querySelector('[data-pills]')).toBeTruthy()
+    await screen.findByText('The state roll could not be read.')
+    expect(document.querySelector('[data-pills]')).toBeTruthy()
+  })
+
+  it('shows both standings on a press of the lit half, and one on a press of the other', async () => {
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />)
+    await screen.findByText('Pat Sample')
+    fireEvent.click(screen.getByRole('button', { name: 'Current 5,687' }))
+    await waitFor(() => expect(io.readEveryonePage).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, filter: expect.objectContaining({ status: null }) })))
+    expect(screen.getByRole('button', { name: 'Current 5,687' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Lapsed 819' }))
+    await waitFor(() => expect(io.readEveryonePage).toHaveBeenLastCalledWith(expect.objectContaining({ filter: expect.objectContaining({ status: 'lapsed' }) })))
+    expect(screen.getByRole('button', { name: 'Lapsed 819' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('keeps the filters on the page when nobody matches them', async () => {
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />)
+    await screen.findByText('Pat Sample')
+    io.readEveryonePage.mockResolvedValue({ rows: [], total: 0 })
+    fireEvent.click(screen.getByRole('button', { name: 'Tradesman' }))
+    await screen.findByText('No people match the filters.')
+    expect(document.querySelector('[data-roll-everyone="table"]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tradesman' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('group', { name: 'Standing' })).toBeTruthy()
+  })
+
+  it('on a phone, slides the filters sideways at a thumb’s height with the count under them', async () => {
+    const was = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('640'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    try {
+      renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />)
+      await screen.findByText('Pat Sample')
+      expect(document.querySelector('[data-roll-everyone="list"]')).toBeTruthy()
+      const slide = document.querySelector('[data-roll-filters="slide"]') as HTMLElement
+      expect(slide.style.overflowX).toBe('auto')
+      expect(document.querySelector('[data-roll-filters="table"]')).toBeNull()
+      expect(within(slide).getAllByRole('button').every((b) => b.style.minHeight === '44px')).toBe(true)
+      // The count is the line under the filters, never inside the line that slides.
+      expect(slide.querySelector('[aria-live="polite"]')).toBeNull()
+      expect(slide.nextElementSibling?.getAttribute('aria-live')).toBe('polite')
+      expect(slide.nextElementSibling?.textContent).toBe('Showing 2 of 2.')
+      // A phone's card still says Current beside the name, where it costs no line.
+      expect((document.querySelector('[data-roll-row="r1"]') as HTMLElement).textContent).toContain('Current')
+    } finally {
+      window.matchMedia = was
+    }
   })
 
   it('never says one of ours to a person who may not open People → Licenses', async () => {
