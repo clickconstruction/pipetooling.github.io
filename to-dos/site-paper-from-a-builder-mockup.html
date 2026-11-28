@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A builder makes the paper a site asks for — the mock-up</title>
+<style>
+  /* Punch list #451. Drawn from the built window (KeptPaperBuilderWindow over SiteSecrecy), not ahead of it.
+     Everything here is made up: Larkspur Row, the Site Secrecy Agreement (sample), the Site papers packet, every
+     count, date and revision. No clause wording: each clause is a placeholder line. The frames use the app's own
+     token values (src/index.css), light and dark. A dashed copper outline marks what this card added. */
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eceae4; color: #1f2937; font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; padding: 0 16px 72px; overflow-x: hidden; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header.top { padding: 28px 0 14px; border-bottom: 2px solid #111827; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5f6672; margin: 0 0 4px; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.15; color: #111827; max-width: 36ch; }
+  header.top p { margin: 8px 0 0; color: #374151; max-width: 100ch; }
+  h2.sec { font-size: 20px; margin: 46px 0 6px; color: #111827; }
+  .lede { margin: 0 0 6px; color: #374151; max-width: 104ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; margin-top: 14px; }
+  .col { display: grid; gap: 6px; min-width: 0; max-width: 100%; }
+  .cap { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5f6672; }
+  .cap b { color: #9a4a1c; }
+  .frame { width: fit-content; max-width: 100%; overflow-x: auto; border: 1px solid #cfd4db; border-radius: 12px; box-shadow: 0 8px 24px rgba(17,24,39,.08); }
+  .note { margin: 18px 0 0; padding: 10px 12px; border-left: 3px solid #9a4a1c; background: #f4efe6; color: #374151; max-width: 104ch; }
+  .note b { color: #111827; }
+  ul.calls { margin: 10px 0 0; padding-left: 20px; max-width: 104ch; color: #374151; }
+  ul.calls li { margin: 0 0 8px; }
+
+  /* ---- the app's tokens, as src/index.css names them ---- */
+  .board { font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); background: var(--bg-page); padding: 18px 20px; display: grid; gap: 12px; border-radius: 12px; width: 620px; max-width: 100%; }
+  .board * { box-sizing: border-box; }
+  .board.light { --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6; --text-strong: #111827; --text: #1f2937; --text-muted: #6b7280; --text-faint: #767f8d; --text-link: #2563eb; --text-green-700: #15803d; --text-amber-800: #92400e; --bg-amber-tint: #fffbeb; --border-amber: #fcd34d; --border: #cfd4db; --border-strong: #aab2bd; --scrim: rgba(17,24,39,.55); --dead: #e5e7eb; --dead-words: #6b7280; }
+  .board.dark { --bg-page: #111827; --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151; --text-strong: #f9fafb; --text: #e5e7eb; --text-muted: #9ca3af; --text-faint: #8892a3; --text-link: #60a5fa; --text-green-700: #4ade80; --text-amber-800: #fcd34d; --bg-amber-tint: #3a2f11; --border-amber: #92400e; --border: #374151; --border-strong: #4b5563; --scrim: rgba(0,0,0,.6); --dead: #374151; --dead-words: #9ca3af; }
+  .board.wide { width: 860px; }
+  .board.phone { width: 375px; padding: 12px 10px 14px; font-size: 15px; }
+  .board.scrim { background: var(--scrim); }
+  .board.phone.scrim { padding: 44px 0 0; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+  .board.phone.scrim .card.win { border-radius: 14px 14px 0 0; border-bottom: 0; }
+  .card h3 { margin: 0; font-size: 16px; color: var(--text-strong); }
+  .card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-strong); }
+  .muted { color: var(--text-muted); font-size: 13px; margin: 0; }
+  .faint { color: var(--text-faint); font-size: 12.5px; margin: 0; }
+  .winhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); display: grid; place-items: center; color: var(--text-muted); font-size: 16px; }
+  .paper { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .paper.on { border: 2px solid #2563eb; padding: 8px 10px; }
+  .paper b { color: var(--text-strong); font-weight: 600; }
+  .radio { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border-strong); flex: none; }
+  .paper.on .radio { border-color: #2563eb; background: radial-gradient(#2563eb 45%, transparent 50%); }
+  .kept { flex-basis: 100%; font-size: 12.5px; padding-left: 25px; }
+  .kept.read, .line.read { color: var(--text-green-700); }
+  .kept.unread, .line.unread { color: var(--text-amber-800); }
+  .line { font-size: 13px; font-weight: 600; margin: 0; }
+  .link { color: var(--text-link); font-weight: 600; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 14px; border: 1px solid transparent; }
+  .btn.blue { background: #2563eb; color: #fff; }
+  .btn.out { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+  .btn.dead { background: var(--dead); color: var(--dead-words); }
+  .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .new { outline: 2px dashed #9a4a1c; outline-offset: 3px; border-radius: 8px; }
+  .steps { display: flex; gap: 4px; }
+  .steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--bg-muted); }
+  .steps i.done { background: #2563eb; }
+  .steps i.hold { background: #d97706; }
+  .levels { display: grid; gap: 8px; }
+  .level { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+  .level.on { border: 2px solid #2563eb; padding: 9px 11px; }
+  .level b { color: var(--text-strong); }
+  .track { position: relative; height: 6px; border-radius: 3px; background: var(--bg-muted); margin: 14px 8px 6px; }
+  .track u { position: absolute; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
+  .stops { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-faint); }
+  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--text-muted); }
+  .in { min-height: 38px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text-strong); font-size: 14px; }
+  .sub { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; display: grid; gap: 8px; }
+  .words { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
+  .words h5 { margin: 0; font-size: 14px; color: var(--text-strong); }
+  .words p { margin: 0; }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border); font-size: 13px; }
+  .chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--bg-muted); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Punch list #451 · the mock-up · drawn from the built window</p>
+    <h1>A builder makes the paper a site asks for</h1>
+    <p>A site's secrecy takes a paper of plain words. This card lets the office build one in a window over the site's panel, from a paper built from settings. Every name, count and date here is made up. Each clause is a placeholder line.</p>
+  </header>
+
+  <h2 class="sec">1. The site's panel, before</h2>
+  <p class="lede">The office pressed <b>Turn on secrecy for this site</b> on the made-up development <i>Larkspur Row</i>. No paper at the level it wants is in the list. The new press sits under the list.</p>
+  <div class="row">
+    <div class="col">
+      <span class="cap">Desk · light · <b>the new press</b></span>
+      <div class="frame"><div class="board light">
+        <div class="card">
+          <h3>Turn on secrecy for this site</h3>
+          <h4>The paper our own people sign</h4>
+          <p class="muted">From the Contract library. It need not be the paper a vendor signs.</p>
+          <div class="paper"><span class="radio"></span><b>Site rules (sample)</b></div>
+          <div class="paper"><span class="radio"></span><b>Site Secrecy Agreement (sample), Standard, kept Nov 20</b>
+            <span class="kept read">Made from Site Secrecy Agreement (sample), revision 3, at Standard. Read by an attorney.</span></div>
+          <p class="muted">Is the paper not here? <span class="link">Open the Contract library</span> &nbsp; <span class="link new">Build one from settings</span></p>
+          <div class="foot"><span class="btn out">Cancel</span><span class="btn dead">Turn it on</span></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <p class="note"><b>Build one from settings</b> shows when the library holds a paper built from settings. With nothing to pick at all, the same press sits in the empty line beside <b>Open the Contract library</b>.</p>
+
+  <h2 class="sec">2. The window, on the level</h2>
+  <p class="lede">The window opens over the panel. It is the builder's own walk: the level, one page a topic, then the review. Nothing is kept until the last press.</p>
+  <div class="row">
+    <div class="col">
+      <span class="cap">Desk · light</span>
+      <div class="frame"><div class="board light wide scrim">
+        <div class="card win">
+          <div class="winhead"><h3>Build a paper from settings</h3><span class="x">×</span></div>
+          <div class="steps"><i class="done"></i><i></i><i></i><i></i></div>
+          <p class="muted">Pick the level this site's paper should express.</p>
+          <div class="levels">
+            <div class="level"><b>Standard</b><span class="muted">A placeholder line on what this level asks.</span></div>
+            <div class="level on"><b>Elevated</b><span class="muted">A placeholder line on what this level asks.</span></div>
+            <div class="level"><b>Strict</b><span class="muted">A placeholder line on what this level asks.</span></div>
+          </div>
+          <div>
+            <div class="track"><u style="left: calc(50% - 9px)"></u></div>
+            <div class="stops"><span>Off</span><span>Standard</span><span>Elevated</span><span>Strict</span></div>
+          </div>
+          <div class="foot"><span class="btn out">Back</span><span class="btn blue">Next</span></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">3. The window, on the review</h2>
+  <p class="lede">The review says where the words come from, the level, and whether an attorney has read that revision. A person reads that before the press. A paper already kept at the level is offered first.</p>
+  <div class="row">
+    <div class="col">
+      <span class="cap">Desk · light · <b>read by an attorney</b></span>
+      <div class="frame"><div class="board light wide scrim">
+        <div class="card win">
+          <div class="winhead"><h3>Build a paper from settings</h3><span class="x">×</span></div>
+          <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+          <h4>This site's paper</h4>
+          <div class="sub">
+            <h4>For this site</h4>
+            <label class="f">The site's name<span class="in">Larkspur Row</span></label>
+          </div>
+          <p class="line read new">Made from Site Secrecy Agreement (sample), revision 4, at Elevated. Read by an attorney.</p>
+          <div class="sub new">
+            <h4>A paper is already kept at this level.</h4>
+            <div><b>Site Secrecy Agreement (sample), Elevated, kept Nov 22</b><br><span class="muted">Made from Site Secrecy Agreement (sample), revision 4, at Elevated. Read by an attorney.</span><br><span class="link">Use this one</span></div>
+          </div>
+          <div class="sub">
+            <label class="f">Name in the library<span class="in">Site Secrecy Agreement (sample), Elevated, kept Nov 28</span></label>
+            <label class="f">Packet<span class="in">Site papers ▾</span></label>
+            <span class="link">▸ Read the words</span>
+          </div>
+          <p class="faint">Nobody is asked to sign until secrecy is turned on.</p>
+          <div class="foot"><span class="btn out">Back</span><span class="btn blue new">Keep these words as a paper</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="col">
+      <span class="cap">Phone · dark · <b>not yet read</b>, the words open</span>
+      <div class="frame"><div class="board dark phone scrim">
+        <div class="card win">
+          <div class="winhead"><h3>Build a paper from settings</h3><span class="x">×</span></div>
+          <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+          <p class="line unread new">Made from Site Secrecy Agreement (sample), revision 5, at Strict. Not yet read by an attorney.</p>
+          <div class="sub">
+            <label class="f">Name in the library<span class="in">Site Secrecy Agreement (sample), Strict, kept Nov 28</span></label>
+            <label class="f">Packet<span class="in">Site papers ▾</span></label>
+            <span class="link">▾ Read the words</span>
+            <div class="words">
+              <h5>Site Secrecy Agreement (sample)</h5>
+              <p><b>1.</b> Placeholder clause on photos, at Strict.</p>
+              <p><b>2.</b> Placeholder clause on talking about the site, at Strict.</p>
+              <p><b>3.</b> Placeholder clause that names Larkspur Row.</p>
+            </div>
+          </div>
+          <p class="faint">Nobody is asked to sign until secrecy is turned on.</p>
+          <div class="foot"><span class="btn out">Back</span><span class="btn blue">Keep these words as a paper</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="col">
+      <span class="cap">Phone · light · <b>a blank holds the press</b></span>
+      <div class="frame"><div class="board light phone scrim">
+        <div class="card win">
+          <div class="winhead"><h3>Build a paper from settings</h3><span class="x">×</span></div>
+          <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="hold"></i></div>
+          <div class="sub">
+            <h4>For this site</h4>
+            <label class="f">The site's name<span class="in">&nbsp;</span></label>
+          </div>
+          <div class="foot"><span class="btn out">Back</span><span class="btn dead">Keep these words as a paper</span></div>
+          <span class="link">Type The site's name first.</span>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <p class="note"><b>The window does not refuse a paper no attorney has read.</b> It says so in amber, here and in the panel's list. Whether a real site must wait for a read one is the card's open question.</p>
+
+  <h2 class="sec">4. The site's panel, after</h2>
+  <p class="lede">The window closes on a keep. The panel reads the library again, lists the kept paper and picks it. The blue button then names its count.</p>
+  <div class="row">
+    <div class="col">
+      <span class="cap">Desk · light · <b>the kept paper, picked</b></span>
+      <div class="frame"><div class="board light">
+        <div class="card">
+          <h3>Turn on secrecy for this site</h3>
+          <h4>The paper our own people sign</h4>
+          <div class="paper"><span class="radio"></span><b>Site rules (sample)</b></div>
+          <div class="paper on new"><span class="radio"></span><b>Site Secrecy Agreement (sample), Elevated, kept Nov 28</b>
+            <span class="kept read">Made from Site Secrecy Agreement (sample), revision 4, at Elevated. Read by an attorney.</span></div>
+          <div class="sub"><h4>What happens when you press</h4><p class="muted">4 jobs here shut. 12 people are asked to sign. Each person signs once, and that covers every job here.</p></div>
+          <div class="foot"><span class="btn out">Cancel</span><span class="btn blue">Turn it on and ask 12 people to sign</span></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="col">
+      <span class="cap">Phone · dark · <b>a kept paper not yet read</b></span>
+      <div class="frame"><div class="board dark phone">
+        <div class="card">
+          <h3>Turn on secrecy for this site</h3>
+          <h4>The paper our own people sign</h4>
+          <div class="paper on"><span class="radio"></span><b>Site Secrecy Agreement (sample), Strict, kept Nov 28</b>
+            <span class="kept unread new">Made from Site Secrecy Agreement (sample), revision 5, at Strict. Not yet read by an attorney.</span></div>
+          <div class="foot"><span class="btn out">Cancel</span><span class="btn blue">Turn it on and ask 12 people to sign</span></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">5. The same window from Settings</h2>
+  <p class="lede">A built paper's card on Settings → Contracts and clauses has the press too. It opens the same window on that paper. The kept paper then waits in the library for any site.</p>
+  <div class="row">
+    <div class="col">
+      <span class="cap">Desk · light · <b>the press on the card</b></span>
+      <div class="frame"><div class="board light wide">
+        <div class="card">
+          <div class="winhead"><h3>Site Secrecy Agreement (sample)</h3><span class="chip">Revision 4</span></div>
+          <div class="strip"><b>Built from settings</b><span class="chip" style="background:#f0fdf4;color:#15803d;border:1px solid #15803d">Revision 4 was read by an attorney on Nov 21</span><span class="btn out new" style="min-height:30px;padding:0 10px;font-size:13px">Keep its words as a paper</span></div>
+          <p class="muted">Every choice has its wording.</p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <p class="note">The press shows to whoever may add a paper to the library, on a paper that is published. An estimator reads the clauses and does not see it.</p>
+
+  <h2 class="sec">What the page does not show</h2>
+  <ul class="calls">
+    <li>The topic pages between the level and the review. They are the builder's own, unchanged: one page a topic, its slider at the bottom.</li>
+    <li>A paper whose built paper has since been deleted. Its row says <i>The paper it was made from is no longer in the library.</i></li>
+    <li>A second kept paper for Spanish. A kept paper is plain words in one language.</li>
+  </ul>
+</div>
+</body>
+</html>

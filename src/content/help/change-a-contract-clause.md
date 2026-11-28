@@ -2,7 +2,7 @@
 title: change a contract clause
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: clause, clauses, contract, contracts and clauses, settings list, setting, choice, only when, built from settings, blank, level, read by an attorney, revision, preview with settings, summary, level, sample, print the sample, exhibit, trade exhibit, master agreement, statement of work, approve, decline, version, retire, signed copy, preview per trade, push, email, notification
+keywords: clause, clauses, contract, contracts and clauses, keep its words as a paper, kept paper, settings list, setting, choice, only when, built from settings, blank, level, read by an attorney, revision, preview with settings, summary, level, sample, print the sample, exhibit, trade exhibit, master agreement, statement of work, approve, decline, version, retire, signed copy, preview per trade, push, email, notification
 where: /settings?tab=settings-clauses
 order: 99
 ---
@@ -132,6 +132,19 @@ Press **Summary** to read the same picks in plain words. The first line names th
 Press {{button:outline|Print the sample}} to print the paper for a made-up company. SAMPLE lies across every page. A paper that cannot go has no sample.
 
 A paper built from settings goes to nobody yet. It will go from a job, with the job's settings.
+
+## Keep a built paper's words for a site
+
+A site's secrecy takes a paper of plain words. A paper built from settings is not one. You can keep the built paper's words, at one level, as a paper of plain words.
+
+1. Press **Keep its words as a paper** on the paper's card. The press shows once the paper is published.
+2. Pick the level. Then go through the topics, one page each.
+3. On **Review**, read the line. The line names the revision, the level and whether an attorney read it.
+4. Press {{button:blue|Keep these words as a paper}}.
+
+The kept paper joins the Contract library. A site's panel lists it. A clause changed later does not change it.
+
+The same window opens from the site's panel. That road is in [require papers before a job opens](/help/require-papers-before-a-job-opens#build-the-site-s-paper-from-settings).
 
 ## What a signed copy keeps
 
