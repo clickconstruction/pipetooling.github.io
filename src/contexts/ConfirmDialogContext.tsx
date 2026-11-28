@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
-import { confirmOpensOn, confirmPressSize } from '../lib/confirmDialogPress'
+import { confirmOpensOn, confirmPressSize, type ConfirmDialogOptions } from '../lib/confirmDialogPress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 
 /**
@@ -35,19 +35,8 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
  * the confirm press is dead and Enter does nothing until the box holds words.
  */
 
-export type ConfirmDialogOptions = {
-  message: string
-  /** Optional heading above the message. */
-  title?: string
-  /** Confirm button label. Required: it names the act ("Remove the code"), never "OK". */
-  confirmLabel: string
-  /** Cancel button label (default "Cancel"). */
-  cancelLabel?: string
-  /** Red confirm button for destructive actions. The window opens with the focus on Cancel, so Enter does not act. */
-  danger?: boolean
-  /** The cancel button is the safe answer: it is the blue one and takes the focus, so Enter stays put. */
-  cancelIsSafe?: boolean
-}
+/** What a confirm window is asked. The type lives in `src/lib/confirmDialogPress.ts`, so a kernel can name it without reading this file (punch list #434). */
+export type { ConfirmDialogOptions }
 
 export type PromptDialogOptions = {
   message: string

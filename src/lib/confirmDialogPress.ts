@@ -1,5 +1,24 @@
 import type { CSSProperties } from 'react'
 
+/**
+ * What a confirm window is asked (`useConfirmDialog` of `ConfirmDialogContext`). Its home is here, so a kernel
+ * that writes a confirm's words need not read the context (punch list #434: a lower layer reads nothing from one
+ * above it, `npm run check:layers`). `src/contexts/ConfirmDialogContext.tsx` exports it again.
+ */
+export type ConfirmDialogOptions = {
+  message: string
+  /** Optional heading above the message. */
+  title?: string
+  /** Confirm button label. Required: it names the act ("Remove the code"), never "OK". */
+  confirmLabel: string
+  /** Cancel button label (default "Cancel"). */
+  cancelLabel?: string
+  /** Red confirm button for destructive actions. The window opens with the focus on Cancel, so Enter does not act. */
+  danger?: boolean
+  /** The cancel button is the safe answer: it is the blue one and takes the focus, so Enter stays put. */
+  cancelIsSafe?: boolean
+}
+
 /** The height a thumb needs (Apple's 44 pt), the floor every phone press in the app keeps. */
 export const CONFIRM_PRESS_PHONE_MIN_PX = 44
 

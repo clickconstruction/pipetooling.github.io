@@ -1,4 +1,4 @@
-import type { SpotlightTourStep } from '../../components/SpotlightTour'
+import type { SpotlightTourStep } from '../spotlightTourStep'
 
 /**
  * GC mode, New here? on real data (v2.4838; the plan is `to-dos/gc-mode/mockups/new-here-real.md` on

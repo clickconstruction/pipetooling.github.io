@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { fetchAttributionsByMercuryTxIds, fetchJobAllocationsByMercuryTxIds } from './fetchMercuryRelationsByTxIds'
-import type { MercuryJobSplit } from '../components/MercuryTransactionAllocationsModal'
+import type { MercuryJobSplit } from './tallyJobSplits'
 
 type MercuryTxRow = Database['public']['Tables']['mercury_transactions']['Row']
 

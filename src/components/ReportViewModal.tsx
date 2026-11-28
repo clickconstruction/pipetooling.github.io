@@ -7,21 +7,14 @@ import {
   REPORT_FIELD_LABEL_LEGACY_WHO,
 } from '../lib/reportTemplateFieldDisplay'
 import { isReportSignatureImageDataUrl } from '../lib/reportSignatureField'
+import type { ReportForView } from '../lib/reportForViewFromJobLedgerRow'
 import { stripLeadingRawJobIdPrefix } from '../lib/jobs/jobFormatting'
 import { STICKY_MODAL_CLOSE_BUTTON_STYLE, stickyModalHeaderStyle, stickyModalPanelStyle } from '../lib/stickyModalHeaderStyle'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { ReportPhotosStrip } from './reports/ReportPhotosStrip'
 
-export type ReportForView = {
-  id: string
-  template_name: string
-  job_display_name: string
-  created_at: string
-  created_by_name: string
-  field_values?: Record<string, string>
-  reported_at_lat?: number | null
-  reported_at_lng?: number | null
-}
+/** A report as this window draws it. The type lives beside the kernel that builds one, so a kernel can name it without reading this file (punch list #434). */
+export type { ReportForView }
 
 export function ReportLocationMapsLink({
   lat,

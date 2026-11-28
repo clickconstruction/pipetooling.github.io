@@ -3,7 +3,7 @@
  * (region P2 of `docs/BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md`). `useWorkbenchHelp` holds
  * the open flags; `WorkbenchHelpCard` draws the card.
  */
-import type { SpotlightTourStep } from '../../components/SpotlightTour'
+import type { SpotlightTourStep } from '../spotlightTourStep'
 
 /**
  * The Workbench walkthrough stops, in the section's own top-to-bottom order. Written in

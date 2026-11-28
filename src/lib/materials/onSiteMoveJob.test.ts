@@ -35,7 +35,7 @@ describe('readMovePlan', () => {
     expect(plan.by).toBe('Taunya')
     expect(plan.moved.containers).toBe(92)
     expect(plan.moved.retired_containers).toBe(6)
-    expect(plan.placesMerged).toEqual([{ name: 'Gun dog', containers: 5 }])
+    expect(plan.placesMerged).toEqual([{ name: 'Sample trail', containers: 5 }])
     expect(plan.unsortedFolded).toBeNull()
     expect(plan.labelsRenamed).toEqual([{ code: '7D759246', kind: 'cage', from: 'G6', to: 'G95' }])
     expect(plan.photos).toMatchObject({ rows: 91, inDrive: 90, waiting: 1 })
@@ -87,7 +87,7 @@ describe('the plan as rows', () => {
     expect(movedRows(p).map((r) => `${r.n} ${r.label}`)).toEqual(['1 cage or box', '1 place', '1 press on the ledger', '1 part rename', '2 sticker runs', '1 Same part? answer', '3 prices'])
   })
   it('says which places become one and which labels change', () => {
-    expect(placesFoldedWords(plan)).toEqual(['Gun dog joins JP1091’s Gun dog with its 5 boxes.'])
+    expect(placesFoldedWords(plan)).toEqual(['Sample trail joins JP1091’s Sample trail with its 5 boxes.'])
     expect(labelsChangedWords(plan)).toEqual(['G6 becomes G95. The code 7D759246 on its label still opens it.'])
     const folded = readMovePlan({ ...PLAN_REPLY, places_merged: [], unsorted_folded: { code: 'A1B2C3D4', into_code: 'E5F6A7B8', movements: 1, container_moves: 0, photos: 0 } })!
     expect(placesFoldedWords(folded)).toEqual(['JP224’s Unsorted folds into JP1091’s Unsorted with 1 press.'])
@@ -129,9 +129,9 @@ describe('picking the receiving job', () => {
     { id: FROM, label: 'JP224 · Materials: Phase 2 draws' },
     { id: TO, label: 'JP1091 · Lift stations and site visit' },
     { id: 'j3', label: 'JP1111 · ZZ Test bio walk' },
-    { id: 'j4', label: 'JP1200 · Gun Dog clubhouse' },
+    { id: 'j4', label: 'JP1200 · Sample Trail clubhouse' },
   ]
-  const siteOfJob = new Map<string, string | null>([[FROM, 'gun-dog'], [TO, 'gun-dog'], ['j3', null], ['j4', 'gun-dog']])
+  const siteOfJob = new Map<string, string | null>([[FROM, 'sample-trail'], [TO, 'sample-trail'], ['j3', null], ['j4', 'sample-trail']])
   it('lists the other jobs on the source’s site first, and the search finds the rest', () => {
     const c = moveTargetChoices(jobs, FROM, siteOfJob, '')
     expect(c.sameSite.map((j) => j.id)).toEqual([TO, 'j4'])
