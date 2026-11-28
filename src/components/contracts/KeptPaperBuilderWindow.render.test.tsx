@@ -52,6 +52,8 @@ describe('KeptPaperBuilderWindow', () => {
     expect(io.readBuilt).toHaveBeenCalledWith(DEMO_BUILT_ID)
     walkToReview()
     const review = screen.getByTestId('kept-paper-review')
+    // This list has no notice, so no box was ticked and the review does not say one was.
+    expect(screen.getByRole('dialog').textContent).not.toContain('You ticked the disclaimer')
     // The blank no choice fills holds the press, and its note goes to the blank.
     expect(keepPress().disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Type The protected party first.' }))
