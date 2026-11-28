@@ -43,6 +43,7 @@ import { jobHoverCardLookup } from '../lib/developments/jobHoverCard'
 import { DevelopmentQuestionsLook } from '../components/developments/DevelopmentQuestionsLook'
 import { Card, capStyle, FoldButton, money, shortDay, SmallButton, LinkButton } from '../components/developments/developmentPageBits'
 import { DevelopmentCounts, type CountTileSpec } from '../components/developments/DevelopmentCounts'
+import { buildCountTiles } from '../lib/developments/countTiles'
 import { buildAtAddressCard, buildCountCard, type CountCard, type CountDoor, type CountFootDoor, type CountKey, type CountPress } from '../lib/developments/countCards'
 import { DevelopmentNotInChips, type NotInChip } from '../components/developments/DevelopmentNotInChips'
 import { DevelopmentMoney } from '../components/developments/DevelopmentMoney'
@@ -61,7 +62,7 @@ import { useSiteCardHolders } from '../hooks/useSiteCardHolders'
 import { useSiteLabor } from '../hooks/useSiteLabor'
 import { useSiteOverhead } from '../hooks/useSiteOverhead'
 import { buildSiteMoney, moneyLookWords, MONEY_SORT_LABELS, sortMoneyRows, unbilledTileWords, type MoneySortMode } from '../lib/developments/siteMoney'
-import { countKeysFor, developmentDoorFor, jobDoorClosedWords, OFFICE_READS_MONEY, OFFICE_READS_MONEY_CHIP } from '../lib/developments/readDoor'
+import { developmentDoorFor, jobDoorClosedWords, OFFICE_READS_MONEY, OFFICE_READS_MONEY_CHIP } from '../lib/developments/readDoor'
 import { isFolded, readFolds, readMoneySort, readMoneyView, readPlansView, readScoreboardCut, readScoreboardWindow, toggleFold, writeFolds, writeMoneySort, writeMoneyView, writePlansView, writeScoreboardCut, writeScoreboardWindow, type MoneyView, type PlansView } from '../lib/developments/devicePrefs'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../utils/dateUtils'
 import { foldSameDayRuns } from '../lib/developments/historyFolds'
@@ -1272,19 +1273,8 @@ export default function DevelopmentPage() {
     bidUndecided: buildCountCard('bidUndecided', cardInputs),
     openOnBills: buildCountCard('openOnBills', cardInputs),
   }
-  // The office's five; the overview door's three, with no dollar in them (`countKeysFor`).
-  const tileKeys = countKeysFor(door)
-  const tiles: CountTileSpec[] = (
-    [
-      { key: 'waiting', cap: 'Waiting', tone: counts.waiting.count ? 'amber' : undefined, value: counts.waiting.count ? `${counts.waiting.count} ${pluralNoun('question', counts.waiting.count)}` : 'Nothing', sub: counts.waiting.count ? `oldest ${counts.waiting.oldestAgeDays ?? 0} ${counts.waiting.oldestAgeDays === 1 ? 'day' : 'days'}` : 'on the office' },
-      { key: 'bids', cap: 'Bids', value: counts.bids.total, sub: `${counts.bids.sent} sent · ${counts.bids.undecided} undecided${counts.bids.archived ? ` · ${counts.bids.archived} archived` : ''}` },
-      { key: 'jobs', cap: 'Jobs', value: counts.jobs.total, sub: `${counts.jobs.open} open · ${counts.jobs.working} working` },
-      { key: 'bidUndecided', cap: 'Bid, undecided', value: money(counts.bidUndecidedUsd), sub: counts.bids.undecided ? `${counts.bids.undecided} ${pluralNoun('bid', counts.bids.undecided)}` : counts.bids.archived ? 'none in play' : 'every bid is decided' },
-      unbilled
-        ? { key: 'openOnBills', cap: unbilled.cap, tone: 'amber', value: unbilled.value, sub: unbilled.sub }
-        : { key: 'openOnBills', cap: 'Open on bills', tone: counts.openOnBillsUsd ? 'green' : undefined, value: money(counts.openOnBillsUsd), sub: counts.openOnBillsUsd ? 'billed, not yet paid' : 'nothing unpaid' },
-    ] as CountTileSpec[]
-  ).filter((t) => tileKeys.includes(t.key))
+  // The office's five; the overview door's three, with no dollar in them (`countTiles.ts`, which the Development window reads too).
+  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money })
   // Each look folds to one line that says what its strip chip says.
   const foldFor = (key: DevelopmentJumpKey, line: string) => ({ open: !isFolded(lookFolds, key, false), onToggle: () => toggleLook(key), line })
   const lineOf = (look: DevelopmentLook) => (look.need && look.need !== look.count ? `${look.count} · ${look.need}` : look.need ?? look.count)

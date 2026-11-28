@@ -153,17 +153,19 @@ Press Escape or {{button:outline|×}} to close the thread. The pill you picked s
 
 ## Hand a conversation to someone
 
-Every row has a pill that says who has the person. It reads {{button:outline|Nobody has it · Take it}} until someone takes it. The same pill sits at the top of the thread.
+Every row has a round face at its right edge that shows who has the person. It is {{button:outline|+}} in a dashed ring until someone takes it. Then it is the first letters of their name. The top of the thread says the same in words, like {{button:outline|Nobody has it · Take it}}.
 
-Press the pill to open the list. A search box sits at the top, and the cursor is already in it on a computer. Type a name to find a person. The letters you typed light up on the name. Press **Enter** to hand it to the lit person. Press **↓** or **↑** to move the light. Press **Escape** to close the list.
+Press the face to open a small window named **Who has it?**. Press {{button:blue|I'll take it}} to make the person yours.
 
-The list puts the office and the estimators first, then the owner and the devs. Each group is in name order. Each row says what the person does and how many people they hold waiting. **I'll take it** is the first row while the box is empty, so Enter alone takes it. Sample accounts and the robots are never on the list.
+To hand the person to someone else, use the box under it. The cursor is already in the box on a computer. Type a name to find a person. The letters you typed light up on the name. Press **Enter** to hand it to the lit person. Press **↓** or **↑** to move the light. Press **Escape** to close the window.
+
+The list puts the office and the estimators first, then the owner and the devs. Each group is in name order. Each row says what the person does and how many people they hold waiting. A person whose **Push me** hours are off says until when. **I'll take it** is lit while the box is empty, so Enter alone takes it. Sample accounts and the robots are never on the list.
 
 On a phone the box is there too. Tap it to type.
 
 ## When the app is slow
 
-The page keeps the lists you last read on your device. On a slow morning they draw at once under *Who was waiting at 7:52 AM · reading again…*. The counts sit faded. {{button:outline|Nobody has it · Take it}} and the other presses that write wait until the live read lands. You can still press a row to read the thread. Read [what to do when the app is slow](/help/know-what-to-do-when-the-app-is-slow#who-is-waiting-on-us) for the whole of it.
+The page keeps the lists you last read on your device. On a slow morning they draw at once under *Who was waiting at 7:52 AM · reading again…*. The counts sit faded. The face that shows who has a person, and the other presses that write, wait until the live read lands. You can still press a row to read the thread. Read [what to do when the app is slow](/help/know-what-to-do-when-the-app-is-slow#who-is-waiting-on-us) for the whole of it.
 
 ## Open a customer's messages from their name
 

@@ -69,7 +69,7 @@ async function fetchFileText(file: TsbpeFile): Promise<string> {
 }
 
 const KEPT_COLUMNS =
-  'id,source,trade,license_class,license_number,status,licensed_on,expires_on,last_name,first_name,middle_name,suffix,name_key,zip,county,endorsements,company,insurance_ends_on,ours,gone_on'
+  'id,source,trade,license_class,license_number,status,licensed_on,expires_on,last_name,first_name,middle_name,suffix,name_key,zip,county,endorsements,company,insurance_ends_on,business_address,business_city,business_state,business_phone,ours,gone_on'
 
 async function readKept(admin: Admin, file: TsbpeFile): Promise<KeptRow[]> {
   const kept: KeptRow[] = []

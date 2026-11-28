@@ -13,8 +13,8 @@ import { supabase } from '../supabase'
 import { MESSAGE_COLUMNS, OWED_COLUMNS, supabaseFollowUpIo, type FollowUpIo } from './followUpIo'
 import type { ContactFollowUpRow, ContactOwedRow, FollowUpMessageRow, HolderRow, MessagePromiseRow } from './followUpRows'
 import { followUpTeamOf, type Teammate } from './team'
-import type { OfficeHours } from '../messages/hasRule'
-import { parsePushHours, type PushHoursByUser } from '../messages/pushHours'
+import type { PushHoursByUser } from '../messages/pushHours'
+import { loadPushHoursOf } from '../messages/pushHoursIo'
 import { writeHeardThrough, type HeardThroughInput } from '../messages/promiseWritesIo'
 
 /** The open person's rows. */
@@ -120,14 +120,7 @@ export function supabaseFollowUpThreadIo(client: unknown = supabase): FollowUpTh
       const rows = (result.data ?? []) as Array<{ id: string; name: string | null; role: string | null }>
       return followUpTeamOf(rows.map((r) => ({ id: r.id, name: r.name ?? '', role: r.role ?? '' })))
     },
-    async loadPushHours(userIds) {
-      const out = new Map<string, OfficeHours | null>()
-      if (userIds.length === 0) return out
-      const result = await db.from('user_push_hours').select('user_id, days, opens, closes').in('user_id', [...userIds])
-      if (result.error) return out
-      for (const row of (result.data ?? []) as Array<{ user_id: string; days: unknown; opens: unknown; closes: unknown }>) out.set(row.user_id, parsePushHours(row))
-      return out
-    },
+    loadPushHours: (userIds) => loadPushHoursOf(userIds, db),
     takeIt: presses.takeIt,
     handTo: presses.handTo,
     setState: presses.setState,
