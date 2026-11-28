@@ -33,7 +33,7 @@ import { prospectsPillRow, type ProspectsPill } from '../lib/prospects/prospects
 import { FunnelStepRow } from '../components/prospects/FunnelStepRow'
 import { useFunnelCounts } from '../hooks/useFunnelCounts'
 import { ensureFunnelPart, shownFunnelParts } from '../lib/prospects/funnelCountsStore'
-import { buildOverview, type OverviewDoors } from '../lib/prospects/funnelOverview'
+import { buildOverview, type OverviewDoors, type StepKey } from '../lib/prospects/funnelOverview'
 import { STEP_HOMES, funnelPlaceOfSearch } from '../lib/prospects/funnelPlace'
 import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
 import { addGcCompany, askGcCompanies } from '../lib/gc/gcIo'
@@ -1311,24 +1311,35 @@ export default function Prospects() {
   const funnelSnapshot = useFunnelCounts()
   const authUserId = authUser?.id
   const inJobs = place?.funnel === 'jobs'
+  const inSubs = place?.funnel === 'subs'
   useEffect(() => {
-    if (!authUserId || authLoading || !inJobs) return
+    if (!authUserId || authLoading || !(inJobs || inSubs)) return
     const reader = { userId: authUserId, hideZz }
     if (canAccessFollowUp) ensureFunnelPart('deck', reader)
-    if (canResearch) ensureFunnelPart('permits', reader)
-  }, [authUserId, authLoading, inJobs, canAccessFollowUp, canResearch, hideZz, searchParams])
-  const jobsFunnel = inJobs ? buildOverview(funnelSnapshot.counts, funnelDoors, Date.now()).buckets.flatMap((b) => b.funnels).find((f) => f.key === 'jobs') : undefined
+    if (inJobs && canResearch) ensureFunnelPart('permits', reader)
+  }, [authUserId, authLoading, inJobs, inSubs, canAccessFollowUp, canResearch, hideZz, searchParams])
+  const stepFunnel = inJobs || inSubs ? buildOverview(funnelSnapshot.counts, funnelDoors, Date.now()).buckets.flatMap((b) => b.funnels).find((f) => f.key === place?.funnel) : undefined
+  /** A Subs step's address with the trade and the project the lane is filtered to, which the lane carries across its tabs. */
+  const subsStepHome = (step: StepKey): string | undefined => {
+    if (step === 'ours') return undefined
+    const next = new URLSearchParams(STEP_HOMES.subs[step].split('?')[1])
+    for (const key of ['trade', 'for']) {
+      const value = searchParams.get(key)
+      if (value) next.set(key, value)
+    }
+    return `/prospects?${next.toString()}`
+  }
 
   // The top row's pills (punch list #450): which is lit, what a press opens and what it says. Their order is
   // `prospectsPillRow`'s, each funnel from its first step to its last.
-  const lanePill = (k: ProspectKind) => ({ lit: topTab === 'customers' && kind === k, open: () => setKindTab(k), words: PROSPECT_KIND_WORDS[k].tab })
   const PILLS: Record<ProspectsPill, { lit: boolean; open: () => void; words: string }> = {
     overview: { lit: topTab === 'overview', open: openOverviewTab, words: 'Overview' },
     // Jobs opens on its first step the viewer holds: Permits, or the deck for a person without it.
     jobs: { lit: inJobs, open: () => navigate(canResearch ? STEP_HOMES.jobs.identify : STEP_HOMES.jobs.contact), words: 'Jobs' },
     roll: { lit: topTab === 'roll', open: openRollTab, words: 'State roll' },
     hiring: { lit: topTab === 'team', open: openTeamTab, words: 'Hiring' },
-    subs: lanePill('sub'),
+    // Subs opens on its first step, the list by trade (punch list #450).
+    subs: { lit: inSubs, open: () => navigate(STEP_HOMES.subs.identify), words: 'Subs' },
   }
 
   if (authLoading) {
@@ -1378,43 +1389,45 @@ export default function Prospects() {
         <h1 style={{ margin: 0, marginLeft: '1rem', flexShrink: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-strong)' }}>Prospects</h1>
       </div>
 
-      {jobsFunnel && (
+      {stepFunnel && (
         <FunnelStepRow
-          funnel={jobsFunnel}
+          funnel={stepFunnel}
           current={place?.step ?? null}
           parts={shownFunnelParts(funnelSnapshot)}
           isMobile={isMobile}
           // Contact keeps the lane a person is on: a press on it from Jobs to build stays on Jobs to build.
-          homeOf={(step) => (step === 'contact' && kind === 'gc_lead' ? '/prospects?tab=follow-up&kind=gc-leads' : undefined)}
+          // A Subs step keeps the trade and the project the lane is filtered to.
+          homeOf={(step) => (inSubs ? subsStepHome(step) : step === 'contact' && kind === 'gc_lead' ? '/prospects?tab=follow-up&kind=gc-leads' : undefined)}
+          // Subs lands on Trade partners, another page: the step shows only when the bench could be read.
+          hide={(step) => inSubs && step === 'ours' && funnelSnapshot.counts.subs?.bench == null}
         />
       )}
 
       {topTab === 'customers' && !(kind !== 'sub' && activeTab === 'convert') && (
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', borderBottom: '2px solid var(--border)', marginBottom: '2rem', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => setTab('follow-up')}
-          style={tabStyle(activeTab === 'follow-up')}
-        >
-          Follow Up
-        </button>
-        {kind === 'sub' && (
+        {/* On Subs the list and the Board are steps of their own (punch list #450): this row is the Contact step's. */}
+        {!(kind === 'sub' && (activeTab === 'board' || activeTab === 'prospect-list')) && (
+          <button
+            type="button"
+            onClick={() => setTab('follow-up')}
+            style={tabStyle(activeTab === 'follow-up')}
+          >
+            Follow Up
+          </button>
+        )}
+        {kind !== 'sub' && (
           <>
             <span style={{ color: 'var(--text-faint)', padding: '0 0.1rem', position: 'relative', top: '-1px', fontSize: '0.875rem' }}>|</span>
-            <button type="button" onClick={() => setTab('board')} style={tabStyle(activeTab === 'board')}>
-              Board
+            <button
+              type="button"
+              onClick={() => setTab('prospect-list')}
+              style={tabStyle(activeTab === 'prospect-list')}
+            >
+              Prospect List
             </button>
           </>
         )}
-        <span style={{ color: 'var(--text-faint)', padding: '0 0.1rem', position: 'relative', top: '-1px', fontSize: '0.875rem' }}>|</span>
-        <button
-          type="button"
-          onClick={() => setTab('prospect-list')}
-          style={tabStyle(activeTab === 'prospect-list')}
-        >
-          Prospect List
-        </button>
-        {canAccessActivityTab && (
+        {canAccessActivityTab && !(kind === 'sub' && (activeTab === 'board' || activeTab === 'prospect-list')) && (
           <>
             <span style={{ color: 'var(--text-faint)', padding: '0 0.1rem', position: 'relative', top: '-1px', fontSize: '0.875rem' }}>|</span>
             <button
