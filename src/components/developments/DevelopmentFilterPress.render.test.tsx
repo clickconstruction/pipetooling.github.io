@@ -228,6 +228,60 @@ describe('DevelopmentFilterPress, the keys', () => {
   })
 })
 
+describe('DevelopmentFilterPress, the round shape of the Pipeline’s bar', () => {
+  const box = () => house().parentElement as HTMLElement
+
+  it('is a round button the size of the bar’s own, and a pill with a pick', () => {
+    renderPress({ shape: 'round' })
+    expect(box().style.borderRadius).toBe('999px')
+    expect(box().style.height).toBe('2.1rem')
+    expect(box().style.minWidth).toBe('2.1rem')
+    cleanup()
+    renderPress({ shape: 'round', filter: 'harlow' })
+    expect(box().style.borderRadius).toBe('999px')
+    expect(box().style.height).toBe('26px')
+    expect(house().textContent).toBe('Harlow Ranch')
+    expect(screen.getByRole('button', { name: 'Show all developments' })).toBeTruthy()
+  })
+
+  it('the square shape stays the Bid Board’s 36 px box', () => {
+    renderPress()
+    expect(box().style.borderRadius).toBe('4px')
+    expect(box().style.height).toBe('36px')
+  })
+
+  it('takes a thumb on a phone in both shapes: the pad reaches 44 px from what is drawn', () => {
+    const pad = () => house().querySelector('span[aria-hidden]:last-child') as HTMLElement
+    renderPress({ phone: true })
+    expect(pad().style.inset).toBe('-4px 0')
+    cleanup()
+    renderPress({ phone: true, shape: 'round' })
+    expect(pad().style.inset).toBe('-5px 0')
+    cleanup()
+    renderPress({ phone: true, shape: 'round', filter: 'harlow' })
+    expect(pad().style.inset).toBe('-9px 0')
+  })
+})
+
+describe('DevelopmentFilterPress, a board still reading its rows', () => {
+  it('draws … for every count and names a row by its words alone', () => {
+    renderPress({ counting: true })
+    fireEvent.click(house())
+    expect(screen.getAllByRole('menuitemradio').map((r) => r.getAttribute('aria-label'))).toEqual(['All developments', 'Harlow Ranch', 'ZZ Test development', 'No development set'])
+    expect(row('Harlow Ranch').textContent).toBe('Harlow Ranch…')
+  })
+
+  it('tells the host when the menu opens and closes', () => {
+    const onOpenChange = vi.fn()
+    renderPress({ onOpenChange })
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(house())
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+  })
+})
+
 describe('DevelopmentFilterPress, the search box', () => {
   it('appears from eight developments, takes the keys at a desk and narrows the list as it is typed in', () => {
     const onChange = renderPress({ records: LONG })
