@@ -61,7 +61,7 @@ import { usePermitCityQuiet } from '../../hooks/usePermitCityQuiet'
 import { cityPickerTitle, cityPickerWords, isQuiet } from '../../lib/research/permitQuiet'
 import { keepFromPassedReason } from '../../lib/research/permitHistory'
 import { readLastCity, writeLastCity } from '../../lib/research/permitCityDoors'
-import { permitsLinkForView, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkForView, permitsLinkViewOf, readPermitsLink } from '../../lib/research/permitsLink'
 import { secondLookCount, secondLookSegmentWords, showsSecondLookSegment } from '../../lib/research/permitSecondLook'
 import { notPursuingVerdict, placeCounts, pursueReason, stripCounts, type SkimLive } from '../../lib/research/permitBuilders'
 import { GoogleSearchPress } from './GoogleSearchPress'
@@ -115,7 +115,12 @@ export function HintChip({ hint }: { hint: Hint }) {
   )
 }
 
-export function ProspectsResearchTab({ authUserId }: { authUserId: string }) {
+/**
+ * `step` is the Prospects step the tab is drawn as (punch list #450): Identify shows the views that find a permit,
+ * Decide the three places an answered one sits. The page remounts the tab when the step changes, so it opens on
+ * that step's first view. With no step the strip shows every view, as it did before the steps.
+ */
+export function ProspectsResearchTab({ authUserId, step }: { authUserId: string; step?: 'identify' | 'decide' }) {
   const { showToast } = useToastContext()
   const isMobile = useIsMobile()
   // Skim is step one and where the tab opens; Kept, Pursuing and Closed are where an answered permit sits;
@@ -124,9 +129,9 @@ export function ProspectsResearchTab({ authUserId }: { authUserId: string }) {
   // Market rides it too (punch list #405), so a reload and a link come back to it.
   const [searchParams, setSearchParams] = useSearchParams()
   const [door] = useState(() => readPermitsLink(searchParams))
-  const [view, setView] = useState<'skim' | 'kept' | 'pursuing' | 'closed' | 'second' | 'find' | 'builders' | 'market' | 'ledger' | 'map'>(door.builders ? 'builders' : door.market ? 'market' : 'skim')
+  const [view, setView] = useState<'skim' | 'kept' | 'pursuing' | 'closed' | 'second' | 'find' | 'builders' | 'market' | 'ledger' | 'map'>(door.builders ? 'builders' : door.market ? 'market' : (door.place ?? (step === 'decide' ? 'kept' : 'skim')))
   useEffect(() => {
-    const next = permitsLinkForView(searchParams, view === 'builders' || view === 'market' ? view : null)
+    const next = permitsLinkForView(searchParams, permitsLinkViewOf(view))
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
   }, [view, searchParams, setSearchParams])
   const wide = view === 'ledger' || view === 'map'
@@ -453,7 +458,7 @@ export function ProspectsResearchTab({ authUserId }: { authUserId: string }) {
 
       <div ref={stepRowRef} role="group" aria-label="Where the permits are" style={{ display: 'flex', gap: 6, flexWrap: isMobile ? 'nowrap' : 'wrap', overflowX: isMobile ? 'auto' : undefined, WebkitOverflowScrolling: 'touch', alignItems: 'center', paddingBottom: isMobile ? 2 : 0 }}>
         {/* Find a permit: first on the strip, so a phone shows it without a scroll. */}
-        <button
+        {step !== 'decide' && <button
           type="button"
           aria-label="Find a permit"
           aria-pressed={view === 'find'}
@@ -465,7 +470,7 @@ export function ProspectsResearchTab({ authUserId }: { authUserId: string }) {
             <circle cx="11" cy="11" r="7" />
             <path d="M16.5 16.5 21 21" />
           </svg>
-        </button>
+        </button>}
         {/* On a phone a deck hides the filter row, so the city rides on the strip as a chip. */}
         {phoneSkim && (
           <select aria-label="City" value={city} onChange={(e) => setCity(e.target.value)} style={{ background: cityIsQuiet ? 'var(--bg-amber-tint)' : 'var(--bg-200)', color: cityIsQuiet ? 'var(--text-amber-800)' : 'var(--text-strong)', border: 0, borderRadius: 999, padding: '6px 8px', fontSize: '0.8125rem', minHeight: 36, flex: '0 0 auto', maxWidth: cityIsQuiet ? 260 : 150 }}>
@@ -487,7 +492,7 @@ export function ProspectsResearchTab({ authUserId }: { authUserId: string }) {
             { v: 'ledger', words: 'Ledger', n: null },
             { v: 'map', words: 'Map', n: null },
           ] as const
-        ).map((step) => {
+        ).filter((s) => !step || (s.v === 'kept' || s.v === 'pursuing' || s.v === 'closed') === (step === 'decide')).map((step) => {
           const on = view === step.v
           const joined = step.v === 'skim' && secondJoined
           const chip = (

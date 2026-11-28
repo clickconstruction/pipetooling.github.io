@@ -69,7 +69,7 @@ San Marcos and Seguin name no one on a permit. Open the building there and press
 
 ## Skim the permits
 
-Open **Prospects** and press the **Permits** tab. It opens on **Skim**. Estimators see the tab too, with or without the Prospects flag.
+Open **Prospects** and press **Jobs**. It opens on **1 Identify**, which is Permits on **Skim**. **2 Decide** holds Investigating, Pursuing and Closed. Estimators see both steps, with or without the Prospects flag.
 
 Skim shows one permit at a time. The best ones come first. A green line on the card says why it sits where it does.
 
@@ -89,7 +89,7 @@ A strip under the filters counts where every permit is. **Skim** waits on an ans
 
 After you press Investigate the dark bar asks who it is for. Tap a name to hand it over. You can also pick a name beside **Hand to** on a row under Investigating.
 
-Press **Investigating** and press a permit's name. It opens with what was done on it. Press **Pursue…** to go after it. Say what it is for and who follows up. A general contractor's lead goes on the Customers deck. An owner's or an architect's lead goes on Jobs to GC. Press **Not pursuing…** to drop it. Tap one reason.
+Press **2 Decide**, which opens on **Investigating**, and press a permit's name. It opens with what was done on it. Press **Pursue…** to go after it. Say what it is for and who follows up. A general contractor's lead goes on the Customers deck. An owner's or an architect's lead goes on Jobs to GC. Press **Not pursuing…** to drop it. Tap one reason.
 
 Press **Put back** on a row under Investigating to send it to the skim again.
 

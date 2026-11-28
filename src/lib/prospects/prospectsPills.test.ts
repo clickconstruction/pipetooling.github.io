@@ -5,15 +5,15 @@ const row = (doors: Parameters<typeof prospectsPillRow>[0]) => prospectsPillRow(
 
 describe('prospectsPillRow (punch list #450)', () => {
   it('runs each funnel from its first step to its last, under its label', () => {
-    expect(row({ deck: true, permits: true, hiring: true, roll: true })).toEqual(['overview', '[Jobs]', 'permits', 'customers', 'gc-leads', '[People]', 'roll', 'hiring', 'subs'])
+    expect(row({ deck: true, permits: true, hiring: true, roll: true })).toEqual(['overview', 'jobs', '[People]', 'roll', 'hiring', 'subs'])
   })
 
-  it('an estimator with Permits alone gets Overview and Permits', () => {
-    expect(row({ deck: false, permits: true, hiring: false, roll: false })).toEqual(['overview', '[Jobs]', 'permits'])
+  it('an estimator with Permits alone gets Overview and Jobs', () => {
+    expect(row({ deck: false, permits: true, hiring: false, roll: false })).toEqual(['overview', 'jobs'])
   })
 
   it('a shared Hiring column shows Hiring without the State roll', () => {
-    expect(row({ deck: true, permits: true, hiring: true, roll: false })).toEqual(['overview', '[Jobs]', 'permits', 'customers', 'gc-leads', '[People]', 'hiring', 'subs'])
+    expect(row({ deck: true, permits: true, hiring: true, roll: false })).toEqual(['overview', 'jobs', '[People]', 'hiring', 'subs'])
   })
 
   it('draws no label with nothing under it', () => {

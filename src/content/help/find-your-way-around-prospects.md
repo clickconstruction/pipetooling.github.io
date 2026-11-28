@@ -47,6 +47,8 @@ An empty step says what fills it. Its button opens the step that feeds it. Inter
 
 ## The other tabs
 
-The tabs beside **Overview** still open each part directly. They run in the order of the work. **Jobs** comes first, from Permits to the calling lanes. **People** follows, from the State roll to Subs. Every old link still opens the place it always did. A link that names a prospect still opens that card on the deck.
+The tabs beside **Overview** open each funnel directly. **Jobs** comes first. **People** follows, from the State roll to Subs.
+
+**Jobs** has its four steps in a row under it. Each step shows its count, and the lit one is where you are. **1 Identify** is Permits. **2 Decide** is the permits you kept. **3 Contact** is the calling deck, where **Who** picks Plumbing work or Jobs to build. **Ours** makes a customer. Every old link still opens the place it always did. A link that names a prospect still opens that card on the deck.
 
 To work the deck, read [work the prospect calling queue](/help/work-the-prospect-calling-queue). To skim permits, read [research the permits a city issues](/help/research-permits-for-work-to-bid).

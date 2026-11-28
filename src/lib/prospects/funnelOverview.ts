@@ -10,6 +10,7 @@
 import { emptyWords, type EmptyWords } from '../emptyWords'
 import { isZzTestName } from '../jobs/zzTestJobSweep'
 import { val } from '../valuesInPlace'
+import { STEP_HOMES } from './funnelPlace'
 import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
 
 export type FunnelKey = 'jobs' | 'hires' | 'subs'
@@ -216,6 +217,8 @@ export type OverviewStep = {
   empty: EmptyWords | null
   facts: Array<{ value: string; words: string }>
   press: OverviewPress | null
+  /** The step's own address, which the step row over a funnel's tabs opens. */
+  home: string
   /** What carries a row to the next step. */
   then: string | null
   /** True when no press carries a row on yet. */
@@ -253,8 +256,9 @@ function aliveLine(words: string, iso: string | null, nowMs: number): OverviewFu
 }
 
 type StepDraft = Partial<OverviewStep> & Pick<OverviewStep, 'key' | 'count' | 'unit' | 'line'>
-const step = (part: OverviewPart, open: boolean, closedWords: string, d: StepDraft): OverviewStep => ({
+const step = (funnel: FunnelKey, part: OverviewPart, open: boolean, closedWords: string, d: StepDraft): OverviewStep => ({
   part,
+  home: STEP_HOMES[funnel][d.key],
   open,
   closedWords,
   empty: null,
@@ -285,7 +289,7 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
   const p = c.permits
   const d = c.deck
   const steps: OverviewStep[] = [
-    step('permits', doors.permits, 'The office and the estimators skim the permits.', {
+    step('jobs', 'permits', doors.permits, 'The office and the estimators skim the permits.', {
       key: 'identify',
       count: p?.onFile ?? 0,
       unit: s(p?.onFile ?? 0, 'permit on file', 'permits on file'),
@@ -295,17 +299,17 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       press: { label: 'Skim permits', to: OVERVIEW_DOORS.skim },
       then: `Then: Investigate keeps one. ${val('n', n(p?.skimmed ?? 0))} skimmed so far.`,
     }),
-    step('permits', doors.permits, 'The office and the estimators decide on the permits kept.', {
+    step('jobs', 'permits', doors.permits, 'The office and the estimators decide on the permits kept.', {
       key: 'decide',
       count: p?.investigating ?? 0,
       unit: 'being looked at',
       line: 'The permits we kept. Go after the builder, or pass.',
       empty: p && p.investigating === 0 ? emptyWords({ kind: 'data', noun: 'permits under Investigating', page: { label: 'The skim', tail: 'keeps one with Investigate.' } }) : null,
       facts: p ? [{ value: n(p.pursuing), words: 'marked Pursue' }] : [],
-      press: { label: 'Open Permits', to: OVERVIEW_DOORS.skim },
+      press: p && p.investigating > 0 ? { label: 'Open Investigating', to: STEP_HOMES.jobs.decide } : { label: 'Skim permits', to: OVERVIEW_DOORS.skim },
       then: 'Then: Pursue puts the builder on the calling deck.',
     }),
-    step('deck', doors.deck, 'The office calls the builders you pursue.', {
+    step('jobs', 'deck', doors.deck, 'The office calls the builders you pursue.', {
       key: 'contact',
       count: d?.toCall ?? 0,
       unit: 'to call',
@@ -315,7 +319,7 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       press: { label: 'Call the deck', to: OVERVIEW_DOORS.deck },
       then: 'Then: Converted makes the customer.',
     }),
-    step('deck', doors.deck, 'A builder who sends plans becomes a customer.', {
+    step('jobs', 'deck', doors.deck, 'A builder who sends plans becomes a customer.', {
       key: 'ours',
       count: d?.landed ?? 0,
       unit: s(d?.landed ?? 0, 'customer from here', 'customers from here'),
@@ -340,7 +344,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
   const h = c.hiring
   const talking = (h?.interview ?? 0) + (h?.tryout ?? 0)
   const steps: OverviewStep[] = [
-    step('roll', doors.roll, 'The State roll opens with the Hiring switch.', {
+    step('hires', 'roll', doors.roll, 'The State roll opens with the Hiring switch.', {
       key: 'identify',
       count: r?.licensed ?? 0,
       unit: s(r?.licensed ?? 0, 'licensed plumber', 'licensed plumbers'),
@@ -350,7 +354,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
       then: 'Then: no press carries a plumber to Screen yet.',
       thenGap: true,
     }),
-    step('hiring', doors.hiring, 'The Hiring board opens with the Hiring switch.', {
+    step('hires', 'hiring', doors.hiring, 'The Hiring board opens with the Hiring switch.', {
       key: 'decide',
       count: h?.screen ?? 0,
       unit: 'on Screen',
@@ -360,7 +364,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
       press: { label: 'Open Screen', to: OVERVIEW_DOORS.screen },
       then: 'Then: Advance moves one to Interview.',
     }),
-    step('hiring', doors.hiring, 'The Hiring board opens with the Hiring switch.', {
+    step('hires', 'hiring', doors.hiring, 'The Hiring board opens with the Hiring switch.', {
       key: 'contact',
       count: talking,
       unit: 'in Interview or on a Try-out',
@@ -370,7 +374,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
       press: h && talking === 0 ? { label: 'Open Screen', to: OVERVIEW_DOORS.screen } : { label: 'Open Interview', to: OVERVIEW_DOORS.interview },
       then: 'Then: Hire puts them on the roster.',
     }),
-    step('hiring', doors.hiring && doors.hiringWhole, 'The office hires from the board.', {
+    step('hires', 'hiring', doors.hiring && doors.hiringWhole, 'The office hires from the board.', {
       key: 'ours',
       count: h?.hired ?? 0,
       unit: 'hired',
@@ -392,7 +396,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
 function subsFunnel(c: OverviewCounts, nowMs: number): OverviewFunnel {
   const b = c.subs
   const steps: OverviewStep[] = [
-    step('deck', true, '', {
+    step('subs', 'deck', true, '', {
       key: 'identify',
       count: b?.listed ?? 0,
       unit: s(b?.listed ?? 0, 'trade company', 'trade companies'),
@@ -401,7 +405,7 @@ function subsFunnel(c: OverviewCounts, nowMs: number): OverviewFunnel {
       press: { label: 'Open the list by trade', to: OVERVIEW_DOORS.subsList },
       then: 'Then: a drag on the Board ranks one.',
     }),
-    step('deck', true, '', {
+    step('subs', 'deck', true, '', {
       key: 'decide',
       count: b?.ranked ?? 0,
       unit: 'ranked',
@@ -410,7 +414,7 @@ function subsFunnel(c: OverviewCounts, nowMs: number): OverviewFunnel {
       press: { label: 'Open the Board', to: OVERVIEW_DOORS.subsBoard },
       then: 'Then: Call the top 3 starts a run.',
     }),
-    step('deck', true, '', {
+    step('subs', 'deck', true, '', {
       key: 'contact',
       count: b?.called ?? 0,
       unit: 'called',
@@ -419,7 +423,7 @@ function subsFunnel(c: OverviewCounts, nowMs: number): OverviewFunnel {
       press: { label: 'Call the deck', to: OVERVIEW_DOORS.subsDeck },
       then: 'Then: Add to the bench lands them.',
     }),
-    step('deck', true, '', {
+    step('subs', 'deck', true, '', {
       key: 'ours',
       count: b?.landed ?? 0,
       unit: 'on the bench from here',

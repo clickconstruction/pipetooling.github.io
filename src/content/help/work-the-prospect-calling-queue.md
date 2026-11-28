@@ -11,7 +11,7 @@ A prospect is a company we want something from. Everything you record feeds the 
 
 ## Three kinds of prospect
 
-The top row picks what you are finding. **Customers** are GCs and owners who could send us plans for our trades. **Jobs to GC** are owners, developers and architects with a job we could build as the GC. **Subs** are trade companies for the bench. Each kind has its own queue and its own last press. Read [find jobs to build as the GC](/help/find-jobs-to-build-as-the-gc) and [find subs for the bench](/help/find-subs-for-the-bench). The rest of this guide is the same on every kind.
+The deck finds three kinds of company. Press **Jobs**, then **3 Contact**, for the first two. The **Who** switch picks between them. **Plumbing work** is GCs and owners who could send us plans for our trades. **Jobs to build** is owners, developers and architects with a job we could build as the GC. Press **Subs** in the top row for trade companies for the bench. Each kind has its own queue and its own last press. Read [find jobs to build as the GC](/help/find-jobs-to-build-as-the-gc) and [find subs for the bench](/help/find-subs-for-the-bench). The rest of this guide is the same on every kind.
 
 ## The person and the company
 

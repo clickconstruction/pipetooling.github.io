@@ -7,13 +7,14 @@
  * one for each door the viewer holds, each on its own so a slow one holds nothing back. A step behind a door the
  * viewer does not hold is words alone, never a dead press.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { emptyWordsWithPress } from '../../lib/emptyWords'
-import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
+import { useFunnelCounts } from '../../hooks/useFunnelCounts'
+import { readFunnelPart, shownFunnelParts, type FunnelPartState } from '../../lib/prospects/funnelCountsStore'
 import {
   OVERVIEW_INTRO,
   STEP_NAMES,
@@ -23,13 +24,11 @@ import {
   throughRatio,
   weekParts,
   type FunnelKey,
-  type OverviewCounts,
   type OverviewDoors,
   type OverviewFunnel,
   type OverviewPart,
   type OverviewStep,
 } from '../../lib/prospects/funnelOverview'
-import { loadDeckCounts, loadHiringCounts, loadPermitCounts, loadRollCounts } from '../../lib/prospects/funnelOverviewIo'
 
 /** Each funnel's band has a colour of its own. They are marks, not words, so they stay literal in both themes. */
 const BAND: Record<FunnelKey, string> = { jobs: '#93c5fd', hires: '#c4b5fd', subs: '#5eead4' }
@@ -37,8 +36,6 @@ const BAND_HEIGHT = 44
 const GAP = 14
 /** How much of a step's column its block of the band takes; the slope to the next block takes the rest. */
 const BLOCK_SHARE = 0.6
-
-const NO_COUNTS: OverviewCounts = { permits: null, deck: null, subs: null, week: null, roll: null, hiring: null }
 
 const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 14px', marginBottom: 12 }
 const bucketHeading: CSSProperties = { fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', fontWeight: 700, margin: '16px 0 6px' }
@@ -82,9 +79,7 @@ const ratioPill = (none: boolean): CSSProperties => ({
   zIndex: 1,
 })
 
-type PartState = { reading: boolean; failure: OfflineRecoveryLastError | null }
-type Parts = Record<OverviewPart, PartState>
-const IDLE: PartState = { reading: false, failure: null }
+type Parts = Record<OverviewPart, FunnelPartState>
 
 /** The ratio between two steps the viewer may both read, once both are read. */
 function ratioBetween(a: OverviewStep, b: OverviewStep, ready: (s: OverviewStep) => boolean) {
@@ -278,56 +273,21 @@ function FunnelCard({ funnel, isMobile, parts, onRetry }: { funnel: OverviewFunn
   )
 }
 
-export function ProspectsOverview({ doors, hideZz, isMobile }: { doors: OverviewDoors; hideZz: boolean; isMobile: boolean }) {
-  const [counts, setCounts] = useState<OverviewCounts>(NO_COUNTS)
-  const [parts, setParts] = useState<Parts>({ permits: IDLE, deck: IDLE, roll: IDLE, hiring: IDLE })
-  // A read that answers after the page has gone, or after a newer read of its part began, writes nothing.
-  const runs = useRef<Record<OverviewPart, number>>({ permits: 0, deck: 0, roll: 0, hiring: 0 })
-  const alive = useRef(true)
-  useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
-    }
-  }, [])
-
-  const read = useCallback(
-    async (part: OverviewPart) => {
-      const run = ++runs.current[part]
-      setParts((p) => ({ ...p, [part]: { reading: true, failure: null } }))
-      try {
-        let patch: Partial<OverviewCounts>
-        if (part === 'permits') patch = { permits: await loadPermitCounts() }
-        else if (part === 'deck') patch = await loadDeckCounts({ hideZz, nowMs: Date.now() })
-        else if (part === 'roll') patch = { roll: await loadRollCounts() }
-        else patch = { hiring: await loadHiringCounts() }
-        if (!alive.current || runs.current[part] !== run) return
-        setCounts((c) => ({ ...c, ...patch }))
-        setParts((p) => ({ ...p, [part]: IDLE }))
-      } catch (e) {
-        if (!alive.current || runs.current[part] !== run) return
-        setParts((p) => ({ ...p, [part]: { reading: false, failure: recoveryFailureFromError(e, 'This part of Prospects could not be read.') } }))
-      }
-    },
-    [hideZz],
-  )
+export function ProspectsOverview({ doors, hideZz, isMobile, userId }: { doors: OverviewDoors; hideZz: boolean; isMobile: boolean; userId: string }) {
+  // The counts live in the page's store, which a funnel's step row reads too. Overview reads every part it holds
+  // a door to each time it opens; a part read a moment ago keeps its counts on screen while it is read again.
+  const snapshot = useFunnelCounts()
+  const counts = snapshot.counts
+  const read = useCallback((part: OverviewPart) => void readFunnelPart(part, { userId, hideZz }), [userId, hideZz])
 
   useEffect(() => {
-    if (doors.permits) void read('permits')
-    if (doors.deck) void read('deck')
-    if (doors.roll) void read('roll')
-    if (doors.hiring) void read('hiring')
+    if (doors.permits) read('permits')
+    if (doors.deck) read('deck')
+    if (doors.roll) read('roll')
+    if (doors.hiring) read('hiring')
   }, [doors.permits, doors.deck, doors.roll, doors.hiring, read])
 
-  // A part with nothing read yet reads as still on its way, so no step ever draws a count the page does not hold.
-  const shownParts: Parts = useMemo(() => {
-    const held: Record<OverviewPart, boolean> = { permits: counts.permits != null, deck: counts.deck != null, roll: counts.roll != null, hiring: counts.hiring != null }
-    const out = { ...parts }
-    for (const part of Object.keys(held) as OverviewPart[]) {
-      if (!held[part] && !out[part].failure) out[part] = { reading: true, failure: null }
-    }
-    return out
-  }, [parts, counts])
+  const shownParts: Parts = useMemo(() => shownFunnelParts(snapshot), [snapshot])
 
   const page = useMemo(() => buildOverview(counts, doors, Date.now()), [counts, doors])
 
@@ -338,7 +298,7 @@ export function ProspectsOverview({ doors, hideZz, isMobile }: { doors: Overview
         <div key={bucket.heading}>
           <div style={bucketHeading}>{bucket.heading}</div>
           {bucket.funnels.map((funnel) => (
-            <FunnelCard key={funnel.key} funnel={funnel} isMobile={isMobile} parts={shownParts} onRetry={(part) => void read(part)} />
+            <FunnelCard key={funnel.key} funnel={funnel} isMobile={isMobile} parts={shownParts} onRetry={read} />
           ))}
         </div>
       ))}
