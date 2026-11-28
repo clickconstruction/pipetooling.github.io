@@ -29,6 +29,7 @@ export function FunnelStepRow({
   parts,
   isMobile,
   homeOf,
+  hide,
 }: {
   funnel: OverviewFunnel
   current: StepKey | null
@@ -36,8 +37,10 @@ export function FunnelStepRow({
   isMobile: boolean
   /** A step's address when the page knows a better one than its home: the lane a person is on, kept. */
   homeOf?: (step: StepKey) => string | undefined
+  /** A step left off the row: one whose page the viewer cannot open. */
+  hide?: (step: StepKey) => boolean
 }) {
-  const steps = funnel.steps.filter((s) => s.open)
+  const steps = funnel.steps.filter((s) => s.open && !hide?.(s.key))
   if (steps.length === 0) return null
   return (
     <nav aria-label={`${funnel.name}, step by step`} data-step-row={funnel.key} style={{ display: 'flex', alignItems: 'stretch', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', marginBottom: isMobile ? 8 : 12 }}>

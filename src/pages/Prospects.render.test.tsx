@@ -477,11 +477,14 @@ describe('the address picks the tab and the lane (dev)', () => {
 
   it('the lane pills move the deck to another kind and keep the sub-tab', async () => {
     await deck('/prospects?tab=follow-up')
+    // Subs opens on its first step, the list by trade. Contact is its deck and Decide its Board.
     press('Subs')
+    await waitFor(() => expect(where()).toBe('/prospects?tab=prospect-list&kind=subs'))
+    fireEvent.click(stepLink('contact'))
     await screen.findByRole('button', { name: 'Add to the bench ✓' })
     expect(where()).toBe('/prospects?tab=follow-up&kind=subs')
     expect(onCard()).toContain('Golf Concrete')
-    press('Board')
+    fireEvent.click(stepLink('decide'))
     await screen.findByText('Call the 2 here →')
     // Jobs is one pill: it opens on Permits, its first step, and Contact is the deck.
     press('Jobs')
@@ -650,10 +653,41 @@ describe('Jobs is one pill with its steps in a row under it', () => {
     expect([...document.querySelectorAll('[data-step-row] [data-step]')].map((e) => e.getAttribute('data-step'))).toEqual(['identify', 'decide'])
   })
 
-  it('the Subs lane has no step row yet, and no Who switch', async () => {
-    await deck('/prospects?tab=follow-up&kind=subs')
-    expect(document.querySelector('[data-step-row]')).toBeNull()
+})
+
+describe('Subs is one pill with its steps in a row under it', () => {
+  const rowSteps = () => [...document.querySelectorAll('[data-step-row] [data-step]')].map((e) => e.getAttribute('data-step'))
+
+  it('opens on the list by trade as Identify, with the deck’s counts on the row and no Who switch', async () => {
+    await overview('/prospects?tab=overview')
+    press('Subs')
+    await waitFor(() => expect(where()).toBe('/prospects?tab=prospect-list&kind=subs'))
+    expect(stepLink('identify').getAttribute('aria-current')).toBe('step')
+    expect(stepLink('identify').textContent).toContain('3')
+    expect(rowSteps()).toEqual(['identify', 'decide', 'contact', 'ours'])
+    expect(stepLink('ours').getAttribute('href')).toBe('/gc?view=partners')
     expect(screen.queryByRole('group', { name: 'Who' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Board' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Follow Up' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'New Prospect' })).toBeTruthy()
+  })
+
+  it('the Board is Decide and the deck is Contact, where Follow Up and Activity are the second row', async () => {
+    open('/prospects?tab=board&kind=subs')
+    await screen.findByText('Call the 2 here →')
+    expect(stepLink('decide').getAttribute('aria-current')).toBe('step')
+    fireEvent.click(stepLink('contact'))
+    await screen.findByRole('button', { name: 'Add to the bench ✓' })
+    expect(stepLink('contact').getAttribute('aria-current')).toBe('step')
+    expect(screen.getByRole('button', { name: 'Follow Up' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Activity' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Prospect List' })).toBeNull()
+  })
+
+  it('a step keeps the trade the lane is filtered to', async () => {
+    await deck('/prospects?tab=follow-up&kind=subs&trade=Concrete')
+    expect(stepLink('identify').getAttribute('href')).toBe('/prospects?tab=prospect-list&kind=subs&trade=Concrete')
+    expect(stepLink('decide').getAttribute('href')).toBe('/prospects?tab=board&kind=subs&trade=Concrete')
   })
 })
 
