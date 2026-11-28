@@ -35,6 +35,10 @@ A small pill sits on the slope between two steps. The pill says how many go in f
 
 The pill is left off where the next step holds more than the one before. Those rows did not come through that step.
 
+## Who waits on us in Messages
+
+The **Contact** step of Jobs and of Subs counts the people who wait on us on their Messages thread. A person gets a thread when you press **Open their thread** on their card.
+
 ## Next, and Then
 
 The blue line under a funnel starts with **Next**. It names the one step that most needs a person now. That step's button is the blue one.

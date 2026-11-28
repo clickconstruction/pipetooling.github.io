@@ -35,6 +35,9 @@ import { useFunnelCounts } from '../hooks/useFunnelCounts'
 import { ensureFunnelPart, shownFunnelParts } from '../lib/prospects/funnelCountsStore'
 import { buildOverview, type OverviewDoors, type StepKey } from '../lib/prospects/funnelOverview'
 import { STEP_HOMES, funnelPlaceOfSearch } from '../lib/prospects/funnelPlace'
+import { THREAD_DOOR, threadHref } from '../lib/prospects/threadDoor'
+import { loadProspectThread, startProspectThread } from '../lib/prospects/prospectThreadIo'
+import { canOpenMessages } from '../lib/gc/access'
 import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
 import { addGcCompany, askGcCompanies } from '../lib/gc/gcIo'
 import { kindFromSearch } from '../lib/prospects/laneLoad'
@@ -745,6 +748,25 @@ export default function Prospects() {
     const stored = localStorage.getItem(DIDNT_ANSWER_MOVE_NEXT_KEY(authUser.id))
     setDidntAnswerMoveNext(stored === 'true')
   }, [authUser?.id])
+
+  /**
+   * Open their thread (punch list #450): the card's door to Messages. The contact on their row, or one made from
+   * the card's number and email through the door the Subs run's first text uses, then their thread over Messages.
+   */
+  const [threadOpening, setThreadOpening] = useState(false)
+  async function openProspectThread() {
+    const prospect = currentProspect
+    if (!prospect || threadOpening) return
+    setThreadOpening(true)
+    try {
+      const thread = (await loadProspectThread(prospect.id)) ?? (await startProspectThread(prospect.id))
+      navigate(threadHref(thread.contactId))
+    } catch (e) {
+      showToast(formatErrorMessage(e, THREAD_DOOR.failed), 'error')
+    } finally {
+      setThreadOpening(false)
+    }
+  }
 
   function openCallbackModal() {
     takeCallingLock('callback')
@@ -1524,6 +1546,7 @@ export default function Prospects() {
           saveOkToText={saveOkToText}
           openCallbackModal={openCallbackModal}
           openEditModal={openEditModal}
+          thread={canOpenMessages(authRole) ? { opening: threadOpening, open: () => void openProspectThread() } : null}
           handleAddComment={handleAddComment}
           handleQuickNoteClick={handleQuickNoteClick}
           handleAddQuickNote={handleAddQuickNote}

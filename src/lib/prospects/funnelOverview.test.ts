@@ -81,18 +81,31 @@ describe('foldDeckCounts', () => {
 
   it('counts the deck, who answered, who landed and the newest call, with the ZZ rows left out', () => {
     const out = foldDeckCounts(prospects, calls, new Set(['s3']), 5, { hideZz: true, weekStartMs })
-    expect(out.deck).toEqual({ toCall: 3, answeredBefore: 1, landed: 1, lastCallIso: '2026-11-25T17:00:00Z' })
+    expect(out.deck).toEqual({ toCall: 3, answeredBefore: 1, landed: 1, lastCallIso: '2026-11-25T17:00:00Z', onMessages: null })
   })
 
   it('counts Subs: listed, ranked by a pin or a priority, called, landed, the bench', () => {
     const out = foldDeckCounts(prospects, calls, new Set(['s3']), 5, { hideZz: true, weekStartMs })
-    expect(out.subs).toEqual({ listed: 3, ranked: 2, called: 1, answered: 0, landed: 1, bench: 5, lastCallIso: '2026-11-05T17:00:00Z' })
+    expect(out.subs).toEqual({ listed: 3, ranked: 2, called: 1, answered: 0, landed: 1, bench: 5, lastCallIso: '2026-11-05T17:00:00Z', onMessages: null })
   })
 
   it('counts the week from its Monday, and leaves out a call on a row that is gone', () => {
     const out = foldDeckCounts(prospects, calls, new Set(), null, { hideZz: true, weekStartMs })
     expect(out.week).toEqual({ calls: 1, answered: 0, landed: 1 })
     expect(out.subs.bench).toBeNull()
+  })
+
+  it('counts the people who wait on us on their Messages thread, by lane, when the threads were read', () => {
+    const threads = [
+      { prospect_id: 'c1', state: 'waiting' },
+      { prospect_id: 'g1', state: 'waiting' },
+      { prospect_id: 'c2', state: 'done' },
+      { prospect_id: 's1', state: 'waiting' },
+      { prospect_id: 'z1', state: 'waiting' },
+    ]
+    const out = foldDeckCounts(prospects, calls, new Set(), null, { hideZz: true, weekStartMs, threads })
+    expect(out.deck.onMessages).toBe(2)
+    expect(out.subs.onMessages).toBe(1)
   })
 
   it('shows a dev their ZZ rows', () => {
@@ -149,8 +162,8 @@ describe('sumPermitCounts', () => {
 describe('buildOverview', () => {
   const counts: OverviewCounts = {
     permits: { onFile: 4200, waiting: 310, oldestWaitingYmd: '2026-11-09', skimmed: 12, investigating: 4, pursuing: 0 },
-    deck: { toCall: 150, answeredBefore: 60, landed: 0, lastCallIso: '2026-10-12T17:58:00Z' },
-    subs: { listed: 90, ranked: 0, called: 9, answered: 0, landed: 0, bench: 5, lastCallIso: '2026-11-10T17:15:00Z' },
+    deck: { toCall: 150, answeredBefore: 60, landed: 0, lastCallIso: '2026-10-12T17:58:00Z', onMessages: 2 },
+    subs: { listed: 90, ranked: 0, called: 9, answered: 0, landed: 0, bench: 5, lastCallIso: '2026-11-10T17:15:00Z', onMessages: null },
     week: { calls: 0, answered: 0, landed: 0 },
     roll: { licensed: 5000, journeymen: 3100 },
     hiring: { screen: 20, interview: 0, tryout: 0, hired: 2, byRole: [{ name: 'Plumber', n: 10 }], lastAddedIso: '2026-09-15T11:31:00Z' },
@@ -224,6 +237,17 @@ describe('buildOverview', () => {
     expect(talk.press).toEqual({ label: 'Open Screen', to: '/prospects?tab=team&stage=screen' })
     expect(funnel(page, 'subs').steps[1]!.empty?.main).toBe('No companies ranked yet.')
     expect(funnel(page, 'hires').steps[0]!.thenGap).toBe(true)
+  })
+
+  it('says on Contact how many wait on us in Messages, and nothing when the threads were not read', () => {
+    const page = buildOverview(counts, ALL, NOW)
+    expect(funnel(page, 'jobs').steps[2]!.facts).toEqual([
+      { value: '60', words: 'answered before' },
+      { value: '2', words: 'wait on us in Messages' },
+    ])
+    expect(funnel(page, 'subs').steps[2]!.facts).toEqual([{ value: '0', words: 'answered' }])
+    const one = buildOverview({ ...counts, deck: { ...counts.deck!, onMessages: 1 } }, ALL, NOW)
+    expect(funnel(one, 'jobs').steps[2]!.facts[1]).toEqual({ value: '1', words: 'waits on us in Messages' })
   })
 
   it('offers Trade partners only when the bench could be read', () => {

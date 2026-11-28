@@ -21,6 +21,7 @@ import {
   type ProspectLite,
   type RollCounts,
   type SubsCounts,
+  type ThreadLite,
   type WeekCounts,
 } from './funnelOverview'
 
@@ -76,7 +77,7 @@ export async function loadPermitCounts(): Promise<PermitCounts> {
 
 /** Jobs' deck and the whole Subs funnel: every lane's rows and calls, folded once. The bench's count is fail-soft. */
 export async function loadDeckCounts(opts: { hideZz: boolean; nowMs: number }): Promise<{ deck: DeckCounts; subs: SubsCounts; week: WeekCounts }> {
-  const [prospects, calls, ranks, bench] = await Promise.all([
+  const [prospects, calls, ranks, bench, threads] = await Promise.all([
     fetchAllRows<ProspectLite>(
       (from, to) => db.from('prospects').select('id, kind, prospect_fit_status, company_name, priority').order('id').range(from, to) as unknown as Paged<ProspectLite>,
       'read the prospects',
@@ -97,10 +98,16 @@ export async function loadDeckCounts(opts: { hideZz: boolean; nowMs: number }): 
       'read the Board',
     ).catch(() => [] as Array<{ prospect_id: string }>),
     headCount('gc_companies', (q) => q, 'read the bench').catch(() => null),
+    // Their Messages threads (the card's Open their thread): fail-soft, since the deck's roles are wider than Messages'.
+    fetchAllRows<ThreadLite>(
+      (from, to) => db.from('contacts').select('prospect_id, state').not('prospect_id', 'is', null).order('id').range(from, to) as unknown as Paged<ThreadLite>,
+      'read their threads',
+    ).catch(() => null),
   ])
   return foldDeckCounts(prospects, calls, new Set(ranks.map((r) => r.prospect_id)), bench, {
     hideZz: opts.hideZz,
     weekStartMs: weekRange(opts.nowMs, 0).startMs,
+    threads,
   })
 }
 
