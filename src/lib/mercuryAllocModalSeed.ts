@@ -1,4 +1,4 @@
-import type { MercuryJobSplit } from '../components/MercuryTransactionAllocationsModal'
+import type { MercuryJobSplit } from './tallyJobSplits'
 import {
   splitFromAllocationRow,
   type MercuryAllocationRowLike,
