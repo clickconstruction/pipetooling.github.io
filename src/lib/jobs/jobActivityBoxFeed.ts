@@ -1,4 +1,4 @@
-import type { JobThreadActivityItem } from '../../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from '../jobThreadActivityItem'
 import type { JobThreadNoteStats } from '../../hooks/useJobThreadNotes'
 import { CUSTOMER_EVENT_TYPES, type JobActivityEvent } from '../jobActivityEvent'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
