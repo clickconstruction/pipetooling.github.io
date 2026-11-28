@@ -6,6 +6,7 @@
  */
 import { countedLabel, pluralNoun } from '../batchWords'
 import { listQuickAddBookDocuments, type QuickSendBookRow } from '../contractsQuickSend'
+import { NO_FILE_WORDS } from './jobPapersNoFile'
 
 /** `none` until the person has a copy of the paper; then the copy's own status. */
 export type JobPaperStatus = 'none' | 'unsent' | 'sent' | 'signed'
@@ -237,7 +238,15 @@ export function signingLinksText(links: readonly { paperName: string; url: strin
 /** Why a person's row has no signing link to copy, or null when it has one. */
 export function noLinkReason(person: Pick<JobPaperPerson, 'linked' | 'hasLogin'>): string | null {
   if (person.linked) return null
-  return person.hasLogin ? 'No file is linked to this login. Link it on People, then they can sign.' : 'Not on the roster yet. Add them on People, then they can sign.'
+  return person.hasLogin ? NO_FILE_WORDS.rosterHasLogin : NO_FILE_WORDS.rosterNoLogin
+}
+
+/**
+ * The people on a roster who owe a paper and cannot sign it yet: their login is tied to no file, or they have no
+ * file at all. The office is told who, over the table, so nobody learns it from a crew member at a locked job.
+ */
+export function peopleWhoCannotSign(roster: JobPapersRoster): JobPaperPerson[] {
+  return roster.people.filter((p) => !p.linked && owedPapers(p, roster.papers).length > 0)
 }
 
 /** The chip on the job: how many papers it requires. Null when it requires none. */
@@ -400,7 +409,7 @@ export function jobPapersGateView(mine: MyJobPapers, today: string | null = null
       : signed > 0
         ? `This job has ${count} to sign first. ${left} ${left === 1 ? 'paper is' : 'papers are'} left.`
         : `This job has ${count} to sign first. It opens when ${total === 1 ? 'it is' : total === 2 ? 'both are' : 'all are'} signed.`
-  const blocked = left > 0 && !mine.linked ? 'Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.' : null
+  const blocked = left > 0 && !mine.linked ? NO_FILE_WORDS.crew : null
   const next = left > 0 && !blocked ? owed[0]! : null
   return {
     title: `Before you open ${mine.jobNumber || 'this job'}`,
