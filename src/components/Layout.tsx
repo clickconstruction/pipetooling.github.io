@@ -34,6 +34,7 @@ import { useDispatchTaskModal } from '../contexts/DispatchTaskModalContext'
 import { useEstimatorTaskModal } from '../contexts/EstimatorTaskModalContext'
 import ChecklistAddModal from './ChecklistAddModal'
 import { PaintedMapHost } from './paintedMap/PaintedMapHost'
+import { DevelopmentWindowHost } from './developments/DevelopmentWindowHost'
 import DispatchTaskModal from './DispatchTaskModal'
 import EstimatorTaskModal from './EstimatorTaskModal'
 import { UserReviewModalOnDemand } from './UserReviewModalOnDemand'
@@ -2603,6 +2604,8 @@ export default function Layout() {
       <ChecklistAddModal />
       {/* Painted maps (punch list #345): the one host that answers a line under an address, whatever window it sits in. */}
       <PaintedMapHost />
+      {/* The Development window: the one host that answers a bid's house line, on the Bid Board or in the Bid window. */}
+      <DevelopmentWindowHost />
       <DispatchTaskModal />
       <EstimatorTaskModal />
       <UserReviewModalOnDemand />
