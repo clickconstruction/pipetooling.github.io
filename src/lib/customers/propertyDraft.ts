@@ -1,5 +1,20 @@
-import type { PropertyRecordDraft } from '../../components/customers/CustomerPropertyRecordPanel'
 import type { CustomerAddressRow } from '../jobs/lienProperty'
+import type { PropertyRecordFields } from './propertyRecord'
+
+/**
+ * The property record panel's draft (`CustomerPropertyRecordPanel`): the record's fields and what a person adds.
+ * Its home is here, beside the kernels that build and save one (punch list #434: a lower layer reads nothing from
+ * one above it, `npm run check:layers`).
+ * `src/components/customers/CustomerPropertyRecordPanel.tsx` exports it again.
+ */
+export type PropertyRecordDraft = PropertyRecordFields & {
+  parcel_looked_up_at: string
+  /** The owner's email and phone (v2.6497): where the courtesy notice before a lien reaches the owner. Absent on a row read before migration 20261104163131, so the draft writes neither back. */
+  owner_email?: string
+  owner_phone?: string
+  /** When a person answered the homestead question (punch list #305): '' while nobody has. Absent on a row read before migration 20261112080000; a yes or no pressed here sets it either way. */
+  homestead_answered_at?: string
+}
 
 /** One property's editable fields on Edit customer (v2.3009): address + note + the legal record draft. */
 export type PropertyDraft = PropertyRecordDraft & { address: string; note: string }
