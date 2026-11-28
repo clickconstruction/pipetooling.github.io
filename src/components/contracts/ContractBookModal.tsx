@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
+import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
+import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
   effectiveBookVersionLabel,
@@ -18,8 +20,6 @@ import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
-import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
-import { EmptyState } from '../EmptyState'
 
 export type ContractBookTemplate = { id: string; name: string; sequence_order: number }
 
