@@ -193,12 +193,12 @@ An estimator can read the block. Only the office can turn secrecy on or off.
 
 ## Build the site's paper from settings
 
-A paper built from settings is not in the panel's list. Its settings are set one job at a time. You can keep its words as a paper the list takes.
+A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
 
 1. In the panel, press **Build one from settings**. The press shows when the library holds a paper built from settings.
 2. Pick the level. Then go through the topics, one page each.
 3. On **Review**, type the words that are for this site only.
-4. Read the line under them. It names the paper, its revision and the level. It ends *Read by an attorney* or *Not yet read by an attorney*.
+4. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.
 5. Press **Read the words** to read the paper as it will be kept.
 6. Press {{button:blue|Keep these words as a paper}}.
 
