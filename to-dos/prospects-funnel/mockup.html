@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospects as funnels: mock-up</title>
+<style>
+  /* The app's light tokens, copied from src/index.css so the frames read as the app draws them. */
+  :root {
+    --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text-base: #1a1a1a; --text-700: #374151; --text-600: #4b5563; --text-muted: #6b7280; --text-faint: #767f8d;
+    --text-link: #2563eb; --text-amber-800: #92400e; --text-green-700: #15803d; --text-red-700: #b91c1c;
+    --bg-amber-tint: #fffbeb; --bg-amber-100: #fef3c7; --bg-blue-tint: #eff6ff; --bg-green-tint: #f0fdf4; --bg-red-tint: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-page); color: var(--text-base); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.45; }
+  .doc { max-width: 1080px; margin: 0 auto; padding: 20px 16px 80px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--text-strong); }
+  h2 { font-size: 1.25rem; margin: 44px 0 6px; color: var(--text-strong); padding-top: 14px; border-top: 2px solid var(--border); }
+  h3 { font-size: 1rem; margin: 22px 0 6px; color: var(--text-strong); }
+  p { margin: 6px 0; }
+  .lede { color: var(--text-600); max-width: 760px; }
+  .muted { color: var(--text-muted); }
+  .small { font-size: 0.8125rem; }
+  b.v, .v { font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+  .toc a { color: var(--text-link); text-decoration: none; }
+  .note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #2563eb; border-radius: 6px; padding: 10px 14px; margin: 12px 0; max-width: 860px; }
+  .note.amber { border-left-color: #d97706; background: var(--bg-amber-tint); }
+  .note.green { border-left-color: #15803d; background: var(--bg-green-tint); }
+  .cap { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700; margin: 18px 0 6px; }
+  table.t { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 0.875rem; }
+  table.t th, table.t td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.t th { background: var(--bg-muted); color: var(--text-700); font-weight: 700; font-size: 0.8125rem; }
+  table.t tr:last-child td { border-bottom: none; }
+  table.t td.n { text-align: right; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  code { background: var(--bg-muted); border-radius: 4px; padding: 1px 5px; font-size: 0.8125rem; }
+
+  /* ---------- A frame: a piece of the app, drawn ---------- */
+  .frame { background: var(--bg-page); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .frame.desk { width: 1000px; }
+  .frame.phone { width: 375px; max-width: 100%; }
+  .frame-label { font-size: 0.75rem; color: var(--text-muted); margin: 14px 0 6px; font-weight: 600; }
+  .app { padding: 16px 24px 22px; }
+  .phone .app { padding: 8px 10px 16px; }
+  .toprow { display: flex; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 14px; overflow: hidden; }
+  .phone .toprow { margin-bottom: 8px; }
+  .pills { flex: 1; min-width: 0; overflow-x: auto; }
+  .pills > div { display: flex; align-items: center; gap: 8px; width: max-content; }
+  .pill { padding: 6px 24px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; background-clip: padding-box; border-radius: 6px; color: var(--text-muted); font-size: 0.9375rem; white-space: nowrap; }
+  .phone .pill { padding: 6px 9px; min-height: 44px; display: flex; align-items: center; }
+  .phone .pills > div { gap: 3px; }
+  .pill.on { background-color: #2563eb; color: #fff; font-weight: 700; }
+  .pill-group { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); font-weight: 700; padding: 0 2px 0 10px; border-left: 1px solid var(--border); }
+  .title { margin: 0 0 0 16px; font-size: 1.5rem; font-weight: 700; color: var(--text-strong); flex-shrink: 0; }
+  .phone .title { font-size: 1.05rem; margin-left: 6px; }
+  .intro { color: var(--text-600); margin: 0 0 12px; }
+  .bucket-h { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); font-weight: 700; margin: 16px 0 6px; }
+
+  /* ---------- A funnel card ---------- */
+  .fcard { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px 12px; margin-bottom: 12px; }
+  .fhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .fname { font-size: 1.1rem; font-weight: 700; color: var(--text-strong); }
+  .fsub { color: var(--text-muted); font-size: 0.875rem; }
+  .alive { margin-left: auto; font-size: 0.8125rem; color: var(--text-muted); }
+  .alive.stale { color: var(--text-amber-800); background: var(--bg-amber-100); padding: 1px 8px; border-radius: 999px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 0.8125rem; }
+  .seg span { padding: 3px 10px; color: var(--text-600); background: var(--surface); }
+  .phone .seg span { padding: 11px 12px; }
+  .seg span.on { background: var(--text-700); color: var(--surface); font-weight: 700; }
+  .band { display: block; width: 100%; height: 44px; margin: 4px 0 2px; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; }
+  .step { min-width: 0; display: flex; flex-direction: column; }
+  .sname { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-muted); }
+  .sname i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-muted); color: var(--text-700); margin-right: 5px; font-size: 0.6875rem; }
+  .count { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+  .count .v { font-size: 1.7rem; line-height: 1.1; }
+  .count span { color: var(--text-600); font-size: 0.875rem; }
+  .sline { color: var(--text-600); font-size: 0.875rem; margin: 3px 0 6px; }
+  .facts { font-size: 0.8125rem; color: var(--text-600); margin: 0 0 8px; }
+  .facts div { display: flex; gap: 6px; }
+  .facts .v { min-width: 2.6em; text-align: right; }
+  .press { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 6px; font-size: 0.875rem; font-weight: 600; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-700); font-family: inherit; margin-top: auto; align-self: flex-start; }
+  .press.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .phone .press { min-height: 44px; width: 100%; align-self: stretch; }
+  .then { font-size: 0.78rem; color: var(--text-muted); margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border); }
+  .then.gap { color: var(--text-amber-800); border-top-color: #d97706; }
+  .desk .steps .then { height: 3.8em; overflow: hidden; }
+  .then.blank { visibility: hidden; }
+  .phone .then.blank { display: none; }
+  .closed { font-size: 0.875rem; color: var(--text-muted); margin-top: 6px; }
+  .empty { background: var(--bg-subtle); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 8px 10px; font-size: 0.875rem; color: var(--text-600); margin: 4px 0 8px; }
+  .next { margin-top: 10px; padding: 8px 10px; background: var(--bg-blue-tint); border-radius: 6px; font-size: 0.9rem; color: var(--text-700); }
+  .next b:first-child { color: var(--text-strong); }
+  .later { font-size: 0.6875rem; font-weight: 700; color: #6d28d9; border: 1px dashed #6d28d9; border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+  .week { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; display: flex; gap: 8px 26px; flex-wrap: wrap; align-items: baseline; font-size: 0.9rem; }
+  .week .lab { color: var(--text-muted); }
+  .week a, .lnk { color: var(--text-link); text-decoration: none; }
+  /* The phone: steps stack, and the bars narrow downward */
+  .phone .steps { grid-template-columns: 1fr; gap: 0; }
+  .phone .step { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .phone .step:first-child { border-top: none; }
+  .vbar { grid-row: 1 / span 9; display: flex; justify-content: center; }
+  .vbar span { display: block; border-radius: 3px; min-height: 100%; }
+  .phone .step > *:not(.vbar) { grid-column: 2; }
+  .phone .count { justify-content: flex-start; }
+  .hint { color: var(--text-muted); font-size: 0.875rem; margin: 10px 2px 0; }
+
+  /* ---------- The step row (proposed second row) ---------- */
+  .steprow { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; margin-bottom: 12px; }
+  .steprow .s { flex: 1; min-width: 0; padding: 7px 12px; border-right: 1px solid var(--border); position: relative; }
+  .steprow .s:last-child { border-right: none; }
+  .steprow .s.on { background: var(--bg-blue-tint); box-shadow: inset 0 -3px 0 #2563eb; }
+  .steprow .s .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+  .steprow .s .n { font-weight: 700; color: var(--text-strong); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .steprow .s .w { font-size: 0.78rem; color: var(--text-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .steprow .s { padding: 6px 6px; min-height: 52px; text-align: center; }
+  .phone .steprow .s .w { display: none; }
+  .phone .steprow .s .k { font-size: 0.64rem; letter-spacing: 0.02em; }
+  .views { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .views span { font-size: 0.8125rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-600); }
+  .views span.on { background: var(--text-700); color: var(--surface); border-color: var(--text-700); font-weight: 700; }
+  .views .np { margin-left: auto; background: #2563eb; color: #fff; border-color: #2563eb; border-radius: 6px; font-weight: 600; }
+  .stub { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 8px; padding: 18px; color: var(--text-muted); font-size: 0.875rem; text-align: center; }
+
+  /* ---------- Today's map ---------- */
+  .chip { display: inline-block; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; margin: 2px 3px 2px 0; border: 1px solid; white-space: nowrap; }
+  .c1 { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }   /* Customers */
+  .c2 { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }   /* Jobs to GC */
+  .c3 { background: #f0fdfa; border-color: #5eead4; color: #0f766e; }   /* Subs */
+  .c4 { background: #fff7ed; border-color: #fdba74; color: #9a3412; }   /* Hiring */
+  .c5 { background: #f0fdf4; border-color: #86efac; color: #166534; }   /* Permits */
+  .c6 { background: #fefce8; border-color: #fde047; color: #854d0e; }   /* State roll */
+  .chip b { font-variant-numeric: tabular-nums; }
+  .hole { display: inline-block; font-size: 0.78rem; padding: 2px 8px; border-radius: 4px; border: 1px dashed #d97706; color: var(--text-amber-800); background: var(--bg-amber-tint); margin: 2px 0; }
+  .order { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .order > div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 0.8125rem; }
+  .order .pn { font-weight: 700; color: var(--text-strong); }
+  .order .is { color: var(--text-600); }
+  .alt { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .alt h3 { margin-top: 0; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  ol.build { padding-left: 1.2rem; max-width: 900px; }
+  ol.build li { margin: 8px 0; }
+  .pick { font-weight: 700; color: var(--text-green-700); }
+  @media (max-width: 720px) {
+    .two { grid-template-columns: 1fr; }
+    .order { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h2 { margin-top: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+
+<h1>Prospects as funnels</h1>
+<p class="lede">A mock-up of a landing page for Prospects and a new order for its tabs. Nothing here is built. The counts are live, read on <b class="v">Nov 28, 2026</b>. Every name of a person or a company is made up.</p>
+<ul class="toc">
+  <li><a href="#finding">1. What the numbers say</a></li>
+  <li><a href="#today">2. Today, as a map</a></li>
+  <li><a href="#landing">3. The landing page</a></li>
+  <li><a href="#tabs">4. The tabs, renamed and re-sorted</a></li>
+  <li><a href="#alts">5. Three other ways</a></li>
+  <li><a href="#thinking">6. Your five questions</a></li>
+  <li><a href="#bridge">7. The door to Messages</a></li>
+  <li><a href="#best">8. Is this the best we can do?</a></li>
+  <li><a href="#build">9. Build order</a></li>
+</ul>
+
+<!-- ================================================================== -->
+<h2 id="finding">1. What the numbers say</h2>
+<p class="lede">You said the funnels narrow a great deal. They do more than that. Each one is wide at the top and has almost nothing coming out of the bottom. The steps are not joined.</p>
+
+<div class="scroll">
+<table class="t" style="min-width: 760px">
+  <tr><th>Funnel</th><th>1 Identify</th><th>2 Decide</th><th>3 Contact</th><th>Ours</th><th>How alive</th></tr>
+  <tr>
+    <td><b>Jobs</b></td>
+    <td><b class="v">6,564</b> commercial building permits on file. <b class="v">1,291</b> wait on the skim. <b class="v">133</b> came this week.</td>
+    <td><b class="v">3</b> skimmed, ever. <b class="v">1</b> kept under Investigating. <b class="v">0</b> under Pursuing.</td>
+    <td><b class="v">268</b> on the Customers deck, all from the old list. <b class="v">0</b> came from a permit. Jobs to GC holds <b class="v">0</b>.</td>
+    <td><b class="v">0</b> customers made from Prospects, ever.</td>
+    <td>Permits arrive daily. Last call on the deck: <b class="v">Oct 8</b>.</td>
+  </tr>
+  <tr>
+    <td><b>Hires</b></td>
+    <td><b class="v">6,505</b> licensed plumbers on the State roll. <b class="v">4,005</b> are journeymen.</td>
+    <td><b class="v">26</b> candidates on Screen. <b class="v">38</b> passed.</td>
+    <td><b class="v">0</b> in Interview. <b class="v">0</b> on a Try-out.</td>
+    <td><b class="v">1</b> hired.</td>
+    <td>The roll is read daily. Last candidate added: <b class="v">Sep 22</b>.</td>
+  </tr>
+  <tr>
+    <td><b>Subs</b></td>
+    <td><b class="v">105</b> trade companies, all from one search on Oct 23.</td>
+    <td><b class="v">0</b> pinned or ranked on the Board.</td>
+    <td><b class="v">7</b> called. <b class="v">0</b> answered.</td>
+    <td><b class="v">0</b> on the bench from here. The bench holds <b class="v">5</b>.</td>
+    <td>Last call: <b class="v">Nov 5</b>.</td>
+  </tr>
+</table>
+</div>
+
+<h3>The gaps</h3>
+<div class="two">
+  <div class="note amber"><b>The deck was never fed by a decision.</b> The Customers list is <b class="v">327</b> rows added between Feb 24 and May 12. They went straight to calling. <b class="v">291</b> were called and <b class="v">117</b> of those still on the deck answered at least once. None became a customer here. Nobody has called in the last <b class="v">30</b> days.</div>
+  <div class="note amber"><b>Permits stop at the skim.</b> Pursue is the one press that carries a row from one step to the next. It has made <b class="v">0</b> leads that stand today. <b class="v">1,291</b> permits wait on the skim, the oldest since Nov 9.</div>
+  <div class="note amber"><b>The State roll goes nowhere.</b> No press carries a licensed plumber to the Hiring board. The roll holds <b class="v">0</b> of our notes. It is a list to read, not a step.</div>
+  <div class="note amber"><b>Nobody contacted is in Messages.</b> <b class="v">0</b> prospects have a thread. All <b class="v">432</b> read <i>not asked</i> on May we text. <b class="v">429</b> calls are logged on the deck alone, where Follow up cannot see them.</div>
+  <div class="note amber"><b>Jobs to GC is empty.</b> The lane holds <b class="v">0</b> rows. It is a pill with nothing behind it.</div>
+  <div class="note"><b>The work comes in by other doors.</b> In the last 90 days <b class="v">58</b> commercial customers, <b class="v">46</b> residential customers and <b class="v">152</b> bids arrived. None passed through Prospects.</div>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="today">2. Today, as a map</h2>
+<p class="lede">The six pills, in the order the page draws them. Under each is the step it really is. The first pill a person meets is step three of Jobs. Step one of Jobs is the fifth pill.</p>
+
+<div class="order">
+  <div><div class="pn"><span class="chip c1">1 Customers</span></div><div class="is">Jobs, step 3. An old list.</div></div>
+  <div><div class="pn"><span class="chip c2">2 Jobs to GC</span></div><div class="is">Jobs, step 3. Empty.</div></div>
+  <div><div class="pn"><span class="chip c3">3 Subs</span></div><div class="is">A whole funnel of its own.</div></div>
+  <div><div class="pn"><span class="chip c4">4 Hiring</span></div><div class="is">Hires, steps 2 to the end.</div></div>
+  <div><div class="pn"><span class="chip c5">5 Permits</span></div><div class="is">Jobs, steps 1 and 2.</div></div>
+  <div><div class="pn"><span class="chip c6">6 State roll</span></div><div class="is">Hires, step 1.</div></div>
+</div>
+
+<p class="cap">Every tab and sub-tab, laid onto the funnels and the steps</p>
+<div class="scroll">
+<table class="t" style="min-width: 900px">
+  <tr><th style="width: 9%"></th><th style="width: 22%">1 Identify<br><span class="muted small">Of the giant list, pick the ones we like</span></th><th style="width: 20%">2 Decide<br><span class="muted small">Of those, go forward or not</span></th><th style="width: 21%">3 Contact<br><span class="muted small">Reach them and keep at it</span></th><th style="width: 14%">Ours</th><th>Not a step</th></tr>
+  <tr>
+    <td><b>Jobs</b></td>
+    <td><span class="chip c5">Permits → Skim <b>1,291</b></span><span class="chip c5">Builders</span><span class="chip c5">Market</span><span class="chip c5">Find</span><span class="chip c5">Map</span><br><span class="chip c1">Customers → Prospect List <b>327</b></span></td>
+    <td><span class="chip c5">Permits → Investigating <b>1</b></span><span class="chip c5">Pursuing <b>0</b></span><span class="chip c5">Closed <b>1</b></span><br><span class="hole">The old list never passed through here</span></td>
+    <td><span class="chip c1">Customers → Follow Up <b>268</b></span><span class="chip c2">Jobs to GC → Follow Up <b>0</b></span><span class="chip c5">Market → call list <b>2</b></span></td>
+    <td><span class="chip c1">Customers → Convert <b>0</b></span><span class="chip c2">Asked us <b>0</b></span></td>
+    <td><span class="chip c1">Activity</span><span class="chip c2">Activity</span></td>
+  </tr>
+  <tr>
+    <td><b>Hires</b></td>
+    <td><span class="chip c6">State roll → Everyone <b>6,505</b></span><br><span class="hole">No press carries a plumber on</span></td>
+    <td><span class="chip c4">Hiring → Screen <b>26</b></span></td>
+    <td><span class="chip c4">Hiring → Interview <b>0</b></span><span class="chip c4">Try-out <b>0</b></span></td>
+    <td><span class="chip c4">Hiring → Hire <b>1</b></span></td>
+    <td><span class="chip c4">Hiring → Review</span><span class="chip c6">State roll → Our own <b>11</b></span><span class="chip c6">Pulls</span></td>
+  </tr>
+  <tr>
+    <td><b>Subs</b></td>
+    <td><span class="chip c3">Subs → Prospect List <b>105</b></span><span class="chip c3">the needs panel</span></td>
+    <td><span class="chip c3">Subs → Board <b>0</b> pinned</span></td>
+    <td><span class="chip c3">Subs → Follow Up <b>7</b> called</span><span class="chip c3">a run's text <b>0</b></span></td>
+    <td><span class="chip c3">Add to the bench <b>0</b></span></td>
+    <td><span class="chip c3">Activity</span></td>
+  </tr>
+</table>
+</div>
+<p class="small muted">Colour is the pill a tab sits under today. One colour spread across a row means one pill is doing several steps. Several colours in one cell mean one step is split across pills.</p>
+
+<h3>Who may open what today</h3>
+<div class="scroll">
+<table class="t" style="min-width: 640px">
+  <tr><th>Door</th><th>Who</th></tr>
+  <tr><td>Customers, Jobs to GC, Subs</td><td>Dev, master technician, assistant, controller. An estimator only with the Prospects switch.</td></tr>
+  <tr><td>Activity</td><td>Dev and assistants.</td></tr>
+  <tr><td>Permits</td><td>The office and every estimator.</td></tr>
+  <tr><td>Hiring</td><td>The Hiring switch, or one column shared with the person.</td></tr>
+  <tr><td>State roll</td><td>The Hiring switch alone.</td></tr>
+</table>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="landing">3. The landing page</h2>
+<p class="lede">What a person sees on pressing Prospects. Two buckets, Jobs and People. People holds two funnels, Hires and Subs. Each funnel is the same four boxes, and a press on a box opens that step.</p>
+
+<div class="frame-label">3a. At a desk, as a dev. About 1000 px.</div>
+<div class="scroll"><div class="frame desk"><div class="app" id="land-desk-dev"></div></div></div>
+
+<div class="two" style="margin-top: 8px">
+  <div>
+    <div class="frame-label">3b. On a phone, as a dev. 375 px.</div>
+    <div class="frame phone"><div class="app" id="land-phone-dev"></div></div>
+  </div>
+  <div>
+    <div class="frame-label">3c. On a phone, as an estimator without the Prospects switch.</div>
+    <div class="frame phone"><div class="app" id="land-phone-est"></div></div>
+    <p class="small muted" style="max-width: 375px">The estimator may open Permits alone. The page draws the two steps they hold as presses. The later steps are a plain line with no count and no press, since the deck's rows are closed to them. Hires and Subs are not drawn.</p>
+  </div>
+</div>
+
+<div class="frame-label">3d. At a desk, as the same estimator.</div>
+<div class="scroll"><div class="frame desk"><div class="app" id="land-desk-est"></div></div></div>
+
+<div class="frame-label">3e. A step with nothing in it. Three cases, each with its words.</div>
+<div class="scroll"><div class="frame desk"><div class="app">
+  <div class="steps" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+    <div class="fcard step" style="margin: 0">
+      <div class="sname"><i>3</i>Contact</div>
+      <div class="count"><b class="v">0</b><span>in interview</span></div>
+      <div class="empty">Nobody is in interview. Pull a candidate up from Screen.</div>
+      <span class="press primary">Open Screen</span>
+      <div class="then">Empty, and the step before it is not. The press goes to where the next row comes from.</div>
+    </div>
+    <div class="fcard step" style="margin: 0">
+      <div class="sname"><i>1</i>Identify</div>
+      <div class="count"><b class="v">0</b><span>wait on the skim</span></div>
+      <div class="empty">Nothing waiting on the skim. New permits arrive each morning.</div>
+      <span class="press">Open Permits</span>
+      <div class="then">Empty is the good state. The words say so, and the press is quiet.</div>
+    </div>
+    <div class="fcard step" style="margin: 0">
+      <div class="sname"><i>1</i>Identify</div>
+      <div class="count"><b class="v">0</b><span>trade companies</span></div>
+      <div class="empty">No trade companies yet. Add the first one to start the list.</div>
+      <span class="press primary">New Prospect</span>
+      <div class="then">A funnel nobody has started. The press makes the first row.</div>
+    </div>
+  </div>
+</div></div></div>
+
+<div class="note" style="margin-top: 16px"><b>What each part is.</b> The coloured band is the funnel's shape. It is tall where there are many and thin where there are few. A count is always bold and stands apart from its words. <i>Then</i> names the press that carries a row to the next box. An amber <i>Then</i> is a gap: no press does it yet. <i>Next</i> is the one step that most needs a person now. The purple <i>later</i> tag marks the door to Messages, which is a later build.</div>
+
+<!-- ================================================================== -->
+<h2 id="tabs">4. The tabs, renamed and re-sorted</h2>
+<p class="lede">The top row becomes the funnels. The second row becomes the steps, in order, each with its count. What is inside a step keeps the name and the screen it has today.</p>
+
+<div class="frame-label">4a. The rows at a desk. Jobs is open on step 1.</div>
+<div class="scroll"><div class="frame desk"><div class="app">
+  <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill on">Jobs</span><span class="pill">Hires</span><span class="pill">Subs</span></div></div><div class="title">Prospects</div></div>
+  <div class="steprow">
+    <div class="s on"><div class="k">1 Identify</div><div class="n">6,564</div><div class="w">permits on file</div></div>
+    <div class="s"><div class="k">2 Decide</div><div class="n">1</div><div class="w">being looked at</div></div>
+    <div class="s"><div class="k">3 Contact</div><div class="n">268</div><div class="w">to call</div></div>
+    <div class="s"><div class="k">Ours</div><div class="n">0</div><div class="w">customers from here</div></div>
+  </div>
+  <div class="views"><span class="on">Skim</span><span>Builders</span><span>Market</span><span>Find</span><span>Map</span><span style="margin-left: 12px" class="on">Commercial</span><span>Residential</span></div>
+  <div class="stub">The Permits skim, as it draws today. Nothing inside it changes.</div>
+</div></div></div>
+
+<div class="frame-label">4b. Hires open on step 2, and Subs open on step 3.</div>
+<div class="scroll"><div class="frame desk"><div class="app">
+  <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill">Jobs</span><span class="pill on">Hires</span><span class="pill">Subs</span></div></div><div class="title">Prospects</div></div>
+  <div class="steprow">
+    <div class="s"><div class="k">1 Identify</div><div class="n">6,505</div><div class="w">on the State roll</div></div>
+    <div class="s on"><div class="k">2 Decide</div><div class="n">26</div><div class="w">on Screen</div></div>
+    <div class="s"><div class="k">3 Contact</div><div class="n">0</div><div class="w">Interview and Try-out</div></div>
+    <div class="s"><div class="k">Ours</div><div class="n">1</div><div class="w">hired</div></div>
+  </div>
+  <div class="stub" style="margin-bottom: 18px">The Hiring board's Screen, as it draws today.</div>
+  <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill">Jobs</span><span class="pill">Hires</span><span class="pill on">Subs</span></div></div><div class="title">Prospects</div></div>
+  <div class="steprow">
+    <div class="s"><div class="k">1 Identify</div><div class="n">105</div><div class="w">on the list by trade</div></div>
+    <div class="s"><div class="k">2 Decide</div><div class="n">0</div><div class="w">ranked on the Board</div></div>
+    <div class="s on"><div class="k">3 Contact</div><div class="n">7</div><div class="w">called</div></div>
+    <div class="s"><div class="k">Ours</div><div class="n">0</div><div class="w">on the bench</div></div>
+  </div>
+  <div class="views"><span class="on">Call</span><span class="np">New Prospect</span></div>
+  <div class="stub">The calling deck, as it draws today.</div>
+</div></div></div>
+
+<div class="frame-label">4c. The same rows on a phone.</div>
+<div class="frame phone"><div class="app">
+  <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill on">Jobs</span><span class="pill">Hires</span><span class="pill">Subs</span></div></div><div class="title">Prospects</div></div>
+  <div class="steprow">
+    <div class="s"><div class="k">1 Identify</div><div class="n">6,564</div></div>
+    <div class="s"><div class="k">2 Decide</div><div class="n">1</div></div>
+    <div class="s on"><div class="k">3 Contact</div><div class="n">268</div></div>
+    <div class="s"><div class="k">Ours</div><div class="n">0</div></div>
+  </div>
+  <div class="views"><span class="on">Call</span><span>List</span><span class="np">New Prospect</span></div>
+  <div class="stub">The calling deck.</div>
+</div></div>
+<p class="small muted">Four funnels fit the top row with no sideways scroll. Four steps fit the second row, each <b class="v">52</b> px tall for a thumb.</p>
+
+<h3>Today's name, the new name, and where it sits</h3>
+<div class="scroll">
+<table class="t" style="min-width: 820px">
+  <tr><th>Today</th><th>Proposed name</th><th>Where it sits</th><th>What changes</th></tr>
+  <tr><td>none</td><td><b>Overview</b></td><td>First pill. Opens on pressing Prospects.</td><td>New. The landing page.</td></tr>
+  <tr><td>Permits → Skim, Builders, Market, Find, Map</td><td><b>Jobs → 1 Identify</b>, views keep their names</td><td>Jobs, step 1</td><td>The pill goes. The screen stays.</td></tr>
+  <tr><td>Permits → Investigating, Pursuing, Closed</td><td><b>Jobs → 2 Decide</b>, views keep their names</td><td>Jobs, step 2</td><td>Split from the skim. Each view gets an address.</td></tr>
+  <tr><td>Customers → Follow Up</td><td><b>Jobs → 3 Contact → Call</b></td><td>Jobs, step 3</td><td>Renamed. The deck is the same.</td></tr>
+  <tr><td>Customers → Prospect List</td><td><b>Jobs → 3 Contact → List</b></td><td>Jobs, step 3</td><td>Renamed. The old list folds here.</td></tr>
+  <tr><td>Jobs to GC, the pill</td><td>A <b>Who</b> switch on Call and List: <i>Plumbing work</i> or <i>Jobs to build</i></td><td>Jobs, step 3</td><td>The pill goes. The lane and its rows stay.</td></tr>
+  <tr><td>Customers → Convert</td><td><b>Jobs → Ours → Make a customer</b></td><td>Jobs, last step</td><td>Renamed. It gains the list of who landed.</td></tr>
+  <tr><td>State roll → Everyone</td><td><b>Hires → 1 Identify</b>, still titled State roll</td><td>Hires, step 1</td><td>The pill goes. Nothing inside moves.</td></tr>
+  <tr><td>Hiring → Screen</td><td><b>Hires → 2 Decide</b>, still titled Screen</td><td>Hires, step 2</td><td>The pill goes.</td></tr>
+  <tr><td>Hiring → Interview, Try-out</td><td><b>Hires → 3 Contact</b>, both names kept</td><td>Hires, step 3</td><td>Two stages share one step.</td></tr>
+  <tr><td>Hiring → Hire</td><td><b>Hires → Ours</b>, still titled Hire</td><td>Hires, last step</td><td>None.</td></tr>
+  <tr><td>Subs → Prospect List</td><td><b>Subs → 1 Identify → List by trade</b></td><td>Subs, step 1</td><td>Moves ahead of the deck.</td></tr>
+  <tr><td>Subs → Board</td><td><b>Subs → 2 Decide → Board</b></td><td>Subs, step 2</td><td>None.</td></tr>
+  <tr><td>Subs → Follow Up</td><td><b>Subs → 3 Contact → Call</b></td><td>Subs, step 3</td><td>Renamed.</td></tr>
+  <tr><td>none</td><td><b>Subs → Ours → On the bench</b></td><td>Subs, last step</td><td>New. Who landed, with a door to Trade partners.</td></tr>
+  <tr><td>Activity, on each lane</td><td><b>Calling report</b></td><td>A link on Overview, under This week</td><td>Leaves the tab rows. Same people may open it.</td></tr>
+  <tr><td>Hiring → Review</td><td>Team review</td><td>Your call. I would move it to People.</td><td>It reviews the team we have. It is not a prospect step.</td></tr>
+  <tr><td>State roll → Our own, Pulls</td><td>Same names</td><td>Stay inside State roll for now</td><td>Our own is our own licenses. See the questions.</td></tr>
+</table>
+</div>
+
+<h3>Every old address still opens the right place</h3>
+<p class="lede">No address is renamed. <code>?tab=</code> stays the one key the page reads. The funnel and the step are worked out from it, so an old link lights the right pill and the right box.</p>
+<div class="scroll">
+<table class="t" style="min-width: 760px">
+  <tr><th>Address</th><th>Opens</th></tr>
+  <tr><td><code>/prospects</code></td><td>Overview. The one change. Today it opens the deck or Hiring.</td></tr>
+  <tr><td><code>?tab=follow-up</code></td><td>Jobs → Contact → Call</td></tr>
+  <tr><td><code>?tab=follow-up&amp;kind=gc-leads</code>, <code>?tab=gc-leads</code></td><td>Jobs → Contact → Call, Who set to Jobs to build</td></tr>
+  <tr><td><code>?tab=follow-up&amp;kind=subs</code>, <code>?tab=subs</code></td><td>Subs → Contact → Call. <code>trade</code>, <code>for</code>, <code>run</code> and <code>pkg</code> as today.</td></tr>
+  <tr><td><code>?tab=prospect-list</code> with or without <code>kind</code></td><td>Jobs → Contact → List, or Subs → Identify → List by trade</td></tr>
+  <tr><td><code>?tab=board&amp;kind=subs</code></td><td>Subs → Decide → Board</td></tr>
+  <tr><td><code>?tab=convert</code></td><td>Jobs → Ours → Make a customer</td></tr>
+  <tr><td><code>?tab=activity</code></td><td>The Calling report, for the lane the link names</td></tr>
+  <tr><td><code>?tab=team</code>, with <code>stage=</code> and <code>rate=</code></td><td>Hires, on the step that stage belongs to. Review still opens.</td></tr>
+  <tr><td><code>?tab=permits</code>, <code>?tab=research</code>, with <code>view</code>, <code>looks</code>, <code>city</code></td><td>Jobs → Identify, on the same view</td></tr>
+  <tr><td><code>?tab=roll</code>, with <code>roll=own</code>, <code>everyone</code> or <code>pulls</code></td><td>Hires → Identify, on the same view</td></tr>
+  <tr><td><code>?prospect_id=</code></td><td>That prospect's card, on its own funnel, as today</td></tr>
+  <tr><td><code>?newProspect=true</code></td><td>The New Prospect window over Jobs → Contact, as today</td></tr>
+</table>
+</div>
+<p class="small muted">One pure kernel maps a tab, a kind and a stage to a funnel and a step. Its test loops every address in this table. The render smoke already presses every <code>?tab=</code> key on every lane.</p>
+
+<!-- ================================================================== -->
+<h2 id="alts">5. Three other ways</h2>
+
+<div class="alt">
+  <h3>B. Steps on top, funnels under</h3>
+  <div class="scroll"><div class="frame desk"><div class="app">
+    <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill on">1 Identify</span><span class="pill">2 Decide</span><span class="pill">3 Contact</span><span class="pill">Ours</span></div></div><div class="title">Prospects</div></div>
+    <div class="views"><span class="on">Jobs <b>6,564</b></span><span>Hires <b>6,505</b></span><span>Subs <b>105</b></span></div>
+    <div class="stub">The Permits skim.</div>
+  </div></div></div>
+  <p>The top row is the three steps and the second row picks the funnel. It reads well as a poster. It works badly as a desk. A person works one funnel at a time. The estimator skims permits and then decides on them. The caller never opens the State roll. Each press along the top would swap a permit skim for a list of plumbers. The gates follow the funnels too, so an estimator would see three step pills with one small thing under each.</p>
+</div>
+
+<div class="alt">
+  <h3>C. The landing page alone, over today's pills put in flow order</h3>
+  <div class="scroll"><div class="frame desk"><div class="app">
+    <div class="toprow"><div class="pills"><div><span class="pill on">Overview</span><span class="pill-group">Jobs</span><span class="pill" style="padding-left: 10px; padding-right: 10px">Permits</span><span class="pill" style="padding-left: 10px; padding-right: 10px">Customers</span><span class="pill" style="padding-left: 10px; padding-right: 10px">Jobs to GC</span><span class="pill-group">People</span><span class="pill" style="padding-left: 10px; padding-right: 10px">State roll</span><span class="pill" style="padding-left: 10px; padding-right: 10px">Hiring</span><span class="pill" style="padding-left: 10px; padding-right: 10px">Subs</span></div></div><div class="title">Prospects</div></div>
+    <div class="stub">The landing page from section 3. Each box opens today's tab.</div>
+  </div></div></div>
+  <p>Nothing is renamed and nothing moves but the order. The landing page does the explaining. This is the cheapest way and it is the first two steps of the build order, so it ships whichever way you pick. On its own it leaves seven pills in a row, an empty Jobs to GC pill, and a deck still called Customers.</p>
+</div>
+
+<div class="alt">
+  <h3>D. Three buckets: Residential, Commercial, People</h3>
+  <div class="scroll"><div class="frame desk"><div class="app">
+    <div class="toprow"><div class="pills"><div><span class="pill">Overview</span><span class="pill on">Residential</span><span class="pill">Commercial</span><span class="pill">People</span></div></div><div class="title">Prospects</div></div>
+    <div class="steprow">
+      <div class="s on"><div class="k">1 Identify</div><div class="n">12,958</div><div class="w">residential permits on file</div></div>
+      <div class="s"><div class="k">2 Decide</div><div class="n">0</div><div class="w">never skimmed</div></div>
+      <div class="s"><div class="k">3 Contact</div><div class="n">0</div><div class="w">no list of homes to call</div></div>
+      <div class="s"><div class="k">Ours</div><div class="n">0</div><div class="w">from here</div></div>
+    </div>
+  </div></div></div>
+  <p>I tested this against the rows. A permit says which it is, with a field of its own: <b class="v">12,958</b> residential and <b class="v">6,564</b> commercial. A customer says it too: <b class="v">312</b> and <b class="v">198</b>. A prospect on the calling deck does not. Nothing on a deck row says residential or commercial, so the middle of both funnels could not be split today. The residential funnel would also be three empty boxes. Residential customers come to us. <b class="v">46</b> arrived in 90 days by phone and Messages, and none was found on a list. So I drew residential as a switch on Jobs, where the permits can already be told apart.</p>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="thinking">6. Your five questions</h2>
+
+<h3>Two buckets or three?</h3>
+<p>Two buckets, <b>Jobs</b> and <b>People</b>, drawn as three funnels. People holds Hires and Subs. Residential and commercial is a switch inside Jobs. The permits carry that field and the customers carry it. The deck's rows do not. Give the deck row the field and the switch can run the whole length of Jobs. Then you could promote it to a bucket without redrawing anything.</p>
+
+<h3>Where do Subs belong?</h3>
+<p><span class="pick">My pick:</span> under People, as a funnel of their own beside Hires. Jobs is work coming in. Hires and Subs are both who does the work. A sub goes through the same four boxes as a hire and ends on a bench in place of a roster. The State roll may come to feed both, since <b class="v">1,227</b> of its plumbers are responsible masters with a company named.</p>
+<p><b>Runner-up:</b> a third bucket named Subs, level with Jobs and People. It is the same screen with one more heading. It loses only because two headings are easier to hold than three.</p>
+
+<h3>What is each step made of today, and what does ours mean?</h3>
+<div class="scroll">
+<table class="t" style="min-width: 760px">
+  <tr><th></th><th>Identify</th><th>Decide</th><th>Contact</th><th>Ours means</th></tr>
+  <tr><td><b>Jobs</b></td><td>Permits: the skim, Builders, Market, Find, the Map</td><td>Permits: Investigating, then Pursue, Pass or Has a plumber</td><td>The calling deck and its list</td><td>A customer with a bid on the Bid Board. For a job to build, a GC project. For a home, a customer with an estimate.</td></tr>
+  <tr><td><b>Hires</b></td><td>The State roll, and people who apply</td><td>Hiring's Screen: rank, pull up or pass</td><td>Interview, then a Try-out for a helper</td><td>A person on the roster.</td></tr>
+  <tr><td><b>Subs</b></td><td>The list by trade, led by what GC mode needs</td><td>The Board: pin, Call first or Later, Pass</td><td>The calling deck, a run, the first text</td><td>A company on the bench, then one that has quoted.</td></tr>
+</table>
+</div>
+
+<h3>What should the contact step be?</h3>
+<p>See <a class="lnk" href="#bridge">section 7</a>. In short: one press on every card, <b>Open their thread</b>. Messages already knows how to keep a person from being left behind. Prospects only has to put the person there.</p>
+
+<h3>What to do with the two old lists?</h3>
+<p><b>Customers.</b> Fold it into Jobs → Contact. Keep the <b class="v">117</b> who answered as the first section of the List, titled <i>Answered before</i>. They picked up and nobody went back. <b class="v">45</b> of them answered in the last six months. Put the other <b class="v">151</b> under a closed fold titled <i>Old list</i>. Delete nothing.</p>
+<p><b>Jobs to GC.</b> It holds <b class="v">0</b> rows, so there is nothing to retire but the pill. Keep the lane, since Pursue writes an owner or an architect onto it. Draw it as the Who switch on the deck.</p>
+
+<!-- ================================================================== -->
+<h2 id="bridge">7. The door to Messages</h2>
+<p class="lede">You asked for a bridge so that a person we contact can be followed up on and not left behind. Messages has that machine already. Prospects does not use it.</p>
+<div class="two">
+  <div class="note green"><b>What bridges today.</b>
+    <p>The first text of a Subs run starts a thread for that company. It has run <b class="v">0</b> times.</p>
+    <p>A candidate who texts the office can be named and put on the Hiring board from Messages.</p>
+    <p>A callback set on a card shows on the Calendar. There are <b class="v">0</b> set.</p>
+  </div>
+  <div class="note amber"><b>What does not.</b>
+    <p>A call logged on the deck is a line on the deck alone. Follow up never sees it.</p>
+    <p>The Customers deck's emails leave through the caller's own mail. A reply lands in one person's inbox.</p>
+    <p>A text waits on a Yes to May we text. All <b class="v">432</b> rows read not asked.</p>
+    <p>A candidate on the Hiring board has a phone link and no thread.</p>
+  </div>
+</div>
+<h3>The smallest bridge</h3>
+<div class="frame-label">A calling card with the new press. The names are made up.</div>
+<div class="scroll"><div class="frame desk"><div class="app">
+  <div class="fcard" style="margin: 0">
+    <div class="fhead"><span class="fname">Dana Whitlow</span><span class="fsub">Estimator at Alder Ridge Builders</span><span class="alive">called <b class="v">51</b> days ago</span></div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0">
+      <span class="press primary">📞 (555) 010-0142</span>
+      <span class="press">Didn't Answer</span><span class="press">Answered</span><span class="press">Can't reach</span><span class="press">Not a fit</span>
+      <span class="press" style="border-color: #6d28d9; color: #6d28d9">Open their thread<span class="later">later</span></span>
+    </div>
+    <div class="next"><b>On Messages:</b> our move since <b class="v">Nov 20</b>. Dana asked for our license and a W-9. <b class="v">Marco</b> has it.</div>
+  </div>
+</div></div></div>
+<p><b>Open their thread</b> finds or makes the person's contact and opens the same thread window every other page opens. The door that makes the contact exists already, for the Subs run. From there a text, an email or a logged call is a line on the thread. Follow up then holds the person, with whose move it is and who has them. Nothing new has to be invented for snoozing, handing over or reminders.</p>
+<p>The landing page reads the same fact back. Each Contact box gains a line: how many of its people wait on us in Messages. That line is the purple <i>later</i> tag in section 3.</p>
+<p class="small muted">Two things it needs that are not there. A candidate needs the same door a prospect has, which is one small database function. And Messages keeps candidates off Follow up today, on purpose. That is a question for you below.</p>
+
+<!-- ================================================================== -->
+<h2 id="best">8. Is this the best we can do?</h2>
+
+<h3>What each way costs</h3>
+<div class="scroll">
+<table class="t" style="min-width: 820px">
+  <tr><th>Way</th><th>What you get</th><th>What it costs</th><th>Verdict</th></tr>
+  <tr><td><b>A.</b> Funnels on top, steps under, with the landing page</td><td>Four pills in place of six. Every screen says which step it is and how many wait. The order of the row is the order of the work.</td><td>Five to seven small PRs. Two renames a caller must relearn: Follow Up becomes Call, and Customers becomes Jobs. Guides and the app directory change with it.</td><td class="pick">My pick</td></tr>
+  <tr><td><b>B.</b> Steps on top, funnels under</td><td>The three steps are the loudest thing on the page.</td><td>Every press along the top swaps the whole subject. The gates cut across it. About the same work as A.</td><td>Lost. People work a funnel, not a step.</td></tr>
+  <tr><td><b>C.</b> Landing page over today's pills in flow order</td><td>The map, the counts and the doors, in two PRs. No rename.</td><td>Seven pills. An empty pill. A deck still named for an old list.</td><td>Lost as the end state. Kept as the start of A.</td></tr>
+  <tr><td><b>D.</b> Residential, Commercial, People</td><td>The split you may want in the end.</td><td>A new field on every deck row, and someone to set it on <b class="v">432</b> rows. A residential funnel of empty boxes.</td><td>Lost for now. A can grow into it.</td></tr>
+</table>
+</div>
+
+<h3>Where my own pick is weak</h3>
+<ul>
+  <li><b>The landing page is one more press</b> for a caller who goes straight to the deck each morning. A Dashboard link or a pin can still open the deck directly. See the first question.</li>
+  <li><b>Decide is a thin step for Subs.</b> The Board is closer to sorting than to deciding. I kept it so the three funnels have the same four boxes.</li>
+  <li><b>The counts will read as bad news at first.</b> Three boxes say <b class="v">0</b> under Ours. That is the truth, and it is the reason for the page.</li>
+  <li><b>The page costs about a dozen small counts</b> each time it opens. They can become one read later.</li>
+  <li><b>The Jobs band bulges at step three.</b> The old list sits on the deck with nothing feeding it. The band shows that honestly, so it does not look like a clean funnel yet.</li>
+</ul>
+
+<h3>What a second pass changed</h3>
+<div class="note" id="second-pass">
+  <p>I drew the page, looked at it at both widths, and changed these.</p>
+  <ul id="second-pass-list">
+    <li><b>The presses sat at different heights</b> across a card at a desk. They now share one line, so the eye runs along them.</li>
+    <li><b>On a phone the fourth pill ran under the page title.</b> The pills are tighter now. All four show with no sideways scroll, measured at 375 px.</li>
+    <li><b>The band's blocks did not sit over their boxes.</b> Each block now starts where its box starts.</li>
+    <li><b>An empty box had a press that opened an empty screen.</b> It now opens the step that feeds it. Interview with nobody in it opens Screen.</li>
+    <li><b>I had drawn a view name that does not exist</b> under Subs. It is gone. Every name inside a step is one the app has today.</li>
+    <li><b>One count wrapped under its number.</b> Its words are shorter.</li>
+    <li><b>Every press on the phone frames measures 44 px or taller.</b> Nothing changed there. It was checked.</li>
+  </ul>
+  <p>Before the drawing, three things came out of the first sketch.</p>
+  <ul>
+    <li><b>A fourth funnel for residential.</b> It would have been three empty boxes. It became the switch on Jobs.</li>
+    <li><b>A Next line in every box.</b> Twelve of them read as noise. Each funnel has one.</li>
+    <li><b>A line in each box saying where it lives today.</b> That is for this page, in section 2. A person using the app does not need it.</li>
+  </ul>
+</div>
+
+<h3>Your decisions</h3>
+<div class="scroll">
+<table class="t" style="min-width: 760px">
+  <tr><th style="width: 34%">Question</th><th style="width: 33%">My pick</th><th>The other answer</th></tr>
+  <tr><td>Does pressing Prospects always open Overview?</td><td class="pick">Yes, for everyone.</td><td>Only for a person with no last tab remembered.</td></tr>
+  <tr><td>Two buckets or three?</td><td class="pick">Jobs and People. Residential is a switch on Jobs.</td><td>Residential, Commercial and People, after the deck rows get the field.</td></tr>
+  <tr><td>Where do Subs sit?</td><td class="pick">Under People, beside Hires.</td><td>A third bucket of their own.</td></tr>
+  <tr><td>What are the steps called?</td><td class="pick">Identify, Decide, Contact, Ours. Your words.</td><td>Find, Sort, Call, Landed.</td></tr>
+  <tr><td>What happens to the old Customers list?</td><td class="pick">Keep the 117 who answered up top. Fold the rest under Old list.</td><td>Keep all 268 on the deck, or clear the deck and keep them on the List alone.</td></tr>
+  <tr><td>Does the Jobs to GC pill go?</td><td class="pick">Yes. It becomes the Who switch on the deck.</td><td>Keep the pill until it holds rows.</td></tr>
+  <tr><td>Do Review and Our own leave Prospects?</td><td class="pick">Review moves to People. Our own stays for now.</td><td>Both stay where they are.</td></tr>
+  <tr><td>May a candidate we have written show on Follow up?</td><td class="pick">Yes, while in Interview or on a Try-out.</td><td>No. Candidates stay off Follow up, as today.</td></tr>
+</table>
+</div>
+
+<!-- ================================================================== -->
+<h2 id="build">9. Build order</h2>
+<p class="lede">Each line is one small PR. Each leaves Prospects better by itself. None starts before your yes.</p>
+<ol class="build">
+  <li><b>The landing page, over today's tabs.</b> A new <code>?tab=overview</code>, an Overview pill, the three funnel cards with live counts, the Next line and the role's doors. Touches the page's router and <code>prospectsLanding.ts</code>, a new kernel and its read under <code>src/lib/prospects/</code>, and one new component. Must not break: the page's 125-case render smoke, where the cases that land on a bare address change on purpose. The estimator with no switch must land on Overview with Permits as their door. A new guide, a line in <code>APP_DIRECTORY.md</code> and the Glossary. No new route, so the four route lists and the More sheet stay as they are.</li>
+  <li><b>The pills in flow order.</b> Overview, then Permits, Customers, Jobs to GC under a small Jobs label, then State roll, Hiring, Subs under People. Alternative C. Touches the top row alone. Must not break: the lit pill staying in view on a phone.</li>
+  <li><b>Jobs becomes one pill with a step row.</b> Permits is step 1 and 2, the deck is step 3, Convert is the last step. Investigating, Pursuing and Closed each gain an address. Jobs to GC becomes the Who switch. Touches the router, the Permits link kernel and the two tab rows. Must not break: every old address in section 4, the Permits tab's 53 render cases, the nav's own Permits link.</li>
+  <li><b>Hires becomes one pill with a step row.</b> The State roll is step 1 and the Hiring stages are steps 2 to the end. Starts after the session now redrawing the head of Everyone has merged. Must not break: a shared Hiring column, which opens steps 2 and 3 alone, and the <code>stage=</code> and <code>rate=</code> links from the Dashboard.</li>
+  <li><b>Subs becomes one pill with a step row,</b> and gains On the bench as its last step. Must not break: a run's address, the trade filter, the For picker.</li>
+  <li><b>The old list folds.</b> Answered before on top, Old list under a closed fold. A view rule, with no row changed.</li>
+  <li><b>Open their thread, on the deck's card.</b> The first half of the bridge, for all three deck lanes. It uses the door the Subs run already has. Then the Contact box's Messages line on Overview.</li>
+  <li><b>The deck's Answered and Didn't Answer also write the call on the thread,</b> once a thread exists. Follow up then knows whose move it is.</li>
+  <li><b>A candidate's thread.</b> The database function first, alone, then the press on the Hiring card.</li>
+  <li><b>The missing carry: the State roll to Screen.</b> One press on a plumber's sheet. Planned with whoever holds the State roll then.</li>
+</ol>
+<p class="small muted">Guides to update as the names change: work the prospect calling queue, find subs for the bench, find jobs to build as the GC, research the permits a city issues, team prospects, the two State roll guides and both start-here guides.</p>
+
+</div>
+
+<script>
+// The funnels' numbers, read live on 2026-11-28. One source for every frame.
+var FUNNELS = {
+  jobs: {
+    name: 'Jobs', sub: 'Work we could win', color: '#93c5fd', edge: '#2563eb',
+    alive: ['Last call', 'Oct 8', true], seg: ['Commercial', 'Residential'],
+    steps: [
+      { k: 'Identify', n: 6564, unit: 'permits on file', line: 'Five cities send their building permits. Pick the ones worth a look.', facts: [['1,291', 'wait on the skim'], ['133', 'came this week']], press: 'Skim permits', then: '<b>Investigate</b> keeps one. <b class="v">3</b> skimmed so far.' },
+      { k: 'Decide', n: 1, unit: 'being looked at', line: 'The permits we kept. Go after the builder, or pass.', facts: [['0', 'marked Pursue']], press: 'Open Investigating', then: '<b>Pursue</b> puts the builder on the calling deck. <b class="v">0</b> so far.' },
+      { k: 'Contact', n: 268, unit: 'to call', line: 'Call them. Log how it went. Call again.', facts: [['117', 'answered before'], ['0', 'came from a permit']], press: 'Call the deck', msg: ['0', 'wait on us in Messages'], then: '<b>Converted</b> makes the customer.' },
+      { k: 'Ours', n: 0, unit: 'customers from here', line: 'They send us plans. They are a customer with a bid.', facts: [], press: 'Make a customer' }
+    ],
+    next: '<b>Next:</b> skim. <b class="v">1,291</b> permits wait, the oldest since <b class="v">Nov 9</b>.'
+  },
+  hires: {
+    name: 'Hires', sub: 'People we could bring on', color: '#c4b5fd', edge: '#6d28d9',
+    alive: ['Last candidate added', 'Sep 22', true],
+    steps: [
+      { k: 'Identify', n: 6505, unit: 'licensed plumbers', line: 'The state roll for our counties. Find the ones worth a call.', facts: [['4,005', 'journeymen']], press: 'Open the State roll', gap: true, then: 'No press carries a plumber to Screen yet.' },
+      { k: 'Decide', n: 26, unit: 'on Screen', line: 'Candidates by role. Rank them, pull one up, or pass.', facts: [['10', 'Plumber'], ['10', 'HVAC Tech'], ['6', 'Electrician']], press: 'Open Screen', primary: true, then: '<b>Pull up</b> moves one to Interview.' },
+      { k: 'Contact', n: 0, unit: 'in interview', empty: 'Nobody is in interview. Pull a candidate up from Screen.', facts: [['0', 'on a try-out']], press: 'Open Screen', msg: ['0', 'wait on us in Messages'], then: '<b>Hire</b> puts them on the roster.' },
+      { k: 'Ours', n: 1, unit: 'hired', line: 'On the roster, with their first-day list.', facts: [], press: 'Open Hire' }
+    ],
+    next: '<b>Next:</b> pull a candidate up. <b class="v">26</b> wait on Screen and nobody is in interview.'
+  },
+  subs: {
+    name: 'Subs', sub: 'Trade companies for the bench', color: '#5eead4', edge: '#0f766e',
+    alive: ['Last call', 'Nov 5', false],
+    steps: [
+      { k: 'Identify', n: 105, unit: 'trade companies', line: 'Companies by trade. What GC mode needs comes first.', facts: [['104', 'from one search, Oct 23']], press: 'Open the list by trade', then: 'A drag on the <b>Board</b> ranks one.' },
+      { k: 'Decide', n: 0, unit: 'ranked', empty: 'Nobody is ranked. Drag the best of a trade to the top.', facts: [], press: 'Open the Board', primary: true, then: '<b>Call the top 3</b> starts a run.' },
+      { k: 'Contact', n: 7, unit: 'called', line: 'Call them. Ask if we may text. Send the first text.', facts: [['0', 'answered']], press: 'Call the deck', msg: ['0', 'wait on us in Messages'], then: '<b>Add to the bench</b> lands them.' },
+      { k: 'Ours', n: 0, unit: 'on the bench from here', line: 'On Trade partners, ready to quote.', facts: [['5', 'on the bench in all']], press: 'Open Trade partners' }
+    ],
+    next: '<b>Next:</b> rank. <b class="v">105</b> companies wait and none is ranked.'
+  }
+};
+
+function fmt(n) { return n.toLocaleString('en-US'); }
+function scale(n, max) { return n <= 0 ? 0 : Math.log(n + 1) / Math.log(max + 1); }
+
+/** The band at a desk: four blocks joined by slopes, tall where there are many. */
+function band(f, shown) {
+  var max = Math.max.apply(null, f.steps.map(function (s) { return s.n; }));
+  var W = 1000, H = 44, gap = 15.2, colw = (W - 3 * gap) / 4, col = colw + gap, block = colw * 0.6, parts = '';
+  var hs = f.steps.map(function (s, i) { return shown[i] ? Math.max(3, scale(s.n, max) * (H - 4)) : 0; });
+  for (var i = 0; i < 4; i++) {
+    if (!shown[i]) continue;
+    var x = i * col, h = hs[i], y = (H - h) / 2;
+    parts += '<rect x="' + x + '" y="' + y + '" width="' + block + '" height="' + h + '" fill="' + f.color + '"/>';
+    if (i < 3 && shown[i + 1]) {
+      var h2 = hs[i + 1], y2 = (H - h2) / 2;
+      parts += '<polygon points="' + (x + block) + ',' + y + ' ' + (x + col) + ',' + y2 + ' ' + (x + col) + ',' + (y2 + h2) + ' ' + (x + block) + ',' + (y + h) + '" fill="' + f.color + '" opacity="0.45"/>';
+    }
+  }
+  return '<svg class="band" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + parts + '</svg>';
+}
+
+function stepHtml(f, s, i, o) {
+  var max = Math.max.apply(null, f.steps.map(function (x) { return x.n; }));
+  var closed = o.closedFrom != null && i >= o.closedFrom;
+  var h = '<div class="step">';
+  if (o.phone) h += '<div class="vbar"><span style="width:' + (closed ? 4 : Math.max(4, Math.round(scale(s.n, max) * 44))) + 'px;background:' + (closed ? 'var(--border)' : f.color) + '"></span></div>';
+  h += '<div class="sname"><i>' + (i < 3 ? (i + 1) : '✓') + '</i>' + s.k + '</div>';
+  if (closed) { h += '<div class="closed">' + (i === 2 ? 'The office calls the builders you pursue.' : 'A builder who sends plans becomes a customer.') + '</div></div>'; return h; }
+  h += '<div class="count"><b class="v">' + fmt(s.n) + '</b><span>' + s.unit + '</span></div>';
+  h += s.empty ? '<div class="empty">' + s.empty + '</div>' : '<div class="sline">' + s.line + '</div>';
+  var facts = s.facts.map(function (x) { return '<div><b class="v">' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+  if (s.msg) facts += '<div><b class="v">' + s.msg[0] + '</b><span>' + s.msg[1] + '<span class="later">later</span></span></div>';
+  if (facts) h += '<div class="facts">' + facts + '</div>';
+  var primary = s.primary || (o.primaryFirst && i === 0 && !f.steps.some(function (x) { return x.primary; }));
+  h += '<span class="press' + (primary ? ' primary' : '') + '">' + s.press + '</span>';
+  h += s.then ? '<div class="then' + (s.gap ? ' gap' : '') + '">Then: ' + s.then + '</div>' : '<div class="then blank">.</div>';
+  h += '</div>';
+  return h;
+}
+
+function cardHtml(key, o) {
+  var f = FUNNELS[key], shown = f.steps.map(function (_, i) { return !(o.closedFrom != null && i >= o.closedFrom); });
+  var h = '<div class="fcard"><div class="fhead"><span class="fname">' + f.name + '</span><span class="fsub">' + f.sub + '</span>';
+  if (f.seg) h += '<span class="seg"><span class="on">' + f.seg[0] + '</span><span>' + f.seg[1] + '</span></span>';
+  if (!o.closedFrom) h += '<span class="alive' + (f.alive[2] ? ' stale' : '') + '">' + f.alive[0] + ' <b class="v">' + f.alive[1] + '</b></span>';
+  h += '</div>';
+  if (!o.phone) h += band(f, shown);
+  h += '<div class="steps">' + f.steps.map(function (s, i) { return stepHtml(f, s, i, o); }).join('') + '</div>';
+  h += '<div class="next">' + f.next + '</div></div>';
+  return h;
+}
+
+function landing(id, o) {
+  var pills = o.est ? ['Overview', 'Jobs'] : ['Overview', 'Jobs', 'Hires', 'Subs'];
+  var h = '<div class="toprow"><div class="pills"><div>' + pills.map(function (p, i) { return '<span class="pill' + (i === 0 ? ' on' : '') + '">' + p + '</span>'; }).join('') + '</div></div><div class="title">Prospects</div></div>';
+  h += '<p class="intro">Prospects turns work we could win and people we could bring on into ours. Each row narrows. Press a box to work that step.</p>';
+  h += '<div class="bucket-h">Jobs</div>' + cardHtml('jobs', { phone: o.phone, closedFrom: o.est ? 2 : null, primaryFirst: true });
+  if (o.est) {
+    h += '<p class="hint">You hold the Permits door. A dev can open more of Prospects on your desk in People.</p>';
+  } else {
+    h += '<div class="bucket-h">People</div>' + cardHtml('hires', { phone: o.phone }) + cardHtml('subs', { phone: o.phone });
+    h += '<div class="week"><span><span class="lab">This week</span></span><span><b class="v">0</b> calls</span><span><b class="v">0</b> answered</span><span><b class="v">0</b> landed</span><a href="#tabs">Calling report</a></div>';
+  }
+  document.getElementById(id).innerHTML = h;
+}
+
+landing('land-desk-dev', { phone: false, est: false });
+landing('land-phone-dev', { phone: true, est: false });
+landing('land-phone-est', { phone: true, est: true });
+landing('land-desk-est', { phone: false, est: true });
+</script>
+</body>
+</html>
