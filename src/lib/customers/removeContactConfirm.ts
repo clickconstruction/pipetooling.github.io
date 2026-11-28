@@ -8,7 +8,7 @@
  *
  * Pure: no React, no supabase.
  */
-import type { ConfirmDialogOptions } from '../../contexts/ConfirmDialogContext'
+import type { ConfirmDialogOptions } from '../confirmDialogPress'
 
 /** The name the question uses: the contact's own, or *this contact* for a row that kept none. */
 export function contactNameForConfirm(name: string | null | undefined): string {
