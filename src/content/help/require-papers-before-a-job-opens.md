@@ -2,7 +2,7 @@
 title: require papers before a job opens
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: no file tied to this login, cannot sign yet, open their desk, create roster row, link account, papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
+keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
 order: 76
 ---
 A job can require papers. An NDA, site rules or a GC's own form are common ones. Everyone signs each paper, the office too. You set them on the job's **Documents** tab.
