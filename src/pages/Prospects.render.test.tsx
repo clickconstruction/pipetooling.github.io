@@ -1253,9 +1253,12 @@ describe('Prospect List, the row actions and what it remembers', () => {
   }
 
   it('the search and an opened section are still there after a look at another tab', async () => {
+    // Bravo was called in September and never picked up: it sits in the old list, which starts closed.
+    world.comments = world.comments.map((c) => ({ ...c, interaction_type: 'didnt_answer' }))
     open('/prospects?tab=prospect-list')
     await screen.findByText('Never called (2)')
-    fireEvent.click(screen.getByRole('button', { name: /Going cold — last touch/ }))
+    expect(screen.queryByText('Bravo Homes')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Old list — called and never answered/ }))
     expect(await screen.findAllByText('Bravo Homes')).not.toHaveLength(0)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bravo' } })
     await waitFor(() => expect(screen.queryByText('Alpha Builders')).toBeNull())
@@ -1265,6 +1268,15 @@ describe('Prospect List, the row actions and what it remembers', () => {
     await waitFor(() => expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('bravo'))
     expect(screen.getAllByText('Bravo Homes').length).toBeGreaterThan(0)
     expect(screen.queryByText('Alpha Builders')).toBeNull()
+  })
+
+  it('a prospect who picked up and was not gone back to sits first, under Answered before, and open', async () => {
+    open('/prospects?tab=prospect-list')
+    await screen.findByText('Never called (2)')
+    const heads = screen.getAllByRole('button').map((b) => b.textContent ?? '').filter((t) => /\(\d+\)/.test(t) && / — |Never called/.test(t))
+    expect(heads[0]).toContain('Answered before')
+    expect(screen.getByRole('button', { name: /Answered before — they picked up/ }).textContent).toContain('(1)')
+    expect(screen.getAllByText('Bravo Homes').length).toBeGreaterThan(0)
   })
 
   it('a section heading folds and unfolds its rows', async () => {

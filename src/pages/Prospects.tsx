@@ -550,6 +550,7 @@ export default function Prospects() {
     setSearchParams,
     prospectListProspects,
     prospectLastCallMap,
+    answeredProspectIds,
     showDeck: () => setActiveTab('follow-up'),
   })
   const { prospectListSearchQuery, setProspectListSearchQuery } = list
