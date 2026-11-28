@@ -925,7 +925,8 @@ A gone row is taken off 28 days later.
 **Left off** means a person asked not to be listed, and no pull keeps them.
 Since v2.8380 the sheet's **Leave off** press writes it and takes the person's rows off at once, by number and by name and ZIP.
 **Put back on the list**, at the foot of Everyone, removes it, and the next pull keeps the person again.
-The roll holds no phone, street address or email, since the state gives none for a person.
+The roll holds no home address, home phone or email, since the state gives none for a person.
+Since v2.8771 a responsible master's row keeps the **company phone** and **company address** the board's file lists (`business_phone`, `business_address`, `business_city`, `business_state`), on about half those rows, and the sheet shows them as the state's with *It may be a home*.
 It is not People → Licenses, which holds our own team's licenses.
 **Our own** (v2.8233) is the tab's view that lays each plumbing license we hold beside the state's row of the same number and rank, for a person who may also open People → Licenses.
 **Use the state's date** saves the state's expiry on that license's `person_licenses` row.
