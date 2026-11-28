@@ -605,6 +605,8 @@ Its presses are the nudge itself, **Hold until Mon** (`nudge_hold_until`, until 
 nudges count on no badge.
 **Who has it** is the teammate who claimed a conversation (`contacts.has_user_id`): the pill reads *Nobody has it · Take it* until someone does, then the holder by name whoever is looking, *Robert has this* (v2.6521;
 the toast after a hand-off still answers the presser, *You have Greg.*), and every take or hand-off is a line in the thread.
+Since v2.8768 a Follow up row draws the pill as a **face** with those words as its name and its hover: a teammate's letters on a tint, yours on a solid fill inside a ring, a plus in a dashed ring for nobody, and a moon while whoever has it is off by their own Push me hours.
+A press on the pill or the face opens the **Who has it?** window: **I'll take it**, or a name typed in the box to hand it to someone.
 Only the office team can be handed one, and since v2.6506 the pill's menu finds a person by typed name and lists the office and the estimators first, then the owner and the devs (`messages/handToOrder.ts`), never a sample, a twin or the walk tester.
 The same pill sits in the thread's header, beside ⋯'s No reply needed, Remind me Monday and Reopen (v2.5314);
 since v2.7029 (punch list #324) **No reply needed** also sits in the thread's status row while the conversation is Open, a grey chip says who closed it and when with **Reopen**, and a fold under the lanes lists what was done with no reply this week (v2.7030).
@@ -4991,7 +4993,7 @@ A lead, a sub, a supply house and a candidate have no seat of their own and go t
 A number nobody knows, or an empty seat, goes to nobody, so whoever answers first takes it.
 The seats live in `app_settings.messages_assign_rule_v1`;
 the owner and a dev set them on Settings → **Phone and texts** (`settings-phone-texts`), and the office team reads them there.
-Whoever gets it shows on the row's who-has-it pill, and anyone can take it.
+Whoever gets it shows on the row's who-has-it face, and anyone can take it.
 **Company phone seats** is the card under it (Messages, cut 5): each of Quo's workspace users, picked from Quo's members since v2.5718 (by Quo's `US…` id, typed by hand when Quo does not list one or no key is saved), matched to the teammate who answers on it, or marked **Shared by the office** when one login is on several phones (v2.5548, `SEAT_SHARED` in `quo/rows.ts`), so a text from the reply box goes from the sender's own seat, else the shared one, and a call or a text that comes in names the seat it rang, the shared one as *the office* (`app_settings.messages_quo_seats_v1`, set by the owner or a dev;
 guide `match-each-company-phone-seat-to-a-person`).
 
