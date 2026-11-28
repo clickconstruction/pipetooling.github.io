@@ -1,24 +1,24 @@
 ---
 name: "A builder makes the paper a site asks for"
 number: 451
-group: gated
-status: asked 2026-11-28 · read in the code the same day, in run 9 · the owner's answer the same day, *Picks stand*, to test secrecy on a site with a hand-written paper now and open this card to connect the builder later · nothing is built
+group: ready
+status: asked 2026-11-28 · read in the code the same day, in run 9 · the owner's answer the same day, *Picks stand*, to test secrecy on a site with a hand-written paper now and open this card to connect the builder later · the owner's call the same day, *Yes, build it now*, for join 1 as a window inside the secrecy panel · PR 1 of three, the kernel, is v2.8806 · the window and its two doors are built on their branches and wait their turn
 summary: >
   Secrecy on a site asks our own people to sign one paper before a job there opens. The Turn on panel
   takes a paper written by hand in the Contract library, as plain words, a link or a form. The owner
   expects to build that paper in a builder. The app has two builders and neither feeds the panel: a
   paper built from settings is set one job at a time and a site refuses it, and the Document builder's
   Sub NDA is a look-only walk that holds no agreement text. This card joins one of them to a site.
-next: The owner's call between the two joins under *The two joins*. The pick written here is the smaller one, which keeps a built paper's words as a paper of plain words. Then a drawing of the press and its window, since no mock-up is drawn yet.
-ask: owner · decide · A site signs one fixed wording made in the builder, or each site sets its own levels in the builder?
+next: PR 2, the window over the site's panel with **Keep these words as a paper** in it. Then PR 3, the same window from Settings → Contracts and clauses, with the mock-up page drawn from the built window. Then one sitting on ZZ Test rows.
+ask: owner · decide · Must a real site wait for a paper an attorney has read, as a real job does?
 size: M as a train of three for the first join (S · S · S); the second join is L with a migration
-blocker: The owner's call between the two joins. An attorney's read of the wording before a real site is asked to sign it.
+blocker: none to build. Before a real site is asked to sign, an attorney's read of the wording.
 opinion: build — the smaller join is client only and stands on what the Contract library and the clause kernel already do
 ---
 
 # A builder makes the paper a site asks for (#451)
 
-No mock-up is drawn yet. Every name here is made up, and no clause wording goes in the repo.
+The mock-up page comes with PR 3, drawn from the built window. Every name here is made up, and no clause wording goes in the repo.
 
 ## The ask
 
@@ -49,7 +49,7 @@ So the sentence in the ask names a road that does not exist. The owner was told 
 | Size | M as three PRs (S · S · S) | L (M the ground with its bed · M the panel and the walk for a site · S the guide and the docs) |
 | Who can do it | Whoever sets a paper's settings today: a dev, the owner, a controller | The same, and it reaches a site only through the office's four roles |
 
-**The pick: join 1.** A site wants one wording that does not move under the people who signed it, and the site's own rule already says so. It is client only. Join 2 is worth its migration only if a site's levels must differ from site to site and be shown to a GC.
+**The call, 2026-11-28: join 1.** The owner answered *Yes, build it now* to: *Build the fixed-wording builder press now, as a window inside the secrecy panel?* A site wants one wording that does not move under the people who signed it, and the site's own rule already says so. It is client only. Join 2 is worth its migration only if a site's levels must differ from site to site and be shown to a GC.
 
 **Not a join:** a press in the Document builder tab that writes its Sub NDA into the library. That builder has no field for an agreement's own sections, so there is nothing to write.
 
@@ -63,13 +63,26 @@ So the sentence in the ask names a road that does not exist. The owner was told 
 
 ## The plan, join 1
 
+The owner's words for it: a user marks a project as secret, and if there is no NDA "to that level that's already been approved, they can make one then and there in a modal with the NDA builder".
+
+Two things changed from the first plan on the day of the call.
+
+- **A window in place, not a trip to Settings.** The builder's walk and its preview open in a window over the site's panel. On a keep the window closes and the panel shows the kept paper, picked.
+- **Approved, at that level.** The kept paper's line says which built paper and revision it came from, the level, and whether an attorney has read that revision. A person sees that before keeping and before picking. A paper already kept at the level is offered first, the ones an attorney read on top.
+
+The window does not refuse a paper no attorney has read. Whether a real site must wait for one is the question in this card's `ask`.
+
 One PR at a time, each with its release note, fragment and guide.
 
 | # | PR | What a person can do after it | Size |
 |---|---|---|---|
-| 1 | The kernel | Nothing on a screen. A pure function takes a built paper, its picks and its typed words, and answers the entry to keep: a name such as *Job Secrecy Agreement, Elevated, kept Nov 28*, the body, and a line that says which paper and revision it was made from. Tests with made-up clauses. | S |
-| 2 | The press | On the preview of Settings → Contracts and clauses, **Keep these words as a paper** opens a small window: the name, the packet, and what is kept. Its button names the act. A blank the mix needs is held, named, with its door. | S |
-| 3 | The site's panel | Under *Is the paper not here?* a second press, **Build one from settings**, for whoever may. It opens the builder at its preview and comes back to the panel with the kept paper in the list. The guide says the whole road. | S |
+| 1 | The kernel, v2.8806 | Nothing on a screen. Pure functions take a built paper, its picks and its typed words, and answer the entry to keep: a name such as *Job Secrecy Agreement, Elevated, kept Nov 28*, the body, and a line that says which paper and revision it was made from, at which level, and whether an attorney read it. They also find the papers already kept at a level. Tests with made-up clauses. | S |
+| 2 | The window over the site's panel | In the Turn on panel, **Build one from settings** opens the walk in a window: the level, the topics, the words for this site, the line, **Read the words**, and **Keep these words as a paper**. A blank the mix needs holds the press and is named, with its door. The window closes on a keep and the panel lists the kept paper, picked. Each kept paper's row in the panel says its level and whether an attorney read it. The guide says the whole road. | S |
+| 3 | The same window from Settings | On a built paper's card in Settings → Contracts and clauses, **Keep its words as a paper** opens the same window on that paper. The mock-up page beside this card is drawn from the built window. | S |
+
+## Where the mark is kept
+
+A kept paper is a Contract library entry of plain words. The entry's tags say where the words came from: the built paper, its revision, the level and the language. The read mark stays on the built paper, so a kept paper reads as *read by an attorney* only while the built paper's read revision is the one it was kept from. No migration.
 
 ## How to verify
 
