@@ -51,6 +51,9 @@ const world = vi.hoisted(() => ({
   hiringRoles: [] as Array<Record<string, unknown>>,
   /** The deck's rows cannot be read: Overview says so on its card and offers the read again. */
   prospectsRefused: false,
+  /** The arguments of the newest call of each RPC, and every call of the door that starts a thread. */
+  rpcArgs: {} as Record<string, unknown>,
+  threadsStarted: [] as string[],
   nextId: 1,
 }))
 
@@ -103,6 +106,16 @@ vi.mock('../lib/supabase', () => {
       return { data: null, error: null }
     }
     switch (table) {
+      case 'rpc:contact_for_prospect': {
+        // The door finds the contact on the prospect's row or makes it, and answers its id.
+        const prospectId = String((world.rpcArgs.contact_for_prospect as { p_prospect_id?: string } | undefined)?.p_prospect_id)
+        world.threadsStarted.push(prospectId)
+        const there = world.contacts.find((c) => c.prospect_id === prospectId)
+        if (there) return { data: there.id, error: null }
+        const made = { id: `ct-new-${world.nextId++}`, prospect_id: prospectId, state: 'done' }
+        world.contacts = [...world.contacts, made]
+        return { data: made.id, error: null }
+      }
       case 'rpc:permit_funnel':
         return { data: world.permitFunnel, error: null }
       case 'rpc:permit_skim_wait':
@@ -181,7 +194,10 @@ vi.mock('../lib/supabase', () => {
   return {
     supabase: {
       from: (table: string) => chain(table),
-      rpc: (name: string) => chain(`rpc:${name}`),
+      rpc: (name: string, args?: unknown) => {
+        world.rpcArgs[name] = args
+        return chain(`rpc:${name}`)
+      },
       functions: {
         invoke: async (name: string, opts: { body?: unknown } = {}) => {
           world.invokes.push({ name, body: opts.body })
@@ -314,6 +330,8 @@ function seed() {
   world.candidates = []
   world.hiringRoles = []
   world.prospectsRefused = false
+  world.rpcArgs = {}
+  world.threadsStarted = []
   world.nextId = 1
 }
 
@@ -739,6 +757,42 @@ describe('Hires is one pill with its steps in a row under it', () => {
     expect((await screen.findByTestId('hiring-tab')).getAttribute('data-shared')).toBe('true')
     expect(where()).toBe('/prospects?tab=team&stage=screen')
     expect(rowSteps()).toEqual(['decide', 'contact'])
+  })
+})
+
+describe('Open their thread, the card’s door to Messages', () => {
+  it('opens the thread a prospect already has, and starts none', async () => {
+    world.contacts = [{ id: 'ct-1', prospect_id: 'cu-1', state: 'waiting' }]
+    await deck('/prospects?tab=follow-up')
+    press('Open their thread')
+    await waitFor(() => expect(where()).toBe('/messages?thread=ct-1'))
+    expect(world.threadsStarted).toEqual([])
+  })
+
+  it('starts the thread from the card when there is none, then opens it', async () => {
+    await deck('/prospects?tab=follow-up')
+    press('Open their thread')
+    await waitFor(() => expect(where()).toMatch(/^\/messages\?thread=ct-new-/))
+    expect(world.threadsStarted).toEqual(['cu-1'])
+  })
+
+  it('is on a sub’s card too', async () => {
+    world.contacts = [{ id: 'ct-9', prospect_id: 'su-1', state: 'done' }]
+    await deck('/prospects?tab=follow-up&kind=subs')
+    press('Open their thread')
+    await waitFor(() => expect(where()).toBe('/messages?thread=ct-9'))
+  })
+
+  it('Overview says how many of the deck’s people wait on us in Messages', async () => {
+    world.contacts = [
+      { id: 'ct-1', prospect_id: 'cu-1', state: 'waiting' },
+      { id: 'ct-2', prospect_id: 'gc-1', state: 'waiting' },
+      { id: 'ct-3', prospect_id: 'cu-2', state: 'done' },
+      { id: 'ct-4', prospect_id: 'su-1', state: 'waiting' },
+    ]
+    await overview('/prospects?tab=overview')
+    expect(stepOf('Jobs', 'contact').textContent).toContain('2wait on us in Messages')
+    expect(stepOf('Subs', 'contact').textContent).toContain('1waits on us in Messages')
   })
 })
 

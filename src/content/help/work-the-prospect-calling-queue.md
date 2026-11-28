@@ -52,6 +52,14 @@ Just *looking* at a prospect changes nothing for anyone else. Working it does. Y
 If a colleague started the same prospect in the last half hour (say you both opened it from the Prospect List), your card shows a quiet {{chip:gray|Danny is calling this one}} chip. Nothing stops you — it's a heads-up, not a lock on the door — but check with them before you dial twice.
 :::
 
+## Keep them on Messages
+
+Press **Open their thread** on the card. It opens their thread on Messages. A first press starts the thread from the number and email on the card.
+
+Send a text or an email from the thread, or log the call there. Messages then holds the person in **Follow up**, with whose move it is and who has them. Nobody you reach is left behind.
+
+A text still waits on a Yes to **May we text?**. An email and a logged call do not.
+
 ## Where the numbers go
 
 Your calls, answer rate, time on the phone, callbacks, and conversions roll up per person on **Prospects → Activity**. There is nothing extra to fill in.

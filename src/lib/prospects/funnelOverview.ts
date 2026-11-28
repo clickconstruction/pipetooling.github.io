@@ -11,6 +11,7 @@ import { emptyWords, type EmptyWords } from '../emptyWords'
 import { isZzTestName } from '../jobs/zzTestJobSweep'
 import { val } from '../valuesInPlace'
 import { STEP_HOMES } from './funnelPlace'
+import { waitingOnUs } from './threadDoor'
 import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
 
 export type FunnelKey = 'jobs' | 'hires' | 'subs'
@@ -42,8 +43,9 @@ export type OverviewDoors = {
 // ---------- What was read ----------
 
 export type PermitCounts = { onFile: number; waiting: number; oldestWaitingYmd: string | null; skimmed: number; investigating: number; pursuing: number }
-export type DeckCounts = { toCall: number; answeredBefore: number; landed: number; lastCallIso: string | null }
-export type SubsCounts = { listed: number; ranked: number; called: number; answered: number; landed: number; bench: number | null; lastCallIso: string | null }
+/** `onMessages` is how many of the lane's people wait on us on their Messages thread; null when the threads could not be read. */
+export type DeckCounts = { toCall: number; answeredBefore: number; landed: number; lastCallIso: string | null; onMessages: number | null }
+export type SubsCounts = { listed: number; ranked: number; called: number; answered: number; landed: number; bench: number | null; lastCallIso: string | null; onMessages: number | null }
 export type WeekCounts = { calls: number; answered: number; landed: number }
 export type RollCounts = { licensed: number; journeymen: number }
 export type HiringCounts = { screen: number; interview: number; tryout: number; hired: number; byRole: Array<{ name: string; n: number }>; lastAddedIso: string | null }
@@ -62,6 +64,7 @@ export type OverviewCounts = {
 
 export type ProspectLite = { id: string; kind: string; prospect_fit_status: string | null; company_name: string | null; priority: number | null }
 export type CallLite = { prospect_id: string; interaction_type: string; created_at: string | null }
+export type ThreadLite = { prospect_id: string | null; state: string }
 
 const LEFT_THE_DECK = new Set(['not_a_fit', 'cant_reach', 'converted'])
 const newest = (a: string | null, b: string | null): string | null => (a && b ? (a > b ? a : b) : (a ?? b))
@@ -75,7 +78,7 @@ export function foldDeckCounts(
   calls: readonly CallLite[],
   rankedIds: ReadonlySet<string>,
   bench: number | null,
-  opts: { hideZz: boolean; weekStartMs: number },
+  opts: { hideZz: boolean; weekStartMs: number; threads?: readonly ThreadLite[] | null },
 ): { deck: DeckCounts; subs: SubsCounts; week: WeekCounts } {
   const rows = opts.hideZz ? prospects.filter((p) => !isZzTestName(p.company_name)) : prospects
   const kindOf = new Map(rows.map((p) => [p.id, p.kind]))
@@ -106,12 +109,15 @@ export function foldDeckCounts(
   const onDeck = jobs.filter((p) => !LEFT_THE_DECK.has(p.prospect_fit_status ?? ''))
   const subs = rows.filter((p) => p.kind === 'sub')
   const subsLive = subs.filter((p) => !LEFT_THE_DECK.has(p.prospect_fit_status ?? ''))
+  const threads = opts.threads ?? null
+  const onMessages = (wantSubs: boolean): number | null => (threads ? waitingOnUs(threads, (id) => kindOf.has(id) && (kindOf.get(id) === 'sub') === wantSubs) : null)
   return {
     deck: {
       toCall: onDeck.length,
       answeredBefore: onDeck.filter((p) => answered.has(p.id)).length,
       landed: jobs.filter((p) => p.prospect_fit_status === 'converted').length,
       lastCallIso: lastJobsCall,
+      onMessages: onMessages(false),
     },
     subs: {
       listed: subsLive.length,
@@ -121,6 +127,7 @@ export function foldDeckCounts(
       landed: subs.filter((p) => p.prospect_fit_status === 'converted').length,
       bench,
       lastCallIso: lastSubsCall,
+      onMessages: onMessages(true),
     },
     week,
   }
@@ -255,6 +262,9 @@ function aliveLine(words: string, iso: string | null, nowMs: number): OverviewFu
   return { words, day: formatWorkDateYmdMonthDayShort(ymd), stale: nowMs - Date.parse(iso) > STALE_AFTER_MS }
 }
 
+/** A Contact step's line for the people who wait on us on their Messages thread. Nothing when the threads were not read. */
+const onMessagesFact = (count: number | null): OverviewStep['facts'] => (count == null ? [] : [{ value: n(count), words: s(count, 'waits on us in Messages', 'wait on us in Messages') }])
+
 type StepDraft = Partial<OverviewStep> & Pick<OverviewStep, 'key' | 'count' | 'unit' | 'line'>
 const step = (funnel: FunnelKey, part: OverviewPart, open: boolean, closedWords: string, d: StepDraft): OverviewStep => ({
   part,
@@ -315,7 +325,7 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       unit: 'to call',
       line: 'Call them. Log how it went. Call again.',
       empty: d && d.toCall === 0 ? emptyWords({ kind: 'make', noun: 'prospects on the deck', control: 'New Prospect' }) : null,
-      facts: d ? [{ value: n(d.answeredBefore), words: 'answered before' }] : [],
+      facts: d ? [{ value: n(d.answeredBefore), words: 'answered before' }, ...onMessagesFact(d.onMessages)] : [],
       press: { label: 'Call the deck', to: OVERVIEW_DOORS.deck },
       then: 'Then: Converted makes the customer.',
     }),
@@ -419,7 +429,7 @@ function subsFunnel(c: OverviewCounts, nowMs: number): OverviewFunnel {
       count: b?.called ?? 0,
       unit: 'called',
       line: 'Call them. Ask if we may text. Send the first text.',
-      facts: b ? [{ value: n(b.answered), words: 'answered' }] : [],
+      facts: b ? [{ value: n(b.answered), words: 'answered' }, ...onMessagesFact(b.onMessages)] : [],
       press: { label: 'Call the deck', to: OVERVIEW_DOORS.subsDeck },
       then: 'Then: Add to the bench lands them.',
     }),
