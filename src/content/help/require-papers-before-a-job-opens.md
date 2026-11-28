@@ -2,7 +2,7 @@
 title: require papers before a job opens
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
+keywords: no file tied to this login, cannot sign yet, open their desk, create roster row, link account, papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
 order: 76
 ---
 A job can require papers. An NDA, site rules or a GC's own form are common ones. Everyone signs each paper, the office too. You set them on the job's **Documents** tab.
@@ -148,7 +148,11 @@ Your own change of the settings sets a waiting proposal aside. Taking the paper 
 
 Each paper has its own link. A new link replaces the last one for that paper.
 
-A row can say *No file is linked to this login*. That person cannot sign yet. Link their login to their file on **People**. Then come back and copy their link.
+A row can say *No file is tied to this login*. That person cannot sign yet. A line over the table names everyone in that state.
+
+1. Press **Open their desk** on the row. The desk opens in a new tab.
+2. On the desk, press {{button:amber|Create roster row}}. When a roster row already shares the email, the press reads {{button:amber|Link account}}.
+3. Come back to this tab. The table reads again, and the row offers **Copy the signing link**.
 
 ## A sub with no login
 

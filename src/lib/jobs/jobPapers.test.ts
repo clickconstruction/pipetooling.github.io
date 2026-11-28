@@ -175,7 +175,7 @@ describe('the words', () => {
   })
   it('a row with no file tied to it has no link, and says why', () => {
     expect(noLinkReason(roster.people[0]!)).toBeNull()
-    expect(noLinkReason(roster.people[2]!)).toMatch(/No file is linked to this login/)
+    expect(noLinkReason(roster.people[2]!)).toBe('No file is tied to this login. On their desk, press Create roster row or Link account. Then they can sign.')
     expect(noLinkReason({ linked: false, hasLogin: false })).toMatch(/Not on the roster yet/)
   })
   it('the chip counts the papers, and a job with none has no chip', () => {

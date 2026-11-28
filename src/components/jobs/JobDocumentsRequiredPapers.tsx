@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { useConfirmDialog, usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { jobPapersChanged } from '../../hooks/useJobsClosedToMe'
@@ -20,6 +21,7 @@ import {
   lockStageNote,
   noLinkReason,
   owedPapers,
+  peopleWhoCannotSign,
   personRoleLabel,
   pickablePapers,
   requireButton,
@@ -30,6 +32,7 @@ import {
 } from '../../lib/jobs/jobPapers'
 import type { JobPaperRemovedDeleteIo } from '../../lib/jobs/jobPaperRemovedDeleteIo'
 import { supabaseJobPapersIo, type JobPapersIo } from '../../lib/jobs/jobPapersIo'
+import { NO_FILE_WORDS, cannotSignWords, deskHrefForLogin } from '../../lib/jobs/jobPapersNoFile'
 import { supabaseJobPaperProposalsIo, type JobPaperProposal, type JobPaperProposalsIo } from '../../lib/jobs/jobPaperProposalsIo'
 import { supabaseJobPaperSettingsIo, type JobPaperSettingsIo, type JobSettingsPaper } from '../../lib/jobs/jobPaperSettingsIo'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -196,6 +199,8 @@ export function JobDocumentsRequiredPapers({
 
   const pickable = useMemo(() => (book && roster ? pickablePapers(book, roster.papers, pending.map((p) => p.bookDocumentId)) : []), [book, roster, pending])
   const summary = useMemo(() => (roster && roster.papers.length > 0 ? rosterSummary(roster) : null), [roster])
+  // The people who owe a paper and cannot sign it yet, said over the table by name.
+  const stuckWords = useMemo(() => (roster && roster.papers.length > 0 ? cannotSignWords(peopleWhoCannotSign(roster).map((p) => p.name)) : null), [roster])
 
   const told = () => jobPapersChanged(job.id)
 
@@ -527,6 +532,12 @@ export function JobDocumentsRequiredPapers({
 
           {papers.length > 0 ? (
             <>
+              {/* Who cannot sign yet, said to the office before anybody calls from a locked job (punch list #439). */}
+              {stuckWords ? (
+                <p role="status" data-job-papers-cannot-sign="" style={{ ...muted, color: 'var(--text-amber-800)', margin: '0 0 0.35rem' }}>
+                  {stuckWords}
+                </p>
+              ) : null}
               <style>{`@media (max-width: 600px) {
   [data-job-papers-roster] thead { display: none; }
   [data-job-papers-roster], [data-job-papers-roster] tbody, [data-job-papers-roster] tr, [data-job-papers-roster] td { display: block; }
@@ -570,7 +581,15 @@ export function JobDocumentsRequiredPapers({
                         })}
                         <td style={{ ...documentsTd, textAlign: 'right' }}>
                           {owed.length === 0 ? null : why ? (
-                            <span style={muted}>{why}</span>
+                            <span style={muted}>
+                              {why}
+                              {/* The door: their desk on People, in a new tab so this roster stays. It reads again when the office comes back. */}
+                              {deskHrefForLogin(person.userId) ? (
+                                <Link to={deskHrefForLogin(person.userId)!} target="_blank" rel="noopener noreferrer" style={{ ...linkPress, textDecoration: 'none' }} data-job-papers-desk-door="">
+                                  {NO_FILE_WORDS.openTheirDesk}
+                                </Link>
+                              ) : null}
+                            </span>
                           ) : (
                             <button type="button" style={linkPress} disabled={busy != null} onClick={() => void copyLinks(person)}>
                               {busy === `links:${person.key}` ? 'Copying…' : copyLinksLabel(owed.length)}

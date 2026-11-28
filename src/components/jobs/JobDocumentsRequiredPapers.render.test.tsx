@@ -184,7 +184,14 @@ describe('JobDocumentsRequiredPapers', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://example.test/sign/site'))
     expect(io.signingLink).toHaveBeenCalledWith('site', 'p2')
     const dana = screen.getByText('Dana Whitlock').closest('tr')!
-    expect(within(dana).getByText('No file is linked to this login. Link it on People, then they can sign.')).toBeTruthy()
+    expect(within(dana).getByText('No file is tied to this login. On their desk, press Create roster row or Link account. Then they can sign.')).toBeTruthy()
+    // The row's door is her desk on People, in a new tab, so the roster stays where it is.
+    const door = within(dana).getByRole('link', { name: 'Open their desk' })
+    expect(door.getAttribute('href')).toBe('/people?person=u:u3')
+    expect(door.getAttribute('target')).toBe('_blank')
+    // And the office is told who cannot sign yet, over the table, before anybody calls from a locked job.
+    expect(document.querySelector('[data-job-papers-cannot-sign]')?.textContent).toBe('Cannot sign yet: Dana Whitlock. Their login has no file tied to it.')
+    expect(within(luis).queryByRole('link', { name: 'Open their desk' })).toBeNull()
     const renee = screen.getByText('Renee Alvarez').closest('tr')!
     expect(within(renee).getByRole('button', { name: 'Copy 2 signing links' })).toBeTruthy()
   })
