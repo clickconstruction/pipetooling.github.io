@@ -1567,14 +1567,39 @@ describe('BidsPricingTab render smoke', () => {
     db.rpcAnswers = { clone_price_book_version_to_bid: 'price-new' }
     await mountCards({ bidVersions: SPLIT_VERSIONS, selectedBidVersionId: 'bv-1', priceBookVersions: SPLIT_PRICES })
     const win = openAnotherPrice('Value option')
-    fireEvent.change(within(win).getByRole('combobox'), { target: { value: PRICING_ID } })
+    // The window opens on the open price, the base. The copy is started from the version's ★ instead.
+    expect((within(win).getByRole('combobox') as HTMLSelectElement).value).toBe(PRICING_ID)
+    fireEvent.change(within(win).getByRole('combobox'), { target: { value: 'price-alt' } })
     fireEvent.click(within(win).getByRole('checkbox'))
     fireEvent.click(within(win).getByRole('button', { name: 'Create' }))
     await settle()
     await settle()
-    expect(rpcsOf('clone_price_book_version_to_bid')).toEqual([{ fn: 'clone_price_book_version_to_bid', args: { p_source_version_id: 'price-base', p_bid_id: 'bid-1', p_name: 'Value option' } }])
+    expect(rpcsOf('clone_price_book_version_to_bid')).toEqual([{ fn: 'clone_price_book_version_to_bid', args: { p_source_version_id: 'price-alt', p_bid_id: 'bid-1', p_name: 'Value option' } }])
     expect(db.writes).toEqual([{ table: 'price_book_versions', op: 'update', payload: { include_in_submission: false, bid_version_id: 'bv-1' } }])
-    expect(await screen.findByText('"Value option" created from Base price.')).toBeTruthy()
+    expect(await screen.findByText('"Value option" created from Alternate 1.')).toBeTruthy()
+  })
+
+  it('on a bid in versions every sentence names the open version’s GC: the confirm, the offer and a price offered at once', async () => {
+    // Copper goes to ZZ Test Second GC and stars the base price. Alternate 1 is its other price, priced.
+    db.tables = { customers: [{ id: 'cust-9', name: 'ZZ Test Second GC' }] }
+    db.rpcAnswers = { clone_price_book_version_to_bid: 'price-new' }
+    const copper = [{ ...(SPLIT_VERSIONS as unknown as Array<Record<string, unknown>>)[0], starred_price_book_version_id: PRICING_ID }] as unknown as Props['bidVersions']
+    await mountCards({ bidVersions: copper, selectedBidVersionId: 'bv-1', priceBookVersions: SPLIT_PRICES })
+    fireEvent.click(screen.getByText('☆ make base'))
+    await settle()
+    expect(screen.getByRole('heading', { name: 'Make "Alternate 1" the base price for ZZ Test Second GC?' })).toBeTruthy()
+    fireEvent.click(button('Make base'))
+    await settle()
+    await settle()
+    expect(await screen.findByText('"Alternate 1" is now ZZ Test Second GC\'s base price.')).toBeTruthy()
+    fireEvent.click(screen.getByText('offer as alternate'))
+    await settle()
+    expect(await screen.findByText('"Alternate 1" offered to ZZ Test Second GC as an alternate.')).toBeTruthy()
+    const win = openAnotherPrice('Value option')
+    fireEvent.click(within(win).getByRole('button', { name: 'Create' }))
+    await settle()
+    await settle()
+    expect(await screen.findByText('"Value option" created from Base price — offered to ZZ Test Second GC as an alternate.')).toBeTruthy()
   })
 
   it('a copy the database refuses puts its reason on the tab’s error line and keeps the window, and one that answers no id views nothing', async () => {
@@ -1695,6 +1720,41 @@ describe('BidsPricingTab render smoke', () => {
     expect(doors.loadBidPricingAssignments).not.toHaveBeenCalled()
     expect(screen.queryByText(/Copied/)).toBeNull()
     expect((button('Copy prices from Copper') as HTMLButtonElement).disabled).toBe(false)
+    cleanup()
+
+    // The copy is made and its first price cannot be moved to this version's row.
+    db.refuse = { bid_count_row_custom_prices: 'ZZ no re-key' }
+    db.rpcAnswers = { clone_price_book_version_to_bid: 'price-new' }
+    db.tables = { bids_count_rows: [{ id: 'cr-wc', fixture: 'Water closet', group_tag: null }], bid_count_row_custom_prices: [{ count_row_id: 'cr-wc' }] }
+    const again = await mountStart(null)
+    fireEvent.click(button('Copy prices from Copper'))
+    await settle()
+    await settle()
+    await settle()
+    expect(again.setError.mock.calls).toEqual([['ZZ no re-key']])
+    expect(again.loadBidPricingAssignments.mock.calls).toEqual([['bid-1', 'price-new']])
+    expect(await screen.findByText('Copied the prices from Copper into PEX — now its base.')).toBeTruthy()
+  })
+
+  it('the re-key keeps a fixture counted in the base and in an alternate apart, by the bid’s alternate tags', async () => {
+    // Water closets are counted twice on purpose: once in the base, once under the alternate Alt A.
+    db.tables = {
+      bids_count_rows: [{ id: 'cr-wc', fixture: 'Water closet', group_tag: null }, { id: 'cr-wc-alt', fixture: 'Water closet', group_tag: 'Alt A' }],
+      bid_count_row_custom_prices: [{ count_row_id: 'cr-wc-alt' }],
+    }
+    db.rpcAnswers = { clone_price_book_version_to_bid: 'price-new' }
+    const doors = startDoors()
+    renderWithProviders(
+      <BidsPricingTab {...pricedProps({ bidVersions: versionsFor(null), selectedBidVersionId: 'bv-2', priceBookVersions: COPPER_PRICE, selectedPricingVersionId: null, pricingRowsForGrid: null, ...doors }, gcBid({ alternate_group_tags: ['Alt A'] }))} />,
+    )
+    await settle()
+    await settle()
+    fireEvent.click(button('Copy prices from Copper'))
+    await settle()
+    await settle()
+    await settle()
+    expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([{ table: 'bid_count_row_custom_prices', op: 'update', payload: { count_row_id: 'cr-wc-alt' } }])
+    expect(await screen.findByText('Copied the prices from Copper into PEX — now its base.')).toBeTruthy()
   })
 
   it('Copy prices says it is copying while it writes, and on a sent bid it is refused before a read', async () => {
@@ -1727,6 +1787,79 @@ describe('BidsPricingTab render smoke', () => {
     expect(db.asked.filter((a) => a.by === 'eq' && a.args[1] === 'price-base')).toEqual([])
     expect(screen.queryByText(/Copied/)).toBeNull()
     expect(button('copy prices from Base price')).toBeTruthy()
+  })
+
+  it('Copy prices from another version’s price reads that version’s rows and lands each price on the row of the same fixture here', async () => {
+    // The open version, PEX, has no price of its own, so the row shows Copper's two. Its base is priced on Copper's rows.
+    const versions = [
+      { id: 'bv-1', bid_id: 'bid-1', name: 'Copper', customer_id: null, starred_price_book_version_id: PRICING_ID, is_alternate: false, sort_order: 0 },
+      { id: 'bv-2', bid_id: 'bid-1', name: 'PEX', customer_id: null, starred_price_book_version_id: null, is_alternate: false, sort_order: 1 },
+    ] as unknown as Props['bidVersions']
+    const here = [...(COUNT_ROWS as unknown as Array<Record<string, unknown>>), { ...(COUNT_ROWS as unknown as Array<Record<string, unknown>>)[0], id: 'cr-wc-alt', group_tag: 'Alt A', count: 2, sequence_order: 3 }] as unknown as Props['pricingCountRows']
+    db.tables = {
+      bids_count_rows: [
+        { id: 's-wc', fixture: 'Water closet', count: 6, group_tag: null, bid_version_id: 'bv-1' },
+        { id: 's-wc-alt', fixture: 'Water closet', count: 2, group_tag: 'Alt A', bid_version_id: 'bv-1' },
+        { id: 's-ur', fixture: 'Urinal', count: 1, group_tag: null, bid_version_id: 'bv-1' },
+      ],
+      bid_count_row_custom_prices: [
+        { id: 'sp-1', bid_id: 'bid-1', count_row_id: 's-wc', price_book_version_id: PRICING_ID, unit_price: 800 },
+        { id: 'sp-2', bid_id: 'bid-1', count_row_id: 's-wc-alt', price_book_version_id: PRICING_ID, unit_price: 950 },
+        { id: 'sp-3', bid_id: 'bid-1', count_row_id: 's-ur', price_book_version_id: PRICING_ID, unit_price: 300 },
+      ],
+    }
+    renderWithProviders(
+      <BidsPricingTab
+        {...pricedProps({ bidVersions: versions, selectedBidVersionId: 'bv-2', priceBookVersions: SPLIT_PRICES, selectedPricingVersionId: 'price-alt', pricingCountRows: here, bidCountRowCustomPrices: [], pricingRowsForGrid: gridRows({ scenarioId: 'price-alt', countRows: here, customPrices: [] }) }, gcBid({ alternate_group_tags: ['Alt A'] }))}
+      />,
+    )
+    await settle()
+    await settle()
+    db.asked = []
+    fireEvent.click(await screen.findByRole('button', { name: 'copy prices from Base price' }))
+    // The urinal is counted on Copper alone, so its price has no row here.
+    expect(await screen.findByText('Copied 2 prices from "Base price" — 1 had no matching row in this packet\'s counts.')).toBeTruthy()
+    expect(db.asked.filter((a) => a.table === 'bids_count_rows' && a.by === 'eq')).toEqual([
+      { table: 'bids_count_rows', by: 'eq', args: ['bid_id', 'bid-1'] },
+      { table: 'bids_count_rows', by: 'eq', args: ['bid_version_id', 'bv-1'] },
+    ])
+    expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([
+      { table: 'bid_count_row_custom_prices', op: 'insert', payload: { bid_id: 'bid-1', count_row_id: 'cr-wc', price_book_version_id: 'price-alt', unit_price: 800 } },
+      { table: 'bid_count_row_custom_prices', op: 'insert', payload: { bid_id: 'bid-1', count_row_id: 'cr-wc-alt', price_book_version_id: 'price-alt', unit_price: 950 } },
+    ])
+  })
+
+  it('a copied price the database refuses puts its reason on the error line and says nothing was copied', async () => {
+    db.tables = { bid_count_row_custom_prices: CUSTOM_PRICES as unknown as Array<Record<string, unknown>> }
+    db.refuse = { bid_count_row_custom_prices: 'ZZ refused' }
+    const setError = vi.fn()
+    const loadBidPricingAssignments = vi.fn(async () => {})
+    renderWithProviders(
+      <BidsPricingTab {...pricedProps({ priceBookVersions: TWO_PRICES, selectedPricingVersionId: 'price-alt', bidCountRowCustomPrices: [], pricingRowsForGrid: gridRows({ scenarioId: 'price-alt', customPrices: [] }), setError, loadBidPricingAssignments })} />,
+    )
+    await settle()
+    fireEvent.click(await screen.findByRole('button', { name: 'copy prices from Base price' }))
+    await settle()
+    await settle()
+    expect(setError.mock.calls).toEqual([['ZZ refused']])
+    expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices').length).toBe(1)
+    expect(loadBidPricingAssignments).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Copied/)).toBeNull()
+    expect(button('copy prices from Base price')).toBeTruthy()
+  })
+
+  it('prices copied onto the ★ price are a price write: the margin is stamped once the strip has sat still', async () => {
+    // The open price is the base, the ★, with nothing on it yet. Alternate 1 holds $900.00 on the water closets.
+    db.tables = { bid_count_row_custom_prices: [{ id: 'cp-alt-wc', bid_id: 'bid-1', count_row_id: 'cr-wc', price_book_version_id: 'price-alt', unit_price: 900 }] }
+    const view = renderWithProviders(<BidsPricingTab {...pricedProps({ priceBookVersions: TWO_PRICES, bidCountRowCustomPrices: [], pricingRowsForGrid: gridRows({ customPrices: [] }) })} />)
+    await settle()
+    fireEvent.click(await screen.findByRole('button', { name: 'copy prices from Alternate 1' }))
+    expect(await screen.findByText('Copied 1 price from "Alternate 1".')).toBeTruthy()
+    expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([{ table: 'bid_count_row_custom_prices', op: 'insert', payload: { bid_id: 'bid-1', count_row_id: 'cr-wc', price_book_version_id: 'price-base', unit_price: 900 } }])
+    // The page reads its prices again, as the engine does after a write, and the strip has a revenue to stamp.
+    view.rerender(<BidsPricingTab {...pricedProps({ priceBookVersions: TWO_PRICES })} />)
+    expect(rpcsOf('stamp_bid_priced_margin')).toEqual([])
+    await waitFor(() => expect(rpcsOf('stamp_bid_priced_margin').length).toBe(1), { timeout: 2500 })
   })
 
   it('a rename is written to the price by its id and the pickers are told, an unchanged name writes nothing, and a refusal says why', async () => {
