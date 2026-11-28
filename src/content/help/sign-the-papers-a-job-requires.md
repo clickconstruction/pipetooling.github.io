@@ -2,7 +2,7 @@
 title: sign the papers a job requires
 category: Getting Started
 roles: all
-keywords: papers to sign, NDA, site rules, before you open, read and sign, locked job, job will not open, clock in, job mode, needs you, sign on my phone
+keywords: not tied to your file, call office, open your desk, papers to sign, NDA, site rules, before you open, read and sign, locked job, job will not open, clock in, job mode, needs you, sign on my phone
 order: 42
 ---
 Some jobs ask you to sign papers first. An NDA or site rules are common ones. The job stays shut to you until each paper is signed. Everyone signs, the office too.
@@ -38,7 +38,9 @@ You cannot clock in to a job while you owe it a paper. Pressing the job opens th
 
 ## If the card says your login is not tied to your file
 
-The card can say *Your login is not tied to your file yet*. Ask the office to link it on **People**. Then open the job again and sign.
+The card can say *Your login is not tied to your file yet*. You cannot sign until the office ties them. Press {{button:outline|Call office}} on the card. Ask the office to open your desk on **People** and press **Create roster row** or **Link account**. Then open the job again and sign.
+
+In the office, the card has {{button:outline|Open your desk}} in its place. The desk opens in a new tab. Press **Create roster row** or **Link account** there. Come back to the card and it offers the blue button.
 
 ## A paper added later
 

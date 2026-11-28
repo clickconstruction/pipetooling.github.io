@@ -148,7 +148,11 @@ Your own change of the settings sets a waiting proposal aside. Taking the paper 
 
 Each paper has its own link. A new link replaces the last one for that paper.
 
-A row can say *No file is linked to this login*. That person cannot sign yet. Link their login to their file on **People**. Then come back and copy their link.
+A row can say *No file is tied to this login*. That person cannot sign yet. A line over the table names everyone in that state.
+
+1. Press **Open their desk** on the row. The desk opens in a new tab.
+2. On the desk, press {{button:amber|Create roster row}}. When a roster row already shares the email, the press reads {{button:amber|Link account}}.
+3. Come back to this tab. The table reads again, and the row offers **Copy the signing link**.
 
 ## A sub with no login
 

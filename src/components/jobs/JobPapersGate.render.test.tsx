@@ -104,8 +104,12 @@ describe('JobPapersGate', () => {
     const io = fakeIo({ readMine: vi.fn(async () => ({ ...owed, linked: false })) })
     resetJobsClosedToMeForTest(io)
     renderWithProviders(<JobPapersGate jobId="job-1" io={io} />)
-    expect(await screen.findByText('Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.')).toBeTruthy()
+    expect(await screen.findByText('Your login is not tied to your file yet. Ask the office to open your desk on People and press Create roster row or Link account. Then you can sign.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Read and sign/ })).toBeNull()
+    // A helper cannot open People, so the door is a call: the office's own number, never a send by the app.
+    const call = screen.getByRole('link', { name: 'Call office' })
+    expect(call.getAttribute('href')).toMatch(/^tel:\+1\d{10}$/)
+    expect(screen.queryByRole('link', { name: 'Open your desk' })).toBeNull()
   })
 
   it('a read that fails draws the retry panel, never the job', async () => {
