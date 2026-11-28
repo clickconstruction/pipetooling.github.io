@@ -22,20 +22,12 @@ import {
 import { heldStripeMarkNote, markPaidHoldsStripeClose } from '../../lib/jobs/heldStripeMark'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { IN_KIND_MEMO_LABEL, IN_KIND_MEMO_PLACEHOLDER, IN_KIND_MEMO_REQUIRED, PAYMENT_KIND_CHOICES, inKindWindowNote, isInKindPaymentType } from '../../lib/jobs/inKindPayment'
+import type { JobLikeForPayment, InvoiceWithJobLike } from '../../lib/jobs/invoiceWithJobLike'
 
-type JobsLedgerInvoice = Database['public']['Tables']['jobs_ledger_invoices']['Row']
 type JobsLedgerPayment = Database['public']['Tables']['jobs_ledger_payments']['Row']
 
-export type JobLikeForPayment = {
-  id: string
-  hcp_number: string | null
-  click_number?: string | null
-  job_name: string | null
-  revenue: number | null
-  payments_made: number | null
-}
-
-export type InvoiceWithJobLike = JobsLedgerInvoice & { job: JobLikeForPayment }
+/** A bill with the job it is on. The types live in `src/lib/jobs/invoiceWithJobLike.ts`, so a kernel can name them without reading this window (punch list #434). */
+export type { JobLikeForPayment, InvoiceWithJobLike }
 
 /** v2.6816: the kinds live in the kernel, In kind among them, so every picker offers the same list. */
 const PAYMENT_TYPES = PAYMENT_KIND_CHOICES

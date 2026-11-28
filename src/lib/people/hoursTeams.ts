@@ -1,7 +1,19 @@
 /** People → Hours → Teams: the team list as loaded, as shown, and what a day costs on the "max hours" view. */
 
-import type { PeopleHoursTeam } from '../../components/people/PeopleHoursTeams'
 import { isArchivedRosterRef, type ArchivedRoster } from './rosterPeople'
+
+/**
+ * A team as the Hours tab draws it. Its home is here, beside the kernel that builds the teams
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/people/PeopleHoursTeams.tsx` exports it again.
+ */
+export type PeopleHoursTeam = {
+  id: string
+  name: string
+  members: string[]
+  /** Member name → the `person_id` its row carries, as loaded; the archived filter matches by it first. */
+  memberPersonIds?: Readonly<Record<string, string | null>>
+}
 
 export type PeopleTeamRow = { id: string; name: string; sequence_order?: number | null }
 export type PeopleTeamMemberRow = { team_id: string; person_name: string; person_id?: string | null }

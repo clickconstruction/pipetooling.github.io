@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { withSupabaseRetry, formatErrorMessage, errorKindOf, type DatabaseErrorKind } from '../utils/errorHandling'
-import type { JobThreadActivityItem, JobThreadNoteRow } from '../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem, JobThreadNoteRow } from './jobThreadActivityItem'
 import { activitySortMs } from './jobThreadActivitySort'
 import { fetchJobScheduleBlocksForJob } from './jobScheduleBlocks'
 import { scheduleBlocksToScheduleActivityItems } from './jobThreadScheduleActivity'
