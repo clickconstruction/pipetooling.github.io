@@ -11,7 +11,7 @@ import ManifestPrintModal from './ManifestPrintModal'
 import { containerLines, type Container, type Movement } from '../../lib/materials/onSite'
 import { MANIFEST_MIN_ROWS } from '../../lib/materials/containerManifest'
 
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const C3 = '5e6f7a8b-0000-4000-8000-000000000003'
 const UNS = 'ffffffff-0000-4000-8000-00000000000f'
 
@@ -30,7 +30,7 @@ const movements = [
 function setup(only: string | null = null) {
   const print = vi.fn()
   const onClose = vi.fn()
-  renderWithProviders(<ManifestPrintModal jobLabel="Job 972 · Ridgeway School" site="400 Ridgeway Dr, Blanco, TX" containers={containers} lines={containerLines(movements)} movements={movements} places={places} only={only} onClose={onClose} print={print} />)
+  renderWithProviders(<ManifestPrintModal jobLabel="Job 9003 · Ridgeway School" site="400 Ridgeway Dr, Blanco, TX" containers={containers} lines={containerLines(movements)} movements={movements} places={places} only={only} onClose={onClose} print={print} />)
   return { print, onClose }
 }
 
@@ -43,7 +43,7 @@ describe('ManifestPrintModal', () => {
     expect(screen.getByTestId('manifest-pick-words').textContent).toBe('Every box on this job, 2 pages, one a box.')
 
     const a1 = pages[0]!
-    expect(a1.textContent).toContain('Job 972 · Ridgeway School')
+    expect(a1.textContent).toContain('Job 9003 · Ridgeway School')
     expect(a1.textContent).toContain('400 Ridgeway Dr, Blanco, TX')
     expect(a1.textContent).toContain('cage · Level 2')
     expect(within(a1).getByTestId('manifest-printed-on').textContent).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/)
@@ -52,8 +52,8 @@ describe('ManifestPrintModal', () => {
     const qr = within(a1).getByTestId('manifest-qr')
     expect(qr.querySelector('svg')).toBeTruthy()
     // v2.6796: the code reads for a person with its dash; the QR's value keeps the code with no dash.
-    expect(qr.textContent).toBe('7D75-9246')
-    expect(a1.textContent).toContain('go to prts.co/b/7D75-9246')
+    expect(qr.textContent).toBe('1A2B-3C4D')
+    expect(a1.textContent).toContain('go to prts.co/b/1A2B-3C4D')
     expect(within(a1).getAllByTestId('manifest-blank-row')).toHaveLength(MANIFEST_MIN_ROWS - 2)
     expect(within(a1).getByTestId('manifest-added').textContent).toContain('Item')
     expect(a1.textContent).toContain('Added on site')

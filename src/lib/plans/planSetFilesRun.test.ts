@@ -53,7 +53,7 @@ type World = {
 
 function makeWorld(over: Partial<World> = {}): World {
   return {
-    set: { id: SET_ID, part_id: 'part-a', name: 'As-built · JP972 · 2026-11-02', kind: 'as_built', link: '', job_id: 'job-a', created_by: CALLER },
+    set: { id: SET_ID, part_id: 'part-a', name: 'As-built · JP9003 · 2026-11-02', kind: 'as_built', link: '', job_id: 'job-a', created_by: CALLER },
     attachment: { id: ATT_ID, kind: 'file', name: 'spec-book.pdf', mime: 'application/pdf', bucket_path: 'gm/1-spec-book.pdf', jobs_ledger_id: 'job-a' },
     canWrite: true,
     me: { read_only: false, is_digital_twin: false },
@@ -293,7 +293,7 @@ describe('the set’s folder', () => {
   it('makes Plans › the set’s name, and a set with no link takes the folder’s', async () => {
     const w = makeWorld()
     const reply = await run(folderAsk, w)
-    expect(w.folders.map((f) => f.name)).toEqual(['Plans', 'As-built · JP972 · 2026-11-02'])
+    expect(w.folders.map((f) => f.name)).toEqual(['Plans', 'As-built · JP9003 · 2026-11-02'])
     expect(reply.body).toEqual({ folderId: 'made-2', url: 'https://drive.example/folders/made-2', made: true })
     expect(w.stamps).toEqual([{ setId: SET_ID, url: 'https://drive.example/folders/made-2' }])
   })
@@ -315,10 +315,10 @@ describe('the set’s folder', () => {
   })
 
   it('two sets of one name keep two folders: a folder another set’s link holds is that set’s', async () => {
-    const taken = { id: 'theirs', parent: 'plans', name: 'As-built · JP972 · 2026-11-02' }
+    const taken = { id: 'theirs', parent: 'plans', name: 'As-built · JP9003 · 2026-11-02' }
     const w = makeWorld({ folders: [{ id: 'plans', parent: JOB_FOLDER, name: 'Plans' }, taken], held: ['theirs'] })
     const reply = await run(folderAsk, w)
-    expect(newest(w)).toMatchObject({ parent: 'plans', name: 'As-built · JP972 · 2026-11-02 · 2' })
+    expect(newest(w)).toMatchObject({ parent: 'plans', name: 'As-built · JP9003 · 2026-11-02 · 2' })
     expect(reply.body.folderId).toBe(newest(w).id)
     expect(w.stamps[0]!.url).toContain(newest(w).id)
   })

@@ -6,7 +6,7 @@ import { containerLines, type Container, type Movement, type Place } from './onS
 const box = (id: string, jobId: string, label: string, kind: Container['kind'] = 'cage', over: Partial<Container> = {}): Container => ({ id, jobId, label, kind, where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-10-01T00:00:00Z', ...over })
 const mv = (over: Partial<Movement> & Pick<Movement, 'reason' | 'quantity' | 'at' | 'jobId'>): Movement => ({ id: `${over.at}-${over.quantity}`, partId: null, partName: '3/4" copper 90', manufacturer: 'Nibco', fromContainerId: null, toContainerId: null, note: '', byUserId: null, byName: 'Carla', source: null, itemId: null, ...over })
 
-const jobs = [{ id: 'j1', label: '972 · Oak Hollow Bldg C' }]
+const jobs = [{ id: 'j1', label: '9003 · Oak Hollow Bldg C' }]
 const places: Place[] = [{ id: 'p1', jobId: 'j1', name: 'Building A · level 2', createdAt: '2026-10-01T00:00:00Z' }]
 const containers = [box('a1', 'j1', 'A1', 'cage', { locationId: 'p1', where: 'north stair' }), box('b7', 'j1', 'B7', 'box'), box('old', 'j1', 'Z9', 'box', { retiredAt: '2026-10-20T00:00:00Z' }), box('u', 'j2', 'Unsorted', 'unsorted')]
 const lines = containerLines([
@@ -20,7 +20,7 @@ describe('boxDoors', () => {
     const doors = boxDoors({ jobs, containers, lines, places, forField: false })
     expect(doors.map((d) => d.label)).toEqual(['A1 · cage', 'B7 · box', 'Unsorted · delivered'])
     const a1 = doors[0]!
-    expect(a1.where).toBe('3/4" copper 90 · 972 · Oak Hollow Bldg C · Building A · level 2 · north stair')
+    expect(a1.where).toBe('3/4" copper 90 · 9003 · Oak Hollow Bldg C · Building A · level 2 · north stair')
     expect(a1.words).toContain('3/4" copper 90')
     expect(a1.words).toContain('nibco')
     // a job the list does not know reads by its id
@@ -33,9 +33,9 @@ describe('boxDoors', () => {
     const said = [box('r76', 'j1', 'R76', 'loose', { said: 'Kohler toilets' }), box('b7', 'j1', 'B7', 'box')]
     const doors = boxDoors({ jobs, containers: said, lines, places, forField: true })
     expect(doors[0]!.words).toContain('kohler toilets')
-    expect(doors[0]!.where).toBe('Kohler toilets · 972 · Oak Hollow Bldg C')
+    expect(doors[0]!.where).toBe('Kohler toilets · 9003 · Oak Hollow Bldg C')
     // An empty box nobody described has no line to read.
-    expect(doors[1]!.where).toBe('972 · Oak Hollow Bldg C')
+    expect(doors[1]!.where).toBe('9003 · Oak Hollow Bldg C')
   })
 
   it('sends the office to the materials page with the phone screen a second press, and a crew straight to the box', () => {

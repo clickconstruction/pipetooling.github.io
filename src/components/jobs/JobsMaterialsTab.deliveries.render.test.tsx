@@ -64,7 +64,7 @@ vi.mock('../../hooks/useAuth', async () => {
 import JobsMaterialsTab from './JobsMaterialsTab'
 import { moneyText } from '../../test/moneyText'
 
-const jobs = [{ id: 'ja', hcp_number: '', click_number: '224', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null }]
+const jobs = [{ id: 'ja', hcp_number: '', click_number: '9001', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null }]
 
 afterEach(() => {
   cleanup()

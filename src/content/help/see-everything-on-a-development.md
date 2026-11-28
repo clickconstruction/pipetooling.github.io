@@ -81,7 +81,7 @@ On a phone the strip is one row with a cell for each look. Each cell shows the l
 
 ## See a job's details without opening it
 
-Every job on the page shows as a blue number, such as *JP1091*. The number opens the job when you press it.
+Every job on the page shows as a blue number, such as *JP9002*. The number opens the job when you press it.
 
 1. Rest your pointer on a blue job number.
 2. A card floats beside the pointer. The card shows the job's full name, its address and its details.
