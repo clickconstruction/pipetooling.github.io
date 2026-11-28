@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>State roll: a shorter head</title>
+<style>
+  [hidden] { display: none !important; }
+  /* Drawn 2026-11-28 at the owner's ask, over a screenshot of Prospects → State roll → Everyone:
+     "this header takes up a lot of space, how could we offer this better?" Nothing here is built.
+     Every name and license number is made up. One list of made-up people draws every frame, and the page
+     measures its own frames, so each number printed under a frame is read off the drawing. */
+  :root {
+    --paper: #eceae4; --ink: #1f2937;
+    --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text-base: #1a1a1a; --text-700: #374151; --text-muted: #6b7280;
+    --text-blue-700: #1d4ed8; --bg-blue-tint: #eff6ff; --lit-line: #93b4f5;
+    --text-green-800: #166534; --bg-green-tint: #f0fdf4;
+    --text-amber-800: #92400e; --bg-amber-tint: #fffbeb;
+    --press: #2563eb; --nav-link: #2563eb;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0b1220; --ink: #d1d5db;
+    --bg-page: #111827; --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151;
+    --border: #374151; --border-strong: #4b5563;
+    --text-strong: #f9fafb; --text-base: #f3f4f6; --text-700: #d1d5db; --text-muted: #9ca3af;
+    --text-blue-700: #93c5fd; --bg-blue-tint: #1e3358; --lit-line: #3b5ea8;
+    --text-green-800: #86efac; --bg-green-tint: #12301f;
+    --text-amber-800: #fcd34d; --bg-amber-tint: #3a2f11;
+    --nav-link: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font); padding: 0 16px 80px; }
+  .wrap { max-width: 1282px; margin: 0 auto; }
+  header.top { padding: 24px 0 14px; border-bottom: 2px solid var(--text-strong); display: grid; gap: 8px; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0; }
+  h1.doc { margin: 0; font: 700 28px/1.15 var(--font); color: var(--text-strong); }
+  h2.doc { margin: 44px 0 6px; font: 700 21px/1.2 var(--font); color: var(--text-strong); }
+  h3.doc { margin: 22px 0 6px; font: 700 16px/1.25 var(--font); color: var(--text-strong); }
+  p.doc, li.doc, .doc li { max-width: 78ch; }
+  p.doc { margin: 6px 0; }
+  ul.doc, ol.doc { margin: 6px 0; padding-left: 22px; }
+  .doc li { margin: 4px 0; }
+  .doc li.wide { max-width: none; }
+  .doc li.wide > .say { display: block; max-width: 78ch; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 14px 0 0; }
+  .tool { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .toggle button { font: inherit; font-size: 13px; padding: 7px 12px; min-height: 36px; border: 0; background: var(--surface); color: var(--text-700); cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--text-strong); color: var(--surface); font-weight: 700; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .box.pick { border-color: var(--press); border-width: 2px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 2px 9px; background: var(--bg-muted); color: var(--text-700); vertical-align: 2px; margin-left: 8px; }
+  .tag.pick { background: var(--press); color: #fff; }
+  table.nums { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  table.nums th, table.nums td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+  table.nums th { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  table.nums th:first-child, table.nums td:first-child { text-align: left; white-space: nowrap; }
+  table.nums tr:last-child td { border-bottom: 0; }
+  table.nums td b { color: var(--text-strong); font-size: 16px; }
+  table.nums tr.pickrow td { background: var(--bg-blue-tint); }
+  .numscroll { overflow-x: auto; }
+  .cap { font-size: 13px; color: var(--text-muted); margin: 6px 0 0; }
+  .cap b { color: var(--text-strong); font-size: 15px; }
+  .frameLabel { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 6px; }
+  .scaler { width: 100%; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.08); background: var(--bg-page); }
+  .scaler > .win { transform-origin: 0 0; }
+  .phoneRow { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+  .phoneBox { border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.08); flex: none; max-width: 100%; }
+  .phoneNotes { flex: 1 1 320px; min-width: 0; }
+  #measure { position: absolute; left: -20000px; top: 0; visibility: hidden; pointer-events: none; }
+
+  /* ───── The app, as it draws today (sizes read from the source and checked against the screenshot) ───── */
+  .win { position: relative; overflow: hidden; background: var(--bg-page); color: var(--text-base); font: 16px/1.5 var(--font); text-align: left; }
+  .win.desk { width: 1250px; height: 854px; }
+  .win.phone { width: 375px; height: 812px; }
+  .win button, .win input { font-family: inherit; }
+  .win b { color: var(--text-strong); font-weight: 700; }
+  .nav { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px; padding: 0 21px; font-size: 17px; color: var(--nav-link); white-space: nowrap; }
+  .nav .dot { width: 15px; height: 15px; border-radius: 4px; background: var(--nav-link); opacity: .85; flex: none; }
+  .nav .sp { flex: 1; }
+  .nav .ico { width: 17px; height: 17px; border-radius: 4px; background: var(--text-strong); flex: none; margin-left: 13px; }
+  .nav .ico.fill { width: 33px; height: 33px; border-radius: 5px; background: var(--press); margin-left: 6px; }
+  .nav u { font-weight: 700; }
+  .page { padding: 26px 45px 16px; }
+  .lanes { display: flex; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow: hidden; }
+  .lanes .pills { flex: 1; min-width: 0; overflow: hidden; }
+  .lanes .pills > div { display: flex; align-items: center; gap: 8px; width: max-content; }
+  .lane { font-size: 13.333px; line-height: 16px; padding: 6px 24px; border: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; background-color: transparent; background-clip: padding-box; border-radius: 6px; color: var(--text-muted); flex: none; cursor: pointer; }
+  .lane.on { background-color: var(--press); color: #fff; font-weight: 700; }
+  .lanes h1 { margin: 0 0 0 16px; flex: none; font-size: 24px; line-height: 36px; font-weight: 700; color: var(--text-strong); }
+  .roll { display: flex; flex-direction: column; max-width: 980px; }
+  .col { display: flex; flex-direction: column; }
+  .views { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+  .sub { font-size: 12.8px; font-weight: 500; line-height: 1.2; padding: 4.8px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-700); cursor: pointer; white-space: nowrap; flex: none; }
+  .sub.on { border-color: var(--text-strong); background: var(--text-strong); color: var(--surface); font-weight: 700; }
+  .search { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-base); }
+  .search.s36 { min-height: 36px; height: 36px; padding: 4px 12px; }
+  .search::placeholder { color: var(--text-muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-base); flex: none; }
+  .chip.on { border-color: var(--lit-line); background: var(--bg-blue-tint); color: var(--text-blue-700); font-weight: 600; }
+  .chip.on b { color: var(--text-blue-700); }
+  .chip.sm { min-height: 30px; padding: 0 11px; }
+  .quiet { font-size: 13px; color: var(--text-muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .tablecard { padding: 0; overflow: hidden; }
+  .tbl { border-collapse: collapse; width: 100%; }
+  .tbl th { text-align: left; padding: 7px 8px; font-size: 12px; color: var(--text-muted); font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  .tbl td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 14px; color: var(--text-base); }
+  .tbl td.nw { white-space: nowrap; }
+  .nmb { background: none; border: 0; padding: 0; font-size: inherit; font-weight: 700; color: var(--text-strong); cursor: pointer; text-align: left; min-height: 24px; }
+  .pill { border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.green { background: var(--bg-green-tint); color: var(--text-green-800); }
+  .pill.amber { background: var(--bg-amber-tint); color: var(--text-amber-800); }
+  .tagc { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tagc.med { background: var(--bg-blue-tint); color: var(--text-blue-700); }
+  .tagc.grey { background: var(--bg-muted); color: var(--text-base); border: 1px solid var(--border); }
+  .tagc.ours { background: var(--bg-green-tint); color: var(--text-green-800); border: 1px solid var(--border); }
+  .press { background: var(--surface); color: var(--text-base); border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; font-size: 14px; min-height: 44px; cursor: pointer; white-space: nowrap; flex: none; }
+  .press.s36 { min-height: 36px; padding: 5px 12px; }
+  .press.go { background: var(--press); border-color: var(--press); color: #fff; font-weight: 700; }
+  .press.go b { color: #fff; }
+
+  /* ───── The options' own pieces ───── */
+  .line1 { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .line1 .search { flex: 1 1 260px; width: auto; min-width: 0; }
+  .push { margin-left: auto; padding-left: 10px; white-space: nowrap; }
+  .strip { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 6px 8px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
+  .seg { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .segb { min-height: 30px; padding: 0 11px; font-size: 13px; border: 0; background: transparent; color: var(--text-base); cursor: pointer; white-space: nowrap; }
+  .segb + .segb { border-left: 1px solid var(--border); }
+  .segb.on { background: var(--bg-blue-tint); color: var(--text-blue-700); font-weight: 600; box-shadow: inset 0 0 0 1px var(--lit-line); }
+  .segb.on b { color: var(--text-blue-700); }
+  .seg.tall .segb { min-height: 44px; padding: 0 13px; }
+  .grp { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+  .vr { width: 1px; align-self: stretch; min-height: 22px; background: var(--border); flex: none; margin: 0 2px; }
+  .slide { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-right: -4px; padding-right: 16px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .slide::-webkit-scrollbar { display: none; }
+  .anchor { position: relative; flex: none; }
+  .pop { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; width: 336px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px 14px 14px; }
+  .pop h4, .sheet h4 { margin: 0 0 8px; font-size: 15px; color: var(--text-strong); }
+  .frow { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 5px 0; }
+  .frow .lab { font-size: 13px; color: var(--text-muted); }
+  .frow .ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pfoot { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .scrim { position: absolute; inset: 0; background: rgba(17,24,39,.45); z-index: 6; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--surface); border-radius: 14px 14px 0 0; padding: 14px 14px 18px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+  .sheet .frow { grid-template-columns: 1fr; gap: 4px; padding: 6px 0; }
+
+  /* ───── The phone ───── */
+  .pbar { height: 52px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 17px; font-weight: 700; color: var(--text-strong); }
+  .pbar .dot { width: 20px; height: 20px; border-radius: 5px; background: var(--nav-link); flex: none; }
+  .pbar .ico { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--text-700); flex: none; margin-left: 10px; }
+  .ptab { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: var(--surface); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-around; z-index: 3; }
+  .ptab i { width: 22px; height: 22px; border-radius: 6px; background: var(--border-strong); }
+  .ptab i.on { background: var(--press); }
+  .phone .page { padding: 4px 4px 16px; }
+  .phone .lanes { margin-bottom: 8px; }
+  .phone .lanes .pills { overflow-x: auto; scrollbar-width: none; }
+  .phone .lanes .pills::-webkit-scrollbar { display: none; }
+  .plist { display: flex; flex-direction: column; gap: 6px; }
+  .pcard { text-align: left; cursor: pointer; color: var(--text-base); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; min-height: 44px; overflow-wrap: anywhere; font-size: 16px; width: 100%; }
+  .pcard .blk { display: block; }
+  .crop { height: 300px !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Mock-up · Prospects → State roll → Everyone · drawn 2026-11-28 · nothing here is built</p>
+  <h1 class="doc">State roll: a shorter head</h1>
+  <p class="doc">The ask: <i>“on State roll, this header takes up a lot of space, how could we offer this better?”</i> This page draws the head as it stands, then three ways to shorten it, at a desk and at a phone. Every name and license number is made up.</p>
+  <div class="tools">
+    <span class="tool">Rows in the options
+      <span class="toggle" id="rowsToggle">
+        <button type="button" data-rows="today" aria-pressed="true">As today</button>
+        <button type="button" data-rows="one" aria-pressed="false">One line</button>
+      </span>
+    </span>
+    <span class="tool">Theme
+      <span class="toggle" id="themeToggle">
+        <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+      </span>
+    </span>
+  </div>
+</header>
+
+<h2 class="doc">What the screenshot measures</h2>
+<p class="doc">The picture is a window <b>1250</b> wide and <b>854</b> tall, drawn at 1.6. The tab's 980 px cap and the 520 px search box both land on that scale. So the real row is about <b>61</b> px tall, not 49, and the first row starts about <b>372</b> px down, not 300. The share is the same: rows get a little over half the window, and seven fit. This page's own drawing of today lands on <b data-m="before.top">…</b> px and <b data-m="before.rowToday">…</b> px, so its numbers can be trusted to a few pixels.</p>
+<p class="doc">Two things take the height, and only one of them is the head. The head stacks five bands under the lane pills: the views, the search, the chips, the count line and the column names. And each row carries a green <i>Current</i> chip on a line of its own, which adds 23 px to every row while the list is already filtered to Current.</p>
+
+<h2 class="doc">The numbers, read off the frames below</h2>
+<div class="numscroll">
+<table class="nums" id="nums">
+  <thead>
+    <tr>
+      <th rowspan="2">Option</th>
+      <th rowspan="2">Desk: top of the page to the first row</th>
+      <th colspan="2">Rows that fit, window 1250 × 854</th>
+      <th colspan="2">Rows that fit, window 683 tall</th>
+      <th rowspan="2">Phone: top to the first person</th>
+      <th rowspan="2">People that fit, phone 375 × 812</th>
+    </tr>
+    <tr><th>rows as today</th><th>one-line rows</th><th>rows as today</th><th>one-line rows</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</div>
+<p class="cap">A row counts when the whole of it shows. The phone's own top and bottom bars are drawn roughly, so read the phone numbers against each other, not as exact.</p>
+
+<div id="options"></div>
+
+<h2 class="doc">The other two views, under option B</h2>
+<p class="doc">The view pills live in the tab, not in Everyone, so Our own and Pulls get the same pills in the same spot. Their line has no search, since neither view has one. Nothing else on them moves.</p>
+<div class="frameLabel">Our own, top of the window</div>
+<div class="scaler" data-w="1250" data-h="300" id="ownCrop"></div>
+<div class="frameLabel">Pulls, top of the window</div>
+<div class="scaler" data-w="1250" data-h="300" id="pullsCrop"></div>
+
+<h2 class="doc">Is this the best we can do?</h2>
+
+<div class="box pick">
+  <h3 class="doc" style="margin-top:0">The pick: option B, with one-line rows</h3>
+  <p class="doc">Two lines instead of five. The views and the search share the first. The filters sit on the table's own top edge, grouped by kind, with the count at the right end. On its own that moves the first row from <b data-m="before.top">372</b> px to <b data-m="b.top">…</b> px. With the row's chip moved beside the date, <b data-m="b.fit854.one">…</b> rows fit where <b data-m="before.fit854.today">7</b> fit today.</p>
+</div>
+
+<h3 class="doc">What each option costs</h3>
+<ul class="doc">
+  <li><b>A, fold the lines.</b> The cheapest. Nothing is redrawn, so nothing is relearned and the guides change by a sentence. It costs the least and gains the least: the seven chips stay 44 px tall and still read as one undivided run, with a pick-one pair, a pick-any trio and two switches all drawn alike.</li>
+  <li><b>B, group the filters on the table.</b> It costs a redraw of the chips: Current and Lapsed become one two-part switch, the ranks a group, and the controls are drawn at desk size on a desk (30 to 36 px) and at thumb size on a phone (44 px). The view pills and the search must share a line, and they live in two files today, so the tab has to give Everyone a place on its line. On a phone the filter line slides sideways, so Medical gas and Has our notes start off the right edge.</li>
+  <li><b>C, one line and a Filters window.</b> The most rows. It costs the glance: the counts of Current and Lapsed, and which ranks are lit, are behind a press. It adds a window to build, with its focus and its close, and a phone sheet. Every change of filter becomes press, pick, close.</li>
+</ul>
+
+<h3 class="doc">Why the losers lost</h3>
+<ul class="doc">
+  <li><b>A lost to B</b> by <span data-m="a.top">…</span> px against <span data-m="b.top">…</span> px, and on reading. A is where to stop if the redraw is not wanted.</li>
+  <li><b>C lost to B</b> because it buys about one more row and pays for it with the two counts a person reads without pressing anything. On a list of 5,725 the filters are half the tool. Hiding them to win a row is a poor trade once the rows are one line.</li>
+  <li><b>Views up in the lane row</b> (not drawn). At 1250 wide there is room between State roll and the title. Under about 1100 there is not, and the other lanes keep their second row, so State roll alone would look like a different page.</li>
+  <li><b>Filters in the column names</b> (not drawn). A press on <i>License</i> or <i>Expires</i> opens that column's filter. It is as short as C on a desk, but a phone has no column names, so it needs C's window as well: two designs for one job.</li>
+  <li><b>Everything on one line with nothing hidden</b> (not drawn). The pills, the search, the switch, the ranks and the count come to about 955 px. It fits a 980 px tab with nothing to spare and breaks under it.</li>
+</ul>
+
+<h3 class="doc">The decisions that are yours</h3>
+<ol class="doc">
+  <li><b>Which head: A, B or C.</b> The pick is B.</li>
+  <li class="wide"><span class="say"><b>The row's chip.</b> You named the head, and this is the row, so it is your call. Today every row has <i>Current</i> or <i>Lapsed</i> on its own line under the date. The offer: a current row shows the date alone, a lapsed row shows the date with an amber <i>Lapsed</i> chip beside it, and <i>Medical gas</i> moves beside the license number. The Ours column already works this way: blank unless there is something to say. Press <b>One line</b> at the top of this page to see every option with it. It is worth more rows than any head: <span data-m="before.fit854.today">7</span> to <span data-m="before.fit854.one">…</span> with today's head untouched. A row goes from <span data-m="before.rowToday">…</span> px to <span data-m="before.rowOne">…</span> px.</span>
+    <div class="frameLabel">Three rows as they would read: current, lapsed, medical gas</div>
+    <div class="scaler" data-w="980" data-h="0" id="rowSample" style="max-width:980px"></div>
+  </li>
+  <li><b>Desk size on a desk.</b> B and C draw the pills at 32 px and the search at 36 px on a desk, and keep 44 px on a phone. People's sub-tabs already draw this small on a desk. If you want 44 px everywhere, B's first row moves down about 22 px, which is half a one-line row.</li>
+  <li class="wide"><span class="say"><b>Should the filter line and the column names stay put while the rows scroll?</b> Drawn below. It keeps Lapsed and the ranks one press away at row 200, and it costs about 77 px of every scrolled window, which is two one-line rows. The numbers above do not depend on it. The pick is to leave it out of the first build and add it if scrolling back up turns out to be a habit.</span>
+    <div class="frameLabel">Option B, scrolled down, if they stay put</div>
+    <div class="scaler" data-w="1250" data-h="300" id="stickyCrop"></div>
+  </li>
+  <li><b>The phone's filter line: slide sideways, or a Filters press.</b> B slides, as the lane pills on this page already do, and hides nothing behind a press. C's phone is shorter by one band and shows about the same people. The pick is the slide.</li>
+  <li><b>The count's words.</b> Today: <i>Showing 50 of 5,725.</i> on a line of its own. In A and B the same words sit at the right end of the filter line. They could shorten to <i>50 of 5,725</i> if the line gets tight at a narrow desk.</li>
+</ol>
+
+<h3 class="doc">What the build needs that this page cannot show</h3>
+<ul class="doc">
+  <li>The search sits in <code>StateRollEveryone</code> and the pills in <code>StateRollTab</code>. One line for both means the tab hands Everyone a slot on its line.</li>
+  <li>The standing switch keeps today's rule: one lit or none, and a press on the lit half shows both. Its kernel (<code>pickStatus</code>) does not change.</li>
+  <li>A desk between 641 and about 900 px wide: the filter line wraps to two lines there. The page cannot show every width, so the build checks 700, 800 and 900.</li>
+  <li>The empty states, the failed read, <i>Show 50 more</i> and the foot's <i>Left off at their asking</i> are untouched.</li>
+  <li>Two help guides name the chips and the search, so both get their sentences amended, and the render smokes that find the chips by <code>aria-pressed</code> keep passing or are updated in the same PR.</li>
+  <li>If rows go to one line, a long name with two Ours tags still wraps on a narrow desk. That row grows to two lines by itself, and the rest stay one.</li>
+  <li>Our own keeps its two chips, <i>Needs a look</i> and <i>Matches</i>, at 44 px. Under the smaller pills they look a size too big. Bringing them to desk size is a few lines in the same PR, if you want it.</li>
+  <li>The table's card scrolls sideways today when a desk is too narrow for it. If the filter line and the column names are to stay put, that sideways scroll has to go, since a box that scrolls cannot pin its head to the window.</li>
+</ul>
+
+<div class="box" id="secondPass">
+  <h3 class="doc" style="margin-top:0">Second pass: what the render showed</h3>
+  <p class="doc">Rendered 2026-11-28 in the built-in browser and shot frame by frame at full size, in light and in dark, with rows as today and at one line.</p>
+  <ul class="doc">
+    <li><b>The drawing of today matches the screenshot.</b> First row at <span data-m="before.top">…</span> px against about 372, a row of <span data-m="before.rowToday">…</span> px against about 61, and seven rows fit in both.</li>
+    <li><b>B holds one filter line down to a window 1000 wide.</b> At 900 the count drops to a second line and the first row moves to 289 px. At 800 it is 300 px. At 700 the line is three deep, the first row is at 325 px, and every one-line row wraps to two. All of those still beat today's <span data-m="before.top">…</span>, but a desk under about 900 would read better with the phone's sliding line. That is a build choice, noted above.</li>
+    <li><b>A wraps sooner.</b> At 1000 wide its count already falls under the chips, since the seven chips at 44 px leave it no room.</li>
+    <li><b>C wraps at 800</b>, where the Filters press and the count fall under the search.</li>
+    <li><b>The one-line row came out at <span data-m="before.rowOne">…</span> px, not 38.</b> The name is a press with a 24 px floor. The numbers above use the measured row.</li>
+    <li><b>On a phone the three options show the same five people.</b> C's shorter head does not reach a sixth card on a phone 812 tall. That is the case for the sliding line over the Filters sheet.</li>
+    <li><b>Fixed after the first render:</b> the phone's lane row now shows the lit State roll pill, as the app scrolls it into view. The two drawings inside the decisions list were squeezed by the text column and now run the full width.</li>
+    <li><b>Not checked here:</b> the real app at these widths, a keyboard walk of the two-part switch, and a screen reader's reading of the groups. Those belong to the build.</li>
+  </ul>
+</div>
+
+</div>
+<div id="measure"></div>
+
+<script>
+/* ───────────────────────── made-up people ───────────────────────── */
+// name, class, number, since, expires, county, medical gas, ours tags
+const PEOPLE = [
+  ['Ada Brightwater', 'Master', '90417', '2019', 'Sep 30, 2027', 'Travis', 0, []],
+  ['Ada Brightwater', 'Journeyman', '93102', '2014', 'Sep 30, 2027', 'Travis', 0, []],
+  ['Tomas J. Quill', 'Responsible master', '91288', '2022', 'Apr 30, 2027', 'Bexar', 0, [['2 notes', 'grey']]],
+  ['Tomas J. Quill', 'Journeyman', '94415', '2021', 'Apr 30, 2027', 'Bexar', 0, []],
+  ['Wren Dillon Halloway', 'Journeyman', '95730', '2022', 'Nov 30, 2026', 'Bexar', 0, []],
+  ['Otis Farrow', 'Journeyman', '92260', '2010', 'Aug 31, 2027', 'Bexar', 0, [['One of ours', 'ours']]],
+  ['June Castellan', 'Journeyman', '90856', '2003', 'Feb 28, 2027', 'Bexar', 0, []],
+  ['Milo Verhagen', 'Journeyman', '90073', '1986', 'Sep 30, 2027', 'Comal', 1, []],
+  ['Nell Okoro-Finch', 'Tradesman', '96641', '2024', 'Jan 31, 2027', 'Hays', 0, []],
+  ['Abel Thornquist', 'Master', '91904', '2008', 'Jun 30, 2027', 'Travis', 1, [['1 note', 'grey']]],
+  ['Cora Whitlock', 'Journeyman', '93377', '2017', 'Mar 31, 2027', 'Guadalupe', 0, []],
+  ['Silas Merriweather', 'Tradesman', '96012', '2023', 'Dec 31, 2026', 'Travis', 0, []],
+  ['Ione Vasquez-Roth', 'Master', '90588', '1999', 'May 31, 2027', 'Hays', 0, []],
+  ['Hank Dellacroix', 'Journeyman', '94809', '2012', 'Jul 31, 2027', 'Comal', 0, []],
+  ['Rosa Pemberton', 'Responsible master', '91151', '2016', 'Oct 31, 2027', 'Travis', 0, [['1 note', 'grey'], ['One of ours', 'ours']]],
+  ['Gus Ainsworth', 'Journeyman', '95266', '2020', 'Feb 28, 2027', 'Bexar', 0, []],
+  ['Faye Lindqvist', 'Tradesman', '96390', '2025', 'Aug 31, 2027', 'Guadalupe', 0, []],
+  ['Bram Castillo-West', 'Journeyman', '93948', '2015', 'Apr 30, 2027', 'Travis', 1, []],
+  ['Tess Okafor', 'Master', '90731', '2006', 'Jan 31, 2027', 'Bexar', 0, []],
+  ['Leland Marchetti', 'Journeyman', '94127', '2011', 'Nov 30, 2026', 'Hays', 0, []],
+  ['Opal Reinhardt', 'Journeyman', '95584', '2018', 'Jun 30, 2027', 'Comal', 0, []],
+  ['Dov Abernathy', 'Tradesman', '96877', '2024', 'Sep 30, 2027', 'Travis', 0, []],
+]
+const LAPSED_SAMPLE = ['Perry Lachance', 'Journeyman', '92745', '2009', 'Mar 31, 2025', 'Bexar', 0, [], 1]
+
+/* ───────────────────────── shared pieces ───────────────────────── */
+const PH = 'Search a name or a license number'
+const count = (short) => (short ? `<b>50</b> of <b>5,725</b>` : `Showing <b>50</b> of <b>5,725</b>.`)
+const nav = () => `<div class="nav"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>Estimates</span><span>Jobs</span><span>Schedule</span><span>Projects</span><span>Bids</span><u>Prospects</u><span>Messages</span><span class="sp"></span><i class="ico"></i><i class="ico fill"></i><i class="ico fill"></i><i class="ico fill"></i><i class="ico"></i><i class="ico"></i><i class="ico"></i><i class="ico"></i><i class="ico"></i><i class="ico"></i></div>`
+const lanes = () => `<div class="lanes"><div class="pills"><div>${['Customers', 'Jobs to GC', 'Subs', 'Hiring', 'Permits', 'State roll'].map((l) => `<button type="button" class="lane${l === 'State roll' ? ' on' : ''}">${l}</button>`).join('')}</div></div><h1>Prospects</h1></div>`
+const views = (h, cur = 'Everyone') => `<div class="views" role="group" aria-label="State roll views">${['Our own', 'Everyone', 'Pulls'].map((v) => `<button type="button" class="sub${v === cur ? ' on' : ''}" style="min-height:${h}px">${v}</button>`).join('')}</div>`
+const chip = (label, n, on, sm) => `<button type="button" class="chip${sm ? ' sm' : ''}${on ? ' on' : ''}" aria-pressed="${on ? 'true' : 'false'}" data-chip>${label}${n != null ? ` · <b>${n}</b>` : ''}</button>`
+const chips7 = () => chip('Current', '5,725', 1) + chip('Lapsed', '791') + chip('Master') + chip('Journeyman') + chip('Tradesman') + chip('Medical gas') + chip('Has our notes', '3')
+const seg = (tall) => `<div class="seg${tall ? ' tall' : ''}" role="group" aria-label="Standing"><button type="button" class="segb on" aria-pressed="true" data-seg>Current <b>5,725</b></button><button type="button" class="segb" aria-pressed="false" data-seg>Lapsed <b>791</b></button></div>`
+const ranks = (sm) => `<div class="grp" role="group" aria-label="Rank">${chip('Master', null, 0, sm)}${chip('Journeyman', null, 0, sm)}${chip('Tradesman', null, 0, sm)}${chip('Medical gas', null, 0, sm)}</div>`
+const notesChip = (sm) => `<button type="button" class="chip${sm ? ' sm' : ''}" aria-pressed="false" data-chip>Has our notes <b>3</b></button>`
+const ours = (tags) => tags.map(([t, k]) => `<span class="tagc ${k}" style="margin:0 4px 3px 0">${t}</span>`).join('')
+
+function row(p, mode) {
+  const [name, cls, num, since, exp, county, med, tags, lapsed] = p
+  const medChip = med ? `<span class="tagc med"${mode === 'one' ? ' style="margin-left:6px"' : ' style="margin-top:3px"'}>Medical gas</span>` : ''
+  const license = mode === 'one' ? `${cls} <span class="quiet" style="white-space:nowrap">${num}</span>${medChip}` : `${cls} <span class="quiet" style="white-space:nowrap">${num}</span><br>${medChip}`
+  const expires =
+    mode === 'one'
+      ? `<b>${exp}</b>${lapsed ? ` <span class="pill amber" style="margin-left:4px">Lapsed</span>` : ''}`
+      : `<b>${exp}</b><div style="margin-top:3px"><span class="pill ${lapsed ? 'amber' : 'green'}">${lapsed ? 'Lapsed' : 'Current'}</span></div>`
+  return `<tr data-row><td style="overflow-wrap:anywhere;min-width:140px"><button type="button" class="nmb">${name}</button></td><td>${license}</td><td class="nw"><b>${since}</b></td><td class="nw">${expires}</td><td><b>${county}</b></td><td>${ours(tags)}</td></tr>`
+}
+const thead = () => `<thead><tr><th>Name</th><th>License</th><th>Since</th><th>Expires</th><th>County</th><th>Ours</th></tr></thead>`
+const table = (mode, people = PEOPLE) => `<table class="tbl">${thead()}<tbody>${people.map((p) => row(p, mode)).join('')}</tbody></table>`
+const strip = () => `<div class="strip" role="group" aria-label="Which licenses">${seg()}<span class="vr"></span>${ranks(1)}<span class="vr"></span>${notesChip(1)}<div class="quiet push" aria-live="polite">${count()}</div></div>`
+const tableCard = (mode, top = '') => `<div class="card tablecard">${top}${table(mode)}</div>`
+
+function pcard(p) {
+  const [name, cls, num, since, exp, county, med, tags] = p
+  return `<button type="button" class="card pcard" data-row><span style="min-width:0"><b>${name}</b><span class="quiet blk">${cls} <b>${num}</b></span><span class="quiet blk">Since <b>${since}</b> · Expires <b>${exp}</b> · <b>${county}</b></span><span class="blk" style="margin-top:3px">${med ? '<span class="tagc med" style="margin-top:3px">Medical gas</span> ' : ''}${ours(tags)}</span></span><span class="pill green">Current</span></button>`
+}
+const plist = () => `<div class="plist">${PEOPLE.slice(0, 10).map(pcard).join('')}</div>`
+const pbar = () => `<div class="pbar"><i class="dot"></i><span style="flex:1">Prospects</span><i class="ico"></i><i class="ico"></i></div>`
+const ptab = () => `<div class="ptab"><i></i><i></i><i class="on"></i><i></i><i></i></div>`
+
+const filterRows = (tall) => `
+  <div class="frow"><span class="lab">Standing</span><span class="ctl">${seg(tall)}</span></div>
+  <div class="frow"><span class="lab">Rank</span><span class="ctl">${chip('Master', null, 0, !tall)}${chip('Journeyman', null, 0, !tall)}${chip('Tradesman', null, 0, !tall)}</span></div>
+  <div class="frow"><span class="lab">Also holds</span><span class="ctl">${chip('Medical gas', null, 0, !tall)}</span></div>
+  <div class="frow"><span class="lab">Ours</span><span class="ctl">${notesChip(!tall)}</span></div>`
+const pop = () => `<div class="pop" hidden data-pop role="dialog" aria-label="Filters"><h4>Filters</h4>${filterRows(false)}<div class="pfoot"><button type="button" class="press s36 go" data-close>Show <b>5,725</b> people</button><button type="button" class="press s36">Clear the filters</button></div></div>`
+const sheet = () => `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Filters"><h4>Filters</h4>${filterRows(true)}<div class="pfoot"><button type="button" class="press go" style="flex:1">Show <b>5,725</b> people</button><button type="button" class="press">Clear the filters</button></div></div>`
+const filtersPress = (cls) => `<button type="button" class="press ${cls}" data-open aria-haspopup="dialog">Filters · <b>1</b> on</button>`
+
+/* ───────────────────────── each option's body ───────────────────────── */
+const DESK = {
+  before: (m) => `<div class="roll" style="gap:14px">${views(44)}<div class="col" style="gap:12px"><div><input class="search" style="max-width:520px" placeholder="${PH}" aria-label="Search the state roll"></div><div class="chips" role="group" aria-label="Which licenses">${chips7()}</div><div class="quiet">${count()}</div>${tableCard(m)}</div></div>`,
+  a: (m) => `<div class="roll" style="gap:10px"><div class="line1">${views(44)}<input class="search" placeholder="${PH}" aria-label="Search the state roll"></div><div class="chips" role="group" aria-label="Which licenses">${chips7()}<div class="quiet push">${count()}</div></div>${tableCard(m)}</div>`,
+  b: (m) => `<div class="roll" style="gap:10px"><div class="line1">${views(32)}<input class="search s36" placeholder="${PH}" aria-label="Search the state roll"></div>${tableCard(m, strip())}</div>`,
+  c: (m) => `<div class="roll" style="gap:10px"><div class="line1">${views(32)}<input class="search s36" placeholder="${PH}" aria-label="Search the state roll"><span class="anchor">${filtersPress('s36')}${pop()}</span><div class="quiet" style="white-space:nowrap">${count()}</div></div>${tableCard(m)}</div>`,
+}
+const PHONE = {
+  before: () => `<div class="roll" style="gap:14px">${views(44)}<div class="col" style="gap:12px"><div><input class="search" placeholder="${PH}"></div><div class="chips">${chips7()}</div><div class="quiet">${count()}</div>${plist()}</div></div>`,
+  a: () => `<div class="roll" style="gap:8px">${views(44)}<input class="search" placeholder="${PH}"><div class="slide">${chips7()}</div><div class="quiet">${count()}</div>${plist()}</div>`,
+  b: () => `<div class="roll" style="gap:8px">${views(44)}<input class="search" placeholder="${PH}"><div class="slide">${seg(1)}<span class="vr" style="min-height:26px"></span>${ranks(0)}<span class="vr" style="min-height:26px"></span>${notesChip(0)}</div><div class="quiet">${count()}</div>${plist()}</div>`,
+  c: (open) => `<div class="roll" style="gap:8px">${views(44)}<div style="display:flex;gap:8px"><input class="search" style="flex:1;min-width:0;width:auto" placeholder="Search a name or number">${filtersPress('')}</div><div class="quiet">${count()}</div>${plist()}</div>${open ? sheet() : ''}`,
+}
+const deskWin = (opt, mode) => `<div class="win desk">${nav()}<div class="page">${lanes()}${DESK[opt](mode)}</div></div>`
+const phoneWin = (opt, open) => `<div class="win phone">${pbar()}<div class="page">${lanes()}${PHONE[opt](open)}</div>${ptab()}</div>`
+
+/* ───────────────────────── measuring ───────────────────────── */
+const box = document.getElementById('measure')
+function measureDesk(opt, mode) {
+  box.innerHTML = deskWin(opt, mode)
+  const win = box.firstElementChild
+  win.style.height = 'auto'
+  const top0 = win.getBoundingClientRect().top
+  const rows = [...win.querySelectorAll('[data-row]')].map((r) => r.getBoundingClientRect())
+  const out = { top: Math.round(rows[0].top - top0), rowH: Math.round((rows[5].top - rows[0].top) / 5), fit854: rows.filter((r) => r.bottom - top0 <= 854).length, fit683: rows.filter((r) => r.bottom - top0 <= 683).length, all: rows.length }
+  box.innerHTML = ''
+  return out
+}
+function measurePhone(opt) {
+  box.innerHTML = phoneWin(opt)
+  const win = box.firstElementChild
+  win.style.height = 'auto'
+  const top0 = win.getBoundingClientRect().top
+  const rows = [...win.querySelectorAll('[data-row]')].map((r) => r.getBoundingClientRect())
+  const out = { ptop: Math.round(rows[0].top - top0), pfit: rows.filter((r) => r.bottom - top0 <= 812 - 58).length }
+  box.innerHTML = ''
+  return out
+}
+const OPTS = ['before', 'a', 'b', 'c']
+const M = {}
+for (const o of OPTS) {
+  const t = measureDesk(o, 'today'), one = measureDesk(o, 'one'), p = measurePhone(o)
+  M[o] = { top: t.top, rowToday: t.rowH, rowOne: one.rowH, 'fit854.today': t.fit854, 'fit854.one': one.fit854, 'fit683.today': t.fit683, 'fit683.one': one.fit683, ptop: p.ptop, pfit: p.pfit, drawn: t.all }
+}
+window.__M = M
+
+/* ───────────────────────── the page ───────────────────────── */
+const TITLES = {
+  before: ['Before', 'As it stands today', ''],
+  a: ['Option A', 'Fold the lines', ''],
+  b: ['Option B', 'Group the filters on the table', 'pick'],
+  c: ['Option C', 'One line, and a Filters window', ''],
+}
+const NOTES = {
+  before: `<ul class="doc"><li>Five bands under the lane pills: views, search, chips, count, column names.</li><li>On a phone the chips wrap to three lines.</li><li>Each row is two lines tall because of the chip under the date.</li></ul>`,
+  a: `<ul class="doc"><li>The view pills and the search share one line. The search grows to fill it.</li><li>The seven chips are untouched. The count moves to the right end of their line.</li><li>On a phone the chips slide sideways on one line instead of wrapping to three.</li><li>Nothing is renamed and nothing is hidden.</li></ul>`,
+  b: `<ul class="doc"><li>Line one: the view pills and the search, drawn at desk size on a desk.</li><li>The filters sit on the table's top edge, so they read as this list's filters.</li><li><b>Current</b> and <b>Lapsed</b> are one two-part switch, each with its count. A press on the lit half shows both, as today.</li><li>The ranks and Medical gas are one group. Has our notes stands apart. The count sits at the right end.</li><li>On a phone every press is 44 px and the filter line slides sideways.</li></ul>`,
+  c: `<ul class="doc"><li>One line: the view pills, the search, a <b>Filters</b> press that says how many are on, and the count.</li><li>The press opens a small window on a desk and a sheet on a phone. Press it in the desk frame to see it.</li><li>The counts of Current and Lapsed are inside the window.</li></ul>`,
+}
+let ROWS = 'today'
+const cap = (o) => {
+  const m = M[o]
+  return `<p class="cap">Top of the page to the first row: <b>${m.top}</b> px. Rows that fit in the window: <b>${m['fit854.today']}</b> as today, <b>${m['fit854.one']}</b> at one line. In a window 683 tall: <b>${m['fit683.today']}</b> and <b>${m['fit683.one']}</b>.</p>`
+}
+const pcap = (o) => `<p class="cap">Top to the first person: <b>${M[o].ptop}</b> px. People that fit: <b>${M[o].pfit}</b>.</p>`
+
+function drawOptions() {
+  const host = document.getElementById('options')
+  host.innerHTML = OPTS.map((o) => {
+    const [k, t, pick] = TITLES[o]
+    const mode = o === 'before' ? 'today' : ROWS
+    return `<section id="opt-${o}">
+      <h2 class="doc">${k}: ${t}${pick ? '<span class="tag pick">The pick</span>' : ''}</h2>
+      <div class="frameLabel">Desk, the window in the screenshot (1250 × 854)${o !== 'before' && ROWS === 'one' ? ', one-line rows' : ''}</div>
+      <div class="scaler" data-w="1250" data-h="854">${deskWin(o, mode)}</div>
+      ${cap(o)}
+      <div class="frameLabel">Phone (375 × 812)</div>
+      <div class="phoneRow">
+        <div><div class="phoneBox">${phoneWin(o)}</div>${pcap(o)}</div>
+        ${o === 'c' ? `<div><div class="phoneBox">${phoneWin('c', true)}</div><p class="cap">The same phone with <b>Filters</b> pressed.</p></div>` : ''}
+        <div class="phoneNotes"><h3 class="doc" style="margin-top:0">${o === 'before' ? 'What takes the height' : 'What changes'}</h3>${NOTES[o]}</div>
+      </div>
+    </section>`
+  }).join('')
+  showLitPills()
+  fit()
+}
+// The app moves the lane row, never the page, so the lit pill shows (useLitPillInView). The drawing does the same.
+function showLitPills() {
+  document.querySelectorAll('.phone .lanes .pills').forEach((p) => { p.scrollLeft = p.scrollWidth })
+}
+
+function drawNums() {
+  const names = { before: 'Before', a: 'A · Fold the lines', b: 'B · Group the filters', c: 'C · Filters window' }
+  document.querySelector('#nums tbody').innerHTML = OPTS.map((o) => {
+    const m = M[o]
+    return `<tr class="${o === 'b' ? 'pickrow' : ''}"><td>${names[o]}${o === 'b' ? '<span class="tag pick">The pick</span>' : ''}</td><td><b>${m.top}</b> px</td><td><b>${m['fit854.today']}</b></td><td><b>${m['fit854.one']}</b></td><td><b>${m['fit683.today']}</b></td><td><b>${m['fit683.one']}</b></td><td><b>${m.ptop}</b> px</td><td><b>${m.pfit}</b></td></tr>`
+  }).join('')
+  document.querySelectorAll('[data-m]').forEach((el) => {
+    const [o, ...k] = el.dataset.m.split('.')
+    el.textContent = String(M[o][k.join('.')])
+  })
+}
+
+function drawExtras() {
+  const ownBody = `<div class="roll" style="gap:10px"><div class="line1">${views(32, 'Our own')}</div><div>Our own plumbing licenses, each beside what the state’s roll says of its number. Nobody is contacted from this page.</div><div class="chips"><button type="button" class="press" style="border-radius:999px;font-weight:700;border-color:var(--text-base)">Needs a look · <b>2</b></button><button type="button" class="press" style="border-radius:999px">Matches · <b>9</b></button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="card"><b>Otis Farrow</b><div class="quiet">Journeyman <b>92260</b></div><div class="quiet">Ours says <b>Aug 31, 2026</b>. The state says <b>Aug 31, 2027</b>.</div></div><div class="card"><b>Rosa Pemberton</b><div class="quiet">Responsible master <b>91151</b></div><div class="quiet">The state’s roll has no row of this number.</div></div></div></div>`
+  const pullsBody = `<div class="roll" style="gap:10px"><div class="line1">${views(32, 'Pulls')}</div><div>The state's public roll of licensed plumbers, kept for <b>Bexar, Comal, Guadalupe, Hays and Travis</b>.<div style="margin-top:8px;background:var(--bg-amber-tint);color:var(--text-amber-800);border-radius:8px;padding:8px 10px;font-size:13px">The state gives no phone, street address or email for a person, so none is kept. This page says who holds a license near us. It does not say how to reach them.</div></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${[['1,904', 'Masters kept'], ['3,412', 'Journeymen kept'], ['1,200', 'Tradesmen kept'], ['791', 'of them with a lapsed license']].map(([n, l]) => `<div class="card"><div style="font-size:22px;line-height:1.15"><b>${n}</b></div><div class="quiet">${l}</div></div>`).join('')}</div></div>`
+  const crop = (body) => `<div class="win desk crop">${nav()}<div class="page">${lanes()}${body}</div></div>`
+  document.getElementById('ownCrop').innerHTML = crop(ownBody)
+  document.getElementById('pullsCrop').innerHTML = crop(pullsBody)
+  document.getElementById('stickyCrop').innerHTML = `<div class="win desk crop"><div class="page" style="padding-top:0"><div class="roll"><div class="card tablecard" style="border-radius:0 0 10px 10px;border-top:0;box-shadow:0 4px 10px rgba(0,0,0,.08)">${strip()}<table class="tbl">${thead()}<tbody>${PEOPLE.slice(10, 20).map((p) => row(p, 'one')).join('')}</tbody></table></div></div></div></div>`
+  const sample = [PEOPLE[0], LAPSED_SAMPLE, PEOPLE[7]]
+  const rs = document.getElementById('rowSample')
+  rs.innerHTML = `<div class="win" style="width:980px;background:var(--surface)"><div class="card tablecard" style="border:0;border-radius:0">${table('one', sample)}</div></div>`
+  rs.dataset.h = String(rs.firstElementChild.getBoundingClientRect().height)
+}
+
+function fit() {
+  document.querySelectorAll('.scaler').forEach((s) => {
+    const w = Number(s.dataset.w), h = Number(s.dataset.h)
+    const k = Math.min(1, s.clientWidth / w)
+    const win = s.firstElementChild
+    if (!win) return
+    win.style.transform = `scale(${k})`
+    s.style.height = `${Math.round(h * k)}px`
+  })
+}
+
+/* ───────────────────────── presses ───────────────────────── */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button')
+  if (!t) return
+  if (t.dataset.rows) {
+    ROWS = t.dataset.rows
+    document.querySelectorAll('#rowsToggle button').forEach((b) => b.setAttribute('aria-pressed', String(b === t)))
+    drawOptions()
+  } else if (t.dataset.themePick) {
+    document.documentElement.dataset.theme = t.dataset.themePick
+    document.querySelectorAll('#themeToggle button').forEach((b) => b.setAttribute('aria-pressed', String(b === t)))
+  } else if (t.hasAttribute('data-chip')) {
+    const on = !t.classList.contains('on')
+    t.classList.toggle('on', on)
+    t.setAttribute('aria-pressed', String(on))
+  } else if (t.hasAttribute('data-seg')) {
+    const was = t.classList.contains('on')
+    t.parentElement.querySelectorAll('.segb').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false') })
+    if (!was) { t.classList.add('on'); t.setAttribute('aria-pressed', 'true') }
+  } else if (t.hasAttribute('data-open')) {
+    const p = t.parentElement.querySelector('[data-pop]')
+    if (p) p.hidden = !p.hidden
+  } else if (t.hasAttribute('data-close')) {
+    t.closest('[data-pop]').hidden = true
+  }
+})
+const q = new URLSearchParams(location.search)
+if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+if (q.get('rows') === 'one') { ROWS = 'one'; document.querySelectorAll('#rowsToggle button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rows === 'one'))) }
+drawNums()
+drawOptions()
+drawExtras()
+fit()
+window.addEventListener('resize', fit)
+</script>
+</body>
+</html>

@@ -24,23 +24,24 @@ Type in the box that says **Search a name or a license number**. The list narrow
 
 You can type a first name, a last name or part of a license number. Two words find people who match both.
 
-The chips narrow the list too.
+The box sits on one line with **Our own**, **Everyone** and **Pulls**.
 
+The filters narrow the list too. On a computer they sit on the top edge of the list. On a phone they sit under the search. Slide that line sideways to see them all.
+
+- **Current** and **Lapsed** are the two halves of one switch. Each half shows its count.
 - **Current** shows licenses that are in force. The list opens on it.
-- **Lapsed** shows licenses that have ended. Press **Current** again to see both.
+- **Lapsed** shows licenses that have ended. Press the lit half again to see both.
 - **Master**, **Journeyman** and **Tradesman** pick the ranks. A responsible master counts as a master.
 - **Medical gas** shows people with that endorsement.
 - **Has our notes** shows people the office wrote a note on.
 
-The count on a chip is for the whole roll. The line under the chips says how many match.
+The count on a filter is for the whole roll. **Showing** says how many match. On a computer it sits at the right end of the filters. On a phone it sits under them.
 
-:::example One row
-**Pat Sample** · Journeyman **J-00000**
-
-Since **2014** · Expires **Mar 31, 2027** · **Bexar** {{chip:green|Current}}
-
-{{chip:blue|Medical gas}} {{chip:gray|2 notes}}
+:::example One row on a computer
+**Pat Sample** · Journeyman **J-00000** {{chip:blue|Medical gas}} · **2014** · **Mar 31, 2027** · **Bexar** · {{chip:gray|2 notes}}
 :::
+
+A license in force shows its date alone. A license that has ended shows {{chip:yellow|Lapsed}} beside its date.
 
 The list shows fifty people at a time. Press **Show 50 more** at the bottom to see the next ones.
 
