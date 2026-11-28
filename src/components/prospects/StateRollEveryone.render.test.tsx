@@ -45,6 +45,10 @@ function row(over: Partial<EveryoneRow> = {}): EveryoneRow {
     endorsements: ['medical_gas'],
     company: '',
     insurance_ends_on: null,
+    business_address: '',
+    business_city: '',
+    business_state: '',
+    business_phone: '',
     ours: false,
     first_seen_on: '2026-11-21',
     gone_on: null,
@@ -259,6 +263,24 @@ describe('StateRollEveryone', () => {
     renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
     await screen.findByText('This license is one of ours, so it stays on the roll.')
     expect(screen.queryByRole('button', { name: 'Leave off' })).toBeNull()
+  })
+
+  it('shows the phone and address the state lists for a responsible master’s company, and says whose they are', async () => {
+    io.readPersonSheet.mockResolvedValue(
+      sheet({ row: row({ license_class: 'responsible_master', company: 'SAMPLE PLUMBING LLC', business_address: '12 SAMPLE RD', business_city: 'SAMPLE CITY', business_state: 'TX', business_phone: '8305550100' }) }),
+    )
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('Company phone')).toBeTruthy()
+    expect(screen.getByText('(830) 555-0100')).toBeTruthy()
+    expect(screen.getByText('Company address')).toBeTruthy()
+    expect(screen.getByText(/12 Sample Rd, Sample City, TX/)).toBeTruthy()
+    expect(screen.getByText(/It may be a home/)).toBeTruthy()
+  })
+  it('draws no phone and no address line for a person the state lists none for', async () => {
+    renderWithProviders(<StateRollEveryone canSeeOwn authUserId="me" />, { route: '/prospects?tab=roll&person=r1' })
+    expect(await screen.findByText('Endorsements')).toBeTruthy()
+    expect(screen.queryByText('Company phone')).toBeNull()
+    expect(screen.queryByText('Company address')).toBeNull()
   })
 
   it('lists who is left off at the foot, each with Put back on the list', async () => {

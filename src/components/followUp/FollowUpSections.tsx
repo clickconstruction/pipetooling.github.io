@@ -34,6 +34,7 @@ import { deskRead, deskReadOf, type Desk } from '../../lib/messages/rowDesk'
 import { DESK_BAND } from '../../lib/messages/deskMarks'
 import { DeskBand } from './DeskBand'
 import { WhoHasItPill, type Teammate } from './WhoHasItPill'
+import type { PushHoursByUser } from '../../lib/messages/pushHours'
 import { CallButton } from '../messages/CallButton'
 import { EmptyState } from '../EmptyState'
 
@@ -92,6 +93,8 @@ export interface FollowUpSectionsProps<C, N extends { contactId: string }> {
   setAside?: readonly SetAsideRow[]
   /** The rows are the device's kept read (#183 PR 5): every press that writes on a row waits, with *reading again…* as its hover. */
   held?: boolean
+  /** The team's Push me hours (v2.8768), for the moon on a row's face and the off words in its window; none reads as nobody off. */
+  pushHours?: PushHoursByUser
 }
 
 export type LaneLook = 'plain' | 'bands'
@@ -224,7 +227,9 @@ function Section({ id, name, count, note, look, color, action, children }: { id:
 /**
  * One person's row: a press anywhere off its buttons opens the thread at its line. `lead` draws before the name, `beside`
  * and `pill` after it. `band` (v2.6507) is the desk that finishes the row, drawn as a strip on the row's left edge with
- * the row's padding moved right by its width; null draws the row as it was.
+ * the row's padding moved right by its width; null draws the row as it was. Who has them is a face at the row's right
+ * (v2.8768, `WhoHasItPill`'s `face`); on a phone it rides the name's own line, so the grey line under it keeps the
+ * row's whole width and no row gives the pill a line of its own.
  */
 function Row<C, N extends { contactId: string }>({
   contact,
@@ -249,8 +254,31 @@ function Row<C, N extends { contactId: string }>({
   band?: { desk: Desk; why: string } | null
   props: FollowUpSectionsProps<C, N>
 }) {
-  const { me, team, contacts, todayYmd, nowIso, actions, pressing, held } = props
+  const { me, team, contacts, todayYmd, nowIso, actions, pressing, held, pushHours } = props
   const phone = useIsMobile()
+  const who = (
+    <WhoHasItPill
+      face
+      contact={contact}
+      me={me}
+      team={team}
+      everyone={contacts}
+      todayYmd={todayYmd}
+      nowIso={nowIso}
+      busy={pressing === `hand ${contact.id}`}
+      held={held}
+      onHand={(userId) => actions.hand(contact.id, userId)}
+      {...(pushHours ? { pushHours } : {})}
+    />
+  )
+  const nameLine = (
+    <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+      {lead}
+      <strong style={LONG_NAME_FIT}>{contact.name}</strong>
+      {beside}
+      {pill}
+    </span>
+  )
   const bandWidth = band ? (phone ? DESK_BAND.phone.width : DESK_BAND.desk.width) : 0
   return (
     <Card style={{ padding: '0.6rem 0.8rem', ...(band ? { position: 'relative', paddingLeft: `calc(0.8rem + ${bandWidth}px)` } : {}) }}>
@@ -277,25 +305,17 @@ function Row<C, N extends { contactId: string }>({
             {initials(contact)}
           </span>
           <span style={{ display: 'grid', gridTemplateColumns: ONE_COLUMN, flex: 1, minWidth: 180 }}>
-            <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              {lead}
-              <strong style={LONG_NAME_FIT}>{contact.name}</strong>
-              {beside}
-              {pill}
-            </span>
+            {phone ? (
+              <span data-who-on-name-line style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem', alignItems: 'start' }}>
+                {nameLine}
+                {who}
+              </span>
+            ) : (
+              nameLine
+            )}
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{sub}</span>
           </span>
-          <WhoHasItPill
-            contact={contact}
-            me={me}
-            team={team}
-            everyone={contacts}
-            todayYmd={todayYmd}
-            nowIso={nowIso}
-            busy={pressing === `hand ${contact.id}`}
-            held={held}
-            onHand={(userId) => actions.hand(contact.id, userId)}
-          />
+          {!phone && who}
         </div>
         {snippet && <div style={{ fontSize: '0.875rem', color: 'var(--text-base)' }}>{snippet}</div>}
         {acts && <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>{acts}</div>}

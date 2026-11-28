@@ -27,7 +27,7 @@ The top line names the counties the app keeps. Four counts sit under that line.
 - Tradesmen kept.
 - How many of them hold a lapsed license.
 
-Each person's row has a name, a license, its dates, a county and a ZIP. A row has no phone, street address or email. The state does not publish those.
+Each person's row has a name, a license, its dates, a county and a ZIP. A row has no home address, home phone or email. The state does not publish those. A responsible master's row also keeps the company phone and address the state lists.
 
 ## Read the pulls
 
