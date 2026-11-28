@@ -443,6 +443,7 @@ A role column is deletable **only when empty** (FK `ON DELETE RESTRICT`).
 Statuses `active` / `calling` / `trial` / `hired` / `passed`;
 **Talked today** stamps `last_contact`.
 A **try-out** (v2.3627) is the stage between Interview and Hire for a helper column: *Try out* makes the person a **trial helper** — a regular `helpers` login (`users.trial_prospect_id` set, so they are on every roster and schedulable on purpose) linked to the card (`trial_user_id`, `trial_started_at`) — until the office presses Hire or Pass.
+Since v2.8794 a candidate's card in Interview or on a Try-out has **Open their thread**, the board's door to their Messages thread (`CandidateThreadPress.tsx` over `contact_for_team_prospect`), drawn for a holder of the board alone, since a candidate's lines read only to them, and a candidate stays off Follow up.
 Access is **per-user** (v2.714): `user_has_team_prospects_access()` = prospects staff access AND `users.team_prospects_access` (dev-granted on the person desk's Extra access row, default off).
 A **column share** (v2.3798, `team_prospect_role_shares`) lets a full holder hand one role column to an account with prospects staff access but not the switch — they see that column's cards on Screen, Interview and Try-out and may add, edit, rank, Advance and Try out inside it, never Hire, Pass, move, delete, or see another column;
 `user_hiring_shared_role_ids()` is the rule the policies read.
