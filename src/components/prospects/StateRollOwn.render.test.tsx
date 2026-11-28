@@ -60,13 +60,30 @@ describe('StateRollOwn', () => {
     expect(screen.getByRole('button', { name: /Jan 31, 2026/ })).toBeTruthy()
     // The match is behind its chip, and the license of another trade is counted, not checked.
     expect(cardOf('pl:2')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Needs a look · 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Needs a look 1' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText(/license of another trade is not checked here/)).toBeTruthy()
+  })
+
+  it('draws the two chips at a desk control’s height on a desk, and a thumb’s on a phone', async () => {
+    const heights = () => [...screen.getByRole('group', { name: 'Which licenses to show' }).querySelectorAll('button')].map((b) => b.style.minHeight)
+    renderWithProviders(<StateRollOwn />)
+    await screen.findByText('Silas Okafor')
+    expect(heights()).toEqual(['30px', '30px'])
+    cleanup()
+    const was = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('640'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    try {
+      renderWithProviders(<StateRollOwn />)
+      await screen.findByText('Silas Okafor')
+      expect(heights()).toEqual(['44px', '44px'])
+    } finally {
+      window.matchMedia = was
+    }
   })
 
   it('shows the matches on their chip', async () => {
     renderWithProviders(<StateRollOwn />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Matches · 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Matches 1' }))
     expect(cardOf('pl:2')!.querySelector('[data-own-pill="matches"]')?.textContent).toBe('Matches')
     expect(cardOf('pl:1')).toBeNull()
   })
@@ -92,9 +109,9 @@ describe('StateRollOwn', () => {
     io.readOwnLicenses.mockResolvedValue(read({ records: [rec({ expiryYmd: '2027-01-31' })] }))
     renderWithProviders(<StateRollOwn />)
     await screen.findByText('Silas Okafor')
-    expect(screen.getByRole('button', { name: 'Matches · 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Matches 1' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('button', { name: 'Use the state’s date' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Needs a look · 0' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Needs a look 0' }))
     expect(screen.getByText('Nothing waiting on you.')).toBeTruthy()
   })
 

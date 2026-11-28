@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LANE_LIST, LONG_NAME_FIT, ONE_COLUMN, SEARCH_HIT_ROW_FIT, SEARCH_HIT_WHEN_FIT, SEARCH_HIT_WORDS_FIT, SEARCH_WORDS_ROOM, WAITING_ACTS_FIT, WAITING_NAME_FIT, WAITING_NAME_ROOM, WAITING_ROW_FIT, WENT_OUT_NAME_FIT, WENT_OUT_NAME_ROOM, WENT_OUT_ROW_FIT, WENT_OUT_WHEN_FIT } from './pageFit'
+import { LANE_LIST, LONG_NAME_FIT, ONE_COLUMN, SEARCH_HIT_ROW_FIT, SEARCH_HIT_WHEN_FIT, SEARCH_HIT_WORDS_FIT, SEARCH_WORDS_ROOM, WAIT_LINE_FIT, WAIT_LINE_WORDS_FIT, WAIT_LINE_WORDS_ROOM, WAITING_ACTS_FIT, WAITING_NAME_FIT, WAITING_NAME_ROOM, WAITING_ROW_FIT, WENT_OUT_NAME_FIT, WENT_OUT_NAME_ROOM, WENT_OUT_ROW_FIT, WENT_OUT_WHEN_FIT } from './pageFit'
 
 describe('pageFit', () => {
   it('names a column that takes the room it is given, not the room its widest child wants', () => {
@@ -36,6 +36,16 @@ describe('pageFit', () => {
 
   it('lets a name with no space in it break inside its column', () => {
     expect(LONG_NAME_FIT).toEqual({ overflowWrap: 'anywhere', minWidth: 0 })
+  })
+
+  it('lets the wait chip lead the grey line on a phone, the words beside it while they have room', () => {
+    expect([WAIT_LINE_FIT.display, WAIT_LINE_FIT.flexWrap, WAIT_LINE_FIT.alignItems, WAIT_LINE_FIT.minWidth]).toEqual(['flex', 'wrap', 'baseline', 0])
+    expect(WAIT_LINE_WORDS_ROOM).toBe('7rem')
+    expect(WAIT_LINE_WORDS_FIT).toEqual({ flex: '1 1 7rem', minWidth: 0, overflowWrap: 'anywhere' })
+    // Measured at 375 px on the day it shipped: a banded row leaves the line 242 px, and a chip that counts days is
+    // 110 px at most. So the words keep their 7 rem beside it. A wider chip only drops them to the line under it.
+    const rem = 16
+    expect(110 + 0.4 * rem + 7 * rem).toBeLessThanOrEqual(242)
   })
 
   it('gives a search hit a column that takes the room it is given, and lets the row wrap', () => {

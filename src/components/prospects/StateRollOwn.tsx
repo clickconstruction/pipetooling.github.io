@@ -3,13 +3,17 @@
  * says of the same number. Nobody is contacted from here. The one write is a license's own date, saved where it
  * lives on People → Licenses, by typing it in place or by taking the state's.
  *
+ * The two chips are the tab's own filter press (`RollChip`): a desk control's height on a desk, a thumb's on a phone.
+ *
  * Values are drawn in place: our date is changeable, so it is a press that turns into its field. Everything the
  * state says is worked out, so it is plain bold.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EmptyState } from '../EmptyState'
+import { RollChip } from './StateRollChip'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { filterOwnLines, ownLines, type OwnFilter, type OwnLine, type OwnTone } from '../../lib/licenseRoll/ownLicenses'
@@ -101,6 +105,7 @@ function OwnCard({ line, saving, onDate }: { line: OwnLine; saving: boolean; onD
 
 export function StateRollOwn() {
   const { showToast } = useToastContext()
+  const narrow = useNarrowViewport640()
   const [read, setRead] = useState<OwnLicensesRead | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [filter, setFilter] = useState<OwnFilter | null>(null)
@@ -179,21 +184,10 @@ export function StateRollOwn() {
         <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'plumbing licenses', page: { label: 'People → Licenses', tail: 'is where a license is added.' } }), { to: WHERE_LICENSES_LIVE })} />
       ) : (
         <>
-          <div role="group" aria-label="Which licenses to show" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {chips.map((c) => {
-              const on = showing === c.key
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilter(c.key)}
-                  style={{ ...press, borderRadius: 999, fontWeight: on ? 700 : 400, borderColor: on ? 'var(--text-base)' : 'var(--border)' }}
-                >
-                  {c.label} · <WorkedOutValue>{String(c.count)}</WorkedOutValue>
-                </button>
-              )
-            })}
+          <div role="group" aria-label="Which licenses to show" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {chips.map((c) => (
+              <RollChip key={c.key} on={showing === c.key} label={c.label} count={c.count} thumb={narrow} onPress={() => setFilter(c.key)} />
+            ))}
           </div>
 
           {shown.length === 0 ? (
