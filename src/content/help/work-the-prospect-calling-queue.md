@@ -58,6 +58,8 @@ Press **Open their thread** on the card. It opens their thread on Messages. A fi
 
 Send a text or an email from the thread, or log the call there. Messages then holds the person in **Follow up**, with whose move it is and who has them. Nobody you reach is left behind.
 
+Once a person has a thread, the deck writes your calls there too. An **Answered** with words typed is a logged call on their thread. A call nobody picked up is a team note.
+
 A text still waits on a Yes to **May we text?**. An email and a logged call do not.
 
 ## Where the numbers go

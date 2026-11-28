@@ -35,7 +35,8 @@ import { useFunnelCounts } from '../hooks/useFunnelCounts'
 import { ensureFunnelPart, shownFunnelParts } from '../lib/prospects/funnelCountsStore'
 import { buildOverview, type OverviewDoors, type StepKey } from '../lib/prospects/funnelOverview'
 import { STEP_HOMES, funnelPlaceOfSearch } from '../lib/prospects/funnelPlace'
-import { THREAD_DOOR, threadHref } from '../lib/prospects/threadDoor'
+import { THREAD_DOOR, deckCallLine, threadHref, threadLineFailed } from '../lib/prospects/threadDoor'
+import { supabaseFollowUpIo } from '../lib/followUp/followUpIo'
 import { loadProspectThread, startProspectThread } from '../lib/prospects/prospectThreadIo'
 import { canOpenMessages } from '../lib/gc/access'
 import { PROSPECT_KIND_WORDS, benchDraftFromProspect, kindFromUrlKey, prospectLandedToast, urlKeyForKind, type BenchDraft, type ProspectKind } from '../lib/prospects/prospectKinds'
@@ -1114,7 +1115,26 @@ export default function Prospects() {
       const { error: delErr } = await supabase.from('prospect_comments').delete().eq('id', retag.id)
       if (delErr) showToast(`Logged the call, but the note it replaced could not be removed: ${delErr.message}`, 'error')
     }
+    // The call reaches their Messages thread too, once they have one (punch list #450). Not waited on: the deck moves on.
+    void writeCallOnThread(prospectId, type, retag ? retag.comment_text : typed)
     return true
+  }
+
+  /**
+   * A call the deck logged, written on the person's Messages thread when they have one, so Follow up knows of it.
+   * Fail-soft: the deck's own line stands, and a thread that does not take the call says why.
+   */
+  async function writeCallOnThread(prospectId: string, type: CallInteractionType, words: string) {
+    try {
+      const thread = await loadProspectThread(prospectId)
+      if (!thread) return
+      const line = deckCallLine(type, words)
+      const io = supabaseFollowUpIo()
+      if (line.kind === 'call') await io.logCall(thread.contactId, line.said, null, null)
+      else await io.addNote(thread.contactId, line.body, null, null)
+    } catch (e) {
+      showToast(threadLineFailed(formatErrorMessage(e, 'try it from Messages')), 'info')
+    }
   }
 
   /** Pass on a board card (v2.5808): Not a fit, after one question, since the board has no undo of its own. */
