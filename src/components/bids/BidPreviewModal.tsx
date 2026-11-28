@@ -16,8 +16,8 @@ import { formatBidLedgerNumberLabel, resolveBidLedgerPrefix } from '../../lib/le
 import { toAppTzYmd } from '../../utils/datetimeLocal'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import { bidDevelopmentName } from '../../lib/bids/bidBoardDevelopment'
-import { DEVELOPMENT_LINE_NAV, developmentLineTitle, developmentPageHref, developmentWindowAskFor, isOnDevelopmentPage } from '../../lib/developments/developmentWindow'
-import { openDevelopmentWindow } from '../../lib/developments/developmentWindowDoor'
+import { DEVELOPMENT_LINE_NAV, developmentLineTitle, developmentWindowAskFor } from '../../lib/developments/developmentWindow'
+import { openDevelopmentFromWindow } from '../../lib/developments/developmentWindowDoor'
 import { RecordQuestions } from '../developments/RecordQuestions'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { BID_WINDOW_LINE_DRAWN, bidWindowChipPress, bidWindowClosePress, bidWindowHeadPress, bidWindowHeadStacks, bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
@@ -459,9 +459,7 @@ export function BidPreviewModal({
                   const ask = developmentWindowAskFor(bid)
                   if (!ask) return
                   onClose()
-                  // On the development's own page the line names the page under this window: closing is the whole press.
-                  if (isOnDevelopmentPage(pathname, ask.id)) return
-                  if (!openDevelopmentWindow(ask)) navigate(developmentPageHref(ask.id))
+                  openDevelopmentFromWindow(ask, pathname, navigate)
                 }}
                 style={{
                   display: 'flex',

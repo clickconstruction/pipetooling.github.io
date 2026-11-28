@@ -3,7 +3,7 @@
  * list of listeners and nothing else, as `paintedMapDoor.ts` is, so the Bid window can ask from above
  * the providers the window itself needs under it (the Bid window and the Job window open from it).
  */
-import { isPlainPress, type DevelopmentWindowAsk } from './developmentWindow'
+import { developmentPageHref, isOnDevelopmentPage, isPlainPress, type DevelopmentWindowAsk } from './developmentWindow'
 
 type AskListener = (ask: DevelopmentWindowAsk) => void
 
@@ -36,4 +36,15 @@ export function developmentLinkPress(ask: DevelopmentWindowAsk): (e: LinkPress) 
     e.stopPropagation()
     if (isPlainPress(e) && openDevelopmentWindow(ask)) e.preventDefault()
   }
+}
+
+/**
+ * The house line inside a window that stands above the Development window: the Bid window's and the
+ * Job window's. The caller closes its own window first, then calls this. On the development's own
+ * page the line names the page already under that window, so closing was the whole press. Otherwise
+ * the Development window opens, or with no host listening the press goes to the page.
+ */
+export function openDevelopmentFromWindow(ask: DevelopmentWindowAsk, pathname: string, goToPage: (href: string) => void): void {
+  if (isOnDevelopmentPage(pathname, ask.id)) return
+  if (!openDevelopmentWindow(ask)) goToPage(developmentPageHref(ask.id))
 }

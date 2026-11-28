@@ -25,7 +25,7 @@ The card shows one scale at a time. Each scale has rungs. A rung is a number of 
 
 :::
 
-Who may rate is set on the Bid Board's price list. See [set what difficulty costs](/help/set-what-difficulty-costs). The list names the office, the estimators and the masters. A group taken off the list reads the card and cannot save.
+Who may rate is set on the price list, in **Pricing rules**. See [set what difficulty costs](/help/set-what-difficulty-costs). The list names the office, the estimators and the masters. A group taken off the list reads the card and cannot save.
 
 **Paying** is not picked. The app reads it from the GC's bills. See the next section.
 
@@ -84,7 +84,7 @@ A GC that someone rated after the job was done is not asked about.
 
 The points add up at the foot of the card. {{chip:yellow|Rated 3 points}} shows beside the GC's name on the Bid Board and on the Workbench. Hover the chip to read the sentences behind the points. On the Bid Board, press it to rate from that bid. On the Workbench, press it to open the card.
 
-What a point costs is the Bid Board's price list. When the Pricing tab first costs a bid to them, the points become cost lines on the Labor tab. See [set what difficulty costs](/help/set-what-difficulty-costs).
+What a point costs is on the price list. When the Pricing tab first costs a bid to them, the points become cost lines on the Labor tab. See [set what difficulty costs](/help/set-what-difficulty-costs).
 
 ## What the rating did
 

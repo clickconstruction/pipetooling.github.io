@@ -2,7 +2,8 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
 import { useScorecard } from '../../hooks/useScorecard'
-import { HURDLE_TARGET_HREF, HURDLE_TARGET_WORDS, hurdleWords, usdPerHour } from '../../lib/scorecard/hurdle'
+import { HURDLE_TARGET_HREF, hurdleWords, usdPerHour } from '../../lib/scorecard/hurdle'
+import { HURDLE_TARGET_DOOR_WORDS } from '../../lib/scorecard/hurdleTargetDoor'
 import { fieldByOwner, fieldRowNote, type FieldOwnerLine, type FieldScoreJobRow } from '../../lib/scorecard/fieldScore'
 import { STALE_PROPOSAL_DAYS, type EstimatorRow } from '../../lib/scorecard/estimatorScore'
 import { SCORECARD_WINDOWS } from '../../lib/scorecard/loadScorecard'
@@ -167,9 +168,9 @@ export function PeopleScoresTab() {
             <div style={{ fontSize: '0.8rem', color: 'var(--text-700)' }}>{hurdleWords(read.hurdle)}</div>
             {/* #360 PR 3: the target is a pricing rule now, set by the owner on the Bid Board beside what difficulty costs. */}
             <div style={{ fontSize: '0.8rem', color: 'var(--text-700)' }} data-testid="scores-target-door">
-              {HURDLE_TARGET_WORDS.setOnBoard}{' '}
+              {HURDLE_TARGET_DOOR_WORDS.setIn}{' '}
               <Link to={HURDLE_TARGET_HREF} style={{ display: 'inline-block', padding: '13px 0', margin: '-13px 0', fontWeight: 600, color: 'var(--text-link)', textDecoration: 'none' }}>
-                {HURDLE_TARGET_WORDS.boardDoor}
+                {HURDLE_TARGET_DOOR_WORDS.door}
               </Link>
             </div>
             {/* #360 PR 4: where the read was made. The server's read sends the scores and no wage. */}
