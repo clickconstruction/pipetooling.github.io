@@ -7,9 +7,10 @@
 # The same bed as scripts/pgtest-lien-release-sign.sh: the Supabase Postgres image migrated through pgtest_migrate
 # (every file in supabase/migrations in order, or in CI the leg's migrated copy), then the guard's migration a second
 # time, which must change nothing. The scenario plays each of the nine roles through RLS, inside one transaction that
-# rolls back: an early release (a release_of_record row that carries releasedBeforeClearedReason) and The bank
-# confirmed the funds (fields.fundsConfirmed set, changed and taken off) land for a dev, a leader and a controller and
-# are refused in the guard's words for everyone else; every other insert and update the office makes still passes,
+# rolls back: an early release (a release_of_record row that carries releasedBeforeClearedReason), a release with
+# money still open (the same row carrying releasedUnpaidReason) and The bank confirmed the funds (fields.fundsConfirmed
+# set, changed and taken off) land for a dev, a leader and a controller and are refused in the guard's words for
+# everyone else; every other insert and update the office makes still passes,
 # for an assistant too, on a lien that carries a confirmation as well; a field role is refused its plain insert by the
 # row policy as before; and a write with no sign-in behind it passes the guard. It raises on its first failed
 # assertion and ends with "lien_early_on_check PASSED". PGTEST_KEEP=1 leaves the container up. Needs docker; the SQL

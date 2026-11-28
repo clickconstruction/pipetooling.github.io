@@ -7,8 +7,8 @@ const note: ReleaseNote = {
   kind: 'fix',
   roles: ['dev', 'master_technician', 'assistant', 'controller'],
   highlights: [
-    'Before a check clears, only a leader, a controller or a dev is offered Release it anyway… and The bank confirmed the funds. Until now the screen alone held that.',
-    'The database now refuses both from anyone else, in words that name the three.',
+    'Only a leader, a controller or a dev is offered Release it anyway…, before a check clears or with money still open, and The bank confirmed the funds. Until now the screen alone held that.',
+    'The database now refuses all three from anyone else, in words that name the three roles.',
     'Nothing else changes. Everyone in the office still records an ordinary release, a notice and a lien, and keeps the day a release was asked for.',
     'Nothing on the screen moves.',
   ],
