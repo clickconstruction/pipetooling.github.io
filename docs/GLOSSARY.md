@@ -2085,9 +2085,10 @@ It is not the superintendents' **Scoreboard** beside it in the Review group (*Pr
 The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`canSeeScoreboardTab`).
 
 - **The hurdle** (`hurdle.ts`): break-even, the window's overhead pool over the same window's paid field hours, plus the **target** profit per paid field hour.
-  The target is one `app_settings` row, `scorecard_hurdle_v1` (`{ targetProfitPerHourUsd }`, 25 until someone saves one), set by the owner or a dev on Bid Board → **Pricing rules** → **The score’s target** (`ScorecardTargetRule.tsx`, **Save the target**, dollars from 0 to 1,000;
+  The target is one `app_settings` row, `scorecard_hurdle_v1` (`{ targetProfitPerHourUsd }`, 25 until someone saves one), set by the owner or a dev in **Pricing rules** → **The score’s target** (`ScorecardTargetRule.tsx`, **Save the target**, dollars from 0 to 1,000;
   everyone else with the board reads it).
-  The tab's **Open Pricing rules** goes there (`/bids?tab=bid-board&rules=1`).
+  The tab's **Open Pricing rules** goes there (`/bids?tab=bid-board&rules=1`, read by `pricingRulesFlagIn`).
+  Since v2.8781 the tab's line names the window and not the Bid Board (`hurdleTargetDoor.ts`).
   The target is not versioned: last month's score read today uses today's target.
 - **Field** (`fieldScore.ts`): gross profit ÷ paid field hours.
   Gross profit is what the window's hours earned of their jobs' contracts, less those hours' wages at the burden factor (`labor_burden_factor_v1`), the materials and the subs dated in the window.
@@ -4526,7 +4527,7 @@ Kernels `src/lib/bids/gcDifficultyRating.ts`, `gcDifficultyRatingIo.ts`, `useGcD
 fewer than 3 bills reads no point), writes the point into the rating with its words (`pick_reasons`), and the card says when the bills and the rating that stands disagree;
 the office may set it **by hand** with a reason.
 **The price list** (v2.7301, `difficulty_price_versions`, `difficultyPrice.ts`;
-Bid Board → **Pricing rules** and, since v2.8775, the Workbench's difficulty strip on Bids → Pricing, `BidDifficultyPriceModal.tsx`): what a point costs, versioned like the criteria — a field point a percent of the bid's field hours at its labor rate, an office point office hours at the office rate, a site point a percent of field hours, the paying point a rate a month on the price for the days past the threshold, all lines together at most a percent of the bid's own cost, the Paying rule's numbers, and **who may rate** (`raters`: the office, the estimators, the masters;
+**Pricing rules**, opened from the Workbench's difficulty strip on Bids → Pricing since v2.8775 and from there alone since v2.8781, when the press left the Bid Board's tools row, `BidDifficultyPriceModal.tsx`): what a point costs, versioned like the criteria — a field point a percent of the bid's field hours at its labor rate, an office point office hours at the office rate, a site point a percent of field hours, the paying point a rate a month on the price for the days past the threshold, all lines together at most a percent of the bid's own cost, the Paying rule's numbers, and **who may rate** (`raters`: the office, the estimators, the masters;
 all three since version 2, v2.7468, and the rating table's insert rule asks the same list through `gc_difficulty_can_rate()`, the twin of `difficultyCanRate`);
 the owner, the controller and a dev edit and *Save as version N*, estimators read.
 **The lines** (`difficultyLines.ts`, `bid_difficulty`, `bidDifficulty.ts`, `useBidDifficulty`): when the Workbench first costs a bid to a rated GC it turns the rating into one line per scale and writes them as rows of `cost_estimate_other_rows` (the note *Difficulty · Their office 1 · 12 office hours at $80*, the dollars split by stage as the field hours are), pinned on the bid with the rating and the two versions they came from;
