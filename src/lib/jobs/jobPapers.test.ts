@@ -199,16 +199,16 @@ describe('pickablePapers', () => {
   })
   it('says where a paper comes from, and why a blank one cannot be picked', () => {
     const byName = new Map(pickablePapers(book, []).map((p) => [p.paperName, p.from]))
-    expect(byName.get('Ridgeway Builders NDA')).toBe('A form from the Contract Book')
-    expect(byName.get('Site rules and photo policy')).toBe('From the Contract Book')
-    expect(byName.get('Blank paper')).toBe('No words yet. Write it in the Contract Book first.')
+    expect(byName.get('Ridgeway Builders NDA')).toBe('A form from the Contract library')
+    expect(byName.get('Site rules and photo policy')).toBe('From the Contract library')
+    expect(byName.get('Blank paper')).toBe('No words yet. Write it in the Contract library first.')
   })
   it('a paper with two copies is offered by the copy that has words', () => {
     const two: BookPaperRow[] = [
       { id: 'w9-shell', document_name: 'W-9', book_body_html: null, book_body_format: 'html', audience: 'sub', updated_at: '2026-11-10T00:00:00Z' },
       { id: 'w9-form', document_name: 'W-9', book_body_html: null, book_body_format: 'html', form_template_id: 'form-w9', audience: 'staff', updated_at: '2026-09-01T00:00:00Z' },
     ]
-    expect(pickablePapers(two, [])).toEqual([{ bookDocumentId: 'w9-form', paperName: 'W-9', isForm: true, hasWords: true, built: false, from: 'A form from the Contract Book' }])
+    expect(pickablePapers(two, [])).toEqual([{ bookDocumentId: 'w9-form', paperName: 'W-9', isForm: true, hasWords: true, built: false, from: 'A form from the Contract library' }])
   })
   it('offers a paper built from settings to set its settings, whether or not it also has a body (punch list #389)', () => {
     const built: BookPaperRow[] = [

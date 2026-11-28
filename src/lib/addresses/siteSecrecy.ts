@@ -78,7 +78,7 @@ export function secrecyNotThereYet(error: unknown): boolean {
 }
 
 /**
- * The papers the Turn on panel offers: the Contract Book's, as a job's Add a paper lists them. A paper built from
+ * The papers the Turn on panel offers: the Contract library's, as a job's Add a paper lists them. A paper built from
  * settings takes its settings a job at a time, so a site cannot take one and it is left out. A paper with no words
  * stays in the list, dead, with its reason.
  */
@@ -102,8 +102,14 @@ export const SITE_SECRECY_WORDS = {
   turnOff: 'Turn it off…',
   panelTitle: 'Turn on secrecy for this site',
   pickPaper: 'The paper our own people sign',
-  pickPaperHint: 'From the Contract Book. It need not be the paper a vendor signs.',
-  noPapers: 'Nothing in the Contract Book can be picked yet. Write the paper there first.',
+  pickPaperHint: 'From the Contract library. It need not be the paper a vendor signs.',
+  /** The panel's empty list: what is missing, the press that opens the library in place, and the words after it. */
+  noPapers: 'Nothing in the Contract library can be picked yet.',
+  noPapersTail: 'to write the paper.',
+  /** The press to the Contract library, by the name its own button carries on People and on Documents. */
+  openLibrary: 'Open the Contract library',
+  /** Before the press, under a list that has papers: the paper wanted may not be written yet. */
+  notHere: 'Is the paper not here?',
   whatHappens: 'What happens when you press',
   once: 'Each person signs once, and that covers every job here.',
   subs: 'A sub is an outside company and is not asked this paper.',

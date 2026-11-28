@@ -25,14 +25,17 @@ import type { BookPaperRow } from '../../lib/jobs/jobPapers'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
+import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page, and on a lone job's
  * Documents tab. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
- * paper our own people sign, picked from the Contract Book, then the jobs it shuts and the people it asks, counted
- * before the last press. On, it says since when, the paper, the jobs that carry it and who has signed.
+ * paper our own people sign, picked from the Contract library, then the jobs it shuts and the people it asks, counted
+ * before the last press. The panel opens the library in place, so a paper that is not written yet has a door, and it
+ * reads the library again when that window closes and when the person comes back to this tab. On, it says since when, the paper, the jobs that carry it and who has signed.
  *
  * The four office roles press. The estimator reads and presses nothing. Anyone else sees nothing. While the database
  * has no `site_secrecy` yet the block draws nothing, so a client ahead of its migration offers no dead press.
@@ -81,6 +84,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
   const [previewFailure, setPreviewFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [panelAttempt, setPanelAttempt] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [busy, setBusy] = useState<'on' | 'off' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const live = useRef(true)
@@ -114,7 +118,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     }
   }, [canRead, io, siteKey, attempt])
 
-  // The panel's own reads, once it is open: the Contract Book and what the press would reach.
+  // The panel's own reads, once it is open: the Contract library and what the press would reach.
   useEffect(() => {
     if (!open) return
     let mine = true
@@ -122,7 +126,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     setPreviewFailure(null)
     io.readBook().then(
       (rows) => mine && setBook(rows),
-      (e: unknown) => mine && setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract Book')),
+      (e: unknown) => mine && setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract library')),
     )
     io.preview(siteOf.current).then(
       (p) => mine && setPreview(p),
@@ -133,13 +137,28 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     }
   }, [open, io, siteKey, panelAttempt])
 
+  // A paper written in another tab, or another window of the app, shows when the person comes back to this one.
+  useEffect(() => {
+    if (!open) return
+    const onBack = () => {
+      if (document.visibilityState === 'visible') setPanelAttempt((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onBack)
+    return () => document.removeEventListener('visibilitychange', onBack)
+  }, [open])
+
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
+  // A pick whose paper left the library, or lost its words, is no pick.
+  useEffect(() => {
+    if (picked && papers && !papers.some((p) => p.bookDocumentId === picked && p.hasWords)) setPicked(null)
+  }, [picked, papers])
   const row = read.kind === 'read' ? read.row : null
 
   const close = useCallback(() => {
     setOpen(false)
     setPicked(null)
     setError(null)
+    setLibraryOpen(false)
   }, [])
 
   const turnOn = useCallback(async () => {
@@ -246,7 +265,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
               ) : papers == null ? (
                 <p style={muted}>Loading…</p>
               ) : papers.length === 0 ? (
-                <p style={muted}>{W.noPapers}</p>
+                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={W.noPapersTail} />
               ) : (
                 <div role="radiogroup" aria-label={W.pickPaper} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   {papers.map((p) => {
@@ -269,6 +288,14 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
                   })}
                 </div>
               )}
+              {papers && papers.length > 0 ? (
+                <p style={{ ...muted, display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {W.notHere}
+                  <button type="button" style={{ ...linkPress, alignSelf: 'center' }} disabled={busy != null} onClick={() => setLibraryOpen(true)}>
+                    {W.openLibrary}
+                  </button>
+                </p>
+              ) : null}
               <p style={step}>{W.whatHappens}</p>
               {previewFailure ? (
                 <OfflineRetryPanel failure={previewFailure} onRetry={() => setPanelAttempt((n) => n + 1)} surface="site-secrecy-reach" idempotent />
@@ -310,6 +337,17 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
         <p style={{ ...muted, color: 'var(--text-red-700)' }} role="alert">
           {error}
         </p>
+      ) : null}
+      {/* The Contract library, in place: the window People and Documents open. The panel reads again after a save and when it closes. */}
+      {canTurn && open ? (
+        <AgreementsContractLibrary
+          open={libraryOpen}
+          onClose={() => {
+            setLibraryOpen(false)
+            setPanelAttempt((n) => n + 1)
+          }}
+          onChanged={() => setPanelAttempt((n) => n + 1)}
+        />
       ) : null}
     </section>
   )
