@@ -417,8 +417,8 @@ describe('who has it', () => {
       'Rosa has Greg Paulk.',
       'Nobody has it.',
     ])
-    expect(whoPickerHead(DEMO_ME, 'Dr. Priya Raman', 'Rosa', 'Sat Sep 26, 2:30 PM')).toBe('Rosa has Dr. Priya Raman since Sat Sep 26, 2:30 PM. Hand it to:')
-    expect(whoPickerHead(DEMO_ME, 'Greg Paulk', null)).toBe('Nobody has Greg Paulk yet. Hand it to:')
+    expect(whoPickerHead(DEMO_ME, 'Dr. Priya Raman', 'Rosa', 'Sat Sep 26, 2:30 PM')).toBe('Rosa has Dr. Priya Raman since Sat Sep 26, 2:30 PM.')
+    expect(whoPickerHead(DEMO_ME, 'Greg Paulk', null)).toBe('Nobody has Greg Paulk yet.')
     expect([takeItWords('Rosa'), takeItWords(null)]).toEqual(['Rosa sees it move to you. The thread says so.', 'So nobody else answers it too.'])
   })
 

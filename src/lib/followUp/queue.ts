@@ -617,10 +617,10 @@ export function hasSinceWords(when: string, exact: string): string {
   return `Since ${when.replace(/^on /, '')}, ${exact}.`
 }
 
-/** The picker's head line. */
+/** The first line of the who-has-it window: who has them now, and since when. */
 export function whoPickerHead(me: string, name: string, has: string | null | undefined, since?: string | null): string {
-  if (!has) return `Nobody has ${name} yet. Hand it to:`
-  return `${has === me ? 'You have' : `${has} has`} ${name}${since ? ` since ${since}` : ''}. Hand it to:`
+  if (!has) return `Nobody has ${name} yet.`
+  return `${has === me ? 'You have' : `${has} has`} ${name}${since ? ` since ${since}` : ''}.`
 }
 
 /** *I'll take it*'s second line. */

@@ -15,7 +15,7 @@ next: >
   Merge v2.8380 (PR #9511), push its migration, regenerate the types, then arm v2.8390 and walk Everyone and the sheet on the live site. Walk the Our own view too. Then step four: Call this week.
 ask: office · decide · Say whether to press Use the state's date on the real license cards.
 size: L as a train of five (M · M · M · M · S)
-ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390
+ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390 · 8769 · 8771
 blocker: None. A lawyer's answer is wanted before the first call from the list, which is step four.
 opinion: build — start with the pull and Our own, which are worth having with no outreach at all
 ---
@@ -41,7 +41,7 @@ Read from the sources on 2026-11-20. Nothing was written anywhere, and the sampl
 | Who | Texas State Board of Plumbing Examiners | Texas Department of Licensing and Regulation |
 | How | Six free CSV files at `tsbpe.texas.gov/free-licensee-list/`, said to be updated daily | The open list `data.texas.gov/resource/7358-krk7`, which `licenseText.ts` already reads one number at a time |
 | A person's row | Rank, number, status (Current or Expired), license date, expiry, name, ZIP, county, endorsements | Type, subtype, number, name, expiry, county |
-| Phone, street address, email | None | None |
+| Phone, street address, email | None for a person. The company's, on about half the responsible master rows | None |
 | Recently licensed | Reads off the license date | No license date: only by keeping a pull and comparing the next |
 | Just lapsed | Reads off the status and the expiry; a lapsed row stays about two years | Reads off the expiry; a lapsed row stays about 18 months |
 | Employer, sponsor, hours, discipline | None | None |
@@ -49,7 +49,7 @@ Read from the sources on 2026-11-20. Nothing was written anywhere, and the sampl
 
 - **The plumbing files.** Responsible master, master, tradesman and inspector are made on request at `/download-csv/{RMP|MP|TP|PI}/`. Journeyman and apprentice are zips under `/wp-content/uploads/2015/03/{JP|PA}.csv.zip`, and ran up to a week behind the other four.
 - **The columns.** `RANK, LICENSE_NBR, LIC_STATUS, LICENSE_DATE, EXPIRATION_DTE, LAST_NAME, FIRST_NAME, MIDDLE_NAME, SUFFIX, ZIP, COUNTY`, then endorsements as Yes or No: `MEDGAS_ENDR`, `MRF_ENDR` (residential fire sprinkler) and `WS_ENDR` (water supply protection) on a journeyman or master, `TDC_ENDR` (drain cleaner) on a tradesman.
-- **The responsible master file adds** a company, a business address and phone on about half its rows, and the day the insurance on file with the board ends. Those are the people who contract with the public: subs and competitors, not hires.
+- **The responsible master file adds** a company, a business address and phone on about half its rows, and the day the insurance on file with the board ends. Those are the people who contract with the public: subs and competitors, not hires. The address and phone are kept since [v2.8771](../../docs/recent-features/v2.8771.md), on the owner's go of 2026-11-28, and the sheet shows them as the state's.
 - **A step up shows in one pull, journeyman to master only.** The board lets a person hold both, so a new master row matches a journeyman row on name and ZIP. License numbers differ per rank.
 - **A/C endorsements are visible.** A contractor's subtype gives class A or B with E (environmental air conditioning) or R (commercial refrigeration). A technician reads `REG` or `CER`. A plumbing license carries no A/C endorsement.
 - **Why there is no phone.** Texas Government Code § 552.11765, in force since 2023-09-01, keeps a license holder's home address, home phone and email confidential. Name, number and status stay public. A records request would not get them.
@@ -74,7 +74,7 @@ Taunya's go of 2026-11-21 was to build it as drawn. The drawing's choices stand 
 - **Counties:** the five the permits cover: Bexar, Travis, Hays, Comal and Guadalupe. A county can be added on the page.
 - **Apprentices: off.** The state's file gives no age, and an apprentice can be 16. The pull reads the apprentice file only to check a teammate's own number, and keeps no other row of it.
 - **A lapse waits three months before the list shows it.** Most people who lapse renew late.
-- **Nobody is looked up.** The app never searches for a person's phone or address. A number is one a person here adds.
+- **Nobody is looked up.** The app never searches for a person's phone or address. A number is one a person here adds, or since v2.8771 the company's own that the state's file lists.
 - **No text without a yes.** *OK to text* starts as *Not asked*, the rule Prospects already keeps.
 - **A name match stays grey until a person checks it**, the way a looked-up fact does on Market.
 

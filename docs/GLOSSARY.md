@@ -610,6 +610,8 @@ Its presses are the nudge itself, **Hold until Mon** (`nudge_hold_until`, until 
 nudges count on no badge.
 **Who has it** is the teammate who claimed a conversation (`contacts.has_user_id`): the pill reads *Nobody has it · Take it* until someone does, then the holder by name whoever is looking, *Robert has this* (v2.6521;
 the toast after a hand-off still answers the presser, *You have Greg.*), and every take or hand-off is a line in the thread.
+Since v2.8768 a Follow up row draws the pill as a **face** with those words as its name and its hover: a teammate's letters on a tint, yours on a solid fill inside a ring, a plus in a dashed ring for nobody, and a moon while whoever has it is off by their own Push me hours.
+A press on the pill or the face opens the **Who has it?** window: **I'll take it**, or a name typed in the box to hand it to someone.
 Only the office team can be handed one, and since v2.6506 the pill's menu finds a person by typed name and lists the office and the estimators first, then the owner and the devs (`messages/handToOrder.ts`), never a sample, a twin or the walk tester.
 The same pill sits in the thread's header, beside ⋯'s No reply needed, Remind me Monday and Reopen (v2.5314);
 since v2.7029 (punch list #324) **No reply needed** also sits in the thread's status row while the conversation is Open, a grey chip says who closed it and when with **Reopen**, and a fold under the lanes lists what was done with no reply this week (v2.7030).
@@ -926,7 +928,8 @@ A gone row is taken off 28 days later.
 **Left off** means a person asked not to be listed, and no pull keeps them.
 Since v2.8380 the sheet's **Leave off** press writes it and takes the person's rows off at once, by number and by name and ZIP.
 **Put back on the list**, at the foot of Everyone, removes it, and the next pull keeps the person again.
-The roll holds no phone, street address or email, since the state gives none for a person.
+The roll holds no home address, home phone or email, since the state gives none for a person.
+Since v2.8771 a responsible master's row keeps the **company phone** and **company address** the board's file lists (`business_phone`, `business_address`, `business_city`, `business_state`), on about half those rows, and the sheet shows them as the state's with *It may be a home*.
 It is not People → Licenses, which holds our own team's licenses.
 **Our own** (v2.8233) is the tab's view that lays each plumbing license we hold beside the state's row of the same number and rank, for a person who may also open People → Licenses.
 **Use the state's date** saves the state's expiry on that license's `person_licenses` row.
@@ -4035,7 +4038,7 @@ Set in **Edit Job → Project | Plans | Bid | Development** (select + inline "+ 
 autosaves via the identity slice like Plans) and in **Edit Bid → the Links row, beside Project** (the same select and inline create, `BidFormDevelopmentPicker` over `useDevelopmentPicker`;
 rides the Edit tab's autosave diff).
 Shown with a house icon on **Jobs → Pipeline** (Job column, sharing the GC's muted line;
-since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, and since v2.6204 the phone row's second line leads with the same door — filtering the board to one development stays in the Tools menu's house dropdown), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number, a door to the Development page since v2.6040);
+since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development stays in the Tools menu's house dropdown), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766 (the Bid window's went straight to the Development page from v2.6040 until then);
 matched by the **Stages search** and the **Bid Board search**, and each board has a house **filter** beside its search with *No development set* (`jobsStagesBoard.ts`, `src/lib/bids/bidBoardDevelopment.ts`).
 **New Job from a won bid** copies the bid's development with the customer and the address.
 **The suggestion by address** (`src/lib/developments/notInIt.ts`, `useDevelopmentAddressSuggestion`): a saved bid or job with no development whose normalized address (case, punctuation, a trailing zip and the common street suffixes ignored) other members of one development share gets one line on Edit Bid and Edit Job — *N bids and M jobs at this address are in <name>* — with **Put it in <name>**, which sets the field.
@@ -4044,6 +4047,12 @@ The same-master backstops (`jobs_ledger_development_master_match`, `bids_develop
 the client kernel `resolveDevelopmentIdForJobPayload` (`src/lib/jobs/jobDevelopments.ts`) still drops a cross-master pick on jobs.
 Managed (rename / default GC / archive / delete) in **Settings → Jobs & dispatch → Manage developments** (v2.1218;
 the office's card since v2.6756, a dev's before).
+
+**Development window** (v2.8766): a development opened over the page a bid is on, from the house line on the Bid Board (the table row, the phone's card and the opened row's fact, `DevelopmentLinePress`), in the Bid window or on a Pipeline row (`developmentLinkPress`), near full screen at a desk and the whole screen on a phone.
+It is a read-first look, not the page in a window: it makes the page's one read (`fetchDevelopmentPage`) and draws the head, the count tiles with no cards (`buildCountTiles` in `lib/developments/countTiles.ts`, which the page calls too), Jobs & bids and History with the page's own kernels and components, and nothing in it writes.
+**Open the Development page ›** is its one press that leaves, a bid's or a job's number opens the Bid or the Job window above it, and ×, Escape (while no other dialog stands on top) and a click on the backdrop close it with the board as it was.
+A development the reader may not read, a read that fails and a development with nothing in it each draw their own words (`lib/developments/developmentWindow.ts` holds the window's rules and `developmentLook.ts` builds what it draws).
+Any screen asks for the window through `developmentWindowDoor.ts`, and `DevelopmentWindowHost` in the Layout answers.
 
 **Development page** (`/developments/:id`, v2.6040): one site's bids and jobs as one unit, opened from the house line on a bid or a job: the customer, the GC and who is on site, five count tiles with cards (the *Bid, undecided* tile counts bids sent or working;
 an archived bid sits apart, listed as *Archived · N* on the card and never in the figure, `bidUndecided`, v2.6179), and six looks, History, Jobs & bids (*Pieces* until v2.6206), Money, Plans, Questions and, since v2.6371 (punch list #247), **Photos** — the site's uploaded photos as one row scrolled sideways, newest at the left, a day tick where the day changes, a job picker and the source chips, *Show more* at the right end, each tile opening the Photos tab's viewer (`DevelopmentPhotosLook.tsx` over `src/lib/photos/sitePhotos.ts` and `useSitePhotos`;
@@ -4996,7 +5005,7 @@ A lead, a sub, a supply house and a candidate have no seat of their own and go t
 A number nobody knows, or an empty seat, goes to nobody, so whoever answers first takes it.
 The seats live in `app_settings.messages_assign_rule_v1`;
 the owner and a dev set them on Settings → **Phone and texts** (`settings-phone-texts`), and the office team reads them there.
-Whoever gets it shows on the row's who-has-it pill, and anyone can take it.
+Whoever gets it shows on the row's who-has-it face, and anyone can take it.
 **Company phone seats** is the card under it (Messages, cut 5): each of Quo's workspace users, picked from Quo's members since v2.5718 (by Quo's `US…` id, typed by hand when Quo does not list one or no key is saved), matched to the teammate who answers on it, or marked **Shared by the office** when one login is on several phones (v2.5548, `SEAT_SHARED` in `quo/rows.ts`), so a text from the reply box goes from the sender's own seat, else the shared one, and a call or a text that comes in names the seat it rang, the shared one as *the office* (`app_settings.messages_quo_seats_v1`, set by the owner or a dev;
 guide `match-each-company-phone-seat-to-a-person`).
 

@@ -358,7 +358,7 @@ describe('FollowUpPanel', () => {
     const { say, io } = renderPanel()
     await loaded()
     fireEvent.click(rowIn('Needs a reply', 'greg').getByRole('button', { name: 'Rosa has this' }))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /^I'll take it/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^I'll take it/ }))
     await waitFor(() => expect(say).toHaveBeenLastCalledWith('You have Greg Paulk.', 'success'))
     expect(io.takeIt).toHaveBeenCalledWith('greg')
 
