@@ -136,11 +136,26 @@ describe('the on state', () => {
   })
 })
 
+describe('the place a paper is written', () => {
+  it('is named as its own button names it, the Contract library, and never by its old name', () => {
+    const W = SITE_SECRECY_WORDS
+    expect(W.openLibrary).toBe('Open the Contract library')
+    expect(W.noPapers).toBe('Nothing in the Contract library can be picked yet.')
+    expect(W.pickPaperHint).toContain('Contract library')
+    for (const words of Object.values(W)) if (typeof words === 'string') expect(words).not.toContain('Contract Book')
+    // The list's own small words say the same place: a job's Add a paper and the site's panel read one kernel.
+    for (const p of secrecyPapers([{ id: 'b1', document_name: 'Blank paper', book_body_html: '', book_body_format: 'html', audience: 'staff' }, { id: 'b2', document_name: 'ZZ Test paper', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'staff' }] as BookPaperRow[])) {
+      expect(p.from).toContain('Contract library')
+      expect(p.from).not.toContain('Contract Book')
+    }
+  })
+})
+
 describe('plain words', () => {
   it('every sentence a first-timer reads passes the rules', () => {
     const W = SITE_SECRECY_WORDS
     const said = [
-      W.lead, W.pickPaperHint, W.noPapers, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
+      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, W.notHere, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
       turnOffConfirm(row(), { jobs: 3, signed: 5 }).message,
       turnOffConfirm(row(), null).message,
       turnedOnToast(3),

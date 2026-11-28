@@ -2,7 +2,7 @@
 title: group bids and jobs into a development
 category: Office
 roles: dev, master_technician, assistant, estimator
-keywords: development, subdivision, group jobs, group bids, neighborhood, builder development, phase, lots, house icon, stages, bid board, address, put it in
+keywords: take a job out, secrecy on, keep it in, development, subdivision, group jobs, group bids, neighborhood, builder development, phase, lots, house icon, stages, bid board, address, put it in
 order: 74
 ---
 You put bids and jobs from one site into a development, a named group. Then you find and review them as one unit.
@@ -15,6 +15,17 @@ When one site has many moving pieces, the bids and jobs belong together. Same bu
 2. Click the **Project | Plans | Bid | Development** row to expand it.
 3. Under **Development**, pick one from the list. Or click {{button:outline|+ New development}}, type a name like *Sagemoor Phase 2*, and hit **Create**. The new development is selected automatically.
 4. It saves automatically. Pick **None** to take the job back out.
+
+## Take a job out while secrecy is on
+
+Secrecy can be on for a development. Each job in it then stays shut to a person until that person signs the site's paper.
+
+A job you take out opens to everyone at once, signed or not. So the form asks first.
+
+- Press **Keep it in** to leave the job as it is.
+- Press {{button:red|Take it out and open the job}} to go on. The site's paper comes off that job.
+
+Moving the job to another development asks the same way. How secrecy is turned on is in [require papers before a job opens](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
 
 ## Put a bid in a development
 

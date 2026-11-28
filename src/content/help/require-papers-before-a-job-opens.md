@@ -2,7 +2,7 @@
 title: require papers before a job opens
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
+keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, contract library, open the contract library, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
 order: 76
 ---
 A job can require papers. An NDA, site rules or a GC's own form are common ones. Everyone signs each paper, the office too. You set them on the job's **Documents** tab.
@@ -21,19 +21,19 @@ One place the app cannot close is Google Drive. A person the job's Drive folder 
 
 1. Open the job and go to **Documents**.
 2. Find **Papers before this job opens**.
-3. Press {{button:outline|Add a paper}}. The list shows the papers in the Contract Book.
+3. Press {{button:outline|Add a paper}}. The list shows the papers in the Contract library.
 4. Press each paper the job needs. It joins the list as *not saved yet*.
 5. Press the blue button. It names its count, such as {{button:blue|Require 2 papers}}.
 
 The line under the button counts the people who can open the job today. That is the job's crew, its subs and the office. You are one of them.
 
 :::example A paper that cannot be picked
-A paper with no words is grey in the list. Write it in the Contract Book first. A third-party PDF becomes a form in the Form Studio.
+A paper with no words is grey in the list. Write it in the Contract library first. A third-party PDF becomes a form in the Form Studio.
 :::
 
 ## When the paper is the GC's own form
 
-A GC may hand you a form of their own. Their PDF becomes a form in the Form Studio. Once the form is in the Contract Book, it shows in the **Add a paper** list.
+A GC may hand you a form of their own. The GC's PDF becomes a form in the Form Studio. Once the form is in the Contract library, it shows in the **Add a paper** list.
 
 1. Press {{button:outline|Add a paper}}.
 2. Find the form's line.
@@ -171,9 +171,13 @@ A paper you take off stays on file. Only the developer can delete one. The paper
 A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**.
 
 1. Press **Turn on secrecy for this site**.
-2. Pick a paper under **The paper our own people sign**. The list shows the papers in the Contract Book.
+2. Pick a paper under **The paper our own people sign**. The list shows the papers in the Contract library.
 3. Read **What happens when you press**. The panel counts the jobs that shut and the people asked.
 4. Press the blue button. The button names its count, such as {{button:blue|Turn it on and ask 12 people to sign}}.
+
+The paper may not be written yet. Press **Open the Contract library** in the panel. The library opens over the page. Write the paper there and close the window. The panel reads the library again and lists the paper.
+
+With nothing to pick, the panel says *Nothing in the Contract library can be picked yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
 
 Every job in the development now carries the paper. Each person signs once, and that signature covers every job there. A job added to the development later takes the paper too.
 
@@ -189,9 +193,9 @@ An estimator can read the block. Only the office can turn secrecy on or off.
 
 ## Change a paper's words
 
-The job keeps the words the paper had on the day you required it. Editing the Contract Book later does not change them. To use new words, take the paper off and add it again. Everyone then signs the new words.
+The job keeps the words the paper had on the day you required it. Editing the Contract library later does not change them. To use new words, take the paper off and add it again. Everyone then signs the new words.
 
-A paper built from settings is different. Its words are read from the Contract Book each time someone opens it to sign. Each signed copy keeps the words that person signed.
+A paper built from settings is different. The paper's words are read from the Contract library each time someone opens it to sign. Each signed copy keeps the words that person signed.
 
 ## What the job's head shows
 

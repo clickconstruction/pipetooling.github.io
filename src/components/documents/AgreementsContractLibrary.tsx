@@ -11,6 +11,9 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  * controller and a dev see the Forms tab, and the database's own policies decide every write. The library is read when
  * the door opens and again after each save, so the window shows what it just changed. **Send to…** on a paper hands
  * the paper's name to the tab's Send a paper, at the person step.
+ *
+ * A development's **Secrecy on this site** opens the same door from its Turn on panel (punch list #439), with no
+ * **Send to…**: that panel sends nothing.
  */
 
 const ContractLibraryModal = lazy(() => import('../contracts/ContractLibraryModal').then((m) => ({ default: m.ContractLibraryModal })))
@@ -23,8 +26,8 @@ export function AgreementsContractLibrary({
 }: {
   open: boolean
   onClose: () => void
-  /** A paper's Send to… was pressed: the tab picks the person and sends. */
-  onQuickSend: (documentName: string) => void
+  /** A paper's Send to… was pressed: the tab picks the person and sends. Left out, no paper offers the press. */
+  onQuickSend?: (documentName: string) => void
   /** The library saved something: the tab may read again. */
   onChanged?: () => void
 }) {

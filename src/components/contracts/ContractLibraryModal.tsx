@@ -56,7 +56,8 @@ export function ContractLibraryModal({
   personDocuments: LibraryPersonDoc[]
   canDeletePeopleContracts: boolean
   onSaved: () => void
-  onQuickSend: (documentName: string) => void
+  /** Left out, no paper offers Send to…: the door on a development's Secrecy on this site, which sends nothing. */
+  onQuickSend?: (documentName: string) => void
   /** Contract Forms (v2.2794): devs see the Forms tab (the Form Studio). */
   canUseFormStudio?: boolean
 }) {
@@ -460,6 +461,7 @@ export function ContractLibraryModal({
               canDeleteLibraryEntries={canDeletePeopleContracts}
               sentCountByDocName={sentCountByDocName}
               onQuickSend={onQuickSend}
+              onOpenPackets={() => setTab('packets')}
             />
             {adHocDocNames.length > 0 ? (
               <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-strong)', paddingTop: '0.85rem' }}>
@@ -490,6 +492,7 @@ export function ContractLibraryModal({
                         <span style={{ flexShrink: 0, fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                           sent to {count} {count === 1 ? 'person' : 'people'}
                         </span>
+                        {onQuickSend ? (
                         <button
                           type="button"
                           onClick={() => onQuickSend(documentName)}
@@ -507,6 +510,7 @@ export function ContractLibraryModal({
                         >
                           Send to…
                         </button>
+                        ) : null}
                       </li>
                     )
                   })}
