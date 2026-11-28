@@ -5,7 +5,7 @@ const j = (id: string, n: string, name: string, address: string | null = null) =
 
 describe('the Materials desk’s Open a job pick', () => {
   it('a row’s search words are the number, the name and the address', () => {
-    expect(deskPickSearchWords(j('a', '224', 'Materials: Phase 2 draws', 'Gun Dog Trail, Neeses, SC'))).toBe('224 · Materials: Phase 2 draws · Gun Dog Trail, Neeses, SC')
+    expect(deskPickSearchWords(j('a', '224', 'Materials: Phase 2 draws', 'Sample Trail, Sample City, TX'))).toBe('224 · Materials: Phase 2 draws · Sample Trail, Sample City, TX')
     expect(deskPickSearchWords(j('a', '224', 'Materials: Phase 2 draws'))).toBe('224 · Materials: Phase 2 draws')
   })
 

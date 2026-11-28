@@ -18,7 +18,7 @@ const jobs = [
   { id: TO, label: 'JP1091 · Lift stations and site visit' },
   { id: 'j3', label: 'JP1111 · ZZ Test bio walk' },
 ]
-const siteOfJob = new Map<string, string | null>([[FROM, 'gun-dog'], [TO, 'gun-dog'], ['j3', null]])
+const siteOfJob = new Map<string, string | null>([[FROM, 'sample-trail'], [TO, 'sample-trail'], ['j3', null]])
 const plan = readMovePlan(PLAN_REPLY)!
 
 afterEach(cleanup)
@@ -49,7 +49,7 @@ describe('the move window', () => {
     expect(moved).toContain('92 cages and boxes, 6 of them retired')
     expect(moved).toContain('284 presses on the ledger')
     expect(moved).toContain('91 photos')
-    expect(screen.getByTestId('move-job-folds').textContent).toContain('Gun dog joins JP1091’s Gun dog with its 5 boxes.')
+    expect(screen.getByTestId('move-job-folds').textContent).toContain('Sample trail joins JP1091’s Sample trail with its 5 boxes.')
     expect(screen.getByTestId('move-job-folds').textContent).toContain('G6 becomes G95.')
     const table = screen.getByTestId('move-job-before-after').textContent ?? ''
     expect(table).toContain('JP224')
