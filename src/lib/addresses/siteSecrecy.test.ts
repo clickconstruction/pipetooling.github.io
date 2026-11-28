@@ -14,6 +14,7 @@ import {
   liveSecrecy,
   onCountSentences,
   onSinceSentence,
+  outsideSentence,
   parseSecrecyPreview,
   previewValues,
   secrecyNotThereYet,
@@ -148,6 +149,25 @@ describe('the place a paper is written', () => {
       expect(p.from).toContain('Contract library')
       expect(p.from).not.toContain('Contract Book')
     }
+  })
+})
+
+describe('the jobs at the address that are outside the development', () => {
+  it('are counted and placed, and before the press they would stay open', () => {
+    expect(plainSentence(outsideSentence({ jobs: 2, address: '118 Old Quarry Trl, Sampleton, TX' }, false)!)).toBe('2 jobs at 118 Old Quarry Trl, Sampleton, TX are not in this development. They would stay open.')
+    expect(plainSentence(outsideSentence({ jobs: 1, address: '118 Old Quarry Trl, Sampleton, TX' }, false)!)).toBe('1 job at 118 Old Quarry Trl, Sampleton, TX is not in this development. It would stay open.')
+  })
+  it('while secrecy is on they are open, and the line says so', () => {
+    expect(plainSentence(outsideSentence({ jobs: 3, address: null }, true)!)).toBe('3 jobs at this address are not in this development. They are open to everyone.')
+    expect(plainSentence(outsideSentence({ jobs: 1, address: '  ' }, true)!)).toBe('1 job at this address is not in this development. It is open to everyone.')
+  })
+  it('say nothing when every job at the address is in, or when nothing was handed', () => {
+    expect(outsideSentence({ jobs: 0, address: '118 Old Quarry Trl' }, false)).toBeNull()
+    expect(outsideSentence(null, false)).toBeNull()
+    expect(outsideSentence(undefined, true)).toBeNull()
+  })
+  it('pass the plain-words rules', () => {
+    for (const on of [false, true]) for (const jobs of [1, 4]) expect(plainWordsFailures(plainSentence(outsideSentence({ jobs, address: null }, on)!))).toEqual([])
   })
 })
 

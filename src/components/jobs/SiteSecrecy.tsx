@@ -4,6 +4,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { jobPapersChanged } from '../../hooks/useJobsClosedToMe'
 import {
   type SecrecyCounts,
+  type SecrecyOutside,
   type SecrecyPreview,
   type SecrecySite,
   type SiteSecrecyRow,
@@ -13,6 +14,7 @@ import {
   canTurnSecrecy,
   onCountSentences,
   onSinceSentence,
+  outsideSentence,
   previewValues,
   secrecyPapers,
   turnOffConfirm,
@@ -58,12 +60,17 @@ type Read = { kind: 'reading' } | { kind: 'not-there' } | { kind: 'read'; row: S
 export interface SiteSecrecyProps {
   site: SecrecySite
   role: string | null | undefined
+  /**
+   * The jobs at the site's address that are outside the development, from the page that draws the block. They are
+   * not shut, so the block says so before the blue press, with the page's own press that puts them in.
+   */
+  outside?: SecrecyOutside | null
   /** The reads and presses. A smoke hands a fake. */
   io?: SiteSecrecyIo
   testId?: string
 }
 
-export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = 'site-secrecy' }: SiteSecrecyProps) {
+export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy' }: SiteSecrecyProps) {
   const headingId = useId()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -73,6 +80,8 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
   const siteKey = 'developmentId' in site ? `d:${site.developmentId}` : `a:${site.address}`
   const siteOf = useRef(site)
   siteOf.current = site
+  // A job put in the development changes what the site reaches, so the counts are read again when this moves.
+  const outsideJobs = outside?.jobs ?? 0
 
   const [read, setRead] = useState<Read>({ kind: 'reading' })
   const [counts, setCounts] = useState<SecrecyCounts | null>(null)
@@ -116,7 +125,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     return () => {
       mine = false
     }
-  }, [canRead, io, siteKey, attempt])
+  }, [canRead, io, siteKey, attempt, outsideJobs])
 
   // The panel's own reads, once it is open: the Contract library and what the press would reach.
   useEffect(() => {
@@ -135,7 +144,17 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
     return () => {
       mine = false
     }
-  }, [open, io, siteKey, panelAttempt])
+  }, [open, io, siteKey, panelAttempt, outsideJobs])
+
+  // A paper written in another tab, or another window of the app, shows when the person comes back to this one.
+  useEffect(() => {
+    if (!open) return
+    const onBack = () => {
+      if (document.visibilityState === 'visible') setPanelAttempt((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onBack)
+    return () => document.removeEventListener('visibilitychange', onBack)
+  }, [open])
 
   // A paper written in another tab, or another window of the app, shows when the person comes back to this one.
   useEffect(() => {
@@ -203,6 +222,19 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
   const button = turnOnButton(preview, picked != null, busy === 'on')
   const reach = preview ? previewValues(preview) : null
   const onCounts = counts ? onCountSentences(counts) : null
+  // The jobs at the address that are outside the development: said to whoever presses, with the page's own press.
+  const outsideWords = canTurn ? outsideSentence(outside, row != null) : null
+  const outsideLine =
+    outsideWords && outside ? (
+      <div data-testid={`${testId}-outside`} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', padding: '0.5rem 0.65rem', borderRadius: 7, background: 'var(--bg-amber-tint)', border: '1px solid var(--bg-amber-200)' }}>
+        <p style={{ ...muted, color: 'var(--text-amber-800)' }}>
+          <ValueSentence text={outsideWords} />
+        </p>
+        <button type="button" style={linkPress} disabled={busy != null || outside.busy === true} onClick={outside.onPutIn}>
+          {outside.putInLabel}
+        </button>
+      </div>
+    ) : null
 
   return (
     <section aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={box}>
@@ -234,6 +266,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
           <p style={muted}>
             {W.once} {W.later}
           </p>
+          {outsideLine}
           {canTurn ? (
             <button type="button" style={linkPress} disabled={busy != null} onClick={() => void turnOff()}>
               {busy === 'off' ? W.turningOff : W.turnOff}
@@ -321,6 +354,7 @@ export function SiteSecrecy({ site, role, io = supabaseSiteSecrecyIo, testId = '
                   {error}
                 </p>
               ) : null}
+              {outsideLine}
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button type="button" style={{ ...bluePress, ...(button.dead ? deadPress : {}) }} disabled={button.dead} onClick={() => void turnOn()}>
                   {button.label}

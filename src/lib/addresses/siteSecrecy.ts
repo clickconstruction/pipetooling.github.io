@@ -124,6 +124,38 @@ export const SITE_SECRECY_WORDS = {
   labels: { state: 'Secrecy', paper: 'Paper', jobs: 'Jobs', shut: 'Jobs that shut', people: 'People asked', signed: 'Signed' },
 } as const
 
+/**
+ * The jobs at the site's address that are outside the development (punch list #439). A development's secrecy shuts
+ * the jobs that are in the development: the address is not read. So a job at the same address that nobody put in the
+ * development stays open, and the panel's count leaves it out. The development's page already counts those jobs at
+ * its head (*N not in* the development) and has the press that puts them in. The block is handed both.
+ */
+export interface SecrecyOutside {
+  /** How many jobs at the address are outside the development. Bids are left out: a bid is never shut. */
+  jobs: number
+  /** The address as the page's head prints it, or null when it prints none. */
+  address: string | null
+  /** The page's own press, by its own name: `Put the 3 in Harlow Ranch`. It opens a window that shows what changes. */
+  putInLabel: string
+  onPutIn: () => void
+  /** True while the page is busy with a write of its own. */
+  busy?: boolean
+}
+
+/**
+ * What the block says of the jobs outside the development, with its count and the address as values, or null when
+ * there is none. Before the press the jobs would stay open. While secrecy is on they are open.
+ */
+export function outsideSentence(outside: Pick<SecrecyOutside, 'jobs' | 'address'> | null | undefined, on: boolean): string | null {
+  const n = count(outside?.jobs)
+  if (n === 0) return null
+  const where = (outside?.address ?? '').trim()
+  const at = where ? `at ${val('address', where)}` : 'at this address'
+  const head = `${val('count', countWords(n, JOB))} ${at} ${n === 1 ? 'is' : 'are'} not in this development.`
+  if (on) return `${head} ${n === 1 ? 'It is' : 'They are'} open to everyone.`
+  return `${head} ${n === 1 ? 'It' : 'They'} would stay open.`
+}
+
 /** The last press of the Turn on panel: it names the act and how many people it asks. Dead until a paper is picked. */
 export function turnOnButton(preview: SecrecyPreview | null, pickedPaper: boolean, busy: boolean): { label: string; dead: boolean } {
   if (busy) return { label: SITE_SECRECY_WORDS.turningOn, dead: true }
