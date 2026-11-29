@@ -2,8 +2,8 @@
 name: "A primary's job doors: the ones the scope never reached"
 number: 400
 mockup: not required — it narrows database doors and changes no screen
-group: ready
-status: live on prod 2026-11-19 · seven PRs merged and pushed, `job-photos` deployed · two families left open, each a call for the owner · both calls answered 2026-11-25 (UTC) in the managing session: own jobs' payers only, and fence the stage checklist (the card's pick, leave it open, overturned) · the rule over payers built 2026-11-29 as v2.8859, its migration held for a push · the stage checklist fence is not built
+group: close
+status: live on prod 2026-11-19 · seven PRs merged and pushed, `job-photos` deployed · two families left open, each a call for the owner · both calls answered 2026-11-25 (UTC) in the managing session: own jobs' payers only, and fence the stage checklist (the card's pick, leave it open, overturned) · the rule over payers built 2026-11-29 as v2.8859 (#10247) and the stage checklist fence as v2.8881 (#10272), both merged and both migrations pushed the same day · neither walked live
 summary: >
   A primary has been held to their own jobs since v2.2177, but only where the tables' restrictive
   policies can see. Functions that run as the owner, and the policies that call them, still ask
@@ -11,8 +11,8 @@ summary: >
   named. Through them a primary on no job reads another job's money lines, photos and test
   papers, and can write down or delete its bill. No screen of theirs asks, so this is a hole at
   the API. The card lists every door, what it gives, and the predicate proposed for it.
-next: Push `20261129052438_primary_own_payers.sql` (the rule over payers, built as v2.8859 and held; read its page's four statements first, the guard's own among them). Then the stage checklist fence (M): the report form writes its checklist through a function of its own, and the tables are fenced behind it.
-size: L as a train of five (M · M · S · M · S), all built; the rule over payers (M) built and held for its push; left: the stage checklist fence (M)
+next: Two looks, neither made, then this card is retired. View as a primary on a job's Bill tab, which reads who pays when for the payers of their own jobs alone (v2.8859, reads only). And a primary's field report on a ZZ Test job that is not theirs, which still saves its photo answer behind the fence (v2.8881): it writes, so it takes the live-write slot and its own yes. Nothing is left to build.
+size: L as a train of five (M · M · S · M · S), all built; the rule over payers (M) and the stage checklist fence (M) built and pushed; left: two live looks (XS)
 blocker: Nothing. Both of the owner's calls are answered.
 opinion: build both; the reviewer's pick was to leave the stage checklist as it is, and the answer of 2026-11-25 overturned it
 ---
@@ -291,13 +291,13 @@ The size of each, M, is this note's estimate and not the card's.
 
 ## The rule over payers, as built
 
-`20261129052438_primary_own_payers.sql`, v2.8859, built 2026-11-29 and **not on prod**. Its page is `docs/migrations/20261129052438_primary_own_payers.md`.
+`20261129052438_primary_own_payers.sql`, v2.8859, built 2026-11-29 and **on prod since that day**: #10247 merged and the migration was pushed after it. Its page is `docs/migrations/20261129052438_primary_own_payers.md`.
 
 - **The rule.** A primary's own jobs are the ones `is_job_people` says yes to, as suggested above and confirmed against the per-job money reads. Their own payers are the customer and the GC of those jobs. A primary reads who pays when for those payers, on their own jobs and on any other job the same payer pays for.
 - **Where it is asked.** The four reads PR 5 left open, the two promise lists behind the gate, and the read policies of `payer_pay_calendars`, `invoice_payer_acceptances` and `invoice_due_days`, which came after this card was written and asked the same gate. `can_read_payment_promises()` no longer names the role.
 - **What is narrower than the rule.** `list_job_payment_promises_for` and `list_paid_claims` are not touched, so a primary reads them on their own jobs alone.
 - **How it was written.** No copy of the schema could be stood up, so each of the six bodies was cut from the newest migration that defines it, and a guard at the head of the file reads `md5(prosrc)` of each on the database and stops the push if one is not the body it was written from. The plan's rule, replace from the live definition, is kept by that guard and by the page's first read.
-- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg is the first run of the bed, of the three older beds that changed with it, and of the guard.
+- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg was the first run of the bed, of the three older beds that changed with it, and of the guard, and it passed before the merge.
 
 ## The five calls for the owner
 
@@ -322,13 +322,13 @@ The size of each, M, is this note's estimate and not the card's.
 
 ## The stage checklist fence, as built
 
-`20261129054642_primary_scope_stage_checklist.sql`, v2.8881, built 2026-11-29 and **not on prod**. Its page is `docs/migrations/20261129054642_primary_scope_stage_checklist.md`. The card's head lines still name the fence as left: they are amended by the rule over payers' own PR, and take one more line once both have landed.
+`20261129054642_primary_scope_stage_checklist.sql`, v2.8881, built 2026-11-29 and **on prod since that day**: #10272 merged and the migration was pushed after it. Its page is `docs/migrations/20261129054642_primary_scope_stage_checklist.md`. The card's head lines name both pieces as built and pushed.
 
 - **The report's two doors.** `report_checklist_skipped(job)` answers which stage and question pairs are skipped, for the photo chips. `report_photo_answers_question(...)` finds or makes the live answer row and sets the report photo on it. Both stand behind `can_report_stage_progress`, so a primary still reports on any job.
 - **The fences.** `stage_checklist_answers`, `stage_checklist_skips` and `stage_checklist_records` each take family 4's clause, with the primary's own row beside it.
 - **The bucket.** Read for the build, as asked above: `stage-checklist-photos` was read through the same open gate, so its read policy takes the clause too, as PR 3 did for the photo notes' bucket.
 - **The client** asks each door first and falls back to its old statements while the function is missing, so it is safe on either side of the push.
-- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg is the bed's first run. A live look at a primary's report on a job that is not theirs waits for the push.
+- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg was the bed's first run, and it passed before the merge. A live look at a primary's report on a job that is not theirs is not made yet.
 
 ## The plan
 
