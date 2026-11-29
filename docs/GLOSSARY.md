@@ -1801,6 +1801,7 @@ A day with no job, the short Job Mode page, a job closed by its papers and a car
 It is the guides' feedback box moved to every page: the same `help_feedback` table, the same row security and the same inbox.
 At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
+While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
 the start is the note's `kind` (`want`, `confusing`, `broken`), and the last two may be sent with no words.
