@@ -2,6 +2,8 @@
 
 The job a bid became, for the Bid Board. Punch list #306, PR 6. The owner's calls of 2026-11-10: keep the bid's pair and the job's pair apart, lettered B and J, and let estimators see the job's photos. Call 11 was answered on 2026-11-25: both pairs lettered. Those answers cover the build. **The push waits on the person's own word, given in the run that pushes it.**
 
+**Applied** to prod on 2026-11-29 at 11:05 UTC with `bash scripts/db-push.sh`, after #10248 merged, the plain push asking for `--include-all`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 The board will draw a J camera and a J folder beside the bid's own pair once the bid has a job. For that it needs four facts of the job: its id, its number, its Drive folder link and how many photos it holds.

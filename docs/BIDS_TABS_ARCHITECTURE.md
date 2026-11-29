@@ -8,7 +8,7 @@ covers:
   - src/pages/Bids.tsx
 mapped_at: f423bd6e5
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-29
 ---
 
 > **v2.5520 (after `mapped_at`) — CountTooling projects on the bid:** `Bids.tsx` reads `bid_count_sources` once for every bid on the board (`useBidCountSourcesByBid`, chunked) and hands the projects to the board's links cluster and to the Counts tab's *From* tile and column (`BidsCountsTab.tsx`, `sheetFromFilter`, `countRowFrom`), both drawn only once the bid has a project (`docs/recent-features/v2.5520.md`).
@@ -77,7 +77,7 @@ What the 2,642 lines are at `mapped_at` (f423bd6e5), top to bottom. Regions that
 | R14 | ~~**Edit Bid controller**~~ — `useBidEditController` (called at 1050–1082, v2.4102; the four doors, `closeBidForm`, `saveLossReasonFromLostSummaryModal`, the trade switch through `useBidTradeSwitch` (v2.4074), the after-save notes, `canEditBidNumber` / `buildBidPayload` / `createPayloadWithDistance`, `autosaveBid`, `refreshEditingBidAfterWrite`, `markBidOutcomePersistedByPanel`, `bidAutosave` = `useJobFormAutosaveSlice`, the visibility flush, `requestCloseBidForm` / `closeBidFormWithoutSaving`, `saveBid`, `saveBidAndOpenCounts`, `deleteBid`; it takes `useBidWindowState` (v2.4086) as one input). Stays in the page because it is not Edit Bid: `handleLastContactClick` (1084–1087), `syncFreshBidIntoSelections` (1090–1098) and `openCountsForBid` (1100–1119) (both handed in), `saveBidSubmissionQuickAdd` (1121–1144, `bids` UPDATE), `openGcBuilderOrCustomerModal` (1146–1154) | 1050–1154 | 105 | out v2.4074 (trade switch) · v2.4102 (the rest) | [`hooks/useBidEditController.ts`](../src/hooks/useBidEditController.ts) — the delete and evaluate windows left in v2.4112 |
 | R15 | Working-board memos (1158–1176), `dayBookMemoryRef` (1179), `selectBidsTab` (1181–1193), `renderBidVersionPicker` (1196–1215, v2.3931) | 1158–1215 | 58 | | inline |
 | R16 | Header chrome + pricing rows — `useWorkingBoardInboxCount` (1218), `bidsWorkingTabButton` (1220–1269), Day book / Bid Costs / Estimators buttons (1271–1297), `bidsBoardTabsStrip` (1300–1398), `useBidCustomCosts` + `useBidPricingRows` (1400–1419), `canPackageAndSendBidPricing` (1421–1425), `getGcBuilderPhone` / `Email` (1427–1451), the party modals' bid lists (1454–1459), `visibleServiceTypes` (1462–1468), `bidsTradeSegments` (1471–1514), `bidsNewBidButton` (1516–1533) | 1216–1533 | 318 | | inline |
-| R17 | Early returns — `loading`, `canOpenBids` | 1536–1550 | 15 | | inline |
+| R17 | Early returns — `loading`, `canOpenBids`, and since v2.8829 the words of `bidsClosedWords(role, online)` | 1536–1550 | 15 | | inline |
 | R18 | Render (table below) | 1552–2640 | 1,089 | | mixed |
 
 ### Render blocks

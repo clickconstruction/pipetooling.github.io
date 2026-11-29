@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 203 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-29
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -974,7 +974,7 @@ const response = await supabase.functions.invoke('login-as-user', {
 
 **Authentication**: `X-Dev-Login-Secret` header must match `DEV_LOGIN_SECRET` env var. No JWT required.
 
-**Availability**: Only intended for local dev. Frontend route `/dev-login` renders only when `import.meta.env.DEV` is true; production builds redirect to sign-in. Since v2.6124 `node scripts/dev-pane-login.mjs [/path]` calls the same function with the same secret from `.env.local` and a `redirectTo` on clicktooling.com, printing one single-use magic link that signs the Claude app's browser pane into the deployed app (`AGENTS.md` → Logging in as an agent carries the rule for that session: ZZ Test rows only, deleted before it ends).
+**Availability**: Only intended for local dev. Frontend route `/dev-login` renders only when `import.meta.env.DEV` is true; production builds redirect to sign-in. Since v2.6124 `node scripts/dev-pane-login.mjs [/path]` calls the same function with the same secret, read since v2.8856 from the checkout's `.env` and then its `.env.local` as Vite layers them (`scripts/lib/envFiles.mjs`; a worktree reads the main checkout's two files first), and a `redirectTo` on clicktooling.com, printing one single-use magic link that signs the Claude app's browser pane into the deployed app (`AGENTS.md` → Logging in as an agent carries the rule for that session: ZZ Test rows only, deleted before it ends).
 
 **Required Secrets**:
 - `SUPABASE_URL`
@@ -1713,9 +1713,9 @@ The function reads and writes with the service role, so every bid-scoped verb en
 
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, **`GOOGLE_SERVICE_ACCOUNT_JSON`** (the same service account as [drive-link](#drive-link)); `DRIVE_JOBS_FOLDER_ID` (the root's fallback while the setting is empty) and `DRIVE_IMPERSONATE_USER` (optional, read only to say whether a personal Drive holds photos up). Helpers from `_shared/bidFolder.ts` (`bidPhotoFolderState`, `ensureBidPhotoFolder`, `bidFolderNameFor`, which [drive-intake](#drive-intake) names its folder through since this release), `_shared/bidPhotos.ts` (the pure rules), `_shared/driveUpload.ts`, `_shared/driveJobFolder.ts` and `_shared/driveSettings.ts`.
 
-**Doors**: `src/lib/bids/bidPhotosIo.ts` (`list` through `functions.invoke`; `thumb` and `full` by a plain fetch under the caller's sign-in through `photoBytesQueue.ts`, as `jobPhotosIo` does) behind the photos row of the bid's Files window (`useBidPhotosPanel.tsx` in `BidFilesModal.tsx`, v2.6860, one window since v2.6914), and `src/lib/bids/bidFilesIo.ts` (`makeBidProjectFolder` → `make`, v2.6922).
+**Doors**: `src/lib/bids/bidPhotosIo.ts` (`list` through `functions.invoke`; `thumb` and `full` by a plain fetch under the caller's sign-in through `photoBytesQueue.ts`, as `jobPhotosIo` does) behind the photos row of the bid's Files window (`useBidPhotosPanel.tsx` in `BidFilesModal.tsx`, v2.6860, one window since v2.6914), `src/lib/bids/bidFilesIo.ts` (`makeBidProjectFolder` → `make`, v2.6922), and `src/lib/bids/bidPhotoChangeIo.ts` (v2.8841: `renameBidPhoto` → `rename`, `changeBidPhotos` → `remove` and `restore`, a long list sent in the function's own size), which the window's presses call since v2.8848.
 
-**Status**: **v2.8831's `rename`, `remove` and `restore` are not deployed**: the PR is held, and its deploy waits on the person's own word. No screen calls them yet. v2.6856, deployed 2026-11-10 with [photo-save](#photo-save) and [drive-intake](#drive-intake) once `20261110195527_bid_photos.sql` and `20261110204006_photo_save_bid_photos.sql` were applied, and again with v2.6860's by-line fix (`adoptedByName`); v2.6922's **Make the project folder** reuses `make`. `npm run check:edge-drift` read it current on 2026-11-11.
+**Status**: v2.8831's `rename`, `remove` and `restore` were deployed on 2026-11-29 with [photo-save](#photo-save) and [drive-intake](#drive-intake), and the photos window calls them since v2.8848; the walk in Drive on a ZZ Test bid is not made yet. `EDGE_DRIFT_GRACE_HOURS=0 npm run check:edge-drift` read every function current that day. v2.6856, deployed 2026-11-10 with [photo-save](#photo-save) and [drive-intake](#drive-intake) once `20261110195527_bid_photos.sql` and `20261110204006_photo_save_bid_photos.sql` were applied, and again with v2.6860's by-line fix (`adoptedByName`); v2.6922's **Make the project folder** reuses `make`. `npm run check:edge-drift` read it current on 2026-11-11.
 
 ### plan-set-files
 

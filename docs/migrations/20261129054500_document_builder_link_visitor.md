@@ -2,6 +2,8 @@
 
 Two columns on `document_builder_link_opens`, for the same visitor twice and for a try at a closed link. Punch list #416, parts 4 and 5, both decided on 2026-11-24 and built in run 10 on the managing session's go. The migration ships alone and is pushed before any page sends a mark.
 
+**Applied** to prod on 2026-11-29 at 09:58 UTC with `bash scripts/db-push.sh`, after #10255 merged, in one push with `20261129050000` and `20261129052000`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## What it makes
 
 Every statement is safe to run twice. It writes no row.

@@ -2,6 +2,8 @@
 
 The ground for a GC sending their picks from a walked builder. Punch list #404, step 10, the owner's call of 2026-11-24 written on card #416: *build it*. The migration ships alone, and nothing reads or writes what it makes until the function and the screens of the next PR. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 09:58 UTC with `bash scripts/db-push.sh`, after #10244 merged, in one push with `20261129050000` and `20261129054500`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## What it makes
 
 Every statement is safe to run twice. It writes no row and no words.
