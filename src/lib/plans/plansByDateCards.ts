@@ -10,6 +10,7 @@
  * leaving the chart. What a reader may not do is not offered: no press is drawn dead here.
  * Pure: `buildPlansByDateCards` reads the same rows `buildPlansByDate` read.
  */
+import { val } from '../valuesInPlace'
 import { HISTORY_SOURCE, historyVerb } from '../developments/history'
 import { scheduleLengthWords, scheduleStanding } from '../bids/bidSchedule'
 import { isDrawingSet, kindLabel, sheetCountWords, sourceWords } from './planSets'
@@ -75,6 +76,27 @@ export const PBD_PRESS = {
 
 /** Why a job's number opens nothing for a reader with no job read. */
 export const PBD_JOB_DOOR_WORDS = 'A job opens for the office and Dispatch.'
+
+/** The facts whose value is a person's own sentence. The card draws those as words, never as a value. */
+const PBD_FACT_WORDS: ReadonlySet<string> = new Set(['Memo', 'What changed', 'What for'])
+
+/** True for a fact a person wrote in their own words: a memo, what changed, what a trip was for. */
+export function pbdFactIsWords(fact: Pick<PbdCard['facts'][number], 'label'>): boolean {
+  return PBD_FACT_WORDS.has(fact.label)
+}
+
+/**
+ * A fact's value as values in place (punch list #399): each piece between its dots marked with `val`, so the card
+ * draws a day, a count or a name apart from the dot that joins them: `⟪fact|May 20, 2025⟫ · ⟪fact|3 weeks ago⟫`.
+ * `plainSentence` of the answer is the value. A person's own sentence has nothing marked.
+ */
+export function pbdFactValues(fact: PbdCard['facts'][number]): string {
+  if (pbdFactIsWords(fact)) return fact.value
+  return fact.value
+    .split(' · ')
+    .map((piece) => (piece ? val('fact', piece) : piece))
+    .join(' · ')
+}
 
 const card = (c: Partial<PbdCard> & Pick<PbdCard, 'key' | 'title'>): PbdCard => ({ glyph: null, kicker: '', facts: [], words: null, rowsTitle: null, rows: [], rowsMore: 0, actions: [], quiet: null, ...c })
 

@@ -85,7 +85,7 @@ not checked line by line; each PR reads that first.
 | `src/lib/jobs/lienGateRow.ts` and its rows | Each gate's date and state |
 | `src/lib/jobs/lienTimeline.ts` and its timeline | Every date on the timeline. The strip draws every day since v2.8222. Left: the counts that are not days, money, and the timeline's other readers |
 | `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word |
-| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for |
+| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for. **Built, v2.8876**: each fact's value is bold beside its label, and a person's own sentence stays words |
 
 ### Jobs and billing (6)
 
