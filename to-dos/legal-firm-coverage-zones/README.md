@@ -16,9 +16,9 @@ summary: >
   county with one first-call firm per county that the office can switch at release. It also names a cliff the
   live app has today: one firm, no county colored, so the first county colored for anyone ends the bridge and
   every other account loses its firm.
-next: Taunya colors Snell's counties (the bridge nudge), then this card closes.
+next: Taunya colors Sedge's counties (the bridge nudge), then this card closes.
 size: L as a train of four (M, M, L+migration, M+migration); one migration for shared coverage, one for the hand-off RPC; no edge function change
-blocker: Taunya's choice of Snell's counties.
+blocker: Taunya's choice of Sedge's counties.
 ver: proposed
 opinion: build — the window answers "where does this firm cover" today with nothing, Replace orphans a territory, and the one-firm-per-county rule is ours, not Taunya's; PR 1 first because the bridge cliff is live
 ---
@@ -27,7 +27,7 @@ opinion: build — the window answers "where does this firm cover" today with no
 
 ## The ask
 
-Taunya, 2026-10-30, with the firm window open on Snell Law Firm: *"I don't totally understand the 'replace with a
+Taunya, 2026-10-30, with the firm window open on Sedge Law Firm: *"I don't totally understand the 'replace with a
 new firm' as in this part of the app I was thinking we should do a better job showing where a firm appears on the map
 and if we're going to replace someone replace them for that coverage zone. I think we should be able to extend coverage
 zones for firms and it is okay if multiple firms have the same coverage zones. Help me mock up how this could look,
@@ -51,8 +51,8 @@ modal."*
   inserts the new one in one transaction; refused while an account is with the old firm. It does not touch
   `legal_firm_counties`, and `liveFirmCountyRows` counts a retired firm's counties as uncovered, so every account in
   them reads *No firm covers … County* with its release held until a dev colors them again.
-- **The live database on 2026-10-30:** one firm (Snell Law Firm, PLLC), zero rows in `legal_firm_counties`. The
-  desk runs on the bridge, and the header reads *Snell Law Firm, PLLC · no counties colored yet*.
+- **The live database on 2026-10-30:** one firm (Sedge Law Firm, PLLC), zero rows in `legal_firm_counties`. The
+  desk runs on the bridge, and the header reads *Sedge Law Firm, PLLC · no counties colored yet*.
 
 ## The decision
 
@@ -68,8 +68,8 @@ several firms with one first call.** Drawn in `mockup.html`, one made-up pair of
    particulars are Click's, shared by every portal, and only look like the firm's when they sit open). Retire is the
    last section.
 2. **The bridge cliff gets a warning before it happens.** With no county colored for any firm, the section reads
-   *Snell takes every account today, by default*, says that the first county colored for anyone ends that, and offers
-   **Color Snell's counties…** with the area presets. PR 1, before anything else, because the cliff is live.
+   *Sedge takes every account today, by default*, says that the first county colored for anyone ends that, and offers
+   **Color Sedge's counties…** with the area presets. PR 1, before anything else, because the cliff is live.
 3. **Extend coverage from the window.** The window's map becomes the Settings picker with this firm fixed and no card
    list: a free county colors, the firm's own county clears, a county another firm covers asks three ways (*Share it*
    — both cover, the other stays first call; *Make this firm first call*; *Move it*, today's only answer). Nothing
@@ -87,8 +87,8 @@ several firms with one first call.** Drawn in `mockup.html`, one made-up pair of
 5. **Shared counties with one first call.** The one-firm-per-county index goes; `legal_firm_counties` gains
    `first_call boolean`, exactly one live first call per covered county (a partial unique index). First call defaults
    to the firm that has covered the county longest; a dev sets another on the held-county question or the list. The
-   header chip reads *Alamo Collections Law, PLLC · Comal County · Snell also covers* with the switch segment
-   *⇄ Snell instead*; the venue line names both; the release sheet lists every firm covering the county with its fee
+   header chip reads *Alamo Collections Law, PLLC · Comal County · Sedge also covers* with the switch segment
+   *⇄ Sedge instead*; the venue line names both; the release sheet lists every firm covering the county with its fee
    model and what Click keeps, the first call picked; the pick lands on `legal_matters.firm_id` as today. The Map view
    and the portal's Who covers what draw a shared county striped and name the sharing in the counties line; the portal
    stays counts only.
@@ -157,7 +157,7 @@ them); showing another firm's case names in a shared county (counsel's confident
 2. **Live matters on a hand-off:** stay with the old firm (default), or move with the receiving firm's consent.
 3. **The window's order:** coverage, details folded, particulars folded, retire last (default).
 4. **Area presets:** Austin and San Antonio drawn; Taunya names the rest, or none.
-5. **The live database:** PR 1 colors Snell's counties for Taunya the day it ships, or she clicks them herself
+5. **The live database:** PR 1 colors Sedge's counties for Taunya the day it ships, or she clicks them herself
    (default: the nudge and the presets, no data change in the PR).
 6. **Who may extend and hand off:** a dev only, as every firm write today (default), or the controller too.
 

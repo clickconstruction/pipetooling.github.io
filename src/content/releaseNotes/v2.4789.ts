@@ -6,7 +6,7 @@ const note: ReleaseNote = {
   title: 'Legal portal: a short address opens',
   kind: 'fix',
   highlights: [
-    'A firm link with a short address, such as my.clickplumbing.com/snell-law-e77, now opens the portal. The portal had still asked for a key of at least 16 characters.',
+    'A firm link with a short address, such as my.clickplumbing.com/sedge-law-e77, now opens the portal. The portal had still asked for a key of at least 16 characters.',
   ],
 }
 

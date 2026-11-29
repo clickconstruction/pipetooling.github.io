@@ -37,7 +37,7 @@ function job(p: Partial<JobWithDetails> & { id: string; hcp_number: string }): J
 const JOBS = [
   job({ id: 'j523', hcp_number: '523' }),
   job({ id: 'j651', hcp_number: '651', job_name: 'Dunmere Mallin', job_address: '524 Pickford Trail, Natalia, TX', customer_name: 'RLC- Dunmere Mallin', revenue: 21950 }),
-  job({ id: 'j683', hcp_number: '683', job_name: 'Job', job_address: '71490 State Hwy 71, Bee Cave, TX', customer_name: 'The Reading Corner', revenue: null }),
+  job({ id: 'j683', hcp_number: '683', job_name: 'Job', job_address: '71490 State Hwy 71, Bee Cave, TX', customer_name: 'The Rowan Corner', revenue: null }),
 ]
 
 describe('DriveContractsFoundModal', () => {

@@ -127,7 +127,7 @@ function namesList(names: ReadonlyArray<string>): string {
 }
 
 /**
- * The picked county's sharing in a few words (v2.6227): ` · Snell also covers` when the pick is the first call,
+ * The picked county's sharing in a few words (v2.6227): ` · Sedge also covers` when the pick is the first call,
  * ` · Alamo is first call` when the office switched to a firm that also covers the county; '' otherwise.
  */
 function shareTail(r: Extract<FirmForAccount, { kind: 'covered' }>): string {
@@ -139,7 +139,7 @@ function shareTail(r: Extract<FirmForAccount, { kind: 'covered' }>): string {
   return ` · ${r.share.firstCall.name} is first call`
 }
 
-/** The venue line's last part for a shared county, or null: `Alamo is first call · Snell also covers it`, or `Snell picked by hand · Alamo is first call`. */
+/** The venue line's last part for a shared county, or null: `Alamo is first call · Sedge also covers it`, or `Sedge picked by hand · Alamo is first call`. */
 function shareLine(r: Extract<FirmForAccount, { kind: 'covered' }>): string | null {
   if (!r.share) return null
   if (r.share.firstCall.id === r.firm.id) {
@@ -169,7 +169,7 @@ export function firmSegmentWords(r: FirmForAccount): { main: string; tail: strin
   }
 }
 
-/** The switch segment on a two-county account: `⇄ Snell instead`, one per other firm. */
+/** The switch segment on a two-county account: `⇄ Sedge instead`, one per other firm. */
 export function switchWords(other: { firm: { name: string }; county: VenueCounty }): string {
   return `⇄ ${other.firm.name} instead`
 }

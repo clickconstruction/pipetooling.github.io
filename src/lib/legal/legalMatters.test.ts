@@ -5,7 +5,7 @@ const matter = (over: Partial<LegalMatterRow>): LegalMatterRow => ({
   id: 'm1',
   payer_key: 'c:tle',
   customer_id: 'tle',
-  payer_name: 'The Reading Corner',
+  payer_name: 'The Rowan Corner',
   firm_id: null,
   stage: 'review',
   ready_marked_by: null,
@@ -97,7 +97,7 @@ describe('feeModelOf / indexMatters / releaseRecipients', () => {
 
 describe('buildLegalReview', () => {
   const accounts = [
-    { key: 'c:tle', name: 'The Reading Corner', reviewDays: 69, balance: 15781 },
+    { key: 'c:tle', name: 'The Rowan Corner', reviewDays: 69, balance: 15781 },
     { key: 'c:sam', name: 'Seth Cadwell', reviewDays: 69, balance: 5355 },
     { key: 'n:bryan helbrow', name: 'Bryan Helbrow', reviewDays: 21, balance: 1239 },
     { key: 'c:hill', name: 'Hilltop', reviewDays: 30, balance: 6200 },
@@ -132,7 +132,7 @@ describe('buildLegalReview', () => {
 })
 
 describe('buildFirmActivity', () => {
-  const m1 = matter({ id: 'm1', payer_key: 'c:tle', payer_name: 'The Reading Corner', stage: 'referred' })
+  const m1 = matter({ id: 'm1', payer_key: 'c:tle', payer_name: 'The Rowan Corner', stage: 'referred' })
   const m2 = matter({ id: 'm2', payer_key: 'c:sam', payer_name: 'Seth Cadwell', stage: 'demand' })
   const e = (id: string, matter_id: string, kind: string, amount: number | null, created_at: string, ack = false) => ({ id, matter_id, kind, amount, body: '', occurred_on: '2026-09-11', meta: {}, via_portal: true, created_by: null, acknowledged_at: ack ? '2026-09-11T00:00:00Z' : null, created_at })
   it('counts only unacknowledged portal entries and opens on a payment first', () => {
@@ -143,7 +143,7 @@ describe('buildFirmActivity', () => {
       e('4', 'm1', 'step', null, '2026-09-11T12:00:00Z', true),
       { ...e('5', 'm2', 'cost', 80, '2026-09-11T08:00:00Z'), via_portal: false },
     ], [m1, m2])
-    expect(a).toEqual(expect.objectContaining({ count: 3, fees: 1, feeTotal: 450, questions: 1, answers: 0, signoffs: 0, payments: 1, paymentTotal: 2000, firstKey: 'c:tle', firstName: 'The Reading Corner', latestAt: '2026-09-11T11:00:00Z' }))
+    expect(a).toEqual(expect.objectContaining({ count: 3, fees: 1, feeTotal: 450, questions: 1, answers: 0, signoffs: 0, payments: 1, paymentTotal: 2000, firstKey: 'c:tle', firstName: 'The Rowan Corner', latestAt: '2026-09-11T11:00:00Z' }))
   })
   it('counts the firm’s answers and the sign-offs among them (#41 PR 3)', () => {
     const a = buildFirmActivity([

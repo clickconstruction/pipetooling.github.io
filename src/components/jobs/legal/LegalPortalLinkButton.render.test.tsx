@@ -131,7 +131,7 @@ describe('LegalPortalLinkButton — the firm’s links', () => {
 
   it('Change address… types a name part, rolls the tail and saves it as a rotate to that address', async () => {
     rpcs.list_legal_portal_links = { links: [{ ...firmLink, token: 'sample-partner-f6a' }] }
-    rpcs.rotate_legal_portal_link = { id: 'f2', token: 'snell-law-k2m', exists: true }
+    rpcs.rotate_legal_portal_link = { id: 'f2', token: 'sedge-law-k2m', exists: true }
     tables.legal_firms = [{ email: '' }]
     openDialog()
     await waitFor(() => expect(document.querySelector('[data-legal-link-row="firm"]')).not.toBeNull())
@@ -139,13 +139,13 @@ describe('LegalPortalLinkButton — the firm’s links', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change address…' }))
     const base = screen.getByLabelText('New address') as HTMLInputElement
     expect(base.value).toBe('sample-partner')
-    fireEvent.change(base, { target: { value: 'Snell Law' } })
-    expect(base.value).toBe('snell-law')
+    fireEvent.change(base, { target: { value: 'Sedge Law' } })
+    expect(base.value).toBe('sedge-law')
     fireEvent.click(screen.getByRole('button', { name: 'Save the new address' }))
     await waitFor(() => expect(rpcCalls.some(([n]) => n === 'rotate_legal_portal_link')).toBe(true))
     const args = rpcCalls.find(([n]) => n === 'rotate_legal_portal_link')![1]
     expect(args.p_link_id).toBe('f1')
-    expect(String(args.p_address)).toMatch(/^snell-law-[a-z0-9]{3}$/)
+    expect(String(args.p_address)).toMatch(/^sedge-law-[a-z0-9]{3}$/)
     // A plain Rotate on a short key keeps the name part.
     rpcCalls.length = 0
     fireEvent.click(screen.getByRole('button', { name: 'Rotate' }))

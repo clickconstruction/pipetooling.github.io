@@ -6,24 +6,24 @@ import { isLegalPortalSlugKey, legalPortalAddress, legalPortalAddressWords } fro
 import { rotateLinkMessage, turnOffLinkMessage } from './legalPortalLinkWords'
 
 const ymd = (iso: string) => iso.slice(0, 10)
-const row = (over: Partial<LegalPortalLinkRow>): LegalPortalLinkRow => ({ id: 'l1', purpose: 'firm', label: null, createdAt: '2026-10-06T15:00:00Z', createdBy: 'Robert', revokedAt: null, revokedBy: null, revokeReason: null, token: 'snell-law-firm-pllc-k4tp9x2mq7zr', ...over })
+const row = (over: Partial<LegalPortalLinkRow>): LegalPortalLinkRow => ({ id: 'l1', purpose: 'firm', label: null, createdAt: '2026-10-06T15:00:00Z', createdBy: 'Robert', revokedAt: null, revokedBy: null, revokeReason: null, token: 'sedge-law-firm-pllc-k4tp9x2mq7zr', ...over })
 
 describe('legalPortalAddress', () => {
   it('a slug key reads on the short domain, like a GC’s; an old hex key keeps the direct form', () => {
-    expect(legalPortalAddress('https://clicktooling.com', 'snell-law-firm-pllc-k4tp9x2mq7zr')).toBe('https://my.clickplumbing.com/snell-law-firm-pllc-k4tp9x2mq7zr')
-    expect(legalPortalAddressWords('https://clicktooling.com', 'snell-law-firm-pllc-k4tp9x2mq7zr')).toBe('my.clickplumbing.com/snell-law-firm-pllc-k4tp9x2mq7zr')
+    expect(legalPortalAddress('https://clicktooling.com', 'sedge-law-firm-pllc-k4tp9x2mq7zr')).toBe('https://my.clickplumbing.com/sedge-law-firm-pllc-k4tp9x2mq7zr')
+    expect(legalPortalAddressWords('https://clicktooling.com', 'sedge-law-firm-pllc-k4tp9x2mq7zr')).toBe('my.clickplumbing.com/sedge-law-firm-pllc-k4tp9x2mq7zr')
     const hex = 'a'.repeat(64)
     expect(legalPortalAddress('https://clicktooling.com/', hex)).toBe(`https://clicktooling.com/legal?t=${hex}`)
     expect(isLegalPortalSlugKey(hex)).toBe(false)
-    expect(isLegalPortalSlugKey('Snell-Law')).toBe(false)
+    expect(isLegalPortalSlugKey('Sedge-Law')).toBe(false)
   })
 })
 
 describe('parseLegalPortalLinks + groupLegalPortalLinks', () => {
   it('reads the RPC’s answer and sorts the firm’s own, the people and the past', () => {
     const rows = parseLegalPortalLinks({ links: [
-      { id: 'p2', purpose: 'person', label: 'Jane Doe, paralegal', createdAt: '2026-10-06T16:00:00Z', createdBy: 'Will', revokedAt: null, token: 'snell-law-firm-pllc-aaaaaaaaaaaa' },
-      { id: 'f1', purpose: 'firm', label: null, createdAt: '2026-10-06T15:00:00Z', createdBy: 'Robert', revokedAt: null, token: 'snell-law-firm-pllc-k4tp9x2mq7zr' },
+      { id: 'p2', purpose: 'person', label: 'Jane Doe, paralegal', createdAt: '2026-10-06T16:00:00Z', createdBy: 'Will', revokedAt: null, token: 'sedge-law-firm-pllc-aaaaaaaaaaaa' },
+      { id: 'f1', purpose: 'firm', label: null, createdAt: '2026-10-06T15:00:00Z', createdBy: 'Robert', revokedAt: null, token: 'sedge-law-firm-pllc-k4tp9x2mq7zr' },
       { id: 'f0', purpose: 'firm', label: null, createdAt: '2026-09-11T15:00:00Z', createdBy: 'Robert', revokedAt: '2026-10-06T15:00:00Z', revokedBy: 'Robert', revokeReason: 'rotated', token: null },
       { id: 'p1', purpose: 'person', label: 'Al', createdAt: '2026-10-01T15:00:00Z', createdBy: null, revokedAt: '2026-10-05T15:00:00Z', revokedBy: 'Will', revokeReason: 'off', token: null },
       { id: 'bad' },
@@ -46,10 +46,10 @@ describe('parseLegalPortalLinks + groupLegalPortalLinks', () => {
 
 describe('the lines', () => {
   it('names, addresses and dates each link', () => {
-    expect(legalLinkName(row({}), 'Snell Law Firm')).toBe('Snell Law Firm’s own link')
-    expect(legalLinkName(row({ purpose: 'person', label: ' Jane ' }), 'Snell')).toBe('Jane')
-    expect(legalLinkName(row({ purpose: 'person', label: null }), 'Snell')).toBe('A person at the firm')
-    expect(legalLinkAddress(row({}), 'https://clicktooling.com')).toBe('https://my.clickplumbing.com/snell-law-firm-pllc-k4tp9x2mq7zr')
+    expect(legalLinkName(row({}), 'Sedge Law Firm')).toBe('Sedge Law Firm’s own link')
+    expect(legalLinkName(row({ purpose: 'person', label: ' Jane ' }), 'Sedge')).toBe('Jane')
+    expect(legalLinkName(row({ purpose: 'person', label: null }), 'Sedge')).toBe('A person at the firm')
+    expect(legalLinkAddress(row({}), 'https://clicktooling.com')).toBe('https://my.clickplumbing.com/sedge-law-firm-pllc-k4tp9x2mq7zr')
     expect(legalLinkAddress(row({ token: null }), 'https://clicktooling.com')).toBeNull()
     expect(legalLinkIsOldShape(row({ token: 'f'.repeat(64) }))).toBe(true)
     expect(legalLinkIsOldShape(row({}))).toBe(false)
@@ -62,10 +62,10 @@ describe('the lines', () => {
   })
 
   it('the confirms say what dies: the firm’s own link is in every email, a person’s is theirs alone', () => {
-    expect(rotateLinkMessage('Snell')).toMatch(/every email already sent to the firm/)
+    expect(rotateLinkMessage('Sedge')).toMatch(/every email already sent to the firm/)
     expect(rotateLinkMessage('Jane', false)).not.toMatch(/every email/)
     expect(rotateLinkMessage('Jane', false)).toMatch(/Send the new link to Jane/)
-    expect(turnOffLinkMessage('Snell')).toMatch(/until you create a new one/)
+    expect(turnOffLinkMessage('Sedge')).toMatch(/until you create a new one/)
     expect(turnOffLinkMessage('Jane', false)).toMatch(/other links keep working/)
   })
 })

@@ -8,7 +8,7 @@ const TX = JSON.parse(readFileSync('public/geo/tx-counties.json', 'utf8')) as Co
 describe('countyAt', () => {
   it('places the desk’s addresses in their venue county from the real county file', () => {
     // The mock-up's live read, 2026-10-22: the venue follows the job, not the customer.
-    expect(countyAt(TX, -97.9786288, 30.3169326)).toBe('Travis') // The Reading Corner, Bee Cave
+    expect(countyAt(TX, -97.9786288, 30.3169326)).toBe('Travis') // The Rowan Corner, Bee Cave
     expect(countyAt(TX, -97.8876244, 30.6582865)).toBe('Williamson') // Brund & Assoc.'s job at Liberty Hill, though the office is in Amarillo
     expect(countyAt(TX, -98.4453591, 29.4710785)).toBe('Bexar') // Tarrow Rd, San Antonio
     expect(countyAt(TX, -98.0372988, 29.5920647)).toBe('Guadalupe') // McQueeney

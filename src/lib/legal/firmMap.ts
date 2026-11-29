@@ -35,7 +35,7 @@ export type LegalMapCase = {
   stand: LegalMapStand
   /** The firm the matter is with (`legal_matters.firm_id`) while `stand` is `firm`; null otherwise (v2.5784: the legend counts it for that firm). */
   firmId: string | null
-  /** `needs a dev's eyes` · `with Snell since 10/06` · `given up on` */
+  /** `needs a dev's eyes` · `with Sedge since 10/06` · `given up on` */
   note: string
   lat: number | null
   lng: number | null
