@@ -181,6 +181,20 @@ describe('PeopleHoursSessions — each row’s presses say their session (findin
     }
   })
 
+  it('each pending row’s Assign says whose session it is, with the word on the press unchanged (finding 563)', () => {
+    renderWithProviders(<Page />)
+    openPending()
+    const pending = within(screen.getByRole('button', { name: /^Reject Ana Worker/ }).closest('table') as HTMLElement)
+    // A row with a job reads Change on the same press, named the same way.
+    const ana = pending.getByRole('button', { name: /^(Assign|Change) Ana Worker's clock session of Tue, Oct 6, .* to / })
+    const ben = pending.getByRole('button', { name: /^(Assign|Change) Ben Other's clock session of Tue, Oct 6, / })
+    expect(ana).not.toBe(ben)
+    for (const press of [ana, ben]) expect(['Assign', 'Change']).toContain((press.textContent ?? '').trim())
+    // None is left named by its word alone.
+    expect(pending.queryByRole('button', { name: 'Assign' })).toBeNull()
+    expect(pending.queryByRole('button', { name: 'Change' })).toBeNull()
+  })
+
   it('no row press of the four lists is named by its act alone', () => {
     renderWithProviders(<Page />)
     openPending()
