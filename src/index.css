@@ -7966,7 +7966,9 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
    types at 16 px so a phone does not zoom in, a tick's whole line is its press, and the two pairs stack: the pay day
    over *of* and its month, the clause number over the clause's words. The door on a job's Pay calendar row
    (`.payCalendarDoor`, finding 430) reaches 44 px above and below its line without moving its words, as a value's
-   press does. Only that door: other word presses stand one under the other, where a reach would lie over a neighbour. */
+   press does. Its row lets the value wrap (`valueWraps` on `JobFormFactRow`), since a box that hides what runs past it
+   cuts the reach to the words. Only that door: other word presses stand one under the other, where a reach would lie
+   over a neighbour. */
 @media (pointer: coarse), (max-width: 640px) {
   .payCalPress, .payCalField, .payCalTick { min-height: 44px; }
   .payCalField { font-size: 16px; }
