@@ -115,6 +115,8 @@ export const SITE_SECRECY_WORDS = {
   /** The chip in a development page's head while secrecy is on. A press on it goes to the block (finding 20). */
   chip: 'Secrecy is on',
   chipTitle: 'Go to Secrecy on this site, further down this page',
+  /** The same chip in the Development window's head, where it is no press: the block is on the page (finding 22). */
+  windowChipTitle: 'Secrecy is on for this site. The paper and who has signed are on the Development page.',
   off: 'Off',
   on: 'On',
   /** Under the off state on a development's page: what turning it on does, in two short sentences. */

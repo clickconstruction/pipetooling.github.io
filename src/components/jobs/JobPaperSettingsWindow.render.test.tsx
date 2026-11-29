@@ -138,6 +138,8 @@ describe('JobPaperSettingsWindow, the first time', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     for (let i = 0; i < 4; i++) pressNext()
     expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
+    // The review's fine print says the same: the words are placeholders until an attorney reads them.
+    expect(screen.getByTestId('builder-review-fine').textContent).toBe('Placeholder words, for an attorney to set.')
   })
 
   it('says nothing over a paper an attorney read as it reads today', async () => {
@@ -145,6 +147,11 @@ describe('JobPaperSettingsWindow, the first time', () => {
     renderWithProviders(<JobPaperSettingsWindow job={{ id: 'job-1' }} target={{ kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }} io={io} onClose={() => {}} onDone={() => {}} />)
     await screen.findByText("Pick the level this job's paper should express.")
     expect(screen.queryByTestId('job-paper-unread-warning')).toBeNull()
+    // And the review does not call them placeholders.
+    for (let i = 0; i < 4; i++) pressNext()
+    expect(screen.getByRole('button', { name: 'Require this paper' })).toBeTruthy()
+    expect(screen.queryByTestId('builder-review-fine')).toBeNull()
+    expect(document.body.textContent).not.toContain('for an attorney to set')
   })
 
   it('a list with no levels is set on one page, with the notice’s box', async () => {

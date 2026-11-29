@@ -80,6 +80,7 @@ import {
   clauseInputStyle,
   clausePrimaryStyle,
 } from '../contracts/clauseStyles'
+import { revisionRead } from '../../lib/documentBuilder/reviewFine'
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
 import { DocumentBuilderSlider } from '../documentBuilder/DocumentBuilderSlider'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -482,6 +483,7 @@ function FirstByFlow({
       host={{
         start,
         onHeld: setAnswer,
+        read: revisionRead(book),
         onConfirm: () => void require(),
         confirm: {
           ...(busy ? { label: 'Requiring…' } : {}),
