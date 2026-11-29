@@ -2,7 +2,7 @@
 name: "The type check in parts: three programs and the memory line are built; the app program is cut by project references, by layer, and steps 1, 2, 3 and 4a of that train are built: the layering check, the role type's home, the lowest layer reading nothing above it, and that layer as a project the three programs read as declarations; the build's check runs the two projects as two processes; step 6a is built: the components, hooks and contexts are a second project the pages and the tests read as declarations"
 number: 434
 group: ready
-status: measured 2026-11-24 on a GitHub runner and a dev Mac · the whole program needs 12.0 to 12.3 GB and grows about 190 MB a day · v2.8482 sized the heap from the machine · PR 1 built the same day (v2.8505): npm run typecheck runs three programs, the largest 8.6 GB, and the build checks the app part alone · PR 2 built 2026-11-27 (v2.8696, its line corrected in v2.8707): every tsc ends with a line on its memory and warns from four fifths of its cap · measured again 2026-11-27: the largest part peaks at 9.3 GB, 70% of a runner's cap; no short list of heavy files; the typed database client holds 80 MB; TypeScript 7 is five times as fast and no lighter · PR 3's way chosen 2026-11-27: project references, by layer first · sized the same day as a train of its own · its step 1 built (v2.8749): check:layers refuses a new import that reaches up a layer · one measure run read what declarations cost and save: 2 exports to mend, and the lowest project alone takes the largest part from 9.3 to 7.3 GB · its step 2 built (v2.8757): the type UserRole lives under src/types, and the list fell from 232 rows to 140 · its step 3's first PR built (v2.8788): five shared pieces' types have homes under src/lib, and the list holds 126 rows · its second built (v2.8793): nine feature folders' types have homes under src/lib, the list holds 104 rows, and CLAUDE.md states the rule · its third built (v2.8804): the job window's, the Lien desk's papers' and People's types have homes under src/lib, and the list holds 83 rows · its fourth built (v2.8814): what the lowest layer read from 19 hooks and one context has a home under src/lib, the list holds 54 rows, all the hooks', and step 3 is done · step 4a's first PR built (v2.8840): the lowest project's config stands alone and checks clean, and the database client's export has its type written out · its second built (v2.8849): the three programs and the build's check read the project's declarations, the largest holds about 6.6 GB on a dev Mac where it held about 9, and step 4a is done · the build's tsc -b held 10.1 GB on a runner with both projects in one process, 74% of its cap, so it runs them as two processes (v2.8901) · step 6a built (v2.8919): the components, hooks and contexts are a project of their own, the five parts took 5:52 cold on a dev Mac where four took about 10:40, and the short way to the big cut is done
+status: measured 2026-11-24 on a GitHub runner and a dev Mac · the whole program needs 12.0 to 12.3 GB and grows about 190 MB a day · v2.8482 sized the heap from the machine · PR 1 built the same day (v2.8505): npm run typecheck runs three programs, the largest 8.6 GB, and the build checks the app part alone · PR 2 built 2026-11-27 (v2.8696, its line corrected in v2.8707): every tsc ends with a line on its memory and warns from four fifths of its cap · measured again 2026-11-27: the largest part peaks at 9.3 GB, 70% of a runner's cap; no short list of heavy files; the typed database client holds 80 MB; TypeScript 7 is five times as fast and no lighter · PR 3's way chosen 2026-11-27: project references, by layer first · sized the same day as a train of its own · its step 1 built (v2.8749): check:layers refuses a new import that reaches up a layer · one measure run read what declarations cost and save: 2 exports to mend, and the lowest project alone takes the largest part from 9.3 to 7.3 GB · its step 2 built (v2.8757): the type UserRole lives under src/types, and the list fell from 232 rows to 140 · its step 3's first PR built (v2.8788): five shared pieces' types have homes under src/lib, and the list holds 126 rows · its second built (v2.8793): nine feature folders' types have homes under src/lib, the list holds 104 rows, and CLAUDE.md states the rule · its third built (v2.8804): the job window's, the Lien desk's papers' and People's types have homes under src/lib, and the list holds 83 rows · its fourth built (v2.8814): what the lowest layer read from 19 hooks and one context has a home under src/lib, the list holds 54 rows, all the hooks', and step 3 is done · step 4a's first PR built (v2.8840): the lowest project's config stands alone and checks clean, and the database client's export has its type written out · its second built (v2.8849): the three programs and the build's check read the project's declarations, the largest holds about 6.6 GB on a dev Mac where it held about 9, and step 4a is done · the build's tsc -b held 10.1 GB on a runner with both projects in one process, 74% of its cap, so it runs them as two processes (v2.8901) · step 6a built (v2.8919): the components, hooks and contexts are a project of their own, the five parts took 5:52 cold on a dev Mac where four took about 10:40, and the short way to the big cut is done · on a runner, cold, v2.8919's own queue build took 8:44 for the five parts where the four took 13:50, and its largest, the middle project, holds 6.0 GB, 44% of the cap · the deploy's three processes hold 6.0 GB at most where two held 6.5 · the list of edge kernels is read one file at a time, in about 350 MB · scripts/layers-allowed.txt is empty (#10333)
 summary: >
   One tsc over all of src needed 12.3 GB of heap on 2026-11-24 and grew about 190 MB a day, and a
   GitHub runner can give about 13.3 GB. Since v2.8505 the check runs the same files as three
@@ -14,11 +14,11 @@ summary: >
   by layer first. Since v2.8749 a check refuses a new import that reaches up a layer. A measure run of
   2026-11-27 says the lowest project alone takes the largest part from 9.3 to 7.3 GB, for one mend.
   This card holds the numbers, the plan, the train's sizes and the measuring script.
-next: Read the cold lines of v2.8919's first runs on a runner against this card's numbers: the middle project is the largest program now, 6,178 MB by tsc's own count on a dev Mac. Then the choice is the owner's: stop here, since every part has room for months, or go on to step 6b, the components by feature area (15 to 30 PRs), which is the only cut that lowers the largest program again. The hooks' rows of scripts/layers-allowed.txt matter only for step 5, which 6a made unneeded: nine were import lines alone and are mended (#10333), and the other 45 move types and values out of components, for tidiness.
+next: The owner's choice, and nothing else is left of the short way: stop here, since every part has room for months (the largest, the middle project, holds 6.0 GB on a runner, 44% of its cap, and the warning line is 80%), or go on to step 6b, the components by feature area (15 to 30 PRs), which is the only cut that lowers the largest program again. Until then, read the middle project's line on a deploy now and then. scripts/layers-allowed.txt is empty since #10333 and a test holds it empty.
 size: M as a train of three (M · S · L); PR 3 (L) is a train of its own, sized in the card; its steps 1, 2 and 3 (S, S, M) are built; its step 4a (M) is built in two PRs and its step 6a (M) in two; the short way is done; left: 6b (L), on its own yes
 blocker: none
 ver: v2.8482 · 8505 · 8696 · 8707 · 8749 · 8757 · 8788 · 8793 · 8804 · 8814 · 8840 · 8849 · 8901 · 8919
-opinion: the short way is built — step 4a was the memory win and 6a the time win; wait on a runner's numbers and on growth before starting 6b
+opinion: stop here — the short way is built and read on a runner: step 4a was the memory win and 6a the time win, and the largest part has about 4.9 GB under its warning line; start 6b when the middle project's line passes 60% of the cap, not before
 mockup: not required — build tooling, no screen
 ---
 
@@ -109,7 +109,8 @@ run. This card is the real cut. Its first PR shipped as v2.8505, and
   lowest project and then `tsc -b` on the app part, one process after the other
   (`buildRuns` in `scripts/lib/typecheckParts.mjs`). The second finds the lowest project up to date
   and reads its declarations, so no process holds both programs. `--force` forces both: the first by
-  the flag, the app by its build info removed. The first deploy after it says what a runner holds.
+  the flag, the app by its build info removed. The first deploy after it read `lowest` 1:14 at
+  4,441 MB and the app 4:41 at 6,542 MB, 48% of the cap.
 - **Step 6a is built (v2.8867, v2.8919): the components, hooks and contexts are one project.**
   `tsconfig.middle.json` is `src/components`, `src/hooks` and `src/contexts` without their tests. It
   reads the lowest project's declarations and writes its own under `.cache/typecheck/middle`, and the
@@ -120,8 +121,25 @@ run. This card is the real cut. Its first PR shipped as v2.8505, and
 - **What step 6a measured, cold on a dev Mac on 2026-11-29:** `lowest` 0:51, `middle` 3:22, the app
   part 0:28, `tests-lib` 0:34, `tests-rest` 0:37: 5:52 where the four took about 10:40. The middle
   project is the largest program, 6,178 MB by tsc's own *Memory used* with 856,280 lines; the app
-  part holds 1,661 MB resident and `tests-rest` 2,654 MB. A runner's numbers are the cold lines of
-  v2.8919's own runs.
+  part holds 1,661 MB resident and `tests-rest` 2,654 MB.
+- **On a runner, cold, v2.8919's own queue build read** (2026-11-29, a 13,568 MB cap) `lowest` 1:23 at
+  4,450 MB, `middle` 4:40 at 5,991 MB, the app part 0:34 at 1,621 MB, `tests-lib` 1:08 at 4,380 MB
+  and `tests-rest` 0:59 at 2,608 MB: 8:44 where v2.8849's four took 13:50, and the largest holds 44%
+  of the cap where it held 54%. The pull request's own run read 7:22, the middle project at 5,660 MB.
+  The measure run of 2026-11-27 had put the middle project at 6,875 MB at most.
+- **The first deploy after it** (`4a70917b9`) ran tsc three times: `lowest` 1:24 at 4,451 MB, `middle`
+  4:47 at 6,040 MB, 45% of the cap, the app 0:33 at 1,580 MB. As two processes the most held was
+  6,542 MB, 48%; as one, 10,078 MB, 74%.
+- **The list of edge kernels is read one file at a time (v2.8919's last commit).** As first written
+  for step 6a the reader built one TypeScript program over both projects' folders. That held about
+  1.9 GB on the pull request's own run and went past Node's default 2 GB heap on the merge queue's
+  build, where the abort took the type check down and dropped the pull request from the queue. It
+  now parses a file, resolves its imports as tsc does and lets the tree go: the same 8,272 files and
+  348 kernels, in about five seconds and 350 MB. A dev Mac's default heap is 4 GB, so no Mac showed it.
+- **`scripts/layers-allowed.txt` is empty (#10333).** The hooks' 54 rows are mended: nine were import
+  lines alone, 20 types and nine values moved to homes under `src/lib`, two hooks that lived under
+  `src/components` moved up to `src/hooks`, and four hooks moved into the folder of what they draw.
+  `src/lib/layers.test.ts` holds the list empty, so no import reaches up a layer anywhere in `src`.
 
 ## What was measured for the cut
 
