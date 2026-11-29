@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { isQuickEstimateRole } from '../components/estimates/QuickEstimateWizard'
+import { isQuickEstimateRole } from '../lib/estimates/quickEstimateRoles'
 
 /**
  * Whether this person's Write up a change doors are on (v2.4057): the field-role check plus the

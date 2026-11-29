@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 
-import { spotlightTourStepsPresent, type SpotlightTourStep } from '../components/SpotlightTour'
+import { spotlightTourStepsPresent, type SpotlightTourStep } from '../lib/spotlightTourStep'
 import { useToastContext } from '../contexts/ToastContext'
 import { WORKBENCH_TOUR_EMPTY_MESSAGE, WORKBENCH_TOUR_STEPS } from '../lib/bids/workbenchHelp'
 

@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { getDaysInRange } from '../components/people/peopleHoursTabShared'
+import { getDaysInRange } from '../lib/people/daysInRange'
 import { peopleMissingPayReports, type PayReportPeriodStub } from '../lib/pay/missingPayReports'
 import {
   afterPayReportRetry,

@@ -2,20 +2,8 @@
 # `npm run check:layers` refuses any import that reaches up and is not here. The rule is in scripts/lib/layers.mjs.
 # This list only shrinks. `npm run check:layers -- --write` takes off the rows that are mended.
 # A row is added by hand alone, and only when a listed file was renamed.
-src/hooks/useBidEditController.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useBoardCustomerLines.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useBoardDots.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useBulkGeneratePayStubs.ts -> src/components/people/peopleHoursTabShared.ts
 src/hooks/useDrawBillPick.tsx -> src/components/jobs/SubSheetDrawBillModal.tsx
-src/hooks/useEstimateDetailData.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useJobFormAutosaveEngine.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useJobMessages.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useJobThreadSummary.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useJobsMercuryAllocations.ts -> src/components/jobs/PartsUnattributedMercuryListModal.tsx
-src/hooks/useQuickEstimateDoor.ts -> src/components/estimates/QuickEstimateWizard.tsx
-src/hooks/useQuickfillMessages.ts -> src/components/gc/messages/useMessagesLive.ts
 src/hooks/useScheduleDispatchAddBlockModal.ts -> src/components/schedule/ScheduleDispatchAddBlockModal.tsx
-src/hooks/useScheduleDispatchHubModes.ts -> src/components/schedule/scheduleDispatchRemoveBlockModal.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskFinishSheet.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPercentSheet.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPhotoSheet.tsx
@@ -25,5 +13,3 @@ src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskHandOnSheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskMoveDaySheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskPassSheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskStuckSheet.tsx
-src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/formatters.ts
-src/hooks/useWorkbenchHelp.ts -> src/components/SpotlightTour.tsx

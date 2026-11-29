@@ -20,7 +20,7 @@ import {
   summarizeMultiCellAddResult,
 } from '../lib/scheduleDispatch/multiCellAdd'
 import { hubModeClears, type HubModeEntry, type HubModePageEntry } from '../lib/scheduleDispatch/hubModes'
-import { validateScheduleDispatchBlockTimeRange } from '../components/schedule/scheduleDispatchRemoveBlockModal'
+import { validateScheduleDispatchBlockTimeRange } from '../lib/schedule/dispatchBlockTimeRange'
 import type { ScheduleDispatchCardPlacementMode, ScheduleDispatchCardPlacementVariant } from '../lib/schedule/scheduleDispatchCardPlacement'
 import type { useScheduleDispatchHubData } from './useScheduleDispatchHubData'
 

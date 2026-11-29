@@ -31,6 +31,7 @@ import {
   type QuickEstimateSummaryInput,
 } from '../../lib/quickEstimate'
 import type { EstimateLineItemNormalized } from '../../lib/estimateLineItemNormalize'
+import { QUICK_ESTIMATE_ROLES, isQuickEstimateRole } from '../../lib/estimates/quickEstimateRoles'
 
 /**
  * Quick Estimate wizard (v2.2293, owner-approved mockup v4) — the field
@@ -61,19 +62,7 @@ type WizardPhoto = { id: string; previewUrl: string | null; filename: string }
 
 const QUICK_ESTIMATE_PHOTO_BUCKET = 'estimate-field-photos'
 
-/** Roles whose dashboards can carry the Quick Estimate button. */
-export const QUICK_ESTIMATE_ROLES = [
-  'dev',
-  'master_technician',
-  'primary',
-  'estimator',
-  'superintendent',
-  'subcontractor',
-] as const
-
-export function isQuickEstimateRole(role: string | null | undefined): boolean {
-  return role != null && (QUICK_ESTIMATE_ROLES as readonly string[]).includes(role)
-}
+export { QUICK_ESTIMATE_ROLES, isQuickEstimateRole }
 
 function jobLabel(j: WizardJob): string {
   const head = j.hcp.trim() ? `HCP ${j.hcp.trim()} — ${j.name}` : j.name

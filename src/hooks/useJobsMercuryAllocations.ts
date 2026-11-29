@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
 import { fetchMercuryJobAllocationsWithAttributionForJob } from '../lib/fetchMercuryJobAllocationsWithAttributionForJob'
 import { loadMercuryAllocModalDataForTransaction, type MercuryAllocModalData } from '../lib/mercuryAllocModalData'
-import { loadUsersOptionsForBankingAttribution } from '../components/jobs/PartsUnattributedMercuryListModal'
+import { loadUsersOptionsForBankingAttribution } from '../lib/bankingAttributionUsers'
 import {
   fetchUnattributedMercuryLinesForManyJobs,
   type UnattributedMercuryLineForJob,
