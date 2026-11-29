@@ -448,8 +448,12 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
     the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
     two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
-  - **A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
-    minute*, and the function's own reason is not shown.
+  - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
+    minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
+    service's own reason and offers **Email** the company **again**, which sends the email alone.
+    `gc-trade-email` already took a second send and already passed the reason on, so nothing is
+    owed on prod. Seen on a scratch page with a made-up answer, not on the live tab. The press
+    lasts while the card is open: nothing records that an email did not go.
   - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
     page reads it as good and being checked, and the company's record still offers **Mark it good**.
   - **The bench row offers *Remove from the bench…* on a company we emailed** (1c), and says *no

@@ -236,6 +236,8 @@ To check one:
 
 If the certificate is missing something, leave those lines unticked. Then press {{button:outline|Send it back, naming 2 things missing}}. The trade gets an email with the lines you left unticked. You must tick at least one line first, so nothing goes back unread.
 
+Sometimes the email does not go. The card then says why, and the certificate stays marked as sent back. Press {{button:outline-blue|Email Capped Concrete again}} to send the email alone once more.
+
 :::example A change that sends a trade back to their agent
 You raise an amount on a job's sheet and publish it. Each certificate you marked good for that job now reads {{chip:yellow|The sheet changed since their certificate}}. A fix to the line at the foot of the sheet changes nothing.
 :::
