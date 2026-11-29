@@ -244,7 +244,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
                   {look.people.onSite ? (
                     <>
                       <strong style={{ color: 'var(--text-strong)' }}>{look.people.onSite.names.length ? look.people.onSite.names.join(', ') : 'a crew'}</strong>
-                      {look.people.onSite.jobLabel ? <span style={{ color: 'var(--text-muted)' }}> on {look.people.onSite.jobLabel}</span> : null}
+                      <span style={{ color: 'var(--text-muted)' }}> on {look.people.onSite.jobWords}</span>
                       {look.people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(look.people.onSite.since)}</span> : null}
                     </>
                   ) : (
