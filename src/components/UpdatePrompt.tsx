@@ -24,7 +24,9 @@ import {
   updatePillIgnoresPress,
   updatePillPress,
   updatePillSide,
+  updatePillStake,
   updatePillView,
+  type UpdatePillStake,
   type UpdatePillSide,
   type UpdatePillWarn,
 } from '../lib/updatePillWarn'
@@ -105,6 +107,8 @@ export function UpdatePrompt() {
   const [autoUpdating, setAutoUpdating] = useState(false)
   /** v2.8499: the pill over typed words: showing what was typed, then offering **Reload anyway**. */
   const [warn, setWarn] = useState<UpdatePillWarn>('ready')
+  /** What the warning names, set at the press that raised it: typed words, or a form's answers (finding 557). */
+  const [stake, setStake] = useState<UpdatePillStake>('typed')
   const tourRef = useRef<TypedTour | null>(null)
   /** When the warning took the pill's place. A press right behind it is a double press's second half. */
   const warnedAtRef = useRef<number | null>(null)
@@ -252,9 +256,11 @@ export function UpdatePrompt() {
 
   /** The pill's first button: **Reload**, or **Reload anyway** once the walk has shown what goes. */
   const pressReload = useCallback(() => {
-    const press = updatePillPress(warn, pageHoldsTypedText())
+    const typed = pageHoldsTypedText()
+    const press = updatePillPress(warn, typed, unsavedHoldCount() > 0)
     if (press === 'nothing') return
     if (press === 'show') {
+      setStake(updatePillStake(typed))
       // Each stop's places, once the page has landed on them, say where the pill may sit: never over
       // the words it warns about.
       const tour = startTypedTextTour({
@@ -415,7 +421,7 @@ export function UpdatePrompt() {
   // never shows the pill — the top window owns the reload.
   if (!needRefresh || (typeof window !== 'undefined' && window.self !== window.top)) return null
 
-  const view = updatePillView(warn)
+  const view = updatePillView(warn, stake)
   // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
   const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, held: view.warned || autoUpdating })
   if (stands === 'wait') return null

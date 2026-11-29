@@ -352,3 +352,25 @@ export function holdLineWords(schema: FormSchema, values: FormValues, lang: Fill
   const boxes = more > 0 ? `${shown.join(', ')}, ${fillString(lang, 'andMore', { n: more })}` : shown.join(', ')
   return fillString(lang, 'fixFirstNamed', { boxes })
 }
+
+/** A value as nothing: not given, an empty box, or a tick that is off. */
+function emptyAnswer(v: FormValues[string] | undefined): boolean {
+  return v === undefined || v === null || v === false || (typeof v === 'string' && v.trim() === '')
+}
+
+/**
+ * True once the signer has given the form an answer of their own: a box, a tick or a picked day that is not as the
+ * page opened it (finding 557). `seeded` is what the office or the roster filled in ahead, which a reload brings
+ * back. A tick, a picked day or a choice is not typed words, so the page-wide watch for typed words never saw them,
+ * and the app could reload a half-filled form by itself after five minutes out of sight.
+ */
+export function signerGaveAnAnswer(values: FormValues, seeded: FormValues = {}): boolean {
+  const keys = new Set([...Object.keys(values), ...Object.keys(seeded)])
+  for (const key of keys) {
+    const now = values[key]
+    const before = seeded[key]
+    if (emptyAnswer(now) && emptyAnswer(before)) continue
+    if (now !== before) return true
+  }
+  return false
+}

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useHoldsUnsavedWork } from '../../../hooks/useHoldsUnsavedWork'
+import { signerGaveAnAnswer } from '../../../lib/forms/formFillState'
 import { PdfPageCanvas } from '../formStudio/PdfPageCanvas'
 import { FormFillOverlay, type SignaturePreview } from './FormFillOverlay'
 import { pdfRectToScreen, type FormBox, type FormSchema, type FormValues } from '../../../lib/forms/formSchema'
@@ -53,6 +55,8 @@ export function ContractFormFill({
   seeded?: FormValues
 }) {
   const narrow = useMatchMedia(LENS_QUERY)
+  // Finding 557: a half-filled form holds the app's own reload off, ticks and picked days too, as the signature forms do.
+  useHoldsUnsavedWork(signerGaveAnAnswer(values, seeded), 'Form answers')
   const [pdf, setPdf] = useState<ArrayBuffer | null>(null)
   const [pdfError, setPdfError] = useState<string | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)

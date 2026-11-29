@@ -17,6 +17,11 @@ export type UpdatePillWarn = 'ready' | 'showing' | 'shown'
 
 export const UPDATE_PILL_READY_WORDS = 'A new version is ready.'
 export const UPDATE_PILL_TYPED_WORDS = 'Reloading clears what you typed.'
+/** The warning when nothing typed is at stake and a form still holds answers: ticks, picked days, a drawing (finding 557). */
+export const UPDATE_PILL_ANSWERS_WORDS = 'Reloading clears your answers on this page.'
+
+/** What a reload would drop: words someone typed, or answers a form holds that are not typed words. */
+export type UpdatePillStake = 'typed' | 'answers'
 export const UPDATE_PILL_PRESS = 'Reload'
 export const UPDATE_PILL_CONFIRM = 'Reload anyway'
 
@@ -29,9 +34,9 @@ export type UpdatePillView = {
   warned: boolean
 }
 
-export function updatePillView(warn: UpdatePillWarn): UpdatePillView {
+export function updatePillView(warn: UpdatePillWarn, stake: UpdatePillStake = 'typed'): UpdatePillView {
   if (warn === 'ready') return { words: UPDATE_PILL_READY_WORDS, press: UPDATE_PILL_PRESS, pressDead: false, warned: false }
-  return { words: UPDATE_PILL_TYPED_WORDS, press: UPDATE_PILL_CONFIRM, pressDead: warn === 'showing', warned: true }
+  return { words: stake === 'answers' ? UPDATE_PILL_ANSWERS_WORDS : UPDATE_PILL_TYPED_WORDS, press: UPDATE_PILL_CONFIRM, pressDead: warn === 'showing', warned: true }
 }
 
 /**
@@ -79,9 +84,18 @@ export type UpdatePillPress =
   /** A press on the dead press. Nothing happens. */
   | 'nothing'
 
-/** What a press on the pill's first button does. `typedText` is the page as it is at the press. */
-export function updatePillPress(warn: UpdatePillWarn, typedText: boolean): UpdatePillPress {
+/**
+ * What a press on the pill's first button does. `typedText` is the page as it is at the press. `holds` is true while
+ * a form says it holds unsaved work (finding 557): its ticks and picks are not typed words, and the pill's Reload
+ * dropped them with no warning. Either one makes the first press a warning.
+ */
+export function updatePillPress(warn: UpdatePillWarn, typedText: boolean, holds = false): UpdatePillPress {
   if (warn === 'showing') return 'nothing'
   if (warn === 'shown') return 'reload'
-  return typedText ? 'show' : 'reload'
+  return typedText || holds ? 'show' : 'reload'
+}
+
+/** What the warning names: typed words when there are any, since the walk shows them, else the form's answers. */
+export function updatePillStake(typedText: boolean): UpdatePillStake {
+  return typedText ? 'typed' : 'answers'
 }
