@@ -7933,6 +7933,23 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   .contractLibraryTabs { gap: 0; flex-wrap: wrap; }
   .contractLibraryTab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0.5rem 0.3rem; font-size: 0.8125rem; white-space: nowrap; }
 }
+/* The Contract library's Packets and Scope tabs (punch list #376, findings 436 to 438, 456 and 457). Each has two
+   parts, a list to pick from and what is picked. At a desk they stand side by side. Side by side at 375 px the second
+   part was 47 px wide, a word a line, and the window slid sideways under rows that could not fit. Under 640 px the
+   two parts stack. A Scope item's words take a whole line there and its presses go under them. */
+.contractLibraryTwoParts { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 1rem; }
+.contractScopeRow { display: flex; }
+.contractScopeRowWords { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .contractLibraryTwoParts { grid-template-columns: minmax(0, 1fr); }
+  .contractScopeRow { flex-wrap: wrap; justify-content: flex-end; }
+  .contractScopeRowWords { flex: 1 1 100%; }
+}
+/* The library's presses and boxes for a thumb: none under 44 px, and a tick's whole line is its press. */
+@media (pointer: coarse), (max-width: 640px) {
+  .contractLibraryPress, .contractLibraryField, .contractLibraryTick { min-height: 44px; }
+  .contractScopePress { min-height: 44px; min-width: 44px; }
+}
 /* The Pay calendar's word press (punch list #323): a line of small words that opens the window. The underline alone
    marks it, in the colour of the words beside it; dotted at rest, solid on hover, thicker for the keyboard. */
 .payCalendarPress {
