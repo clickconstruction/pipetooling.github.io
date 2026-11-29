@@ -256,7 +256,7 @@ describe('typecheckParts: the build runs', () => {
     expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, false])
     // The first run is every project the app part reads as declarations, and the app names each in `references`.
     expect(runs.slice(0, -1).map((r) => r.part.config)).toEqual(app.references)
-    expect(runs.at(-1)?.part).toBe(k.BUILD_PART)
+    expect(runs[runs.length - 1]?.part).toBe(k.BUILD_PART)
   })
 
   it('passes extra arguments to both', () => {
