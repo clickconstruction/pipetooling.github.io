@@ -3394,7 +3394,7 @@ The person doing a task may add a place it lacks from where they stand (`TaskPla
 The giver adds it on **Where is it?** with **＋ Add the way in**, from the painted maps that come within a mile of the ring (`waysNearPlace` in `taskPlaceWay.ts`), a place chip that has one wears the paint's stroke and brings it along, and the doer sees the line on the place's picture with **Directions to the start** and **Open the map**;
 whoever reads the task reads the map (→ *Painted map*).
 The word a person reads is **place** and the mark on a map is a **dot**: *pin* is the pin bar's word for a pinned page, and *location* is where a person is.
-The train and its calls: `to-dos/task-places/README.md`.
+The train and its calls were on `to-dos/task-places/README.md`, closed 2026-11-29 and kept in git history.
 
 ### Painted map
 Lines somebody walked, drove or drew by hand on the view from above, and named places with a word and a photo, on a job or a development (punch list #345;
