@@ -25,6 +25,16 @@ describe('a link with no key says the next step (finding 556)', () => {
     }
   })
 
+  it('the smoke suite finds the page by the same line, never by words of its own', () => {
+    // v2.8970 changed the words, and two smoke specs that named the old ones failed on the next deploy.
+    for (const spec of ['submittal-room', 'scroll-lock']) {
+      const src = readFileSync(`e2e/${spec}.spec.ts`, 'utf8')
+      expect(src, spec).toContain("import { LINK_MISSING_KEY } from '../src/lib/portal/linkMissingKey'")
+      expect(src, spec).toContain('getByText(LINK_MISSING_KEY)')
+      expect(src, spec).not.toContain("getByText('This link is")
+    }
+  })
+
   it('a function’s own sentence is still found by its words: that one is not this line', () => {
     expect(knownPortalRefusal('This link is incomplete.')).toBe('saidLinkIncomplete')
     expect(knownPortalRefusal(LINK_MISSING_KEY)).toBeNull()
