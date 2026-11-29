@@ -17,7 +17,7 @@ export function JobPapersGateModal({ jobId, role, onClose, onOpenJob, returnPath
   return (
     <ResponsiveModalShell title="Papers to sign" onRequestClose={onClose} maxWidthDesktop={managing ? 860 : 480} zIndex={zIndex}>
       <div style={{ display: 'grid', gap: '0.75rem', padding: '0.25rem 0 0.75rem' }} data-testid="job-papers-gate-modal">
-        <JobPapersGate jobId={jobId} onOpenJob={onOpenJob} returnPath={returnPath} />
+        <JobPapersGate jobId={jobId} onOpenJob={onOpenJob} returnPath={returnPath} frame />
         {office ? (
           managing ? (
             <JobDocumentsRequiredPapers job={{ id: jobId }} />

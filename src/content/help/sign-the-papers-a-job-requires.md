@@ -20,13 +20,16 @@ You meet it in a few places.
 
 ## Read and sign
 
-1. Press the locked job. A card opens named **Before you open** with the job's number.
-2. The card lists each paper and says which are signed.
-3. Press the blue button. It names the paper, such as {{button:blue|Read and sign: Site rules}}.
-4. Read the paper. Sign at the bottom and press the button there.
-5. Press **Back to the job**.
+1. Press the locked job. The job shows as locked, behind a frosted sheet. A lock and a line say how many papers unlock it, such as *Sign 1 paper to unlock this job*.
+2. On the sheet is a card named **Before you open** with the job's number.
+3. The card lists each paper and says which are signed.
+4. Press the blue button. It names the paper, such as {{button:blue|Read and sign: Site rules}}.
+5. Read the paper. Sign at the bottom and press the button there.
+6. Press **Back to the job**.
 
 The card comes back and says what is left. Sign the next paper the same way.
+
+The grey bars behind the sheet are a drawing. Nothing of the job is sent to your phone until you sign.
 
 ## When nothing is left
 

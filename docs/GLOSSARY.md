@@ -221,6 +221,7 @@ The chip *2 papers to sign* in the job window's head counts them.
 A sub with no login signs on their own page: the card **Work on J2391** stands in for the job's rows until each paper is signed (v2.7675, `SubPortalJobPapersCard.tsx`).
 **The prompt** (v2.7652, `JobPapersGate.tsx`): opening a job you owe a paper on draws **Before you open J…** in place of the job, with **Read and sign** on the first paper not signed and **Open the job** when nothing is left.
 Since v2.8801 a login tied to no People file reads on the prompt which presses fix it, **Create roster row** or **Link account** on the person's desk, with a door: **Open your desk** in a new tab for the office, **Call office** for everyone else.
+Since v2.8812 the prompt that stands in place of a job draws the job locked: grey bars with no word in them behind a frosted sheet, a lock, the job's number and how many papers unlock it, with the card on top ([`JobLockedSheet.tsx`](../src/components/jobs/JobLockedSheet.tsx), `lockedSheetWords`), in the window and in Job Mode, and never once nothing is left to sign.
 The office's roster says the same on the person's row with **Open their desk**, and names over its table who cannot sign yet (`jobPapersNoFile.ts`).
 A locked job in a list shows its number and a lock, never its name, for everyone but the office.
 The Needs you line **Papers to sign** leads to the prompt.

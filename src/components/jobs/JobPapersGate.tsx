@@ -6,12 +6,13 @@ import { useMyJobPapers } from '../../hooks/useJobsClosedToMe'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { isOfficeRole } from '../../lib/doorRoles'
 import { officeTelHref } from '../../lib/fieldJobLookup'
-import { JOB_PAPERS_RETURN_KEY, LOCKED_ROW_NAME, jobPapersGateView, lockedJobWords } from '../../lib/jobs/jobPapers'
+import { JOB_PAPERS_RETURN_KEY, LOCKED_ROW_NAME, jobPapersGateView, lockedJobWords, lockedSheetWords } from '../../lib/jobs/jobPapers'
 import { supabaseJobPapersIo, type JobPapersIo } from '../../lib/jobs/jobPapersIo'
 import { NO_FILE_WORDS, deskHrefForLogin } from '../../lib/jobs/jobPapersNoFile'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import OfflineRetryPanel from '../OfflineRetryPanel'
+import { JobLockedSheet } from './JobLockedSheet'
 
 const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '0.9rem', display: 'grid', gap: '0.65rem' }
 const title: CSSProperties = { margin: 0, fontSize: '1.0625rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-strong)' }
@@ -45,6 +46,7 @@ export function JobPapersGate({
   onOpenJob,
   returnPath,
   footer,
+  frame = false,
   io = supabaseJobPapersIo,
 }: {
   jobId: string
@@ -53,6 +55,8 @@ export function JobPapersGate({
   /** The in-app path to come back to after signing. Defaults to the page the prompt is on. */
   returnPath?: string
   footer?: ReactNode
+  /** Draw a job that still waits on a paper locked: the sheet, the lock and its words, with this card on top. */
+  frame?: boolean
   io?: JobPapersIo
 }) {
   const read = useMyJobPapers(jobId)
@@ -106,7 +110,8 @@ export function JobPapersGate({
     }
   }
 
-  return (
+  const locked = frame ? lockedSheetWords(read.mine) : null
+  const theCard = (
     <div style={card} data-job-papers-gate={view.allSigned ? 'signed' : 'owed'}>
       <h4 style={title}>{view.title}</h4>
       <p style={lead}>{view.lead}</p>
@@ -156,6 +161,15 @@ export function JobPapersGate({
       {view.hidden ? <p style={quiet}>{view.hidden}</p> : null}
       {footer}
     </div>
+  )
+  // A job that still waits on a paper is drawn locked where the card stands in place of the job. With nothing left
+  // to sign the sheet is gone, and the card offers the job.
+  return locked ? (
+    <JobLockedSheet title={locked.title} line={locked.line}>
+      {theCard}
+    </JobLockedSheet>
+  ) : (
+    theCard
   )
 }
 
