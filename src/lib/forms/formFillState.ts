@@ -204,6 +204,14 @@ export function reviewRows(schema: FormSchema, values: FormValues, lang: FillLan
   return rows
 }
 
+/**
+ * The page read larger on a phone (punch list #453): twice the size that fits the screen, so a letter page's print is
+ * about its size on paper, and never past the 1.6 px/pt the fit itself stops at. The page then pans inside its frame.
+ */
+export function largePageScale(fit: number): number {
+  return Math.min(1.6, Math.max(fit, fit * 2))
+}
+
 /** Fit a page to a container width; never upscale past 1.6 px/pt. */
 export function fitScale(containerWidth: number, pageWidth: number): number {
   if (!(containerWidth > 0) || !(pageWidth > 0)) return 1
@@ -254,6 +262,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     country: 'Country',
     addressTap: 'Press to fill in the address',
     readWords: 'Read the words',
+    readLarger: 'Read the page larger',
+    wholePage: 'Back to the whole page',
+    largerNote: 'Drag to move across the page.',
     hideWords: 'Hide the words',
     wordsNote: 'The same words as the page below, in type a phone can read.',
   },
@@ -300,6 +311,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     country: 'País',
     addressTap: 'Oprima para llenar la dirección',
     readWords: 'Leer el texto',
+    readLarger: 'Ver la página más grande',
+    wholePage: 'Volver a la página completa',
+    largerNote: 'Arrastre para moverse por la página.',
     hideWords: 'Ocultar el texto',
     wordsNote: 'El mismo texto de la página de abajo, en letra que se lee en un teléfono.',
   },

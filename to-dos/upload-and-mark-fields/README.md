@@ -1,8 +1,8 @@
 ---
 name: "Documents: upload a document, mark the places someone fills in, and send it to be filled and signed"
 number: 453
-group: ready
-status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · every pick taken by the person the same day, *Yes, every pick* · building as a train of five · PRs 1 to 4 built (v2.8911, v2.8925, v2.8929, and PR 4 as a migration, v2.8930, and its client, v2.8933)
+group: close
+status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · every pick taken by the person the same day, *Yes, every pick* · building as a train of five · all five PRs built (v2.8911, v2.8925, v2.8929, PR 4 as a migration, v2.8930, and its client, v2.8933, and v2.8935) · not yet walked on the live site
 summary: >
   A person uploads a document of their own, marks the places a recipient would fill in, and sends
   it off to be filled and signed. The engine is in the app already: the Form Studio draws an
@@ -11,9 +11,9 @@ summary: >
   library, shows for a dev and the controller, and on prod only a dev can store the file. The road
   from the file to a sent paper crosses four places. This card puts one press on Documents →
   Agreements, one window with four steps, and a list of what was uploaded with where each stands.
-next: PR 5, the signer's larger page, then the live walk on ZZ Test rows once the push and the deploy are in.
-size: M as a train of five (S · M · S · S · S); left: PR 5 (S)
-blocker: None. PR 4 owes one push, the database lane's.
+next: The live walk on ZZ Test rows, the seven steps under How to verify, once the push and the deploy are in.
+size: M as a train of five (S · M · S · S · S), built; left: the live walk (S)
+blocker: The push of migration 20261129164317, the database lane's, before the office's roles can keep a document.
 opinion: build — the engine is there and is live, and this is a door, a window and a list on top of it
 ---
 
@@ -218,10 +218,21 @@ docs its change touches. *Owes* says what the PR needs on prod after its merge.
 4. **The office is let in (S). Built: the migration as v2.8930, the press as v2.8933.** One migration: the table's insert, update and delete, and the
    bucket's policy, for the owner and an assistant beside the controller and a dev. The client works
    on either side of the push, since a refused store says its reason. *Owes:* one `supabase db push`.
-5. **Read the page larger (S).** On the signer's page, under 760 px. Client only. *Owes:* nothing.
+5. **Read the page larger (S). Built, v2.8935.** On the signer's page, under 760 px. Client only. *Owes:* nothing.
 
 Dropped from this train: **the office opens the signed file**, call 5's build. The person said yes to
 it, and the `nda-flow` thread builds it as its gap G12.
+
+**Drawn on the card and left out of the build, each a small step later:**
+
+- ***Not here? Upload a document…*** under Send a paper's list. It was left out so the train changes nothing in the
+  send's own window, where the `nda-flow` thread builds.
+- **Archive** on a kept document. A retired form means nothing to the app today, so a kept document stays on the
+  list. A draft nobody was sent has **Delete…**.
+- **A HEIC photo.** It is turned away with *Save it as a JPG and upload that.*
+
+**Not checked on prod, each for the first sitting:** the push's read-back by role, that a phone's camera roll hands
+the picker a JPG, and the size at which a signer's phone draws 25 scanned pages without a wait.
 
 Not in this train: a Word file made into a PDF, a value of ours locked at the send, a second outside
 signer, and a tab of its own.

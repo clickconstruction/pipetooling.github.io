@@ -3,7 +3,7 @@ import { PdfPageCanvas } from '../formStudio/PdfPageCanvas'
 import { FormFillOverlay, type SignaturePreview } from './FormFillOverlay'
 import { pdfRectToScreen, type FormBox, type FormSchema, type FormValues } from '../../../lib/forms/formSchema'
 import type { PartyRegion } from '../../../lib/forms/formParties'
-import { acceptDigitsInput, boxHelp, boxLabel, displayValue, fillProgress, fillString, fitScale, hasAdvancedBoxes, isRequiredBox, lensSequence, reviewRows, setOneOfValue, toggleCheckbox, type FillLang } from '../../../lib/forms/formFillState'
+import { acceptDigitsInput, boxHelp, boxLabel, displayValue, fillProgress, fillString, fitScale, hasAdvancedBoxes, largePageScale, isRequiredBox, lensSequence, reviewRows, setOneOfValue, toggleCheckbox, type FillLang } from '../../../lib/forms/formFillState'
 import { ADDRESS_LINES, composeAddress, detailInputHints, detailOf, formatPhone, splitAddress, type AddressParts } from '../../../lib/forms/formDetails'
 import { isFilled } from '../../../lib/forms/formSchema'
 import { paperWordsOf } from '../../../lib/forms/paperToForm'
@@ -65,6 +65,9 @@ export function ContractFormFill({
   // the page is too small to read, and one press away at a desk.
   const words = useMemo(() => paperWordsOf(schema), [schema])
   const [wordsOpen, setWordsOpen] = useState<boolean | null>(null)
+  // An uploaded page has no words to show as text, and at a phone's width its print is small (punch list #453): one
+  // press draws the page at twice the size inside its frame, to pan across, with the box being asked still lit.
+  const [large, setLarge] = useState(false)
   const showWords = wordsOpen ?? narrow
   const containerRef = useRef<HTMLDivElement>(null)
   const lensRef = useRef<HTMLDivElement>(null)
@@ -102,7 +105,8 @@ export function ContractFormFill({
   }, [])
 
   const firstPage = schema.pages[0] ?? { width: 612, height: 792 }
-  const scale = fitScale(containerWidth, firstPage.width)
+  const fit = fitScale(containerWidth, firstPage.width)
+  const scale = narrow && large ? largePageScale(fit) : fit
   const sequence = useMemo(() => lensSequence(schema, showAdvanced), [schema, showAdvanced])
   const progress = useMemo(() => fillProgress(schema, values), [schema, values])
   const current: FormBox | null = sequence[Math.min(lensIndex, Math.max(0, sequence.length - 1))] ?? null
@@ -251,7 +255,7 @@ export function ContractFormFill({
         </div>
       ) : null}
 
-      <div ref={containerRef} style={{ width: '100%', overflow: 'auto', border: `1px solid ${HAIR}`, borderRadius: 8, background: BAND, padding: '0.5rem' }}>
+      <div ref={containerRef} data-page-frame={narrow && large ? 'large' : 'fit'} style={{ width: '100%', overflow: 'auto', maxHeight: narrow && large ? '55vh' : undefined, border: `1px solid ${HAIR}`, borderRadius: 8, background: BAND, padding: '0.5rem' }}>
         {pdfError ? (
           <p style={{ margin: 0, padding: '1rem', color: PAPER_RED, fontSize: '0.875rem' }}>Could not load the form: {pdfError}</p>
         ) : !pdf ? (
@@ -276,6 +280,24 @@ export function ContractFormFill({
           ))
         )}
       </div>
+
+      {narrow && pdf ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            aria-pressed={large}
+            onClick={() => {
+              setLarge((v) => !v)
+              // Once the page is drawn again at its new size, bring the box being asked back into view.
+              if (current) requestAnimationFrame(() => requestAnimationFrame(() => scrollBoxIntoView(current.key)))
+            }}
+            style={{ ...pill, minHeight: 44 }}
+          >
+            {large ? t('wholePage') : t('readLarger')}
+          </button>
+          {large ? <span style={{ fontSize: '0.8125rem', color: MUTED }}>{t('largerNote')}</span> : null}
+        </div>
+      ) : null}
 
       {hasAdvancedBoxes(schema) ? (
         <button type="button" onClick={() => setShowAdvanced((v) => !v)} style={{ ...pill, alignSelf: 'flex-start' }}>
