@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { addressesOnFile } from '../lib/addresses/addressesOnFile'
-import { lookAlikes, pairKeys, type LookAlikePair, type LookAlikes, type MapPoint, type PlaceAnswer } from '../lib/addresses/lookAlikes'
+import { lookAlikes, pairKeys, type LookAlikePair, type LookAlikes, type MapPoint } from '../lib/addresses/lookAlikes'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { formatErrorMessage } from '../utils/errorHandling'
 import type { SpellingFixRow } from '../lib/addresses/fixSpelling'
 import { everyRow, forgetAddressesOnFile, readAddresses } from './useAddressesOnFile'
+import { readAnswers } from '../lib/addresses/placeAnswersIo'
 
 /**
  * Addresses that look alike (punch list #439, piece 2): the reads and the two writes behind the window and the
@@ -25,16 +26,8 @@ async function readMapPoints(): Promise<Map<string, MapPoint>> {
   return out
 }
 
-/** Every kept answer. Throws with the reason. The job form's question reads it too (`useSameSpotOnFile`). */
-export async function readAnswers(): Promise<PlaceAnswer[]> {
-  const rows = await everyRow('address_place_answers', 'key_a, key_b, same, by_name, answered_at', 'key_a')
-  const out: PlaceAnswer[] = []
-  for (const r of rows) {
-    if (typeof r.key_a !== 'string' || typeof r.key_b !== 'string' || typeof r.same !== 'boolean') continue
-    out.push({ keyA: r.key_a, keyB: r.key_b, same: r.same, byName: typeof r.by_name === 'string' ? r.by_name : '', at: typeof r.answered_at === 'string' ? r.answered_at : '' })
-  }
-  return out
-}
+// `readAnswers` lives in `src/lib/addresses/placeAnswersIo.ts` so the secrecy reads can use it (the layer rule); exported again here.
+export { readAnswers }
 
 /** One whole read: every address on file, the map's points and the answers, paired up. Throws with the reason. */
 export async function readLookAlikes(): Promise<LookAlikes> {

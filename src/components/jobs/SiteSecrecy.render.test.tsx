@@ -174,6 +174,133 @@ describe('SiteSecrecy', () => {
     expect(within(on).queryByRole('button')).toBeNull()
   })
 
+  it('on a lone job the site is its address, the lead says so, and the neighbour is told when it turns on', async () => {
+    const lone = { address: '12 Sample St' }
+    const readLive = vi.fn<SiteSecrecyIo['readLive']>(async () => null)
+    const io = fakeIo({ readLive })
+    const onChanged = vi.fn()
+    renderWithProviders(<SiteSecrecy site={lone} role="assistant" boxed={false} onChanged={onChanged} io={io} testId="job-site-secrecy" />)
+    const block = await screen.findByTestId('job-site-secrecy')
+    expect(within(block).getByText(/every job at this address/)).toBeTruthy()
+    fireEvent.click(within(block).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    fireEvent.click((await screen.findAllByRole('radio'))[1]!)
+    readLive.mockResolvedValue({ ...ON, development_id: null, address_key: '12 sample street', address: '12 Sample St' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn it on and ask 12 people to sign' }))
+    await waitFor(() => expect(io.turnOn).toHaveBeenCalledWith(lone, 'book-sec'))
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+    expect(io.preview).toHaveBeenCalledWith(lone)
+  })
+
+  it('a job in a development reads the on state with no press, and draws nothing while it is off', async () => {
+    const { unmount, container } = renderWithProviders(<SiteSecrecy site={SITE} mode="reads" role="assistant" io={fakeIo()} testId="job-site-secrecy" />)
+    await waitFor(() => expect(container.querySelector('[data-testid="job-site-secrecy"]')).toBeNull())
+    unmount()
+    const io = fakeIo({ readLive: vi.fn(async () => ON) })
+    renderWithProviders(<SiteSecrecy site={SITE} mode="reads" role="assistant" io={io} testId="job-site-secrecy" />)
+    const block = await screen.findByTestId('job-site-secrecy')
+    expect(within(block).getByText('ZZ Test site secrecy paper')).toBeTruthy()
+    expect(within(block).getByText('This job’s development has secrecy on. Turn it off on the development’s page.')).toBeTruthy()
+    expect(within(block).queryByRole('button')).toBeNull()
+  })
+
+  it('a block that only reads says nothing of a read that failed', async () => {
+    const io = fakeIo({ readLive: vi.fn(async () => Promise.reject(new Error('offline'))) })
+    const { container } = renderWithProviders(<SiteSecrecy site={SITE} mode="reads" role="assistant" io={io} testId="job-site-secrecy" />)
+    await waitFor(() => expect(io.readLive).toHaveBeenCalled())
+    expect(container.querySelector('[data-testid="job-site-secrecy"]')).toBeNull()
+  })
+
+  it('in Send a paper, a site that is off is one question, and Only send this one ends it for that site', async () => {
+    const io = fakeIo()
+    const { rerender, container } = renderWithProviders(<SiteSecrecy site={{ address: '12 Sample St' }} mode="offer" role="assistant" io={io} testId="send-secrecy" />)
+    const block = await screen.findByTestId('send-secrecy')
+    expect(within(block).getByText(/^Secrecy is not on for this site\./)).toBeTruthy()
+    // The offer says it once: no Off line above the sentence.
+    expect(within(block).queryByText('Off')).toBeNull()
+    expect(within(block).getAllByRole('button').map((b) => b.textContent)).toEqual(['Turn on secrecy for this site', 'Only send this one'])
+    fireEvent.click(within(block).getByRole('button', { name: 'Only send this one' }))
+    await waitFor(() => expect(container.querySelector('[data-testid="send-secrecy"]')).toBeNull())
+    expect(io.turnOn).not.toHaveBeenCalled()
+    // Another site is another question.
+    rerender(<SiteSecrecy site={{ address: '40 Other Rd' }} mode="offer" role="assistant" io={io} testId="send-secrecy" />)
+    expect(await screen.findByRole('button', { name: 'Only send this one' })).toBeTruthy()
+    expect(io.readLive).toHaveBeenLastCalledWith({ address: '40 Other Rd' })
+  })
+
+  it('in Send a paper, an address a development with secrecy on already holds asks nothing and says where it is (finding 43)', async () => {
+    const readHolder = vi.fn<NonNullable<SiteSecrecyIo['readHolder']>>(async () => ON)
+    const io = fakeIo({ readHolder })
+    renderWithProviders(<SiteSecrecy site={{ address: '12 Sample St' }} mode="offer" role="assistant" io={io} testId="send-secrecy" />)
+    const held = await screen.findByTestId('send-secrecy-held-elsewhere')
+    expect(readHolder).toHaveBeenCalledWith({ address: '12 Sample St' })
+    expect(held.textContent).toContain('A development with a job or a bid at this address has secrecy on.')
+    expect(held.textContent).toContain('Its paper already covers this place. The development’s page turns it on and off.')
+    const block = screen.getByTestId('send-secrecy')
+    expect(within(block).queryByRole('button')).toBeNull()
+    expect(within(block).queryByText(/^Secrecy is not on for this site\./)).toBeNull()
+  })
+
+  it('in Send a paper, a holder read that fails draws nothing, and one that finds none asks as before', async () => {
+    const failing = fakeIo({ readHolder: vi.fn<NonNullable<SiteSecrecyIo['readHolder']>>(async () => { throw new Error('Failed to fetch') }) })
+    const { container, unmount } = renderWithProviders(<SiteSecrecy site={{ address: '12 Sample St' }} mode="offer" role="assistant" io={failing} testId="send-secrecy" />)
+    await waitFor(() => expect(failing.readHolder).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.querySelector('[data-testid="send-secrecy"]')).toBeNull()
+    unmount()
+    const none = fakeIo({ readHolder: vi.fn<NonNullable<SiteSecrecyIo['readHolder']>>(async () => null) })
+    renderWithProviders(<SiteSecrecy site={{ address: '12 Sample St' }} mode="offer" role="assistant" io={none} testId="send-secrecy" />)
+    expect(await screen.findByRole('button', { name: 'Only send this one' })).toBeTruthy()
+  })
+
+  it('on a lone job’s tab, the same holder takes the Turn on press away', async () => {
+    const io = fakeIo({ readHolder: vi.fn<NonNullable<SiteSecrecyIo['readHolder']>>(async () => ON) })
+    renderWithProviders(<SiteSecrecy site={{ address: '12 Sample St' }} role="controller" boxed={false} io={io} testId="job-site-secrecy" />)
+    expect(await screen.findByTestId('job-site-secrecy-held-elsewhere')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Turn on secrecy for this site' })).toBeNull()
+  })
+
+  it('in Send a paper, Turn on opens the same panel in place, and Not yet goes back to the question', async () => {
+    const lone = { address: '12 Sample St' }
+    const readLive = vi.fn<SiteSecrecyIo['readLive']>(async () => null)
+    const io = fakeIo({ readLive })
+    renderWithProviders(<SiteSecrecy site={lone} mode="offer" role="assistant" io={io} testId="send-secrecy" />)
+    const block = await screen.findByTestId('send-secrecy')
+    fireEvent.click(within(block).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('send-secrecy-panel')
+    expect(within(block).queryByRole('button', { name: 'Only send this one' })).toBeNull()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Not yet' }))
+    expect(await within(block).findByRole('button', { name: 'Only send this one' })).toBeTruthy()
+    fireEvent.click(within(block).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    fireEvent.click((await screen.findAllByRole('radio'))[1]!)
+    readLive.mockResolvedValue({ ...ON, development_id: null, address_key: '12 sample street', address: '12 Sample St' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn it on and ask 12 people to sign' }))
+    await waitFor(() => expect(io.turnOn).toHaveBeenCalledWith(lone, 'book-sec'))
+    // On, the offer says so in two lines, counts nothing and offers no press.
+    await waitFor(() => expect(screen.getByTestId('send-secrecy').getAttribute('data-secrecy')).toBe('on'))
+    const on = screen.getByTestId('send-secrecy')
+    expect(within(on).getByText('ZZ Test site secrecy paper')).toBeTruthy()
+    expect(within(on).queryByRole('button')).toBeNull()
+    expect(within(on).queryByText(/carry the paper/)).toBeNull()
+    expect(io.readCounts).not.toHaveBeenCalled()
+  })
+
+  it('in Send a paper, the offer says nothing to an estimator, nothing of a failed read, and nothing before the push', async () => {
+    const estimator = fakeIo()
+    const first = renderWithProviders(<SiteSecrecy site={SITE} mode="offer" role="estimator" io={estimator} testId="send-secrecy" />)
+    await waitFor(() => expect(estimator.readLive).toHaveBeenCalled())
+    expect(first.container.querySelector('[data-testid="send-secrecy"]')).toBeNull()
+    first.unmount()
+    const failing = fakeIo({ readLive: vi.fn(async () => Promise.reject(new Error('offline'))) })
+    const second = renderWithProviders(<SiteSecrecy site={SITE} mode="offer" role="assistant" io={failing} testId="send-secrecy" />)
+    await waitFor(() => expect(failing.readLive).toHaveBeenCalled())
+    expect(second.container.querySelector('[data-testid="send-secrecy"]')).toBeNull()
+    second.unmount()
+    const early = fakeIo({ readLive: vi.fn(async () => 'not-there' as const) })
+    const third = renderWithProviders(<SiteSecrecy site={SITE} mode="offer" role="assistant" io={early} testId="send-secrecy" />)
+    await waitFor(() => expect(early.readLive).toHaveBeenCalled())
+    expect(third.container.querySelector('[data-testid="send-secrecy"]')).toBeNull()
+  })
+
   it('anyone else sees nothing, and nothing is read for them', async () => {
     for (const role of ['primary', 'superintendent', 'subcontractor', 'helpers', null]) {
       const io = fakeIo()

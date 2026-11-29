@@ -1,6 +1,7 @@
 import { countedLabel, pluralNoun } from '../batchWords'
 import { type BookPaperRow, type PickablePaper, pickablePapers, shortDay } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
+import type { PaperSite } from './paperSite'
 import { isSecrecyPaper } from '../contracts/secrecyTag'
 
 /**
@@ -14,6 +15,13 @@ import { isSecrecyPaper } from '../contracts/secrecyTag'
 
 /** A site: a development by its id, or an address as it is written. */
 export type SecrecySite = { developmentId: string } | { address: string }
+
+/**
+ * Where the block stands. `door` offers the presses: a development's page, a lone job's Documents tab. `reads` draws
+ * the on state alone: a job in a development. `offer` is Send a paper (4d): while the picked site is off it asks once,
+ * **Turn on secrecy for this site** or **Only send this one**, and while it is on it says so in two lines.
+ */
+export type SecrecyMode = 'door' | 'reads' | 'offer'
 
 /** One row of `site_secrecy`, as the block reads it. */
 export interface SiteSecrecyRow {
@@ -109,8 +117,16 @@ export const SITE_SECRECY_WORDS = {
   chipTitle: 'Go to Secrecy on this site, further down this page',
   off: 'Off',
   on: 'On',
-  /** Under the off state: what turning it on does, in two short sentences. */
+  /** Under the off state on a development's page: what turning it on does, in two short sentences. */
   lead: 'Turn it on and every job here stays shut to our own people until they sign one paper. Each person signs once for the whole site.',
+  /** The same on a lone job's Documents tab, where the site is the job's address. */
+  leadAddress: 'Turn it on and every job at this address stays shut to our own people until they sign one paper. Each person signs once for the whole site.',
+  /** On a job in a development: the block reads, and the presses are on the development's page. */
+  onDevelopment: 'This job’s development has secrecy on. Turn it off on the development’s page.',
+  /** In Send a paper, under a picked site that is off: what sending this one paper does and does not do. */
+  offerLead: 'Secrecy is not on for this site. This paper is sent and kept with the site. Nothing is held, and our own people are not asked to sign.',
+  /** The other press of that offer: go on with the one paper, and the offer goes. */
+  onlySend: 'Only send this one',
   turnOn: 'Turn on secrecy for this site',
   turnOff: 'Turn it off…',
   panelTitle: 'Turn on secrecy for this site',
@@ -123,6 +139,18 @@ export const SITE_SECRECY_WORDS = {
   noPapersTailOr: 'to tick a paper there,',
   /** The press to the Contract library, by the name its own button carries on People and on Documents. */
   openLibrary: 'Open the Contract library',
+  /**
+   * A lone job's tab when the job already carries another site's paper (finding 45): a development that takes this
+   * address has it. A second site for one place would ask for two papers, so the tab offers no Turn on press.
+   */
+  heldElsewhere: 'This job already carries the paper of another site that holds this address.',
+  heldElsewhereNext: 'Its paper is listed above. That site turns it on and off on its own page.',
+  /**
+   * An address a development with secrecy on already holds (finding 43): a site of its own here would put a second paper
+   * on the development's jobs, so the block asks nothing and says where the secrecy is.
+   */
+  heldByDevelopment: 'A development with a job or a bid at this address has secrecy on.',
+  heldByDevelopmentNext: 'Its paper already covers this place. The development’s page turns it on and off.',
   /** Before the press, under a list that has papers: the paper wanted may not be written yet. */
   notHere: 'Is the paper not here?',
   whatHappens: 'What happens when you press',
@@ -138,6 +166,44 @@ export const SITE_SECRECY_WORDS = {
   /** The label of each value line. */
   labels: { state: 'Secrecy', paper: 'Paper', jobs: 'Jobs', shut: 'Jobs that shut', people: 'People asked', signed: 'Signed' },
 } as const
+
+/** The off state's lead: a development's jobs, or the jobs at one address. */
+export function secrecyLead(site: SecrecySite): string {
+  return 'developmentId' in site ? SITE_SECRECY_WORDS.lead : SITE_SECRECY_WORDS.leadAddress
+}
+
+/**
+ * Where a job's Documents tab gets its block from (4c). A job in a development reads the development's secrecy and
+ * presses nothing: that door is the development's page. A lone job's site is its address, and its tab is the door.
+ * A job with neither has no site.
+ */
+export function jobSecrecyDoor(job: { development_id?: string | null; job_address?: string | null }): { site: SecrecySite; mode: 'door' | 'reads' } | null {
+  if (job.development_id) return { site: { developmentId: job.development_id }, mode: 'reads' }
+  const address = (job.job_address ?? '').trim()
+  return address ? { site: { address }, mode: 'door' } : null
+}
+
+/**
+ * The site a paper names, as the block takes it (4d). A paper that names no site has none, and neither has an address
+ * with nothing in it.
+ */
+export function paperSecrecySite(site: PaperSite | null | undefined): SecrecySite | null {
+  if (!site) return null
+  if (site.kind === 'development') return site.developmentId ? { developmentId: site.developmentId } : null
+  const address = site.address.trim()
+  return address ? { address } : null
+}
+
+/**
+ * Whether the block draws at all, once its first read is back. A block that only reads says nothing of a site that is
+ * off or a read that failed. The offer in Send a paper is for whoever can turn secrecy on: it says nothing to anyone
+ * else, nothing of a read that failed, and nothing more of a site that is off once **Only send this one** was pressed.
+ */
+export function secrecyDraws(input: { mode: SecrecyMode; on: boolean; failed: boolean; canTurn: boolean; passed: boolean }): boolean {
+  if (input.mode === 'reads') return input.on
+  if (input.mode === 'offer') return input.canTurn && !input.failed && (input.on || !input.passed)
+  return true
+}
 
 /**
  * The jobs at the site's address that are outside the development (punch list #439). A development's secrecy shuts

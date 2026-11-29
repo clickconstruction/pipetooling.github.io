@@ -11,13 +11,17 @@ import {
   TURNED_OFF_TOAST,
   canReadSecrecy,
   canTurnSecrecy,
+  jobSecrecyDoor,
   liveSecrecy,
   onCountSentences,
   onSinceSentence,
+  paperSecrecySite,
   outsideSentence,
   outsideNote,
   parseSecrecyPreview,
   previewValues,
+  secrecyDraws,
+  secrecyLead,
   secrecyNotThereYet,
   secrecyPapers,
   turnOffConfirm,
@@ -46,6 +50,59 @@ describe('who presses and who reads', () => {
     expect(canReadSecrecy('estimator')).toBe(true)
     expect(canReadSecrecy('assistant')).toBe(true)
     expect(['primary', 'superintendent', 'subcontractor', 'helpers', null].map(canReadSecrecy)).toEqual([false, false, false, false, false])
+  })
+})
+
+describe('a job’s door (4c)', () => {
+  it('a job in a development reads the development’s secrecy and presses nothing', () => {
+    expect(jobSecrecyDoor({ development_id: 'dev-1', job_address: '12 Sample St' })).toEqual({ site: { developmentId: 'dev-1' }, mode: 'reads' })
+  })
+  it('a lone job’s site is its address, and its tab is the door', () => {
+    expect(jobSecrecyDoor({ development_id: null, job_address: '  12 Sample St ' })).toEqual({ site: { address: '12 Sample St' }, mode: 'door' })
+  })
+  it('a job with no development and no address has no site', () => {
+    expect(jobSecrecyDoor({ development_id: null, job_address: '   ' })).toBeNull()
+    expect(jobSecrecyDoor({})).toBeNull()
+  })
+  it('the lead says which jobs: here on a development, at this address on a lone job', () => {
+    expect(secrecyLead({ developmentId: 'dev-1' })).toBe(SITE_SECRECY_WORDS.lead)
+    expect(secrecyLead({ address: '12 Sample St' })).toMatch(/every job at this address/)
+    expect(plainWordsFailures(SITE_SECRECY_WORDS.leadAddress)).toEqual([])
+    expect(plainWordsFailures(SITE_SECRECY_WORDS.onDevelopment)).toEqual([])
+  })
+})
+
+describe('Send a paper’s offer (4d)', () => {
+  it('a paper’s site is the block’s site: a development by its id, an address as it is written', () => {
+    expect(paperSecrecySite({ kind: 'development', developmentId: 'dev-1', name: 'Sample Ranch' })).toEqual({ developmentId: 'dev-1' })
+    expect(paperSecrecySite({ kind: 'address', key: '12 sample street', address: ' 12 Sample St ' })).toEqual({ address: '12 Sample St' })
+  })
+  it('a paper that names no site has none, and neither has an empty address', () => {
+    expect(paperSecrecySite(null)).toBeNull()
+    expect(paperSecrecySite(undefined)).toBeNull()
+    expect(paperSecrecySite({ kind: 'address', key: '', address: '   ' })).toBeNull()
+    expect(paperSecrecySite({ kind: 'development', developmentId: '', name: 'Sample Ranch' })).toBeNull()
+  })
+  it('the offer draws for whoever can turn secrecy on, until it is passed over, and says an on site is on', () => {
+    const base = { mode: 'offer' as const, on: false, failed: false, canTurn: true, passed: false }
+    expect(secrecyDraws(base)).toBe(true)
+    expect(secrecyDraws({ ...base, passed: true })).toBe(false)
+    expect(secrecyDraws({ ...base, canTurn: false })).toBe(false)
+    expect(secrecyDraws({ ...base, failed: true })).toBe(false)
+    // On, it says so even after Only send this one was pressed for the site while it was off.
+    expect(secrecyDraws({ ...base, on: true, passed: true })).toBe(true)
+    expect(secrecyDraws({ ...base, on: true, canTurn: false })).toBe(false)
+  })
+  it('the other two modes draw as they did', () => {
+    const base = { on: false, failed: false, canTurn: false, passed: false }
+    expect(secrecyDraws({ ...base, mode: 'door' })).toBe(true)
+    expect(secrecyDraws({ ...base, mode: 'door', failed: true })).toBe(true)
+    expect(secrecyDraws({ ...base, mode: 'reads' })).toBe(false)
+    expect(secrecyDraws({ ...base, mode: 'reads', on: true })).toBe(true)
+  })
+  it('its words pass the plain-words rules', () => {
+    expect(plainWordsFailures(SITE_SECRECY_WORDS.offerLead)).toEqual([])
+    expect(SITE_SECRECY_WORDS.onlySend).toBe('Only send this one')
   })
 })
 
@@ -191,7 +248,7 @@ describe('plain words', () => {
   it('every sentence a first-timer reads passes the rules', () => {
     const W = SITE_SECRECY_WORDS
     const said = [
-      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, `${W.noPapers} ${W.openLibrary} ${W.noPapersTailOr} or Build one from settings`, W.notHere, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
+      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, `${W.noPapers} ${W.openLibrary} ${W.noPapersTailOr} or Build one from settings`, W.notHere, W.heldElsewhere, W.heldElsewhereNext, W.heldByDevelopment, W.heldByDevelopmentNext, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
       turnOffConfirm(row(), { jobs: 3, signed: 5 }).message,
       turnOffConfirm(row(), null).message,
       turnedOnToast(3),
