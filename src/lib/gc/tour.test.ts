@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { usualExcludes } from './plans'
-import { GC_GAPS_GUIDE_SLUG, GC_NEW_HERE_STEPS, gcNewHereTarget } from './tour'
+import { GC_GAPS_GUIDE_SLUG, GC_NEW_HERE_STEPS, gcNewHereOpensItself, gcNewHereTarget } from './tour'
 
 /** The page, its windows and the card head's kernel (v2.5544: the head's doors and their anchors are named in `cardHead.ts`), as source: every anchor and every label a stop names must be in it. */
 const ROOT = join(__dirname, '..', '..')
@@ -89,5 +89,18 @@ describe('New here? on the GC projects page', () => {
     expect(gcNewHereTarget({ kind: 'closed', furthest: 9, of: 10 })).toBe('closed?stop=10&of=10')
     expect(gcNewHereTarget({ kind: 'closed', furthest: 42, of: 10 })).toBe('closed?stop=10&of=10')
     expect(gcNewHereTarget({ kind: 'closed', furthest: -1, of: 10 })).toBe('closed?stop=1&of=10')
+  })
+
+  it('opens by itself only where the page stands on its first view, and never once seen (finding 423)', () => {
+    // A first visit to the plain page: the walk is about this view.
+    expect(gcNewHereOpensItself({ seen: false, search: '', hash: '' })).toBe(true)
+    expect(gcNewHereOpensItself({ seen: false, search: '?', hash: '#' })).toBe(true)
+    // A link to one view, one thread or one card: the person was sent to that, and the walk would cover it.
+    expect(gcNewHereOpensItself({ seen: false, search: '?view=partners', hash: '' })).toBe(false)
+    expect(gcNewHereOpensItself({ seen: false, search: '?thread=c-1&at=m-2', hash: '' })).toBe(false)
+    expect(gcNewHereOpensItself({ seen: false, search: '', hash: '#project-7' })).toBe(false)
+    // Once seen it never opens by itself, whatever the address.
+    expect(gcNewHereOpensItself({ seen: true, search: '', hash: '' })).toBe(false)
+    expect(gcNewHereOpensItself({ seen: true, search: '?view=partners', hash: '' })).toBe(false)
   })
 })
