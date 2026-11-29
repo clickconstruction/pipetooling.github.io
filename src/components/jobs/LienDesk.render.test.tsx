@@ -2615,6 +2615,14 @@ describe('LienDesk affidavits (v2.3412)', () => {
     // The gate box's caption is the pane's grey head since v2.7320: the count of gates missing, each named short.
     expect(document.querySelector('[data-lien-pane-head="gates"]')?.textContent).toBe('Before it can be generated✗ 3 missing · owner of record missing · county or legal description missing · no § 53.056 notice on the job')
     expect(document.querySelector('[data-lien-affidavit-window]')?.textContent).toBe('§ 53.052 · window from May 2026, the last month worked')
+    // Values in place (punch list #399, the affidavit pane): the month is a value apart from the words, with no press.
+    expect(Array.from(document.querySelectorAll('[data-lien-affidavit-window] [data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['May 2026'])
+    expect(document.querySelector('[data-lien-affidavit-gates] [data-value="changeable"]')).toBeNull()
+    // The gate rows (punch list #399): a row that holds an owner, a county or a GC draws it as a value after the label.
+    for (const key of ['owner', 'legal', 'contractor']) {
+      const words = document.querySelector(`[data-lien-gate-row="${key}"] .lienGateWords`)
+      if (words?.textContent?.includes(' — ')) expect(words.querySelector('[data-value="worked-out"]')).toBeTruthy()
+    }
     // v2.4724: the door opens the property record in a window over the desk, not Edit Job.
     fireEvent.click(screen.getAllByRole('button', { name: /Fill in the record ›/ })[0]!)
     expect(await screen.findByTestId('lien-paper-property-window')).toBeTruthy()
@@ -2692,6 +2700,8 @@ describe('LienDesk affidavits (v2.3412)', () => {
     // The section's title is its grey head since v2.7320, with the months the paper swears, the claim and the months worked with no notice.
     expect(document.querySelector('[data-lien-pane-head="months"]')?.textContent).toBe('Months the affidavit claimsMay 2026 · $33,500 · 1 worked, not noticed')
     expect(card.textContent).toContain('Worked, not noticedMay 202620 approved hours · window closed Aug 17 with no notice — the lien does not cover itunsecured')
+    // Values in place (punch list #399): the month, its hours and the day its window closed are values, and so are the months the closing sentence names.
+    expect(Array.from(card.querySelectorAll('[data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['May 2026', '20 approved hours', 'Aug 17', 'May 2026'])
     expect(card.textContent).toContain("No month has a notice on record — the affidavit cannot claim this work. May 2026's share of the balance stays an ordinary receivable")
   })
 
@@ -5149,6 +5159,8 @@ describe('LienDesk the owner’s call and the piles (v2.3767)', () => {
     const box = document.querySelector('[data-lien-affidavit-owner-answers]') as HTMLElement
     expect(box.getAttribute('data-pile')).toBe('B')
     expect(box.textContent).toContain('owner called Sep 10 · owes the GC nothing · never reserved the 10% · their contract completed Aug 20 · the 10% hold (§ 53.101) ends Sep 21')
+    // Values in place (punch list #399): the three days in the owner's answers are values, and the words are the kernel's own.
+    expect(Array.from(box.querySelectorAll('[data-lien-affidavit-owner-call] [data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['Sep 10', 'Aug 20', 'Sep 21'])
     expect(box.textContent).toContain('reserved-funds lien')
     expect((document.querySelector('[data-lien-affidavit-bond]') as HTMLElement).getAttribute('data-lien-affidavit-bond')).toBe('unknown')
     fireEvent.click(screen.getByRole('button', { name: 'Check the project ›' }))

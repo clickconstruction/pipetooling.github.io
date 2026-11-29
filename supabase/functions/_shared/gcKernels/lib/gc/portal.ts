@@ -13,7 +13,7 @@ import { GC_COMPANY } from './company.ts'
 import { currentRev, partnerById } from './lookups.ts'
 import { inSentence } from './plans.ts'
 import type { PortalKey, PortalLang } from './portalI18n.ts'
-import { pDate, pExclusion, pTime, pWeekday, pt } from './portalI18n.ts'
+import { pDate, pDateInItsYear, pExclusion, pTime, pWeekday, pt } from './portalI18n.ts'
 import { INSURANCE_ASK_DAYS, PROMISE_WHAT, tradePromiseState, tradePromisesOf } from './promises.ts'
 import type { LookAheadState, ScheduleRow } from './schedule/schedule.ts'
 import { activityName, inspectionItems, lookAheadWeeks, markState, mondayOf, scheduleRows } from './schedule/schedule.ts'
@@ -83,7 +83,8 @@ export function portalInsurance(
 ): PortalPaperLine & { ranOut: boolean; soon: boolean; daysLeft: number | null } {
   if (partner.coiExpires === null) return { done: false, ranOut: false, soon: false, daysLeft: null, words: pt(lang, 'noneOnFile') }
   const left = daysUntil(partner.coiExpires, today)
-  const date = pDate(lang, partner.coiExpires)
+  // The day with its year when it is not this year: a certificate is good for about a year (punch list #416).
+  const date = pDateInItsYear(lang, partner.coiExpires, today)
   if (left < 0) return { done: false, ranOut: true, soon: false, daysLeft: left, words: pt(lang, 'coiRanOut', { date }) }
   if (left <= COI_WARN_DAYS) {
     const words = left === 0 ? pt(lang, 'coiSoonToday') : left === 1 ? pt(lang, 'coiSoonTomorrow', { date }) : pt(lang, 'coiSoon', { date, n: left })
@@ -1208,7 +1209,7 @@ export function portalTodos(state: GcState, partnerId: string, asks: PortalAsk[]
     todos.push({
       key: 'coi',
       projectId: null,
-      text: coi.ranOut ? pt(lang, 'todoCoiRanOut', { date: pDate(lang, partner.coiExpires) }) : pt(lang, 'todoCoi'),
+      text: coi.ranOut ? pt(lang, 'todoCoiRanOut', { date: pDateInItsYear(lang, partner.coiExpires, today) }) : pt(lang, 'todoCoi'),
       tone: coi.ranOut ? 'red' : 'amber',
       by: null,
     })

@@ -105,7 +105,9 @@ SELECT pcal.same('leaves the job''s', pcal.reads(), 'job 1412 in by 20 paid 10 +
 
 -- 4 · Who reads: the billed-money roles. A subcontractor reads nothing though the row is there.
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca103');
-SELECT pcal.same('Pat, a primary, reads', pcal.reads(), 'job 1412 in by 20 paid 10 +2');
+-- Pat is on no job. Since *_primary_own_payers (punch list #400) a primary reads the calendars of their own jobs'
+-- payers alone; supabase/tests/primary_own_payers reads one who has a job.
+SELECT pcal.same('Pat, a primary on no job of this payer, reads nothing', pcal.reads(), 'nothing');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca104');
 SELECT pcal.same('Cora, the controller, reads', pcal.reads(), 'job 1412 in by 20 paid 10 +2');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca105');
@@ -166,7 +168,7 @@ SELECT pcal.same('Mo replaces it', (public.set_invoice_payer_accepted_on('000000
 SELECT pcal.same('one row, the new day', pcal.accepted(), '2026-12-03');
 SELECT pcal.same('stamped again', pcal.accepted_by(), 'Paycal Mo');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca103');
-SELECT pcal.same('Pat, a primary, reads it', pcal.accepted(), '2026-12-03');
+SELECT pcal.same('Pat, a primary on no job of this payer, does not read it', pcal.accepted(), 'none');
 SELECT pcal.refused('Pat cannot set it', $q$SELECT public.set_invoice_payer_accepted_on('00000000-0000-0000-0000-0000000cad01', DATE '2026-12-04')$q$, 'Not allowed to set the day a bill was accepted');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca105');
 SELECT pcal.same('Hank, a subcontractor, reads nothing', pcal.accepted(), 'none');
@@ -202,7 +204,7 @@ SELECT pcal.same('stamped again', pcal.due_day_by(), 'Paycal Mo');
 SELECT pcal.same('long words are cut to what the column holds', char_length((public.set_invoice_due_day('00000000-0000-0000-0000-0000000cad01', DATE '2027-03-01', repeat('c', 60), repeat('w', 300)))->>'words')::text, '240');
 SELECT pcal.same('and a long clause', (SELECT char_length(clause)::text FROM public.invoice_due_days WHERE invoice_id = '00000000-0000-0000-0000-0000000cad01'), '40');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca103');
-SELECT pcal.same('Pat, a primary, reads it', left(pcal.due_day(), 10), '2027-03-01');
+SELECT pcal.same('Pat, a primary on no job of this payer, does not read it', left(pcal.due_day(), 10), 'none');
 SELECT pcal.refused('Pat cannot set it', $q$SELECT public.set_invoice_due_day('00000000-0000-0000-0000-0000000cad01', DATE '2027-03-02')$q$, 'Not allowed to set the day a bill is due');
 SELECT pcal.as_user('00000000-0000-0000-0000-0000000ca105');
 SELECT pcal.same('Hank, a subcontractor, reads nothing', pcal.due_day(), 'none');

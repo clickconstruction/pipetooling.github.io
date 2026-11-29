@@ -398,6 +398,10 @@ The payout is after Stripe's fee. The payout is less than the Stripe payments it
 
 A refund made in Stripe does not show on this page. A credit in kind is listed and not added.
 
+A payment whose check came back stays on its day. It is marked *Came back* and is not added.
+
+The mark stays while the return case is open in **Accounts Receivable**. The Dashboard's **Money in** leaves that payment out too.
+
 A bank deposit that is on no bill yet is named under its day and not added.
 
 A day that holds a credit and no money reads *1 credit*. On a phone the day reads *credit*. The day is not green, because no money came.

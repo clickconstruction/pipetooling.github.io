@@ -2,7 +2,7 @@
 name: "Document builder: a tab on Documents where the Sub NDA and a job's insurance requirements are made, published and sent"
 number: 404
 group: ready
-status: asked 2026-11-19 · the Sub NDA's step-by-step flow was built as a working spike the owner shaped in four rounds · the tab, a second builder and the send were then drawn, looked at as one design and drawn again · he approved it and asked for it to be saved so another person on another computer can build all of it · 2026-11-20 six of the ten steps built and on main, each pushed and deployed: steps 1 to 5 and 7 · the same day a review of all six, with seven fixes sent and its other findings listed under Where it stands · step 8, the Sub NDA's link, built that night (v2.8150) · step 9, the send to a GC, built 2026-11-21 (v2.8151), its two functions deployed the same day, no GC sent to yet · 2026-11-21 the review's last three open lines fixed and its two questions answered by Taunya (v2.8187, v2.8189, v2.8190, v2.8192, v2.8194), the migration pushed, the functions deployed and each walked on prod with test rows · 2026-11-22 step 6 built (v2.8253, v2.8264) · left: step 10 · the tab is a dev's, no real trade or GC has been sent anything, and every word and amount is a placeholder
+status: asked 2026-11-19 · the Sub NDA's step-by-step flow was built as a working spike the owner shaped in four rounds · the tab, a second builder and the send were then drawn, looked at as one design and drawn again · he approved it and asked for it to be saved so another person on another computer can build all of it · 2026-11-20 six of the ten steps built and on main, each pushed and deployed: steps 1 to 5 and 7 · the same day a review of all six, with seven fixes sent and its other findings listed under Where it stands · step 8, the Sub NDA's link, built that night (v2.8150) · step 9, the send to a GC, built 2026-11-21 (v2.8151), its two functions deployed the same day, no GC sent to yet · 2026-11-21 the review's last three open lines fixed and its two questions answered by Taunya (v2.8187, v2.8189, v2.8190, v2.8192, v2.8194), the migration pushed, the functions deployed and each walked on prod with test rows · 2026-11-22 step 6 built (v2.8253, v2.8264) · 2026-11-29 step 10 built as two PRs (the table's migration `20261129052000` in its own PR, and v2.8860 the function and the screens), its push, its types and its two deploys owed, and its line in Needs you left · the tab is a dev's, no real trade or GC has been sent anything, and every word and amount is a placeholder
 summary: >
   One more tab on Documents, for a dev only for now. It holds builders. A builder makes one kind of paper.
   The first is the Sub NDA from #389: someone walks it and picks a level, page by page. The second is
@@ -12,7 +12,7 @@ summary: >
   it on the page they already open, or opens it by link. The office sees the day it went and the day it
   was opened. When a trade's certificate comes in, the sheet's own lines are the check list. No attorney
   has read the Sub NDA's words and no insurance agent has set the sheet's amounts: every word is a placeholder.
-next: Step 10, a GC's picks, is a yes since 2026-11-24 and not started. Steps 1 to 9 are built (v2.7980, v2.7988, v2.8005, v2.8007, v2.8008, v2.8009, v2.8024, v2.8150, v2.8151, and step 6 in v2.8253 and v2.8264). What is left, and every walk owed, is on #416.
+next: All ten steps are built. Step 10 (the table's migration `20261129052000` in its own PR, and v2.8860 the function and the screens) is on prod only once its migration is pushed and `customer-portal` and `submit-portal-request` are deployed, and it has not been walked. Its line in Needs you is not built. What is left, and every walk owed, is on #416.
 size: L as a train of ten (S · M · M · S · M · M · M · S · S · M)
 blocker: None for the build. An attorney's read of the Sub NDA's words and an insurance agent's read of the sheet come before either is sent to a real GC or a real trade.
 ---
@@ -46,8 +46,8 @@ To run the spike: check the branch out, `npm install`, `npm run dev`, sign in as
 `/paper-builder`. No link in the app opens it. It reads and writes nothing in the database. On `main`
 that address is gone, and the flow opens from Documents → Document builder.
 
-**Nine of the ten steps are built.** A GC's picks exist as the mock-up and
-this card, and nowhere else.
+**All ten steps are built.** A GC's picks, step 10, came last, on 2026-11-29. What it owes on prod
+and its walk are on #416.
 
 ## Not legal advice, not insurance advice, and no legal text here
 
@@ -462,7 +462,7 @@ The build can start on the defaults. Each can be flipped.
 | Which jobs get a sheet | Only jobs the company runs as the GC | That is where the company sets what its subs carry. |
 | The sheet in Spanish | English only | An insurance agent reads it. The words around it on a sub's page stay in both. |
 | What a send to a GC is about, when nobody picks | All their jobs | The builder is not about one job. |
-| What a GC can do with the Sub NDA at first | Look only | Sending picks is step 10, decided 2026-11-24, by Diane for Taunya: build it (#416, part 5). |
+| What a GC can do with the Sub NDA at first | Look only | Sending picks is step 10, decided 2026-11-24, by Diane for Taunya: build it (#416, part 5). Built as a switch on the builder that starts on look only (v2.8860). |
 | What a GC reads as its name | *Secrecy on your jobs* | *Sub NDA* is the owner's word for it. |
 | What counts as secret, and what happens after a breach | The same in every paper, as #389 has them | #389's session suggests both could move with the level. Today everything about the job is secret, including that it exists, which is heavy for *Standard* and cannot hold on a public job. This is that session's suggestion and not the owner's call. Publicity, a sub's business answering for its people, and what the paper never stops stay the same in every paper, and the last must. |
 
@@ -551,7 +551,7 @@ of it. The same day he said to build it.
 | 7 · Edit on the GC's view, and Publish | **Built**, v2.8024. The words on the Sub NDA's flow are fields: the disclaimer, a level's meaning, the breach lines, the site lines. The review of 2026-11-20 found that not every piece is one yet, and names section names, fact labels, some of the flow's own words and the title, the job, the company and the party. The map opens a page at a level. The pages changed since the published revision are listed with the way back. **Publish revision N** makes the draft what everyone outside sees, and an attorney's read is marked on a revision. The levels' names are not fields. |
 | 8 · The link | **Built**, v2.8150. A published Sub NDA has one live link, made, copied, replaced and switched off from a card under the map. Anyone who holds it walks the published revision at `/d/<code>`, named *Secrecy on your jobs*, look only: no field, no press on the last step, nothing saved or sent. No function changed. Its walk on prod is #416's 1h, once the Sub NDA is published. |
 | 9 · Send it to a GC | **Built**, v2.8151. The Sub NDA's editor has a card under its link, **Send it to a GC**: a row for each customer who is the GC on a job with us, a box to find one, and a send to one person about one job or all their jobs. The GC gets an email with one press to their own page, where the builder sits under that job to open and walk, look only. The row says the day it went and the day they opened it. Two things the drawing does not have: the one press asks first by its count, and the list shows the first twelve GCs until someone types. Its two functions, `document-builder-send` and `customer-portal`, were deployed on 2026-11-21. Its walk on prod is #416's 1i, and its page on Settings → What customers see is in #416's part 3. |
-| 10 · Send their picks | Not built. The default for *What a GC can do with the Sub NDA at first* was look only, so it waited on a yes. The yes came on 2026-11-24: build it (#416, part 5). |
+| 10 · Send their picks | **Built**, as the migration `20261129052000_document_builder_picks.sql` in its own PR (the table, the switch and the read mark) and v2.8860 (the function and the screens), on the yes of 2026-11-24. The Sub NDA's Share side has a card under the send, **What a GC can do**: **Look only**, how every builder starts, or **Look, then send their picks**. With the second, a GC's walk on their own page ends on **Send these picks to** the company. The picks set nothing. They land on the same card under **Picks sent to you**, newest first, *New* until someone opens one, and **Open** shows where the GC put each topic and marks it read. The card's sizing was short: there was nowhere to write the picks and nothing kept the choice, so it took a migration (`20261129052000_document_builder_picks.sql`) and a second function, `customer-portal`, which tells the page whether picks may be sent. Each send of picks is a row, no name is typed, and a link at `/d/<code>` stays look only, since a link knows no GC. **Not built:** the line in **Needs you**. Seen on a scratch page with made-up rows, never on the live tab or a live GC page. |
 
 ### What the review of 2026-11-20 left
 

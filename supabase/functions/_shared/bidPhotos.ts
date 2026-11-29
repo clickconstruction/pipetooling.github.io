@@ -30,11 +30,21 @@ export const BID_PHOTO_PLAIN_CAPTION = 'Bid photo'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DRIVE_ID = /^[A-Za-z0-9_-]{10,200}$/
 
-/** What the function is asked. `make` writes to Drive and to the bid; the others read. */
+/** How many photos one remove or one restore takes. The window's Select never offers more at once. */
+export const BID_PHOTO_CHANGE_MAX = 50
+
+/**
+ * What the function is asked. `make` writes to Drive and to the bid. `rename`, `remove` and `restore` change a photo
+ * (PR 4): a rename is the Drive file's rename, a remove sends the file to Drive's trash and stamps the row, and a
+ * restore takes both back. The others read.
+ */
 export type BidPhotosAsk =
   | { action: 'list'; bidId: string }
   | { action: 'make'; bidId: string }
   | { action: 'thumb' | 'full'; bidId: string; fileId: string }
+  | { action: 'rename'; bidId: string; photoId: string; name: string }
+  | { action: 'remove'; bidId: string; photoIds: string[] }
+  | { action: 'restore'; bidId: string; photoIds: string[] }
 
 /** The request body as an ask, or null when it is not one this door takes. */
 export function parseBidPhotosAsk(body: unknown): BidPhotosAsk | null {
@@ -47,12 +57,72 @@ export function parseBidPhotosAsk(body: unknown): BidPhotosAsk | null {
     const fileId = typeof b.file_id === 'string' && DRIVE_ID.test(b.file_id) ? b.file_id : null
     return fileId ? { action: b.action, bidId, fileId } : null
   }
+  if (b.action === 'rename') {
+    const photoId = typeof b.photo_id === 'string' && UUID.test(b.photo_id) ? b.photo_id.toLowerCase() : null
+    // The name as a person reads it: no ending, and nothing Drive refuses.
+    const name = typeof b.name === 'string' ? driveSafeName(fileStem(b.name)) : ''
+    return photoId && name ? { action: 'rename', bidId, photoId, name } : null
+  }
+  if (b.action === 'remove' || b.action === 'restore') {
+    if (!Array.isArray(b.photo_ids)) return null
+    const ids: string[] = []
+    for (const raw of b.photo_ids) {
+      if (typeof raw !== 'string' || !UUID.test(raw)) return null
+      const id = raw.toLowerCase()
+      if (!ids.includes(id)) ids.push(id)
+    }
+    return ids.length > 0 && ids.length <= BID_PHOTO_CHANGE_MAX ? { action: b.action, bidId, photoIds: ids } : null
+  }
   return null
 }
 
 /** Whether the ask changes anything. A training account and a twin are refused these and answered the rest. */
 export function bidPhotosAskWrites(ask: BidPhotosAsk): boolean {
-  return ask.action === 'make'
+  return ask.action === 'make' || ask.action === 'rename' || ask.action === 'remove' || ask.action === 'restore'
+}
+
+/** The words a training account or a digital twin reads when it asks for a write. */
+export function bidPhotosReadOnlyRefusal(ask: BidPhotosAsk, isTwin: boolean): string {
+  const who = isTwin ? 'A digital twin' : 'A training account'
+  return ask.action === 'make' ? `${who} cannot make a bid’s folders.` : `${who} cannot change a bid’s photos.`
+}
+
+/** The office, for a bid's photos: these roles may rename or remove any photo on a bid they can read. */
+export const BID_PHOTO_OFFICE_ROLES: readonly string[] = ['dev', 'master_technician', 'assistant', 'controller']
+
+/** What someone reads who asks to change a photo that is not theirs. */
+export const BID_PHOTO_NOT_YOURS_WORDS = 'Only the person who added this photo, or the office, can change it.'
+
+/**
+ * Who may rename or remove a bid's photo (call 6, answered 2026-11-29: the person who added it and the office). A
+ * picture nobody added in the app, found in the folder and adopted, has no adder, so it is the office's alone.
+ */
+export function mayChangeBidPhoto(caller: { id: string; role: string | null | undefined }, photo: { by_user_id: string | null }): boolean {
+  if (caller.role != null && BID_PHOTO_OFFICE_ROLES.includes(caller.role)) return true
+  return photo.by_user_id != null && photo.by_user_id === caller.id
+}
+
+/** What a remove or a restore does with one photo: it goes, through Drive when the photo is filed there, or it is held with its reason. */
+export type BidPhotoChange = { kind: 'go'; drive: boolean } | { kind: 'held'; why: string }
+
+type ChangeRow = { bid_id: string; by_user_id: string | null; drive_file_id: string | null; removed_at: string | null }
+
+function changePlan(row: ChangeRow | null, bidId: string, caller: { id: string; role: string | null | undefined }, want: 'remove' | 'restore'): BidPhotoChange {
+  if (!row || row.bid_id !== bidId) return { kind: 'held', why: 'That photo is not on this bid.' }
+  if (want === 'remove' && row.removed_at != null) return { kind: 'held', why: 'It is already removed.' }
+  if (want === 'restore' && row.removed_at == null) return { kind: 'held', why: 'It is not removed.' }
+  if (!mayChangeBidPhoto(caller, row)) return { kind: 'held', why: BID_PHOTO_NOT_YOURS_WORDS }
+  return { kind: 'go', drive: row.drive_file_id != null }
+}
+
+/** One photo of a remove. A filed photo goes to Drive's trash. One still waiting in the app is removed by its row alone, and the sweep leaves a removed row be. */
+export function bidPhotoRemovePlan(row: ChangeRow | null, bidId: string, caller: { id: string; role: string | null | undefined }): BidPhotoChange {
+  return changePlan(row, bidId, caller, 'remove')
+}
+
+/** One photo of a restore: the undo of a remove, for the same people. */
+export function bidPhotoRestorePlan(row: ChangeRow | null, bidId: string, caller: { id: string; role: string | null | undefined }): BidPhotoChange {
+  return changePlan(row, bidId, caller, 'restore')
 }
 
 /** A name Drive takes: no slashes or control characters, single spaces, no dot at either end, 150 characters at most. */
@@ -96,6 +166,17 @@ export function namedPhotoFileName(name: string, mime: string | null | undefined
   let out = `${stem}.${ext}`
   for (let n = 2; lower.has(out.toLowerCase()); n++) out = `${stem} (${n}).${ext}`
   return out
+}
+
+/**
+ * The name a renamed photo takes: the Drive file's name, with the picture's own ending, and the row's name, which is
+ * the file's without the ending. `current` is the file's name now, which is not counted against it, so a change of
+ * capitals is a rename. A name the folder already holds takes the next *(2)*. Null for a name with no words.
+ */
+export function bidPhotoRenameTo(name: string, mime: string | null | undefined, current: string, folderNames: ReadonlySet<string>): { fileName: string; name: string } | null {
+  const others = new Set([...folderNames].filter((n) => n !== current))
+  const fileName = namedPhotoFileName(name, mime, others)
+  return fileName ? { fileName, name: fileStem(fileName) } : null
 }
 
 /** A picture as Drive lists it in the bid's photo folder. */

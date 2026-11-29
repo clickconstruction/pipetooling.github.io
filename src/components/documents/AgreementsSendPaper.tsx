@@ -21,6 +21,7 @@ import { PaperSitePicker } from './PaperSitePicker'
 import { PaperSiteLine } from './PaperSiteLine'
 import { SiteSecrecy } from '../jobs/SiteSecrecy'
 import { paperSecrecySite } from '../../lib/addresses/siteSecrecy'
+import { usePaperAsk } from './usePaperAsk'
 import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
@@ -102,6 +103,13 @@ export function AgreementsSendPaper({
   const { showToast } = useToastContext()
   const [data, setData] = useState<AgreementsSendBook | null>(null)
   const [step, setStep] = useState<Step | null>(null)
+  // What a form asks an outside party, and what is filled in ahead (punch list #452): only on a party's first send.
+  const askStep = step?.at === 'send-party' && !step.again ? step : null
+  const ask = usePaperAsk({
+    formTemplateId: askStep ? data?.book.find((d) => d.document_name === askStep.documentName)?.form_template_id ?? null : null,
+    business: askStep?.pick.kind === 'record' ? askStep.pick.business : null,
+    party: askStep?.party ?? null,
+  })
   const [busy, setBusy] = useState<null | 'open' | 'pick'>(null)
   const [typed, setTyped] = useState('')
   /** **Which site is it for?** is open over the email window. */
@@ -543,6 +551,8 @@ export function AgreementsSendPaper({
             preparePartyPaper={
               step.again ? undefined : (input) => preparePartyPaper(step.documentName, step.pick, step.party, input, step.second === true, step.site ?? null, sitePrintsAtSend(step.site ?? null, step.printsAddress === true, printReady))
             }
+            askSlot={ask.askSlot}
+            seedRow={ask.seedRow}
             siteSlot={
               // A copy that is out keeps the site it was sent for: only a new paper is asked.
               step.again ? null : (

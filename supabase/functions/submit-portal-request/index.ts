@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { gcPageAnswer, gcPagePhotoSign } from '../_shared/startChecksPortal.ts'
 import { gcPaperPropose } from '../_shared/portalJobPaperPropose.ts'
+import { gcBuilderPicks } from '../_shared/documentBuilderPicks.ts'
 import { askProblem } from '../_shared/stageAsk.ts'
 import { gcPortalStages, loadGcStageInputs, type GcStageAdmin } from '../_shared/gcStages.ts'
 import { todayYmdInAppTz } from '../_shared/appTimeZone.ts'
@@ -95,6 +96,7 @@ serve(async (req) => {
       : body.kind === 'start_check_answer' ? 'start_check_answer'
       : body.kind === 'start_check_photo' ? 'start_check_photo'
       : body.kind === 'job_paper_proposal' ? 'job_paper_proposal'
+      : body.kind === 'builder_picks' ? 'builder_picks'
       : null
     const description = typeof body.description === 'string' ? body.description.trim() : ''
     const availability = typeof body.availability === 'string' ? body.availability.trim().slice(0, 300) : ''
@@ -107,7 +109,7 @@ serve(async (req) => {
     }
     const gcPress = kind === 'gc_change_order_answer' || kind === 'gc_accept_work' || kind === 'gc_owner_contract_sign'
     const startCheck = kind === 'start_check_answer' || kind === 'start_check_photo'
-    if (kind !== 'stage_window' && kind !== 'payment_promise' && kind !== 'share_bill_ask' && kind !== 'portal_message' && kind !== 'job_paper_proposal' && !gcPress && !startCheck && (description.length < 5 || description.length > 2000)) {
+    if (kind !== 'stage_window' && kind !== 'payment_promise' && kind !== 'share_bill_ask' && kind !== 'portal_message' && kind !== 'job_paper_proposal' && kind !== 'builder_picks' && !gcPress && !startCheck && (description.length < 5 || description.length > 2000)) {
       return jsonResponse({ error: 'Please tell us a little more about what you need (a sentence or two).' }, 400)
     }
     if (plansLink && !/^https:\/\//.test(plansLink)) {
@@ -146,6 +148,14 @@ serve(async (req) => {
     // no paper and waits for the office. The database holds it to their own job and to stricter only; no line to Dispatch. ──
     if (kind === 'job_paper_proposal') {
       const reply = await gcPaperPropose(admin, link, body)
+      return jsonResponse(reply.json, reply.status)
+    }
+
+    // ── builder_picks (punch list #404, step 10): the GC sends the levels they picked in a walked builder. It sets nothing:
+    // a row lands for the office to read. Held to their own send, the live revision and a builder that lets picks be
+    // sent (`_shared/documentBuilderPicks.ts`); no line to Dispatch and no email. ──
+    if (kind === 'builder_picks') {
+      const reply = await gcBuilderPicks(admin, link, body)
       return jsonResponse(reply.json, reply.status)
     }
 

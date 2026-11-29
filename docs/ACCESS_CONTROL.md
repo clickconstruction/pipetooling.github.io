@@ -948,7 +948,12 @@ Its tables are a dev's too (v2.7988, `20261120032253_document_builders.sql` and 
 A dev writes `document_builders` and `document_builder_sheets` directly, under triggers that stamp the caller and keep a revision number to one set of words.
 `document_builder_links` takes no signed-in write at all, and on `document_builder_sends` a dev may only take a live send off a page, once: the edge functions write both with the service role.
 Since v2.8187 taking a sheet off the last trade's page also ends that sheet's link, through the definer trigger `document_builder_sends_close_link`: the one change a signed-in press makes to a link, and only to end it.
+Since v2.8884 an open by someone outside also keeps `visitor`, a mark the link's page leaves in that browser, and a try at a link that is off is kept as a row with `tried_closed` (punch list #416, `20261129054500_document_builder_link_visitor.sql`): both written by `document-builder-link` alone, and no mark is ever handed to the tab.
 `document_builder_link_opens` (v2.8187, `20261121190000_document_builder_link_opens.sql`) is one row an open of a link, read by `is_dev()` alone and written only by `document-builder-link` with the service role: an account by its id, someone with no account by the address, the browser and the device the open carried.
+`document_builder_picks` (v2.8851, `20261129052000_document_builder_picks.sql`) is one row a GC's picks sent from a walked builder on their own page, read by `is_dev()` alone and written only by `submit-portal-request` with the service role: no signed-in caller inserts, changes or deletes one.
+A dev marks one read through `document_builder_picks_mark_read`, once, and it refuses anyone not signed in, an archived account, a digital twin, a role that is not `dev` and training mode.
+`document_builders.gc_picks` (the same migration) says whether a GC may send picks from a builder.
+It is false until a dev switches it, under the table's own `is_dev()` update policy.
 Since v2.8194 the function writes one on every open and hands the newest twenty back to the builder's link card (`opens`).
 Since v2.8005 the tab reads `document_builders` and writes a builder's first draft.
 Since v2.8007 a dev also types on the insurance builder's usual sheet, publishes it, marks a revision as checked, and writes and publishes a job's sheet in `document_builder_sheets`, for a job in `gc_projects`.
@@ -1042,9 +1047,10 @@ the per-statement form template and the person copy are written as the service r
 **Lien desk** (v2.3405, `20260914180000_lien_desk.sql`): `job_lien_desk_items` — **read / insert / update** dev · assistant-like · master (`is_dev() OR is_assistant() OR role = 'master_technician'`), **delete** dev.
 **The bank confirmed the funds** (v2.8632, punch list #435 piece 4): the press on a Payoffs place card is drawn for **dev · master_technician · controller** alone (`canConfirmFunds` in `lienPayoffCard.ts`, the owner's answer of 2026-11-25), a client gate like the Release of record tab's *Release it anyway…*.
 **Release it anyway… before a check clears** (v2.8735, punch list #437 call 4): on the Release of record tab the press that lets a release go while its paying check has not cleared is drawn for **dev · master_technician · controller** alone (`canActBeforeCheckClears` in `checkCleared.ts`, the owner's answer of 2026-11-25), and an assistant reads *A leader, a controller or a dev can release it before the check clears.* in its place.
+Since v2.8742 the database holds the same three for all three early writes: a trigger on `job_lien_filings` (`job_lien_filings_early_on_check_guard`, migration `20261127164654`) refuses, from any other signed-in caller, a `release_of_record` row that gains `releasedBeforeClearedReason` or `releasedUnpaidReason` and any set, change or removal of `fields.fundsConfirmed`, and lets every other insert and update through.
 The same list is the one `canConfirmFunds` reads, so every early press on a check that has not cleared names the same three roles, with the controller named by itself and the assistant left out.
 Since v2.8740 the press on a release with money still open is drawn for the same three alone (`canReleaseAnyway` in `lienReleaseOfRecord.ts`, which is that one list), on the person's answer of 2026-11-27, and an assistant reads *A leader, a controller or a dev can release it with money still open.* in its place.
-It is a client gate alone: a release is an insert on `job_lien_filings` under `job_lien_filings_insert_office` (the office, `is_office_staff`, and a job's own master), which reads no bank row and no reason, so nothing on the server holds either press to the three.
+The money-still-open press is held on the server too, on the person's answer of 2026-11-28: a release is an insert on `job_lien_filings` under `job_lien_filings_insert_office` (the office, `is_office_staff`, and a job's own master), which reads no bill and no bank row, and the trigger of v2.8742 refuses a row that gains `releasedUnpaidReason` from anyone but the three, as it does the before-a-check-clears reason and the funds confirmation.
 **The releases on the run** (v2.8648, punch list #435 piece 5): the *Releases* card's print press and its two values, *Notarized* and *Copies sent*, are drawn for the lien office alone, **dev · master_technician · assistant · controller** (`isLienOffice`, checked in `LienDeskPage`), a client gate over the row's own update policy, and anyone else on the desk reads the list with no press.
 **The returned check's mark** (v2.8662, punch list #435): the press *Hold N releases on the Lien desk* in Accounts Receivable's returned-check case is drawn for whoever may apply a deposit there (`canRecordArPayments`, the office set), the gate of every press in the case, over the release row's own update policy.
 The write of **The bank confirmed the funds**, and the write of the day a release was asked for in writing, is the affidavit row's own `fields` on `job_lien_filings` under that table's existing UPDATE policy, with no new role and no new policy.
@@ -1486,6 +1492,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   the office alone, never a twin) copies a job item's words and photo ask to a new company row with `promoted_from`, retires the job's row and moves the job's answer to the copy, under the office's own policies.
 - **`stage_checklist_skips`** (v2.6347): a company question left off one job's stage with who and why.
   **Read** by whoever may stamp the job's stages, `can_report_stage_progress(job_id)`;
+  since v2.8881 (punch list #400, `20261129054642_primary_scope_stage_checklist.sql`) the restrictive `primary_scope_stage_checklist_skips` holds a primary to a job whose reports they read, a job they are on the crew or schedule of, or a skip of their own, and the field report's chips ask `report_checklist_skipped(job)` (`SECURITY DEFINER`, behind the same gate), which answers the skipped stage and question pairs alone;
   **insert** by whoever authors on the job, in their own name, `skipped_by = auth.uid() AND stage_checklist_may_author(job_id)`;
   **update** only to put back, on a live row, in the presser's own name, by whoever authors on the job, with `authenticated` granted `UPDATE` on `put_back_at` and `put_back_by` alone;
   **delete** dev only, and the app never deletes: the row closes and stays.
@@ -1496,12 +1503,15 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A row's `job_id` is always its stage line's (`stage_checklist_answers_on_stage_job`, v2.6350), so the gate asks about the job the stage is on, whatever job the writer names.
   Since v2.6563 (punch list #237 PR 2, `docs/migrations/20261106040000_stage_checklist_signature.md`) the trigger `stage_checklist_answers_signed_row_locks` holds a signature whole and the signer's own (`signed_by = auth.uid()`, with the printed name, the mode, a drawn mark's path and `signed_answer_hash`, or the write is refused), a take-back the presser's own with its reason (`voided_by = auth.uid()`, `void_why`), and a signed or voided row's pick, note, stamp and signature frozen;
   one live row per stage and question (`stage_checklist_answers_live_idx` where `voided_at` is null).
+  Since v2.8881 (punch list #400) the restrictive `primary_scope_stage_checklist_answers` holds a primary to a job whose reports they read (`primary_can_read_job_reports`), a job they are on the crew or schedule of (`helper_on_job`), or a row they answered themself, and the field report writes its photo answer through `report_photo_answers_question` (`SECURITY DEFINER`, behind `can_report_stage_progress`, never a training account, a digital twin or an archived one), so a primary still answers on any job.
   **`stage_checklist_records`** (v2.6571, PR 3, `docs/migrations/20261106050000_stage_checklist_records.md`) are **read** under the same gate, `can_report_stage_progress(job_id)`;
   no policy lets anyone insert or update them — `stage_checklist_record_settle(fixture)` (`SECURITY DEFINER`, called by the settle triggers on the answers, the templates and the skips) files a version and marks a filed one amended, and `amend_stage_checklist_record(record, why)` (`SECURITY DEFINER`;
   EXECUTE `authenticated`) does the same by hand for whoever authors on the job, `stage_checklist_may_author(job_id)`;
+  since v2.8881 the restrictive `primary_scope_stage_checklist_records` holds a primary to the same jobs, or a record they filed themself;
   **delete** dev only.
   The private bucket **`stage-checklist-photos`** (2 MB a file, images only) holds a question's photo as `<job_id>/<answer_id>.jpg` until the photo sweep files it in Drive and deletes it, and since v2.6563 a drawn signature's trimmed PNG under `<job_id>/sig/`, read under the same job-folder policy and never swept (the sweep reads `photo_storage_path` alone);
   its insert and select policies read the job from the path through the same gate.
+  Since v2.8881 the select policy also holds a primary to the jobs whose reports they read, the jobs they are on the crew or schedule of, and their own uploads.
   Training mode's blocks and the digital-twin fence apply (no `bid_id`, so a twin writes nothing here).
 - **A stage check sent to Dispatch** (v2.6360, punch list #245 PR 1, `docs/migrations/20261102113000_stage_check_dispatch.md`): a `dispatch_requests` row with `pending_action = 'stage_check'`, `fixture_id` and `checklist_question_id`, under the table's own policies and nothing new: **insert** by anyone signed in, in their own name (`from_user_id = auth.uid()`), so every role that fills a sheet may send;
   **read** the sender's own rows (the phone's *With Dispatch* chip), a dev and the dispatch group;
@@ -1745,6 +1755,8 @@ A tech reads only their own row;
   **Select** by whoever reads the bid;
   **insert** by the same people with `by_user_id = auth.uid()`;
   **update** (the name, the removal stamp) by the adder or the office (`is_office_staff`: dev, master, assistant, controller);
+  Since v2.8831 the `bid-photos` function holds its `rename`, `remove` and `restore` to the same people, the adder and the office, on the person's answer of 2026-11-29 to who may remove a bid's photo (`mayChangeBidPhoto`).
+  A removal there sends the Drive file to Drive's trash, and a picture adopted from the folder has no adder, so it is the office's.
   **delete** by the adder only while `added_at` is null (a removal is the `removed_at` stamp, and the row stays).
   The private bucket **`bid-photos`** (2 MB a file;
   JPEG, PNG, WebP) holds a shot as `<bid_id>/<photo_id>.jpg` until the photo sweep files it;
@@ -2189,6 +2201,8 @@ Under the count alone the function sends no business, and it sends the signers o
 It refuses picks that loosen any topic or change nothing, and it writes `job_paper_proposals` and never the paper.
 `job_paper_proposal_decide(proposal, take, why)` is the office's alone, never a twin, an archived account or training, and a take saves through `job_paper_set_settings` under that function's own rules.
 The office reads `job_paper_proposals` and writes it only through that function, and no other role reads a row.
+A GC's picks from a walked builder go through the same door since v2.8860 (punch list #404, step 10): `submit-portal-request` kind `builder_picks`, from a GC's or a merged link only.
+The function holds the picks to the link's own customer's live send, to the revision that is live, and to a builder whose `gc_picks` a dev switched on, and it writes `document_builder_picks` with the service role and nothing else.
 The Needs You line for a waiting proposal (v2.8558, the source `jobPaperProposals`) is the same office set's, and it reads the table under that policy, so no other role has the line.
 **The GC's own form** (v2.8571, `20261125180000_job_paper_gc_own.sql`): `job_paper_set_gc_own(required paper, own)` is the office's alone, never a twin, an archived account or training, and the row keeps who set it and when.
 It refuses a paper that is not a form, and a check on the table holds the mark to a form whatever writes the row.
@@ -2276,6 +2290,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   `set_mercury_transaction_ar_returned` keeps its roles, without `primary` since v2.7931, and now refuses to untick a check the bank returned.
   **v2.4325** adds the case's writes — `take_returned_check_off_jobs()` (every payment on the deposit off its job in one transaction, each through `remove_jobs_ledger_payment_and_reconcile` and its own role and job checks), `close_ar_return_case()`, `reopen_ar_return_case()` — for the same roles (five until v2.7931 took `primary` out, four since), revoked from `anon`.
   **v2.4328** adds `list_ar_returned_check_payers()` (the jobs and bills each returned check touched, for the pay history) for the same roles and `primary`, which v2.7931 left on it because the Bill tab of a primary's own job draws its returned-checks warning from it.
+  Since v2.8859 `list_ar_returned_check_payers()` answers a primary only the checks on the jobs of their own jobs' payers (`primary_payer_job_ids()`).
   **v2.4902** adds the unbanked check cases: `open_ar_unbanked_check_cases()` for the service role only (the hourly `ar-returned-checks`);
   `close_ar_unbanked_check_case()` and `reopen_ar_unbanked_check_case()` for the same four roles, revoked from `anon`;
   the table `ar_unbanked_check_cases` read by those roles through RLS and written only by those functions and the closing triggers on `jobs_ledger_payments`.
@@ -2552,12 +2567,13 @@ A training-mode account cannot sign, since starting a paper is a write.
   the person file since v2.6392): per-person HR files — curated Summary/Narrative (`person_files`, devs manage;
   since v2.6608 written through the dev-only definer `dev_person_doc_write`, the People → HR editor's Save since v2.6610) + named documents (`documents` + `document_revisions`, v2.6613 as `person_documents` / `person_document_revisions`, the old names kept as views since v2.6716 made it the one documents table for people and matters: on a person's rows dev SELECT/INSERT/UPDATE, **no DELETE** — `archived_at` retires a row;
   the view `person_document_index` runs `security_invoker`, so the table's policies decide what a reader sees) + append-only raw log (`person_file_entries`, dev SELECT/INSERT only, **no UPDATE/DELETE policies**) + the links that say which entry or record corrects or completes which (`person_file_amendments`, v2.6969: dev SELECT/INSERT, UPDATE held by its guard to the withdrawal stamps, no DELETE;
+  since v2.8727 `anon` holds no privilege on it and the signed-in role holds SELECT, INSERT and UPDATE alone;
   the dev seat's fence on a link that touches a counsel-only record stands open since v2.6986) + plans kept for a yes (`dev_seat_kept_plans`, v2.7122: dev SELECT only, no INSERT, UPDATE or DELETE grant;
   the dev-gated definers `dev_kept_plan_keep` and `dev_kept_plan_decide` are the only writers;
   a plan with a file's bytes or counsel-only material is refused;
   `hr_agent` holds no grant and nothing files it to Drive) + a person's standing over time (`person_engagements`, v2.7111: dev SELECT only, no INSERT, UPDATE or DELETE grant;
   the dev-gated definer `dev_engagement_write` is the only writer;
-  `hr_agent` holds no grant) + a case's open items and log (`person_case_items`, dev SELECT/INSERT/UPDATE, no DELETE;
+  `hr_agent` holds no grant) + a case's open items and log (`person_case_items`, dev SELECT alone since v2.8727, when the signed-in role's INSERT and UPDATE were revoked: the dev-gated definer `dev_case_write` is the only writer, and a statement sent straight at the table is refused before its guard can answer whether a number stands;
   `person_case_log`, dev SELECT/INSERT only;
   `person_file_counters`, dev SELECT, written by nobody but the numbering functions;
   v2.7106) + evidence records (`person_file_evidence`, dev SELECT/INSERT only, no UPDATE/DELETE;
@@ -2630,6 +2646,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - Jobs page — Stages tab: **expected-payment chips + Payment forecast** (v2.1924–v2.1925) readable by dev / master / assistant-like / primary (the Bill tab of a primary's own job draws its expected-pay dates from them, which is why v2.7931 left these reads and `can_read_payment_promises()` open to the role;
   `get_billed_customer_pay_speeds`, which the controller reads too since v2.5029 and the Customers list once per load for its *pays in* caption since v2.5767, hidden with the rest of the money by `moneyHiddenByRls`, and the Development page's Money look reads it cut to the site's own payers since v2.6739, through `get_customer_pay_speeds(p_customer_ids)`, a SECURITY INVOKER wrapper whose gate is the parent's;
   `list_job_promised_pay_dates`);
+  since v2.8859 (punch list #400, `20261129052438_primary_own_payers.sql`) a primary reads these two, the promises with their records, the pay calendar, a bill's accepted day and a bill's own due day for the payers of their own jobs alone, the customer and the GC of every job `is_job_people` says yes to (`primary_own_payer_ids()`, `primary_payer_job_ids()`, `primary_reads_payer`, `primary_reads_invoice_payer`), and `can_read_payment_promises()` no longer names the role;
   **mark promised date** (v2.1926, `set_job_promised_pay_date`) and **Fix bill lines** (v2.1933, `create_billed_shell_invoice`) writable by dev / master / assistant-like only — primary reads but cannot write.
   The same two role sets are named as SQL gates in v2.3280 (`can_write_payment_promises()` / `can_read_payment_promises()`;
   both name the controller too since v2.5029, GC mode's O5e) for the **payment promise record** (`job_payment_promises`: `add_job_payment_promise` / `void_job_payment_promise` write, `list_job_payment_promises` / `list_payment_promise_records` read).

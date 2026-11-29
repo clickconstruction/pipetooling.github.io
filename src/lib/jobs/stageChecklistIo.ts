@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { checkSupabaseError } from '../../utils/errorHandling'
 import { fetchAllRowsChunkedIn } from '../supabasePaging'
+import { isMissingRpcError } from '../customers/customersListBundle'
 import { isStageChecklistKind, withSkips, type StageChecklistKind, type StageChecklistQuestion, type StageChecklistSkip } from './stageChecklist'
 import { COMPANY_TAKE_OFF_WHY_MAX_CHARS, ITEM_WHY_MAX_CHARS, PLAN_SHEET_MAX_CHARS, PUT_BACK_REFUSED, SKIP_WHY_MAX_CHARS, TAKE_OFF_WORDS, cleanItemWords, cleanShortLine, companyTakeOffWords } from './stageChecklistItems'
 import type { CompanyMirror, QuestionSource, TakenOffQuestion } from './stageChecklistEditor'
@@ -105,6 +106,31 @@ export async function loadQuestionsForJob(jobId: string): Promise<StageChecklist
   checkSupabaseError(result, 'read the stage checklists')
   checkSupabaseError(skips, 'read skip list')
   return withSkips(questionsFromRows((result.data ?? []) as TemplateRow[]), skipsFromRows((skips.data ?? []) as SkipRow[]))
+}
+
+/** A skipped pair as `report_checklist_skipped` answers it: the stage and the question, and nothing of who or why. */
+export type SkippedPairRow = { fixture_id: string; question_id: string }
+
+/** The pairs as the kernel takes skips. The chips ask only whether a question is skipped, so who and why stay blank. */
+export function skipsFromPairs(rows: readonly SkippedPairRow[]): ReturnType<typeof skipsFromRows> {
+  return rows.map((r) => ({ id: `${r.fixture_id}|${r.question_id}`, fixtureId: r.fixture_id, questionId: r.question_id, why: '', by: '', byId: null, at: null }))
+}
+
+/**
+ * The field report's read of a job's questions, for its photo chips (punch list #400, the stage checklist fence).
+ * The skips table is fenced for a primary on a job that is not theirs, and a primary reports on any job, so the
+ * report asks `report_checklist_skipped`, which answers the skipped pairs to anyone who may report on the job. Until
+ * the migration is pushed the function is not there, and the read falls back to the sheet's own.
+ */
+export async function loadQuestionsForReport(jobId: string): Promise<StageChecklistQuestion[]> {
+  const [result, skipped] = await Promise.all([
+    db.from('stage_checklist_templates').select(TEMPLATE_COLS).is('retired_at', null).or(`job_id.is.null,job_id.eq.${jobId}`).order('stage_kind').order('sort_order').order('created_at'),
+    db.rpc('report_checklist_skipped', { p_job_id: jobId }),
+  ])
+  if (skipped.error && isMissingRpcError(skipped.error.message)) return loadQuestionsForJob(jobId)
+  checkSupabaseError(result, 'read the stage checklists')
+  checkSupabaseError(skipped, 'read skip list')
+  return withSkips(questionsFromRows((result.data ?? []) as TemplateRow[]), skipsFromPairs((skipped.data ?? []) as SkippedPairRow[]))
 }
 
 /** The live items added on a set of jobs (the board's read, chunked); none for an empty set. */

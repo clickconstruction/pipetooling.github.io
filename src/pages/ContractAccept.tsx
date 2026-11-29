@@ -13,7 +13,7 @@ import type { EstimateAcceptSubmitPayload } from '../components/estimates/Estima
 import { ContractFormFill } from '../components/contracts/formFill/ContractFormFill'
 import { applyPrefill, schemaForParty, type FormPerson, type FormSchema, type FormValues, validateFormValues } from '../lib/forms/formSchema'
 import { partyRegions, type PartyRegion } from '../lib/forms/formParties'
-import { errorsByBox, fillString, type FillLang } from '../lib/forms/formFillState'
+import { fillErrors, fillString, type FillLang } from '../lib/forms/formFillState'
 import { esignConsentText, type EsignAudience } from '../lib/esignConsent'
 import { paperSaysLine } from '../lib/contracts/paperParty'
 import { SITE_PRINT_LABEL } from '../../supabase/functions/_shared/paperSitePrint'
@@ -123,6 +123,8 @@ export default function ContractAccept() {
   // Messages, cut 4c (v2.5294): the language a paper built from clauses is read and signed in.
   const [paperLang, setPaperLang] = useState<'en' | 'es'>('en')
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+  // What the form opened with, from the office or the roster (punch list #452): a value still as it came says so.
+  const [formSeeded, setFormSeeded] = useState<FormValues>({})
 
   const showThankYou = done || alreadySigned
 
@@ -233,7 +235,9 @@ export default function ContractAccept() {
           if (seededRaw && typeof seededRaw === 'object') {
             for (const [k, v] of Object.entries(seededRaw as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) seeded[k] = v
           }
-          setFormValues(applyPrefill(schemaForParty(json.form.schema, 'signer'), seeded, json.form.person))
+          const opened = applyPrefill(schemaForParty(json.form.schema, 'signer'), seeded, json.form.person)
+          setFormValues(opened)
+          setFormSeeded(opened)
           setFormErrors({})
         }
       } catch (e) {
@@ -261,8 +265,10 @@ export default function ContractAccept() {
     }
     if (payload?.form) {
       const problems = validateFormValues(payload.form.schema, formValues)
-      if (problems.length > 0) {
-        setFormErrors(errorsByBox(payload.form.schema, formValues))
+      // An answer whose shape is wrong for what its box is about holds the signing too: an email with no @, half an address.
+      const marked = fillErrors(payload.form.schema, formValues, formLang)
+      if (problems.length > 0 || Object.keys(marked).length > 0) {
+        setFormErrors(marked)
         setError(fillString(formLang, 'fixFirst'))
         return
       }
@@ -474,11 +480,12 @@ export default function ContractAccept() {
               values={formValues}
               onValuesChange={(next) => {
                 setFormValues(next)
-                if (Object.keys(formErrors).length > 0) setFormErrors(errorsByBox(payload.form!.schema, next))
+                if (Object.keys(formErrors).length > 0) setFormErrors(fillErrors(payload.form!.schema, next, formLang))
               }}
               lang={formLang}
               onLangChange={setFormLang}
               errors={formErrors}
+              seeded={formSeeded}
               todayLabel={payload.form.todayLabel}
               signature={printedName.trim() ? { mode: 'type', text: printedName.trim() } : null}
             />

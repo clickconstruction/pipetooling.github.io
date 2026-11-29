@@ -114,8 +114,11 @@ BEGIN
   END LOOP;
   RETURN out;
 END $$;
--- The doors that answer nothing instead of refusing. The first five are the Bill tab's reads and stay open to a
--- primary. The pay speed lines, the unlinked payments and the two case tables are the desks' and close.
+-- The doors that answer nothing instead of refusing. The Bill tab's reads still answer a primary: the pay speeds,
+-- the promised dates, the promises, their records and the returned-check payers. Since *_primary_own_payers they
+-- answer with the payers of the primary's own jobs alone, which supabase/tests/primary_own_payers reads row by row,
+-- and the whole-company gate no longer names the role. The pay speed lines, the unlinked payments and the two case
+-- tables are the desks' and close.
 CREATE FUNCTION pmd.quiet_doors() RETURNS text LANGUAGE sql AS $$
   SELECT 'promise gate ' || public.can_read_payment_promises()::text
       || ' · pay speeds ' || CASE WHEN public.get_billed_customer_pay_speeds() IS NULL THEN 'null' ELSE 'open' END
@@ -193,14 +196,14 @@ SET LOCAL ROLE authenticated;
 -- 1 · Pat, a primary on nothing: every desk door is shut and the quiet ones answer nothing.
 SELECT pmd.as_user('00000000-0000-0000-0000-0000000fca05');
 SELECT pmd.same('every desk door is shut to Pat', pmd.desk_doors(), (SELECT shut FROM pmd_want));
-SELECT pmd.same('Pat keeps the Bill tab''s reads and loses the desks', pmd.quiet_doors(), 'promise gate true · pay speeds open · pay speed lines null · promised dates open · promises open · promise records open · returned check payers open · unlinked payments 0 · stripe cases 0 · check cases 0');
+SELECT pmd.same('Pat keeps the Bill tab''s reads and loses the desks', pmd.quiet_doors(), 'promise gate false · pay speeds open · pay speed lines null · promised dates open · promises open · promise records open · returned check payers open · unlinked payments 0 · stripe cases 0 · check cases 0');
 SELECT pmd.same('Pat is refused at both paying verbs', pmd.pay_verbs('00000000-0000-0000-0000-0000000fcf03', '00000000-0000-0000-0000-0000000fcf04'), 'apply Not authorized · tip Not authorized');
 SELECT pmd.same('the three desk tables show Pat no row and take no write', pmd.desk_tables(), 'returned rows 0 · closed rows 0 · close labels 0 · returned: update 0, insert shut, delete 0 · closed: update 0, insert shut, delete 0');
 
 -- 2 · Luis, a primary with a job: the desks are shut to him too, and he reads the promise on his own job as before.
 SELECT pmd.as_user('00000000-0000-0000-0000-0000000fca04');
 SELECT pmd.same('every desk door is shut to Luis', pmd.desk_doors(), (SELECT shut FROM pmd_want));
-SELECT pmd.same('Luis keeps the Bill tab''s reads and loses the desks', pmd.quiet_doors(), 'promise gate true · pay speeds open · pay speed lines null · promised dates open · promises open · promise records open · returned check payers open · unlinked payments 0 · stripe cases 0 · check cases 0');
+SELECT pmd.same('Luis keeps the Bill tab''s reads and loses the desks', pmd.quiet_doors(), 'promise gate false · pay speeds open · pay speed lines null · promised dates open · promises open · promise records open · returned check payers open · unlinked payments 0 · stripe cases 0 · check cases 0');
 SELECT pmd.same('Luis reads the promise on his own job', pmd.promise_on('00000000-0000-0000-0000-0000000fcf01'), '1 promise');
 SELECT pmd.same('Luis is refused at both paying verbs on his own job', pmd.pay_verbs('00000000-0000-0000-0000-0000000fcf01', '00000000-0000-0000-0000-0000000fcf01'), 'apply Not authorized · tip Not authorized');
 SELECT pmd.same('the three desk tables show Luis no row and take no write', pmd.desk_tables(), 'returned rows 0 · closed rows 0 · close labels 0 · returned: update 0, insert shut, delete 0 · closed: update 0, insert shut, delete 0');

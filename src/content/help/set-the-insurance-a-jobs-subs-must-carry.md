@@ -2,7 +2,7 @@
 title: set the insurance a job's subs must carry
 category: Office
 roles: dev
-keywords: insurance, send, send the sheet, send it again, reminder, who it goes to, tell them it changed, take it off their page, not opened yet, their page is off, send it anyway, link, sheet's link, copy the link, make a new link, switch the link off, insurance requirements, insurance sheet, standing sheet, usual sheet, your usual, sub, subs, trade, trades, coverage, coverage line, amount, certificate, certificate of insurance, coi, additional insured, gc, general contractor, job, publish, revision, marks, checked, insurance agent, agent, print the sheet, document builder, builder, dev only, placeholder, certificate, certificate of insurance, coi, check it against the sheet, mark it good, send it back, good until, came in, the sheet changed, check it again
+keywords: insurance, send, send the sheet, send it again, reminder, who it goes to, tell them it changed, take it off their page, not opened yet, their page is off, send it anyway, link, sheet's link, copy the link, make a new link, switch the link off, insurance requirements, insurance sheet, standing sheet, usual sheet, your usual, sub, subs, trade, trades, coverage, coverage line, amount, certificate, certificate of insurance, coi, additional insured, gc, general contractor, job, publish, revision, marks, checked, insurance agent, agent, print the sheet, document builder, builder, dev only, placeholder, certificate, certificate of insurance, coi, check it against the sheet, mark it good, send it back, good until, came in, the sheet changed, check it again, who opened it, visitor, visitors, same browser, looks like the same device, show each open, old link was tried, tried a closed link
 where: /documents?tab=builder&builder=insurance
 ---
 The insurance builder makes one sheet for each job you run as the GC. The sheet tells a sub what insurance to carry on that job.
@@ -143,12 +143,26 @@ The card may say the link's address can no longer be shown. The link still opens
 
 ### Who opened the link
 
-The card lists each open under **Who opened it**, newest first. Each line gives the day and the time.
+The card groups the opens into visitors under **Who opened it**, newest first. The top line counts the visitors and the opens.
 
-- A person with an account is named. The line says **Has an account**.
-- Someone with no account is not named. The line shows where the open came from and their browser.
+Each row is one visitor. The row says how many times they opened the link, and the first and the last day.
 
-The count beside the heading is every open. The list shows the newest twenty.
+- A person with an account is named. The row says {{chip:gray|Has an account}}.
+- Someone with no account is not named. The row shows where the open came from and their browser.
+- {{chip:green|Same browser}} means the same browser came back. The page leaves a mark in the browser on its first open.
+- {{chip:yellow|Looks like the same device}} means no mark matched. The browser, language, time zone and screen all do.
+
+Press {{button:outline-blue|Show each open}} on a row to see each open with its day and time.
+
+A browser that also opened another job's sheet says so on its row.
+
+**Looks like the same device** is a guess. Two people in one office with the same phone read as one visitor. A phone and a laptop always read as two.
+
+Under the visitors, the card says how often an old link was tried. A try is someone opening a link that is off. A try opens nothing.
+
+The page a link opens says *We note when this page is opened.*
+
+The count beside the heading is every open. The card groups the newest 500 opens and shows the newest 30 visitors.
 
 ### When the link closes by itself
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { FormBox, FormBoxType, FormSchema } from '../../../lib/forms/formSchema'
 import { DIGIT_MASK_PRESETS } from '../../../lib/forms/formStudioState'
-import { FORM_DETAILS, detailName, detailOf, detailPatch, type FormDetail } from '../../../lib/forms/formDetails'
+import { FORM_DETAILS, aheadOf, detailName, detailOf, detailPatch, type FormDetail } from '../../../lib/forms/formDetails'
 
 /**
  * The right-hand panel of the Form Studio: every property of the selected
@@ -54,6 +54,8 @@ export function FormBoxInspector({
   const group = box.group ? schema.groups.find((g) => g.key === box.group) : undefined
   const oneOf = box.oneOf ? schema.oneOfs.find((o) => o.key === box.oneOf) : undefined
   const detail = detailOf(box)
+  // A sensitive box, a number and initials are never filled in ahead, whatever the box says.
+  const neverAhead = detail != null && aheadOf({ ...box, ...detailPatch(detail) }) === 'none'
 
   function setGroupKey(key: string) {
     const k = key.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_')
@@ -131,6 +133,17 @@ export function FormBoxInspector({
             <option value="signer">The signer, on the signing page</option>
             <option value="office">Us, after they sign, from the record</option>
           </select>
+        </label>
+      ) : null}
+
+      {detail && box.type === 'text' && box.party !== 'office' ? (
+        <label>
+          <span style={label}>Fill in ahead</span>
+          <select style={input} value={aheadOf(box)} disabled={neverAhead} onChange={(e) => onPatch(detailPatch(detail, e.target.value === 'none' ? 'none' : 'known'))} aria-label="Fill in ahead">
+            <option value="known">What we know of them, when we know it</option>
+            <option value="none">Nothing. They type it.</option>
+          </select>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{neverAhead ? 'This one is never filled in ahead.' : 'Send a paper shows what will be filled in. The signer can always change it.'}</span>
         </label>
       ) : null}
 

@@ -17,6 +17,7 @@ import {
   onSinceSentence,
   paperSecrecySite,
   outsideSentence,
+  outsideNote,
   parseSecrecyPreview,
   previewValues,
   secrecyDraws,
@@ -128,9 +129,9 @@ describe('before the migration is pushed', () => {
 
 describe('what the press would reach', () => {
   it('reads the two counts, and anything odd as none', () => {
-    expect(parseSecrecyPreview({ jobs: 3, people: 12, address_key: null })).toEqual({ jobs: 3, people: 12 })
-    expect(parseSecrecyPreview({ jobs: '3', people: -1 })).toEqual({ jobs: 0, people: 0 })
-    expect(parseSecrecyPreview(null)).toEqual({ jobs: 0, people: 0 })
+    expect(parseSecrecyPreview({ jobs: 3, people: 12, address_key: null })).toEqual({ jobs: 3, people: 12, outsideJobs: null })
+    expect(parseSecrecyPreview({ jobs: '3', people: -1 })).toEqual({ jobs: 0, people: 0, outsideJobs: null })
+    expect(parseSecrecyPreview(null)).toEqual({ jobs: 0, people: 0, outsideJobs: null })
   })
   it('each count is a value with its noun', () => {
     expect(previewValues({ jobs: 3, people: 12 })).toEqual({ jobs: '3 jobs', people: '12 people', jobsNote: 'Each job stays shut to a person until they sign.' })
@@ -255,5 +256,40 @@ describe('plain words', () => {
       previewValues({ jobs: 2, people: 2 }).jobsNote,
     ]
     for (const words of said) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('the jobs at the address, once the database may take them (#10169)', () => {
+  const at = { jobs: 2, address: '118 Old Quarry Trl, Sampleton, TX' }
+  it('reads the database’s count when it answers one, and none from an older function', () => {
+    expect(parseSecrecyPreview({ jobs: 5, people: 14, outside_jobs: 2 })).toEqual({ jobs: 5, people: 14, outsideJobs: 2 })
+    expect(parseSecrecyPreview({ jobs: 3, people: 12 })).toEqual({ jobs: 3, people: 12, outsideJobs: null })
+    expect(parseSecrecyPreview({ jobs: 3, people: 12, outside_jobs: null })).toEqual({ jobs: 3, people: 12, outsideJobs: null })
+  })
+  it('keeps the old words and the press when the database does not say, or takes none', () => {
+    expect(outsideNote(at, false, null)).toEqual({ text: outsideSentence(at, false), putIn: true })
+    expect(outsideNote(at, true, 0)).toEqual({ text: outsideSentence(at, true), putIn: true })
+  })
+  it('says they shut too, with no press, when every one is taken', () => {
+    expect(plainSentence(outsideNote(at, false, 2)!.text)).toBe('2 jobs at 118 Old Quarry Trl, Sampleton, TX are not in this development. They shut too, since they are at its address.')
+    expect(plainSentence(outsideNote({ jobs: 1, address: null }, true, 1)!.text)).toBe('1 job at this address is not in this development. It is shut too.')
+    expect(outsideNote(at, false, 2)!.putIn).toBe(false)
+    expect(outsideNote(at, false, 7)!.putIn).toBe(false)
+  })
+  it('says how many shut and how many stay open when only some are taken, and keeps the press', () => {
+    const three = { jobs: 3, address: null }
+    expect(plainSentence(outsideNote(three, false, 1)!.text)).toBe('3 jobs at this address are not in this development. 1 of them shuts too, and 2 would stay open.')
+    expect(plainSentence(outsideNote(three, true, 2)!.text)).toBe('3 jobs at this address are not in this development. 2 of them are shut too, and 1 is open to everyone.')
+    expect(outsideNote(three, false, 1)!.putIn).toBe(true)
+  })
+  it('says nothing when no job is outside', () => {
+    expect(outsideNote({ jobs: 0, address: null }, false, 0)).toBeNull()
+    expect(outsideNote(null, true, 3)).toBeNull()
+  })
+  it('passes the plain-words rules', () => {
+    for (const [o, on, taken] of [[at, false, 2], [at, true, 2], [{ jobs: 3, address: null }, false, 1], [{ jobs: 3, address: null }, true, 2]] as const) {
+      const t = plainSentence(outsideNote(o, on, taken)!.text)
+      expect(plainWordsFailures(t), t).toEqual([])
+    }
   })
 })
