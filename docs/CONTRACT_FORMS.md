@@ -179,6 +179,8 @@ People → Contracts → Contract library → **Forms** (`src/components/contrac
 
 Buckets and their `storage.objects` policies are created out-of-band, like every other bucket here (done 2026-09-04 through the management API's `database/query` endpoint), and recorded below.
 
+Since v2.8930 (punch list #453) the templates' bucket has four more policies, made by migration `20261129164317_office_marks_agreement_forms.sql` and not out-of-band: the owner, an assistant, the controller and a dev read every template and store a new one, and replace or remove a file unless a form of a paperwork type other than *agreement* stands on it. The table's own three new policies let the owner and an assistant write an agreement form and delete a draft one. Until then the dev's policy below was the only one, so the controller saw the Forms tab and was refused the upload ([`docs/migrations/20261129164317_office_marks_agreement_forms.md`](./migrations/20261129164317_office_marks_agreement_forms.md)).
+
 ```sql
 insert into storage.buckets (id, name, public) values ('contract-form-templates', 'contract-form-templates', false) on conflict (id) do nothing;
 insert into storage.buckets (id, name, public) values ('contract-form-pdfs', 'contract-form-pdfs', false) on conflict (id) do nothing;
