@@ -131,7 +131,7 @@ Press **Resend email** there to send it again. **Void & redo** starts it over. *
 ## Send a paper to sign
 
 1. Press **Send a paper**, beside the find box.
-2. Pick the paper. The list is the Contract Book.
+2. Pick the paper. The list is the Contract library.
 3. Pick who it is with. People who have signed it are not listed.
 4. Check **Signer name** and the address under **Signer email**.
 5. Press **Send email**.
@@ -198,7 +198,7 @@ Tallgrass Supply Co. signed the paper for 118 Old Quarry Trl. You send the same 
 A company holds a paper once for each site, and once more for no site.
 
 - A copy that is already out for the site is offered again, as above.
-- A company that signed for the site is not sent the paper again. The app says the day they signed.
+- A company that signed for the site is not sent the paper again. The reason stays under the site's row, with the day they signed. Press another site, or close the window.
 
 Two addresses answered **Same place** are one site. See [answer addresses that look alike](/help/answer-addresses-that-look-alike).
 
