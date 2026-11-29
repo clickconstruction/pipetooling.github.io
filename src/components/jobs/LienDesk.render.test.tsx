@@ -2618,6 +2618,11 @@ describe('LienDesk affidavits (v2.3412)', () => {
     // Values in place (punch list #399, the affidavit pane): the month is a value apart from the words, with no press.
     expect(Array.from(document.querySelectorAll('[data-lien-affidavit-window] [data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['May 2026'])
     expect(document.querySelector('[data-lien-affidavit-gates] [data-value="changeable"]')).toBeNull()
+    // The gate rows (punch list #399): a row that holds an owner, a county or a GC draws it as a value after the label.
+    for (const key of ['owner', 'legal', 'contractor']) {
+      const words = document.querySelector(`[data-lien-gate-row="${key}"] .lienGateWords`)
+      if (words?.textContent?.includes(' — ')) expect(words.querySelector('[data-value="worked-out"]')).toBeTruthy()
+    }
     // v2.4724: the door opens the property record in a window over the desk, not Edit Job.
     fireEvent.click(screen.getAllByRole('button', { name: /Fill in the record ›/ })[0]!)
     expect(await screen.findByTestId('lien-paper-property-window')).toBeTruthy()
