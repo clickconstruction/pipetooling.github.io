@@ -2,7 +2,7 @@
 name: "State roll finds: a home for what a search turns up"
 number: 454
 group: gated
-status: designed 2026-11-29 (run 11) · the card and the mock-up only · nothing is built on main and nothing is on prod
+status: the six calls answered 2026-11-29 (run 11, every pick) · all four PRs built · the migration and the dev-seat pair on HOLD · nothing is on prod
 summary: >
   A search of public, professional sources found an employer or a company's phone for about half the
   people it tried on the State roll. The app has nowhere to keep such a find with its source. This
@@ -11,10 +11,10 @@ summary: >
   checks it. A person can be marked do not contact. A dev-seat pair loads the search's files, and
   shows its counts before anything lands.
 next: >
-  The person's picks on the six calls below. Then the four PRs in order. The migration and the dev-seat pair each wait on HOLD for the push desk.
-ask: owner · decide · Take the six picks on the roll finds card, or change one?
-size: L as a train of four (S · S · M · M)
-blocker: The six calls. Then one migration push and one dev-mcp deploy. Loading real finds waits on the person's own yes after the build.
+  The push desk pushes the migration, then the kernels and the screen merge, then the dev-seat pair merges and dev-mcp is deployed. The first load waits on the owner's yes.
+ask: owner · decide · Say yes to the first load of the search's finds, once the plan's counts are read to you.
+size: L as a train of five (S · S · M · M · S)
+blocker: One migration push and one dev-mcp deploy, both on HOLD. Loading real finds waits on the person's own yes after the build.
 opinion: build — the search is running now, and its files have no home but a private folder on one Mac
 ---
 
@@ -118,14 +118,17 @@ The proposal was a report to check. Six differences, each with its reason.
 5. **A match by name alone cannot be stored at all.** The table's own check refuses it, so the ruling does not rest on the loader.
 6. **Add to Hiring board is the press that exists.** *Add to Screen* already makes the card. It gains the checked finds and stays one press.
 
-## The calls, each with a pick
+## The calls, answered
 
-1. **Who may read a find, and who may check one.** Pick: the people who hold the Hiring switch, for both, as for every roll table. A training account, a digital twin and an archived account check nothing.
-2. **Where do not contact lives, and who sets and lifts it.** Pick: beside the roll, as above. Any Hiring holder sets it, with a note. Only a master or a dev lifts it, so one person's slip cannot undo another's promise.
-3. **What Add to Screen carries, and whether a company's line may fill a person's phone.** Pick: the checked finds go in the card's notes with their sources. **A company's line never fills `phone_number`**, an owner's own company included: that box feeds *OK to text*, and a front desk is not a person's cell.
-4. **How long before a find reads as stale.** Pick: one year after the later of the day found and the day checked. People change employers, and the pilot met three different phones for one company.
-5. **Whether doubtful matches are stored.** Pick: no. They stay in the private sheet. The loader counts them and holds them, and the table refuses them.
-6. **Whether a second source for the same fact is kept.** Pick: no, one row a fact, the strongest source kept: a state record, then a permit, a company's own site, a trade directory, a profile, a listing, a review.
+Answered 2026-11-29 by the person, through run 11's managing session, with "Yes, every pick" to a sheet that carried each pick as written here. The differences from the search thread's proposal were on the same sheet and stand.
+
+
+1. **Who may read a find, and who may check one.** Answered: the people who hold the Hiring switch, for both, as for every roll table. A training account, a digital twin and an archived account check nothing.
+2. **Where do not contact lives, and who sets and lifts it.** Answered: beside the roll, as above. Any Hiring holder sets it, with a note. Only a master or a dev lifts it, so one person's slip cannot undo another's promise.
+3. **What Add to Screen carries, and whether a company's line may fill a person's phone.** Answered: the checked finds go in the card's notes with their sources. **A company's line never fills `phone_number`**, an owner's own company included: that box feeds *OK to text*, and a front desk is not a person's cell.
+4. **How long before a find reads as stale.** Answered: one year after the later of the day found and the day checked. People change employers, and the pilot met three different phones for one company.
+5. **Whether doubtful matches are stored.** Answered: no. They stay in the private sheet. The loader counts them and holds them, and the table refuses them.
+6. **Whether a second source for the same fact is kept.** Answered: no, one row a fact, the strongest source kept: a state record, then a permit, a company's own site, a trade directory, a profile, a listing, a review.
 
 ## The train
 
@@ -137,16 +140,16 @@ One change a PR. Nothing here is on prod until the push desk makes its push or i
 | 2 | **The kernels.** A find's words, the grouping for a person, staleness, the fold that matches the database's key, the notes a Hiring card gains. Unit tests. | Nothing. | Armed. |
 | 3 | **The screen.** The block on the sheet, the two presses, do not contact, the **Has finds** chip, the guide, a render smoke. It reads the new tables, so it waits behind PR 1's push. | Nothing of its own. Merges after the push. | HOLD until PR 1 is pushed. |
 | 4 | **The dev-seat pair.** `plan_roll_finds` and `apply_roll_finds` in `dev-mcp`, with its section in `docs/EDGE_FUNCTIONS.md`. | One `dev-mcp` deploy. | HOLD, unarmed. |
+| 5 | **Has finds on Everyone.** The chip and a row's count of finds, drawn on the mock-up. The kernel already has both. | Nothing. Merges after PR 3. | Armed. |
 
 ## Left to do
 
-1. The person's picks on the six calls.
-2. PR 1 pushed by the push desk, and the types regenerated.
-3. PRs 2 and 3 merged. PR 4 merged and `dev-mcp` deployed.
-4. A walk of the sheet on the live site with no finds loaded: the block reads *Nothing found yet* and no press shows.
-5. **The first load.** It waits on the person's own yes, typed after the build. The plan's counts are read to them first. The files are on one Mac, in a private folder, and stay there.
-6. A walk with finds loaded, on a row the person names. **Mark checked** is pressed on a real row only with their go.
-7. The lawyer's answer #411 already waits on. Every phone found reaches the employer first, which is that card's open question.
+1. PR 1 pushed by the push desk, and the types regenerated.
+2. PRs 2 and 3 merged. PR 4 merged and `dev-mcp` deployed. PR 5 built.
+3. A walk of the sheet on the live site with no finds loaded: the block reads *Nothing found yet* and no press shows.
+4. **The first load.** It waits on the person's own yes, typed after the build. The plan's counts are read to them first. The files are on one Mac, in a private folder, and stay there. The search thread writes one merged file, one fact a row, whose columns are mapped to the pair's keys before the plan. A source on our own roll row is written as the board's free-list page, and a permit we hold as `permit:<id>`.
+5. A walk with finds loaded, on a row the person names. **Mark checked** is pressed on a real row only with their go.
+6. The lawyer's answer #411 already waits on. Every phone found reaches the employer first, which is that card's open question.
 
 ## What bites here
 
