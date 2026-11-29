@@ -25,6 +25,7 @@ import { esignConsentText } from '../lib/esignConsent'
 import { WARRANTY_CERTIFY_SENTENCE, initialsProblem, jobAgreementKindOf, parseInitials } from '../lib/jobs/jobAgreementKind'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -120,7 +121,7 @@ export default function JobContractSign() {
 
   useEffect(() => {
     if (!token) {
-      setError('This link is incomplete.')
+      setError(LINK_MISSING_KEY)
       setLoading(false)
       return
     }
