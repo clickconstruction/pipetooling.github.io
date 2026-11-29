@@ -17,9 +17,9 @@ summary: >
   opens the window. Half the plumbing exists: a bid's photo already has a landing folder, the
   Drive door already takes a bid, and a won bid's folder already becomes the job's folder. The
   train is nine small PRs with the photos icon first.
-next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is free to build since call 6 was answered on 2026-11-29, and owes a deploy of `bid-photos`. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
+next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is built (v2.8831, v2.8841, v2.8848) and its function deployed: one walk on the ZZ Test bid in Drive is owed. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
 size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: PRs 4 and 6 (S · M)
-blocker: Nothing for PR 6, which owes a migration and its push. Nothing for PR 4, which owes a deploy of `bid-photos`.
+blocker: Nothing for PR 6, which owes a migration and its push. Nothing for PR 4, whose walk is owed.
 opinion: build — PR 6 next, since call 11 is answered; PR 4 after it, since call 6 is answered
 ---
 
@@ -391,14 +391,16 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
 - *Left for PR 5*: the other four link icons still draw only when the link exists, so the camera does not line up
   down the column yet.
 
-**PR 4 · rename and remove (S).** Call 6 was answered on 2026-11-29: the person who added it and the office may remove. Nothing gates it. It owes a deploy of `bid-photos`.
+**PR 4 · rename and remove (S).** Call 6 was answered on 2026-11-29: the person who added it and the office may remove. The function is merged and deployed (2026-11-29). The walk is owed.
 - *Edge functions*: `bid-photos` gains `rename`, `remove` (Drive's trash, `removed_at` on the row)
-  and `restore`. Redeploy. **Built as v2.8831, the function alone, in a PR that is held and
-  unarmed.** It owes `supabase functions deploy bid-photos` after its merge, on the person's own
-  word. No screen calls the three yet, so the deploy changes nothing a person sees.
+  and `restore`. **Built as v2.8831, the function alone, merged and deployed on 2026-11-29**
+  (`bid-photos` from main at 10:00 UTC, in run 10's close). Its handler is proved under a test
+  against a stand-in Drive, not yet against the real one.
 - *Client*: rename in place, the ⋯ menu, Select with *Remove 2 photos* from `countedLabel`, the
-  Undo. **Not built.** It is a PR of its own after the function is deployed and its three actions
-  are walked on the ZZ Test bid, since the window calls what only the deployed function answers.
+  Undo. **Built as v2.8848** on the door v2.8841. It is seen on pictures made from the real
+  components with made-up photos, not on the live site. Its three actions are still to be walked
+  on the ZZ Test bid in Drive: a rename, a remove, a look in Drive's trash, Undo, and the test
+  photo taken back.
 - *Docs*: `docs/EDGE_FUNCTIONS.md` (the section amended); `docs/ACCESS_CONTROL.md` (who may
   remove); the guide.
 

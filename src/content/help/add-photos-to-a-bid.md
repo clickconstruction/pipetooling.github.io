@@ -2,7 +2,7 @@
 title: add photos to a bid
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator, primary
-keywords: photo, photos, camera, picture, bid photos, site walk, bid board, links, photos icon, grey icon, drive, project folder, team only, drop photos, pick files, take a photo, not in drive yet, personal drive, shared drive, no signal, offline, kept on this phone, waiting to send, basement
+keywords: photo, photos, camera, rename a photo, remove a photo, delete a photo, undo, select, trash, picture, bid photos, site walk, bid board, links, photos icon, grey icon, drive, project folder, team only, drop photos, pick files, take a photo, not in drive yet, personal drive, shared drive, no signal, offline, kept on this phone, waiting to send, basement
 where: /bids?tab=bid-board
 order: 97
 ---
@@ -110,11 +110,62 @@ Press a photo to see it large. Press **‹** or **›** for the one before or af
 
 Press {{button:outline|Open in Drive ↗}} over the grid to open the whole photo folder.
 
+## Rename a photo
+
+You can rename a photo you added. The office can rename any photo.
+
+1. Press the photo's name under its picture. The name becomes a box.
+2. Type the new name.
+3. Press {{button:blue|Keep}}, or press Enter. Press **Cancel** to leave the name as it was.
+
+The file in Drive takes the new name too. Drive may already hold a photo with that name. The new name then ends in a 2.
+
+You can also press **⋯** on the picture and then **Rename**.
+
+## Remove a photo
+
+You can remove a photo you added. The office can remove any photo.
+
+1. Press **⋯** on the picture.
+2. Press **Remove**.
+
+The photo leaves the bid. The file goes to Drive's trash, where Drive keeps it for 30 days.
+
+:::example After a photo is removed
+Removed Back door. It is in Drive's trash for 30 days.
+
+{{button:outline|Undo}}
+:::
+
+Press {{button:outline|Undo}} on that line to put the photo back.
+
+## Remove several photos
+
+1. Press {{button:outline|Select}} over the photos.
+2. Press each photo you want to remove. A picked photo shows a blue tick.
+3. Press the red button. It says what it will do, with its count.
+
+:::example Two photos picked
+{{button:red|Remove 2 photos}}
+:::
+
+A photo someone else added looks faded. You cannot pick it.
+
+Sometimes a photo cannot be removed. The window names that photo and says why. The other photos are still removed.
+
+Press **Cancel** to leave Select without removing anything.
+
+## More on the ⋯ menu
+
+**Open in Drive ↗** opens that one photo in Drive. **Download** saves the photo to your device.
+
 ## Who can add photos
 
 Anyone who can open the bid can see its photos and add one. A primary sees the photos on their own bids.
 
-A training account can look at a bid's photos. It cannot add one.
+A training account can look at a bid's photos. It cannot add, rename or remove one.
+
+The person who added a photo can rename or remove it. So can the office: a dev, a leader, an assistant and a controller.
 
 ## After the bid is won
 
