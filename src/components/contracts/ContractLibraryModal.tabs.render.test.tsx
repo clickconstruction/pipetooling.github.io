@@ -28,11 +28,11 @@ const BOOK = [
   { id: 'b2', template_id: null, document_name: 'Site rules', sequence_order: 2, form_template_id: 'f1' },
 ]
 
-function library(canUseFormStudio: boolean) {
+function library(canUseFormStudio: boolean, canDeletePeopleContracts = false) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const any = (x: unknown) => x as any
   renderWithProviders(
-    <ContractLibraryModal open onClose={() => {}} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} assignments={[]} personDocuments={[]} canDeletePeopleContracts={false} onSaved={() => {}} canUseFormStudio={canUseFormStudio} />,
+    <ContractLibraryModal open onClose={() => {}} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} assignments={[]} personDocuments={[]} canDeletePeopleContracts={canDeletePeopleContracts} onSaved={() => {}} canUseFormStudio={canUseFormStudio} />,
   )
   return screen.getByRole('tablist', { name: 'Contract library sections' })
 }
@@ -84,5 +84,76 @@ describe('the stylesheet’s rule for the strip', () => {
     expect(block).toContain('.contractLibraryTabs { gap: 0; flex-wrap: wrap; }')
     expect(block).toContain('.contractLibraryTab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0.5rem 0.3rem; font-size: 0.8125rem; white-space: nowrap; }')
     expect(block).not.toContain('overflow-x')
+  })
+})
+
+/**
+ * The Packets tab on a narrow screen (punch list #376, findings 436, 438 and 456). Its two parts stood side by side
+ * at 375 px, the second 47 px wide, and the window slid sideways. The layout is the stylesheet's now, so one rule
+ * can stack the parts, and the tab's presses wear the marks that make them 44 px for a thumb.
+ */
+describe('the Contract library’s Packets tab on a narrow screen', () => {
+  function packets() {
+    const strip = library(false, true)
+    fireEvent.click(within(strip).getByRole('tab', { name: 'Packets 1' }))
+    return screen.getByRole('tabpanel')
+  }
+
+  it('its two parts wear the mark the stylesheet reads, and carry no columns of their own', () => {
+    const panel = packets()
+    expect(panel.classList.contains('contractLibraryTwoParts')).toBe(true)
+    expect(panel.style.display).toBe('')
+    expect(panel.style.gridTemplateColumns).toBe('')
+    expect(panel.children).toHaveLength(2)
+  })
+
+  it('the window’s Close and the tab’s presses, its name box and each tick’s line wear the marks for a thumb', () => {
+    const panel = packets()
+    expect(screen.getByRole('button', { name: 'Close' }).classList.contains('contractLibraryPress')).toBe(true)
+    expect(within(panel).getByRole('button', { name: '+ New packet' }).classList.contains('contractLibraryPress')).toBe(true)
+    fireEvent.click(within(panel).getByRole('button', { name: /New hire/ }))
+    expect(within(panel).getByPlaceholderText('e.g. All Teammates').classList.contains('contractLibraryField')).toBe(true)
+    for (const name of ['Delete packet', 'Cancel', 'Save']) expect(within(panel).getByRole('button', { name }).classList.contains('contractLibraryPress'), name).toBe(true)
+    const ticks = within(panel).getAllByRole('checkbox')
+    expect(ticks.length).toBeGreaterThan(0)
+    for (const tick of ticks) expect(tick.closest('label')?.classList.contains('contractLibraryTick')).toBe(true)
+  })
+
+  it('a pick still loads the packet into the second part', () => {
+    const panel = packets()
+    fireEvent.click(within(panel).getByRole('button', { name: /New hire/ }))
+    expect((within(panel).getByPlaceholderText('e.g. All Teammates') as HTMLInputElement).value).toBe('New hire')
+  })
+})
+
+describe('the stylesheet’s rules for the library’s two parts and its presses', () => {
+  const css = readFileSync('src/index.css', 'utf8')
+  const flat = (s: string) => s.replace(/\s+/g, ' ')
+  const start = css.indexOf('/* The Contract library\'s Packets and Scope tabs')
+  const blockAfter = (media: string, from: number) => {
+    const at = css.indexOf(media, from)
+    expect(at).toBeGreaterThan(-1)
+    return flat(css.slice(at, css.indexOf('\n}\n', at)))
+  }
+
+  it('at a desk the two parts stand side by side, and a Scope item is one row with its words taking the room', () => {
+    expect(start).toBeGreaterThan(-1)
+    expect(flat(css)).toContain('.contractLibraryTwoParts { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 1rem; }')
+    expect(flat(css)).toContain('.contractScopeRow { display: flex; }')
+    expect(flat(css)).toContain('.contractScopeRowWords { flex: 1; min-width: 0; }')
+  })
+
+  it('under 640 px the two parts stack, a Scope item’s words take the whole line and its presses go under them', () => {
+    const block = blockAfter('@media (max-width: 640px) {', start)
+    expect(block).toContain('.contractLibraryTwoParts { grid-template-columns: minmax(0, 1fr); }')
+    expect(block).toContain('.contractScopeRow { flex-wrap: wrap; justify-content: flex-end; }')
+    expect(block).toContain('.contractScopeRowWords { flex: 1 1 100%; }')
+    expect(block).not.toContain('overflow-x')
+  })
+
+  it('for a thumb no press or box of the library is under 44 px, and a Scope item’s small presses are 44 px square at the least', () => {
+    const block = blockAfter('@media (pointer: coarse), (max-width: 640px) {', start)
+    expect(block).toContain('.contractLibraryPress, .contractLibraryField, .contractLibraryTick { min-height: 44px; }')
+    expect(block).toContain('.contractScopePress { min-height: 44px; min-width: 44px; }')
   })
 })

@@ -16,6 +16,7 @@ import { companyWeekStartSundayContaining, denverCalendarDayKey, getDefaultWeekR
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { rereadJobsClosedToMe, useJobsClosedToMe, useJobsLockedInLists } from '../../hooks/useJobsClosedToMe'
+import { clockJobHasNoNumber, clockJobInHand } from '../../lib/jobMode/clockJobInHand'
 import { JobPapersGate, LockedJobLine } from '../jobs/JobPapersGate'
 import { JobPapersGateModal } from '../jobs/JobPapersGateModal'
 import { isAssistantLike } from '../../lib/subcontractorLikeRole'
@@ -466,10 +467,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   // The names stay for the office, whose lock is the prompt alone (call 8).
   const maskedJobs = useJobsLockedInLists(role)
   const [papersJob, setPapersJob] = useState<string | null>(null)
-  const currentJobInfo = useMemo(
-    () => (currentJobInfoRead && maskedJobs.has(currentJobInfoRead.id) ? { ...currentJobInfoRead, job_name: null, job_address: null } : currentJobInfoRead),
-    [currentJobInfoRead, maskedJobs],
-  )
+  // A job that locked while its row could not be read is still the job in hand (finding 10): `clockJobInHand`.
+  const currentJobInfo = useMemo(() => clockJobInHand(currentJobInfoRead, openSession?.jobLedgerId, maskedJobs), [currentJobInfoRead, openSession?.jobLedgerId, maskedJobs])
   const [currentBidInfo, setCurrentBidInfo] = useState<CurrentClockBidInfo | null>(null)
   /** Jobs with a closed clock session today — drives the rail's ✓s and the unvisited-aware picker. */
   const [visitedJobIds, setVisitedJobIds] = useState<ReadonlySet<string>>(new Set())
@@ -828,8 +827,13 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       return (
         <div style={headerWrap}>
           <div style={headerNum}>
-            {num}
-            <span style={headerNumNameSep}>|</span>
+            {/* A locked job whose row could not be read has no number here: the prompt below says it. */}
+            {clockJobHasNoNumber(currentJobInfo) ? null : (
+              <>
+                {num}
+                <span style={headerNumNameSep}>|</span>
+              </>
+            )}
             <span style={headerName}>{maskedJobs.has(currentJobInfo.id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(currentJobInfo.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(currentJobInfo.id) ? 'Sign them below and the job opens.' : safeTrim(currentJobInfo.job_address) || '—'}</div>

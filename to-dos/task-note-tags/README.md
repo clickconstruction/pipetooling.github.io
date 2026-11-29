@@ -1,7 +1,7 @@
 ---
 name: "Tag a teammate in a task note"
 number: 375
-group: ready
+group: close
 status: asked 2026-11-16 · looked at and drawn the same day · the owner settled call 0 and liked the picks for the rest · building since 2026-11-17 · PR A, the easier box (v2.7566), PR 1, the ground (v2.7570, pushed 2026-11-17) PR 2, the @ in a task's note box (v2.7574) PR 3, where a tag lands (v2.7576, open to the team) PR 4, the notice (v2.7577) and PR 5, History's box and the Roadmap card's box (v2.7578), shipped · the whole train is built · walked on the live app 2026-11-17, task notes on a desktop, both sides · not yet on a phone
 summary: >
   Tagging a teammate went live on job notes as #363. The owner asked for the same in task notes, and for

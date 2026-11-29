@@ -115,6 +115,10 @@ describe('DevelopmentTripsLook', () => {
     const counted = within(open).getByTestId('trip-open-counted')
     expect([...counted.querySelectorAll('tr')].map((tr) => tr.textContent)).toEqual(['At the site20.5 h4 days', 'On the road0 h2 days', 'Getting ready6 h1 day', 'No place on the punch10 h', 'The trip36.5 h7 days'])
     expect(within(open).getAllByTestId('trip-open-person').map((p) => p.textContent)).toEqual(['Luis10 h no place on the punch26 h', 'Priya10.5 h'])
+    // Values in place (punch list #399): the person, the hours with no place and the hours on the trip are each a value, with no press.
+    expect(Array.from(within(open).getAllByTestId('trip-open-person')[0]!.querySelectorAll('[data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['Luis', '10 h', '26 h'])
+    expect(within(open).getByTestId('trip-open-asked').querySelector('[data-value="worked-out"]')?.textContent).toBe('Us')
+    expect(open.querySelector('[data-value="changeable"]')).toBeNull()
     fireEvent.click(within(open).getByText('Change'))
     expect(presses.onChange.mock.calls[0]?.[0]).toMatchObject({ id: 't5' })
     fireEvent.click(within(open).getByTestId('trip-delete'))

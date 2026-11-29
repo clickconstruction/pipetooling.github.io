@@ -9,11 +9,17 @@
  * takes no pointer events because it only reads, this one is pressed, so it stands beside the item, never
  * under the pointer's path to it. On a narrow screen nothing hovers: a press opens the same card as a sheet
  * from the bottom. A row of a card can lead to another card, with *‹ Back* to return.
+ *
+ * Values in place (punch list #399): the facts are one a line already, the label in one column and the value in the
+ * next. Each value is drawn bold, apart from its label and from the dot that joins two of them, and so is a row's day
+ * and the count of rows left off. A person's own sentence (a memo, what changed, what a trip was for) stays words.
+ * Nothing here is changed where it sits: the card's presses are its doors.
  */
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { dayWords } from '../../lib/plans/plansByDate'
-import type { PbdCard, PbdCardAction } from '../../lib/plans/plansByDateCards'
+import { pbdFactIsWords, pbdFactValues, type PbdCard, type PbdCardAction } from '../../lib/plans/plansByDateCards'
+import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PBD_CARD_MARGIN, PBD_CARD_WIDTH, PBD_CARD_Z, placeItemCard } from '../../hooks/usePlansByDateItemCard'
 import { capStyle } from './developmentPageBits'
 
@@ -98,7 +104,7 @@ export function PlansByDateItemCard({
           {card.facts.map((f) => (
             <div key={f.label} style={{ display: 'contents' }}>
               <dt style={{ color: 'var(--text-muted)' }}>{f.label}</dt>
-              <dd style={{ margin: 0, color: 'var(--text-700)', overflowWrap: 'anywhere' }}>{f.value}</dd>
+              <dd style={{ margin: 0, color: 'var(--text-700)', overflowWrap: 'anywhere' }}>{pbdFactIsWords(f) ? f.value : <ValueSentence text={pbdFactValues(f)} />}</dd>
             </div>
           ))}
         </dl>
@@ -114,7 +120,7 @@ export function PlansByDateItemCard({
           {card.rows.map((r) => {
             const inner = (
               <>
-                <span style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{r.day ? dayWords(r.day) : ''}</span>
+                <span style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{r.day ? <WorkedOutValue>{dayWords(r.day)}</WorkedOutValue> : ''}</span>
                 <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: r.to ? 'var(--text-link)' : 'var(--text-700)' }}>
                   {r.text}
                   {r.soft ? <span style={{ color: 'var(--text-muted)' }}> · {r.soft}</span> : null}
@@ -134,7 +140,7 @@ export function PlansByDateItemCard({
           })}
           {card.rowsMore ? (
             <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', paddingTop: 3, borderTop: '1px solid var(--border)' }} data-testid="pbd-card-more">
-              and {card.rowsMore} more in the list under the chart
+              and <WorkedOutValue>{String(card.rowsMore)}</WorkedOutValue> more in the list under the chart
             </div>
           ) : null}
         </div>

@@ -118,13 +118,29 @@ const lineTagPlainStyle: CSSProperties = { ...sentTagStyle, border: '1px solid v
 
 const lineTagStyleFor = (l: JobActivityBoxLine): CSSProperties => (!l.customer ? lineTagPlainStyle : l.fromThem ? lineTagInStyle : lineTagStyle)
 
+/**
+ * How far a customer's line reaches left of the feed's other lines, so its tint and its 3 px bar stand outside the
+ * words' edge. The feed's scroll area clips its sides, so it gives the same reach back as a left pad and takes it
+ * out of the box's own (punch list #125, finding 451: the bar was cut, the tint and the words drew).
+ */
+const LINE_BAR_REACH = 6
+
 /** A line from the customer sits on the orange tint with the bar, as her lines do in Job activity. */
 const lineInRowStyle: CSSProperties = {
   background: 'var(--bg-orange-tint)',
   boxShadow: 'inset 3px 0 0 var(--border-orange)',
   borderRadius: '0 6px 6px 0',
-  padding: '1px 4px 1px 6px',
-  marginLeft: -6,
+  padding: `1px 4px 1px ${LINE_BAR_REACH}px`,
+  marginLeft: -LINE_BAR_REACH,
+}
+
+/** The feed's scroll area: it holds a customer's line whole, bar and all, and its other lines stay where they were. */
+const feedScrollStyle: CSSProperties = {
+  maxHeight: 96,
+  overflowY: 'auto',
+  scrollbarWidth: 'thin',
+  paddingLeft: LINE_BAR_REACH,
+  marginLeft: -LINE_BAR_REACH,
 }
 
 /** The press that opens the bubble's sheet on a line: a button with no chrome, the line's own look. */
@@ -338,11 +354,8 @@ export function JobsStagesActivityBox({ job, ctx, loadActivityForJob, submitNote
         {/* Nothing floats over the feed (v2.4302): it takes the box's full width. */}
         <div
           ref={feedScrollRef}
-          style={{
-            maxHeight: 96,
-            overflowY: 'auto',
-            scrollbarWidth: 'thin',
-          }}
+          data-activity-feed-scroll=""
+          style={feedScrollStyle}
         >
           {loaded ? (
             feed.map((e) => entryLine(e, openLine, noteTags))

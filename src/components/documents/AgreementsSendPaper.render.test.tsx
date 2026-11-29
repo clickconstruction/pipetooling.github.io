@@ -464,6 +464,27 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     expect(atDesk?.style.marginTop).toBe('')
   })
 
+  it('both find boxes stand 44 px and type at 16 px at a phone width, and are as they were at a desk (finding 439: 37 px at 375)', async () => {
+    stubPhoneWidth(true)
+    const phone = renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const paperBox = await screen.findByRole('searchbox', { name: 'Find a paper' })
+    expect(paperBox.style.minHeight).toBe('44px')
+    expect(paperBox.style.fontSize).toBe('16px')
+    fireEvent.click(await screen.findByRole('button', { name: /^Subcontractor Handbook/ }))
+    const partyBox = await screen.findByRole('searchbox', { name: 'Find a person or a company' })
+    expect(partyBox.style.minHeight).toBe('44px')
+    expect(partyBox.style.fontSize).toBe('16px')
+    phone.unmount()
+
+    stubPhoneWidth(false)
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const atDesk = await screen.findByRole('searchbox', { name: 'Find a paper' })
+    expect(atDesk.style.minHeight).toBe('')
+    expect(atDesk.style.fontSize).toBe('0.875rem')
+  })
+
   it('adds no floor at a desk width', async () => {
     stubPhoneWidth(false)
     const picker = await openPicker()

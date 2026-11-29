@@ -17,7 +17,19 @@ import { sentenceWithMap, taskMapAfterPlace, type TaskMapDraft } from '../lib/ta
 import { newTaskAssigneeRows, newTaskSend } from '../lib/tasks/newTaskSend'
 import type { TaskSpotPhotoDraft } from './checklist/TaskSpotPhotoField'
 import { putTaskSpotPhoto } from '../lib/tasks/taskSpotPhotoIo'
-import { newTaskSentence, newTaskWindowRole, taskPersonName, taskSendLabel, type TaskAddKey } from '../lib/tasks/newTaskWindow'
+import {
+  NEW_TASK_PEOPLE_FAILED,
+  NEW_TASK_PEOPLE_READING,
+  newTaskPeopleArea,
+  newTaskSentence,
+  newTaskWindowRole,
+  taskPersonName,
+  taskSendLabel,
+  type TaskAddKey,
+} from '../lib/tasks/newTaskWindow'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
+import { withSupabaseRetry } from '../utils/errorHandling'
+import OfflineRetryPanel from './OfflineRetryPanel'
 import { DONE_WHEN_HINT } from '../lib/tasks/taskRowsOnAPhone'
 import { useRecentTaskAssignees } from '../hooks/useRecentTaskAssignees'
 import { useModalStackEntry } from '../hooks/useModalStackEntry'
@@ -72,6 +84,20 @@ export default function ChecklistAddModal({
   const phone = useIsMobile()
   const modalContext = useChecklistAddModal()
   const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([])
+  /**
+   * The read of the people (finding 479). `answered` is that a read has come back with its rows, on this open or an
+   * earlier one. `failure` is the last read's failure, kept until a read answers. `reading` is a read on its way.
+   * What the window draws of the three is `newTaskPeopleArea`'s call.
+   */
+  const [peopleRead, setPeopleRead] = useState<{ answered: boolean; reading: boolean; failure: OfflineRecoveryLastError | null }>({
+    answered: false,
+    reading: false,
+    failure: null,
+  })
+  /** Ticks on a press of Retry, so the people are read again. */
+  const [peopleTick, setPeopleTick] = useState(0)
+  /** The number of the newest read of the people: an older one that answers late is dropped. */
+  const peopleReadSeq = useRef(0)
   /** The faces (v2.7085): the people given to last, newest task first, in place of three names in the order the rows came back. */
   const recentAssigneeIds = useRecentTaskAssignees(authUser?.id ?? null, Boolean(modalContext?.isOpen))
   /**
@@ -174,11 +200,29 @@ export default function ChecklistAddModal({
 
   useEffect(() => {
     if (!modalContext?.isOpen) return
-    // Tier-2 #19 (J30-2): assignee picker = active people (no twins); dev rows stay — tasks go to the owner.
-    activeUsersQuery('id, name, email', { includeDev: true, withLogin: true })
-      .then(({ data }) => {
-        setUsers((data ?? []) as Array<{ id: string; name: string; email: string }>)
+    // The people, read again on each open and on a press of Retry. A read that fails keeps the people it had and
+    // its reason: until finding 479 the failure was thrown away and an empty list written over the one already read.
+    // Only the newest read lands. One that answers after the window shut still does, so the next open has its faces.
+    const seq = ++peopleReadSeq.current
+    setPeopleRead((p) => ({ ...p, reading: true }))
+    withSupabaseRetry(
+      // Tier-2 #19 (J30-2): assignee picker = active people (no twins); dev rows stay — tasks go to the owner.
+      () => activeUsersQuery<{ id: string; name: string; email: string }>('id, name, email', { includeDev: true, withLogin: true }),
+      'load people list',
+    )
+      .then((rows) => {
+        if (seq !== peopleReadSeq.current) return
+        setUsers(rows ?? [])
+        setPeopleRead({ answered: true, reading: false, failure: null })
       })
+      .catch((e: unknown) => {
+        if (seq !== peopleReadSeq.current) return
+        setPeopleRead((p) => ({ ...p, reading: false, failure: recoveryFailureFromError(e, NEW_TASK_PEOPLE_FAILED) }))
+      })
+  }, [modalContext?.isOpen, authUser?.id, peopleTick])
+
+  useEffect(() => {
+    if (!modalContext?.isOpen) return
     if (authUser?.id) {
       supabase.from('users').select('role').eq('id', authUser.id).single().then(({ data }) => {
         // A read that fails answers no row. It keeps the role it had: blanking it took an open window away (finding 347).
@@ -453,6 +497,34 @@ export default function ChecklistAddModal({
   const meId = authUser?.id ?? null
   const nameOf = (id: string) => taskPersonName(users.find((u) => u.id === id))
   const onlyMine = form.assigned_to_user_ids.length === 1 && form.assigned_to_user_ids[0] === meId
+  // The people area (finding 479). A read that failed with nobody read says why under the faces and offers the read
+  // again. A lost signal reads again by itself when it is back. Until the first read answers, the list says it is loading.
+  const peopleArea = newTaskPeopleArea({ count: users.length, answered: peopleRead.answered, failed: peopleRead.failure != null })
+  const peopleNote =
+    peopleArea === 'failed'
+      ? {
+          place: 'row' as const,
+          node: (
+            <OfflineRetryPanel
+              failure={peopleRead.failure}
+              onRetry={() => setPeopleTick((t) => t + 1)}
+              surface="new-task-people"
+              idempotent
+              busy={peopleRead.reading}
+              style={{ padding: '2px 0 4px' }}
+            />
+          ),
+        }
+      : peopleArea === 'reading'
+        ? {
+            place: 'list' as const,
+            node: (
+              <p role="status" style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                {NEW_TASK_PEOPLE_READING}
+              </p>
+            ),
+          }
+        : null
   const sentence = newTaskSentence({
     meId,
     assigneeIds: form.assigned_to_user_ids,
@@ -723,6 +795,7 @@ export default function ChecklistAddModal({
         onSpotPhoto={setSpotPhoto}
         busy={submitting}
         users={users}
+        peopleNote={peopleNote}
         meId={meId}
         recentIds={recentAssigneeIds}
         seatIds={seatIds}

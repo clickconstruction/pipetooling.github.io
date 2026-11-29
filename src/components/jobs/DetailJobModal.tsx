@@ -44,6 +44,8 @@ import {
   scheduleFormatWindow,
 } from '../../lib/jobScheduleChicago'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
+import { rereadJobsClosedToMe } from '../../hooks/useJobsClosedToMe'
+import { JOB_NOT_FOUND_WORDS, jobNotFoundOffersCheck } from '../../lib/jobs/jobNotFound'
 import { companyWeekStartSundayContaining, getDefaultWeekRange, todayYmdInAppTz } from '../../utils/dateUtils'
 import { JobCalendarModal } from './JobCalendarModal'
 import { ShareJobButton, useShareJob } from './ShareJobButton'
@@ -917,6 +919,8 @@ export default function DetailJobModal({
 
   const onJobLoadedRef = useRef(onJobLoaded)
   onJobLoadedRef.current = onJobLoaded
+  /** True while **Check again** reads the lock and then the job (finding 12). */
+  const [checkingLock, setCheckingLock] = useState(false)
   const loadDetail = useCallback(async () => {
     if (!open || !jobId) return
     const fetchId = ++detailFetchIdRef.current
@@ -937,7 +941,7 @@ export default function DetailJobModal({
         const data = await fetchJobWithDetailsById(jobId)
         if (fetchId !== detailFetchIdRef.current) return
         if (!data) {
-          setError('Job not found or you do not have access.')
+          setError(JOB_NOT_FOUND_WORDS.line)
           setFullJob(null)
           setLimitedJob(null)
           lastLoadedJobIdRef.current = null
@@ -953,7 +957,7 @@ export default function DetailJobModal({
       if (fetchId !== detailFetchIdRef.current) return
       const merged = mergeLimitedFromAssignedAndLedger(assigned, ledger)
       if (!merged) {
-        setError('Job not found or you do not have access.')
+        setError(JOB_NOT_FOUND_WORDS.line)
         setFullJob(null)
         setLimitedJob(null)
         lastLoadedJobIdRef.current = null
@@ -2994,6 +2998,25 @@ export default function DetailJobModal({
         {loading ? <p style={{ margin: '1rem 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Loading…</p> : null}
         {error ? (
           <p style={{ margin: '1rem 0 0', fontSize: '0.875rem', color: 'var(--text-red-700)', whiteSpace: 'pre-wrap' }}>{error}</p>
+        ) : null}
+        {/* A job that waits on a paper is shut to this read, and the lock's own read can lag (finding 12): one press reads both again. */}
+        {!loading && jobNotFoundOffersCheck(error, authRole) ? (
+          <div style={{ margin: '0.5rem 0 0', display: 'grid', gap: '0.5rem', justifyItems: 'start' }} data-testid="job-not-found-check">
+            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>{JOB_NOT_FOUND_WORDS.hint}</p>
+            <button
+              type="button"
+              disabled={checkingLock}
+              onClick={() => {
+                setCheckingLock(true)
+                void rereadJobsClosedToMe()
+                  .then(() => loadDetail())
+                  .finally(() => setCheckingLock(false))
+              }}
+              style={{ minHeight: 44, padding: '0.5rem 0.9rem', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, borderRadius: 7, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: checkingLock ? 'wait' : 'pointer' }}
+            >
+              {checkingLock ? JOB_NOT_FOUND_WORDS.checking : JOB_NOT_FOUND_WORDS.again}
+            </button>
+          </div>
         ) : null}
 
         {!loading && !error && fullJob ? (

@@ -2,7 +2,7 @@
 name: "Lien desk: serve a filed lien — the letter and the copies printed for certified mail, in a batch, the mail numbers in one place"
 number: 366
 group: close
-status: asked and drawn 2026-11-16, the owner picked the same day (the app's own COPY page, the letter live and marked unread, a filing with no recording number held, all four steps) · all four steps are built (v2.7472, v2.7476, v2.7497) and the scanned PDF upload beside them (v2.7480) · several scans at once is built, one file a lien (v2.7524) and one scan of a whole stack (v2.7528), branch claude/lien-scans-2-stack · left: counsel's read of the letter and of the COPY page, and the office's first real run
+status: asked and drawn 2026-11-16, the owner picked the same day (the app's own COPY page, the letter live and marked unread, a filing with no recording number held, all four steps) · all four steps are built (v2.7472, v2.7476, v2.7497) and the scanned PDF upload beside them (v2.7480) · several scans at once is built, one file a lien (v2.7524) and one scan of a whole stack (v2.7528), branch claude/lien-scans-2-stack · the redrawn COPY page ended in v2.7916, where the mailed copy is the clerk's stamped scan (#378) · left: counsel's read of the letter, and the office's first real run
 summary: >
   After an affidavit is filed, § 53.055 has the claimant send a copy of it to the owner, and to the
   original contractor when there is one, by the fifth day. The desk recorded that service one job at
@@ -12,9 +12,9 @@ summary: >
   four steps: a cover letter and a COPY page printed from the job's Lien window, the To do row's
   clock and the Board's last bin split in two, one press that prints every filed lien's envelopes
   with a mail sheet, and one window for every mail number.
-next: Counsel reads the letter and says whether the COPY page counts as the copy; the two flags in lienServedCopy.ts turn with the answer. Then the office's first real run is watched: a batch filed, its scans added, its copies printed and mailed, its numbers entered.
-size: L as a train of four (M · S · M · M) and M for the scans (S · M), all built; left: S (the flags and the guides once counsel answers)
-blocker: Counsel's read of the letter's words, and whether a copy drawn from the record counts as the copy. The presses do not wait on it.
+next: Counsel reads the letter, and the one flag left in lienServedCopy.ts turns with the answer. The question on the COPY page is closed, since v2.7916 mails the clerk's stamped scan and redraws no page. Then the office's first real run is watched: a batch filed, its scans added, its copies printed and mailed, its numbers entered.
+size: L as a train of four (M · S · M · M) and M for the scans (S · M), all built; left: S (the flag and the guides once counsel answers)
+blocker: Counsel's read of the letter's words. Whether a copy drawn from the record counts is no longer asked, since v2.7916 mails the stamped scan. The presses do not wait on it.
 ver: v2.7472 · v2.7476 · v2.7480 · v2.7497 · v2.7524 · v2.7528
 ---
 
@@ -55,7 +55,7 @@ service that can confirm receipt, and rolls a last day on a weekend or legal hol
 
 | Question | Pick |
 |---|---|
-| What goes behind the letter | **The app redraws the affidavit, marked COPY**, with the county, the day filed and the document number in a box. It shows no signature, seal or stamp, and the box says so. |
+| What goes behind the letter | **The app redraws the affidavit, marked COPY**, with the county, the day filed and the document number in a box. It shows no signature, seal or stamp, and the box says so. Ended in v2.7916, where the stamped scan is the copy. |
 | May the letter print before counsel reads it | **Yes, live now, marked unread**, as the notice's unread paragraphs are. The letter can be unticked and the copy mailed alone. |
 | A filing with no recording number | **Held out**, with a door to type the number. |
 | How far | **All four steps.** Docsmit for these copies is later. |
@@ -89,6 +89,8 @@ To the owner, on a job under a GC:
 1. Does a page drawn from the claimant's record, with no signature, seal or clerk's stamp, count as *a copy of
    the affidavit* under § 53.055? Until the answer, the screen says the question is open and the guide tells an
    office that wants to be sure to add a photocopy of the stamped paper.
+   **Closed by v2.7916 (2026-11-19).** The mailed copy is the clerk's stamped scan, every page, and no page is
+   redrawn. That fragment records counsel's suggestion as the same.
 2. The release sentence. § 53.152 has the release furnished within ten days of a written request once the debt
    is paid by collected funds. Is *will sign a release … in a form that can be filed* right as written?
 3. On a homestead, should the letter repeat the § 53.254(f) notice, or is the copy's own enough?
@@ -98,8 +100,8 @@ To the owner, on a job under a GC:
 5. The method line reads *By certified mail*. § 53.055 names no method. Keep it, or add *return receipt
    requested*?
 
-When counsel answers, turn `LIEN_SERVE_LETTER_READ_BY_COUNSEL` and `LIEN_SERVED_COPY_READ_BY_COUNSEL` in
-`lienServedCopy.ts`; the amber lines leave the screen with them.
+When counsel answers, turn `LIEN_SERVE_LETTER_READ_BY_COUNSEL` in `lienServedCopy.ts`; the amber line leaves
+the screen with it. `LIEN_SERVED_COPY_READ_BY_COUNSEL` went with the redrawn page in v2.7916.
 
 ## The plan
 
