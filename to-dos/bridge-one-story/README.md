@@ -21,6 +21,8 @@ opinion: build the pick, PR 1 first, and give it four Mondays. If the call is st
 
 # The Bridge under one story (#303)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 3, the first number, stays as built: *Made last week* from Sunday to Thursday and *Made this week so far* on Friday and Saturday. Call 7, who else opens the page, stays with the owner and the devs. The weekly call that named office people came off the page in v2.7105, so the middle way has nothing to show. Nothing is built for either, and no call is left open on this card. Each pick can still be changed.
+
 ## The ask
 
 Asked 2026-11-10: *"I feel like the bridge page could be better. How could we make it better? I

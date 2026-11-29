@@ -20,6 +20,8 @@ mockup: not required — the box is the shipped Find a file; the index changes w
 
 # Search every file deeply: our own index, OCR and meaning, backfilled once by an agent
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The cheapest way, asked on 2026-11-08: the built pair is kept, as recommended that day. What is left is the owner's alone, since no session sets a secret: he sets the two secrets named in this card's next line. Each pick can still be changed.
+
 ## The ask, in the owner's words (2026-11-02)
 
 The day every job's files landed in one Drive folder under its customer (punch list #236) and the Pipeline, the

@@ -23,6 +23,8 @@ opinion: build — every door it needs exists (the Gmail send the walk kit uses,
 
 # Messages and the estimator's own mailbox (#207)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, what *took* means for the clock: nothing changes. *Took* says who, and the clock says since when. Each pick can still be changed.
+
 ## For the owner
 
 Wendi sent five findings. The fifth, a row under Went out that read *A number nobody has named* for an

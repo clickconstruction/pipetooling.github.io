@@ -29,6 +29,8 @@ opinion: built as recommended, way A with the footer and the card together. Next
 
 # Cards and footers (#313)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Calls 1 to 9 stand as built. On call 9 the letterhead joins (S, not built yet) and the banners do not. Call 10, which office number is right, is not picked: only the owner knows it. Each pick can still be changed.
+
 ## The ask
 
 The assistant, to the owner, 2026-11-11:

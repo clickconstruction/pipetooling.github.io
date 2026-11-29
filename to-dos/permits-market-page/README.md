@@ -20,6 +20,8 @@ opinion: build — start with step one, which needs no research and is the table
 
 # Permits: a Market page — who builds, and who to call
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The lookups stay at the first 25 names of one city. The audit's picks stand: a Pursue pressed twice is left until it is seen on a real lead; the small presses grow on a phone only, in one PR for the whole Permits tab; a city's second tile is left out where the city has no applications; the read that stops at 1,000 pull runs is left; an application a city takes off its feed is left. The Monday note is not picked here: it is with the managing session. Each pick can still be changed.
+
 Mock-up: [`mockup.html`](./mockup.html). Every company, person, address and number on it is made up.
 
 ## For whoever builds this
