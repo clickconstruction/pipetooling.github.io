@@ -149,6 +149,16 @@ describe('a roster sub on the site', () => {
   })
 })
 
+describe('handed its companies', () => {
+  it('lists exactly those, and does not read the site’s own', async () => {
+    const io = fakeIo()
+    renderWithProviders(<SiteAskWindow site={SITE} siteLabel="Larkspur Row" only={[seen[0]!]} onClose={() => {}} io={io} readPlaceAnswers={async () => []} />)
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
+    expect(io.readCompanies).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+  })
+})
+
 describe('the door on a development’s page', () => {
   it('is drawn for the office’s four roles, says what it does, and opens the window', async () => {
     for (const role of ['dev', 'master_technician', 'assistant', 'controller']) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
+import { SiteHoldNotice } from '../developments/SiteHoldNotice'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { extractContactFromCustomer } from '../../lib/customerContactDisplay'
@@ -86,7 +87,7 @@ const missingChip = (
  * logs 'app' via the edge function's default).
  */
 export function SupplyHouseShareModal({ open, job, onClose }: { open: boolean; job: JobWithDetails; onClose: () => void }) {
-  const { user: authUser, profileName } = useAuth()
+  const { user: authUser, profileName, role } = useAuth()
   const { showToast } = useToastContext()
   const [info, setInfo] = useState<JobAccountInfo | null>(null)
   const [contacts, setContacts] = useState<ContactRow[]>([])
@@ -718,6 +719,10 @@ export function SupplyHouseShareModal({ open, job, onClose }: { open: boolean; j
               </div>
             ) : (
               <>
+              {/* A secret site (punch list #439): a supply house this email reaches that has not signed for it is named before the send. It does not block. */}
+              <div style={{ marginTop: '0.8rem' }}>
+                <SiteHoldNotice ask={{ kind: 'job', site: { address: job.job_address ?? null, developmentId: (job as { development_id?: string | null }).development_id ?? null }, contactIds: [...selectedIds] }} role={role} />
+              </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: '0.8rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.75rem', color: blocked ? 'var(--text-amber-800)' : softGaps.length ? 'var(--text-muted)' : 'var(--text-green-600)' }}>
                   {blocked
