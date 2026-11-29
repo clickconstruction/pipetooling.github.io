@@ -16,7 +16,7 @@ summary: >
 next: counsel's words for sentence 2, then the confirm's switch (`SUB_PAPER_CONFIRM_LIVE`) and a walk on the test sub's page · a walk of the To line's save and of a send in two emails, on the test sub with the mail service's test address
 ask: counsel · decide · Give the words for sentence 2, on a confirmed work statement.
 size: L as a train of seven (S · S · M · S · M · M · M)
-blocker: a real door for a sub with no email waits on Grace's word about the function, since it means a redeploy; PR 7 waits on counsel's words
+blocker: PR 7 waits on counsel's words. The door for a sub with no email is built as v2.8265, on the send step's To line, with no change to the function.
 opinion: build PR 1 now, it is the paper he asked for and reads rows the Pay view already holds; settle the names before PR 3 prints a number under one; do not let a paper say invoice, receipt or owed until counsel has read the six marked sentences
 mockup: to-dos/sub-papers-statement-of-account/mockup.html
 ---

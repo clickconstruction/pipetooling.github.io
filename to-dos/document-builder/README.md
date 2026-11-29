@@ -366,7 +366,7 @@ then built once where it is used most.
 | 7 | Edit on the GC's view, and Publish | Press the words and type. The map shows what changed, with the way back. *Publish* makes a revision, and the attorney's read is marked on it. | M | 2 |
 | 8 | The link | Switch it on, copy it, make a new one. Anyone with it walks the published builder. Look only. | S | 4 and 7 |
 | 9 | Send it to a GC | Step 5's send, pointed at GCs, with the job it is about. It is on their page, under that job. | S | 5 and 8 |
-| 10 | Send their picks | A GC's last step reads *Send these picks*. They land under *Picks sent to you*, and in **Needs you**. | S to M | 9, and the owner's call |
+| 10 | Send their picks | A GC's last step reads *Send these picks*. They land under *Picks sent to you*, and in **Needs you**. | S to M | 9. The owner's call was answered 2026-11-24: build it |
 
 Later, and not part of this train: a row for each job (its sheet, its secrecy paper, each trade's
 standing), and #389's own train.
@@ -551,7 +551,7 @@ of it. The same day he said to build it.
 | 7 · Edit on the GC's view, and Publish | **Built**, v2.8024. The words on the Sub NDA's flow are fields: the disclaimer, a level's meaning, the breach lines, the site lines. The review of 2026-11-20 found that not every piece is one yet, and names section names, fact labels, some of the flow's own words and the title, the job, the company and the party. The map opens a page at a level. The pages changed since the published revision are listed with the way back. **Publish revision N** makes the draft what everyone outside sees, and an attorney's read is marked on a revision. The levels' names are not fields. |
 | 8 · The link | **Built**, v2.8150. A published Sub NDA has one live link, made, copied, replaced and switched off from a card under the map. Anyone who holds it walks the published revision at `/d/<code>`, named *Secrecy on your jobs*, look only: no field, no press on the last step, nothing saved or sent. No function changed. Its walk on prod is #416's 1h, once the Sub NDA is published. |
 | 9 · Send it to a GC | **Built**, v2.8151. The Sub NDA's editor has a card under its link, **Send it to a GC**: a row for each customer who is the GC on a job with us, a box to find one, and a send to one person about one job or all their jobs. The GC gets an email with one press to their own page, where the builder sits under that job to open and walk, look only. The row says the day it went and the day they opened it. Two things the drawing does not have: the one press asks first by its count, and the list shows the first twelve GCs until someone types. Its two functions, `document-builder-send` and `customer-portal`, were deployed on 2026-11-21. Its walk on prod is #416's 1i, and its page on Settings → What customers see is in #416's part 3. |
-| 10 · Send their picks | Not built. The default for *What a GC can do with the Sub NDA at first* is look only, so it waits on the owner's yes. |
+| 10 · Send their picks | Not built. The default for *What a GC can do with the Sub NDA at first* was look only, so it waited on a yes. The yes came on 2026-11-24: build it (#416, part 5). |
 
 ### What the review of 2026-11-20 left
 

@@ -21,7 +21,7 @@ summary: >
   the designer's file to hairline edges. The owner then took five changes to the designs
   themselves: one orange, even lines on the card, a title, a phone on the footer, and the photo
   front kept.
-next: The owner tries it: his own card on Settings → Your account, then a teammate's from People → Users. The photo save was walked live on 2026-11-24 on a ZZ Test person. Then the designer's two files, the owner's word on calls 1 to 10, and the three checks on a device in v2.6943's fragment.
+next: The owner tries it: his own card on Settings → Your account, then a teammate's from People → Users. The photo save was walked live on 2026-11-24 on a ZZ Test person. Then the designer's two files, the owner's word on calls 1 to 10, and the two checks left in v2.6943's fragment, Gmail and a print shop. Its third check, a look on a real iPhone, was taken off on 2026-11-27.
 size: M as a train of six (S · S · S · S · S · S), built as three PRs; left: the designer's vector and photo dropped in (XS), then on a call each the footer with live words (S), Gmail set by the app (M), the letterhead (S)
 blocker: The owner's try of it. For print at size, the wrench and hand as a vector and the pipe photo by itself, both from the designer. The look on a real phone was taken off on Taunya's words of 2026-11-27 (*looks that only a real phone can give, we can skip them*).
 opinion: built as recommended, way A with the footer and the card together. Next the designer's two files, since the mark is a cut-out and the card front still carries the designer's own logo under the drawn one.
@@ -440,7 +440,7 @@ Waiting on a call each: the footer with live words (S, call 2), Gmail set by the
 Walked on clicktooling.com as the dev, at 730 px and 380 px, on a ZZ Test person, from People → Users and through **View as** on that person's own Settings.
 
 - **Holds.** **Add a photo**, a made-up drawing chosen, **Save the photo**: the four presses went live, and the footer and the card drew the photo. A title was typed, saved, cleared and saved again. Clean at 380 px. The picture was handed to the **Choose a photo** input by a script, since the walk's browser has no file picker. The app's own code shrank it and saved it.
-- **Not pressed.** The downloads, **Copy the picture** and **Take a photo**. The three checks on a device stay the owner's.
+- **Not pressed.** The downloads, **Copy the picture** and **Take a photo**. The three checks on a device stayed the owner's. The look on a real iPhone among them was taken off on 2026-11-27.
 - **To look at again.** The walk saw no word after either save. The code shows one each time, *Photo saved* and *Card saved* (`YourCardCard.tsx`, `cardWords.ts`). A toast may have come and gone unseen, so the next walk reads for it.
 - **A photo cannot be taken off, only changed.** No press and no code clears it. It is on the list of presses nothing takes back (#443).
 - **A ZZ Test person with a photo was listed in the batch,** ticked, where a sample, a twin and a walk tester are left out. A fix of its own leaves ZZ Test people out of that list.
