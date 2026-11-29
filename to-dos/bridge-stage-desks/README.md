@@ -1,7 +1,7 @@
 ---
 name: "The Bridge: a desk behind every stage card"
 number: 192
-group: ready
+group: close
 status: built 2026-10-26 to 10-27 · the four desks shipped as v2.5929 Build (#6253), v2.5930 Bill (#6252), v2.5931 Market (#6254) and v2.5932 Sales (#6255), read-only, to the defaults drawn below, with the first live look's fixes as v2.5938; the Collect desk is live (v2.5848–v2.5858) and its card door shipped (v2.5890) · left: the owner's look, and the thresholds as his numbers · 2026-11-09: the drawn thresholds are the owner's numbers; the two new writes wait on mock-ups he asked to see before answering · 2026-11-25 (UTC): write A answered yes in the managing session; write B is not on that record · 2026-11-27: write A's ground built as v2.8709 (the table and its one function, a migration alone, not pushed); its screens are the next PR · the migration pushed and read back 2026-11-27 (14:50 UTC) · the screens built the same day as v2.8723: Name why it waits and Lift the wait on the Build desk, the small window, the fifth group and its tile, the Activity's two lines and the chip on the job's Stages card · the job window's fact row with Lift the wait built the same day as v2.8726, so the office ends a wait without the Bridge; write A is whole
 summary: >
   The owner asked for a desk behind every stage card, one press from the card, the way the

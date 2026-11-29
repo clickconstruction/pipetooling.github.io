@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { RELEASE_NOTES } from '../../content/releaseNotes'
 import type { UserRole } from '../../hooks/useAuth'
 import {
   RELEASE_NOTES_PAGE_SIZE,
   describeEarlierUpdatesButton,
   releaseNotesForRole,
   releaseNotesPage,
+  type ReleaseNote,
   type ReleaseNoteKind,
 } from '../../lib/releaseNotes'
 
@@ -16,6 +16,12 @@ const KIND_BADGE: Record<ReleaseNoteKind, { label: string; color: string }> = {
 }
 
 type Props = {
+  /**
+   * Every note, newest first: `RELEASE_NOTES` from `src/content/releaseNotes.ts`, handed down by the page. The
+   * section does not import it: `src/content` is thousands of files of its own, and a component that reads none
+   * of them can be checked in a project with the other components (punch list #434, the split's step 6a).
+   */
+  notes: ReleaseNote[]
   /** Viewer's role; notes that declare `roles` are hidden from other roles (devs and unknown see all). */
   role?: UserRole | null
 }
@@ -25,14 +31,14 @@ type Props = {
  * Paged (B16 / J28-F5): 15 at a time behind a "Show earlier" button instead of
  * ~1,800 cards in one commit, and role-aware (J28-F12) when a note says who it is for.
  */
-export default function SettingsReleaseNotesSection({ role = null }: Props) {
+export default function SettingsReleaseNotesSection({ notes, role = null }: Props) {
   const [shown, setShown] = useState(RELEASE_NOTES_PAGE_SIZE)
-  const newest = RELEASE_NOTES[0]
-  const feed = useMemo(() => releaseNotesForRole(RELEASE_NOTES, role), [role])
+  const newest = notes[0]
+  const feed = useMemo(() => releaseNotesForRole(notes, role), [notes, role])
   const page = releaseNotesPage(feed.length, shown)
   const visible = feed.slice(0, page.visible)
   const buttonLabel = describeEarlierUpdatesButton(page)
-  const hiddenForRole = RELEASE_NOTES.length - feed.length
+  const hiddenForRole = notes.length - feed.length
 
   return (
     <div>

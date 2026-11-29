@@ -1,7 +1,7 @@
 ---
 name: "My Bids and Recent Reports on the Dashboard: one swipe to put a row away"
 number: 426
-group: ready
+group: close
 status: claude/my-bids-refresh-c526b6 · asked 2026-11-23 in two asks, each with a phone screenshot · read and drawn the same day · the owner's go the same day, as recommended, with one press per bid · all six steps merged and live (v2.8337, v2.8340, v2.8344, v2.8349, v2.8351, v2.8369 with its column pushed 2026-11-23, v2.8370) · My Bids walked on clicktooling.com in the lens frame 2026-11-24, read only, and it held · the walk's two small presses and the frame's lost page mended in v2.8464, the bid window's own small presses in v2.8496 · Recent Reports' swipe walked on clicktooling.com as a sample account 2026-11-24, and it held · tried on a real iPhone 2026-11-25 by the person who runs the session, and the swipe held · that try asked for two more things, a sign that a row can be swiped and a swipe back for a put-away row, both drawn the same day in `swipe-sign-and-back.html` · their pick the same day, *A and no press* · the swipe back built on both cards (v2.8603) and the sign (v2.8604), neither walked on a phone · a hide on a second device not walked · picks 3 and 4 answered 2026-11-26: keep both as built · the swipe back and the sign walked in an iPhone simulator 2026-11-26 in the lens frame and hold; left: the signed-in checks that write, Recent Reports' swipe and the dark theme
 summary: >
   The owner wants the eye icon on each My Bids row replaced by a swipe and the bids grouped by state.

@@ -1,5 +1,6 @@
 import { useCallback, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { pdfRectToScreen, screenRectToPdf, type FormBox, type FormPage, type FormRect, type FormSchema, type FormValues, type ScreenRect } from '../../../lib/forms/formSchema'
+import { OWNER_COLOR, boxOwner, ownerName } from '../../../lib/forms/formDetails'
 
 /**
  * The draggable / resizable boxes over a rendered page (Form Studio). Ported
@@ -10,14 +11,8 @@ import { pdfRectToScreen, screenRectToPdf, type FormBox, type FormPage, type For
 
 type Handle = 'nw' | 'ne' | 'sw' | 'se'
 
-const BOX_TYPE_COLORS: Record<FormBox['type'], string> = {
-  text: '#2563eb',
-  digits: '#7c3aed',
-  checkbox: '#0891b2',
-  signature: '#9a5b2b',
-  date: '#059669',
-  constant: '#6b7280',
-}
+/** What a box with no sample shows: the kind of thing it is, since its colour now says whose it is (punch list #452). */
+const BOX_TYPE_GLYPH: Record<FormBox['type'], string> = { text: '', digits: '# ', checkbox: '', signature: '✍ ', date: '▦ ', constant: '¶ ' }
 
 export function FormBoxLayer({
   schema,
@@ -94,7 +89,8 @@ function BoxItem({
   onChangeRect: (key: string, rect: FormRect) => void
 }) {
   const startRef = useRef<{ pointerId: number; mode: 'move' | Handle; x: number; y: number; rect: ScreenRect } | null>(null)
-  const color = BOX_TYPE_COLORS[box.type]
+  const owner = boxOwner(box)
+  const color = OWNER_COLOR[owner]
 
   const begin = (e: ReactPointerEvent<HTMLDivElement>, mode: 'move' | Handle) => {
     e.stopPropagation()
@@ -157,7 +153,7 @@ function BoxItem({
     height: rect.height,
     boxSizing: 'border-box',
     border: `${selected ? 2 : 1}px ${box.bind || box.bindSegments ? 'solid' : 'dashed'} ${color}`,
-    background: office ? `repeating-linear-gradient(135deg, ${color}26 0 4px, ${color}0d 4px 8px)` : `${color}${selected ? '33' : '1a'}`,
+    background: office ? `repeating-linear-gradient(135deg, ${color}26 0 4px, ${color}0d 4px 8px)` : `${color}${selected ? '40' : '26'}`,
     cursor: 'move',
     fontSize: fontPx,
     lineHeight: 1,
@@ -189,7 +185,8 @@ function BoxItem({
       role="button"
       tabIndex={0}
       aria-label={`${box.label || box.key} (${box.type})`}
-      title={`${box.key} · ${box.type}${office ? ' · office' : ''}${box.bind ? ` · ${box.bind.split('.').pop()}` : ''}`}
+      title={`${box.key} · ${box.type} · ${ownerName(owner)}${box.bind ? ` · ${box.bind.split('.').pop()}` : ''}`}
+      data-box-owner={owner}
       data-box-key={box.key}
       style={style}
       onPointerDown={(e) => begin(e, 'move')}
@@ -200,7 +197,7 @@ function BoxItem({
       {text ? (
         <span style={{ pointerEvents: 'none' }}>{text}</span>
       ) : (
-        <span style={{ pointerEvents: 'none', fontSize: Math.max(6, Math.min(9 * scale * 0.7, rect.height * 0.7)), color, fontFamily: 'ui-monospace, Menlo, monospace', opacity: 0.85 }}>{box.type === 'checkbox' ? '' : box.key}</span>
+        <span style={{ pointerEvents: 'none', fontSize: Math.max(7, Math.min(11, rect.height * 0.72)), color, fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 600 }}>{box.type === 'checkbox' ? '' : `${BOX_TYPE_GLYPH[box.type]}${box.label.trim() || box.key}${box.required ? ' *' : ''}`}</span>
       )}
       {selected
         ? (['nw', 'ne', 'sw', 'se'] as Handle[]).map((h) => (
