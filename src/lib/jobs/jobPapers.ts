@@ -427,6 +427,17 @@ export function jobPapersGateView(mine: MyJobPapers, today: string | null = null
   }
 }
 
+/**
+ * The sheet drawn over a job that waits on a paper, in the window that stands in place of the job (punch list #439,
+ * the person's call of 2026-11-29: a prompt to sign that unlocks the job, with the rest behind a filter). The job's
+ * number, and how many papers unlock it. Null when nothing is owed, so an open job is never drawn locked.
+ */
+export function lockedSheetWords(mine: MyJobPapers | null): { title: string; line: string } | null {
+  const left = mine ? myOwedPapers(mine).length : 0
+  if (!mine || left === 0) return null
+  return { title: `${mine.jobNumber || 'This job'} is locked`, line: `Sign ${left} ${pluralNoun(PAPER_NOUN, left)} to unlock this job.` }
+}
+
 /** A locked job in a list: its number and how many papers it waits on. Never its name, address or customer. */
 export function lockedJobWords(mine: MyJobPapers | null, where: 'list' | 'clock' = 'list'): { number: string; line: string } {
   const left = mine ? myOwedPapers(mine).length : 0
