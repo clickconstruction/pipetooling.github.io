@@ -627,6 +627,23 @@ export function ReplyBox({
     () => (stageStepIds.length ? [...appLinesForStage(stageStepIds, quick.lines ?? []), ...(quick.lines ?? [])] : quick.lines),
     [stageStepIds, quick.lines],
   )
+  // Finding 445: an open Quick replies strip makes the box taller, by up to eleven lines. With the keyboard down the
+  // room did not fall and the box did not wake, and a tapped line takes no focus on an iPhone, so nothing brought the
+  // taller box's foot up: the send press stood under the foot of the screen. A press on the strip's line is the
+  // person's own press in the box, as a kind pick is, so the column follows the foot once the strip is drawn. Its
+  // lines are read on the first open and land a moment later, so it follows once more when they do. A strip that
+  // opens with no press (the box emptied by typing) follows only while the box holds the focus.
+  const stripDrawnOpen = !folded && goesOut(shown) && !textWaits && stripShown && (blank || peek)
+  const stripLinesRead = stripLines != null
+  const stripPressed = useRef(false)
+  useEffect(() => {
+    if (!stripDrawnOpen) {
+      stripPressed.current = false
+      return
+    }
+    showReplyFoot(rootRef.current, { ownPress: stripPressed.current })
+    if (stripLinesRead) stripPressed.current = false
+  }, [stripDrawnOpen, stripLinesRead])
 
   // Punch list #126: the `/` list. Escape shuts it for the `/` word it was on (`slashShut`, that word's start) until the
   // word is gone; ↑ ↓ light a row (`slashLit`, kept with the words it was lit for, so new words light the first row).
@@ -844,6 +861,7 @@ export function ReplyBox({
           open={stripShown && (blank || peek)}
           problem={quick.problem}
           onOpen={(o) => {
+            stripPressed.current = o
             setStripOpen(o)
             keepOpen(o)
             setPeek(o && !blank)
