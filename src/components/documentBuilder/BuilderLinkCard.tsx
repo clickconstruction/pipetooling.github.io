@@ -9,8 +9,18 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import type { Landed } from '../../lib/documentBuilder/documentBuildersIo'
-import { DOCUMENT_BUILDER_LINK_ADDRESS_LOST, documentBuilderLinkOffWords, documentBuilderLinkOpenWords, documentBuilderLinkUrl, type DocumentBuilderLinkOpen, type DocumentBuilderLinkState } from '../../lib/documentBuilder/link'
-import { endBuilderLink, makeBuilderLink, readBuilderLink } from '../../lib/documentBuilder/linkIo'
+import { DOCUMENT_BUILDERS } from '../../lib/documentBuilder/builders'
+import { DOCUMENT_BUILDER_LINK_ADDRESS_LOST, documentBuilderLinkOffWords, documentBuilderLinkOpenWords, documentBuilderLinkUrl, type DocumentBuilderLinkOpen } from '../../lib/documentBuilder/link'
+import { endBuilderLink, makeBuilderLink, readBuilderLink, type BuilderLinkState } from '../../lib/documentBuilder/linkIo'
+import {
+  DOCUMENT_BUILDER_LINK_VISITOR_WORDS as VISITOR_WORDS,
+  documentBuilderLinkAlsoWords,
+  documentBuilderLinkTriesWords,
+  documentBuilderLinkVisitorWords,
+  documentBuilderLinkVisitsCount,
+  type DocumentBuilderLinkVisitor,
+  type DocumentBuilderLinkVisits,
+} from '../../lib/documentBuilder/linkVisitors'
 import { plural } from '../../lib/documentBuilder/sheet'
 import { formatDenverCalendarDayShort, formatDenverDateTimeShort } from '../../utils/dateUtils'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
@@ -84,9 +94,108 @@ function LinkOpens({ opens, total }: { opens: ReadonlyArray<DocumentBuilderLinkO
   )
 }
 
+const day = (iso: string): string => formatDenverCalendarDayShort(Date.parse(iso))
+const LIKE_CHIP: CSSProperties = { ...OK_CHIP, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }
+const ACCOUNT_CHIP: CSSProperties = { ...OK_CHIP, background: 'var(--bg-muted)', color: 'var(--text-700)' }
+const VISITOR_ROW: CSSProperties = { borderTop: '1px solid var(--border)', paddingTop: 8, display: 'grid', gap: 4, minWidth: 0 }
+const FINE: CSSProperties = { margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }
+
+/** One visitor: who, how often, when, why the opens read as one, and each open under its own press. */
+function Visitor({ visitor, builderName }: { visitor: DocumentBuilderLinkVisitor; builderName: (key: string) => string }) {
+  const [shown, setShown] = useState(false)
+  const said = documentBuilderLinkVisitorWords(visitor, day)
+  const also = documentBuilderLinkAlsoWords(visitor.also, builderName)
+  return (
+    <div style={VISITOR_ROW} data-link-visitor={visitor.kind}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 8px', alignItems: 'center', fontSize: '0.85rem', minWidth: 0 }}>
+        <span style={{ overflowWrap: 'anywhere' }}>
+          <WorkedOutValue>{said.who}</WorkedOutValue>
+          {' opened it '}
+          <WorkedOutValue>{said.times}</WorkedOutValue>
+        </span>
+        {said.chip ? <span style={said.chip.tone === 'same' ? OK_CHIP : said.chip.tone === 'like' ? LIKE_CHIP : ACCOUNT_CHIP}>{said.chip.words}</span> : null}
+        {visitor.times > 1 && visitor.opens.length > 0 ? (
+          <button type="button" style={{ ...SMALL_PRESS, marginLeft: 'auto' }} aria-expanded={shown} onClick={() => setShown((was) => !was)}>
+            {shown ? VISITOR_WORDS.hide : VISITOR_WORDS.show}
+          </button>
+        ) : null}
+      </div>
+      <div style={{ fontSize: '0.85rem' }}>
+        {said.firstDay === said.lastDay ? (
+          <WorkedOutValue>{said.lastDay}</WorkedOutValue>
+        ) : (
+          <>
+            {'First '}
+            <WorkedOutValue>{said.firstDay}</WorkedOutValue>
+            {', last '}
+            <WorkedOutValue>{said.lastDay}</WorkedOutValue>
+          </>
+        )}
+      </div>
+      {said.detail ? <div style={{ ...FINE, overflowWrap: 'anywhere' }}>{said.detail}</div> : null}
+      {also ? <div style={FINE}>{also}</div> : null}
+      {shown ? (
+        <div style={{ borderLeft: '2px solid var(--border)', paddingLeft: 10, marginTop: 2 }} data-link-visitor-opens="">
+          <ValueLines>
+            {visitor.opens.map((open, i) => (
+              <ValueLine key={`${open.at}-${i}`} label={formatDenverDateTimeShort(Date.parse(open.at))}>
+                <WorkedOutValue>Opened</WorkedOutValue>
+                {open.ip ? <span style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{` · ${open.ip}`}</span> : null}
+              </ValueLine>
+            ))}
+          </ValueLines>
+          {visitor.times > visitor.opens.length ? <p style={FINE}>{`The newest ${visitor.opens.length} of ${visitor.times}.`}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Who opened the link, grouped into visitors (punch list #416, part 4): the same browser coming back is one row, and
+ * so is what looks like the same device. Under them, the tries at a closed link of this sheet or builder.
+ */
+function LinkVisitors({ visits }: { visits: DocumentBuilderLinkVisits }) {
+  const builderName = (key: string): string => DOCUMENT_BUILDERS.find((b) => b.id === key)?.name ?? key
+  if (visits.visitors.length === 0 && !visits.tries) return null
+  const count = documentBuilderLinkVisitsCount(visits)
+  const tries = visits.tries ? documentBuilderLinkTriesWords(visits.tries, day) : null
+  const chips = new Set(visits.visitors.map((v) => v.match))
+  return (
+    <div style={{ display: 'grid', gap: 8, minWidth: 0 }} data-testid="builder-link-visitors">
+      {visits.visitors.length > 0 ? (
+        <p style={{ ...MUTED, fontWeight: 600, color: 'var(--text-strong)' }}>
+          {'Who opened it: '}
+          <WorkedOutValue>{count.visitors}</WorkedOutValue>
+          {', '}
+          <WorkedOutValue>{count.opens}</WorkedOutValue>
+        </p>
+      ) : null}
+      {count.partial ? <p style={FINE}>{count.partial}</p> : null}
+      {visits.visitors.map((visitor, i) => (
+        <Visitor key={`${visitor.firstAt}-${visitor.lastAt}-${i}`} visitor={visitor} builderName={builderName} />
+      ))}
+      {tries ? (
+        <div style={VISITOR_ROW} data-link-tries="">
+          <div style={{ fontSize: '0.85rem' }}>
+            {'An old link was tried '}
+            <WorkedOutValue>{tries.times}</WorkedOutValue>
+            {'. Last on '}
+            <WorkedOutValue>{tries.lastDay}</WorkedOutValue>
+            {'.'}
+          </div>
+          <div style={FINE}>{VISITOR_WORDS.triesFine}</div>
+        </div>
+      ) : null}
+      {chips.has('mark') ? <p style={FINE}>{VISITOR_WORDS.same}</p> : null}
+      {chips.has('details') ? <p style={FINE}>{VISITOR_WORDS.like}</p> : null}
+    </div>
+  )
+}
+
 export function BuilderLinkCard({ builderKey, sheetId, published, words, refresh = 0, io = BUILDER_LINK_CARD_IO }: Props) {
   const confirmDialog = useConfirmDialog()
-  const [link, setLink] = useState<DocumentBuilderLinkState | null>(null)
+  const [link, setLink] = useState<BuilderLinkState | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -109,7 +218,7 @@ export function BuilderLinkCard({ builderKey, sheetId, published, words, refresh
     }
   }, [io, builderKey, sheetId, published, refresh])
 
-  const run = async (act: () => Promise<Landed<DocumentBuilderLinkState>>) => {
+  const run = async (act: () => Promise<Landed<BuilderLinkState>>) => {
     if (busy) return
     setBusy(true)
     setRefusal(null)
@@ -186,7 +295,8 @@ export function BuilderLinkCard({ builderKey, sheetId, published, words, refresh
           </div>
         </>
       )}
-      {published && link?.opens ? <LinkOpens opens={link.opens} total={link.opensTotal ?? link.opens.length} /> : null}
+      {/* A function that groups hands the visitors, and the card lists them. An older one hands each open alone. */}
+      {published && link?.visits ? <LinkVisitors visits={link.visits} /> : published && link?.opens ? <LinkOpens opens={link.opens} total={link.opensTotal ?? link.opens.length} /> : null}
       {refusal ? (
         <p role="alert" style={REFUSAL}>
           {refusal}

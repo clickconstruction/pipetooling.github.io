@@ -13,6 +13,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { checkSupabaseError, formatErrorMessage } from '../../utils/errorHandling'
+import { isMissingRpcError } from '../customers/customersListBundle'
 import { REPORT_PHOTOS_BUCKET, reportPhotoPath } from '../photos/reportPhotos'
 import { stageProgressRowsFromRpc } from '../reports/stageProgressReport'
 import { trimSignatureInk } from '../signatureInkTrim'
@@ -283,7 +284,22 @@ export interface ReportPhotoAnswerInput extends AnswerKey {
  * and question. The bytes stay in the report-photos bucket, so `photo_storage_path` is cleared and the report sweep
  * files the one copy; the row's trigger reads the photo's Drive standing and keeps it in step (`20261031150000`).
  */
-export async function answerWithReportPhoto(input: ReportPhotoAnswerInput, who: AnswerWho): Promise<JobAnswer> {
+export async function answerWithReportPhoto(input: ReportPhotoAnswerInput, who: AnswerWho): Promise<JobAnswer | null> {
+  // The report's own door (punch list #400, the stage checklist fence): one function finds the live row or makes it
+  // and sets the photo, so a primary reporting on a job that is not theirs still answers where the table is fenced.
+  // It hands back the row's id alone, so there is no answer to return. Until the migration is pushed the function is
+  // not there, and the three statements below do the same work.
+  const door = await db.rpc('report_photo_answers_question', {
+    p_job_id: input.jobId,
+    p_fixture_id: input.fixtureId,
+    p_question_id: input.questionId,
+    p_report_photo_id: input.reportPhotoId,
+    p_file_name: input.fileName.slice(0, 200),
+    p_taken_at: input.takenAt,
+    p_bytes: Math.max(0, Math.round(input.bytes) || 0),
+  })
+  if (!door.error) return null
+  if (!isMissingRpcError(door.error.message)) checkSupabaseError(door, 'answer the question with the photo')
   const row = await ensureAnswerRow(input, who)
   const now = new Date().toISOString()
   const result = await db

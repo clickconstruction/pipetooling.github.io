@@ -130,4 +130,32 @@ describe('BuilderLink', () => {
     open({ kind: 'failed', words: 'Something went wrong. Try again in a moment.' })
     expect((await screen.findByRole('alert')).textContent).toContain('Something went wrong. Try again in a moment.')
   })
+
+  it('says in one plain line that opens are noted, on a sheet and on a builder, and not on the sample', async () => {
+    open({ kind: 'sheet', sheet: SHEET, revision: 2, job: 'Cedar Park Medical Office' })
+    await screen.findByText('INSURANCE REQUIREMENTS')
+    expect(screen.getByText('We note when this page is opened.')).toBeTruthy()
+    // It is page chrome: a printed sheet does not carry it.
+    expect(document.querySelector('[data-builder-link-noted]')?.className).toContain('builder-link-chrome')
+    cleanup()
+    open({ kind: 'builder', builder: 'sub-nda', revision: 3, contents: JSON.parse(JSON.stringify(SECRECY_PAPER_FIXTURE)) })
+    await screen.findByRole('heading', { level: 1, name: 'Secrecy on your jobs' })
+    expect(screen.getByText('We note when this page is opened.')).toBeTruthy()
+    cleanup()
+    render(
+      <MemoryRouter initialEntries={[BUILDER_LINK_SAMPLE_PATH]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes>
+          <Route path="/d/:code" element={<BuilderLink open={vi.fn<typeof openBuilderLink>()} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByText('INSURANCE REQUIREMENTS')
+    expect(screen.queryByText('We note when this page is opened.')).toBeNull()
+  })
+
+  it('says nothing of noting on a link that is gone', async () => {
+    open({ kind: 'gone', words: 'This link is no longer open.' })
+    await screen.findByText('This link is no longer open.')
+    expect(document.querySelector('[data-builder-link-noted]')).toBeNull()
+  })
 })

@@ -10,6 +10,10 @@ import {
   BILLS_PAID_NO_BILL_PATH,
   BILLS_PAID_NO_BILL_PRESS,
   billsPaidCellCount,
+  BILLS_PAID_CAME_BACK,
+  BILLS_PAID_CAME_BACK_NOT_ADDED,
+  BILLS_PAID_RETURNS_UNREAD,
+  billsPaidAdds,
   billsPaidCellCredit,
   billsPaidCellLabel,
   billsPaidCellMoney,
@@ -179,7 +183,7 @@ function PaidLine({ line, phone, how }: { line: BillsPaidLine; phone: boolean; h
         ) : null}
         {line.payer ? ` · ${line.payer}` : ''}
       </div>
-      <div style={line.inKind ? { ...money, color: 'var(--text-muted)' } : money}>
+      <div style={billsPaidAdds(line) ? money : { ...money, color: 'var(--text-muted)' }}>
         <AmountSmallCents value={line.amount} />
       </div>
       <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.5rem', alignItems: 'center', color: 'var(--text-muted)' }}>
@@ -197,6 +201,11 @@ function PaidLine({ line, phone, how }: { line: BillsPaidLine; phone: boolean; h
         {took ? <span>{took}</span> : null}
         {line.partOfBill ? <span style={{ color: 'var(--text-amber-800)', fontWeight: 600 }}>Part of the bill. The bill is still open.</span> : null}
         {line.inKind ? <span>A credit in kind. Not added to the day.</span> : null}
+        {line.cameBack ? (
+          <span data-testid="bills-paid-came-back">
+            <span style={{ color: 'var(--text-red-700)', fontWeight: 700 }}>{BILLS_PAID_CAME_BACK}</span> {BILLS_PAID_CAME_BACK_NOT_ADDED}
+          </span>
+        ) : null}
       </div>
     </div>
   )
@@ -463,6 +472,7 @@ export function BillsPaidByDay() {
             <p style={{ margin: '0.5rem 0.1rem 0', color: 'var(--text-muted)', fontSize: '0.75rem' }} data-testid="bills-paid-foot">
               A figure is what came in that day. {BILLS_PAID_LEFT_OUT} The ring is today. Stripe’s fee is not taken off. A refund made in Stripe is not shown. All times are Central.
               {data.more ? ' This month holds more payments than one read takes. Its first days may be short.' : ''}
+              {data.returnsRead === false ? ` ${BILLS_PAID_RETURNS_UNREAD}` : ''}
             </p>
           </div>
           <div style={{ ...panel, padding: '0.6rem 0.75rem' }} data-testid="bills-paid-day">
