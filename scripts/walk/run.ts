@@ -42,6 +42,8 @@ import {
   estimateTextWords,
   finishReport,
   inboundLine,
+  kitInWords,
+  lanesWithoutNames,
   openedLine,
   outboundCount,
   outboundLine,
@@ -50,6 +52,7 @@ import {
   pressWindowStart,
   reportKit,
   reportLines,
+  runIsPublic,
   SEED_READ_WAIT_MS,
   SETUP_WAIT_MS,
   errorWords,
@@ -128,6 +131,8 @@ export interface WalkIo {
   now(): number
   log(line: string): void
   writeReport(report: WalkReport): string | null
+  /** True when anyone can read what this run prints and writes (`runIsPublic`): the report then names nobody. */
+  namesOut: boolean
   /** The values no printed line may carry: the keys, the secret, and what the walk learns (the JWT, the link). */
   secrets: string[]
 }
@@ -349,7 +354,7 @@ export async function runWalk(flags: WalkFlags, io: WalkIo): Promise<WalkReport>
       const inReply = queue.needsReply.find((r) => r.contactId === kit?.contactId)
       const inNew = queue.newLane.find((r) => r.contactId === kit?.contactId)
       const holder = input.contacts.find((c) => c.id === kit?.contactId)?.has
-      const kitIn = inNew ? `in New (${inNew.head})` : inReply ? `in Needs a reply${holder ? `, ${holder} has it` : ', nobody has it'}` : 'in no lane'
+      const kitIn = kitInWords({ newHead: inNew ? inNew.head : null, inReply: Boolean(inReply), holder: holder ?? null }, !io.namesOut)
       const waits = waitingOnThem(await reads.loadWaiting(now), 'all', now)
       const went = wentOutRows(await reads.loadWentOut(now), 'all')
       const strip = await reads.loadStrip(now)
@@ -361,13 +366,15 @@ export async function runWalk(flags: WalkFlags, io: WalkIo): Promise<WalkReport>
         now,
         pill: 'all',
       })
-      report.lanes = {
+      const lanes = {
         needsReply: queue.needsReply.map((r) => nameOf(r.contactId)),
         newLane: queue.newLane.map((r) => r.who),
         waitingOnThem: waits.map((w) => `${w.name} (${w.chip})`),
         wentOut: went.map((w) => `${w.name}: ${w.channel} ${w.when}${w.mark ? ` ${w.mark.words}` : ''}${w.chip ? ` · ${w.chip}` : ''}`),
         kitIn,
       }
+      // The names never reach the report of a run anyone can read, so neither its log nor its file holds one.
+      report.lanes = io.namesOut ? lanesWithoutNames(lanes) : lanes
       report.strip = stripDifference(withKit, without)
       step(stepWent('office', { where: `ZZ Walk ${kitIn}` }))
     } catch (e) {
@@ -451,6 +458,7 @@ export function realIo(layered: LayeredEnv, root: string): WalkIo {
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => Date.now(),
     log: (line) => console.log(line),
+    namesOut: runIsPublic(process.env),
     writeReport: (report) => {
       mkdirSync(dir, { recursive: true })
       const path = join(dir, `${report.startedAt.replace(/[:.]/g, '-')}.json`)
