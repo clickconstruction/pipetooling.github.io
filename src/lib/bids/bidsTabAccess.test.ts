@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
 import {
   BID_WORKFLOW_TABS,
   BIDS_TABS,
@@ -8,6 +9,7 @@ import {
   SUPERINTENDENT_OFFICE_BIDS_TABS,
   bidsTabBounce,
   bidsTabOpenFor,
+  bidsClosedWords,
   canOpenBids,
   isBidWorkflowTab,
   isBidsTabKey,
@@ -205,3 +207,27 @@ describe('resolveBidsTabRoute', () => {
     expect(resolveBidsTabRoute('cost-estimate', null)).toEqual({ tab: 'labor', aliased: true, bounce: null })
   })
 })
+
+describe('what the page says in place of Bids (punch list #306, found in passing)', () => {
+  it('tells a role that may not open Bids so, signal or not', () => {
+    for (const online of [true, false]) {
+      expect(bidsClosedWords('helpers', online)).toBe('You do not have access to Bids.')
+      expect(bidsClosedWords('subcontractor', online)).toBe('You do not have access to Bids.')
+    }
+  })
+
+  it('never refuses a person whose role was not read: with no signal it says so', () => {
+    // A site walk with the network cut: the role read fails, and the page used to say the refusal.
+    expect(bidsClosedWords(null, false)).toBe('There is no signal, so Bids cannot open. It opens by itself when the signal is back.')
+    expect(bidsClosedWords(undefined, false)).toBe(bidsClosedWords(null, false))
+  })
+
+  it('says the read failed when there is a signal and still no role', () => {
+    expect(bidsClosedWords(null, true)).toBe('Bids could not read your role. Reload the page to try again.')
+  })
+
+  it('is plain', () => {
+    for (const words of [bidsClosedWords('helpers', true), bidsClosedWords(null, false), bidsClosedWords(null, true)]) expect(plainWordsFailures(words)).toEqual([])
+  })
+})
+
