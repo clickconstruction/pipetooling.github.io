@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { useToastContext } from '../../contexts/ToastContext'
+import { readAnswers } from '../../hooks/useAddressLookAlikes'
+import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
+import { rowsForSite, type PaperSite } from '../../lib/addresses/paperSite'
+import { supabaseSiteAskIo, type SiteAskIo } from '../../lib/addresses/siteAskIo'
+import {
+  SITE_ASK_WORDS as W,
+  gatherSiteCompanies,
+  runSiteAsk,
+  siteAskButton,
+  siteAskOutcomeWords,
+  siteAskRows,
+  siteAskSummary,
+  siteAskable,
+  siteHeldDoor,
+  sitePaperStates,
+  type SiteAskOutcome,
+  type SiteCompany,
+} from '../../lib/addresses/siteCompanies'
+import type { SiteReach } from '../../lib/addresses/siteCompaniesIo'
+import { isSecrecyPaper } from '../../lib/contracts/secrecyTag'
+import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
+import { sendablePapers } from '../../lib/documents/agreementsSend'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
+import { EmptyState } from '../EmptyState'
+import OfflineRetryPanel from '../OfflineRetryPanel'
+import ResponsiveModalShell from '../ResponsiveModalShell'
+import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+
+type Loaded = { book: AgreementsSendBook; companies: SiteCompany[]; names: Map<string, string[]>; answers: PlaceAnswer[] }
+type Read = { kind: 'reading' } | { kind: 'failed'; failure: OfflineRecoveryLastError } | { kind: 'ready'; data: Loaded }
+
+const muted: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
+const rowBox: CSSProperties = { display: 'grid', gap: '0.15rem', padding: '0.6rem 0.75rem', border: '1px solid var(--border)', borderRadius: 8 }
+const chipBase: CSSProperties = { display: 'inline-block', padding: '0.1rem 0.5rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap' }
+const bigPress: CSSProperties = { fontFamily: 'inherit', fontWeight: 700, fontSize: '0.9375rem', minHeight: 44, borderRadius: 8, border: '1px solid #2563eb', background: '#2563eb', color: '#fff', padding: '0 1rem', cursor: 'pointer' }
+const quietPress: CSSProperties = { fontFamily: 'inherit', fontWeight: 600, fontSize: '0.875rem', minHeight: 44, border: 'none', background: 'transparent', color: 'var(--text-muted)', padding: '0 0.5rem', cursor: 'pointer' }
+
+/**
+ * **Ask every outside company on this site** (punch list #439). It lists the companies on the site's jobs and bids,
+ * with who signs for each and where each stands on the site's paper, and asks the ticked ones in one press. Each gets
+ * its own email with its own link, by the road Send a paper takes for one company.
+ *
+ * It acts on what is ready and lists what it held with the reason and its door. A company that fails is named with
+ * its reason, and the run goes on. Nothing is sent until the press, and the press says its count.
+ */
+export function SiteAskWindow({
+  site,
+  siteLabel,
+  reach,
+  onClose,
+  io = supabaseSiteAskIo,
+  readPlaceAnswers = readAnswers,
+  zIndex,
+}: {
+  site: PaperSite
+  siteLabel: string
+  reach: SiteReach
+  onClose: () => void
+  io?: SiteAskIo
+  readPlaceAnswers?: () => Promise<PlaceAnswer[]>
+  zIndex?: number
+}) {
+  const { showToast } = useToastContext()
+  const [read, setRead] = useState<Read>({ kind: 'reading' })
+  const [attempt, setAttempt] = useState(0)
+  const [paper, setPaper] = useState<string | null>(null)
+  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState<SiteAskOutcome | null>(null)
+
+  useEffect(() => {
+    let live = true
+    setRead({ kind: 'reading' })
+    void (async () => {
+      try {
+        const [book, seen, answers] = await Promise.all([io.readBook(), io.readCompanies(reach), readPlaceAnswers().catch(() => [] as PlaceAnswer[])])
+        const companies = gatherSiteCompanies(seen)
+        const names = new Map<string, string[]>(await Promise.all(companies.map(async (c) => [c.key, await io.paperNamesOf(c)] as [string, string[]])))
+        if (live) setRead({ kind: 'ready', data: { book, companies, names, answers } })
+      } catch (e) {
+        if (live) setRead({ kind: 'failed', failure: recoveryFailureFromError(e, 'Couldn’t read who is on this site') })
+      }
+    })()
+    return () => {
+      live = false
+    }
+    // The site's reach is read once a look: the page hands a new one when its jobs change, and the window is closed by then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [io, attempt])
+
+  const data = read.kind === 'ready' ? read.data : null
+  // The papers the office ticked Secrecy agreement, that have words to send. A paper built from settings goes from a job.
+  const papers = useMemo(() => (data ? sendablePapers(data.book.book.filter((d) => isSecrecyPaper(d.tags))).filter((p) => p.hasWords && !p.built) : []), [data])
+  const documentName = paper ?? papers[0]?.paperName ?? null
+  const rows = useMemo(() => {
+    if (!data || !documentName) return []
+    return siteAskRows(data.companies, sitePaperStates(data.companies, data.names, rowsForSite(data.book.personDocuments, site, data.answers), documentName))
+  }, [data, documentName, site])
+  const ticked = useMemo(() => new Set(siteAskable(rows).filter((k) => !unticked.has(k))), [rows, unticked])
+  const button = siteAskButton(ticked.size)
+  const summary = siteAskSummary(rows, ticked)
+
+  const run = useCallback(async () => {
+    if (busy || !data || !documentName || ticked.size === 0) return
+    setBusy(true)
+    setOutcome(null)
+    const out = await runSiteAsk(rows, ticked, (row) => io.ask({ company: row, documentName, site, book: data.book, answers: data.answers }))
+    const words = siteAskOutcomeWords(out.done.length, out.failed.length)
+    showToast(words.line, words.tone)
+    setOutcome(out)
+    // A company just asked is not asked twice by a second press: its tick comes off, and its row says its paper is out.
+    if (out.done.length > 0) setUnticked((prev) => new Set([...prev, ...out.done]))
+    setBusy(false)
+    // What went is read again, so each company asked shows its paper as out.
+    if (out.done.length > 0) setAttempt((n) => n + 1)
+  }, [busy, data, documentName, ticked, rows, io, site, showToast])
+
+  let body
+  if (read.kind === 'failed') body = <OfflineRetryPanel failure={read.failure} onRetry={() => setAttempt((n) => n + 1)} surface="site-ask" idempotent />
+  else if (read.kind === 'reading') body = <p style={muted}>Loading…</p>
+  else if (!documentName) body = <EmptyState compact main="Nothing in the Contract library is marked as a secrecy agreement yet." tail="Tick one there first, then come back." />
+  else if (rows.length === 0) body = <EmptyState compact main={W.none} />
+  else {
+    const failedHead = outcome && outcome.failed.length > 0 ? siteAskOutcomeWords(outcome.done.length, outcome.failed.length).head : null
+    body = (
+      <>
+        <ValueLines>
+          <ValueLine label={W.site}>
+            <WorkedOutValue>{siteLabel}</WorkedOutValue>
+          </ValueLine>
+          <ValueLine label={W.paper}>
+            {papers.length > 1 ? (
+              <select aria-label={W.paper} value={documentName} disabled={busy} onChange={(e) => setPaper(e.target.value)} style={{ fontFamily: 'inherit', fontSize: '0.875rem', minHeight: 36, borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)' }}>
+                {papers.map((p) => (
+                  <option key={p.bookDocumentId} value={p.paperName}>
+                    {p.paperName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <WorkedOutValue>{documentName}</WorkedOutValue>
+            )}
+          </ValueLine>
+        </ValueLines>
+        <p style={muted}>{W.lead}</p>
+        <div style={{ display: 'grid', gap: '0.5rem' }} data-testid="site-ask-rows">
+          {rows.map((r) => {
+            const askable = r.state === 'ready' || r.state === 'out'
+            const door = r.state === 'held' && r.held === W.heldNoEmail ? siteHeldDoor(r) : null
+            return (
+              <div key={r.key} style={{ ...rowBox, background: askable ? 'var(--surface)' : 'var(--bg-subtle)' }} data-site-ask-row={r.state}>
+                <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', cursor: askable ? 'pointer' : 'default' }}>
+                  <input
+                    type="checkbox"
+                    aria-label={r.name}
+                    checked={ticked.has(r.key)}
+                    disabled={!askable || busy}
+                    onChange={(e) => {
+                      const next = new Set(unticked)
+                      if (e.target.checked) next.delete(r.key)
+                      else next.add(r.key)
+                      setUnticked(next)
+                    }}
+                  />
+                  <b style={{ color: 'var(--text-strong)' }}>{r.name}</b>
+                  <span style={muted}>{r.sub}</span>
+                  {r.chip ? <span style={{ ...chipBase, ...(r.state === 'signed' ? { background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' } : { background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }) }}>{r.chip}</span> : null}
+                </label>
+                <span style={{ ...muted, paddingLeft: '1.5rem' }}>{r.who}</span>
+                {r.held ? (
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--text-amber-800)', fontWeight: 600, paddingLeft: '1.5rem' }}>
+                    {r.held}{' '}
+                    {door?.href ? (
+                      <Link to={door.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-link)' }}>
+                        {door.words}
+                      </Link>
+                    ) : (
+                      (door?.words ?? '')
+                    )}
+                  </span>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+        {failedHead ? (
+          <div role="alert" data-testid="site-ask-failed" style={{ display: 'grid', gap: '0.25rem', padding: '0.6rem 0.75rem', border: '1px solid var(--border-amber)', borderRadius: 8, background: 'var(--bg-amber-tint)', fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
+            <b>{failedHead}</b>
+            {outcome!.failed.map((f) => (
+              <span key={f.key}>
+                {f.name}: {f.reason}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {summary ? <p style={muted}>{summary}</p> : null}
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" style={button.dead || busy ? { ...bigPress, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'not-allowed' } : bigPress} disabled={button.dead || busy} onClick={() => void run()}>
+            {busy ? 'Asking…' : button.label}
+          </button>
+          <button type="button" style={quietPress} disabled={busy} onClick={onClose}>
+            {W.notYet}
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <ResponsiveModalShell title={W.title} onRequestClose={() => (busy ? undefined : onClose())} maxWidthDesktop={720} zIndex={zIndex}>
+      <div style={{ display: 'grid', gap: '0.75rem', padding: '0.25rem 0 0.75rem' }} data-testid="site-ask-window">
+        {body}
+      </div>
+    </ResponsiveModalShell>
+  )
+}
+
+export default SiteAskWindow
