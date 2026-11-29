@@ -415,7 +415,10 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
   board that is 124 grey link icons over 85 rows beside the grey cameras.
 
 **PR 6 · B and J: the job's pair beside the bid's (M).** Call 11 was answered on 2026-11-25: both pairs lettered, so nothing gates it. The owner's calls of 2026-11-10.
-- *Migration*: a read for the board that an estimator may call, `bid_board_job_doors(p_bid_ids uuid[])`,
+- *Migration*: **built as v2.8863 (`20261129052954`), in a PR that is held and unarmed: it owes a
+  push on the person's own word.** It is a view gated on the bids the caller reads, not a definer,
+  so the gate is `bids`' own policies. As planned:
+  a read for the board that an estimator may call, `bid_board_job_doors(p_bid_ids uuid[])`,
   a definer that answers only for bids the caller can read (the same sub-select on `bids` the photo table
   uses, run as the caller before the definer part) and returns, for each, its job's id, number, Drive folder
   link and how many photos the job has. Nothing else of the job leaves it: no money, no customer. No policy on
