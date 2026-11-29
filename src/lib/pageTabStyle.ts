@@ -1,13 +1,18 @@
 import type { CSSProperties } from 'react'
+import { PHONE_PRESS_MIN_HEIGHT } from './phonePress'
 
 /** Page tabs (Jobs / People pattern): the selected tab is a filled blue box with white bold
  * text; inactive tabs stay muted with no box (formerly pageUnderlineTabStyle's bottom accent).
  *
  * The clickable area is taller than the visible pill: part of the vertical padding lives in
  * a transparent border, and `backgroundClip: 'padding-box'` keeps the blue fill inside it —
- * so the hit target keeps the full 0.75rem-per-side height while the pill reads shorter. */
-export function pageTabStyle(active: boolean): CSSProperties {
+ * so the hit target keeps the full 0.75rem-per-side height while the pill reads shorter.
+ *
+ * `phone` (finding 463): that height is 42 px with the page's type, two short of a thumb. A page that knows it is on
+ * a phone passes it and the tab stands 44 px. At a desk nothing is added. */
+export function pageTabStyle(active: boolean, phone = false): CSSProperties {
   return {
+    ...(phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' as const } : null),
     // 6px border + 6px padding = the original 0.75rem (12px) per side, exactly.
     padding: '6px 1.5rem',
     borderTop: '6px solid transparent',

@@ -191,7 +191,7 @@ describe('plain words', () => {
   it('every sentence a first-timer reads passes the rules', () => {
     const W = SITE_SECRECY_WORDS
     const said = [
-      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, W.notHere, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
+      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, `${W.noPapers} ${W.openLibrary} ${W.noPapersTailOr} or Build one from settings`, W.notHere, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
       turnOffConfirm(row(), { jobs: 3, signed: 5 }).message,
       turnOffConfirm(row(), null).message,
       turnedOnToast(3),

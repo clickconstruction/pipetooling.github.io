@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   acquireBodyScrollLock,
   bodyStyleFreezesPage,
@@ -11,6 +11,7 @@ import {
   type ScrollLockBodyStyle,
   type ScrollLockRoot,
   type ScrollLockWindow,
+  subscribeBodyScrollLock,
 } from './bodyScrollLock'
 
 function makeRoot(): ScrollLockRoot & { classes: Set<string>; vars: Map<string, string> } {
@@ -182,5 +183,36 @@ describe('healStrayScrollLock', () => {
     const body = makeBodyStyle({ overflow: 'auto' })
     expect(healStrayScrollLock(makeRoot(), body)).toBe(false)
     expect(body.overflow).toBe('auto')
+  })
+})
+
+/**
+ * The lock tells whoever listens when the page starts to be held and when it is let go (findings 408 and 440): the
+ * *new version* bar reads it, and on a phone waits while any window is open.
+ */
+describe('subscribeBodyScrollLock', () => {
+  it('tells once when the first lock is taken and once when the last is let go, and not for a lock stacked between', () => {
+    const told = vi.fn()
+    const stop = subscribeBodyScrollLock(told)
+    const root = makeRoot()
+    const first = acquireBodyScrollLock(root, makeWindow())
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(isBodyScrollLockHeld()).toBe(true)
+    const second = acquireBodyScrollLock(root, makeWindow())
+    second()
+    expect(told).toHaveBeenCalledTimes(1)
+    first()
+    expect(told).toHaveBeenCalledTimes(2)
+    expect(isBodyScrollLockHeld()).toBe(false)
+    first()
+    expect(told).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
+  it('tells nobody who stopped listening', () => {
+    const told = vi.fn()
+    subscribeBodyScrollLock(told)()
+    acquireBodyScrollLock(makeRoot(), makeWindow())()
+    expect(told).not.toHaveBeenCalled()
   })
 })

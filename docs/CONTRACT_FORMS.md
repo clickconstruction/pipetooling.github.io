@@ -5,7 +5,7 @@ file: docs/CONTRACT_FORMS.md
 type: Specialist
 purpose: How a Contract Book entry becomes a fillable form (an uploaded PDF plus dev-placed entry boxes), the FormSchema reference, the agent workflow for drafting a form from a PDF, and the out-of-band storage setup.
 audience: Developers, AI Agents
-last_updated: 2026-11-26
+last_updated: 2026-11-29
 key_sections:
   - name: "What a form is"
   - name: "FormSchema reference"
@@ -57,7 +57,9 @@ Source of truth: [`supabase/functions/_shared/formSchema.ts`](../supabase/functi
       "maxLength": 80, "fontSize": 10, "align": "left",
       "prefill": "person_name",      // person_name | person_email | person_phone
       "sample": "Misses Taunya Rachelle",              // studio / preview only
-      "party": "signer"              // signer (default) | office — office boxes are completed from the record afterwards (v2.2802)
+      "party": "signer",             // signer (default) | office — office boxes are completed from the record afterwards (v2.2802)
+      "detail": "legal_name",        // what the answer is about (v2.8868): legal_name | company | signer_name | title | address | phone | email | number | initials
+      "ahead": "none"                // omit to fill it ahead from what the office knows of the party; "none" leaves it for the signer
     },
     { "key": "ssn", "type": "digits", "mask": "###-##-####",
       "bindSegments": ["…f1_11[0]", "…f1_12[0]", "…f1_13[0]"],  // one PDF field per mask segment
@@ -84,6 +86,8 @@ Functions:
 | `buildFillPlan(schema, values, ctx)` | `FillOp[]`: `setText` / `check` by bind, `drawText` / `drawImage` at rect. |
 | `draftSchemaFromPdfFields(fields, pages)` | First-pass schema from a PDF's own fields (text → bound text box; sibling checkboxes → one exactly-one group). |
 | `pdfRectToScreen` / `screenRectToPdf` | Studio and overlay geometry at a given px-per-point scale. |
+
+**What a box is about** (v2.8868, punch list #452). `detail` and `ahead` ride on a box as two more properties, read by [`src/lib/forms/formDetails.ts`](../src/lib/forms/formDetails.ts) and by nothing in the schema kernel, which validates, fills and files such a box as the text box it is. `detailOf` / `aheadOf` read them, `composeAddress` / `splitAddress` keep a mailing address as the one line a record keeps, `detailProblem` checks an email's, a phone's and an address's shape, `seedDetailValues` fills the signer's empty boxes from what the office knows (`PartyFacts`), and `answerSource` says whether an answer is as it was sent, changed or typed.
 
 Executor: [`supabase/functions/_shared/fillFormPdf.ts`](../supabase/functions/_shared/fillFormPdf.ts) — `readPdfFields(lib, bytes)` and `fillFormPdf(lib, bytes, plan, { cursiveFontBytes, fontkit, flatten, debugBoxes })`. pdf-lib is passed in (Deno imports it from esm.sh, the browser and vitest from node_modules).
 
@@ -126,7 +130,7 @@ Some forms are signed by one person and completed by another (the I-9: employee 
 
 - **Signing** (`accept-contract`) and **Enter from paper** validate and fill the signer's half. When `hasOfficeBoxes(schema)`, the PDF is filed **unflattened** with the filled fields read-only (`fillFormPdf(..., { flatten: false, readOnlyFilled: true })`).
 - **The record** shows an *Office section* line; **Complete the office section** opens `ContractFormOfficeModal` — the filed PDF with only the office boxes over it — and posts to `complete-contract-form-office`, which fills the office boxes (`FillContext.office = { signature, todayLabel }` drives office signature and date boxes), flattens, overwrites `<id>/signed.pdf`, and stores `office_values` + who / when. One-shot.
-- In the **studio**, the inspector's **Filled by** select sets the party; office boxes are hatch-shaded on the layer. `forms:preview` previews both parties (Sample Signer / Office Signer).
+- In the **studio**, the inspector's **Whose it is** select sets the party (**Filled by** before v2.8868); office boxes are hatch-shaded on the layer. `forms:preview` previews both parties (Sample Signer / Office Signer).
 
 **The office flow (v2.2803).** `formParties.ts` (shared with Deno): `partyRegions(schema, party)` (one padded rect per page — the signing page hatches the office's, the office modal shades the signer's as locked), `officeSectionPending(row, twoPartyTemplateIds)`, `officeQueue(rows, ids)` (oldest signature first), `twoPartyTemplateIdSet(templates)`, `OFFICE_ATTESTATION`. People → Contracts loads the referenced templates' schemas once, shows the **Office sections to complete** strip (Complete → office modal), counts pending sections into *Needs attention*, and chips the row; the Person Desk paperwork line says `· office section pending`. `?tab=contracts&doc=<id>` opens a signed paper's record (the thank-you page's day-one hand-off). Since v2.7924 a paper that is not signed opens its person's line instead, with that paper's row marked (`contractsDocLanding`, `src/lib/contractsDocLink.ts`). The office modal requires the attestation (`attested: true` → `office_attested_at`).
 
@@ -152,7 +156,7 @@ When the IRS (or anyone) issues a new PDF: open the form in the studio, **Replac
 
 ## The Form Studio (a dev and the controller)
 
-People → Contracts → Contract library → **Forms** (`src/components/contracts/formStudio/`). `FormStudio` lists `contract_form_templates` and creates one from an uploaded PDF (`readPdfFields` → optional `mergeDraftedFields` → `createFormTemplate`, which uploads to the private bucket and inserts the row). Since v2.8620 a form a job requires or once required draws a dead **Delete** with the reason, because `job_required_papers.form_template_id` is `ON DELETE RESTRICT` and a paper taken off its job keeps its row (`readFormHolds` in `formTemplateRepo.ts`, `lib/forms/formDeleteHold.ts`). `FormStudioEditor` renders the page (`PdfPageCanvas`, pdf.js) under `FormBoxLayer` (drag / resize / multi-select) beside `FormBoxInspector`; every schema change goes through `src/lib/forms/formStudioState.ts`. Toolbar: add by type, Import PDF fields, Merge → digits, Import / Export JSON (the same `FormSchema` the scripts produce), Replace PDF, Preview filled PDF (client-side `fillFormPdf`), Save, Publish (packet + document name + audience → one Book entry per template via `publishFormTemplate`). The editor keeps unsaved edits (schema, name, revision, doc type, keyed by the template) across the app's auto-reload through `src/lib/reloadDraft.ts` (v2.3742). Guide: `build-a-fillable-form.md`.
+People → Contracts → Contract library → **Forms** (`src/components/contracts/formStudio/`). `FormStudio` lists `contract_form_templates` and creates one from an uploaded PDF (`readPdfFields` → optional `mergeDraftedFields` → `createFormTemplate`, which uploads to the private bucket and inserts the row). Since v2.8620 a form a job requires or once required draws a dead **Delete** with the reason, because `job_required_papers.form_template_id` is `ON DELETE RESTRICT` and a paper taken off its job keeps its row (`readFormHolds` in `formTemplateRepo.ts`, `lib/forms/formDeleteHold.ts`). `FormStudioEditor` renders the page (`PdfPageCanvas`, pdf.js) under `FormBoxLayer` (drag / resize / multi-select) beside `FormBoxInspector`; every schema change goes through `src/lib/forms/formStudioState.ts`. Since v2.8868 (punch list #452) the left rail, `FormKindRail`, lists the kinds of field by group (`FIELD_KIND_GROUPS` in [`src/lib/forms/formKinds.ts`](../src/lib/forms/formKinds.ts)): a pressed kind is armed and the next press on the page places it there for the party picked under **Placing for** (`placeKind`), a box is drawn in the colour of whose it is (`boxOwner`, orange the signer's and blue ours), the inspector's **What it is about** sets a text box's `detail`, and the page opens at the largest zoom that shows its width. Toolbar: Import PDF fields, Merge → digits, Import / Export JSON (the same `FormSchema` the scripts produce), Replace PDF, Preview filled PDF (client-side `fillFormPdf`), Save, Publish (packet + document name + audience → one Book entry per template via `publishFormTemplate`). The editor keeps unsaved edits (schema, name, revision, doc type, keyed by the template) across the app's auto-reload through `src/lib/reloadDraft.ts` (v2.3742). Guide: `build-a-fillable-form.md`.
 
 ## The signer's page (fill on the document)
 
@@ -201,6 +205,7 @@ create policy "Devs manage contract form templates" on storage.objects
 | `src/components/contracts/formFill/*`, `src/lib/forms/formFillState.ts` | Signer's fill-on-the-document mode (PR 3) |
 | `src/lib/forms/formRecord.ts`, `PersonContractSignedRecordModal.tsx`, `supabase/functions/open-contract-form-pdf/` | Staff record + gated, logged PDF open (PR 4) |
 | `src/lib/forms/formStudioState.ts`, `src/lib/forms/formTemplateRepo.ts` | Studio kernel + data access (PR 2) |
+| `src/lib/forms/formDetails.ts`, `src/lib/forms/formKinds.ts`, `src/components/contracts/formStudio/FormKindRail.tsx` | What a box is about, the rail's kinds and the rail (v2.8868, punch list #452) |
 | `supabase/functions/contract-form-paper-entry/`, `src/lib/forms/formPaperEntry.ts`, `ContractFormPaperEntryModal.tsx`, migration `20260905010500_contract_form_paper_entry.sql` | Enter from paper (PR 6) |
 | `supabase/functions/_shared/formParties.ts`, `supabase/functions/complete-contract-form-office/`, `ContractFormOfficeModal.tsx`, migrations `20260905013000_contract_form_office_section.sql` + `20260905020000_contract_form_office_attested.sql` | Two-party forms + the office flow (PR 7–8) |
 | `scripts/forms/author/`, `docs/forms/authored/` | Forms Click authors itself (PR 10) |

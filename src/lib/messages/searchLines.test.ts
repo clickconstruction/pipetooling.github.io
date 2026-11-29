@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Contact } from '../contacts/kernel'
 import { plainWordsFailures } from '../plainWords'
 import type { ThreadMessage } from './thread'
-import { queryOf, searchLines, searchListShows, SEARCH_MAX_HITS, SEARCH_WORDS, withQuery } from './searchLines'
+import { queryOf, searchLines, searchListShows, SEARCH_MAX_HITS, SEARCH_WORDS, withQuery, searchBoxFloor } from './searchLines'
 
 const NOW = '2026-10-21T05:10:00Z'
 const contact = (set: Partial<Contact>): Contact => ({ id: 'c1', kind: 'customer', name: 'Dana Whitfield', goesBy: null, company: '', channels: [], jobs: [], record: null, ...set }) as unknown as Contact
@@ -81,5 +81,15 @@ describe('searchListShows (finding 323)', () => {
     expect(none.hits.length).toBe(0)
     expect(searchListShows(none, null)).toBe('none')
     expect(searchListShows(none, 'The messages did not load.')).toBe('none')
+  })
+})
+
+describe('the search box on a phone (finding 478)', () => {
+  it('stands a fingertip tall and types at 16 px, under which a phone’s Safari zooms the page in on a tap', () => {
+    expect(searchBoxFloor(true)).toEqual({ minHeight: 44, fontSize: 16 })
+  })
+
+  it('adds nothing at a desk', () => {
+    expect(searchBoxFloor(false)).toEqual({})
   })
 })

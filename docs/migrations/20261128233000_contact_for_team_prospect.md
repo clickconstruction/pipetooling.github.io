@@ -21,3 +21,5 @@ A deleted card leaves the thread, as it did: the trigger `contacts_keep_thread` 
 ## Verify
 
 After the push, as the dev: `read_rows contacts` filtered by `team_prospect_id` on a ZZ Test candidate shows no row. Once the press has shipped, **Open their thread** on that card makes one row of kind `candidate` named after the card, and `read_rows contact_channels` by that `contact_id` shows the card's number; a second press adds nothing.
+
+**Applied** to prod by 2026-11-28: `npm run check:migration-drift` read 1,516 versions applied against 1,516 files on `origin/main`, this version among them (read in the docs pass after #10146); types regenerated in #10159, and the press that calls it is v2.8794.

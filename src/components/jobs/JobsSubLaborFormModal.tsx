@@ -43,7 +43,7 @@ import { SheetCrewWhoLine, SheetJobTeamOffer, SheetSameLineWarning } from './She
 import { crewStepTitle, nextCrewPick, SHEET_PRETICKS_JOB_TEAM } from '../../lib/subWorkOrders/sheetCrewWords'
 import { subPayMethodWords } from '../../lib/subWorkOrders/subPaymentWindow'
 import type { JobWithDetails } from '../../types/jobWithDetails'
-import type { Person, UserRow } from '../../pages/Jobs'
+import type { Person, UserRow } from '../../lib/jobs/jobsPageRows'
 import type { EditingPaymentTarget } from './SubLaborPaymentModals'
 
 type PersonKind =
