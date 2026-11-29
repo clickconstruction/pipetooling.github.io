@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ADD_CONTRACT_WORDS, startingPacket } from '../../../lib/contracts/libraryAddContract'
 import type { ContractBookTemplate } from '../ContractBookModal'
 import { PdfPageCanvas } from './PdfPageCanvas'
 import { FormBoxLayer } from './FormBoxLayer'
@@ -113,7 +114,8 @@ export function FormStudioEditor({
   const [jsonOpen, setJsonOpen] = useState<'import' | 'export' | null>(null)
   const [jsonText, setJsonText] = useState('')
   const [publishOpen, setPublishOpen] = useState(false)
-  const [publishPacket, setPublishPacket] = useState(packets[0]?.id ?? '')
+  // Finding 518: with more than one packet the pick opens on none, so a form is not published into a packet nobody picked.
+  const [publishPacket, setPublishPacket] = useState(startingPacket(packets))
   const [publishDocName, setPublishDocName] = useState(row.name)
   const [publishAudience, setPublishAudience] = useState('sub')
   const [publishVersionDate, setPublishVersionDate] = useState('')
@@ -590,6 +592,11 @@ export function FormStudioEditor({
             <label style={{ fontSize: '0.75rem' }}>
               Packet
               <select style={inp} value={publishPacket} onChange={(e) => setPublishPacket(e.target.value)}>
+                {publishPacket === '' ? (
+                  <option value="" disabled>
+                    {ADD_CONTRACT_WORDS.pickPacket}
+                  </option>
+                ) : null}
                 {packets.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
