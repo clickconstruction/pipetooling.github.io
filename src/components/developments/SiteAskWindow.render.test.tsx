@@ -93,6 +93,9 @@ describe('Ask every outside company on this site', () => {
     expect(sent.site).toEqual(SITE)
     expect(await screen.findByText('Asked 1 company.')).toBeTruthy()
     await waitFor(() => expect(io.readBook).toHaveBeenCalledTimes(2))
+    // A second press does not ask the same company twice: its tick came off.
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Hill Country Supply (sample)' }) as HTMLInputElement).checked).toBe(false))
+    expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
   })
 
   it('keeps going past a company that fails, and names it with its reason', async () => {

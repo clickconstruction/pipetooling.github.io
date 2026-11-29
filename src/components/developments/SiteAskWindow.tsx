@@ -110,8 +110,10 @@ export function SiteAskWindow({
     setOutcome(null)
     const out = await runSiteAsk(rows, ticked, (row) => io.ask({ company: row, documentName, site, book: data.book, answers: data.answers }))
     const words = siteAskOutcomeWords(out.done.length, out.failed.length)
-    showToast(words.line, words.tone === 'success' ? 'success' : 'error')
+    showToast(words.line, words.tone)
     setOutcome(out)
+    // A company just asked is not asked twice by a second press: its tick comes off, and its row says its paper is out.
+    if (out.done.length > 0) setUnticked((prev) => new Set([...prev, ...out.done]))
     setBusy(false)
     // What went is read again, so each company asked shows its paper as out.
     if (out.done.length > 0) setAttempt((n) => n + 1)
