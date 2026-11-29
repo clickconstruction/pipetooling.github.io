@@ -9,6 +9,7 @@ import { formatErrorMessage, withRetry, withSupabaseRetry } from '../utils/error
 import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/updateGuard'
 import { useToastContext } from '../contexts/ToastContext'
 import { pageTabStyle } from '../lib/pageTabStyle'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { getBidServiceTypeTag } from '../utils/unifiedJobBidSearch'
 import CustomerAcceptanceRecordModal from '../components/estimates/CustomerAcceptanceRecordModal'
 import EstimateSentDocumentModal from '../components/estimates/EstimateSentDocumentModal'
@@ -1787,6 +1788,9 @@ export default function Documents() {
   const agreementsTabVisible = canSeeAgreements(documentsAuthRole)
   /** The Document builder (punch list #404) is a dev's for now: hide the tab for every other role. */
   const builderTabVisible = canUseDocumentBuilder(documentsAuthRole)
+  // On a phone each of the page's tabs stands a thumb's 44 px (finding 463: Agreements was 126 by 42 at 375 px).
+  const phoneTabs = useNarrowViewport640()
+  const tabStyle = (active: boolean) => pageTabStyle(active, phoneTabs)
   const documentsTab = shownDocumentsPageTab(parseDocumentsPageTabFromSearch(location.search), { agreements: agreementsTabVisible, builder: builderTabVisible })
   /** Company docs are office-only (matches company_documents RLS) — hide the tab for other roles. */
   const companyTabVisible =
@@ -1821,49 +1825,49 @@ export default function Documents() {
       {/* Spike candidate — the tab row: Search first, the four ledgers in the order money moves, what went out and came
           in, then the office's reference and setup tabs last. The address ids are unchanged, so old links still land. */}
       <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-        <button type="button" style={pageTabStyle(documentsTab === 'search')} onClick={() => setDocumentsTab('search')}>
+        <button type="button" style={tabStyle(documentsTab === 'search')} onClick={() => setDocumentsTab('search')}>
           Search
         </button>
-        <button type="button" style={pageTabStyle(documentsTab === 'estimates')} onClick={() => setDocumentsTab('estimates')}>
+        <button type="button" style={tabStyle(documentsTab === 'estimates')} onClick={() => setDocumentsTab('estimates')}>
           Estimates
         </button>
-        <button type="button" style={pageTabStyle(documentsTab === 'bid-proposals')} onClick={() => setDocumentsTab('bid-proposals')}>
+        <button type="button" style={tabStyle(documentsTab === 'bid-proposals')} onClick={() => setDocumentsTab('bid-proposals')}>
           Bids
         </button>
-        <button type="button" style={pageTabStyle(documentsTab === 'jobs')} onClick={() => setDocumentsTab('jobs')}>
+        <button type="button" style={tabStyle(documentsTab === 'jobs')} onClick={() => setDocumentsTab('jobs')}>
           Jobs
         </button>
-        <button type="button" style={pageTabStyle(documentsTab === 'supply-invoices')} onClick={() => setDocumentsTab('supply-invoices')}>
+        <button type="button" style={tabStyle(documentsTab === 'supply-invoices')} onClick={() => setDocumentsTab('supply-invoices')}>
           Supply invoices
         </button>
         {sentTabVisible ? (
-          <button type="button" style={pageTabStyle(documentsTab === 'sent')} onClick={() => setDocumentsTab('sent')}>
+          <button type="button" style={tabStyle(documentsTab === 'sent')} onClick={() => setDocumentsTab('sent')}>
             Sent copies
           </button>
         ) : null}
         {agreementsTabVisible ? (
-          <button type="button" style={pageTabStyle(documentsTab === 'agreements')} onClick={() => setDocumentsTab('agreements')}>
+          <button type="button" style={tabStyle(documentsTab === 'agreements')} onClick={() => setDocumentsTab('agreements')}>
             Agreements
           </button>
         ) : null}
-        <button type="button" style={pageTabStyle(documentsTab === 'photos')} onClick={() => setDocumentsTab('photos')}>
+        <button type="button" style={tabStyle(documentsTab === 'photos')} onClick={() => setDocumentsTab('photos')}>
           Photos
         </button>
-        <button type="button" style={pageTabStyle(documentsTab === 'painted-maps')} onClick={() => setDocumentsTab('painted-maps')}>
+        <button type="button" style={tabStyle(documentsTab === 'painted-maps')} onClick={() => setDocumentsTab('painted-maps')}>
           Painted maps
         </button>
         {companyTabVisible ? (
-          <button type="button" style={pageTabStyle(documentsTab === 'company')} onClick={() => setDocumentsTab('company')}>
+          <button type="button" style={tabStyle(documentsTab === 'company')} onClick={() => setDocumentsTab('company')}>
             Company
           </button>
         ) : null}
         {whereFilesGoVisible ? (
-          <button type="button" style={pageTabStyle(documentsTab === 'where-files-go')} onClick={() => setDocumentsTab('where-files-go')}>
+          <button type="button" style={tabStyle(documentsTab === 'where-files-go')} onClick={() => setDocumentsTab('where-files-go')}>
             Where files go
           </button>
         ) : null}
         {builderTabVisible ? (
-          <button type="button" style={pageTabStyle(documentsTab === 'builder')} onClick={() => setDocumentsTab('builder')}>
+          <button type="button" style={tabStyle(documentsTab === 'builder')} onClick={() => setDocumentsTab('builder')}>
             Document builder
           </button>
         ) : null}
