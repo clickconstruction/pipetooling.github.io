@@ -75,7 +75,7 @@ What prod is expected to read:
 
 1. **One row**: `migrate_job_ledger_costs_and_delete(uuid,uuid,boolean)`, `body_md5` the *before* value above, a definer owned by `postgres`. **Two rows, or another md5, is the guard's refusal read early: do not arm the PR.**
 2. **One foreign key** from `in_kind_lines` to `jobs_ledger`, on `cost_job_id`, `confdeltype` `n` (set null).
-3. **Triggers.** On `in_kind_arrangements`: `in_kind_arrangements_end_releases_jobs`, and `read_only_block_stmt`. On `in_kind_lines`: `read_only_block_stmt`. A trigger on `in_kind_lines` that the migrations do not name could refuse the block's update: say so before the push.
+3. **Triggers.** The migrations name two on `in_kind_arrangements`, `in_kind_arrangements_guard` and `in_kind_arrangements_end_releases_jobs`, and none of their own on `in_kind_lines`. Each table also carries the statement block every table carries, `read_only_block_stmt`. Any other trigger on `in_kind_lines` could refuse the block's update: say so before the push.
 
 ## Verify after the push
 
