@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import {
@@ -20,6 +20,9 @@ import { readsCustomerLinesInJobUpdates } from '../../lib/gc/access'
 import { useJobMessages } from '../../hooks/useJobMessages'
 import { customerLinesForJobUpdates } from '../../lib/jobs/jobUpdatesCustomerLines'
 import { JobModeArrivalCheck } from './JobModeArrivalCheck'
+
+/** Before we start, for the job's superintendent alone: loaded when he opens a job, never on a crew member's phone. */
+const JobDocumentsStartChecks = lazy(() => import('../jobs/JobDocumentsStartChecks'))
 import { JobStageChecklistStrip } from '../stageChecklists/JobStageChecklistStrip'
 import { JobModePhotosLine } from './JobModePhotosLine'
 import { JobFirstLookStrip } from '../firstLook/JobFirstLookStrip'
@@ -43,6 +46,8 @@ type CustomerContact = {
   job_plans_link?: string | null
   /** The job's development (#345): its painted maps show on the job, since a site's way in serves every lot. */
   development_id?: string | null
+  /** The bid the job came from: Before we start reads who we ask from it. */
+  bid_id?: string | null
 }
 
 const sectionLabel: CSSProperties = {
@@ -221,7 +226,7 @@ export default function JobModeDetailsSection({
           async () =>
             supabase
               .from('jobs_ledger')
-              .select('customer_name, customer_phone, customer_email, status, created_at, job_plans_link, development_id')
+              .select('customer_name, customer_phone, customer_email, status, created_at, job_plans_link, development_id, bid_id')
               .eq('id', jobId)
               .maybeSingle(),
           'job mode load customer contact',
@@ -316,6 +321,24 @@ export default function JobModeDetailsSection({
 
   // The tech's door to the customer (v2.5527): the job's lines with them, in Job updates under a Customer pill.
   const readsLines = readsCustomerLinesInJobUpdates(role)
+  /**
+   * Go or hold for the job's superintendent (punch list #382, finding 473). The database lets the office and the job's
+   * superintendent decide a stage (`start_checks_may_decide`), and no screen reached the press for him: the job window
+   * and the Development page do not open for the role. So the job window's own **Before we start** section stands
+   * here, under **Is it as told?**, with the stages ahead. It draws once the job's row is read, since the site's own
+   * days of notice hang off the job's development, and it draws nothing for a person the database keeps off the desk.
+   */
+  const startChecks =
+    role === 'superintendent' && contact ? (
+      <div data-testid="job-mode-start-checks" style={{ minWidth: 0 }}>
+        <Suspense fallback={null}>
+          <JobDocumentsStartChecks
+            seat="jobMode"
+            job={{ id: jobId, hcp_number: hcpNumber ?? null, job_address: jobAddress, customer_name: contact.customer_name, development_id: contact.development_id ?? null, bid_id: contact.bid_id ?? null, job_name: jobName ?? null }}
+          />
+        </Suspense>
+      </div>
+    ) : null
   // A text from Message the customer bumps `updatesRev` too, so its line shows without a reopen (v2.5528).
   const messages = useJobMessages(readsLines && contact ? { id: jobId, status: contact.status ?? null, createdAt: contact.created_at ?? null } : null, updatesRev)
   const customerLines = useMemo(
@@ -430,6 +453,7 @@ export default function JobModeDetailsSection({
         </p>
         {phoneCard.day}
         <JobModeArrivalCheck jobId={jobId} />
+        {startChecks}
         {/* One column no wider than the card: a row's one-line note is cut at the row's end, and never widens the rows. */}
         <div data-job-card-rows style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
           {phoneCard.materialsRow}
@@ -551,6 +575,7 @@ export default function JobModeDetailsSection({
       {/* Is it as told? (punch list #382, PR 10): the look on arrival leads the job's details, since it is asked before
           anything is unloaded. Nothing when there is nothing to ask. The short page draws it above its fold instead. */}
       {arrivalAbove ? null : <JobModeArrivalCheck jobId={jobId} />}
+      {startChecks}
       {/* Painted maps (punch list #345): the way in and what is where. The person standing on the site is the one who
           can mark it, so the press to paint one is here, beside the address and out of the day's press bar. */}
       <JobPaintedMapsStrip jobId={jobId} developmentId={contact?.development_id ?? null} jobLabel={[hcpNumber, jobName].filter(Boolean).join(' · ') || null} address={jobAddress} />

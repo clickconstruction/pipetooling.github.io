@@ -1395,7 +1395,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The crew **reads** the bullets on them that are still on the list and their live yeses, and writes through one door alone, `start_check_arrive`.
   A helper on no job, a superintendent on no job, and an estimator or a primary with no claim read nothing.
   A job shut by its papers is shut here too (`job_shut_to_me` in each gate).
-- **`start_check_decide(fixture, kind, open_then, hold_until)`** and **`start_check_take_back(decision)`** are the one door for Go and Hold, SECURITY DEFINER, for **`start_checks_may_decide(job)`**: the office and the job's superintendent.
+- **`start_check_decide(fixture, kind, open_then, hold_until)`** and **`start_check_take_back(decision)`** are the one door for Go and Hold, SECURITY DEFINER, for **`start_checks_may_decide(job)`**: the office and the job's superintendent, who reaches the press from Job Mode's job details since v2.8918 (the job window and the Development page do not open for the role).
   The name on a decision is read from the caller's own row.
   A Hold moves the stage's window in `job_stage_windows` with its length kept, which a superintendent could not write by hand.
   Both refuse a training account, a digital twin and an archived caller themselves.

@@ -22,6 +22,8 @@ On Jobs, the Subs tab has a door too. Press **⋯** on a stage's row and pick **
 
 The office sees the list on every job. An estimator, an account man and a superintendent see it on their own jobs.
 
+A superintendent finds the list in Job Mode. It sits in the job's details, under **Is it as told?**, and shows the stages still ahead. On the short page, press **Open this job** first. A job you have not clocked in on may not show the list yet.
+
 ## Start a list
 
 A stage with no list offers a starter.
@@ -225,7 +227,7 @@ The office's Dashboard says when a customer owes us answers. Press **Open the li
 
 ## Go or hold
 
-The decision to send the crew is a press, and your name goes on it. The office and the job's superintendent can press it.
+The decision to send the crew is a press, and your name goes on it. The office and the job's superintendent can press it. A superintendent presses it from the list in Job Mode.
 
 1. Open the stage.
 2. Press {{button:outline|Go or hold}} at the bottom.
