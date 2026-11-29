@@ -31,6 +31,7 @@ const NOT_OUTSIDE: Readonly<Record<string, string>> = {
   '_shared/jobWatchers.ts': 'a notice to our own people who watch a job',
   '_shared/recurringJobReportCore.ts': 'a recurring report to our own subscribers',
   '_shared/signedAgreementNotify.ts': 'a notice to our own staff that something was signed',
+  '_shared/paperSignedNoticeSend.ts': 'a notice to our own sender that an outside company signed their paper (punch list #439)',
   'billed-report-email': 'a report to our own staff',
   'crew-day-email-dispatch': 'a digest to our own staff',
   'ct-roster-audit': 'an audit to our own staff',
