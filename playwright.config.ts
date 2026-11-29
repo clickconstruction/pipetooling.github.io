@@ -28,7 +28,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: process.env.CI ? 2 : 0,
   workers: 2,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  // On CI the log is public: the quiet list prints no words of the live page (finding 484). The HTML report is whole.
+  reporter: process.env.CI ? [['./src/test/smokeQuietReporter.ts'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: process.env.E2E_BASE_URL || 'https://pipetooling.com',
     trace: 'on-first-retry',
