@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { SiteProof } from './siteProof'
-import { buildProofPacket, copiesFollowWords, downloadLabel, downloadOutcomeWords, proofFileName, proofPdfLines, type ProofPacketInput } from './siteProofPdf'
+import { buildProofPacket, copiesFollowWords, downloadLabel, downloadOutcomeWords, makeProofCopyFetch, proofCopyFunction, proofFileName, proofPdfLines, type ProofCopyDeps, type ProofPacketInput } from './siteProofPdf'
 
 const PROOF: SiteProof = {
   signed: [
@@ -74,6 +74,44 @@ describe('the list page', () => {
     expect(said).toContain('No company has signed yet.')
     expect(said).not.toContain('Our own people')
     expect(said[said.length - 1]).toBe('As of Nov 27. No signed copy is attached.')
+  })
+})
+
+describe('which function hands out a signed copy', () => {
+  // A vendor's NDA sent as a form is a form: its copy is the filled form, and it belongs in the packet.
+  const deps = (forms: string[], refuse: Record<string, string> = {}) => {
+    const asked: string[] = []
+    const d: ProofCopyDeps = {
+      isForm: async (id) => forms.includes(id),
+      openLink: async (fn, id) => {
+        asked.push(`${fn} ${id}`)
+        if (refuse[id]) throw new Error(refuse[id])
+        return `https://files.example/${id}.pdf`
+      },
+      readFile: async (url) => new Blob([url], { type: 'application/pdf' }),
+    }
+    return { d, asked }
+  }
+
+  it('a form goes to the form’s own function, a paper of words to the paper’s', async () => {
+    expect(proofCopyFunction(true)).toBe('open-contract-form-pdf')
+    expect(proofCopyFunction(false)).toBe('person-paper-pdf')
+    const { d, asked } = deps(['c'])
+    const fetchCopy = makeProofCopyFetch(d)
+    expect(await (await fetchCopy('a')).text()).toBe('https://files.example/a.pdf')
+    expect(await (await fetchCopy('c')).text()).toBe('https://files.example/c.pdf')
+    expect(asked).toEqual(['person-paper-pdf a', 'open-contract-form-pdf c'])
+  })
+
+  it('a form’s copy is attached to the packet, and a form the gate refuses is held with the gate’s own words', async () => {
+    const page = await pdfOf(2)
+    const { d, asked } = deps(['b', 'c'], { c: 'Only a dev, controller, or pay-approved master can open a signed form.' })
+    const packet = await buildProofPacket(INPUT, makeProofCopyFetch({ ...d, readFile: async () => page }))
+    expect(asked).toEqual(['person-paper-pdf a', 'open-contract-form-pdf b', 'open-contract-form-pdf c'])
+    expect(packet.attached).toBe(2)
+    expect(packet.held).toEqual([{ id: 'c', company: 'Sample Electric Supply', paper: 'Site form', reason: 'Only a dev, controller, or pay-approved master can open a signed form.' }])
+    // The list's page, then two copies of two pages each.
+    expect(await pagesOf(packet.blob)).toBe(5)
   })
 })
 

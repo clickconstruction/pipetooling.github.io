@@ -330,8 +330,10 @@ The packet on the screen is the list. **Download** makes one PDF: the list first
 
 The PDF is saved by your browser. The file is named for the site. A copy of the PDF is kept under Documents → Sent copies.
 
+A signed form is attached too. Its copy is the form as the company filled and signed it.
+
 :::example A copy that is not attached
-A signed form keeps its own PDF, so a form's copy is left out. The line under the buttons names the company and the reason. The list in the PDF says the same beside that company.
+A paper that is only a link has no PDF, so its copy is left out. The line under the buttons names the company and the reason. The list in the PDF says the same beside that company.
 :::
 
 With no company signed yet, the button reads **Download the list**.
