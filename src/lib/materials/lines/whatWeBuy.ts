@@ -160,6 +160,28 @@ export function priceEach(line: Pick<PurchaseLine, 'unitPrice' | 'pricingUnit' |
   return null
 }
 
+/**
+ * A line's price for one of the book's units, through the house's factor for its number (finding 533).
+ *
+ * The factor is the whole divisor of the house's printed price: *how many of the book's units one of the house's
+ * prices covers* (`supply_part_codes.unit_factor`). A price sheet row priced by the hundred files 100 on the house's
+ * number, so the number remembers its unit, and a stick sold as ten of the book's feet is taught 10. A factor other
+ * than 1 therefore stands in for the line's own pricing unit: the printed price is divided by the factor alone.
+ * Until this, a line priced by the hundred on a number filed by the hundred was divided twice and read a hundredth.
+ * A factor of 1 says nothing of units, so the line's own pricing unit stands, as `priceEach` reads it.
+ *
+ * One case it cannot settle: a line with no printed price (the extension over the quantity) on such a number. The
+ * factor is applied as before, since one number cannot say whether it is a pricing unit or a pack size.
+ */
+export function bookPriceEach(line: Pick<PurchaseLine, 'unitPrice' | 'pricingUnit' | 'quantity' | 'extendedCents'>, unitFactor: number | null | undefined): number | null {
+  const each = priceEach(line)
+  if (each == null) return null
+  const factor = unitFactor != null && unitFactor > 0 ? unitFactor : 1
+  if (factor === 1) return each
+  if (line.unitPrice != null && line.unitPrice > 0) return line.unitPrice / factor
+  return each / factor
+}
+
 type Acc = {
   key: string
   partId: string | null
