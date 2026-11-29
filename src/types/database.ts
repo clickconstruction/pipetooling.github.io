@@ -55443,6 +55443,10 @@ export type Database = {
         Args: { p_site_secrecy_id: string; p_user_id: string }
         Returns: boolean
       }
+      site_secrecy_development_keys: {
+        Args: { p_development_id: string }
+        Returns: string[]
+      }
       site_secrecy_keys: { Args: { p_key: string }; Returns: string[] }
       site_secrecy_preview: {
         Args: { p_address: string; p_development_id: string }

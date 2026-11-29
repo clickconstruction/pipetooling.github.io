@@ -2045,6 +2045,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "sign_lien_release_with_code": [{"args":{"p_code":"string","p_release_id":"string","p_signer_id":"string"},"returns":"Json"}],
   "signed_agreement_notify_recipients": [{"args":{"p_master_user_id":"string"},"returns":"string[]"}],
   "site_paper_covers_user": [{"args":{"p_site_secrecy_id":"string","p_user_id":"string"},"returns":"boolean"}],
+  "site_secrecy_development_keys": [{"args":{"p_development_id":"string"},"returns":"string[]"}],
   "site_secrecy_keys": [{"args":{"p_key":"string"},"returns":"string[]"}],
   "site_secrecy_preview": [{"args":{"p_address":"string","p_development_id":"string"},"returns":"Json"}],
   "site_secrecy_sync": [{"args":{"p_job_id?":"string","p_site_secrecy_id":"string"},"returns":"number"}],
