@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, validateFormValues, type FormBox, type FormSchema } from './formSchema'
 import type { DetailBox } from './formDetails'
-import { askFoot, askHead, askLines, askValues, formHasAsk } from './formAsk'
+import { askCovers, askFoot, askHead, askLines, askValues, formHasAsk } from './formAsk'
 import { placeKind } from './formKinds'
 
 function box(over: Partial<DetailBox>): FormBox {
@@ -39,6 +39,10 @@ describe('the values a paper opens with', () => {
     expect(v.legal_name).toBe('Harbor Line Supply Company, LLC')
     expect(v.phone).toBeUndefined()
     expect(v.address).toBe('410 Quarry Road, Cedar Bend, TX 70012')
+  })
+
+  it('covers every line the office may fill, and no other', () => {
+    expect(askCovers(vendorForm())).toEqual(['legal_name', 'title', 'address', 'phone', 'email'])
   })
 
   it('never writes a box the office may not fill, whatever was typed for it', () => {

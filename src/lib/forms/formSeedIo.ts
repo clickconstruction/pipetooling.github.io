@@ -32,24 +32,42 @@ export async function readPartyRecordFacts(business: { table: 'customers' | 'sup
 }
 
 /**
- * Write the values a paper opens with. A paper that is signed is never touched. A value the row already holds stays:
- * a copy sent again keeps what it went with the first time, and only its empty lines are filled.
- * Answers how many lines it filled.
+ * Write the values a paper opens with. A paper that is signed is never touched.
+ *
+ * A paper that has never gone out takes the office's lines as they stand now: `covers` names every line the ask list
+ * holds, and each is set to what the list says or emptied, so a send that failed and is pressed again after a line was
+ * changed sends the change, and a line the office emptied stays empty. Any other value the row holds is left alone.
+ *
+ * A paper that is already out keeps what it went with the first time, and only its empty lines are filled.
+ * Answers how many lines it wrote.
  */
-export async function writeSeedValues(docId: string, seeds: FormValues): Promise<number> {
+export async function writeSeedValues(docId: string, seeds: FormValues, covers: ReadonlyArray<string> = []): Promise<number> {
   const keys = Object.keys(seeds)
-  if (keys.length === 0) return 0
   const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select('status, form_values').eq('id', docId).maybeSingle(), 'read the paper')
   const r = row as { status?: string | null; form_values?: unknown } | null
   if (!r || r.status === 'signed') return 0
   const held = r.form_values && typeof r.form_values === 'object' && !Array.isArray(r.form_values) ? (r.form_values as FormValues) : {}
   const next: FormValues = { ...held }
   let filled = 0
-  for (const k of keys) {
-    const has = next[k]
-    if (typeof has === 'boolean' ? has : typeof has === 'string' && has.trim() !== '') continue
-    next[k] = seeds[k]!
-    filled++
+  if (r.status === 'unsent') {
+    for (const k of covers) {
+      if (k in next && !(k in seeds)) {
+        delete next[k]
+        filled++
+      }
+    }
+    for (const k of keys) {
+      if (next[k] === seeds[k]) continue
+      next[k] = seeds[k]!
+      filled++
+    }
+  } else {
+    for (const k of keys) {
+      const has = next[k]
+      if (typeof has === 'boolean' ? has : typeof has === 'string' && has.trim() !== '') continue
+      next[k] = seeds[k]!
+      filled++
+    }
   }
   if (filled === 0) return 0
   await withSupabaseRetry(async () => supabase.from('person_contract_documents').update({ form_values: next }).eq('id', docId), 'fill the form in ahead')

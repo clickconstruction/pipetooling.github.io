@@ -53,6 +53,13 @@ export function askValues(schema: FormSchema, facts: PartyFacts, typed: Readonly
   return out
 }
 
+/** Every line the office may fill: the boxes `askValues` decides. What the send writes sets each of them or empties it. */
+export function askCovers(schema: FormSchema): string[] {
+  return schemaForParty(schema, 'signer')
+    .boxes.filter(fillable)
+    .map((b) => b.key)
+}
+
 function emptyWords(box: FormBox): string {
   if (box.type === 'signature') return 'They type or draw it.'
   if (box.type === 'checkbox') return 'They tick it.'
