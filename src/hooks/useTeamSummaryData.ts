@@ -9,7 +9,7 @@ import { derivePersonTeamSummary } from '../lib/people/derivePersonTeamSummary'
 import { buildTeamSummaryHtml } from '../lib/peopleDocuments/buildTeamSummaryHtml'
 import type { TeamSummaryInlineHandle } from '../components/people/teamSummary/TeamSummaryInline'
 import { enrichTeamSummaryRowsForInline, payConfigSourceFor, splitPartsRate } from '../components/people/teamSummary/formatters'
-import type { TeamSummaryRow } from '../components/people/teamSummary/types'
+import type { TeamSummaryRow } from '../lib/people/teamSummaryTypes'
 import type { UserRow } from './usePeopleRoster'
 import { formatErrorMessage } from '../utils/errorHandling'
 

@@ -15,7 +15,6 @@ src/hooks/useDashboardOverheadSnapshot.ts -> src/components/people/OverheadLensM
 src/hooks/useDispatchInbox.ts -> src/components/DispatchInboxSection.tsx
 src/hooks/useDrawBillPick.tsx -> src/components/jobs/SubSheetDrawBillModal.tsx
 src/hooks/useEstimateDetailData.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useEstimateThreadNotes.ts -> src/components/JobThreadNotesPanel.tsx
 src/hooks/useEstimatorInbox.ts -> src/components/EstimatorInboxSection.tsx
 src/hooks/useJobFormAutosaveEngine.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
 src/hooks/useJobFormImport.ts -> src/components/jobs/BidCarryWindow.tsx
@@ -24,19 +23,12 @@ src/hooks/useJobFormImport.ts -> src/components/jobs/PickWinningGcModal.tsx
 src/hooks/useJobFormInvoiceActions.ts -> src/components/jobs/JobFormBillToEditor.tsx
 src/hooks/useJobFormPaymentActions.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
 src/hooks/useJobMessages.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useJobThreadNotes.ts -> src/components/JobThreadNotesPanel.tsx
-src/hooks/useJobThreadNotesForModal.ts -> src/components/JobThreadNotesPanel.tsx
 src/hooks/useJobThreadSummary.ts -> src/components/gc/messages/useMessagesLive.ts
 src/hooks/useJobsMercuryAllocations.ts -> src/components/MercuryTransactionAllocationsModal.tsx
-src/hooks/useJobsMercuryAllocations.ts -> src/components/SearchableSelect.tsx
 src/hooks/useJobsMercuryAllocations.ts -> src/components/jobs/PartsUnattributedMercuryListModal.tsx
-src/hooks/usePayStubsData.ts -> src/components/people/PeoplePayStubsTab.tsx
-src/hooks/usePeopleHoursTeams.ts -> src/components/people/PeopleHoursTeams.tsx
 src/hooks/usePipelineMoneyOpportunities.ts -> src/components/jobs/PipelineMoneyOpportunities.tsx
 src/hooks/useQuickEstimateDoor.ts -> src/components/estimates/QuickEstimateWizard.tsx
 src/hooks/useQuickfillMessages.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useRecordPayStubPayment.ts -> src/components/pay/PersonOffsetFormModal.tsx
-src/hooks/useRecordPayStubPayment.ts -> src/components/people/PeoplePayStubsTab.tsx
 src/hooks/useReportPhotos.ts -> src/components/reports/ReportPhotoTiles.tsx
 src/hooks/useScheduleDispatchAddBlockModal.ts -> src/components/schedule/ScheduleDispatchAddBlockModal.tsx
 src/hooks/useScheduleDispatchHubModes.ts -> src/components/schedule/ScheduleDispatchGrid.tsx
@@ -54,5 +46,4 @@ src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskPassSheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskStuckSheet.tsx
 src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/TeamSummaryInline.tsx
 src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/formatters.ts
-src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/types.ts
 src/hooks/useWorkbenchHelp.ts -> src/components/SpotlightTour.tsx
