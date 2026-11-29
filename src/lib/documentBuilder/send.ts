@@ -176,8 +176,8 @@ export function pressName(to: PartyContact): string {
 }
 
 /** A page that is off, in the words the send box and a sent row both say. */
-function pageOffWords(page: SendParty['page']): string {
-  const on = page.offOn ? ` on ${formatWorkDateYmdMonthDayShort(page.offOn)}` : ''
+function pageOffWords(offOn: string | null): string {
+  const on = offOn ? ` on ${formatWorkDateYmdMonthDayShort(offOn)}` : ''
   return `Their page was turned off${on}. A send never turns a page back on.`
 }
 
@@ -199,7 +199,7 @@ export type ResendHold = { reason: 'unpublished' | 'page-off' | 'nobody' | 'unre
 export function resendHold(party: SendParty, goesTo: ResendTo | null, gate: SendGate): ResendHold | null {
   if (!party.send) return null
   if (!gate.published) return { reason: 'unpublished', words: gate.unpublishedWords }
-  if (party.page.state === 'off') return { reason: 'page-off', words: pageOffWords(party.page) }
+  if (party.page.state === 'off') return { reason: 'page-off', words: pageOffWords(party.page.offOn) }
   if (!goesTo?.to) return { reason: 'nobody', words: null }
   if (gate.unread !== '' && !gate.anyway) return { reason: 'unread', words: `${gate.unread} Tick Send it anyway first.` }
   return null
@@ -218,7 +218,7 @@ export type SendBoxState = {
 export function sendBox(party: SendParty, to: PartyContact | null, gate: SendGate): SendBoxState {
   const label = to ? `Send to ${pressName(to)}` : 'Send'
   if (!gate.published) return { note: { tone: 'warn', words: gate.unpublishedWords }, press: { label, dead: true } }
-  if (party.page.state === 'off') return { note: { tone: 'warn', words: pageOffWords(party.page), turnOn: true }, press: { label, dead: true } }
+  if (party.page.state === 'off') return { note: { tone: 'warn', words: pageOffWords(party.page.offOn), turnOn: true }, press: { label, dead: true } }
   if (!to) return { note: { tone: 'warn', words: `${party.name} has nobody with an email to send to. Add one on their company record.` }, press: { label, dead: true } }
   const blocked = gate.unread !== '' && !gate.anyway
   if (party.page.state === 'none') return { note: { tone: 'warn', words: `${party.name} has no page yet. Sending makes one.` }, press: { label, dead: blocked } }

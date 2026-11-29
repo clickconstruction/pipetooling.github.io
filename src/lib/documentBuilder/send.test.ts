@@ -96,7 +96,7 @@ describe('why the second press on a sent row cannot go (punch list #416, part 5)
     const off = sentTo({ page: { state: 'off', offOn: '2026-10-03' } })
     expect(hold(off)).toEqual({ reason: 'page-off', words: 'Their page was turned off on Oct 3. A send never turns a page back on.' })
     expect(sendBox(party({ page: { state: 'off', offOn: '2026-10-03' } }), party().contacts[0] ?? null, OPEN).note?.words).toBe(hold(off)?.words)
-    expect(hold(sentTo({ page: { state: 'off' } }))?.words).toBe('Their page was turned off. A send never turns a page back on.')
+    expect(hold(sentTo({ page: { state: 'off', offOn: null } }))?.words).toBe('Their page was turned off. A send never turns a page back on.')
   })
 
   it('leaves the words to the goes-to line when the person it went to is gone', () => {
@@ -113,7 +113,7 @@ describe('why the second press on a sent row cannot go (punch list #416, part 5)
 
   it('says the first thing to mend when several stand in the way', () => {
     const unread = { ...OPEN, unread: 'Nobody has read this revision.' }
-    const off = sentTo({ page: { state: 'off' }, contacts: [] })
+    const off = sentTo({ page: { state: 'off', offOn: null }, contacts: [] })
     expect(hold(off, { ...unread, published: false })?.reason).toBe('unpublished')
     expect(hold(off, unread)?.reason).toBe('page-off')
     expect(hold(sentTo({ contacts: [] }), unread)?.reason).toBe('nobody')
