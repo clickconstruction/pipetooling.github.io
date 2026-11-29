@@ -58,6 +58,7 @@ import { isLienFilingVerb, lienFilingApplyInput, lienFilingPlanInput } from './d
 import { isLienServiceVerb, lienServiceApplyInput, lienServicePlanInput } from './devMcpLienService.ts'
 import { isLienReceiptOffVerb, lienReceiptOffApplyInput, lienReceiptOffPlanInput } from './devMcpLienReceiptOff.ts'
 import { isNoticeNumbersVerb, noticeNumbersApplyInput, noticeNumbersPlanInput } from './devMcpNoticeNumbers.ts'
+import { isRollFindsVerb, rollFindsInput } from './devMcpRollFinds.ts'
 import { isSubmittalVerb, submittalInput } from './devMcpSubmittals.ts'
 import { activityNoteInput, isActivityNoteVerb } from './devMcpActivityNote.ts'
 import { isPaperWordsVerb, paperWordsInput } from './devMcpPaperWords.ts'
@@ -210,6 +211,12 @@ export const WRITE_VERBS = {
   apply_container_edit: { rpc: 'dev_on_site_rename', step: 'apply' },
   plan_part_rename: { rpc: 'dev_on_site_rename', step: 'plan' },
   apply_part_rename: { rpc: 'dev_on_site_rename', step: 'apply' },
+  // Punch list #454: what a search of public pages found about people on the State roll, loaded onto
+  // license_roll_finds through dev_roll_finds_load (SECURITY DEFINER, devs only, holding the training, twin and
+  // archived fences itself). The database judges each row and its dry run answers the counts the write would land;
+  // the shape check and the log's rule are devMcpRollFinds.ts's.
+  plan_roll_finds: { rpc: 'dev_roll_finds_load', step: 'plan' },
+  apply_roll_finds: { rpc: 'dev_roll_finds_load', step: 'apply' },
   // v2.6414 / 0.20.0 (punch list #212 PR 5): a signed hours statement — the row the window saves from a snapshot the
   // server reads through the shared kernel (dev_hours_statement_write, action make), its signing link through the
   // signing functions as the dev (send), and a signed copy onto a matter's Evidence tab (action file_on_matter).
@@ -590,6 +597,12 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
     const built = jobMarkInput(verb, input)
     if (!built.ok) return built
     return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
+  }
+  if (isRollFindsVerb(verb)) {
+    // Punch list #454: the rows ride inside p, so the plan's hash commits to the list as well as to the counts.
+    const built = rollFindsInput(verb, input)
+    if (!built.ok) return built
+    return { ok: true, rpc, step, body: { p: built.p, p_dry_run: step === 'plan' }, dryRunBody: { p: built.p, p_dry_run: true }, target: built.target, planHash }
   }
   if (isNoticeNumbersVerb(verb)) {
     // v2.7687: the shape check is devMcpNoticeNumbers'. A plan carries its notices, each shaped on its own; an apply carries one and its own hash.
@@ -1765,9 +1778,11 @@ export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
  * read before.
  * A task closed as no longer applying (v2.7823) is refused a second time by its day row, which is already done; the
  * log would only turn away a task closed, reopened in the app and closed again for the same reason.
+ * A list of roll finds (punch list #454) commits to its own counts: once it lands, the same list's dry run says
+ * already there for every row, so the hash refuses the replay.
  */
 export function stateGuarded(verb: string): boolean {
-  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip'
+  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip' || verb === 'apply_roll_finds'
 }
 
 /**

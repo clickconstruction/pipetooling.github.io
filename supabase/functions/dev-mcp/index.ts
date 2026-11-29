@@ -29,6 +29,7 @@ import { LIEN_SCAN_LANDING, LIEN_SCAN_STAGING_BUCKET, lienFilingAppliedWords, li
 import { LIEN_FILINGS_READ_MAX, LIEN_SERVICE_FILING_COLS, LIEN_SERVICE_JOB_COLS, lienFilingLine, lienFilingsReadArgs, lienFilingsReadReply, lienReceiptStagePath, lienServiceAppliedWords, lienServiceBatchClashes, lienServiceDryRun, lienServiceFilingOf, lienServiceHasContractor, lienServicePlanReply, lienServiceRefusedEntry, lienServiceSends, readLienServiceWorld, type LienServiceJob, type LienServiceOutcome, type LienServicePayload } from '../_shared/devMcpLienService.ts'
 import { lienReceiptFileReadFrom, lienReceiptFilesReading, lienReceiptOffAppliedWords, lienReceiptOffBatchClashes, lienReceiptOffDryRun, lienReceiptOffLanded, lienReceiptOffPlanReply, lienReceiptOffRefusedEntry, readLienReceiptOffWorld, type LienReceiptFileRead, type LienReceiptOffOutcome, type LienReceiptOffPayload } from '../_shared/devMcpLienReceiptOff.ts'
 import { noticeNumbersAppliedWords, noticeNumbersDryRun, noticeNumbersPlanReply, noticeNumbersRefusedEntry, noticeNumbersSameNoticeWords, readNoticeNumbersWorld, type NoticeNumbersPayload } from '../_shared/devMcpNoticeNumbers.ts'
+import { isRollFindsVerb, rollFindsArgsForLog } from '../_shared/devMcpRollFinds.ts'
 import { LIEN_CLERK_SCAN_NOTE } from '../_shared/gcKernels/lib/jobs/lienScanFile.ts'
 import { filingDocumentPayload } from '../_shared/gcKernels/lib/jobs/lienFilingDocumentLink.ts'
 import { propertyPatch, propertyPatchBody, propertyLienReading, propertyRecordAppliedWords, propertyRecordDryRun, readPropertyWorld, type PropertyRecordPayload, type PropertyReads } from '../_shared/devMcpPropertyRecord.ts'
@@ -1210,6 +1211,16 @@ const TOOLS: McpTool[] = [
     inputSchema: { type: 'object', properties: { rename: { type: 'object' }, plan_hash: { type: 'string' } }, required: ['rename', 'plan_hash'] },
   },
   {
+    name: 'plan_roll_finds',
+    description: "Dry-run a load of what a search found about people on the State roll (punch list #454): finds.rows, up to 500 a call, each one fact about one license with the page it was read on. Nothing is written. The database judges every row and replies with counts under a plan_hash: read, ready (with people and by_kind), and held — already_there, second_source (of two sources for one fact the stronger is kept), doubtful (a match by name alone, never stored), no_contact (the person is marked do not contact), not_on_roll, ours (one of our own licenses) and refused, with each refused row's place in the list and why. The reply names no person. A row keeps only the keys named in the input; any other column is dropped before the database or the log sees it. Loading finds onto real people waits on the owner's own yes: read the counts to them first.",
+    inputSchema: { type: 'object', properties: { finds: { type: 'object', description: "{ rows: [{ roll_id (a license_roll.id) OR license_class + license_number (source is tsbpe when left out), kind (employer | phone | email | place), value, owner_kind (own_company | employer — on a phone or an email, and on nothing else), source_url, source_kind (state_record | permit | company_site | trade_directory | profile | listing | review), match_basis (license_number | same_person_across_classes | city_employer | name_only, which is held), found_on (YYYY-MM-DD), found_by? }] (1–500), found_by? (the search's name, for rows that give none) }" } }, required: ['finds'] },
+  },
+  {
+    name: 'apply_roll_finds',
+    description: 'Land the finds you planned: the same finds plus the plan_hash from plan_roll_finds. Runs the dry run again first and writes only when it still matches — a find loaded, a person marked do not contact or a license gone from the roll since, plan again. It inserts the ready rows onto license_roll_finds as you, each unchecked: a find is grey on the person\'s sheet until someone there opens its source and marks it checked. Nothing is sent and nobody is contacted. The reply is the plan\'s counts with landed; the log keeps the row count and the hash, never a row.',
+    inputSchema: { type: 'object', properties: { finds: { type: 'object' }, plan_hash: { type: 'string' } }, required: ['finds', 'plan_hash'] },
+  },
+  {
     name: 'read_file_index_status',
     description: 'Where our own file index stands (v2.6332, punch list #240): rows, rows with text, counts by source (export, pdf_layer, plain, ocr), by why (scan, kind, big, slow, error, reading) and by folder, the jobs and bids with rows, the PDFs read only in part, the live and paid jobs with a Drive folder and how many have no row yet, the newest indexed stamp, the oldest recheck and the sweep’s last look. One call of dev_file_index_status as you. Read it before a backfill and after.',
     inputSchema: { type: 'object', properties: {} },
@@ -1722,6 +1733,8 @@ function argsForLog(name: string, args: Record<string, unknown>): Record<string,
   // rule reads. The log keeps who, when, the first of the words and the counts.
   // v2.7670: a crew's days written out can pass the cut too; the log keeps the home, the names and a count of each one's days.
   if (isTripVerb(name)) return tripArgsForLog(name, args)
+  // Punch list #454: a roll find is a real person's fact. The log keeps how many rows a call carried, never a row.
+  if (isRollFindsVerb(name)) return rollFindsArgsForLog(name, args)
   // v2.8257: a paper's words never reach the log; it keeps where they went and how many.
   if (isPaperWordsVerb(name)) return paperWordsArgsForLog(name, args)
   // v2.7976: a case change's words stay on the case. The log keeps the person, the session and each change by its kind and number.
@@ -6218,6 +6231,8 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
     case 'apply_container_edit':
     case 'plan_part_rename':
     case 'apply_part_rename':
+    case 'plan_roll_finds':
+    case 'apply_roll_finds':
     case 'plan_hours_statement':
     case 'apply_hours_statement':
     case 'plan_person_doc':
