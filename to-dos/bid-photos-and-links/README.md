@@ -413,7 +413,9 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
   uses, run as the caller before the definer part) and returns, for each, its job's id, number, Drive folder
   link and how many photos the job has. Nothing else of the job leaves it: no money, no customer. No policy on
   `jobs_ledger` changes, so an estimator still opens no job.
-- *Client*: the kernel's slots become Photos B · Folder B · Photos J · Folder J · Plans · CountTooling · Bid
+- *Client*: **built as v2.8882, in a PR that is held and unarmed behind the migration's push.** Not
+  seen on a screen. As planned:
+  the kernel's slots become Photos B · Folder B · Photos J · Folder J · Plans · CountTooling · Bid
   submission; the B letter on the bid's pair, the J pair once the bid has a job and empty until then; the J
   camera opens the Job photos window (`JobPhotosWindow.tsx`, its Drive read through `job-photos`), the J
   folder opens the job's folder; the board's job index for every role that reads the board comes from the new

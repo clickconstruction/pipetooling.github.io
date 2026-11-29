@@ -63,6 +63,8 @@ vi.mock('./useBidPhotoCountsByBid', () => ({
     return new Map()
   },
 }))
+// The job each bid became (punch list #306, PR 6) is its own hook, with its own read of the page's bids.
+vi.mock('./useBidJobDoorsByBid', () => ({ useBidJobDoorsByBid: () => new Map() }))
 // The money strips (v2.5651) are the page's other one read; the lens's own smokes cover them.
 vi.mock('./useBidBoardMoneyStrips', () => ({
   useBidBoardMoneyStrips: () => ({ byBid: new Map(), lines: [], loaded: true, reload: () => {} }),

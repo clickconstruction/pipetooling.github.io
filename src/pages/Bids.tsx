@@ -369,6 +369,7 @@ export default function Bids() {
     bidBoardCountSources,
     bidBoardPlanSets,
     bidBoardPhotoCounts,
+    bidBoardJobDoors,
     refreshBidPhotoCounts,
     refreshBidFiles,
     jobAccountStrips,
@@ -2065,6 +2066,7 @@ export default function Bids() {
           countSourcesByBid={bidBoardCountSources}
           planSetsByBid={bidBoardPlanSets}
           photoCountsByBid={bidBoardPhotoCounts}
+          jobDoorsByBid={bidBoardJobDoors}
           onBidPhotosChanged={refreshBidPhotoCounts}
           onBidFilesChanged={() => { refreshBidFiles(); void loadBids() }}
           onLinkJobToBid={canSeeBidBoardJobLinks(myRole) ? linkJobToBidFromBoard : undefined}

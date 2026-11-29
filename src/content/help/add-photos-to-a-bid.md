@@ -2,7 +2,7 @@
 title: add photos to a bid
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator, primary
-keywords: photo, photos, camera, picture, bid photos, site walk, bid board, links, photos icon, grey icon, drive, project folder, team only, drop photos, pick files, take a photo, not in drive yet, personal drive, shared drive, no signal, offline, kept on this phone, waiting to send, basement
+keywords: photo, photos, camera, job photos, job folder, letter B, letter J, picture, bid photos, site walk, bid board, links, photos icon, grey icon, drive, project folder, team only, drop photos, pick files, take a photo, not in drive yet, personal drive, shared drive, no signal, offline, kept on this phone, waiting to send, basement
 where: /bids?tab=bid-board
 order: 97
 ---
@@ -15,7 +15,9 @@ A bid can hold photos. A site walk's pictures sit on the bid and in the bid's Dr
 
 A grey camera means the bid has no photos yet. A blue camera means the bid has photos. The number beside it is how many.
 
-Every icon in the column keeps its own place. The camera comes first, then the folder, the plans, CountTooling and the bid submission. A link the bid does not have shows grey. See [see what files a bid has](/help/see-what-files-a-bid-has).
+Every icon in the column keeps its own place. The bid's camera comes first, then the bid's folder. Then come the job's camera and the job's folder, and after them the plans, CountTooling and the bid submission. A link the bid does not have shows grey. See [see what files a bid has](/help/see-what-files-a-bid-has).
+
+The bid's camera and folder each wear a small **B**. The job's camera and folder each wear a small **J**. A bid with no job yet leaves the job's two places empty.
 
 On a phone the camera sits on the bid's card, under the name.
 
@@ -121,5 +123,18 @@ A training account can look at a bid's photos. It cannot add one.
 Nothing moves. The bid's folder becomes the job's folder, and the photos stay in **Team only**, in **Photos**.
 
 The job shows the bid's photos too. Open the job's photos and each one reads **From the bid**. They stay on the bid's camera as well. See [the bid's photos on the job](/help/add-a-photo-to-a-job#the-bid-s-photos-on-a-job-you-won).
+
+## See the job's photos from the Bid Board
+
+A bid that has a job shows the job's camera and the job's folder beside its own. Both wear a **J**.
+
+1. Find the bid on the Bid Board.
+2. Press the camera with the **J**. The job's photos open in the app.
+
+A blue **J** camera shows how many photos the job has. A grey one means the job has none yet.
+
+The **J** folder opens the job's folder in Drive. Drive may ask you to request access. The **J** camera works without Drive access.
+
+An estimator sees the **J** pair on every bid they can open. A primary sees it on their own bids.
 
 A job has photos of its own too. See [add a photo to a job](/help/add-a-photo-to-a-job).

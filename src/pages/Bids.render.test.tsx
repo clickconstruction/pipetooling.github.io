@@ -115,6 +115,18 @@ vi.mock('../lib/supabase', async () => {
 // v2.6167: the smoke renders a desk. The wide header (≥1151 px) is where the page draws its own New Bid; below
 // it the app header's Bid press, which Layout draws and this smoke never mounts, is the one New Bid.
 vi.mock('../hooks/useMatchMedia', () => ({ useMatchMedia: (query: string) => query === '(min-width: 1151px)' }))
+// The job each bid became (punch list #306, PR 6): the board's own read, stood in so a test can give a bid a job.
+const jobDoors = vi.hoisted(() => ({ map: new Map<string, { jobId: string; hcpNumber: string; driveLink: string | null; photoCount: number }>() }))
+vi.mock('../hooks/useBidJobDoorsByBid', () => ({ useBidJobDoorsByBid: () => jobDoors.map }))
+vi.mock('../components/photos/JobPhotosWindow', () => ({
+  JobPhotosWindow: ({ job, onClose }: { job: { id: string; hcp_number?: string | null }; onClose: () => void }) => (
+    <div data-job-photos-window={job.id} data-job-number={job.hcp_number ?? ''}>
+      <button type="button" onClick={onClose}>
+        Close the job photos
+      </button>
+    </div>
+  ),
+}))
 
 vi.mock('../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../test/renderSmokeMocks')
@@ -387,6 +399,39 @@ describe('Bids page render smoke — a link to a bid', () => {
     fireEvent.click(within(document.querySelector<HTMLElement>('[data-bid-file-edit="count"]')!).getByRole('button', { name: 'Open Edit bid' }))
     await waitFor(() => expect(document.querySelector('[data-bid-files-window]')).toBeNull())
     await waitFor(() => expect(document.getElementById('bid-form-count-tooling-link')).toBeTruthy())
+  })
+
+  it('a bid with no job wears B on its own pair and keeps the job’s two slots empty; a bid with a job draws the J camera and the J folder, for an estimator (punch list #306, PR 6)', async () => {
+    jobDoors.map = new Map()
+    const first = renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
+    await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')?.querySelector('[data-testid="bid-board-photos-press"]')).toBeTruthy())
+    let row = document.getElementById('bid-board-row-bid-1')!
+    // The bid's camera and folder each wear a B, and nothing else does.
+    expect([...row.querySelectorAll('[data-pair-letter]')].map((l) => l.textContent)).toEqual(['B', 'B'])
+    // The job's two slots are there, after the bid's folder, and empty: every icon keeps its place down the column.
+    const empty = [...row.querySelectorAll<HTMLElement>('[data-job-pair-slot]')]
+    expect(empty.map((e) => e.getAttribute('data-job-pair-slot'))).toEqual(['camera', 'folder'])
+    expect(empty.map((e) => e.childElementCount)).toEqual([0, 0])
+    expect(row.querySelector('[data-testid="bid-board-job-photos-press"]')).toBeNull()
+    first.unmount()
+
+    jobDoors.map = new Map([['bid-1', { jobId: 'job-9102', hcpNumber: '9102', driveLink: 'https://drive.google.com/drive/folders/1Job', photoCount: 3 }]])
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
+    await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')?.querySelector('[data-testid="bid-board-job-photos-press"]')).toBeTruthy())
+    row = document.getElementById('bid-board-row-bid-1')!
+    expect([...row.querySelectorAll('[data-pair-letter]')].map((l) => l.textContent)).toEqual(['B', 'B', 'J', 'J'])
+    const camera = row.querySelector<HTMLElement>('[data-testid="bid-board-job-photos-press"]')!
+    expect(camera.title).toBe('Job photos: 3 photos on job J9102')
+    expect(camera.getAttribute('data-photos-state')).toBe('blue')
+    expect(camera.textContent).toContain('3')
+    const folder = row.querySelector<HTMLAnchorElement>('[data-testid="bid-board-job-folder-link"]')!
+    expect(folder.title).toBe('Job folder: job J9102')
+    expect(folder.getAttribute('href')).toBe('https://drive.google.com/drive/folders/1Job')
+    // The J camera opens the job's photos in the app, whatever the person's Drive access.
+    fireEvent.click(camera)
+    await waitFor(() => expect(document.querySelector('[data-job-photos-window="job-9102"]')).toBeTruthy())
+    expect(document.querySelector('[data-bid-files-window]')).toBeNull()
+    jobDoors.map = new Map()
   })
 })
 
