@@ -32,9 +32,18 @@ vi.mock('../../lib/supabase', () => {
   return { supabase: { from: (table: string) => makeBuilder(table === 'people' ? PEOPLE : []) } }
 })
 // The queue, the kept plans and the file are stood in for: the landing is the tab's own doing.
-vi.mock('./HrPendingReportsSection', () => ({
-  HrPendingReportsSection: ({ collapsed }: { collapsed?: boolean }) => <output data-testid="queue">{collapsed ? 'folded' : 'open'}</output>,
-}))
+/** A thing to do from a layout effect of the tab's own draw, which runs before that draw's effects (finding 546). */
+const atDraw = vi.hoisted(() => ({ run: null as null | (() => void) }))
+vi.mock('./HrPendingReportsSection', async () => {
+  const { useLayoutEffect } = await import('react')
+  return {
+    HrPendingReportsSection: ({ collapsed }: { collapsed?: boolean }) => {
+      // The queue is a child of the tab, so this runs on each of the tab's draws.
+      useLayoutEffect(() => atDraw.run?.())
+      return <output data-testid="queue">{collapsed ? 'folded' : 'open'}</output>
+    },
+  }
+})
 vi.mock('./HrKeptPlansSection', () => ({ HrKeptPlansSection: () => null }))
 vi.mock('./personFile/PersonFilePanel', () => ({
   HR_ENTRY_SOURCES: [],
@@ -59,6 +68,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  atDraw.run = null
   delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
 })
 
@@ -84,6 +94,28 @@ describe('People → HR, a file opened by its address (finding 497)', () => {
     await settle()
     expect(broughtUp).toEqual([])
     expect(document.activeElement).toBe(danny)
+    expect(screen.getByTestId('queue').textContent).toBe('folded')
+  })
+
+  it('a press made on the list’s first draw, before that draw’s effects run, is still a press (finding 546)', async () => {
+    // The case above failed some of the time in the merge queue: *expected [ 'Danny Ortiz' ] to deeply equal []*.
+    // A press that lands after the list is drawn and before the effects of that draw have run was treated as a link
+    // landing: the look at the address that follows the draw cleared the press's mark. Here the press is made from a
+    // layout effect of that same draw, which runs before its effects, every time.
+    let pressed = false
+    atDraw.run = () => {
+      if (pressed) return
+      const danny = [...document.querySelectorAll('button')].find((b) => /Danny Ortiz/.test(b.textContent ?? ''))
+      if (!danny) return
+      pressed = true
+      danny.click()
+    }
+    open('/people?tab=hr')
+    await screen.findByRole('heading', { name: 'Danny Ortiz' })
+    expect(pressed).toBe(true)
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=hr&person=p-danny'))
+    await settle()
+    expect(broughtUp).toEqual([])
     expect(screen.getByTestId('queue').textContent).toBe('folded')
   })
 
