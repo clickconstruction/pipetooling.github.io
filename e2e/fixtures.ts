@@ -1,5 +1,9 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test as base, expect, type Request } from '@playwright/test'
-import { ANSWERS_ANNOTATION, answerKind, answersLine, emptyTally, failureCode, noteEnded, noteSent } from '../src/test/smokeAnswers'
+import { ANSWERS_ANNOTATION, answerKind, answersLine, emptyTally, failureCode, noteEnded, noteSent, type OwnCounts } from '../src/test/smokeAnswers'
+import { askAgainAfterMs, isHashedAppFile, isOwnAnswerHost, keptFileName, keptHeaders } from '../src/test/smokeAppFiles'
 import { googleBoundLabel, heldSummary, isGoogleBound } from '../src/test/smokeNoGoogle'
 
 /**
@@ -23,7 +27,15 @@ import { googleBoundLabel, heldSummary, isGoogleBound } from '../src/test/smokeN
  * A second fixture counts how each test's requests ended (`src/test/smokeAnswers.ts`): by where they went
  * and by status or error code, never by URL. A failed test notes the one line, and the quiet reporter
  * prints it, so a page that never came up says whether the site, Supabase or nothing answered.
+ *
+ * A third fixture asks the host for each of the app's own files once a run (`src/test/smokeAppFiles.ts`). That
+ * line showed GitHub Pages answering the runner's address with 429: one page of the app is about 300 files, and
+ * every test is a fresh browser. A file whose name holds its hash is kept on the runner's disk and handed back
+ * to every later test, and a page, a script or a stylesheet the host held back is waited out and asked again.
  */
+
+/** Where the app's hashed files are kept for the run: the runner's own temp folder, gone with the runner. */
+const KEPT_DIR = join(tmpdir(), 'pipetooling-smoke-app-files')
 const SETTLE_MS = 5_000
 
 /** The request's answer, or null when it never got one (held, refused, cut); `pending` when it is still out. */
@@ -40,9 +52,57 @@ async function settled(request: Request): Promise<'answered' | 'pending' | null>
   }
 }
 
-export const test = base.extend<{ noGoogle: void; howRequestsEnded: void }>({
+export const test = base.extend<{ noGoogle: void; howRequestsEnded: void; appFilesOnce: void; ownCounts: OwnCounts }>({
+  // What the suite did itself in this test, written by `appFilesOnce` and read by `howRequestsEnded`.
+  ownCounts: [async ({}, use) => use({ kept: 0, askedAgain: 0 }), { scope: 'test' }],
+  appFilesOnce: [
+    async ({ context, ownCounts }, use) => {
+      mkdirSync(KEPT_DIR, { recursive: true })
+      await context.route(
+        (url) => (url.protocol === 'http:' || url.protocol === 'https:') && !isOwnAnswerHost(url) && !isGoogleBound(url),
+        async (route) => {
+          const request = route.request()
+          if (request.method() !== 'GET') return route.fallback()
+          const url = new URL(request.url())
+          const hashed = isHashedAppFile(url)
+          const kind = request.resourceType()
+          if (!hashed && kind !== 'document' && kind !== 'script' && kind !== 'stylesheet') return route.fallback()
+          const kept = join(KEPT_DIR, keptFileName(url))
+          try {
+            if (hashed && existsSync(kept) && existsSync(`${kept}.type`)) {
+              ownCounts.kept += 1
+              return await route.fulfill({ status: 200, headers: keptHeaders({ 'content-type': readFileSync(`${kept}.type`, 'utf8') }), body: readFileSync(kept) })
+            }
+            for (let asked = 0; ; asked += 1) {
+              // A redirect goes back to the browser as it is, so the page's own address follows it.
+              const response = await route.fetch({ maxRedirects: 0 })
+              const wait = askAgainAfterMs(response.status(), response.headers()['retry-after'], asked)
+              if (wait !== null) {
+                ownCounts.askedAgain += 1
+                await new Promise((resolve) => setTimeout(resolve, wait))
+                continue
+              }
+              if (hashed && response.status() === 200) {
+                const body = await response.body()
+                const part = `${kept}.${process.pid}.part`
+                writeFileSync(part, body)
+                renameSync(part, kept)
+                writeFileSync(`${kept}.type`, response.headers()['content-type'] ?? '')
+                return await route.fulfill({ response, body })
+              }
+              return await route.fulfill({ response })
+            }
+          } catch {
+            // The test ended while this request was out: there is no page left to answer.
+          }
+        },
+      )
+      await use()
+    },
+    { auto: true },
+  ],
   howRequestsEnded: [
-    async ({ context, baseURL }, use, testInfo) => {
+    async ({ context, baseURL, ownCounts }, use, testInfo) => {
       const tally = emptyTally()
       const site = baseURL ? new URL(baseURL).origin : ''
       const kindOf = (request: Request) => {
@@ -72,7 +132,7 @@ export const test = base.extend<{ noGoogle: void; howRequestsEnded: void }>({
       context.off('request', onSent)
       context.off('requestfinished', onFinished)
       context.off('requestfailed', onFailed)
-      if (testInfo.status !== testInfo.expectedStatus) testInfo.annotations.push({ type: ANSWERS_ANNOTATION, description: answersLine(tally) })
+      if (testInfo.status !== testInfo.expectedStatus) testInfo.annotations.push({ type: ANSWERS_ANNOTATION, description: answersLine(tally, ownCounts) })
     },
     { auto: true },
   ],
