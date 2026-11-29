@@ -24,6 +24,8 @@ import {
   type PartyRecord,
 } from '../../lib/contracts/partyPapers'
 import { paperNamePress } from '../../lib/documents/agreementsPhonePress'
+import { developmentIdsOfRows } from '../../lib/addresses/paperSite'
+import { useDevelopmentNames } from '../../hooks/useDevelopmentNames'
 import { emptyWordsWithPress } from '../../lib/emptyWords'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
@@ -107,6 +109,8 @@ export function PartyPapersList({
   const narrow = useNarrowViewport640()
   const [signedDocId, setSignedDocId] = useState<string | null>(null)
   const today = todayYmdInAppTz()
+  // A paper that names a development says the development by its name (punch list #439).
+  const developments = useDevelopmentNames(useMemo(() => developmentIdsOfRows(read.rows ?? []), [read.rows]))
   const lines = useMemo(() => {
     const rows = read.rows ?? []
     return partyPaperLines(
@@ -114,8 +118,9 @@ export function PartyPapersList({
       rows.map((r) => r.party_contact_id).filter((id): id is string => id != null),
       today,
       partyName,
+      developments,
     )
-  }, [read.rows, today, partyName])
+  }, [read.rows, today, partyName, developments])
   const empty = partyPapersEmptyWords(canSend)
 
   return (

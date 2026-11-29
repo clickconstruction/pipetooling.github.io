@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pairKeys, type PlaceAnswer } from './lookAlikes'
-import { PAPER_SITE_WORDS, SITE_ADDRESS_MAX, SITE_KEY_MAX, SITE_PRINTED_WORDS, SITE_PRINT_BOX_LABEL, SITE_PRINT_HINTS, sitePrintBox, sitePrintsAtSend, type SitePrintReady, paperSiteColumns, paperSiteLabel, paperSiteOfEntry, paperSiteRowNote, paperSiteSentence, rowIsForSite, rowNamesNoSite, paperSiteNote, rowsForSite, signedForSiteWords, siteKeysOfAddress, type PaperSite, type PaperSiteRow, personSitePlan } from './paperSite'
+import { PAPER_SITE_WORDS, SITE_ADDRESS_MAX, SITE_KEY_MAX, SITE_PRINTED_WORDS, SITE_PRINT_BOX_LABEL, SITE_PRINT_HINTS, sitePrintBox, sitePrintsAtSend, type SitePrintReady, paperSiteColumns, paperSiteLabel, paperSiteOfEntry, paperSiteRowNote, paperSiteSentence, rowIsForSite, rowNamesNoSite, paperSiteNote, developmentIdsOfRows, rowsForSite, signedForSiteWords, siteKeysOfAddress, type PaperSite, type PaperSiteRow, personSitePlan } from './paperSite'
 import { normalizeAddressKey } from '../developments/notInIt'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
@@ -163,6 +163,24 @@ describe('the words', () => {
     expect(plainSentence(paperSiteNote({ site_address: `  ${QUARRY} ` }))).toBe(`for the site at ${QUARRY}`)
     expect(paperSiteNote({ site_address: null })).toBe('')
     expect(paperSiteNote({})).toBe('')
+  })
+
+  it('says a development’s paper by the development’s name, once the name is in hand (punch list #439)', () => {
+    const names = new Map([['d1', ' Old Quarry  Ranch ']])
+    expect(plainSentence(paperSiteNote({ site_development_id: 'd1' }, names))).toBe('for the site Old Quarry Ranch')
+    // The name is the line's one value.
+    expect(paperSiteNote({ site_development_id: 'd1' }, names)).toBe(`for the site ${val('development', 'Old Quarry Ranch')}`)
+    // With no name read, or another development's, the line says nothing: it never guesses.
+    expect(paperSiteNote({ site_development_id: 'd1' })).toBe('')
+    expect(paperSiteNote({ site_development_id: 'd2' }, names)).toBe('')
+    expect(paperSiteNote({ site_development_id: 'd1' }, new Map([['d1', '  ']]))).toBe('')
+    // An address is said as it always was, whatever names are handed in.
+    expect(plainSentence(paperSiteNote({ site_address: QUARRY }, names))).toBe(`for the site at ${QUARRY}`)
+  })
+
+  it('lists the developments a list’s papers name, each once, in a steady order', () => {
+    expect(developmentIdsOfRows([{ site_development_id: 'd2' }, { site_development_id: null }, {}, { site_development_id: 'd1' }, { site_development_id: 'd2' }])).toEqual(['d1', 'd2'])
+    expect(developmentIdsOfRows([])).toEqual([])
   })
 
   it('says a paper prints its address only when its box was ticked', () => {

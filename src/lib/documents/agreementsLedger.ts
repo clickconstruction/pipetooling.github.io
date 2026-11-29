@@ -23,7 +23,7 @@ import { buildJobWorkOrderCoverage, workOrderChipLabel } from '../subWorkOrders/
 import { weekdayDate } from '../gc/words'
 import { isPartyAgreementKind, paperPartyKind, paperSignerFromFacts, paperSignerLine, partyAgreementTag, partyNeedsAList, signingForBeside } from '../contracts/paperParty'
 import { partyPaperKindWords } from '../contracts/partyPapers'
-import { paperSiteNote } from '../addresses/paperSite'
+import { paperSiteNote, type DevelopmentNames } from '../addresses/paperSite'
 import { val } from '../valuesInPlace'
 
 /** The kinds the view answers. A kind the kernel does not know still draws, as a plain agreement. */
@@ -287,10 +287,11 @@ export function agreementsSiteSentence(address: string): string {
 
 /**
  * A line's own site, when its paper names one: `for the site at 118 Old Quarry Trl, Sampleton, TX`, and
- * `, printed on the paper` after it when the signer reads the address. '' when it names none.
+ * `, printed on the paper` after it when the signer reads the address. A paper that names a development says
+ * `for the site Old Quarry Ranch`, once the page has read the development's name. '' when it names none.
  */
-export function agreementSiteWords(row: Pick<AgreementRow, 'site_address' | 'site_prints_address'>): string {
-  return paperSiteNote(row)
+export function agreementSiteWords(row: Pick<AgreementRow, 'site_address' | 'site_prints_address' | 'site_development_id'>, developments?: DevelopmentNames): string {
+  return paperSiteNote(row, developments)
 }
 
 /**

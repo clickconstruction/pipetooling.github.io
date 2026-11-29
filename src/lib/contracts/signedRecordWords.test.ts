@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN } from './signedRecordWords'
+import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from './signedRecordWords'
+import { plainSentence } from '../valuesInPlace'
 
 describe('the Signed contract window’s words about its reads', () => {
   it('says a layout that did not read, and where the answers still are', () => {
@@ -21,5 +22,20 @@ describe('the Signed contract window’s words about its reads', () => {
     for (const words of [SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, SIGNED_RECORD_PDF_RULE]) {
       expect(plainWordsFailures(words)).toEqual([])
     }
+  })
+})
+
+describe('the record’s line for the site its paper names (punch list #439, finding 517)', () => {
+  it('says an address, with the print when the signer read it', () => {
+    expect(plainSentence(signedRecordSiteLine({ site_address: '118 Old Quarry Trl, Sampleton, TX' }))).toBe('For the site at 118 Old Quarry Trl, Sampleton, TX.')
+    expect(plainSentence(signedRecordSiteLine({ site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: true }))).toBe('For the site at 118 Old Quarry Trl, Sampleton, TX, printed on the paper.')
+  })
+  it('says a development by its name, once the name is read', () => {
+    expect(plainSentence(signedRecordSiteLine({ site_development_id: 'd1' }, new Map([['d1', 'Larkspur Row']])))).toBe('For the site Larkspur Row.')
+    expect(signedRecordSiteLine({ site_development_id: 'd1' })).toBe('')
+  })
+  it('says nothing for a paper that names no site', () => {
+    expect(signedRecordSiteLine({})).toBe('')
+    expect(signedRecordSiteLine({ site_address: '  ', site_development_id: null })).toBe('')
   })
 })
