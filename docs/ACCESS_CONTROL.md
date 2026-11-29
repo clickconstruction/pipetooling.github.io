@@ -946,6 +946,10 @@ A dev writes `document_builders` and `document_builder_sheets` directly, under t
 `document_builder_links` takes no signed-in write at all, and on `document_builder_sends` a dev may only take a live send off a page, once: the edge functions write both with the service role.
 Since v2.8187 taking a sheet off the last trade's page also ends that sheet's link, through the definer trigger `document_builder_sends_close_link`: the one change a signed-in press makes to a link, and only to end it.
 `document_builder_link_opens` (v2.8187, `20261121190000_document_builder_link_opens.sql`) is one row an open of a link, read by `is_dev()` alone and written only by `document-builder-link` with the service role: an account by its id, someone with no account by the address, the browser and the device the open carried.
+`document_builder_picks` (v2.8851, `20261129052000_document_builder_picks.sql`) is one row a GC's picks sent from a walked builder on their own page, read by `is_dev()` alone and written only by `submit-portal-request` with the service role: no signed-in caller inserts, changes or deletes one.
+A dev marks one read through `document_builder_picks_mark_read`, once, and it refuses anyone not signed in, an archived account, a digital twin, a role that is not `dev` and training mode.
+`document_builders.gc_picks` (the same migration) says whether a GC may send picks from a builder.
+It is false until a dev switches it, under the table's own `is_dev()` update policy.
 Since v2.8194 the function writes one on every open and hands the newest twenty back to the builder's link card (`opens`).
 Since v2.8005 the tab reads `document_builders` and writes a builder's first draft.
 Since v2.8007 a dev also types on the insurance builder's usual sheet, publishes it, marks a revision as checked, and writes and publishes a job's sheet in `document_builder_sheets`, for a job in `gc_projects`.
