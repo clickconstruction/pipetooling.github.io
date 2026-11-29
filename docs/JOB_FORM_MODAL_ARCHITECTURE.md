@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/JobFormModal.tsx
 mapped_at: 6b0b4883a
 audience: Developers, AI Agents
-last_updated: 2026-11-26
+last_updated: 2026-11-28
 ---
 
 ## Overview
@@ -28,6 +28,8 @@ last_updated: 2026-11-26
 > **v2.6288 — a job's Drive folder follows the form:** `placeJobFolderSoon` (module level) calls `makeJobDriveFolders` for a job the form creates and for the two places it writes `customer_id` on an existing job, so the folder goes under the customer now. Best effort: a refusal is logged and the sweep every 10 minutes places what the call did not. The identity autosave's customer change is left to the sweep.
 >
 > **v2.6112 — other job charges carry a date and a memo:** `MaterialRow` gains `charged_on` and `memo` (two nullable `jobs_ledger_materials` columns, migration `20261030060000`); `JobFormModal.tsx` hydrates both from the job's materials, `addMaterialRow` stamps a new row with today's date (`todayYmdInAppTz`), and `removeMaterialRow`'s cleared last row drops both; the materials slice (`buildMaterialsSliceJson`, `materialInsertRows`) and `JOBS_LEDGER_MATERIALS_EMBED` carry them, and the row draws in `JobFormPartsCostSection` (§14) as a date box, the description and a memo line summoned by **+ memo** (`docs/recent-features/v2.6112.md`).
+
+> **v2.8802 — the Development pick asks before a job leaves a secret site (punch list #439):** `JobFormModal.tsx` hands the two development pickers and the address line's **Put it in** the setter from [`useLeaveSecretDevelopment`](../src/hooks/useLeaveSecretDevelopment.ts) in place of the raw one; the hook reads `site_secrecy` once for a saved job (`lib/addresses/secretDevelopmentsIo.ts`) and, when the pick leaves a development whose secrecy is on, opens a red confirm that opens on **Keep it in** with **Take it out and open the job** (`leavesSecretDevelopment`, `leaveSecretConfirm` in `lib/addresses/leaveSecretSite.ts`); a read that fails asks nothing, the question never holds a save, and an unsaved job or one off a secret site changes as before (`docs/recent-features/v2.8802.md`).
 
 [`src/components/jobs/JobFormModal.tsx`](../src/components/jobs/JobFormModal.tsx) is **3,546 lines** at this re-draw: one default-exported component `JobFormModal` (313–3546, 3,234 lines; render 2567–3545, 979 lines) over a module scope of types, `FOCUS_FIELD_RING`, `BILLS_VIEW_STORAGE_KEY`, `NO_LINE_TRIP_ROWS` (311, v2.7768) and the z-index ladder (142–298) and one module function, `placeJobFolderSoon` (306–308). Census: **88 `useState` · 20 effects · 36 `useMemo` · 8 `useCallback` · 19 `useRef` · 30 custom-hook calls**; 160 local imports, 40 child components in the render. Churn: **113 commits in 90 days** before the second pass, last `be60eee7d` (2026-11-16) — still one of the hottest modals in the repo; run `npm run sessions` and read the open PRs before touching it. It was **5,457 lines** when the first map was drawn at `a05cef4c4` (97 `useState` · 30 effects · 37 `useMemo` · 12 `useCallback` · 39 `useRef` · 21 custom-hook calls) and **3,372** after the extraction order's nine moves (2026-09-26 to 09-28, v2.3871–v2.3973).
 
