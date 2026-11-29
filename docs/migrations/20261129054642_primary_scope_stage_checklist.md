@@ -2,6 +2,8 @@
 
 The stage checklist is fenced for a primary, and the field report keeps its photo answer. Punch list #400, the stage checklist fence. The owner's answer of 2026-11-25, asked whether holding the checklist on a job that is not theirs is worth building: *Yes, fence it*. That answer covers the build. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 10:26 UTC with `bash scripts/db-push.sh`, after #10272 merged, in one push with `20261127075633`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 PR 3 of the train ([`20261119102000`](./20261119102000_primary_scope_job_photos.md)) held a primary to the photo notes, the first looks and the crew's position of the jobs they have a claim on. It left the stage checklist open, on purpose.

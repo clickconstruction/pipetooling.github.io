@@ -2,6 +2,8 @@
 
 The database lets only a leader, a controller or a dev write the three things that let a lien's release go early: before its check clears, or with money still open. Punch list #437 (the held check), call 4, the database half. The person's answer of 2026-11-27, asked *Whether the database also refuses an early lien release from anyone but the three roles, and whether Release it anyway is held to the same three*: **yes to 1 and 2**. The answer covers the build. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 10:04 UTC with `bash scripts/db-push.sh`, after #10093 merged, the plain push asking for `--include-all`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 **Widened on 2026-11-28, before the file was ever pushed.** Asked whether the database also refuses a lien release with money still open from anyone but the three roles, on a pick of yes, the person's words to the sheet that carried it: *Regarding your suggestions they all seem logical.* So the trigger holds a third write, rule 2 below.
 
 ## Why

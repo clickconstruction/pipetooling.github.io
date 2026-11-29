@@ -2,6 +2,8 @@
 
 An estimator reads What we buy. Punch list #298, call 7, answered 2026-11-25: *Estimators too*. That answer covers the build. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 11:03 UTC with `bash scripts/db-push.sh`, right after #10230 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 Materials → **What we buy**, **Price over time** and **What to stock** read one view, `supply_purchase_lines`. The view is an invoker over two tables, `supply_papers` and `supply_paper_lines` ([`20261109170000`](./20261109170000_supply_paper_lines.md)). Both were read by the office alone, `is_office_staff()`: a dev, a master, an assistant, a controller. A second pair of policies lets the parts book roles read a quote or a bid ([`20261111040000`](./20261111040000_price_rows.md)).

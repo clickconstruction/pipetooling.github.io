@@ -2,17 +2,11 @@
  * A GC's picks, read and marked by the office (punch list #404, step 10). Row security decides who: a dev alone
  * reads `document_builder_picks` and switches `document_builders.gc_picks`, so any other caller reads an empty list
  * and lands no write. Browser io, not pure. The rows' shape and words are `gcPicks.ts`.
- *
- * The table, the column and the function are younger than the generated types, so the client is cast once here. The
- * types PR after the push takes the cast away. A database ahead of the push answers a refusal in words.
  */
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { supabase } from '../supabase'
+import { supabase as db } from '../supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import type { Landed } from './documentBuildersIo'
 import { GC_CAN_WORDS, gcPicksRowFrom, sortGcPicks, type GcPicksRow } from './gcPicks'
-
-const db = supabase as unknown as SupabaseClient
 
 export type GcPicksRead = { canSend: boolean; rows: GcPicksRow[] }
 

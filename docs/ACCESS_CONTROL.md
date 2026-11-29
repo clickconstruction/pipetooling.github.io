@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-29
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -481,6 +481,7 @@ Each lane adds to its own line below, never to the paragraph above, so two lanes
 **New to us**, which anyone on the team may approve, the owner's call), Follow up, the Ask window, Compare quotes and carry, the bid outcome strip, the bid tabs and the company window open to the same five roles.
 B1's eight tables (`gc_companies`, `gc_company_people`, `gc_company_vetting_forms`, `gc_invites`, `gc_quotes`, `gc_company_contacts`, `gc_trade_promises`, `gc_trade_promise_moves`) and B5-a's `gc_bid_tabs` and `gc_bid_tab_views` carry one `<table>_team` policy each on `gc_office_team()`.
 Since v2.8792 (`20261128213100_gc_companies_no_direct_delete.sql`, punch list #449) `gc_companies` carries three in its place, `gc_companies_team_select`, `gc_companies_team_insert` and `gc_companies_team_update`, and the signed-in role holds no DELETE or TRUNCATE on it, so a company leaves the bench through `gc_remove_bench_company` alone.
+Since v2.8747 (`20261127165916_gc_bench_one_hold.sql`, punch list #443, finding 338) the hold that keeps a company on the bench is one function, `gc_bench_company_hold`, executable by nobody and called by `gc_remove_bench_company`, and `gc_bench_holds()` reads one row a company with its hold for the office team alone, a training account reading it and a helper, a digital twin and an archived caller reading no row.
 Their functions (`gc_add_company`, `gc_vet_company`, `gc_invite_companies`, `gc_office_decline`, `gc_record_promise`, `gc_keep_promise`, `gc_keep_promises`) are `SECURITY INVOKER`, so the policies are their gate (`gc_remove_bench_company`, v2.6749, punch list #153, is the one `SECURITY DEFINER` beside them: `gc_office_team()` in its body, a training account, a digital twin and an archived caller refused first, and any history on the company refused in words);
 `gc_take_ask_back` (v2.8440, `20261124050000_gc_take_ask_back.sql`) is the second `SECURITY DEFINER` beside them, behind the same `gc_office_team()` with the same three refused first, since it reads `gc_trade_messages` and `gc_sows`, whose policies are a dev's;
 it deletes an ask the company never heard about and writes `gc_asks_taken_back`, which the office team reads and nobody writes by hand (one `FOR SELECT` policy, the write grants revoked, the four fences);
@@ -948,7 +949,7 @@ Its tables are a dev's too (v2.7988, `20261120032253_document_builders.sql` and 
 A dev writes `document_builders` and `document_builder_sheets` directly, under triggers that stamp the caller and keep a revision number to one set of words.
 `document_builder_links` takes no signed-in write at all, and on `document_builder_sends` a dev may only take a live send off a page, once: the edge functions write both with the service role.
 Since v2.8187 taking a sheet off the last trade's page also ends that sheet's link, through the definer trigger `document_builder_sends_close_link`: the one change a signed-in press makes to a link, and only to end it.
-Since v2.8884 an open by someone outside also keeps `visitor`, a mark the link's page leaves in that browser, and a try at a link that is off is kept as a row with `tried_closed` (punch list #416, `20261129054500_document_builder_link_visitor.sql`): both written by `document-builder-link` alone, and no mark is ever handed to the tab.
+Since v2.8884 an open by someone outside also keeps `visitor`, a mark the link's page leaves in that browser, and a try at a link that is off is kept as a row with `tried_closed` (punch list #416, `20261129054500_document_builder_link_visitor.sql`, the two columns of v2.8873): both written by `document-builder-link` alone, and no mark is ever handed to the tab.
 `document_builder_link_opens` (v2.8187, `20261121190000_document_builder_link_opens.sql`) is one row an open of a link, read by `is_dev()` alone and written only by `document-builder-link` with the service role: an account by its id, someone with no account by the address, the browser and the device the open carried.
 `document_builder_picks` (v2.8851, `20261129052000_document_builder_picks.sql`) is one row a GC's picks sent from a walked builder on their own page, read by `is_dev()` alone and written only by `submit-portal-request` with the service role: no signed-in caller inserts, changes or deletes one.
 A dev marks one read through `document_builder_picks_mark_read`, once, and it refuses anyone not signed in, an archived account, a digital twin, a role that is not `dev` and training mode.
@@ -1601,7 +1602,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A picture a text already carries is left out of the `bid` branch for a reader who can read the text's line and stays in it for a reader who cannot, so each reader sees it once and nobody sees a row their own read of `bid_photos` would refuse.
   The Job photos window lists the photos of the bid a job was won from as *From the bid*, read through the same view, so a crew member with no read of the bid sees the job's photos alone.
   Since v2.8882 (punch list #306 PR 6) the Bid Board draws a **J** camera and a **J** folder beside a bid's own **B** pair once the bid has a job, for whoever reads the bid: the office, an estimator, a primary on their own bids.
-  The pair's four facts (the job's id, number, Drive folder link and photo count) come from `bid_board_job_doors` (`docs/migrations/20261129052954_bid_board_job_doors.md`), which answers only for a bid the caller reads, and no `jobs_ledger` policy changed, so an estimator still opens no job.
+  The pair's four facts (the job's id, number, Drive folder link and photo count) come from `bid_board_job_doors` (v2.8863, `docs/migrations/20261129052954_bid_board_job_doors.md`), which answers only for a bid the caller reads, and no `jobs_ledger` policy changed, so an estimator still opens no job.
   Since `20261129155812` the number is the job's HCP number and its Click number, each as the job has it, through the same gate (`docs/migrations/20261129155812_bid_board_job_doors_click_number.md`).
   The J camera opens the Job photos window, which `job-photos` already answers for an estimator.
   That window's rows from `uploaded_photos` still join `jobs_ledger` under the reader's own policies, so an estimator reads a job's photos by file name, without the words.
@@ -1765,6 +1766,7 @@ A tech reads only their own row;
   **update** (the name, the removal stamp) by the adder or the office (`is_office_staff`: dev, master, assistant, controller);
   Since v2.8831 the `bid-photos` function holds its `rename`, `remove` and `restore` to the same people, the adder and the office, on the person's answer of 2026-11-29 to who may remove a bid's photo (`mayChangeBidPhoto`).
   A removal there sends the Drive file to Drive's trash, and a picture adopted from the folder has no adder, so it is the office's.
+  Since v2.8848 the photos window draws rename, Remove and Select only for a photo `canChangeBidPhoto` answers for, over the function's own `mayChangeBidPhoto`, and offers a training account none: the client only keeps a press off the screen that the function would refuse.
   **delete** by the adder only while `added_at` is null (a removal is the `removed_at` stamp, and the row stays).
   The private bucket **`bid-photos`** (2 MB a file;
   JPEG, PNG, WebP) holds a shot as `<bid_id>/<photo_id>.jpg` until the photo sweep files it;
@@ -2333,6 +2335,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   anyone else gets zero rows.
   Surfaced as the red **Hours added in bulk** item on the Dashboard's Needs You card (snooze / dismiss like the deletion notice);
   thresholds on the **Settings → People & teams → Bulk hours alert** block, the owner's with a dev since v2.6755.
+  Since v2.8893 that block's title and **Assistant hours visibility**'s carry no *(dev)*, and `ownerCardNames.test.ts` fails when a card the owner opens draws it.
 - **What**: a read-side aggregate over `clock_typed_entries` (`kind = 'added'`, the typed-hours ledger below), one `(typist, time-bucket)` per burst with at least `bulk_hours_alert_days_v1` distinct **(person, day)** pairs — days, not sessions.
   **Look at them** opens the approvals queue on *Typed by hand* narrowed to that typist (`&typist=`).
 - **Scope**: **excludes the caller's own typing** by design — everyone else who approves hours sees it, so no burst is invisible to everyone.
