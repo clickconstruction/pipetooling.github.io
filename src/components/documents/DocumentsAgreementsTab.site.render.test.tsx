@@ -14,12 +14,17 @@ import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
 const QUARRY = '118 Old Quarry Trl, Sampleton, TX'
 const KEY_QUARRY = '118 old quarry trail sampleton tx'
 const KEY_BARN = '118 old quarry trail barn sampleton tx'
+const DEV_RANCH = '3f0c2a44-1111-4222-8333-444455556666'
 
 const io = vi.hoisted(() => ({
   role: 'assistant' as string,
   rows: [] as unknown[],
   /** The site each read of the list asked for: its keys, or `every`. */
   asks: [] as string[],
+  /** The development each read asked for beside its keys, or '' for none. */
+  developmentAsks: [] as string[],
+  /** The development one of the jobs at the address is in, or null. */
+  developmentId: null as string | null,
   answers: [] as unknown[],
   failAnswers: false,
 }))
@@ -37,6 +42,7 @@ vi.mock('../../hooks/useAuth', () => {
 vi.mock('../../lib/documents/agreementsLedgerIo', () => ({
   readAgreements: async (q: AgreementsQuery) => {
     io.asks.push(q.site ? [...q.site.keys].sort().join(' | ') : 'every')
+    io.developmentAsks.push(q.site?.developmentId ?? '')
     return { rows: q.site ? io.rows.slice(0, 1) : io.rows, more: false }
   },
   countAgreementsWaiting: async () => 1,
@@ -45,10 +51,10 @@ vi.mock('../../lib/documents/agreementsLedgerIo', () => ({
 vi.mock('../../hooks/useAddressesOnFile', () => ({
   readAddresses: async () => ({
     rows: [
-      { kind: 'job', id: 'j1', address: QUARRY, developmentId: null, label: 'J1340' },
+      { kind: 'job', id: 'j1', address: QUARRY, developmentId: io.developmentId, label: 'J1340' },
       { kind: 'job', id: 'j2', address: QUARRY, developmentId: null, label: 'J1352' },
     ],
-    developments: new Map(),
+    developments: new Map([['3f0c2a44-1111-4222-8333-444455556666', 'Old Quarry Ranch']]),
   }),
 }))
 vi.mock('../../hooks/useAddressLookAlikes', () => ({
@@ -93,6 +99,8 @@ const row = (over: Partial<AgreementRow>): AgreementRow => ({
 beforeEach(() => {
   io.role = 'assistant'
   io.asks = []
+  io.developmentAsks = []
+  io.developmentId = null
   io.answers = []
   io.failAnswers = false
   io.rows = [row({ site_address_key: KEY_QUARRY, site_address: QUARRY }), row({ id: 'supply_house_agreement:d2', source_id: 'd2', paper_name: 'Vendor terms', with_name: 'Example Pipe & Valve' })]
@@ -135,7 +143,7 @@ describe('Documents → Agreements · the site', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find by site…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Which site is it for?' })
     // The window speaks for the list here, not for a send.
-    expect(dialog.textContent).toContain('Pick an address. The list then shows the papers that name it.')
+    expect(dialog.textContent).toContain('Pick an address. The list then shows the papers that name it, and the papers for its development.')
     expect(screen.getByRole('button', { name: /^Every site/ }).textContent).toBe('Every siteThe list goes back to every paper.')
     expect(screen.queryByRole('button', { name: /^It is not for a site/ })).toBeNull()
     fireEvent.change(screen.getByLabelText('Find an address on file'), { target: { value: '118 old' } })
@@ -147,6 +155,28 @@ describe('Documents → Agreements · the site', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
     expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
+  })
+
+  it('an address in a development asks for that development’s papers too, and the line over the list names it', async () => {
+    io.developmentId = DEV_RANCH
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findAllByTestId('documents-agreements-row')
+    await pickQuarry()
+    await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
+    expect(io.developmentAsks).toEqual(['', DEV_RANCH])
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}, and for its development Old Quarry Ranch.Clear the site`)
+    // Cleared, the next read asks for no site and no development.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
+    await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
+    expect(io.developmentAsks).toEqual(['', DEV_RANCH, ''])
+  })
+
+  it('an address in no development asks for its keys alone', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findAllByTestId('documents-agreements-row')
+    await pickQuarry()
+    await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
+    expect(io.developmentAsks).toEqual(['', ''])
   })
 
   it('asks for every spelling answered Same place, and for the picked one alone when the answers are refused', async () => {

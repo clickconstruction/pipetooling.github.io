@@ -29,7 +29,9 @@ export const SITE_ADDRESS_MAX = 500
  * every spelling answered Same place: handed in, a paper that names one of them is the development's paper too, as it
  * is on the development's own list (`developmentSiteScope`). Left out, only a paper that names the development is.
  */
-export type PaperSite = { kind: 'address'; key: string; address: string } | { kind: 'development'; developmentId: string; name: string; addressKeys?: ReadonlySet<string> }
+export type PaperSite =
+  | { kind: 'address'; key: string; address: string; /** The development this address is in, when it is in one: its papers are this address's papers too. */ development?: { id: string; name: string } }
+  | { kind: 'development'; developmentId: string; name: string; addressKeys?: ReadonlySet<string> }
 
 /** The two columns of a paper's row that say which site it is for. */
 export type PaperSiteRow = { site_development_id?: string | null; site_address_key?: string | null }
@@ -43,11 +45,13 @@ const oneSpace = (s: string): string => s.trim().replace(/\s+/g, ' ')
  * The site an address on file is, or null when the row could not keep it: a key over the row's length. The address
  * is cut to what the row takes, since it is a label and the key is what matches.
  */
-export function paperSiteOfEntry(entry: Pick<AddressOnFile, 'key' | 'address'>): PaperSite | null {
+export function paperSiteOfEntry(entry: Pick<AddressOnFile, 'key' | 'address'> & Partial<Pick<AddressOnFile, 'developmentId' | 'developmentName'>>): PaperSite | null {
   const key = oneSpace(entry.key)
   const address = oneSpace(entry.address).slice(0, SITE_ADDRESS_MAX).trim()
   if (!key || key.length > SITE_KEY_MAX || !address) return null
-  return { kind: 'address', key, address }
+  // The development is carried only with both its id and its name, so a line that names it always can.
+  const name = oneSpace(entry.developmentName ?? '')
+  return entry.developmentId && name ? { kind: 'address', key, address, development: { id: entry.developmentId, name } } : { kind: 'address', key, address }
 }
 
 /**

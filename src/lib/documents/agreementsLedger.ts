@@ -260,29 +260,59 @@ export interface AgreementsQuery {
   site?: AgreementsSiteAsk | null
 }
 
-/** A site as the list asks for it: its address's cleaned key and every key the answers kept make the same place. */
-export type AgreementsSiteAsk = { keys: ReadonlyArray<string> }
+/**
+ * A site as the list asks for it: its address's cleaned key and every key the answers kept make the same place. With
+ * `developmentId`, the papers that name the address's development are asked for too: a paper sent from a development's
+ * page names the development alone, and it covers every address in it.
+ */
+export type AgreementsSiteAsk = { keys: ReadonlyArray<string>; developmentId?: string | null }
 
 /** The most keys one ask carries, so a long chain of answers stays one request. */
 export const AGREEMENTS_SITE_KEYS_MAX = 40
 
 /** True when the list is asked for one site's papers. */
 export function agreementsSiteAsked(site: AgreementsSiteAsk | null | undefined): boolean {
-  return (site?.keys.length ?? 0) > 0
+  return (site?.keys.length ?? 0) > 0 || agreementsSiteDevelopment(site) != null
 }
 
 /** The words of the site's press and its line on the tab. */
 export const AGREEMENTS_SITE_WORDS = {
   find: 'Find by site…',
   clear: 'Clear the site',
-  lead: 'Pick an address. The list then shows the papers that name it.',
+  lead: 'Pick an address. The list then shows the papers that name it, and the papers for its development.',
   every: 'Every site',
   everyHint: 'The list goes back to every paper.',
 } as const
 
-/** The line over the list once a site is picked: `Papers for the site at 118 Old Quarry Trl, Sampleton, TX.` */
-export function agreementsSiteSentence(address: string): string {
-  return `Papers for the site at ${val('address', address.trim())}.`
+/**
+ * The line over the list once a site is picked: `Papers for the site at 118 Old Quarry Trl, Sampleton, TX.` For an
+ * address in a development it names the development too, since that development's papers are in the list:
+ * `Papers for the site at 118 Old Quarry Trl, Sampleton, TX, and for its development Old Quarry Ranch.`
+ */
+export function agreementsSiteSentence(address: string, developmentName?: string | null): string {
+  const development = (developmentName ?? '').trim()
+  return `Papers for the site at ${val('address', address.trim())}${development ? `, and for its development ${val('development', development)}` : ''}.`
+}
+
+const SITE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The development an ask names, as the database is asked for it: a real id in lower case, or null. */
+export function agreementsSiteDevelopment(site: AgreementsSiteAsk | null | undefined): string | null {
+  const id = (site?.developmentId ?? '').trim()
+  return SITE_UUID_RE.test(id) ? id.toLowerCase() : null
+}
+
+/**
+ * One site's papers as one `or` filter, for an address in a development: the lines that name one of the address's
+ * keys, or the development. Null when the ask names no development, and the keys alone are asked for. A key is the
+ * cleaned form, letters, digits and spaces; each is quoted, with a quote or a backslash escaped, so no key can end
+ * the list early.
+ */
+export function agreementsSiteOrFilter(site: AgreementsSiteAsk | null | undefined): string | null {
+  const development = agreementsSiteDevelopment(site)
+  if (!development) return null
+  const keys = (site?.keys ?? []).slice(0, AGREEMENTS_SITE_KEYS_MAX).map((k) => `"${k.replace(/[\\"]/g, '\\$&')}"`)
+  return keys.length > 0 ? `site_address_key.in.(${keys.join(',')}),site_development_id.eq.${development}` : `site_development_id.eq.${development}`
 }
 
 /**
