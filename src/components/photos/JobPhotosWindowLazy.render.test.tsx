@@ -17,6 +17,10 @@ vi.mock('../../lib/photos/reportPhotosIo', () => ({
 }))
 
 import { JobPhotosWindowLazy } from './JobPhotosWindowLazy'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('./JobPhotosWindow'))
 
 const job = { id: 'job-1', hcp_number: '1077', job_name: 'Cedar Ridge Townhomes Phase 2', job_address: '2208 Live Oak Dr', google_drive_link: null, job_pictures_link: null }
 
@@ -35,8 +39,7 @@ describe('JobPhotosWindowLazy', () => {
   it('answers the press with Opening the job’s photos…, then shows the window', async () => {
     renderWithProviders(<JobPhotosWindowLazy job={job} onClose={() => {}} io={io} />)
     expect(screen.getByText('Opening the job’s photos…')).toBeTruthy()
-    // The chunk's first import can take seconds on a busy runner: wait for it rather than for the default second.
-    expect(await screen.findByText('Job photos', {}, { timeout: 10_000 })).toBeTruthy()
+    expect(await screen.findByText('Job photos')).toBeTruthy()
     expect(screen.queryByText('Opening the job’s photos…')).toBeNull()
   })
 })

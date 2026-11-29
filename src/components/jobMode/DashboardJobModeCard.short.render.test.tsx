@@ -10,6 +10,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { SITE_BOX_COUNT_KEY } from '../../lib/materials/siteBoxCount'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../documentBuilder/DocumentBuilderFlow'))
 
 const JOB_C = '00000000-0000-0000-0000-00000000cccc'
 const scenario: { openSession: Record<string, unknown> | null; role: string; on: boolean; tail: Array<{ direction: string; at: string; body: string }>; siteBoxes: number; doorFacts: { boxes: number; due: number; stickers: number } | null } = {

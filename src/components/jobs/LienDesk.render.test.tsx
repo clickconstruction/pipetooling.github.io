@@ -26,6 +26,10 @@ import { proposalFromLookupPayload } from '../../lib/customers/propertyLookupCli
 import { resetPropertyLookupCache } from '../../lib/customers/propertyLookupCache'
 import { buildLienSupplierJobs, type LienSupplierJob } from '../../lib/jobs/lienJobSuppliers'
 import { moneyText } from '../../test/moneyText'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('./LienRulesModal'))
 
 vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')

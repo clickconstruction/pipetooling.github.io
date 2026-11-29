@@ -14,6 +14,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { sampleLegalPortalResponse } from '../../supabase/functions/_shared/customerSampleFixtures'
 import LegalPortal from './LegalPortal'
 import { START_SEEN_KEY } from '../lib/legal/legalPortalStart'
+import { loadAhead } from '../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../components/jobs/legal/LegalPortalRulesSheet'))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
@@ -359,7 +363,7 @@ describe('LegalPortal — Start here and the tour (v2.4820)', () => {
     const start = await openFirstVisit()
     fireEvent.click(start.querySelector('[data-start-rail="work"]')!)
     fireEvent.click(screen.getByRole('button', { name: /Read the Texas lien rules Acme follows/ }))
-    const sheet = await screen.findByRole('dialog', { name: 'The Texas lien rules Acme follows' }, { timeout: 4000 })
+    const sheet = await screen.findByRole('dialog', { name: 'The Texas lien rules Acme follows' })
     // The guide names its rules by question since v2.4826 ("What a justice court can hear").
     expect(sheet.textContent).toMatch(/what a justice court can hear/i)
     // The sheet unwraps app links in an effect after it paints, so wait for it on a busy CI box.

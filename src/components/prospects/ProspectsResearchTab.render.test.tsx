@@ -62,6 +62,10 @@ vi.mock('../map/PinsMapCanvas', () => ({
 }))
 
 import { ProspectsResearchTab } from './ProspectsResearchTab'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../map/PinsMapImageryCanvas'))
 
 /** The address as the router holds it, for the deep link's tests. */
 function Address() {

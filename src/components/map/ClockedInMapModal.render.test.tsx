@@ -17,6 +17,10 @@ import ClockedInMapModal from './ClockedInMapModal'
 import type { PinsMapCanvasProps } from './PinsMapCanvas'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { resetTravelMemoForTests } from '../../lib/clockedInMapTravel'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('./PinsMapImageryCanvas'))
 
 const cacheRows = vi.fn<() => { address_normalized: string; lat: number; lng: number }[]>(() => [])
 const invokeMock = vi.fn(async (..._args: unknown[]) => ({ data: { results: [] } as unknown, error: null }))

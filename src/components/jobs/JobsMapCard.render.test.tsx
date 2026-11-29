@@ -17,6 +17,10 @@ import type { JobWithDetails } from '../../types/jobWithDetails'
 import type { PinsMapCanvasProps } from '../map/PinsMapCanvas'
 import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { settle } from '../../test/renderSmokeMocks'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../map/PinsMapImageryCanvas'))
 
 const cacheRows = vi.fn<() => { address_normalized: string; lat: number; lng: number }[]>(() => [])
 const invokeMock = vi.fn()

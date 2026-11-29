@@ -5,6 +5,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../documentBuilder/DocumentBuilderFlow'))
 
 const JOB_C = '00000000-0000-0000-0000-00000000cccc'
 const scenario: { openSession: Record<string, unknown> | null; contracts: Array<{ status: string; voided_at: string | null }>; role: string } = { openSession: null, contracts: [], role: 'master_technician' }
