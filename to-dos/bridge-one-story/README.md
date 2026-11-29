@@ -13,7 +13,7 @@ summary: >
   week, cash first, and the flow as one picture. The pick is the first, with the picture as one
   strip and one rule from the second: when cash goes under the floor, cash leads. Nothing built
   is deleted. It moves behind three doors.
-next: the train is built. The four-Monday read of whether the call gets pressed will not happen: on the owner's word of 2026-11-12 the call came off the page in v2.7105 (punch list #334, `to-dos/bridge-pulse/`). His calls 3 and 7 are still open, each with a pick drawn on 2026-11-11.
+next: the train is built. The four-Monday read of whether the call gets pressed will not happen: on the owner's word of 2026-11-12 the call came off the page in v2.7105 (punch list #334, `to-dos/bridge-pulse/`). His calls 3 and 7 are still open, each with a pick drawn on 2026-11-11. Call 7's reason and half its pick named the week's call, which is off the page, so what is left of it is whether anyone but the owner and the devs opens the page.
 size: L as a train of five (M · M · S · M · S); left: none
 blocker: None.
 opinion: build the pick, PR 1 first, and give it four Mondays. If the call is still unpressed on the first screen with the moves reaching people, the ritual is the problem and the page falls back to three numbers and one list.
@@ -254,7 +254,7 @@ PR 1 ships by itself and is the cheapest way to learn whether the bet is right.
    *Needs you*. Shipped as v2.6864.
 5. **The Monday email.** Answered 2026-11-10: yes, on, to the owner and the devs, carrying the first screen. Shipped as v2.6888.
 6. **The cuts.** Answered 2026-11-10: yes, with the doors. Shipped as v2.6840.
-7. **Who else opens it.** Owner and dev today. The call names office people who cannot see the page.
+7. **Who else opens it.** Owner and dev today. The reason given was that the week's call named office people who cannot see the page. The call came off the page in v2.7105, and its Needs you line with it, so that reason is gone. Whether anyone else opens the page is still his word.
 
 ## Where it stands
 
@@ -268,6 +268,6 @@ A third sheet, [`open-items.html`](open-items.html), draws each as the page is a
 | Item | What the look found | The pick | Where it stands |
 |---|---|---|---|
 | His call 3, the first number | Built as both: *Made last week* from Sunday to Thursday, *Made this week so far* from Friday (`madeTile` in `weekCall.ts`). Nobody had said yes to that. | Keep it as built. | Open: his word. |
-| His call 7, who else opens it | Half solved by v2.6864: a named person reads their own move on Needs you, not the step or the other moves. No call has been recorded, so nobody has been named. Opening the page to a controller is one migration over the wage and pay stub tables, and RLS would hide rows without an error. | Leave it to the owner and the devs. If people ask for the rest of the call, show the whole call on Needs you. | Open: his word. |
+| His call 7, who else opens it | Half solved by v2.6864: a named person reads their own move on Needs you, not the step or the other moves. No call has been recorded, so nobody has been named. Opening the page to a controller is one migration over the wage and pay stub tables, and RLS would hide rows without an error. | Leave it to the owner and the devs. If people ask for the rest of the call, show the whole call on Needs you. | Open: his word. Since v2.7105 the page keeps no call and Needs you has no Bridge line, so the half solved by v2.6864 and the pick's second sentence no longer hold. |
 | Profit after overhead reads recorded time | The breakdown reads approved hours and the headline reads recorded time. The warning's *with them* figure adds what the waiting hours earn and leaves out their wages. The page already holds every recorded hour, so the loader need not change. | Build it on the page's side. | Built in PR #7710: today's approved figures with what the waiting hours earn and cost added, so nothing moves when no hours wait. |
 | The floor, the typed cash and the account choice | Confirmed dev only: no policy named the three keys. The floor had never been saved. | Build it first, before the first Monday email. | Shipped as v2.6964. |
