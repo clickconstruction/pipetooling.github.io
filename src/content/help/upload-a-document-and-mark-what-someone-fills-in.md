@@ -42,7 +42,7 @@ Leave **Use its fields as places to fill in** ticked to start with those fields.
 
 ## Mark the places
 
-The window now shows four steps across the top. They are Upload, Mark the places, Check and Send.
+The window now shows four steps across the top. The steps are Upload, Mark the places, Check and Send.
 
 The page is in the middle with the kinds of field on the left.
 
@@ -68,7 +68,7 @@ A red line holds the send. Read what the line says to do, then press {{button:ou
 You have marked no place. There is nothing for them to fill in.
 :::
 
-A document can go with no signature on the page. They still sign at the end, and the record keeps the signature.
+A document can go with no signature on the page. The other side still signs at the end, and the record keeps the signature.
 
 ## See it as they will
 
