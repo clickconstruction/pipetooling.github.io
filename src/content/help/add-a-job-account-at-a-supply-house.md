@@ -2,7 +2,7 @@
 title: add a job account at a supply house
 category: Office
 roles: assistant, master_technician
-keywords: supply house, job account, add job account, share, email, ferguson, morrison, account setup, building owner, homeowner
+keywords: supply house, job account, add job account, share, email, ferguson, morrison, account setup, building owner, homeowner, secret site, secrecy agreement, NDA
 order: 88
 ---
 
@@ -47,3 +47,13 @@ Every send is remembered. If a job was shared before, the window shows a blue **
 The packet is one way to get an account opened. A phone call to the house's job-accounts rep, the person there who opens them, is the other. Either way, once the house says yes, record the account with **Mark opened**. The button is on the house's roster on **Materials → Supply houses**. The same button is on the tech's ask in the Dispatch inbox. Then the job's **Job accounts** line reads ✓ at the counter. See [open a job account before buying parts](?g=open-a-job-account-before-buying-parts).
 
 Once the account is open and invoices start arriving, tick **On Ferguson's job account** as you enter them. If such a bill goes unpaid, the house bills the property owner, not you. The tick keeps your payables picture honest about that. Payables are the bills you owe. See [mark an invoice as on a job account](?g=mark-an-invoice-on-a-job-account).
+
+## On a secret site
+
+A site can be secret. Then each outside company signs the site's secrecy agreement first.
+
+The window warns you before the email goes. An amber box reads *This site is secret*. The box names each supply house that has not signed.
+
+The box does not stop you. The send still goes if you press it.
+
+Press **Send the NDA…** in the box to ask those supply houses to sign. An estimator has no such press. Ask the office to send it.
