@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteSecrecyRow } from '../../lib/addresses/siteSecrecy'
 import type { SiteSecrecyIo } from '../../lib/addresses/siteSecrecyIo'
 import type { BookPaperRow } from '../../lib/jobs/jobPapers'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { SiteSecrecy } from './SiteSecrecy'
 
 vi.mock('../../lib/supabase', async () => {
@@ -240,6 +240,8 @@ describe('SiteSecrecy', () => {
     expect(readBook).toHaveBeenCalledTimes(1)
     // Someone deleted the paper in another tab. Coming back reads the library, and the blue press is dead again.
     readBook.mockResolvedValue([book[1]!])
+    // The panel listens in an effect: settle, so the event is not fired at a panel that is not listening yet.
+    await settle()
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
