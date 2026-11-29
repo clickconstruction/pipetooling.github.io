@@ -154,8 +154,8 @@ describe('BuilderLinkCard', () => {
   describe('who opened it, grouped into visitors (punch list #416, part 4)', () => {
     const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
     const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
-    const MAC_DEVICE = { language: 'en-US', timeZone: 'America/Chicago', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
-    const PHONE_DEVICE = { language: 'en-US', timeZone: 'America/Chicago', screen: '393x852', platform: 'iPhone', touch: 'yes' }
+    const MAC_DEVICE = { language: 'en-US', timeZone: 'America/Phoenix', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
+    const PHONE_DEVICE = { language: 'en-US', timeZone: 'America/Phoenix', screen: '393x852', platform: 'iPhone', touch: 'yes' }
     const one = (over: Partial<DocumentBuilderLinkOpenRead>): DocumentBuilderLinkOpenRead => ({ at: '2026-11-21T21:02:00Z', viewer: 'outside', userId: null, name: null, ip: '203.0.113.7', agent: MAC, device: MAC_DEVICE, visitor: 'a'.repeat(32), ...over })
     const grouped = groupDocumentBuilderLinkVisitors([
       one({ at: '2026-11-23T15:40:00Z' }),
@@ -178,11 +178,11 @@ describe('BuilderLinkCard', () => {
       // The newest visitor first: the phone, by its details. Then the browser that kept its mark. Then the account.
       expect(rows[0]!.textContent).toContain('Someone with no account opened it 2 times')
       expect(rows[0]!.textContent).toContain('Looks like the same device')
-      expect(rows[0]!.textContent).toContain('from 2 addresses · Safari on iPhone · America/Chicago')
+      expect(rows[0]!.textContent).toContain('from 2 addresses · Safari on iPhone · America/Phoenix')
       expect(rows[1]!.textContent).toContain('Someone with no account opened it 3 times')
       expect(rows[1]!.textContent).toContain('Same browser')
       expect(rows[1]!.textContent).toContain('First Nov 21, last Nov 23')
-      expect(rows[1]!.textContent).toContain('203.0.113.7 · Chrome on Mac · America/Chicago')
+      expect(rows[1]!.textContent).toContain('203.0.113.7 · Chrome on Mac · America/Phoenix')
       expect(rows[1]!.textContent).toContain('This browser also opened the sheet for ZZ Test job two and the Sub NDA builder.')
       expect(rows[2]!.textContent).toContain('ZZ Test Dana Dev opened it 1 time')
       expect(rows[2]!.textContent).toContain('Has an account')

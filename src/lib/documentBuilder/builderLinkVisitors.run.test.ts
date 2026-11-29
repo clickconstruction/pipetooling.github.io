@@ -55,7 +55,7 @@ const CODE_FILE = '../../../supabase/functions/_shared/documentBuilderLinkCode.t
 
 const MARK = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-const DEVICE = { language: 'en-US', timeZone: 'America/Chicago', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
+const DEVICE = { language: 'en-US', timeZone: 'America/Phoenix', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
 const SHEET = '00000000-0000-4000-8000-00000000c001'
 const OTHER_SHEET = '00000000-0000-4000-8000-00000000c002'
 const LIVE = { id: 'link-live', nonce: '1'.repeat(32) }

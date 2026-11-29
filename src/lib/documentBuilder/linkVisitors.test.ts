@@ -27,8 +27,8 @@ const MARK_A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const MARK_B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
-const MAC_DEVICE = { language: 'en-US', timeZone: 'America/Chicago', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
-const PHONE_DEVICE = { language: 'en-US', timeZone: 'America/Chicago', screen: '393x852', platform: 'iPhone', touch: 'yes' }
+const MAC_DEVICE = { language: 'en-US', timeZone: 'America/Phoenix', screen: '1728x1117', platform: 'MacIntel', touch: 'no' }
+const PHONE_DEVICE = { language: 'en-US', timeZone: 'America/Phoenix', screen: '393x852', platform: 'iPhone', touch: 'yes' }
 const open = (over: Partial<DocumentBuilderLinkOpenRead> = {}): DocumentBuilderLinkOpenRead => ({ at: '2026-11-21T21:02:00Z', viewer: 'outside', userId: null, name: null, ip: '203.0.113.7', agent: MAC, device: MAC_DEVICE, visitor: MARK_A, ...over })
 const day = (iso: string) => `day ${iso.slice(5, 10)}`
 
@@ -57,7 +57,7 @@ describe('the opens grouped into visitors', () => {
   it('reads the same mark as one visitor, with how often and from when to when', () => {
     const got = groupDocumentBuilderLinkVisitors([open({ at: '2026-11-23T15:40:00Z' }), open({ at: '2026-11-21T21:18:00Z' }), open({ at: '2026-11-21T21:02:00Z' })])
     expect(got).toHaveLength(1)
-    expect(got[0]).toMatchObject({ kind: 'outside', match: 'mark', times: 3, firstAt: '2026-11-21T21:02:00Z', lastAt: '2026-11-23T15:40:00Z', browser: 'Chrome on Mac', timeZone: 'America/Chicago', addresses: 1, ip: '203.0.113.7', marks: [MARK_A] })
+    expect(got[0]).toMatchObject({ kind: 'outside', match: 'mark', times: 3, firstAt: '2026-11-21T21:02:00Z', lastAt: '2026-11-23T15:40:00Z', browser: 'Chrome on Mac', timeZone: 'America/Phoenix', addresses: 1, ip: '203.0.113.7', marks: [MARK_A] })
     expect(got[0]?.opens.map((o) => o.at)).toEqual(['2026-11-23T15:40:00Z', '2026-11-21T21:18:00Z', '2026-11-21T21:02:00Z'])
   })
 
@@ -82,7 +82,7 @@ describe('the opens grouped into visitors', () => {
     expect(groupDocumentBuilderLinkVisitors([open({ visitor: null }), open({ visitor: null, agent: PHONE, device: PHONE_DEVICE })])).toHaveLength(2)
     expect(groupDocumentBuilderLinkVisitors([open({ visitor: null }), open({ visitor: null, device: { ...MAC_DEVICE, screen: '1440x900' } })])).toHaveLength(2)
     // No screen, or neither language nor time zone: such an open is its own visitor.
-    const thin = { language: 'en-US', timeZone: 'America/Chicago' }
+    const thin = { language: 'en-US', timeZone: 'America/Phoenix' }
     expect(documentBuilderLinkDetailsKey({ agent: MAC, device: thin })).toBe('')
     expect(documentBuilderLinkDetailsKey({ agent: MAC, device: { screen: '1728x1117' } })).toBe('')
     expect(documentBuilderLinkDetailsKey({ agent: null, device: MAC_DEVICE })).toBe('')
@@ -154,8 +154,8 @@ describe('the words', () => {
   const [account] = groupDocumentBuilderLinkVisitors([open({ viewer: 'staff', userId: 'u1', name: 'ZZ Test Dana Dev', visitor: null, ip: null, agent: null, device: {} })])
 
   it('say who, how often, when, and why several opens read as one', () => {
-    expect(documentBuilderLinkVisitorWords(marked!, day)).toEqual({ who: 'Someone with no account', times: '2 times', firstDay: 'day 11-21', lastDay: 'day 11-23', chip: { tone: 'same', words: 'Same browser' }, detail: '203.0.113.7 · Chrome on Mac · America/Chicago' })
-    expect(documentBuilderLinkVisitorWords(like!, day)).toMatchObject({ chip: { tone: 'like', words: 'Looks like the same device' }, detail: 'from 2 addresses · Safari on iPhone · America/Chicago' })
+    expect(documentBuilderLinkVisitorWords(marked!, day)).toEqual({ who: 'Someone with no account', times: '2 times', firstDay: 'day 11-21', lastDay: 'day 11-23', chip: { tone: 'same', words: 'Same browser' }, detail: '203.0.113.7 · Chrome on Mac · America/Phoenix' })
+    expect(documentBuilderLinkVisitorWords(like!, day)).toMatchObject({ chip: { tone: 'like', words: 'Looks like the same device' }, detail: 'from 2 addresses · Safari on iPhone · America/Phoenix' })
     expect(documentBuilderLinkVisitorWords(account!, day)).toEqual({ who: 'ZZ Test Dana Dev', times: '1 time', firstDay: 'day 11-21', lastDay: 'day 11-21', chip: { tone: 'account', words: 'Has an account' }, detail: '' })
     expect(documentBuilderLinkVisitorWords({ ...account!, name: null }, day).who).toBe('Someone signed in')
     expect(documentBuilderLinkVisitorWords({ ...account!, kind: 'preview' }, day)).toMatchObject({ who: "The office's preview", chip: null })
