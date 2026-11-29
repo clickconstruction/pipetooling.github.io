@@ -132,7 +132,7 @@ describe('ContractFormFill · the signer’s own details', () => {
   it('at a desk, a press on the address box opens its block under the page, and Done puts it away', async () => {
     media.narrow = false
     const { container } = render(<Page />)
-    await screen.findByLabelText('Mailing address')
+    await screen.findByLabelText('Mailing address, on the page')
     expect(container.querySelector('[data-lens]')).toBeNull()
     fireEvent.focus(container.querySelector<HTMLInputElement>('[data-fill-key="address"]')!)
     expect(within(lens(container)).getByRole('group', { name: 'Mailing address' })).toBeTruthy()
@@ -159,14 +159,14 @@ describe('ContractFormFill · the signer’s own details', () => {
     phone.unmount()
     media.narrow = false
     render(<Worded />)
-    await screen.findByLabelText('Mailing address')
+    await screen.findByLabelText('Mailing address, on the page')
     expect(screen.queryByText('2. How long it lasts. Placeholder words.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Read the words' }))
     expect(screen.getByText('2. How long it lasts. Placeholder words.')).toBeTruthy()
     // A form that is somebody's PDF has no such card.
     cleanup()
     render(<Page />)
-    await screen.findByLabelText('Mailing address')
+    await screen.findByLabelText('Mailing address, on the page')
     expect(document.querySelector('[data-paper-words]')).toBeNull()
   })
 

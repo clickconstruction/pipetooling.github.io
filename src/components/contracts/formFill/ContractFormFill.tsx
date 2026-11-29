@@ -155,7 +155,11 @@ export function ContractFormFill({
     const block = box != null && detailOf(box) === 'address'
     setDeskBlockKey(block ? key : null)
     if (narrow || block) {
-      requestAnimationFrame(() => lensRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+      // The card opens on the line, and the cursor goes into its box (finding 528): it was left on the press.
+      requestAnimationFrame(() => {
+        lensRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        lensRef.current?.querySelector<HTMLElement>('input, textarea, select')?.focus({ preventScroll: true })
+      })
       return
     }
     const el = containerRef.current?.querySelector<HTMLElement>(`[data-fill-key="${key}"]`)
@@ -228,7 +232,7 @@ export function ContractFormFill({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <span style={{ fontSize: '0.8125rem', color: MUTED, fontVariantNumeric: 'tabular-nums' }}>{t('progress', { done: progress.done, total: progress.total })}</span>
-          <button type="button" onClick={() => onLangChange(lang === 'es' ? 'en' : 'es')} style={pill}>
+          <button type="button" onClick={() => onLangChange(lang === 'es' ? 'en' : 'es')} style={{ ...pill, minHeight: 44 }}>
             {t('language')}
           </button>
         </div>
@@ -274,7 +278,7 @@ export function ContractFormFill({
                     </div>
                   )
                 })}
-              <FormFillOverlay schema={schema} pageNo={pageNo} scale={scale} values={values} lang={lang} focusedKey={focusedKey} errors={errors} todayLabel={todayLabel} signature={signature} onFocus={focusBox} onText={setText} onToggle={toggle} addressOpensBlock />
+              <FormFillOverlay nameSuffix={t('onThePage')} schema={schema} pageNo={pageNo} scale={scale} values={values} lang={lang} focusedKey={focusedKey} errors={errors} todayLabel={todayLabel} signature={signature} onFocus={focusBox} onText={setText} onToggle={toggle} addressOpensBlock />
               {deskBlock && deskBlock.page === pageNo ? <DeskBlock rect={pdfRectToScreen(deskBlock.rect, page, scale)} pageWidth={page.width * scale} pageHeight={page.height * scale}>{lensCard}</DeskBlock> : null}
             </div>
           ))
