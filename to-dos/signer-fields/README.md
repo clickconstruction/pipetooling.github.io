@@ -2,7 +2,7 @@
 name: "Fields a signer fills in: a paper's builder places them, and an outside signer's details land on the paper and are offered to our records"
 number: 452
 group: ready
-status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the seven picks stand as the defaults he built on · nothing is built yet · the train starts at PR 1
+status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as five client-only PRs, #10261, #10269, #10273, #10277 and #10280, each stacked on the one before · none merged yet and nothing is live · nothing is owed on prod for any of the five
 summary: >
   The owner likes how a document tool he uses lets the builder of a contract place its signature
   fields, and wants ours to work that way and go further: the builder also places fields the
@@ -13,9 +13,9 @@ summary: >
   is one field layer for both: the same kinds, the same settings and the same walk for the signer,
   set in the sentences of a worded paper and drawn at a spot on a PDF. What the signer writes lands
   on the signed copy and is offered to our records, never saved over them.
-next: PR 1 of the train, the kinds as a kernel, then PR 2, the Form Studio's rail and colours. Both are client only. PR 3 is the first that owes a push.
-size: L as a train of eleven (S · M · S · M · M · M · M · M · S · M · S)
-blocker: None for the build. An attorney's read of where a blank may sit inside a clause comes before a real paper with blanks is sent.
+next: The five PRs merge in order: #10261 is armed, and each of the others is levelled over main and armed once the one before it lands. Then one sitting on ZZ Test rows, under *How to verify*. Then what is left under *Where it stands*.
+size: L, built as a train of five (M · M · M · M · M); left: what was sent kept beside what came back (S, one column and its client)
+blocker: None. An attorney's read of the paper's words comes before a real paper is sent, as for any paper.
 opinion: build — most of the engine exists in the Form Studio and the signing page, and the part the owner asked for, an outside signer's own details, is small on top of it
 ---
 
@@ -28,6 +28,34 @@ shared as an Artifact: *Signer Fields Mock-up* — https://claude.ai/artifact/GG
 Every name, address and number on it is made up. No clause wording is on it. It copies no other
 product's name, logo or screens. It takes a pattern: the paper in the middle, kinds of field beside
 it, a field coloured by the party it belongs to, and a signer walked through one field at a time.
+
+## Where it stands
+
+**Live now:** nothing. **Built and waiting to merge, all client only, nothing owed on prod:**
+
+| PR | What a person can do once it is live |
+|---|---|
+| #10261 | In the Form Studio, press a kind of field and press where it goes. The kinds include the signer's own details: a legal name, a company, a title, a mailing address, a phone, an email and a number kept hidden. A box takes the colour of whose it is. |
+| #10269 | A signer fills an address as six short lines, gets the right keyboard for a phone and an email, sees *We filled this in* on a value we sent, and reads **Check your answers** before signing. A wrong shape holds the signing. |
+| #10273 | **Send a paper** lists **What they will be asked** for a form and fills in what we know of the company and the signer. The office changes a value where it sits. |
+| #10277 | A signed form's record shows **Their details and our records**: each answer beside what we have, as *new*, *same*, *differs* or *stays on the paper*, with one counted press that adds what is new. |
+| #10280 | **+ New form from a paper's words** turns a paper in the Contract library into a form with the other side's fields placed. The signer reads its words as text on a phone. |
+
+With all five on main the ask is whole: write an NDA in the Contract library, make it a form with the other side's fields, send it with what we know filled in, they read it, fill it one field at a time and sign, and the office adds what is new to their record.
+
+**What changed from the design below, and why.**
+
+- **A paper of words gets its fields by being drawn onto pages**, not by fields set inside its sentences. The design picked fields in the words. Reading the code showed that road needs new signing code in two functions and a migration, and that the app already draws forms and their boxes together for the forms it authors itself. So the words are drawn onto letter pages with a rule and a box for each thing asked. It needs nothing on prod and it is the pattern of the tool the owner likes. The signer's phone gets the words as text above the page, which was the reason to prefer fields in the words. A field inside a sentence can still be built over this.
+- **Two details have no home that the design gave them.** A supply house rep's role is one of three jobs the app routes mail by, never a title. A customer's own row keeps no phone. The card on the signed record says *stays on the paper* for the first and sends the second to the person on file.
+- **The eleven PRs became five**, since the signer's page, the send and the offer needed nothing new on prod.
+
+**Left to do.**
+
+1. **What was sent, kept beside what came back.** One column on the paper's row, so the signed record can say *they changed it* beside an answer. It owes a push, then its client. Not built.
+2. **The other doors that send a paper.** A person's row on People → Contracts and a site's **Ask every outside company on this site…** send a form with nothing filled in ahead for an outside party. The site's window is card #439's.
+3. **Someone on no list.** The card on the signed record sends them to **Add to a list**. A match by email, then by phone, was designed and is not built.
+4. **Not checked on prod, each to read in the first sitting:** that the controller's role may upload to the form templates bucket, and which of the office's roles each record's own policy lets write an address, a phone, an email and a title.
+5. **Not in this card:** our own signature (card #412), a second outside signer, a field inside a sentence, and a tax number, which stays on the W-9.
 
 ## The ask
 
@@ -202,7 +230,10 @@ holding the link could otherwise change where our mail to a company goes.
 **The owner's word, 2026-11-29, on seeing the mock-up:** "I think what you propose is pretty good in
 concept. We should continuously ask ourselves is this the best we can do? and you should build it All,
 and let me know when it is live." He answered no call one by one, so each pick below is the default
-the train is built on. Any of them can still be turned, and the cheapest time is before its PR.
+the train was built on (*picked on the default, run 10*). Two are truly his and can still be turned:
+call 2, whether a contract may ask for a tax number, built as no, and call 3, whether an answer reaches
+a record without the office saying yes, built as never. Call 4 was built the other way round, the PDF
+road first, for the reason under *Where it stands*.
 
 1. **Does *foreign entity* mean any outside company, or one in another country?** Pick: any outside
    company or person. The address block takes a country either way.
@@ -252,6 +283,9 @@ the train is built on. Any of them can still be turned, and the cheapest time is
 
 ## The plan
 
+**As drawn before the build.** The five PRs under *Where it stands* are what was built. This list is
+kept for the reasoning, and steps 3, 4, 6 and 8 were not needed.
+
 A train of eleven, smallest shippable first. Each PR carries its release note, its fragment, and the
 guide, glossary and edge docs its change touches. *Owes* says what the PR needs on prod after its
 merge; a PR that owes a push or a deploy is armed only when the person who does it is at hand.
@@ -295,6 +329,20 @@ from settings before it is kept.
 ## How to verify
 
 On ZZ Test rows alone, with the person's yes for each write, and nothing sent to a real address.
+Each PR's fragment under `docs/recent-features/` ends in its own *Verify after merge*. The whole road
+in one sitting, once the five are live:
+
+- In the Form Studio press **+ New form from a paper's words**, pick a ZZ Test paper of words, type a
+  made-up company name and make the form. Every field sits on its rule. Publish it into a ZZ Test packet.
+- From Documents → Agreements press **Send a paper**, pick the form and the ZZ Test supply house with a
+  rep on file. Read **What they will be asked**, change the legal name in place, and send to a sink address.
+- Open the link at 375 px. The words read as text. Walk the fields: the legal name says *We filled this
+  in*, the address is six lines. Leave the email without an @ and press **Sign and submit**: it holds.
+  Fix it, read **Check your answers**, sign.
+- Open the signed record as the office. Read **Their details and our records**, press the counted
+  press, and read the supply house's address. Open it as an estimator: no card.
+
+The recipes below were written before the build, for the design as drawn.
 
 1. **A PDF (after PR 5).** In the Form Studio make a form from a one-page sample PDF. Place a legal
    name, a mailing address, a phone that can be skipped, a signature and a date signed, all the
