@@ -112,7 +112,6 @@ async function call(body: Record<string, unknown>, opts: { dev?: boolean } = {})
   const res = await handler(new Request('http://127.0.0.1:9/functions/v1/document-builder-link', { method: 'POST', headers, body: JSON.stringify(body) }))
   return { status: res.status, json: (await res.json()) as Record<string, unknown> }
 }
-const opens = () => box.db.tables.document_builder_link_opens ?? []
 const inserts = () => box.db.writes.filter((w) => w.table === 'document_builder_link_opens' && w.op === 'insert').map((w) => w.values)
 type Visits = { visitors: Array<Record<string, unknown>>; visitorsTotal: number; opensRead: number; opensTotal: number; tries: { count: number; lastAt: string } | null }
 const visitsOf = (json: Record<string, unknown>) => (json.link as { visits?: Visits }).visits

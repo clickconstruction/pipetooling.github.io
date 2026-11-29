@@ -15,13 +15,14 @@ vi.mock('../../lib/supabase', async () => {
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { DocumentBuilderLinkOpen, DocumentBuilderLinkState } from '../../lib/documentBuilder/link'
 import { documentBuilderLinkVisits, groupDocumentBuilderLinkVisitors, type DocumentBuilderLinkOpenRead, type DocumentBuilderLinkVisits } from '../../lib/documentBuilder/linkVisitors'
+import type { BuilderLinkState } from '../../lib/documentBuilder/linkIo'
 import { BuilderLinkCard, type BuilderLinkCardIo } from './BuilderLinkCard'
 
 afterEach(cleanup)
 
 const WORDS = { title: "This sheet's link", notPublished: "Publish this job's sheet first. A link then opens it.", on: 'Anyone with the link can read and print this one sheet.', off: 'The link is off.' }
 const ON = (code = 'abcdefgh23456789', opened = 0): DocumentBuilderLinkState => ({ on: true, code, madeAt: '2026-11-20T15:00:00Z', opened, lastOpenedAt: opened ? '2026-11-21T15:00:00Z' : null })
-const landed = (value: DocumentBuilderLinkState) => ({ ok: true as const, value })
+const landed = (value: BuilderLinkState) => ({ ok: true as const, value })
 /** The confirm window's own press, drawn after the card's. */
 const last = (all: HTMLElement[]) => all[all.length - 1] as HTMLElement
 
