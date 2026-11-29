@@ -82,3 +82,17 @@ describe('onBoardWords', () => {
     expect(onBoardWords({ status: 'passed' })).toBe('On the Hiring board already, passed on.')
   })
 })
+
+describe('candidateFromRoll with what a search found (punch list #454)', () => {
+  it('adds the checked finds to the notes, after the state’s facts, and still writes no phone', () => {
+    const line = 'Found by a search and checked by Marcy on Sat, Nov 28, 2026: phone (210) 555-0142 (the company’s line, which reaches the employer first). Source: https://permits.example/p/1'
+    const card = candidateFromRoll(row(), { userId: 'u1', masterUserId: 'owner' }, 7, [line])
+    expect(card.phone_number).toBeNull()
+    expect(card.email).toBeNull()
+    expect(card.notes.startsWith(rollCandidateNotes(row()))).toBe(true)
+    expect(card.notes.endsWith(line)).toBe(true)
+  })
+  it('writes the same notes as before when nothing is checked', () => {
+    expect(candidateFromRoll(row(), { userId: 'u1', masterUserId: 'owner' }, 7, []).notes).toBe(rollCandidateNotes(row()))
+  })
+})

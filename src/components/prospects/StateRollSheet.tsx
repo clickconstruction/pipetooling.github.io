@@ -5,16 +5,22 @@
  *
  * Values are drawn in place: everything the state says is worked out, so it is plain bold and cannot be changed here.
  * Our notes are the office's own words. The Reach block (a cell, OK to text) is step four and is not drawn.
+ *
+ * Since punch list #454 the sheet also draws **What a search found** (`StateRollFinds`), and a person can be marked
+ * **do not contact**: a red line opens the sheet, their finds are not drawn and Add to Screen is not offered.
  */
 import { useCallback, useEffect, useState } from 'react'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { EmptyState } from '../EmptyState'
 import { StateRollToScreen } from './StateRollToScreen'
+import { StateRollFinds } from './StateRollFinds'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog, usePromptDialog } from '../../contexts/ConfirmDialogContext'
-import { historyLines, leaveOffAsk, noteDraft, NOTE_MAX, personName, sheetFacts, sheetNotes, classWords } from '../../lib/licenseRoll/everyone'
+import { firstName, historyLines, leaveOffAsk, noteDraft, NOTE_MAX, personName, sheetFacts, sheetNotes, classWords } from '../../lib/licenseRoll/everyone'
+import { findNoteLines, noContactAsk, noContactDraft, noContactSentence, type FindVerdict } from '../../lib/licenseRoll/finds'
+import { liftNoContact, markNoContact, readPersonFinds, setFindVerdict, type PersonFinds } from '../../lib/licenseRoll/findsIo'
 import { addRollNote, deleteRollNote, leaveOffRoll, readNotesFor, readPersonSheet, type LeaveOffOutcome, type SheetRead } from '../../lib/licenseRoll/everyoneIo'
 import { companyPermitLines, companyPermitTotal } from '../../lib/licenseRoll/companyPermits'
 import { formatCompactNoteDateTime, todayYmdInAppTz } from '../../utils/dateUtils'
@@ -49,11 +55,16 @@ export function StateRollSheet({
   const [draft, setDraft] = useState<string | null>(null)
   const [draftWhy, setDraftWhy] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // What a search found for this person, and the do not contact mark. Null while it is read.
+  const [found, setFound] = useState<PersonFinds | null>(null)
+  const [marking, setMarking] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      setRead(await readPersonSheet(rollId))
+      const sheet = await readPersonSheet(rollId)
+      setRead(sheet)
       setFailure(null)
+      setFound(sheet.row ? await readPersonFinds(sheet.row) : null)
     } catch (e) {
       setFailure(formatErrorMessage(e))
     }
@@ -61,6 +72,7 @@ export function StateRollSheet({
 
   useEffect(() => {
     setRead(null)
+    setFound(null)
     void load()
   }, [load])
 
@@ -127,6 +139,65 @@ export function StateRollSheet({
 
   const today = todayYmdInAppTz()
 
+  const reloadFinds = useCallback(async () => {
+    if (!row) return
+    setFound(await readPersonFinds(row))
+  }, [row])
+
+  const saveVerdict = useCallback(
+    async (findId: string, verdict: FindVerdict | null) => {
+      try {
+        await setFindVerdict(findId, verdict)
+        showToast(verdict === 'right' ? 'The find is marked checked.' : verdict === 'wrong' ? 'The find is set aside as not right.' : 'The check is taken back.', 'success')
+        await reloadFinds()
+      } catch (e) {
+        showToast(formatErrorMessage(e), 'error')
+      }
+    },
+    [showToast, reloadFinds],
+  )
+
+  const markDoNotContact = useCallback(async () => {
+    if (!row || marking) return
+    const ask = noContactAsk(personName(row))
+    const why = await promptDialog({ title: ask.title, message: ask.message, confirmLabel: ask.confirmLabel, placeholder: 'How they asked, or who said so', required: true })
+    if (why == null) return
+    const checked = noContactDraft(why)
+    if (!checked.ok) {
+      showToast(checked.why, 'error')
+      return
+    }
+    setMarking(true)
+    try {
+      await markNoContact(row, `${personName(row)}, ${classWords(row.license_class).toLowerCase()} ${row.license_number}`, checked.note)
+      showToast(`${personName(row)} is marked do not contact.`, 'success')
+      await reloadFinds()
+    } catch (e) {
+      showToast(formatErrorMessage(e), 'error')
+    } finally {
+      setMarking(false)
+    }
+  }, [row, marking, promptDialog, showToast, reloadFinds])
+
+  const liftMark = useCallback(async () => {
+    if (!row || marking || found?.kind !== 'read' || !found.mark) return
+    const ok = await confirmDialog({ title: `Lift the mark on ${personName(row)}?`, message: 'Their finds show again, and they can be added to Screen.', confirmLabel: 'Lift the mark' })
+    if (!ok) return
+    setMarking(true)
+    try {
+      await liftNoContact(found.mark.id)
+      showToast('The mark is lifted.', 'success')
+      await reloadFinds()
+    } catch (e) {
+      showToast(formatErrorMessage(e), 'error')
+    } finally {
+      setMarking(false)
+    }
+  }, [row, marking, found, confirmDialog, showToast, reloadFinds])
+
+  const mark = found?.kind === 'read' ? found.mark : null
+  const findLines = found?.kind === 'read' && !mark ? findNoteLines(found.finds, today) : []
+
   const footer = row ? (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
       {row.ours ? (
@@ -136,7 +207,17 @@ export function StateRollSheet({
           {busy ? 'Leaving off…' : 'Leave off'}
         </button>
       )}
-      <StateRollToScreen row={row} authUserId={authUserId} />
+      {!row.ours && found?.kind === 'read' && !mark && (
+        <button type="button" data-roll-no-contact="press" onClick={() => void markDoNotContact()} aria-disabled={marking} style={press}>
+          {marking ? 'Marking…' : 'Do not contact…'}
+        </button>
+      )}
+      {mark && found?.kind === 'read' && found.mayLift && (
+        <button type="button" data-roll-no-contact="lift" onClick={() => void liftMark()} aria-disabled={marking} style={press}>
+          {marking ? 'Lifting…' : 'Lift the mark'}
+        </button>
+      )}
+      <StateRollToScreen row={row} authUserId={authUserId} findLines={findLines} held={Boolean(mark)} />
       <button type="button" onClick={onClose} style={press}>
         Close
       </button>
@@ -163,6 +244,15 @@ export function StateRollSheet({
           </div>
         ) : (
           <>
+            {mark && (
+              <div role="status" data-roll-no-contact="line" style={{ background: 'var(--bg-red-tint)', color: 'var(--text-red-700)', borderRadius: 8, padding: '9px 12px', marginBottom: 8 }}>
+                <div style={{ fontWeight: 700 }}>Do not contact.</div>
+                <div style={{ fontSize: '0.8125rem' }}>
+                  <ValueSentence text={noContactSentence(mark)} />
+                  {found?.kind === 'read' && !found.mayLift && ' Only a master or a dev lifts the mark.'}
+                </div>
+              </div>
+            )}
             <div>
               <ValueLines>
                 {sheetFacts(row, today).map((f) => (
@@ -198,6 +288,8 @@ export function StateRollSheet({
                 )}
               </div>
             )}
+
+            {found && <StateRollFinds rowId={row.id} first={firstName(row)} found={found} today={today} onVerdict={saveVerdict} onReadAgain={() => void reloadFinds()} />}
 
             <h3 style={cap}>What changed, as we saw it</h3>
             {read.changes.length === 0 ? (

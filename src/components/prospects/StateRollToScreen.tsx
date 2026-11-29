@@ -4,7 +4,7 @@
  * notes: the sheet mounts it in its foot and hands it the row.
  *
  * A person with a card already reads where the card stands, with a door to Screen, and no second press. One of our
- * own licenses draws nothing: they are on the roster.
+ * own licenses draws nothing: they are on the roster. A person marked do not contact draws no press (punch list #454).
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -16,7 +16,19 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 
 type Card = { id: string; status: string }
 
-export function StateRollToScreen({ row, authUserId }: { row: EveryoneRow; authUserId: string | null }) {
+export function StateRollToScreen({
+  row,
+  authUserId,
+  findLines = [],
+  held = false,
+}: {
+  row: EveryoneRow
+  authUserId: string | null
+  /** The checked finds as sentences, for the card's notes (punch list #454). */
+  findLines?: readonly string[]
+  /** The person is marked do not contact: no press is offered. */
+  held?: boolean
+}) {
   const { showToast } = useToastContext()
   // undefined while the board is read; null when they have no card.
   const [card, setCard] = useState<Card | null | undefined>(undefined)
@@ -39,6 +51,7 @@ export function StateRollToScreen({ row, authUserId }: { row: EveryoneRow; authU
   }, [row])
 
   if (row.ours || !authUserId || card === undefined) return null
+  if (held && !card) return null
 
   if (card) {
     return (
@@ -55,7 +68,7 @@ export function StateRollToScreen({ row, authUserId }: { row: EveryoneRow; authU
     if (busy) return
     setBusy(true)
     try {
-      setCard(await addRollToScreen(row, authUserId))
+      setCard(await addRollToScreen(row, authUserId, findLines))
       showToast(ROLL_TO_SCREEN.added, 'success')
     } catch (e) {
       showToast(formatErrorMessage(e, ROLL_TO_SCREEN.failed), 'error')

@@ -22,6 +22,13 @@ const io = vi.hoisted(() => ({
   putBackOnRoll: vi.fn(),
 }))
 vi.mock('../../lib/licenseRoll/everyoneIo', () => io)
+// The sheet also reads what a search found (punch list #454). Its own smoke is StateRollFinds.render.test.tsx.
+vi.mock('../../lib/licenseRoll/findsIo', () => ({
+  readPersonFinds: async () => ({ kind: 'read', finds: [], otherRows: [], mark: null, mayLift: false }),
+  setFindVerdict: async () => undefined,
+  markNoContact: async () => undefined,
+  liftNoContact: async () => undefined,
+}))
 vi.mock('../../utils/dateUtils', async (original) => ({ ...(await original<typeof import('../../utils/dateUtils')>()), todayYmdInAppTz: () => '2026-11-23' }))
 
 import { StateRollEveryone } from './StateRollEveryone'

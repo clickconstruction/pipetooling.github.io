@@ -26,12 +26,12 @@ export async function readRollCard(row: Pick<EveryoneRow, 'license_class' | 'lic
 }
 
 /** Make their card, last under Unsorted on Screen. Returns the card as the sheet then reads it. */
-export async function addRollToScreen(row: EveryoneRow, userId: string): Promise<{ id: string; status: string }> {
+export async function addRollToScreen(row: EveryoneRow, userId: string, findLines: readonly string[] = []): Promise<{ id: string; status: string }> {
   const masterUserId = await resolveCompanyOwnerUserId(supabase, userId)
   const ranks = await db.from('team_prospects').select('id, status, rank_order, role_id, created_at').is('role_id', null)
   if (ranks.error) failed(ranks.error, 'read the Hiring board')
   const rank = nextTeamProspectRank((ranks.data ?? []) as RankableTeamProspect[], null)
-  const made = await db.from('team_prospects').insert(candidateFromRoll(row, { userId, masterUserId }, rank)).select('id, status').single()
+  const made = await db.from('team_prospects').insert(candidateFromRoll(row, { userId, masterUserId }, rank, findLines)).select('id, status').single()
   if (made.error) failed(made.error, 'add them to Screen')
   return made.data as { id: string; status: string }
 }

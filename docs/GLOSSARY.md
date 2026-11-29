@@ -951,6 +951,10 @@ It is not People → Licenses, which holds our own team's licenses.
 **Everyone** (v2.8390) is the tab's view of the kept roll for our counties, searched by name or number and read fifty rows at a time, for everyone who holds the Hiring switch.
 A row opens the **person's sheet**: the state's facts, **What changed, as we saw it** (the `license_roll_changes` lines, from our first pull), **Our notes** and **Leave off**.
 **Our notes** are `license_roll_notes` rows, kept by the license's number and by name and ZIP, so a note outlives the roll row and follows a new rank.
+A **find** (v2.8955, punch list #454) is one fact a search of public pages turned up about a license on the roll, a `license_roll_finds` row: an employer, a company's phone or email, or a business address, with its source.
+A find is **grey** until a Hiring holder presses **Mark checked** or **Not right** on the sheet's **What a search found**, and reads as stale a year after it was found or last checked.
+**Company line** and **Own company** say whose line a found phone or email is: the person's employer's, or a company the person owns.
+**Do not contact** is a `license_roll_no_contact` row on a person who stays on the roll: their finds are not drawn, **Add to Screen** is not offered, and a master or a dev lifts it.
 
 ### Stage / Step
 Individual work phase in a project workflow (e.g., "Rough In", "Inspection", "Top Out", "Trim Set").

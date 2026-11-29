@@ -59,9 +59,16 @@ export type RollCandidateInsert = {
 
 /**
  * The card: their name as a person writes it, Plumbing, the license, and no number, since the state's file holds
- * no cell for anyone. It lands under Unsorted, where the office gives it a column.
+ * no cell for anyone. It lands under Unsorted, where the office gives it a column. A find a search turned up and a
+ * person here checked (punch list #454) goes in the notes with its source. A company's line never fills the phone.
  */
-export function candidateFromRoll(row: EveryoneRow, by: { userId: string; masterUserId: string }, rank: number): RollCandidateInsert {
+export function candidateFromRoll(
+  row: EveryoneRow,
+  by: { userId: string; masterUserId: string },
+  rank: number,
+  /** The checked finds as sentences (`findNoteLines`), each with its source. They go in the notes, never in the phone. */
+  findLines: readonly string[] = [],
+): RollCandidateInsert {
   return {
     master_user_id: by.masterUserId,
     created_by: by.userId,
@@ -70,7 +77,7 @@ export function candidateFromRoll(row: EveryoneRow, by: { userId: string; master
     email: null,
     trade: 'Plumbing',
     source: ROLL_SOURCE,
-    notes: rollCandidateNotes(row),
+    notes: [rollCandidateNotes(row), ...findLines].join(' '),
     license: rollLicenseWords(row),
     status: 'active',
     role_id: null,

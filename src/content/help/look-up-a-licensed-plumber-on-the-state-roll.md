@@ -2,7 +2,7 @@
 title: look up a licensed plumber on the state roll
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, permits we hold, phone on a permit, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
+keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, permits we hold, phone on a permit, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit, what a search found, find, mark checked, not right, company line, own company, do not contact, lift the mark
 where: /prospects?tab=roll&roll=everyone
 order: 128
 ---
@@ -77,6 +77,34 @@ The match is by the company's name alone. No permit carries a license number. So
 
 **What changed, as we saw it** lists what each Monday read found. That can be a renewal, a lapse or a move to another county. The state keeps no history. So the list starts on the day of our first read.
 
+## See what a search found
+
+**What a search found** lists what a search of public pages turned up for this person. A find can be an employer, a company's phone or email, or a business address.
+
+Each line names the page it came from. Press the link to open that page.
+
+A find is grey until someone here checks it. Open the page first. Press {{button:blue|Mark checked}} when the find is right. Press **Not right** when it is not.
+
+:::example One find, not checked yet
+**Phone** (210) 555-0142 {{chip:gray|Company line}} Not checked
+
+A city permit. Matched by city and employer.
+
+This number reaches the company first, not Pat.
+:::
+
+{{chip:gray|Company line}} means the phone or email belongs to the person's employer. {{chip:gray|Own company}} means it belongs to a company the person owns. No line here is a person's own cell.
+
+A checked find shows who checked it and when. Press **Undo** to take a check back.
+
+A find you mark **Not right** moves under **Set aside as not right**. It stays there, so a later search does not bring it back.
+
+A find gets old. After a year its line asks you to check it again.
+
+A find on the person's other license shows too. The sheet says which license it is on.
+
+Nobody types a find by hand. A dev loads what a search found.
+
 ## Add a note
 
 Press **Add a note** on the sheet. Type what the office knows about the person. Then press **Keep the note**.
@@ -93,6 +121,8 @@ Press {{button:blue|Add to Screen}} at the bottom of the sheet. The person gets 
 
 The card holds no phone number. The state's file gives no cell for anyone. Type one on the card when you have it.
 
+The card's notes also list each find that is checked, with the page it came from. A find nobody checked does not go. A company's line goes in the notes, never in the phone box.
+
 A person who has a card already shows no button. The sheet says where the card stands, with **Open Screen** beside it. One of our own licenses shows no button either.
 
 To take the card back, open it on the Hiring board and delete it there.
@@ -106,6 +136,18 @@ A window asks first. You can type how they asked. Then press the button that nam
 The person leaves the list at once. No Monday read brings them back. Their line of history goes. Our notes stay.
 
 A license that is one of ours cannot be left off. Our own still checks it against the state.
+
+## Mark a person do not contact
+
+Use **Do not contact…** when a person or a company asks us not to call. Press **Do not contact…** at the bottom of the sheet.
+
+A window asks why. Type how they asked, or who said so. Then press **Mark do not contact**.
+
+The person stays on the list. Their sheet opens with a red line that says **Do not contact.** Their finds are hidden. **Add to Screen** is not offered.
+
+Only a master or a dev can lift the mark. They press **Lift the mark** at the bottom of the sheet.
+
+This is not the same as **Leave off**. **Leave off** takes the person off the list.
 
 ## Put a person back
 
