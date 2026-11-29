@@ -12,7 +12,7 @@ import type { SiteScope } from './sitePapers'
 
 const KEY = '118 old quarry trail sampleton tx'
 const SCOPE: SiteScope = { keys: new Set([KEY]), developmentId: 'dev-1' }
-const paper = (id: string, over: Partial<PartyPaperRow> & { party_name?: string } = {}): PartyPaperRow =>
+const paper = (id: string, over: Partial<PartyPaperRow> & { party_name?: string | null } = {}): PartyPaperRow =>
   ({
     id,
     document_name: 'Vendor NDA',
