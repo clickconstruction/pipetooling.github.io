@@ -2,7 +2,7 @@
 title: upload a document and mark what someone fills in
 category: Office
 roles: dev
-keywords: upload, document, pdf, photo, scan, mark, fields, fill in, fill out, sign, signature, agreements, form, form studio, vendor form, their paper, our own paper, send for signature, word file, too big
+keywords: upload, document, pdf, photo, scan, mark, fields, fill in, fill out, sign, signature, agreements, form, form studio, vendor form, their paper, our own paper, send for signature, word file, too big, check it, see it as they will, keep it and send, save for later, four steps
 where: /documents?tab=agreements
 ---
 You have a document of your own that someone else must fill in and sign. Upload it, mark the places they write in, and send it.
@@ -42,7 +42,9 @@ Leave **Use its fields as places to fill in** ticked to start with those fields.
 
 ## Mark the places
 
-The page opens with the kinds of field on the left.
+The window now shows four steps across the top. They are Upload, Mark the places, Check and Send.
+
+The page is in the middle with the kinds of field on the left.
 
 1. Press a kind, like **Signature** or **Legal name**.
 2. Press the page where the field goes.
@@ -50,16 +52,42 @@ The page opens with the kinds of field on the left.
 
 Orange fields are theirs to fill in. Blue fields are ours.
 
+On a phone the kinds sit in a strip over the page. Tap a kind, then tap the page.
+
 [Build a fillable form from a PDF](/help/build-a-fillable-form) covers every kind of field and every setting.
 
-## Come back to it later
+## Check it
 
-Press {{button:outline|Save}}, then {{button:outline|‹ Close}}. The document is kept as a draft.
+Press {{button:blue|Check it}}. The app saves your marking and reads the document back.
 
-Open the draft again from **Contract library**, then **Forms**.
+Each line is one fact. You see the pages, the places you marked, and how many they must fill.
+
+A red line holds the send. Read what the line says to do, then press {{button:outline|Back to the marking}}.
+
+:::example A line that holds the send
+You have marked no place. There is nothing for them to fill in.
+:::
+
+A document can go with no signature on the page. They still sign at the end, and the record keeps the signature.
+
+## See it as they will
+
+Press {{button:outline|See it as they will}}. You see the page the other side gets.
+
+Type in a box to try the page out. The app sends nothing and keeps nothing you type there.
+
+Press {{button:outline|‹ Back to the check}} when you have seen enough.
 
 ## Send it
 
-Press {{button:blue|Publish…}} over the page and pick a packet. The document is now a paper in the Contract Book.
+Press {{button:blue|Keep it and send…}}. The app keeps the document as a paper.
 
-Then press {{button:blue|Send a paper}} on Agreements and pick the document. [Find an agreement we sent or signed](/help/find-an-agreement-we-sent-or-signed) covers the send.
+**Send a paper** opens on the document. Pick who the paper is with, then press {{button:blue|Send email}}.
+
+[Find an agreement we sent or signed](/help/find-an-agreement-we-sent-or-signed) covers the send.
+
+## Come back to it later
+
+Press {{button:outline|Save for later}} while you mark. The document is kept as a draft.
+
+Open the draft again from **Contract library**, then **Forms**.

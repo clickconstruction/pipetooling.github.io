@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormSchema } from '../forms/formSchema'
 import { placeKind, type FieldKindId } from '../forms/formKinds'
+import { detailOf } from '../forms/formDetails'
 import { updateBox } from '../forms/formStudioState'
 import { plainSentence } from '../valuesInPlace'
 import { UPLOADED_PACKET_NAME, documentCheck, nextPacketOrder, otherBookNames, uploadStepIndex } from './uploadedDocument'
@@ -36,7 +37,7 @@ describe('documentCheck', () => {
 
   it('counts what they can skip, and what is ours', () => {
     let schema = marked([['legal_name', 'signer'], ['phone', 'signer'], ['signature', 'signer'], ['signature', 'office']], 1)
-    const phone = schema.boxes.find((b) => b.detail === 'phone')!
+    const phone = schema.boxes.find((b) => detailOf(b) === 'phone')!
     schema = updateBox(schema, phone.key, { required: false })
     expect(read(schema).lines).toEqual(['ok: 1 page read, and it draws.', 'ok: 4 places marked. They must fill 2 and can skip 1. 1 is ours, after they sign.', 'ok: A signature is placed on the page.'])
   })
@@ -73,15 +74,15 @@ describe('documentCheck', () => {
     // A digits box with no shape to hold: the schema's own check refuses it.
     schema = { ...schema, boxes: [...schema.boxes, { ...schema.boxes[0]!, key: 'count', type: 'digits' as const }] }
     const c = read(schema)
-    expect(c.lines.at(-1)).toBe('hold: A field is not right yet. Go back to the marking and read the red lines.')
+    expect(c.lines.slice(-1)[0]).toBe('hold: A field is not right yet. Go back to the marking and read the red lines.')
     expect(c.canSend).toBe(false)
   })
 
   it('holds a document with no name, and one named as another paper is, whatever its capitals', () => {
     const schema = marked([['signature', 'signer']])
-    expect(read(schema, { name: '  ' }).lines.at(-1)).toBe('hold: This document has no name. Go back to the marking and type one.')
+    expect(read(schema, { name: '  ' }).lines.slice(-1)[0]).toBe('hold: This document has no name. Go back to the marking and type one.')
     const clash = read(schema, { bookNames: ['W-9', 'site ACCESS agreement '] })
-    expect(clash.lines.at(-1)).toBe("hold: A paper named Site access agreement is already in the Contract library. Go back and change this document's name.")
+    expect(clash.lines.slice(-1)[0]).toBe("hold: A paper named Site access agreement is already in the Contract library. Go back and change this document's name.")
     expect(clash.canSend).toBe(false)
     expect(read(schema, { bookNames: ['W-9'] }).canSend).toBe(true)
   })

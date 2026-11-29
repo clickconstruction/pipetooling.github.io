@@ -44,7 +44,10 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
  * through `formStudioState.ts`, so this file is wiring and layout.
  */
 
-const ZOOMS = [0.75, 0.9, 1.1, 1.3, 1.6, 2]
+/** Half size is for a phone (punch list #453): a letter page then stands inside a 375 px screen. */
+const ZOOMS = [0.5, 0.75, 0.9, 1.1, 1.3, 1.6, 2]
+/** The zoom a page opens at when it fits, and the largest the fit picks by itself. */
+const OPEN_ZOOM = ZOOMS.indexOf(1.3)
 const DOC_TYPES = ['agreement', 'coi', 'w9', 'license', 'other'] as const
 
 export function FormStudioEditor({
@@ -83,7 +86,7 @@ export function FormStudioEditor({
   const [dirty, setDirty] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [pageNo, setPageNo] = useState(1)
-  const [zoomIdx, setZoomIdx] = useState(3)
+  const [zoomIdx, setZoomIdx] = useState(OPEN_ZOOM)
   const [showSamples, setShowSamples] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -151,7 +154,7 @@ export function FormStudioEditor({
     const room = (stageRef.current?.clientWidth ?? 0) - 26
     if (room <= 0) return
     const fits = ZOOMS.map((z, i) => (firstPageWidth * z <= room ? i : -1)).filter((i) => i >= 0)
-    setZoomIdx(fits.length > 0 ? Math.min(3, fits[fits.length - 1]!) : 0)
+    setZoomIdx(fits.length > 0 ? Math.min(OPEN_ZOOM, fits[fits.length - 1]!) : 0)
   }, [firstPageWidth])
 
   const change = useCallback((next: FormSchema) => {
