@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { Clause, ContractPaper } from './assemble'
 import { KEPT_WORDS, keepPlan, keptBodyHtml, keptFromTags, keptLine, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptTags, type KeptBookRow } from './keptPaper'
+import { isSecrecyPaper } from './secrecyTag'
 import { settingsDefProblems, type SettingsDef } from './paperSettings'
 
 const SOURCE = '3f0c2a44-1111-4222-8333-444455556666'
@@ -35,12 +36,14 @@ describe('the made-up settings list', () => {
 describe('where a kept paper came from', () => {
   it('is written as tags and read back the same', () => {
     const from = { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' as const }
-    expect(keptTags(from)).toEqual([`kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'])
+    // A kept paper is a secrecy agreement by itself: the tick's own tag comes first (punch list #439).
+    expect(keptTags(from)).toEqual(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'])
+    expect(isSecrecyPaper(keptTags(from))).toBe(true)
     expect(keptFromTags(keptTags(from))).toEqual(from)
     expect(keptFromTags(['secrecy', ...keptTags({ ...from, lang: 'es' }), 'site'])).toEqual({ ...from, lang: 'es' })
   })
   it('a level with a comma in its name stays one tag', () => {
-    expect(keptTags({ sourceId: SOURCE, revision: 1, level: 'Strict, east gate', lang: 'en' })[2]).toBe('kept-level:Strict east gate')
+    expect(keptTags({ sourceId: SOURCE, revision: 1, level: 'Strict, east gate', lang: 'en' })).toContain('kept-level:Strict east gate')
   })
   it('a paper written by hand has none, and tags that do not hold read as none', () => {
     expect(keptFromTags(null)).toBeNull()
@@ -98,7 +101,7 @@ describe('keepPlan', () => {
       book_body_html: ['<h2>ZZ Test built paper</h2>', '<p><strong>1.</strong> Placeholder words about Ridgeway Builders.</p>', '<p><strong>2.</strong> Placeholder words: no photo at all.<br>A second line, with a &lt;mark&gt; &amp; more.</p>'].join('\n'),
       book_body_format: 'html',
       audience: 'staff',
-      tags: [`kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'],
+      tags: ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'],
     })
     // The between line names one company. A kept paper is the same words for everyone, so it is not in the body.
     expect(plan.entry?.book_body_html).not.toContain('Click Construction and')
@@ -108,7 +111,7 @@ describe('keepPlan', () => {
     expect(plan.level).toBe('Standard')
     expect(plan.entry?.document_name).toBe('ZZ Test site paper')
     expect(plan.entry?.book_body_html).toContain('<p><strong>2.</strong> Placeholder words: ask before a photo.</p>')
-    expect(plan.entry?.tags[2]).toBe('kept-level:Standard')
+    expect(plan.entry?.tags).toContain('kept-level:Standard')
   })
   it('a paper no attorney has read is not held: its line says so', () => {
     const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: { party: 'Ridgeway Builders' }, readRevision: 2, todayYmd: '2026-11-28' })
