@@ -418,8 +418,10 @@ all eleven PRs were on main by 2026-11-21.
   - A superintendent is on a job's desk and may press Go by the table's rules (call 3). No screen reaches them yet:
     the job window's Documents tab and the Development page do not open for that role. Job Mode's superintendent
     card is the natural home, beside PR 10.
-  - The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
-    hold.
+  - ~~The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
+    hold.~~ Mended in v2.8946 (finding 474): while every answer owed was asked for in the last two days, the banner
+    says what is owed and the day it was asked, with no Ask press. It owes two function deploys, since the rule's file
+    has a copy for the edge functions. Not yet looked at on the live site.
   - ~~Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.~~
     Mended in v2.8906 (finding 475): a card names its job too where another card shares its part and its stage. Not
     yet looked at on the live site.
