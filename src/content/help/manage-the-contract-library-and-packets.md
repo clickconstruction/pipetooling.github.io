@@ -17,6 +17,25 @@ There is one entry per library document. This is the Contract Book. Each entry s
 - A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
 - {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 
+## Add a paper to the library
+
+1. Press {{button:green|Add Contract}}.
+2. Pick its packet under **Packet**. With more than one packet, none is picked for you.
+3. Type the paper's name under **Document name**.
+4. Press **Save**.
+
+The app says the paper is in the library, and names its packet. The form closes and the paper's row shows in the list.
+
+**Save** says what is missing when it cannot go. It names the box.
+
+No packet fits? Pick **New packet…** at the foot of the **Packet** list. A box asks the new packet's name. **Save** makes the packet, then keeps the paper in it.
+
+## Delete a paper from the library
+
+Press {{button:outline|Edit}} on the paper, then **Delete…**. A window asks first.
+
+The window says how many people hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
+
 :::example Outside the library
 Documents that were only ever sent one-off (never added to the library) show in their own section at the bottom, with their send counts. They still work — sending uses the most recent copy's text — but adding them to the library gives them one official version.
 :::
