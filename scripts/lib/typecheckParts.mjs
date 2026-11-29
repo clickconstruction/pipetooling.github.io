@@ -15,8 +15,8 @@
  * three name it in `references`, and TypeScript then hands them the declaration wherever they import one of
  * its files, or name one in their own `include`. A program with `references` refuses to run before the
  * declarations are written (TS6305), which is why the project runs first and why the three do not run at all
- * when it wrote none. App code that tests import is still checked again in the test programs: that costs time
- * and not correctness.
+ * when it left one unwritten. App code that tests import is still checked again in the test programs: that
+ * costs time and not correctness.
  *
  * Every `.ts` and `.tsx` file under `src` is a root file of at least one part; the test holds that against
  * `tsconfig.json`'s own list, so a new folder cannot fall outside the check.
@@ -61,17 +61,19 @@ function answered(code) {
 }
 
 /**
- * True when the parts after this one have nothing to read: it is the project they read as declarations, and it
- * ended without writing them. tsc exits 0 when it wrote them clean and 2 when it wrote them and found errors,
- * so the rest still runs past type errors in the lowest layer. It exits 1 when it wrote nothing, and a heap
- * death writes nothing either. On a cold machine the rest would then answer with one TS6305 for every file
- * they import from the project; on a warm one they would check against the declarations of an older tree.
+ * True when the parts after this one have not all they read: it is the project they read as declarations, and
+ * it ended with a declaration unwritten. tsc exits 0 when it wrote them all clean and 2 when it wrote them all
+ * and found type errors, so the rest still runs past type errors in the lowest layer. It exits 1 when it left
+ * one out: a file whose export a declaration cannot name (TS7056, TS4023) is skipped, and a config it cannot
+ * read writes none. A heap death writes none either. On a cold machine the rest would then answer with one
+ * TS6305 for every import of a file left out; on a warm one they would check against an older tree's
+ * declaration. Both exit codes were read off real runs on 2026-11-29.
  */
 export function leavesNothingToRead({ part, code }) {
   return part.declarations === true && code !== 0 && code !== 2
 }
 
-/** True when no later part starts after this one: stopped by hand, or nothing for them to read. */
+/** True when no later part starts after this one: stopped by hand, or a declaration they read is unwritten. */
 export function stopsTheRest({ part, code }) {
   return stoppedByHand(code) || leavesNothingToRead({ part, code })
 }

@@ -203,13 +203,13 @@ describe('typecheckParts: the words and the exit code', () => {
     for (const code of [0, 1, 2, 134, 137]) expect(k.stoppedByHand(code)).toBe(false)
   })
 
-  it('the three do not run when the lowest project wrote no declarations; its type errors do not stop them', () => {
-    // tsc exits 0 when it wrote them clean and 2 when it wrote them beside errors.
+  it('the three do not run when the lowest project left a declaration unwritten; its type errors do not stop them', () => {
+    // tsc exits 0 when it wrote them all clean and 2 when it wrote them all beside type errors.
     for (const code of [0, 2]) {
       expect(k.leavesNothingToRead({ part: low, code }), String(code)).toBe(false)
       expect(k.stopsTheRest({ part: low, code }), String(code)).toBe(false)
     }
-    // 1 is errors with nothing written, 134 a heap death, 137 a kill.
+    // 1 is a declaration left out (an export no declaration can name) or none written, 134 a heap death, 137 a kill.
     for (const code of [1, 134, 137]) {
       expect(k.leavesNothingToRead({ part: low, code }), String(code)).toBe(true)
       expect(k.stopsTheRest({ part: low, code }), String(code)).toBe(true)
@@ -235,7 +235,7 @@ describe('typecheckParts: the words and the exit code', () => {
       'typecheck: 2 of 4 parts clean; with errors: tests-rest; NO VERDICT: app (exit 134).',
     )
     expect(k.outcomeWords([ok, { part: a, code: 0 }, { part: b, code: 130 }])).toBe('typecheck: 2 of 4 parts clean; NO VERDICT: tests-lib (exit 130); not run: 1.')
-    // The lowest project died of its heap, so the three had nothing to read.
+    // The lowest project died of its heap, so the three had no declarations to read.
     expect(k.outcomeWords([{ part: low, code: 134 }])).toBe('typecheck: 0 of 4 parts clean; NO VERDICT: lowest (exit 134); not run: 3.')
     expect(k.outcomeWords([{ part: low, code: 2 }, { part: a, code: 0 }, { part: b, code: 0 }, { part: c, code: 0 }])).toBe('typecheck: 3 of 4 parts clean; with errors: lowest.')
   })

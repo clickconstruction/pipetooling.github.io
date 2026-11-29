@@ -13,7 +13,7 @@
  * three that read them: the app without its tests, the tests under src/lib, the tests elsewhere. One program
  * over all of `src` needed 12.3 GB on 2026-11-24, more than a runner would soon have. A part that fails does
  * not stop the next, so every part's errors print, and the last line says which parts were clean. The one
- * exception is the lowest project ending with no declarations written: the three would have nothing to read.
+ * exception is the lowest project ending with a declaration unwritten: the three read every one of them.
  * Extra arguments go to every tsc. The exit code is the worst part's: tsc's own, or 128 + n when a signal
  * ended a part (134 for a heap death).
  *
@@ -42,7 +42,7 @@ function gitCommonDir() {
 
 /**
  * Every part in order, each its own tsc. A part with errors or a heap death does not stop the next; a Ctrl-C
- * does, and so does the lowest project ending with no declarations for the rest to read.
+ * does, and so does the lowest project ending with a declaration unwritten that the rest read.
  */
 async function runParts() {
   const results = []
