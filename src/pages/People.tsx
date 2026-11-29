@@ -157,6 +157,7 @@ import {
   type PeopleHoursPendingCellEntry,
 } from '../lib/peopleHoursPendingByCell'
 import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
@@ -1779,6 +1780,17 @@ export default function People() {
     [pendingApprovalsAllWeeks?.sessions, pendingClockSessions, hoursDateEnd],
   )
 
+  /** The same count by itself, for a week that holds no pending session (finding 565). */
+  const pendingOutsideWeekAloneLine = useMemo(
+    () =>
+      describePendingElsewhereAlone(
+        pendingOutsideVisibleWeek(pendingApprovalsAllWeeks?.sessions ?? null, countClosedPendingSessions(pendingClockSessions)),
+        hoursDateEnd,
+        denverCalendarDayKey(Date.now()),
+      ),
+    [pendingApprovalsAllWeeks?.sessions, pendingClockSessions, hoursDateEnd],
+  )
+
   /** Refresh / dismiss the per-cell pending popover when the underlying data changes (post-approve / post-reject). */
   useEffect(() => {
     if (!pendingCellPopover) return
@@ -2559,6 +2571,7 @@ export default function People() {
                 onReviewApprove={() => setBulkApprovePendingOpen(true)}
                 onOpenQueue={() => setApprovalsQueueOpen(true)}
                 outsideWeekLine={pendingOutsideWeekLine}
+                outsideWeekAloneLine={pendingOutsideWeekAloneLine}
               />
               <PeopleHoursGrid
                 hoursTableScrollRef={hoursTableScrollRef}
