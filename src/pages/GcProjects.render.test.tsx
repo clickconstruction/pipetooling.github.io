@@ -346,6 +346,29 @@ describe('GcProjects: New here?', () => {
     expect(recordNavClick).toHaveBeenLastCalledWith(expect.any(String), 'dev', 'gc_new_here', 'closed?stop=3&of=10')
   })
 
+  it('stays shut over a link to one view, and leaves the mark unset so the walk opens on the next plain visit (finding 423)', async () => {
+    const partners = render(
+      <ToastProvider>
+        <ConfirmDialogProvider>
+          <MemoryRouter initialEntries={['/gc?view=partners']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <GcProjects />
+          </MemoryRouter>
+        </ConfirmDialogProvider>
+      </ToastProvider>,
+    )
+    await settle()
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'GC mode' })).toBeNull()
+    expect(window.localStorage.getItem(GC_NEW_HERE_SEEN_KEY)).toBeNull()
+    expect(recordNavClick).not.toHaveBeenCalledWith(expect.any(String), 'dev', 'gc_new_here', expect.stringContaining('opened'))
+    partners.unmount()
+
+    // The next plain visit is the first one the walk is about.
+    await renderSettled(<GcProjects />, loadedEmpty)
+    expect(await screen.findByRole('dialog', { name: 'GC mode' })).toBeTruthy()
+    expect(window.localStorage.getItem(GC_NEW_HERE_SEEN_KEY)).toBe('1')
+  })
+
   it('stays shut once seen, and opens on New here?', async () => {
     window.localStorage.setItem(GC_NEW_HERE_SEEN_KEY, '1')
     await renderSettled(<GcProjects />, loadedEmpty)
