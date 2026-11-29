@@ -153,6 +153,16 @@ export function landingViewForGroup(
   return group.views[0] ?? null
 }
 
+/**
+ * Where a cold link to a view the user may not open lands: the first view of that view's own group they may open,
+ * else Users. A link to HR opened by anyone but a dev drew Paperwork with no section chosen and an empty page under
+ * it (punch list #315, the walk of 2026-11-23); it lands on Contracts now, the group's first section.
+ */
+export function fallbackViewFor(tab: PeopleTab, visible: Partial<Record<PeopleTab, boolean>>): PeopleTab {
+  const group = PEOPLE_TAB_GROUPS.find((g) => g.id === groupOfTab(tab))
+  return group?.views.find((v) => v !== tab && visible[v] === true) ?? 'users'
+}
+
 /** localStorage key for the per-group last-view memory (a JSON object keyed by group id). */
 export const PEOPLE_TAB_GROUP_MEMORY_KEY = 'people.tabGroupMemory.v1'
 
