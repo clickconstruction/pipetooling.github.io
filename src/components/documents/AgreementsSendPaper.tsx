@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSPropertie
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
 import { SEND_A_PAPER_LABEL, papersMatching, sendablePapers } from '../../lib/documents/agreementsSend'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
@@ -414,7 +414,7 @@ export function AgreementsSendPaper({
                   placeholder="Find a paper"
                   aria-label="Find a paper"
                   autoFocus
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)', marginBottom: '0.2rem' }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)', marginBottom: '0.2rem', ...paperBoxFloor(narrow) }}
                 />
                 {shown.length === 0 ? (
                   <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: typed }), { onPress: () => setTyped('') })} />
