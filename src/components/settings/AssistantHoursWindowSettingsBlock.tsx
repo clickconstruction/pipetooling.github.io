@@ -9,7 +9,7 @@ import {
 } from '../../lib/appSettingsKeys'
 
 /**
- * Settings → People & accounts (dev): how many weeks of People → Hours history
+ * Settings → People & teams (the owner’s with a dev since v2.6755): how many weeks of People → Hours history
  * assistants can view. Self-contained (loads/saves its own app_settings row)
  * like TripChargeAmountsSettingsBlock. Missing row = 3 weeks; unlimited saves 0.
  */
@@ -95,7 +95,7 @@ export default function AssistantHoursWindowSettingsBlock() {
         }}
       >
         <span style={{ fontSize: '0.75rem' }}>{open ? '▼' : '▶'}</span>
-        Assistant hours visibility (dev)
+        Assistant hours visibility
       </button>
       {open && (
         <div style={{ padding: '0 1rem 1rem 1rem', borderTop: '1px solid var(--border)' }}>
