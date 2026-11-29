@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HR_LINK_UNKNOWN_WORDS, dropHrPersonParams, hrPersonParams, readHrPersonLink } from './hrPersonLink'
+import { HR_LINK_UNKNOWN_WORDS, NO_HR_LANDING, dropHrPersonParams, hrLinkLanding, hrPersonParams, hrPressMarks, readHrPersonLink, type HrPersonLink } from './hrPersonLink'
 import { claimPersonDeskLink } from './personDeskLink'
 
 const MARCUS = '11111111-1111-4111-8111-111111111111'
@@ -66,5 +66,59 @@ describe('claimPersonDeskLink', () => {
     const claim = claimPersonDeskLink(new URLSearchParams(`person=u:${DANNY}`))
     expect(claim?.open).toEqual({ userId: DANNY, section: null, flow: null })
     expect(claim?.next.toString()).toBe('')
+  })
+})
+
+describe('hrLinkLanding and hrPressMarks: a link that lands, and a press that does not (findings 497 and 546)', () => {
+  const none: HrPersonLink = { kind: 'none' }
+  const open = (personId: string): HrPersonLink => ({ kind: 'open', personId })
+  const unknown: HrPersonLink = { kind: 'unknown' }
+
+  it('a link to a person lands once, and a look at the same address again does not', () => {
+    const first = hrLinkLanding(NO_HR_LANDING, open(MARCUS), MARCUS)
+    expect(first.lands).toBe(true)
+    // The roster read again: the same address, nothing new to land on.
+    expect(hrLinkLanding(first.marks, open(MARCUS), MARCUS).lands).toBe(false)
+  })
+
+  it('a press on a name does not land when the address shows it', () => {
+    const pressed = hrPressMarks(DANNY, null)
+    expect(hrLinkLanding(pressed, open(DANNY), DANNY).lands).toBe(false)
+  })
+
+  it('a look at an address with no person, run after the press, leaves the press its mark (finding 546)', () => {
+    // The order that failed in the merge queue: the press, then the look that follows the list's first draw, then
+    // the address the press wrote. With one mark the second step cleared the first, and the third read as a link.
+    const pressed = hrPressMarks(DANNY, null)
+    const late = hrLinkLanding(pressed, none, null)
+    expect(late.lands).toBe(false)
+    const shown = hrLinkLanding(late.marks, open(DANNY), DANNY)
+    expect(shown.lands).toBe(false)
+    // The mark is spent once the address shows it.
+    expect(shown.marks).toEqual({ landedFor: DANNY, ownWrite: null })
+  })
+
+  it('a press on the person the address already names waits for no write', () => {
+    expect(hrPressMarks(DANNY, DANNY)).toEqual({ landedFor: DANNY, ownWrite: null })
+  })
+
+  it('back to the list and a link to the same person lands again', () => {
+    const pressed = hrLinkLanding(hrPressMarks(DANNY, null), open(DANNY), DANNY).marks
+    const back = hrLinkLanding(pressed, none, null).marks
+    expect(hrLinkLanding(back, open(DANNY), DANNY).lands).toBe(true)
+  })
+
+  it('a login’s id lands once, and the address rewritten to the person’s own id does not land again', () => {
+    const LOGIN = '44444444-4444-4444-8444-444444444444'
+    const first = hrLinkLanding(NO_HR_LANDING, open(MARCUS), LOGIN)
+    expect(first.lands).toBe(true)
+    expect(hrLinkLanding(first.marks, open(MARCUS), MARCUS).lands).toBe(false)
+  })
+
+  it('a link that names no one lands once on its line', () => {
+    const NOBODY = '33333333-3333-4333-8333-333333333333'
+    const first = hrLinkLanding(NO_HR_LANDING, unknown, NOBODY)
+    expect(first.lands).toBe(true)
+    expect(hrLinkLanding(first.marks, unknown, NOBODY).lands).toBe(false)
   })
 })

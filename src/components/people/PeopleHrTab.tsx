@@ -9,7 +9,7 @@ import { derivePersonFileFreshness, type PersonFileFreshness } from '../../lib/p
 import { HrPendingReportsSection } from './HrPendingReportsSection'
 import { PersonFilePanel, type PersonFileView } from './personFile/PersonFilePanel'
 import { HrKeptPlansSection } from './HrKeptPlansSection'
-import { HR_LINK_UNKNOWN_WORDS, hrPersonParams, readHrPersonLink } from '../../lib/people/hrPersonLink'
+import { HR_LINK_UNKNOWN_WORDS, NO_HR_LANDING, hrLinkLanding, hrPersonParams, hrPressMarks, readHrPersonLink, type HrLandingMarks } from '../../lib/people/hrPersonLink'
 
 export { HR_ENTRY_SOURCES } from './personFile/PersonFilePanel'
 
@@ -164,27 +164,25 @@ export default function PeopleHrTab() {
    * Finding 497: a file opened by its address stood about 1,200 px down an unscrolled page, under the whole queue,
    * with no sign on the first screen that it had opened. A press on a name folds the queue; a link did not. A link
    * folds it now too, and what it landed on (the file's name, or the line that says it names no one) is brought into
-   * view and focused once. `landedFor` holds the address that was landed on, so a reload of the roster or a press on
-   * a name, which writes the address itself, brings nothing into view.
+   * view and focused once. The marks hold the address that was landed on and the person a press is writing, so a
+   * reload of the roster or a press on a name, which writes the address itself, brings nothing into view
+   * (`hrLinkLanding`; finding 546 is why a press has a mark of its own).
    */
-  const landedFor = useRef<string | null>(null)
+  const landingMarks = useRef<HrLandingMarks>(NO_HR_LANDING)
   const landingRef = useRef<HTMLElement | null>(null)
   const [landings, setLandings] = useState(0)
   useEffect(() => {
     if (!loaded) return
-    if (link.kind === 'none') {
-      landedFor.current = null
-      return
-    }
-    const fromAddress = landedFor.current !== deepLinkPersonId
+    const look = hrLinkLanding(landingMarks.current, link, deepLinkPersonId)
+    landingMarks.current = look.marks
+    if (link.kind === 'none') return
+    const fromAddress = look.lands
     if (link.kind === 'open') {
-      landedFor.current = link.personId
       setSelectedPersonId(link.personId)
       // The address names the person by their own id from here, so the link copied from it is the file's.
       if (link.personId !== deepLinkPersonId) writePersonToAddress(link.personId)
       if (fromAddress) setQueueOpen(false)
     } else {
-      landedFor.current = deepLinkPersonId
       setSelectedPersonId(null)
     }
     if (fromAddress) setLandings((n) => n + 1)
@@ -266,7 +264,7 @@ export default function PeopleHrTab() {
   const openPerson = (id: string, view: PersonFileView) => {
     setSelectedPersonId(id)
     // The person's own press: the address it writes is not a link to land on.
-    landedFor.current = id
+    landingMarks.current = hrPressMarks(id, deepLinkPersonId)
     writePersonToAddress(id)
     setFileView(view)
     setFileViewKey((k) => k + 1)
