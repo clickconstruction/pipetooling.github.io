@@ -35,9 +35,43 @@ export const PARTS = [
 
 /**
  * The part the build's `tsc -b` checks: the tests do not ship, and the merge queue has checked them.
- * Build mode builds what a config names in `references` first, so the one command checks the lowest project too.
+ * Build mode builds what a config names in `references` first, so the one command would check the lowest
+ * project too, in the same process: `buildRuns` below gives that project a process of its own first.
  */
 export const BUILD_PART = PARTS.find((p) => p.name === 'app')
+
+/** tsc's own words for "build every project, its build info ignored". */
+function forces(arg) {
+  return arg === '--force' || arg === '-f'
+}
+
+/**
+ * The build's tsc runs, in order, each a process of its own (punch list #434). One `tsc -b` of the app part
+ * builds the lowest project it references first and then the app in the same process, and what the first
+ * program held is still there while the second fills: 9,818 MB resident on a runner on 2026-11-29, 72% of its
+ * cap, where the two apart hold 4,430 and 6,530 MB. So the lowest project is built by a `tsc -b` of its own,
+ * and the app's `tsc -b` after it finds that project up to date and reads its declarations.
+ *
+ * `extra` is what the caller passed for tsc. `--force` goes to the first run alone: in the second it would
+ * build the lowest project again, beside the app. There `dropBuildInfo` says the same thing for the app alone:
+ * the runner removes the app's build info, so tsc checks it from nothing.
+ */
+export function buildRuns(extra = []) {
+  const forced = extra.some(forces)
+  return [
+    ...PARTS.filter((p) => p.declarations === true).map((part) => ({ part, args: ['-b', part.config, ...extra], dropBuildInfo: false })),
+    { part: BUILD_PART, args: ['-b', BUILD_PART.config, ...extra.filter((a) => !forces(a))], dropBuildInfo: forced },
+  ]
+}
+
+/**
+ * The line when a build run did not end clean and a run after it never starts, or null. In build mode tsc
+ * skips a project whose reference has errors, so the app was never checked past a lowest project with errors.
+ */
+export function buildStopWords({ part, code, left }) {
+  if (code === 0 || left < 1) return null
+  return `build: ${part.name} (${part.config}) did not end clean (exit ${code}), so the ${left === 1 ? 'run' : `${left} runs`} after it did not start.`
+}
 
 /** The line before a part runs. */
 export function partWords({ index, part, total = PARTS.length }) {
