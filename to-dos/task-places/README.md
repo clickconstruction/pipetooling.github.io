@@ -12,7 +12,7 @@ summary: >
   Today tab opens on a map of the tasks that have a place, in Task Mode and out of it. A task with
   no place is made and done exactly as today. The app asks a phone where it is only on a press and
   never saves where a doer is.
-next: A real task gets a place and a photo, and its person walks to it: every walk so far fed the page made-up places. The notes under What should change next wait for Grace's word.
+next: A real task gets a place and a photo, and its person walks to it: every walk so far fed the page made-up places. The notes under What should change next wait for Grace's word. Counted 2026-11-29 through the dev seat, two weeks after the build, as the opinion line asks: one task carries a place, set on 2026-11-20 from a dev's account, and no task carries a giver's photo of the spot. The presses on the Today map were not counted. Whether the card closes on that count is asked of the person.
 size: L as a train of eight (S · M · M · M · S · M · M · S), built; left: notes only
 blocker: Nothing built is left. The notes are new behavior, so they wait for Grace's word (no major changes on Opus 5.5, 2026-11-13).
 opinion: count use in two weeks: how many tasks carry a place or a photo, and the presses on the Today map. Below a handful, leave it be.
