@@ -12,9 +12,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import ResponsiveModalShell from './ResponsiveModalShell'
+import { setTellTheDevListening } from '../lib/tellTheDev/openBox'
 import { modalFullScreenStorageKey } from '../lib/modalFullScreen'
 
+// The wrench reads whether an answer waits; nothing waits here.
+vi.mock('../hooks/useUnreadDevAnswers', () => ({ useUnreadDevAnswers: () => 0 }))
+
 beforeEach(() => {
+  setTellTheDevListening(false)
   // jsdom has no matchMedia; the shell asks it whether this is a phone (≤640px). Desktop here.
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
@@ -105,5 +110,45 @@ describe('ResponsiveModalShell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to a window' }))
     expect(window.localStorage.getItem(modalFullScreenStorageKey('contract-sweep'))).toBeNull()
     expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy()
+  })
+})
+
+/**
+ * The head's Tell the dev wrench (punch list #380, finding 466). On a phone every window of this shell carries it
+ * beside the ×. It stood 29 by 40 at 375 px. It is a thumb's square now, and its margins give back what it grew by,
+ * so the title keeps its room and the head its height.
+ */
+describe('ResponsiveModalShell: the head’s wrench on a phone', () => {
+  const asPhone = () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({ matches: query === '(max-width: 640px)', media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }))
+  }
+  const draw = () =>
+    render(
+      <ResponsiveModalShell title="Build a paper from settings" onRequestClose={() => undefined}>
+        <p>Made-up words.</p>
+      </ResponsiveModalShell>,
+    )
+
+  it('is a thumb’s square, drawn level with the ×, and takes no more of the title’s room than it did', () => {
+    asPhone()
+    setTellTheDevListening(true)
+    draw()
+    const wrench = screen.getByRole('button', { name: 'Tell the dev' })
+    expect(wrench.style.minWidth).toBe('44px')
+    expect(wrench.style.minHeight).toBe('44px')
+    expect(wrench.style.justifyContent).toBe('center')
+    // The ×'s own lift, and 7.5 px back at each side: 44 less the 29 it was drawn at, halved.
+    expect(wrench.style.margin).toBe('-0.5rem -7.5px 0px')
+    expect(screen.getByRole('button', { name: 'Close' }).style.minHeight).toBe('44px')
+  })
+
+  it('is not drawn at a desk, or while no box is there to answer', () => {
+    setTellTheDevListening(true)
+    draw()
+    expect(screen.queryByRole('button', { name: 'Tell the dev' })).toBeNull()
+    setTellTheDevListening(false)
+    asPhone()
+    draw()
+    expect(screen.queryByRole('button', { name: 'Tell the dev' })).toBeNull()
   })
 })

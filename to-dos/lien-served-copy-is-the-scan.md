@@ -2,7 +2,7 @@
 name: "Lien desk: a filed lien's copy is the signed scan — no print without one, and the scan's pages go in the envelope"
 number: 378
 group: close
-status: asked and designed 2026-11-17 · BUILT 2026-11-19, both PRs of the plan, on the owner's ask of that day: the `drive-link` read as v2.7913 and the gate, the stack and the end of the redrawn COPY page as v2.7916 · neither fragment named this card, so the card read *nothing is built* until 2026-11-27 · both picks answered 2026-11-25 (UTC) in the managing session, after the build and in line with it: retire the redrawn COPY page, and any saved scan passes the gate · left: the live check on a ZZ job, and Taunya's word on the kept redrawn prints of 2026-11-17
+status: asked and designed 2026-11-17 · BUILT 2026-11-19, both PRs of the plan, on the owner's ask of that day: the `drive-link` read as v2.7913 and the gate, the stack and the end of the redrawn COPY page as v2.7916 · neither fragment named this card, so the card read *nothing is built* until 2026-11-27 · both picks answered 2026-11-25 (UTC) in the managing session, after the build and in line with it: retire the redrawn COPY page, and any saved scan passes the gate · 2026-11-27 the kept redrawn prints of 2026-11-17 answered, *the picks stand*: they stay as the record, and the office prints the stamped copies for the ten liens again and mails those · left: the live check on a ZZ job
 summary: >
   After a lien affidavit is filed, § 53.055 has the claimant send a copy of it to the owner, and to the
   original contractor when there is one, by the fifth day. Filed liens, copies to mail prints a page the
@@ -13,9 +13,9 @@ summary: >
   on it, and the scan's own pages are the copy in the envelope. The office already adds those scans
   (Add the stamped scans); nothing reads one back from Drive yet.
 next: The live check under Verify, on a ZZ job only: record a filing, add a made-up two-page PDF, print, and read that the stack holds the letter and both pages for each envelope; then take the scan off and read that the press holds the lien. It is a walk that writes, so each write is asked first. Then Taunya's word on what happens to the kept redrawn prints, and their receipts, of the ten liens printed on 2026-11-17, which read **Print the copies to mail** again since v2.7916. Then retire the card. Answered 2026-11-27 by Taunya, *the picks stand*, on the kept redrawn prints: leave them as the record, and the office prints the stamped copies for the ten liens again and mails those. That printing and mailing is the office's to do; no session prints or mails.
-size: M as a train of two (S to M · M), both built; left: a walk that writes (XS) and one call
+size: M as a train of two (S to M · M), both built; left: a walk that writes (XS)
 ver: v2.7913 · v2.7916
-blocker: None in the code. The live check writes on a ZZ job, and the kept redrawn prints wait on Taunya's word.
+blocker: None in the code. The live check writes on a ZZ job, so each write is asked first. The call on the kept redrawn prints was answered 2026-11-27.
 ---
 
 # A filed lien's copy is the signed scan (#378)
@@ -116,4 +116,4 @@ Later, its own card when asked: Docsmit mails the scan's PDF itself (#366 lists 
 The build went past the plan in three places, each in v2.7916's fragment: one PDF a run in place of the HTML print; a saved copy of more than three pages or over 4 MB is asked about before it prints; and a lien the app did not draw prints its stamped copy with no cover letter.
 `npm run check:edge-drift` on 2026-11-27 reads every function deployed and current, `drive-link` among them.
 v2.7916's walk built the run's PDF from the filed liens on record, read only: nothing was printed, kept or marked. The card's own live check on a ZZ job has not been made.
-Left from v2.7916, and Taunya's: what happens to the kept redrawn prints, and the receipts, of the ten liens printed on 2026-11-17.
+Left from v2.7916, and Taunya's: what happens to the kept redrawn prints, and the receipts, of the ten liens printed on 2026-11-17. Answered 2026-11-27, *the picks stand*: they stay as the record. The office prints the stamped copies for the ten liens again and mails those.

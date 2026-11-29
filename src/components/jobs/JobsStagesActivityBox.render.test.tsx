@@ -280,6 +280,18 @@ describe('the customer’s conversation in the box (v2.6689, punch list #125)', 
     expect(screen.getByLabelText('From the customer, a text').textContent).toBe('Text')
     expect(screen.getByText(/Can you do Thursday after 10 instead\?/)).toBeTruthy()
     expect(screen.getByText('Nobody has answered.')).toBeTruthy()
+    // Her line reaches left of the feed for its tint and its bar. The scroll area clips its sides, so it must hold
+    // that reach inside its own left pad, or the bar is cut (punch list #125, finding 451).
+    const hers = screen.getByText(/Can you do Thursday after 10 instead\?/).closest('[data-activity-entry-kind]') as HTMLElement
+    const scroll = hers.closest('[data-activity-feed-scroll]') as HTMLElement
+    expect(hers.style.boxShadow).toContain('inset 3px 0')
+    const reach = -parseFloat(hers.style.marginLeft)
+    expect(reach).toBeGreaterThanOrEqual(3)
+    expect(parseFloat(scroll.style.paddingLeft)).toBeGreaterThanOrEqual(reach)
+    // The pad is taken back out of the box, so every other line stays where it was.
+    expect(parseFloat(scroll.style.marginLeft)).toBe(-parseFloat(scroll.style.paddingLeft))
+    const ours = screen.getByText(/the city set your inspection/).closest('[data-activity-entry-kind]') as HTMLElement
+    expect(ours.style.marginLeft).toBe('')
     fireEvent.click(screen.getByText(/Can you do Thursday after 10 instead\?/))
     expect(onOpenCustomerDoor).toHaveBeenCalledWith(job)
   })
