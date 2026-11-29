@@ -16,6 +16,7 @@ import { val } from '../valuesInPlace'
 import { onFileCountWords, type AddressOnFile } from './addressesOnFile'
 import { samePlaceKeys, type PlaceAnswer } from './lookAlikes'
 import { SITE_PRINT_LABEL } from '../../../supabase/functions/_shared/paperSitePrint'
+import { quickSendPlan, quickSendReusablePersonRow, resolveQuickSendSource, type QuickSendBookRow, type QuickSendPersonRow, type QuickSendPlan } from '../contractsQuickSend'
 
 /** The longest key and the longest address as written the paper's row takes. */
 export const SITE_KEY_MAX = 300
@@ -167,4 +168,25 @@ export function paperSiteRowNote(entry: Pick<AddressOnFile, 'jobs' | 'bids' | 'd
 export function signedForSiteWords(partyName: string, documentName: string, day: string): string {
   const who = partyName.trim() || 'They'
   return `${who} signed ${documentName} for this site${day ? ` on ${day}` : ''}. One signature covers a site.`
+}
+
+/**
+ * A roster person's own paper, planned for a site (punch list #439): a sub's paper can name the site it is for. The
+ * copy to send again is one for the same site. A paper for another site, or for none, is left as it is, so one
+ * signature covers one site. `signed` is the person's signature for this site, which stops the send. With no site
+ * named, only the copies that name none count.
+ */
+export function personSitePlan<T extends QuickSendPersonRow & PaperSiteRow>(input: {
+  documentName: string
+  personName: string
+  book: readonly QuickSendBookRow[]
+  personDocuments: readonly T[]
+  site: PaperSite | null
+  answers: ReadonlyArray<PlaceAnswer>
+}): { existing: T | null; plan: QuickSendPlan; signed: T | null } {
+  const here = rowsForSite(input.personDocuments, input.site, input.answers)
+  const signed = input.site ? (here.find((d) => d.person_name === input.personName && d.document_name === input.documentName && d.status === 'signed') ?? null) : null
+  const existing = quickSendReusablePersonRow({ documentName: input.documentName, personName: input.personName, personDocuments: here })
+  const source = resolveQuickSendSource({ documentName: input.documentName, templateDocuments: input.book, personDocuments: input.personDocuments })
+  return { existing, plan: quickSendPlan({ existing, source }), signed }
 }
