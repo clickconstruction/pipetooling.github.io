@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Partner } from '../../lib/gc/types'
-import { dayWithItsYear } from '../../lib/dayWithItsYear'
-import { daysUntil } from '../../lib/gc/words'
+import { insuranceChip } from '../../lib/gc/paperworkChips'
 import { useCompanyOpener } from './gcCompanyOpener'
 import { Chip } from './gcUi'
 
@@ -12,7 +11,7 @@ import { Chip } from './gcUi'
  * Documents row.
  */
 export function PaperworkChips({ partner, today }: { partner: Partner; today: string }) {
-  const coiOk = partner.coiExpires !== null && daysUntil(partner.coiExpires, today) >= 0
+  const insurance = insuranceChip(partner, today)
   const opener = useCompanyOpener()
   const wrap = (doc: string, label: string, chip: ReactNode) =>
     opener ? (
@@ -39,8 +38,8 @@ export function PaperworkChips({ partner, today }: { partner: Partner; today: st
       {wrap(
         'insurance',
         'the insurance certificate',
-        <Chip tone={coiOk ? 'green' : 'red'}>
-          {partner.coiExpires ? (coiOk ? `Insured to ${dayWithItsYear(partner.coiExpires, today)}` : `Insurance expired ${dayWithItsYear(partner.coiExpires, today)}`) : 'No insurance on file'}
+        <Chip tone={insurance.tone}>
+          {insurance.words}
         </Chip>,
       )}
       {wrap('w9', 'the W-9', <Chip tone={partner.w9 ? 'green' : 'red'}>{partner.w9 ? 'W-9' : 'No W-9'}</Chip>)}
