@@ -473,7 +473,7 @@ export function JobDocumentsRequiredPapers({
                         type="search"
                         value={findTyped}
                         onChange={(e) => setFindTyped(e.target.value)}
-                        placeholder={JOB_PICK_WORDS.find}
+                        placeholder={JOB_PICK_WORDS.findShort}
                         aria-label={JOB_PICK_WORDS.find}
                         data-job-paper-find=""
                         style={{ minHeight: 44, padding: '0 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 7, background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '1rem', width: '100%', boxSizing: 'border-box' }}

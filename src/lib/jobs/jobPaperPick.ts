@@ -18,6 +18,8 @@ export const JOB_PICK_OTHER_SHOWN = 4
 
 export const JOB_PICK_WORDS = {
   find: 'Find a paper by its name, its packet or a tag',
+  /** Inside the box, short enough for a phone. The long words are the box's name. */
+  findShort: 'Find by name, packet or tag',
   clear: 'Clear the find box',
   /** After the name of the forms group, while it is folded. */
   formsHint: 'A GC’s own form is ticked on its row.',
