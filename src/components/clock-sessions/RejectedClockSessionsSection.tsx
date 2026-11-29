@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { restoreRejectedClockSessions } from '../../lib/restoreRejectedClockSessions'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import type { ClockSessionRow } from '../../types/clockSessions'
-import { deleteSessionConfirm } from '../../lib/clock/clockSessionConfirm'
+import { deleteSessionConfirm, sessionPressName } from '../../lib/clock/clockSessionConfirm'
 import { ClockSessionsSection } from './ClockSessionsSection'
 import type { EmptyStateWords } from '../EmptyState'
 
@@ -67,6 +67,7 @@ export function RejectedClockSessionsSection({
         <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             type="button"
+            aria-label={sessionPressName('Return to pending', s)}
             onClick={async () => {
               if (
                 !(await confirmDialog({
@@ -101,6 +102,7 @@ export function RejectedClockSessionsSection({
           {onEdit && (
             <button
               type="button"
+              aria-label={sessionPressName('Edit', s)}
               onClick={() => onEdit(s)}
               style={{
                 ...btnSm,
@@ -115,6 +117,7 @@ export function RejectedClockSessionsSection({
           {canDeleteRejectedSessions ? (
             <button
               type="button"
+              aria-label={sessionPressName('Delete', s)}
               onClick={async () => {
                 if (!(await confirmDialog(deleteSessionConfirm(s)))) return
                 try {
