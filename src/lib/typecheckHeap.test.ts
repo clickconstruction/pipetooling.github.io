@@ -162,7 +162,7 @@ describe('typecheckHeap: the wiring', () => {
     for (const [name, script] of Object.entries(pkg.scripts)) {
       expect(script, `package.json's ${name} runs tsc -b or tsc -p tsconfig.json by its own heap`).not.toMatch(/max-old-space-size=\d+ node_modules\/typescript\/bin\/tsc (-b|-p tsconfig\.json)/)
     }
-    expect(read('scripts', 'tsc-build.mjs')).toContain("runTsc('build', ['-b', BUILD_PART.config, ...process.argv.slice(2)], { label: BUILD_PART.name })")
+    expect(read('scripts', 'tsc-build.mjs')).toContain("runTsc('build', run.args, { label: run.part.name })")
     expect(read('scripts', 'typecheck-queued.mjs')).toContain("runTscUnderHeap('typecheck', ['-p', part.config, ...process.argv.slice(2)], { label: part.name })")
   })
 

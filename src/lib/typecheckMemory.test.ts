@@ -271,6 +271,6 @@ describe('typecheckMemory: the wiring', () => {
 
   it('each caller names its run, so the line says which part it was', () => {
     expect(read('scripts', 'typecheck-queued.mjs')).toContain('{ label: part.name }')
-    expect(read('scripts', 'tsc-build.mjs')).toContain('{ label: BUILD_PART.name }')
+    expect(read('scripts', 'tsc-build.mjs')).toContain('{ label: run.part.name }')
   })
 })
