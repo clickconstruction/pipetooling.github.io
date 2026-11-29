@@ -43,7 +43,8 @@ export type BidPhotosAsk =
   | { action: 'make'; bidId: string }
   | { action: 'thumb' | 'full'; bidId: string; fileId: string }
   | { action: 'rename'; bidId: string; photoId: string; name: string }
-  | { action: 'remove' | 'restore'; bidId: string; photoIds: string[] }
+  | { action: 'remove'; bidId: string; photoIds: string[] }
+  | { action: 'restore'; bidId: string; photoIds: string[] }
 
 /** The request body as an ask, or null when it is not one this door takes. */
 export function parseBidPhotosAsk(body: unknown): BidPhotosAsk | null {
