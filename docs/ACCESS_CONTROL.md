@@ -210,6 +210,7 @@ on top of the normal role permissions:
 
 - **Training mode** (`users.read_only`) — the tester rung: full role visibility, zero writes.
   Two writes are let through, each its own open row and nothing else: a clock punch (`clock_sessions`) and, since v2.7666, a note to the dev (`help_feedback`, punch list #380), each by a row guard in place of the statement trigger.
+  Since v2.8941 (finding 536, `docs/migrations/20261129170223_storage_training_fence.md`) the zero holds for files too: `storage.objects`, which the public schema's sweep leaves out, carries `read_only_users_cannot_insert`, `_update` and `_delete` as restrictive policies for the signed-in role, so a training account adds, replaces and removes no file in any bucket and still reads and downloads, and the service role's writes are untouched.
 - **The twin write-fence** (v2.2428, `apply_digital_twin_write_blocks()`): restrictive
   policies on every RLS-enabled table, `(NOT is_digital_twin()) OR (<allowance>)` — a no-op
   for every real user.
