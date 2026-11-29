@@ -40,6 +40,8 @@ import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { ContractBookModal, type ContractBookTemplateDocument } from './ContractBookModal'
 
 const PACKET = [{ id: 't1', name: 'ZZ Test papers', sequence_order: 1 } as never]
+/** A made-up built paper's id, as a kept paper's tag names it. */
+const SOURCE = '7f3a2c1e-9b44-4d0a-8c1f-5e2d6a0b9c13'
 const doc = (over: Partial<ContractBookTemplateDocument>): ContractBookTemplateDocument =>
   ({ id: 'd1', template_id: 't1', document_name: 'ZZ Test site rules', sequence_order: 1, book_body_html: '<p>Placeholder words.</p>', book_body_format: 'html', tags: [], canonical_document_url: null, updated_at: '2026-11-20T00:00:00Z', book_version_date: null, audience: 'staff', ...over }) as ContractBookTemplateDocument
 
@@ -142,6 +144,32 @@ describe('the Secrecy agreement tick in the Contract library', () => {
     await waitFor(() => expect(calls.rpcs).toHaveLength(1))
     expect(calls.rpcs[0]!.name).toBe('update_contract_book_entry')
     expect(calls.rpcs[0]!.args.p_tags).toEqual(['NDA'])
+  })
+
+  it('a kept paper’s row says where its words came from, and draws none of its three tags as a chip', () => {
+    open([
+      doc({ id: SOURCE, document_name: 'ZZ Test built paper', tags: [] }),
+      doc({ id: 'k1', document_name: 'ZZ Test kept paper', tags: ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict', 'site'] }),
+    ])
+    const words = document.querySelectorAll('[data-kept-words]')
+    expect(words).toHaveLength(1)
+    expect(words[0]!.textContent).toBe('Made from ZZ Test built paper, revision 4, at Strict.')
+    expect(document.body.textContent).not.toContain('kept-from:')
+    expect(document.body.textContent).not.toContain('kept-revision:')
+    expect(document.body.textContent).not.toContain('kept-level:')
+    // The office's own tag is still a chip.
+    expect(screen.getByText('site')).toBeTruthy()
+  })
+
+  it('Edit on a kept paper opens the Tags box without its three tags, and a save keeps them', async () => {
+    open([doc({ id: 'k1', document_name: 'ZZ Test kept paper', tags: ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict', 'site'] })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    expect(field('Tags (comma-separated)').value).toBe('site')
+    fireEvent.change(field('Tags (comma-separated)'), { target: { value: 'site, kept-revision:9, north' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'site', 'north', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict'])
   })
 
   it('Edit on an unticked paper ticks it on, and every other tag is kept', async () => {
