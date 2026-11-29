@@ -16,6 +16,9 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 
+/** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
+export type SendWindowSigner = { name: string; title: string; email: string; company: string }
+
 /**
  * Send for signature: the one window that emails a person's paper to sign. People → Contracts opens it from a paper's
  * Send or Resend and from a quick-send pick; Documents → Agreements opens it from a waiting line's Send again. It shows
@@ -44,6 +47,8 @@ export function ContractSendWindow({
   party = null,
   preparePartyPaper,
   siteSlot = null,
+  askSlot,
+  seedRow,
   rowSite,
   onClose,
   onRowWritten,
@@ -78,6 +83,16 @@ export function ContractSendWindow({
   preparePartyPaper?: (input: PartySendInput) => Promise<string>
   /** The line that says which site the paper names, with its presses, drawn under who it is with (punch list #439). The caller owns it. */
   siteSlot?: ReactNode
+  /**
+   * What the paper will ask its signer, drawn under who signs (punch list #452). The caller owns it and is handed the
+   * signer as the boxes stand, since what is filled in ahead follows the name, the title and the address typed here.
+   */
+  askSlot?: (signer: SendWindowSigner) => ReactNode
+  /**
+   * Fills the paper in ahead, once its row is there and before the email goes. A failure never holds the send: the
+   * paper goes with nothing filled in, and the window says so.
+   */
+  seedRow?: (docId: string, signer: SendWindowSigner) => Promise<void>
   /** The site a roster sub's new paper names (punch list #439): written with the row, right before the email goes. */
   rowSite?: PaperSiteColumns
   onClose: () => void
@@ -245,6 +260,13 @@ export function ContractSendWindow({
         setError('Could not prepare the document to send')
         return
       }
+      if (seedRow) {
+        try {
+          await seedRow(id, { name: signerName, title: signerTitle, email, company })
+        } catch (e) {
+          showToast(`Nothing was filled in ahead on the paper. ${formatErrorMessage(e, 'The paper’s row did not take it.')}`, 'info')
+        }
+      }
       const result = await sendPersonPaperForSignature({
         documentId: id,
         mode: 'email',
@@ -360,6 +382,7 @@ export function ContractSendWindow({
             The paper will say: <strong>{partySaysLine(party, company, signerName, signerTitle).replace(/\.$/, '')}.</strong>
           </p>
         ) : null}
+        {askSlot ? askSlot({ name: signerName, title: signerTitle, email, company }) : null}
         <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
           <span style={{ fontWeight: 600 }}>Email subject (optional)</span>
           <input

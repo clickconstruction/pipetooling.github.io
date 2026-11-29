@@ -41,6 +41,7 @@ The inspector on the right describes the selected box.
 - **Label** is what the signer sees for that box. Use plain words, like *Your name as on your tax return*. It has an optional Español label and a help line.
 - **What it is about**: says what a text box means, such as a mailing address or a title. Pick *Nothing more. Plain text.* for an ordinary box.
 - **Whose it is**: the signer, or us after they sign.
+- **Fill in ahead**: fills the box before the signer opens it, from what we know of them. **Send a paper** shows what will be filled in. Pick *Nothing. They type it.* to leave it for the signer. A number and initials are never filled in ahead.
 - **Type**: text, digits, checkbox, signature, date or constant. Digits are masked, for example `###-##-####`. A date is today or typed. A constant is printed every time, like your company's name and address in the requester box.
 - **Sensitive**: tick it for a Social Security number or EIN. An EIN is an employer tax number. The answer is masked after entry. Afterward it exists only inside the signed PDF, never on the person's row.
 - **Group**: checkboxes that are "pick one of" share a group. **One-of set**: two boxes where the signer fills exactly one, such as SSN or EIN.
