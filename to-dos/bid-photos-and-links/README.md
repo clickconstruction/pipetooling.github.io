@@ -593,6 +593,11 @@ What it did not fix, and is the owner's:
   the pick *the words*: "Picks stand". A role that was not read is told there is no signal, and the page reads the
   role again when the signal is back. Held by its tests. Not seen with a real network cut.
 
+- ~~**The Bid Board slid 15 px sideways on a 320 px phone** (finding 506, seen in the smoke's run of 2026-11-29): since
+  PR 6 a phone card's row of Links slots is seven wide, 308 px of presses in a card with 293 to give.~~ Mended in
+  v2.8909: on a phone card the row is a grid no wider than the card, so the seven slots narrow together and keep their
+  place. Measured in a real browser on a scratch page; the smoke's 320 px page is its proof on the live site.
+
 - **A superintendent and the Bid Board.** `canOpenBids` lets the role open the page, and no policy
   on `bids` names it. What the board shows them was not walked live.
 - **`drive-intake` has no caller on a screen.** The form's Project Folder is paste only, so every
