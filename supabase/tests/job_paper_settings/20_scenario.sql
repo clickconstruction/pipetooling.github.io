@@ -3,7 +3,7 @@
 -- runs through the database here and through the kernel in src/lib/contracts/jobPaperSettings.cases.test.ts, which
 -- reads the JSON of jps.cases out of this file: which way a change of picks goes, the picks in plain words, and the
 -- seal. Then the presses: a job with no settings behaves as before; settings are taken on an entry built from them and
--- refused on a plain one; the read-revision rule; who may set them; a copy is made for the job and never bare; a copy
+-- refused on a plain one; the read-revision rule, lifted, so any job takes an unread paper; who may set them; a copy is made for the job and never bare; a copy
 -- is signed only with the paper frozen as the database reads it; the lock at the first signature; a change after it,
 -- tighter or looser, makes a new row that everyone signs again (migration *_settings_page_ground, the ground under
 -- step 4); a later clause edit leaves the signed words as they were; and the page's ground: the shape of a choice's
@@ -255,8 +255,11 @@ SET LOCAL ROLE authenticated;
 SELECT jps.refused('by the old two names it is refused', format($q$SELECT public.job_papers_require(%L, ARRAY[%L::uuid])$q$, jps.id('e1'), jps.id('c1')), 'Settings bed paper (test) is built from settings. Require it with its settings.');
 SELECT jps.refused('a setting unpicked', format($q$SELECT public.job_papers_require(%L, ARRAY[%L::uuid], %L::jsonb)$q$, jps.id('e1'), jps.id('c1'), jsonb_build_object(jps.id('c1')::text, '{"settings":{"photos":"standard","term":"short"}}'::jsonb)), 'Pick Direct enforcement.');
 SELECT jps.refused('a blank with no value', format($q$SELECT public.job_papers_require(%L, ARRAY[%L::uuid], %L::jsonb)$q$, jps.id('e1'), jps.id('c1'), jsonb_build_object(jps.id('c1')::text, '{"settings":{"photos":"standard","term":"short","enforce":"yes"},"fields":{"party":"  "}}'::jsonb)), 'has a blank with no value: Protected party.');
--- The read-revision rule: nobody has read this paper, so only the ZZ Test job takes it.
-SELECT jps.refused('a job that is not a ZZ Test job does not take an unread paper', format($q$SELECT public.job_papers_require(%L, ARRAY[%L::uuid], %L::jsonb)$q$, jps.id('e2'), jps.id('c1'), jsonb_build_object(jps.id('c1')::text, '{"settings":{"photos":"standard","term":"short","enforce":"no"}}'::jsonb)), 'Settings bed paper (test) has not been read by an attorney as it reads today. Until it is, only a ZZ Test job takes it.');
+-- The read-revision rule is lifted (migration *_job_paper_unread_warns): nobody has read this paper, and a job that is
+-- not a ZZ Test job takes it all the same. The take is rolled back, so the job is free for the steps below.
+SAVEPOINT jps_unread_take;
+SELECT jps.same('a job that is not a ZZ Test job takes an unread paper too', public.job_papers_require(jps.id('e2'), ARRAY[jps.id('c1')], jsonb_build_object(jps.id('c1')::text, '{"settings":{"photos":"standard","term":"short","enforce":"no"}}'::jsonb))::text, '1');
+ROLLBACK TO SAVEPOINT jps_unread_take;
 SELECT jps.same('the ZZ Test job takes it, with a pick that is not on the list left behind', public.job_papers_require(jps.id('e1'), ARRAY[jps.id('c1'), jps.id('c2')], jsonb_build_object(jps.id('c1')::text, '{"settings":{"photos":"standard","term":"short","enforce":"no","badges":"on"},"fields":{"party":"  ","nope":"x"}}'::jsonb))::text, '2');
 SELECT jps.same('the row carries the picks, the Book''s revision and its own first number, and no body',
   (SELECT r.settings::text || '|' || coalesce(r.fields::text, 'none') || '|' || r.book_revision || '|' || r.settings_revision || '|' || (r.body_html IS NULL)::text || '|' || (r.settings_set_by = jps.id('a2'))::text
@@ -409,7 +412,8 @@ SELECT jps.same('a typed blank alone, after a signature, makes the next row', (S
 SELECT jps.same('and the row notes the Book revision it was set against', (SELECT r.book_revision::text FROM public.job_required_papers r WHERE r.id = jps.row_of(jps.id('e1'), jps.id('c1'))), '2');
 RESET ROLE;
 
--- 10 · The read-revision rule, on a job that is not a ZZ Test job: only the revision an attorney read.
+-- 10 · A job that is not a ZZ Test job, across a read mark and a clause edit that leaves the paper unread again. The
+-- read-revision rule is lifted: the unread paper is still read, and its settings still change.
 SELECT jps.as_user(jps.id('a3'));
 SET LOCAL ROLE authenticated;
 SELECT jps.same('the controller marks the revision as read', (SELECT r ->> 'state' FROM public.mark_paper_read(jps.id('c1'), 'Avery Stone', current_date) AS r), 'read');
@@ -425,12 +429,14 @@ SELECT jps.same('the controller edits a clause again, so the paper is unread aga
 RESET ROLE;
 SELECT jps.as_user(jps.id('a2'));
 SET LOCAL ROLE authenticated;
-SELECT jps.refused('the other job''s paper is not read until an attorney has read the new revision', format($q$SELECT public.job_paper_clauses(%L)$q$, jps.row_of(jps.id('e2'), jps.id('c1'))), 'Settings bed paper (test) has not been read by an attorney as it reads today.');
-SELECT jps.refused('nor are its settings changed', format($q$SELECT public.job_paper_set_settings(%L, '{"photos":"strict","term":"long","enforce":"no"}'::jsonb)$q$, jps.row_of(jps.id('e2'), jps.id('c1'))), 'Settings bed paper (test) has not been read by an attorney as it reads today.');
+SELECT jps.same('the other job''s paper still reads, at the new revision no attorney has read', (SELECT p ->> 'revision' FROM public.job_paper_clauses(jps.row_of(jps.id('e2'), jps.id('c1'))) AS p), '3');
+SAVEPOINT jps_unread_set;
+SELECT jps.same('and its settings can be changed', (SELECT (r ->> 'state') IS NOT NULL FROM public.job_paper_set_settings(jps.row_of(jps.id('e2'), jps.id('c1')), '{"photos":"strict","term":"long","enforce":"no"}'::jsonb) AS r)::text, 'true');
+ROLLBACK TO SAVEPOINT jps_unread_set;
 SELECT jps.same('the ZZ Test job''s paper still reads', (SELECT p ->> 'revision' FROM public.job_paper_clauses(jps.row_of(jps.id('e1'), jps.id('c1'))) AS p), '3');
 RESET ROLE;
 SELECT jps.signed_out();
-SELECT jps.refused('and nobody signs the other job''s paper meanwhile', format($q$UPDATE public.person_contract_documents SET status = 'signed', paper_revision = 3, clause_versions = '{"lang":"en"}'::jsonb WHERE id = %L$q$, jps.copy_of(jps.row_of(jps.id('e2'), jps.id('c1')), jps.id('b2'))), 'Settings bed paper (test) has not been read by an attorney as it reads today.');
+-- Signing is not held for the read either. Dana signs below, after the mark, with the paper frozen as the database reads it.
 SELECT jps.as_user(jps.id('a3'));
 SET LOCAL ROLE authenticated;
 SELECT jps.same('the controller marks the new revision as read', (SELECT r ->> 'state' FROM public.mark_paper_read(jps.id('c1'), 'Avery Stone', current_date) AS r), 'read');
