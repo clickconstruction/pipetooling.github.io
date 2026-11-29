@@ -7,6 +7,7 @@ import { staffAwarePublicHeaders } from '../publicFunctionStaffHeaders'
 import { supabase } from '../supabase'
 import type { Landed } from './documentBuildersIo'
 import { DOCUMENT_BUILDER_LINK_WORDS, documentBuilderLinkDevice, documentBuilderLinkEndedWhy, type DocumentBuilderLinkOpen, type DocumentBuilderLinkState } from './link'
+import { documentBuilderLinkVisitor, documentBuilderLinkVisitsFrom, type DocumentBuilderLinkVisits } from './linkVisitors'
 import { parseResolvedSheet, type ResolvedSheet } from './sheet'
 
 // The deployed build's address ends in a slash, the local one does not: both read the same here.
@@ -55,14 +56,50 @@ function deviceNow(): Record<string, string> {
   }
 }
 
+/** Where the browser keeps its mark. One mark a browser, whichever link it opens. */
+export const LINK_VISITOR_KEY = 'pipetooling.link-visitor'
+
+/**
+ * The browser's mark (punch list #416, part 4): random letters made on the first open of any link and kept in this
+ * browser, so the same browser coming back reads as the same visitor. It names nobody, and the page a link opens
+ * says that opens are noted. A browser that keeps nothing, a private window on some, sends none: null.
+ */
+export function linkVisitorMark(store: Pick<Storage, 'getItem' | 'setItem'> | null | undefined, make: () => string): string | null {
+  if (!store) return null
+  try {
+    const kept = documentBuilderLinkVisitor(store.getItem(LINK_VISITOR_KEY))
+    if (kept) return kept
+    const made = documentBuilderLinkVisitor(make())
+    if (!made) return null
+    store.setItem(LINK_VISITOR_KEY, made)
+    // A browser that takes the write and keeps nothing has no mark worth sending.
+    return documentBuilderLinkVisitor(store.getItem(LINK_VISITOR_KEY)) === made ? made : null
+  } catch {
+    return null
+  }
+}
+
+function markNow(): string | null {
+  try {
+    return linkVisitorMark(window.localStorage, () => {
+      const bytes = new Uint8Array(16)
+      crypto.getRandomValues(bytes)
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    })
+  } catch {
+    return null
+  }
+}
+
 /**
  * Open a link by its code, as whoever holds it. A teammate's session rides along so their look is not counted, and
- * so the open is kept under their account. The device's few details ride along for someone with no account.
+ * so the open is kept under their account. The device's few details and the browser's mark ride along for someone
+ * with no account.
  */
 export async function openBuilderLink(code: string): Promise<BuilderLinkView> {
   let res: Response
   try {
-    res = await fetch(FUNCTION_URL, { method: 'POST', headers: { ...(await staffAwarePublicHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'open', code, device: deviceNow() }) })
+    res = await fetch(FUNCTION_URL, { method: 'POST', headers: { ...(await staffAwarePublicHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'open', code, device: deviceNow(), visitor: markNow() }) })
   } catch {
     return { kind: 'signal' }
   }
@@ -85,14 +122,21 @@ function openFrom(raw: unknown): DocumentBuilderLinkOpen | null {
   return { at: raw.at, viewer: raw.viewer === 'staff' || raw.viewer === 'preview' ? raw.viewer : 'outside', name: text(raw.name), ip: text(raw.ip), agent: text(raw.agent), device: documentBuilderLinkDevice(raw.device) }
 }
 
-/** Who opened the link, when the function says: an older function says nothing, and the card then shows no list. */
-function historyFrom(raw: Record<string, unknown>): { opens?: DocumentBuilderLinkOpen[]; opensTotal?: number } {
+/** A link's state with its opens grouped into visitors, when the function hands them (part 4). */
+export type BuilderLinkState = DocumentBuilderLinkState & { visits?: DocumentBuilderLinkVisits }
+
+/**
+ * Who opened the link, when the function says: an older function says nothing, and the card then shows no list. The
+ * opens grouped into visitors ride beside them from a function that groups, and the card then lists visitors.
+ */
+function historyFrom(raw: Record<string, unknown>): { opens?: DocumentBuilderLinkOpen[]; opensTotal?: number; visits?: DocumentBuilderLinkVisits } {
   if (!Array.isArray(raw.opens)) return {}
   const opens = raw.opens.map(openFrom).filter((o): o is DocumentBuilderLinkOpen => o != null)
-  return { opens, opensTotal: typeof raw.opensTotal === 'number' && raw.opensTotal >= opens.length ? raw.opensTotal : opens.length }
+  const visits = documentBuilderLinkVisitsFrom(raw.visits)
+  return { opens, opensTotal: typeof raw.opensTotal === 'number' && raw.opensTotal >= opens.length ? raw.opensTotal : opens.length, ...(visits ? { visits } : {}) }
 }
 
-export function stateFrom(raw: unknown): DocumentBuilderLinkState | null {
+export function stateFrom(raw: unknown): BuilderLinkState | null {
   if (!isRecord(raw)) return null
   if (raw.on === false) return { on: false, endedAt: typeof raw.endedAt === 'string' ? raw.endedAt : null, endedWhy: documentBuilderLinkEndedWhy(raw.endedWhy), ...historyFrom(raw) }
   if (raw.on === true && (typeof raw.code === 'string' || raw.code === null) && typeof raw.madeAt === 'string') {
@@ -102,7 +146,7 @@ export function stateFrom(raw: unknown): DocumentBuilderLinkState | null {
 }
 
 /** One of the dev's presses: read the link, make a new one (the old one stops), or switch it off. */
-async function desk(action: 'desk.state' | 'desk.mint' | 'desk.end', builderKey: string, sheetId: string | null): Promise<Landed<DocumentBuilderLinkState>> {
+async function desk(action: 'desk.state' | 'desk.mint' | 'desk.end', builderKey: string, sheetId: string | null): Promise<Landed<BuilderLinkState>> {
   let token: string | null = null
   try {
     token = (await supabase.auth.getSession()).data.session?.access_token ?? null

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BILLS_PAID_CAME_BACK,
+  BILLS_PAID_CAME_BACK_NOT_ADDED,
+  BILLS_PAID_RETURNS_UNREAD,
+  billsPaidAdds,
   BILLS_PAID_LEFT_OUT,
   BILLS_PAID_CSV_HEAD,
   BILLS_PAID_NO_BILL_NOT_ADDED,
@@ -46,7 +50,7 @@ import {
 } from './billsPaidDays'
 import { buildMoneyInWeek } from '../moneyInWeek'
 import { plainSentence } from '../valuesInPlace'
-import type { MoneyInDeposit, MoneyInUnlinkedPayment } from '../moneyInDeposits'
+import { returnedPaymentIdsOfCases, type MoneyInDeposit, type MoneyInUnlinkedPayment } from '../moneyInDeposits'
 
 // Made-up data throughout: no live bill, job, customer, check number or amount.
 const B = (n: number) => `bbbbbbbb-0000-4000-8000-00000000000${n}`
@@ -244,7 +248,7 @@ describe('billsPaid — the month', () => {
     // Nov 1, 2026 is a Sunday.
     expect(grid.blanks).toBe(0)
     expect(grid.cells).toHaveLength(30)
-    expect(grid.cells[17]).toEqual({ ymd: '2026-11-18', day: 18, sum: { payments: 1, total: 2480 }, today: false, later: false, credits: 0 })
+    expect(grid.cells[17]).toEqual({ ymd: '2026-11-18', day: 18, sum: { payments: 1, total: 2480 }, today: false, later: false, credits: 0, cameBack: 0 })
     expect(grid.cells[19]!.sum).toEqual({ payments: 2, total: 6670 })
     expect(grid.cells[22]).toMatchObject({ day: 23, today: true, later: false, sum: { payments: 1, total: 1500 } })
     expect(grid.cells[23]).toMatchObject({ day: 24, later: true })
@@ -471,5 +475,86 @@ describe('billsPaid — deposits on no bill', () => {
     expect(billsPaidSum(lines.filter((l) => l.ymd === '2026-11-20')).total).toBe(6670)
     expect(billsPaidMonthHtml(lines, { month: '2026-11', how: 'all', printedAtIso: '2026-11-23T21:00:00.000Z' })).not.toContain('on no bill')
     expect(billsPaidCsv(lines)).not.toContain('on no bill')
+  })
+})
+
+describe('billsPaid — a payment whose check came back (punch list #440, piece 2)', () => {
+  // The 20th's check, c1 and c2 on one deposit, came back. Its return case is open, and it still carries c1.
+  const cases = [{ source: 'returned', live_payments: [{ payment_id: 'c1' }], recorded_payment: null }]
+  const returnedPaymentIds = returnedPaymentIdsOfCases(cases)
+  const back = billsPaidLines({ ...month, returnedPaymentIds })
+  const day = back.filter((l) => l.ymd === '2026-11-20')
+
+  it('keeps the line, marks it, and takes it out of the day’s figure', () => {
+    expect(day.map((l) => [l.id, l.cameBack])).toEqual([['c1', true], ['c2', false]])
+    expect(billsPaidSum(day)).toEqual({ payments: 1, total: 2260 })
+    // Without the cases the day reads as it always did.
+    expect(billsPaidSum(lines.filter((l) => l.ymd === '2026-11-20'))).toEqual({ payments: 2, total: 6670 })
+    expect(lines.every((l) => l.cameBack === false)).toBe(true)
+  })
+
+  it('says a line is money by one rule: not a credit in kind, and not a check that came back', () => {
+    expect(billsPaidAdds({ inKind: false, cameBack: false })).toBe(true)
+    expect(billsPaidAdds({ inKind: true, cameBack: false })).toBe(false)
+    expect(billsPaidAdds({ inKind: false, cameBack: true })).toBe(false)
+  })
+
+  it('leaves it out of the month, the tiles and the newest paid day', () => {
+    expect(billsPaidSum(back).total).toBe(billsPaidSum(lines).total - 4410)
+    expect(billsPaidTiles(back, '2026-11', '2026-11-23').month.total).toBe(billsPaidTiles(lines, '2026-11', '2026-11-23').month.total - 4410)
+    // A month whose only payment came back has no day money came.
+    const only = billsPaidLines({ ...input([payment({ id: 'c1', billId: B(2), jobId: J(2), amount: 4410, paidOn: '2026-11-20', paymentType: 'Check' })]), returnedPaymentIds })
+    expect(billsPaidLastPaidDay(only, '2026-11', '2026-11-23')).toBe('')
+  })
+
+  it('marks a day that holds only such a payment, as a credit’s day is marked', () => {
+    const only = billsPaidLines({ ...input([payment({ id: 'c1', billId: B(2), jobId: J(2), amount: 4410, paidOn: '2026-11-20', paymentType: 'Check' })]), returnedPaymentIds })
+    const cell = billsPaidMonthCells(only, '2026-11', '2026-11-23').cells.find((c) => c.ymd === '2026-11-20')!
+    expect(cell.sum).toEqual({ payments: 0, total: 0 })
+    expect(cell.cameBack).toBe(1)
+    expect(billsPaidCellCredit(cell)).toBe('1 back')
+    expect(billsPaidCellCredit(cell, true)).toBe('back')
+    expect(billsPaidCellLabel(cell)).toBe('Fri, Nov 20, 1 payment came back, not added')
+    // A day with money beside it says its money alone.
+    const mixed = billsPaidMonthCells(back, '2026-11', '2026-11-23').cells.find((c) => c.ymd === '2026-11-20')!
+    expect(billsPaidCellCredit(mixed)).toBe('')
+  })
+
+  it('says so in the spreadsheet and the print', () => {
+    const row = billsPaidCsv(back).split('\n').find((r) => r.includes('4410.00')) ?? ''
+    expect(row.split(',')[BILLS_PAID_CSV_HEAD.indexOf('In the day total')]).toContain('no')
+    expect(billsPaidMonthHtml(back, { month: '2026-11', how: 'all', printedAtIso: '2026-11-23T21:00:00.000Z' })).toContain('came back, not added')
+    expect(billsPaidMonthHtml(lines, { month: '2026-11', how: 'all', printedAtIso: '2026-11-23T21:00:00.000Z' })).not.toContain('came back')
+  })
+
+  it('reads the list Money in reads: a check the bank never saw is no return of money', () => {
+    expect([...returnedPaymentIdsOfCases([{ source: 'unbanked', live_payments: [{ payment_id: 'c1' }], recorded_payment: null }])]).toEqual([])
+    expect([...returnedPaymentIds]).toEqual(['c1'])
+  })
+
+  it('gives the Dashboard’s Money in and this page one figure for the day', () => {
+    // Money in: both payments sit in one posted deposit, and the open return case still carries c1.
+    const week = buildMoneyInWeek({
+      payments: [
+        { paymentId: 'c1', jobId: J(2), usd: 4410, paidOnYmd: '2026-11-20', paymentType: 'checkDeposit', note: null, referenceNumber: '4417', payerName: 'Sable Ridge Builders', bankTransactionId: 'dep-f' },
+        { paymentId: 'c2', jobId: J(3), usd: 2260, paidOnYmd: '2026-11-20', paymentType: 'checkDeposit', note: null, referenceNumber: '4417', payerName: 'Sable Ridge Builders', bankTransactionId: 'dep-f' },
+      ],
+      unlinked: [],
+      deposits: [],
+      linkedDeposits: new Map([['dep-f', { postedYmd: '2026-11-20', kind: 'checkDeposit' }]]),
+      returns: [{ id: 'ret-1', payerName: 'Sable Ridge Builders', usd: 4410, cameBackYmd: '2026-11-21', chip: 'came back · Insufficient funds', livePaymentIds: ['c1'], jobId: J(2) }],
+      unbankedCount: 0,
+      pile: [],
+      claims: null,
+      stripeOpenInvoiceIds: new Set<string>(),
+      payout: null,
+      todayYmd: '2026-11-22',
+    })
+    expect(week.days.find((d) => d.ymd === '2026-11-20')?.landedUsd).toBe(billsPaidSum(day).total)
+  })
+
+  it('names its words', () => {
+    expect(`${BILLS_PAID_CAME_BACK} ${BILLS_PAID_CAME_BACK_NOT_ADDED}`).toBe('Came back. The check was returned. Not added to the day.')
+    expect(BILLS_PAID_RETURNS_UNREAD).toBe('The returned checks did not read. A check that came back may still be in a day.')
   })
 })
