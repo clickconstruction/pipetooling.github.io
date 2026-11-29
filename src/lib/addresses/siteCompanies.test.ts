@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
+import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+
+// Every company here is made up.
+const seen: SiteCompanySeen[] = [
+  { kind: 'supply_house', id: 'sh-1', name: 'Hill Country Supply (sample)', why: SITE_WHY.jobAccount, signer: { name: 'Pat Rivera', email: 'pat@example.com' } },
+  { kind: 'supply_house', id: 'sh-1', name: 'Hill Country Supply (sample)', why: SITE_WHY.priceRequest, signer: null },
+  { kind: 'supply_house', id: 'sh-2', name: 'Lone Star Pipe (sample)', why: SITE_WHY.priceRequest, signer: null },
+  { kind: 'sub', id: 'p-1', name: 'Sample Tile Crew', why: whyWorkOrder('2391'), signer: { name: 'Lee Tran', email: 'lee@example.com' } },
+  { kind: 'gc', id: 'c-1', name: 'Sample Builders', why: whyGc('2391'), signer: { name: 'Morgan Diaz', email: 'morgan@example.com' } },
+  { kind: 'gc', id: 'c-1', name: 'Sample Builders', why: whyGc('2392'), signer: null },
+  { kind: 'trade', id: 't-1', name: 'Sample Electric Co.', why: whyAwarded('Electrical'), signer: { name: 'Dana Ortiz', email: 'dana@example.com' } },
+]
+
+describe('the outside companies on a site', () => {
+  it('is one row a company, however many times the site names it, with every reason kept in order', () => {
+    const all = gatherSiteCompanies(seen)
+    expect(all.map((c) => c.key).sort()).toEqual(['gc:c-1', 'sub:p-1', 'supply_house:sh-1', 'supply_house:sh-2', 'trade:t-1'])
+    const supply = all.find((c) => c.key === 'supply_house:sh-1')!
+    expect(supply.whys).toEqual(['has a job account here', 'asked to price a bid here'])
+    // The first person with an address is who signs.
+    expect(supply.signer).toEqual({ name: 'Pat Rivera', email: 'pat@example.com' })
+    expect(all.find((c) => c.key === 'gc:c-1')!.whys).toEqual(['GC on Job 2391', 'GC on Job 2392'])
+  })
+
+  it('leaves out a row with no id or no name, and a signer with no address', () => {
+    const all = gatherSiteCompanies([
+      { kind: 'supply_house', id: '', name: 'Nameless', why: SITE_WHY.jobAccount },
+      { kind: 'supply_house', id: 'sh-9', name: '  ', why: SITE_WHY.jobAccount },
+      { kind: 'trade', id: 't-9', name: 'Sample Roofing', why: whyAwarded('Roofing'), signer: { name: 'Sam', email: '  ' } },
+    ])
+    expect(all.map((c) => c.key)).toEqual(['trade:t-9'])
+    expect(all[0]!.signer).toBeNull()
+  })
+
+  it('says what each company is and why it is on the site', () => {
+    const all = gatherSiteCompanies(seen)
+    const sub = (key: string) => siteCompanySub(all.find((c) => c.key === key)!)
+    expect(sub('supply_house:sh-1')).toBe('Supply house · has a job account here · asked to price a bid here')
+    expect(sub('sub:p-1')).toBe('Sub · a work order on Job 2391')
+    expect(sub('trade:t-1')).toBe('Trade company · awarded Electrical')
+    // A GC's reason already says what it is.
+    expect(sub('gc:c-1')).toBe('GC on Job 2391 · GC on Job 2392')
+    expect(whyWorkOrder('')).toBe('a work order here')
+    expect(whyGc(null)).toBe('GC on a job here')
+    expect(whyAwarded('')).toBe('awarded a trade here')
+  })
+})
+
+describe('who the press asks', () => {
+  const states = new Map<string, SitePaperState>([
+    ['trade:t-1', { status: 'signed', day: '2026-11-20', opened: true }],
+    ['gc:c-1', { status: 'out', day: '2026-11-26', opened: false }],
+  ])
+  const rows = siteAskRows(gatherSiteCompanies(seen), states)
+  const row = (key: string) => rows.find((r) => r.key === key)!
+
+  it('asks a company with someone to sign, and sends a paper that is out again', () => {
+    expect(row('supply_house:sh-1')).toMatchObject({ state: 'ready', chip: null, held: null, who: 'Pat Rivera · pat@example.com' })
+    expect(row('gc:c-1')).toMatchObject({ state: 'out', chip: 'sent Nov 26, never opened', held: null })
+    expect(siteAskRows(gatherSiteCompanies(seen), new Map([['gc:c-1', { status: 'out', day: '2026-11-26', opened: true }]])).find((r) => r.key === 'gc:c-1')!.chip).toBe('sent Nov 26, opened, not signed')
+  })
+
+  it('never asks a company that has signed for the site', () => {
+    expect(row('trade:t-1')).toMatchObject({ state: 'signed', chip: 'signed Nov 20', held: null })
+  })
+
+  it('holds a company with nobody to sign, and says why with its door', () => {
+    expect(row('supply_house:sh-2')).toMatchObject({ state: 'held', who: SITE_ASK_WORDS.nobody, held: SITE_ASK_WORDS.heldNoEmail })
+  })
+
+  it('holds a sub until a sub’s paper can name a site, and asks one once it can', () => {
+    expect(row('sub:p-1')).toMatchObject({ state: 'held', held: SITE_ASK_WORDS.heldSub })
+    const can = siteAskRows(gatherSiteCompanies(seen), states, { subsCanNameSite: true })
+    expect(can.find((r) => r.key === 'sub:p-1')).toMatchObject({ state: 'ready', held: null })
+  })
+
+  it('lists who can be asked first, then who signed, then who is held', () => {
+    expect(rows.map((r) => r.state)).toEqual(['ready', 'out', 'signed', 'held', 'held'])
+  })
+
+  it('the button says exactly how many it asks, and is dead with nobody', () => {
+    expect(siteAskButton(3)).toEqual({ label: 'Ask 3 companies to sign', dead: false })
+    expect(siteAskButton(1)).toEqual({ label: 'Ask 1 company to sign', dead: false })
+    expect(siteAskButton(0)).toEqual({ label: 'Nobody to ask', dead: true })
+  })
+
+  it('the line under the list counts what the press leaves alone, and names a paper that goes again', () => {
+    expect(siteAskSummary(rows, new Set(['supply_house:sh-1', 'gc:c-1']))).toBe('1 has signed. 2 are held. Sample Builders is sent its paper again.')
+    expect(siteAskSummary(rows, new Set(['supply_house:sh-1']))).toBe('1 has signed. 2 are held.')
+    expect(siteAskSummary(siteAskRows(gatherSiteCompanies(seen.slice(0, 1)), new Map()), new Set(['supply_house:sh-1']))).toBe('')
+  })
+
+  it('every sentence a person reads passes the plain-words rules', () => {
+    const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.heldSub, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
+    for (const w of words) expect(plainWordsFailures(w)).toEqual([])
+  })
+})
