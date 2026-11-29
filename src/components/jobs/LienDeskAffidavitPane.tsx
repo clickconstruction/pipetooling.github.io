@@ -34,7 +34,10 @@ import type { LienTimelineStep } from '../../lib/jobs/lienTimeline'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { affidavitMonthRows, affidavitMonthRowsWithoutHours, affidavitMonthsSentence, affidavitNoHoursSource } from '../../lib/jobs/affidavitMonths'
 import { noticeDeadlineForMonth } from '../../lib/jobs/lienDeadlines'
-import { claimDeltaWords, correctedClaim, correctionSetWords } from '../../lib/jobs/lienClaimCorrection'
+import { claimDeltaWords, correctedClaim } from '../../lib/jobs/lienClaimCorrection'
+import { lienDayValues } from '../../lib/jobs/lienDayValues'
+import { correctionSetValues, lienNoticeValues } from '../../lib/jobs/lienNoticePaneValues'
+import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { daysBetweenYmd } from '../../lib/jobs/billedExpectedPay'
 import { holdUntilFor, isLienLeader, isLienOffice, monthFromBill, monthIsStandIn } from '../../lib/jobs/lienDesk'
 import { lienStandInSourceOf } from '../../lib/jobs/lienBillMonths'
@@ -560,7 +563,7 @@ export default function LienDeskAffidavitPane({
   const filedLien = (data.filingsByJob[entry.jobId] ?? []).find((f) => f.kind === 'affidavit' && !f.voided_at && f.filed_at && !f.served_at) ?? null
   const filedCopiesStage = filedLien ? lienServeStage(filedLien, servePrinted) : 'print'
   let footer: React.ReactNode = null
-  const forfeit = <span style={{ color: 'var(--text-red-600)' }}>The lien right on {label} ends {demandDate(entry.deadline)}.</span>
+  const forfeit = <span className="lienNoticeTone" style={{ color: 'var(--text-red-600)' }} data-lien-affidavit-forfeit>The lien right on <WorkedOutValue>{label}</WorkedOutValue> ends <WorkedOutValue>{demandDate(entry.deadline)}</WorkedOutValue>.</span>
   if (entry.pile === 'needs_property' || entry.pile === 'needs_notice' || entry.pile === 'to_draft') {
     const blocked = !entry.ready
     const foot = lienFooter({ role: authRole, paper: 'affidavit', leaderName, blocked, route: policy === 'send' && !promise ? 'run' : 'leader' })
@@ -583,11 +586,11 @@ export default function LienDeskAffidavitPane({
     ) : (
       <>
         {/* The last work month's own notice is still due (punch list #353, part 2): a line, not a gate. The owner and the attorney decide the paper. */}
-        {noticeDue ? <div data-lien-affidavit-notice-due style={{ fontSize: '0.8125rem', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: 6, padding: '0.35rem 0.55rem' }}>{lienAffidavitNoticeDueLine(noticeDue, formatYmdMonthDay)}</div> : null}
+        {noticeDue ? <div data-lien-affidavit-notice-due className="lienNoticeTone" style={{ fontSize: '0.8125rem', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: 6, padding: '0.35rem 0.55rem' }}><ValueSentence text={lienNoticeValues(lienAffidavitNoticeDueLine(noticeDue, formatYmdMonthDay))} /></div> : null}
         {/* One press per footer (v2.7324): the leader's own okay with the notary line, or the office's ask with one line on his phone; his word waits behind He already okayed it ▾. The line says what the press on screen will do. */}
         <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }} data-lien-affidavit-foot-line>
           {draftSave !== 'idle' ? <span data-lien-affidavit-saved={draftSave}>{draftSave === 'saving' ? 'Saving… ' : '✓ Saved · '}</span> : null}
-          {blocked ? `Blocked until every gate above is clear.` : leader ? foot.primary?.line : policy === 'send' && !promise ? `${gc?.name ?? 'This GC'} has a standing "send" rule — approved on submit.` : promise ? `They promised ${formatYmdMonthDay(promise.promisedYmd)} — ${press.name} decides between filing and their word.` : foot.primary?.line} {forfeit}
+          {blocked ? `Blocked until every gate above is clear.` : leader ? foot.primary?.line : policy === 'send' && !promise ? <>{gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'This GC'} has a standing "send" rule — approved on submit.</> : promise ? <>They promised <WorkedOutValue>{formatYmdMonthDay(promise.promisedYmd)}</WorkedOutValue> — <WorkedOutValue>{press.name}</WorkedOutValue> decides between filing and their word.</> : foot.primary?.line} {forfeit}
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <span style={{ flex: 1 }} />
@@ -606,7 +609,7 @@ export default function LienDeskAffidavitPane({
     footer = leader ? (
       holdOpen ? (
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem' }}>
-          <span>Holds until <strong>{formatYmdMonthDay(holdUntilFor(holdOpen, entry.deadline, promise?.promisedYmd ?? null, todayYmd))}</strong>, then asks again. {forfeit}</span>
+          <span>Holds until <WorkedOutValue>{formatYmdMonthDay(holdUntilFor(holdOpen, entry.deadline, promise?.promisedYmd ?? null, todayYmd))}</WorkedOutValue>, then asks again. {forfeit}</span>
           <button type="button" onClick={() => hold(holdOpen)} disabled={busy} style={btn('amber', busy)}>Hold</button>
           <button type="button" onClick={() => setHoldOpen(null)} style={btn('plain')}>Cancel</button>
         </div>
@@ -621,7 +624,7 @@ export default function LienDeskAffidavitPane({
       )
     ) : (
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-        <span>Waiting on the leader since {item?.submitted_at ? demandDate(calendarYmdInAppTzFromIso(item.submitted_at)) : '—'}. {forfeit}</span>
+        <span>Waiting on the leader since {item?.submitted_at ? <WorkedOutValue>{demandDate(calendarYmdInAppTzFromIso(item.submitted_at))}</WorkedOutValue> : '—'}. {forfeit}</span>
         <span style={{ flex: 1 }} />
         <button type="button" onClick={pullBack} disabled={busy || !office} style={btn('plain', busy || !office)}>Pull back to draft</button>
       </div>
@@ -630,7 +633,7 @@ export default function LienDeskAffidavitPane({
     footer = (
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         <span>
-          {item?.approval_mode === 'word' ? `On ${wordRecordWords(item, leaderName).slice(3)}.` : item?.approval_mode === 'rule' ? `Approved by ${gc?.name ?? 'the GC'}'s standing rule.` : 'Approved.'} Print it for notarization, sign before a notary, file it with the County Clerk in {property.county || 'the property’s county'}, then record the filing — the Lien window does all three. {forfeit}
+          {item?.approval_mode === 'word' ? <>On <ValueSentence text={lienDayValues(wordRecordWords(item, leaderName).slice(3))} />.</> : item?.approval_mode === 'rule' ? <>Approved by {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'}'s standing rule.</> : 'Approved.'} Print it for notarization, sign before a notary, file it with the County Clerk in {property.county ? <WorkedOutValue>{property.county}</WorkedOutValue> : 'the property’s county'}, then record the filing — the Lien window does all three. {forfeit}
         </span>
         {leader && item?.approval_mode === 'word' ? <button type="button" onClick={pullBack} disabled={busy} style={btn('plain', busy)}>Not what I said</button> : null}
         <span style={{ flex: 1 }} />
@@ -666,7 +669,7 @@ export default function LienDeskAffidavitPane({
   } else if (entry.pile === 'held') {
     footer = (
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-        <span>Held{item?.hold_reason === 'promised' ? ' — they promised' : " — the leader will call first"} · asks again {item?.hold_until ? demandDate(item.hold_until) : ''}. {forfeit}</span>
+        <span>Held{item?.hold_reason === 'promised' ? ' — they promised' : " — the leader will call first"} · asks again {item?.hold_until ? <WorkedOutValue>{demandDate(item.hold_until)}</WorkedOutValue> : ''}. {forfeit}</span>
         <span style={{ flex: 1 }} />
         {leader ? <button type="button" onClick={approve} disabled={busy} style={btn('green', busy)}>Release the hold and approve ▸</button> : null}
         <button type="button" onClick={pullBack} disabled={busy || !office} style={btn('plain', busy || !office)}>Back to draft</button>
@@ -675,7 +678,7 @@ export default function LienDeskAffidavitPane({
   } else if (entry.pile === 'filed') {
     footer = (
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-        <span>Filed{item?.sent_at ? ` ${demandDate(calendarYmdInAppTzFromIso(item.sent_at))}` : ''} · a copy must reach the owner and the contractor by the 5th day after filing (§ 53.055). {entry.openBalance > 0 ? 'Still unpaid: the account is the Legal desk’s next.' : ''}</span>
+        <span>Filed{item?.sent_at ? <> <WorkedOutValue>{demandDate(calendarYmdInAppTzFromIso(item.sent_at))}</WorkedOutValue></> : ''} · a copy must reach the owner and the contractor by the 5th day after filing (§ 53.055). {entry.openBalance > 0 ? 'Still unpaid: the account is the Legal desk’s next.' : ''}</span>
         <span style={{ flex: 1 }} />
         {/* The door reads its stage's name (`lienServeStage.ts`): *Record service ›* until v2.7798. */}
         <button type="button" data-lien-aff-serve-door onClick={() => (onServe ? onServe(entry.jobId) : onOpenLienAffidavit(entry.jobId))} style={btn('plain')}>{lienServeStageDoor(filedCopiesStage)}</button>
@@ -683,7 +686,7 @@ export default function LienDeskAffidavitPane({
       </div>
     )
   } else if (entry.pile === 'missed') {
-    footer = <div style={{ fontSize: '0.8125rem', color: 'var(--text-red-600)' }}>The affidavit window closed {demandDate(entry.deadline)} with nothing filed — the lien right on {label} is gone. {entry.openBalance > 0 && onOpenLegalDesk ? <button type="button" onClick={onOpenLegalDesk} style={{ ...btn('plain'), marginLeft: 8 }}>The Legal desk ›</button> : null}</div>
+    footer = <div className="lienNoticeTone" style={{ fontSize: '0.8125rem', color: 'var(--text-red-600)' }}>The affidavit window closed <WorkedOutValue>{demandDate(entry.deadline)}</WorkedOutValue> with nothing filed — the lien right on <WorkedOutValue>{label}</WorkedOutValue> is gone. {entry.openBalance > 0 && onOpenLegalDesk ? <button type="button" onClick={onOpenLegalDesk} style={{ ...btn('plain'), marginLeft: 8 }}>The Legal desk ›</button> : null}</div>
   }
   return (
     <>
@@ -698,7 +701,7 @@ export default function LienDeskAffidavitPane({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={label} onOpenJob={onOpenJob ? () => onOpenJob(entry.jobId) : undefined} />
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{entry.isSub ? `· GC ${gc?.name ?? ''}` : '· contracted with the owner'} {job?.job_address ? `· ${job.job_address}` : ''}</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{entry.isSub ? <>· GC {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : ''}</> : '· contracted with the owner'} {job?.job_address ? `· ${job.job_address}` : ''}</span>
         {/* Steps · Windows on the title line (v2.7317): the owner's ask, out of the timeline box's corner. */}
         {!isMobile ? <span style={{ marginLeft: 'auto', alignSelf: 'center' }}><LienTimelineViewSwitch /></span> : null}
       </div>
@@ -745,7 +748,7 @@ export default function LienDeskAffidavitPane({
       </div>
       {heads.head('gates')}
       <div data-lien-pane-body="gates" data-lien-affidavit-gates style={{ display: 'grid', gap: '0.35rem' }}>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-affidavit-window>{lienAffidavitWindowWords({ lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) }, workMonthLabel)}</div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-affidavit-window><ValueSentence text={lienDayValues(lienAffidavitWindowWords({ lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) }, workMonthLabel))} /></div>
         {/* Every row is a press (v2.7313, `lienGateRow`): it opens the fact's own home at the right line. A failed gate keeps its named door; a passed one shows its fact and ends in Change ›. */}
         <div style={{ display: 'grid', gap: '0.15rem' }}>
           {entry.gates.map((g) => {
@@ -772,7 +775,7 @@ export default function LienDeskAffidavitPane({
                 {...(!g.ok && g.key === 'contractor' && contractorDoor ? { 'data-lien-affidavit-contractor-door': '' } : {})}
               >
                 <span aria-hidden="true" style={{ fontWeight: 700, color: g.ok ? 'var(--text-green-800)' : 'var(--text-red-600)' }}>{g.ok ? '✓' : '✗'}</span>
-                <span className="lienGateWords">{g.label}{row.fact ? ` — ${row.fact}` : ''}</span>
+                <span className="lienGateWords">{g.label}{row.fact ? <> — <ValueSentence text={row.factValues} /></> : ''}</span>
                 {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{row.doorWords}</span> : null}
               </button>
             )
@@ -799,7 +802,7 @@ export default function LienDeskAffidavitPane({
           </div>
         ) : monthState.kind === 'checked' ? (
           <div data-lien-affidavit-month-checked style={{ fontSize: '0.78rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', borderRadius: 6, padding: '0.35rem 0.55rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ flex: 1, minWidth: 0 }}>{lienMonthCheckedWords(monthState.check, formatYmdMonthDay)}</span>
+            <span style={{ flex: 1, minWidth: 0 }}><ValueSentence text={lienDayValues(lienMonthCheckedWords(monthState.check, formatYmdMonthDay))} /></span>
             {office ? <button type="button" data-lien-affidavit-month-change onClick={() => { setCheckNote(monthState.check.note); setCheckOpen(true) }} disabled={busy} style={{ ...btn('plain', busy), padding: '1px 8px', fontSize: '0.72rem' }}>{LIEN_MONTH_CHECK_CHANGE_WORDS}</button> : null}
           </div>
         ) : monthState.kind === 'flag' ? (
@@ -824,7 +827,7 @@ export default function LienDeskAffidavitPane({
           </div>
         ) : null}
         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Claim: <strong style={{ color: 'var(--text-700)' }}>{formatUsdNoCents(claimed.claim)}</strong>{claimed.corrected ? <span style={{ color: 'var(--text-amber-800)' }}> set by hand{claimDeltaWords(claimed.delta, entry.openBalance) ? `, ${claimDeltaWords(claimed.delta, entry.openBalance)}` : ''}</span> : <> unpaid of {formatUsdNoCents(Number(job?.revenue ?? 0))}</>} · {entry.propertyKind === 'residential' ? 'residential (3rd-month window)' : entry.propertyKind ? 'commercial (4th-month window)' : 'property kind unknown — commercial window shown'}
+          Claim: <WorkedOutValue>{formatUsdNoCents(claimed.claim)}</WorkedOutValue>{claimed.corrected ? <span className="lienNoticeTone" style={{ color: 'var(--text-amber-800)' }}> set by hand{claimDeltaWords(claimed.delta, entry.openBalance) ? <>, <ValueSentence text={lienNoticeValues(claimDeltaWords(claimed.delta, entry.openBalance))} /></> : ''}</span> : <> unpaid of <WorkedOutValue>{formatUsdNoCents(Number(job?.revenue ?? 0))}</WorkedOutValue></>} · {entry.propertyKind === 'residential' ? 'residential (3rd-month window)' : entry.propertyKind ? 'commercial (4th-month window)' : 'property kind unknown — commercial window shown'}
         </div>
       </div>
       {/* The owner's answers and counsel's pile (v2.3767): what the call said, which pile the affidavit is in, and the bond. */}
@@ -838,7 +841,7 @@ export default function LienDeskAffidavitPane({
           <div data-lien-pane-body="owner" data-lien-affidavit-owner-answers data-pile={pile ?? 'none'} style={{ display: 'grid', gap: '0.35rem' }}>
             {ownerCall ? (
               <div style={{ fontSize: '0.8125rem', display: 'grid', gap: '0.25rem' }}>
-                <div>{ownerCallWords(ownerCall, formatYmdMonthDay, formatUsdNoCents)}{ownerCall.originalContractCompletedOn ? ` · their contract completed ${formatYmdMonthDay(ownerCall.originalContractCompletedOn)}${hold ? ` · the 10% hold (§ 53.101) ends ${formatYmdMonthDay(hold)}` : ''}` : ' · their contract still open'}{ownerCall.note ? ` · “${ownerCall.note}”` : ''}</div>
+                <div data-lien-affidavit-owner-call><ValueSentence text={lienNoticeValues(ownerCallWords(ownerCall, formatYmdMonthDay, formatUsdNoCents))} />{ownerCall.originalContractCompletedOn ? <> · their contract completed <WorkedOutValue>{formatYmdMonthDay(ownerCall.originalContractCompletedOn)}</WorkedOutValue>{hold ? <> · the 10% hold (§ 53.101) ends <WorkedOutValue>{formatYmdMonthDay(hold)}</WorkedOutValue></> : ''}</> : ' · their contract still open'}{ownerCall.note ? ` · “${ownerCall.note}”` : ''}</div>
                 {pile ? (
                   <div><span style={tone}>Pile {pile} · {AFFIDAVIT_PILE_WORDS[pile].short}</span> <span style={{ color: 'var(--text-muted)' }}>{AFFIDAVIT_PILE_WORDS[pile].next}.</span></div>
                 ) : (
@@ -874,9 +877,9 @@ export default function LienDeskAffidavitPane({
                 .filter((r) => r.status !== 'unsecured')
                 .map((r) => (
                   <div key={r.key} style={{ display: 'contents' }}>
-                    <strong>{workMonthLabel(r.key)}</strong>
+                    <WorkedOutValue>{workMonthLabel(r.key)}</WorkedOutValue>
                     {/* A confirmed stand-in month (v2.7280) reads *from the bill · checked Nov 14* where it read *dated from the bill · no clock hours*. */}
-                    <span style={{ minWidth: 0 }}>{monthChecked && r.key === monthChecked.month ? lienMonthCheckedRowWords(r.words, monthChecked, formatYmdMonthDay) : r.words}</span>
+                    <span style={{ minWidth: 0 }}><ValueSentence text={lienNoticeValues(monthChecked && r.key === monthChecked.month ? lienMonthCheckedRowWords(r.words, monthChecked, formatYmdMonthDay) : r.words)} /></span>
                     <span style={tone(r.status)}>{word(r.status)}</span>
                   </div>
                 ))}
@@ -887,8 +890,8 @@ export default function LienDeskAffidavitPane({
                 <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', gap: '0.3rem 0.8rem', alignItems: 'baseline', fontSize: '0.8125rem' }}>
                   {unsecured.map((r) => (
                     <div key={r.key} style={{ display: 'contents' }}>
-                      <strong style={{ color: 'var(--text-muted)' }}>{workMonthLabel(r.key)}</strong>
-                      <span style={{ minWidth: 0, color: 'var(--text-600)' }}>{r.words}</span>
+                      <span className="lienNoticeTone" style={{ color: 'var(--text-muted)' }}><WorkedOutValue>{workMonthLabel(r.key)}</WorkedOutValue></span>
+                      <span className="lienNoticeTone" style={{ minWidth: 0, color: 'var(--text-600)' }}><ValueSentence text={lienNoticeValues(r.words)} /></span>
                       <span style={tone(r.status)}>{word(r.status)}</span>
                     </div>
                   ))}
@@ -909,11 +912,11 @@ export default function LienDeskAffidavitPane({
               />
             ) : null}
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {affidavitMonthsSentence(rows, workMonthLabel)}
+              <ValueSentence text={lienDayValues(affidavitMonthsSentence(rows, workMonthLabel))} />
               {correction ? (
                 <span data-lien-affidavit-claim>
                   {' '}
-                  <strong style={{ color: 'var(--text-700)' }}>The affidavit claims {formatUsdNoCents(claimed.claim)}</strong> — the app’s {formatUsdNoCents(entry.openBalance)} {correction.amountOff < 0 ? 'plus' : 'less'} the {correction.carry ? 'carried ' : ''}{formatUsdNoCents(Math.abs(correction.amountOff))} <span style={{ color: 'var(--text-amber-800)' }}>(set by hand, {correctionSetWords(correction, formatYmdMonthDay)})</span>.
+                  The affidavit claims <WorkedOutValue>{formatUsdNoCents(claimed.claim)}</WorkedOutValue> — the app’s <WorkedOutValue>{formatUsdNoCents(entry.openBalance)}</WorkedOutValue> {correction.amountOff < 0 ? 'plus' : 'less'} the {correction.carry ? 'carried ' : ''}<WorkedOutValue>{formatUsdNoCents(Math.abs(correction.amountOff))}</WorkedOutValue> <span className="lienNoticeTone" style={{ color: 'var(--text-amber-800)' }}>(set by hand, <ValueSentence text={correctionSetValues(correction, formatYmdMonthDay)} />)</span>.
                 </span>
               ) : null}
             </div>

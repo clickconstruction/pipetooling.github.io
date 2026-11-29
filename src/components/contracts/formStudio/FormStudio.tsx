@@ -5,6 +5,7 @@ import type { ContractBookTemplate } from '../ContractBookModal'
 import { emptyFormSchema } from '../../../lib/forms/formSchema'
 import { readPdfFields, type FormPdfLibLike } from '../../../lib/forms/fillFormPdf'
 import { mergeDraftedFields, schemaSummary } from '../../../lib/forms/formStudioState'
+import { FormFromWordsPanel } from './FormFromWordsPanel'
 import { createFormTemplate, deleteFormTemplate, downloadTemplatePdf, listFormTemplates, readFormHolds, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
 import { FORM_DELETE_REFUSED_WORDS, formDeleteHoldWords, isFormHeldByJobs } from '../../../lib/forms/formDeleteHold'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
@@ -49,6 +50,8 @@ export function FormStudio({ packets, bookEntries, onSaved }: { packets: Contrac
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // Punch list #452: a form drawn from a paper of words in the Contract library, with its fields already placed.
+  const [fromWords, setFromWords] = useState(false)
   const [newName, setNewName] = useState('')
   const [newRevision, setNewRevision] = useState('')
   const [newDocType, setNewDocType] = useState('w9')
@@ -187,10 +190,25 @@ export function FormStudio({ packets, bookEntries, onSaved }: { packets: Contrac
         <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5, maxWidth: 620 }}>
           A <strong>form</strong> is a document the signer fills in on the page itself: you upload the PDF, place the entry boxes where the answers go, and publish it as a Contract Book entry. Sensitive boxes (a Social Security number) live only inside the signed PDF, never on the person&rsquo;s row. Dev-only.
         </p>
-        <button type="button" onClick={() => setCreating((v) => !v)} style={{ ...btn, marginLeft: 'auto', fontWeight: 700 }}>
-          {creating ? 'Cancel' : '+ New form from a PDF'}
-        </button>
+        <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => (setFromWords((v) => !v), setCreating(false))} style={{ ...btn, fontWeight: 700 }}>
+            {fromWords ? 'Cancel' : '+ New form from a paper’s words'}
+          </button>
+          <button type="button" onClick={() => (setCreating((v) => !v), setFromWords(false))} style={{ ...btn, fontWeight: 700 }}>
+            {creating ? 'Cancel' : '+ New form from a PDF'}
+          </button>
+        </span>
       </div>
+
+      {fromWords ? (
+        <FormFromWordsPanel
+          onCreated={(row, pdf) => {
+            setRows((prev) => [row, ...prev])
+            setFromWords(false)
+            setOpen({ row, pdf })
+          }}
+        />
+      ) : null}
 
       {creating ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.75rem 0.9rem', background: 'var(--surface)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.6rem', alignItems: 'end' }}>

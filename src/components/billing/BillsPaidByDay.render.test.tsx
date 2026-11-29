@@ -216,6 +216,31 @@ describe('BillsPaidByDay', () => {
     expect(screen.getByRole('button', { name: 'March 2026' })).toBeTruthy()
   })
 
+  it('keeps a payment whose check came back on its day, marks it, and leaves it out of the figure (punch list #440, piece 2)', async () => {
+    io.data = { ...march, returnedPaymentIds: new Set(['c1']), returnsRead: true }
+    renderWithProviders(<BillsPaidByDay />, { route: `/bills-sent?view=paid&day=${OLD}-20` })
+    const day = await screen.findByTestId('bills-paid-day')
+    expect(day.querySelector('[data-value-lines]')?.textContent).toBe('Came in$2,260.00Payments1')
+    expect(within(day).getAllByTestId('bills-paid-line')).toHaveLength(2)
+    expect(within(day).getAllByTestId('bills-paid-came-back').map((m) => m.textContent)).toEqual(['Came back. The check was returned. Not added to the day.'])
+    expect(screen.getByTestId('bills-paid-foot').textContent).not.toContain('did not read')
+  })
+
+  it('marks a day whose only payment came back, and says when the returned checks did not read', async () => {
+    io.data = { ...read([payment({ id: 'c1', billId: B(2), jobId: J(2), amount: 4410, paidOn: `${OLD}-10`, paymentType: 'Check' }), payment({ id: 's1', note: 'Stripe' })]), returnedPaymentIds: new Set(['c1']), returnsRead: true }
+    const view = renderWithProviders(<BillsPaidByDay />, { route: `/bills-sent?view=paid&month=${OLD}` })
+    await screen.findByTestId('bills-paid-day')
+    const cell = cellOf(`${OLD}-10`)
+    expect(within(cell).getByTestId('bills-paid-cell-credit').textContent).toBe('1 back')
+    expect(cell.getAttribute('aria-label')).toBe('Tue, Mar 10, 1 payment came back, not added')
+    view.unmount()
+    io.data = { ...march, returnsRead: false }
+    renderWithProviders(<BillsPaidByDay />, { route: `/bills-sent?view=paid&month=${OLD}` })
+    await screen.findByTestId('bills-paid-day')
+    expect(screen.getByTestId('bills-paid-foot').textContent).toContain('The returned checks did not read. A check that came back may still be in a day.')
+    expect(screen.queryByTestId('bills-paid-came-back')).toBeNull()
+  })
+
   it('lists a credit in kind and a part payment in their own words, and adds only money', async () => {
     io.data = {
       ...read([payment({ id: 'k1', paymentType: 'In kind', note: 'Rent credit', amount: 900 }), payment({ id: 'h1', billId: B(2), jobId: J(2), amount: 1500, paymentType: 'Check', referenceNumber: '2291' })]),

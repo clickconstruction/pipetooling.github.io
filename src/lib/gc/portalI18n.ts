@@ -22,6 +22,18 @@ export function pDate(lang: PortalLang, iso: string | null): string {
   return month ? `${Number(d)} ${month}` : iso
 }
 
+/**
+ * A day that names its year when it is not this year: "Nov 24, 2027" in English, "24 nov 2027" in Spanish, and the
+ * same as `pDate` inside this year (punch list #416). A certificate of insurance is good for about a year, so its last
+ * day is nearly always in next year, and *good to Nov 24* read as the day it was filed. `today` is the page's own day.
+ */
+export function pDateInItsYear(lang: PortalLang, iso: string | null, today: string): string {
+  const day = pDate(lang, iso)
+  const year = iso?.slice(0, 4) ?? ''
+  if (!day || !/^\d{4}$/.test(year) || year === today.slice(0, 4)) return day
+  return lang === 'en' ? `${day}, ${year}` : `${day} ${year}`
+}
+
 /** "Thu Oct 8" in English, "jue 8 oct" in Spanish. */
 export function pWeekday(lang: PortalLang, iso: string | null): string {
   if (lang === 'en' || !iso) return weekdayDate(iso)

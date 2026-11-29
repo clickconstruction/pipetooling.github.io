@@ -204,7 +204,7 @@ A paper in the library may not be marked yet. Open the library the same way and 
 
 With nothing marked, the panel says *Nothing in the Contract library is marked as a secrecy agreement yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
 
-A job at the same address may not be in the development. Such a job is not shut. The panel says how many there are, above the blue button. Press **Put the N in** there to put them in first. While secrecy is on, the block says the same of any job still outside.
+A job at the same address may not be in the development. The panel says how many there are, above the blue button. If the line says they would stay open, press **Put the N in** there to put them in first. If it says they shut too, the site already takes them and there is nothing to press. While secrecy is on, the block says the same of any job still outside.
 
 Every job in the development now carries the paper. Each person signs once, and that signature covers every job there. A job added to the development later takes the paper too.
 

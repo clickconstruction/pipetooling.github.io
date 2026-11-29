@@ -15,7 +15,7 @@ import {
   canTurnSecrecy,
   onCountSentences,
   onSinceSentence,
-  outsideSentence,
+  outsideNote,
   previewValues,
   secrecyPapers,
   turnOffConfirm,
@@ -97,6 +97,8 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
   const [bookFailure, setBookFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [preview, setPreview] = useState<SecrecyPreview | null>(null)
   const [previewFailure, setPreviewFailure] = useState<OfflineRecoveryLastError | null>(null)
+  /** While secrecy is on: how many jobs at the address the database takes outside the development, or null when it does not say. */
+  const [onOutside, setOnOutside] = useState<number | null>(null)
   const [panelAttempt, setPanelAttempt] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -135,6 +137,22 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
       mine = false
     }
   }, [canRead, io, siteKey, attempt, outsideJobs])
+
+  // While secrecy is on and jobs at the address stand outside the development, ask the database whether it takes them
+  // (finding 36). An older database does not say, and a read that fails says nothing: the block keeps its old words.
+  const onForOutside = read.kind === 'read' && read.row != null
+  useEffect(() => {
+    setOnOutside(null)
+    if (!canTurn || !onForOutside || outsideJobs === 0) return
+    let mine = true
+    io.preview(siteOf.current).then(
+      (p) => mine && setOnOutside(p.outsideJobs ?? null),
+      () => undefined,
+    )
+    return () => {
+      mine = false
+    }
+  }, [canTurn, onForOutside, outsideJobs, io, siteKey])
 
   // The panel's own reads, once it is open: the Contract library and what the press would reach.
   useEffect(() => {
@@ -251,16 +269,20 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
   const reach = preview ? previewValues(preview) : null
   const onCounts = counts ? onCountSentences(counts) : null
   // The jobs at the address that are outside the development: said to whoever presses, with the page's own press.
-  const outsideWords = canTurn ? outsideSentence(outside, row != null) : null
+  // The database's own count, when it answers one (finding 36): the panel's preview before the press, one more read of it while on.
+  const outsideSaid = canTurn ? outsideNote(outside, row != null, row != null ? onOutside : preview?.outsideJobs) : null
+  const outsideWords = outsideSaid?.text ?? null
   const outsideLine =
     outsideWords && outside ? (
       <div data-testid={`${testId}-outside`} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', padding: '0.5rem 0.65rem', borderRadius: 7, background: 'var(--bg-amber-tint)', border: '1px solid var(--bg-amber-200)' }}>
         <p style={{ ...muted, color: 'var(--text-amber-800)' }}>
           <ValueSentence text={outsideWords} />
         </p>
-        <button type="button" style={linkPress} disabled={busy != null || outside.busy === true} onClick={outside.onPutIn}>
-          {outside.putInLabel}
-        </button>
+        {outsideSaid?.putIn ? (
+          <button type="button" style={linkPress} disabled={busy != null || outside.busy === true} onClick={outside.onPutIn}>
+            {outside.putInLabel}
+          </button>
+        ) : null}
       </div>
     ) : null
 

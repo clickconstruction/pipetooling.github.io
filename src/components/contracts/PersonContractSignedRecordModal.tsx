@@ -8,7 +8,9 @@ import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { EstimateAcceptTypedSignatureLine } from '../estimates/EstimateAcceptTypedSignatureLine'
 import type { Tables } from '../../types/database'
 import type { FormSchema, FormValues } from '../../lib/forms/formSchema'
-import { FORM_SOURCE_LABEL, formFacts } from '../../lib/forms/formRecord'
+import { FORM_SOURCE_LABEL, factSentWords, formFacts } from '../../lib/forms/formRecord'
+import { readSentValues } from '../../lib/forms/formSeedIo'
+import { PaperDetailsOffer } from './PaperDetailsOffer'
 import { missingRequired } from '../../lib/forms/formPaperEntry'
 import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
@@ -89,6 +91,19 @@ export function PersonContractSignedRecordModal({
   /** Two-party forms (v2.2802): the office-section modal. */
   const [officeOpen, setOfficeOpen] = useState(false)
   const [formSchema, setFormSchema] = useState<FormSchema | null>(null)
+  // Punch list #452: what the form opened with when it was sent, so an answer can say whether the signer changed it.
+  // A read of its own that never fails the window: with nothing kept, the answers draw as before.
+  const [sentValues, setSentValues] = useState<FormValues | null>(null)
+  const sentFor = open && row?.form_template_id && row.status === 'signed' ? row.id : null
+  useEffect(() => {
+    setSentValues(null)
+    if (!sentFor) return
+    let cancelled = false
+    void readSentValues(sentFor).then((v) => !cancelled && setSentValues(v))
+    return () => {
+      cancelled = true
+    }
+  }, [sentFor])
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pdfError, setPdfError] = useState<string | null>(null)
   // Messages, cut 4c (v2.5294): the clauses a paper built from clauses was signed with, frozen on the copy.
@@ -533,6 +548,11 @@ export function PersonContractSignedRecordModal({
                           <dd style={{ margin: 0, color: 'var(--text-strong)', fontVariantNumeric: 'tabular-nums' }}>
                             {f.value}
                             {f.sensitive ? <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>in the PDF only</span> : null}
+                            {factSentWords(f, sentValues, row.form_values) ? (
+                              <span data-sent-mark={f.key} style={{ marginLeft: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                {factSentWords(f, sentValues, row.form_values)}
+                              </span>
+                            ) : null}
                           </dd>
                         </div>
                       ))}
@@ -543,6 +563,9 @@ export function PersonContractSignedRecordModal({
                   </p>
                 </div>
               ) : null}
+
+              {/* Punch list #452: what the signer wrote about themselves, beside what their record holds. */}
+              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} /> : null}
 
               {!hasRenderableSigningBody && !canonical && !refUrl && !isForm ? (
                 <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>

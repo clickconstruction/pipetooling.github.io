@@ -440,7 +440,7 @@ function PortalStatement({ payload, today, requestToken }: { payload: PortalPayl
       )}
 
       {/* The Document builder (punch list #404, step 9): a builder the office sent this GC. One about all their jobs leads, and one about a job sits under that job's name. Look only. */}
-      <PortalBuilders builders={payload.builders} token={requestToken} company={payload.company.name} jobOrder={payload.startChecks.map((j) => j.jobId)} />
+      <PortalBuilders builders={payload.builders} token={requestToken} company={payload.company.name} jobOrder={payload.startChecks.map((j) => j.jobId)} phone={payload.company.phone} />
 
       {/* Papers before a job opens (punch list #389, step 5): what a job's paper asks and who has signed, for the GC on that job. Read only, no worker named. */}
       <PortalJobPapers jobs={payload.jobPapers} company={payload.company.name} token={requestToken} phone={payload.company.phone} />

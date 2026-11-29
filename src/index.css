@@ -7955,6 +7955,13 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   .contractScopeRow { flex-wrap: wrap; justify-content: flex-end; }
   .contractScopeRowWords { flex: 1 1 100%; }
 }
+/* The library's boxes on a narrow screen (finding 486): a box a person types in stands 44 px and types at 16 px, under
+   which a phone's Safari zooms the page in on a tap. Their sizes are inline, so the type size is marked important. A
+   pick box's height is the shared phone rule's (`phoneThumbPressesCss`, drawn by the window). */
+@media (max-width: 640px) {
+  [data-contract-library] input:not([type='checkbox']):not([type='radio']):not([type='file']), [data-contract-library] textarea { min-height: 44px; font-size: 16px !important; }
+  [data-contract-library] select { font-size: 16px !important; }
+}
 /* The library's presses and boxes for a thumb: none under 44 px, and a tick's whole line is its press. */
 @media (pointer: coarse), (max-width: 640px) {
   .contractLibraryPress, .contractLibraryField, .contractLibraryTick { min-height: 44px; }

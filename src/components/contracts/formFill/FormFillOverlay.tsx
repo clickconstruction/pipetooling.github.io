@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { pdfRectToScreen, type FormBox, type FormPage, type FormSchema, type FormValues } from '../../../lib/forms/formSchema'
 import { acceptDigitsInput, boxLabel, displayValue, type FillLang } from '../../../lib/forms/formFillState'
 import { CARD, INK, PAPER_RED } from '../../../lib/portal/portalTheme'
+import { detailInputHints, detailOf, formatPhone } from '../../../lib/forms/formDetails'
 
 /**
  * The inputs sitting on the rendered page (Contract Forms PR 3). Every box the
@@ -25,6 +26,7 @@ export function FormFillOverlay({
   onFocus,
   onText,
   onToggle,
+  addressOpensBlock = false,
 }: {
   schema: FormSchema
   pageNo: number
@@ -38,6 +40,8 @@ export function FormFillOverlay({
   onFocus: (key: string | null) => void
   onText: (box: FormBox, raw: string) => void
   onToggle: (key: string) => void
+  /** The signer's page fills a mailing address in a block under the page, so its box only shows the line and opens the block. The office's windows type into the box. */
+  addressOpensBlock?: boolean
 }) {
   const page: FormPage = schema.pages[pageNo - 1] ?? { width: 612, height: 792 }
   return (
@@ -57,21 +61,30 @@ export function FormFillOverlay({
             case 'digits': {
               const v = values[b.key]
               const shown = displayValue(b, v, focused)
+              const detail = b.type === 'text' ? detailOf(b) : null
+              const hints = detailInputHints(b)
+              // A mailing address is filled in its block under the page (punch list #452): the box shows the line and opens it.
+              const block = addressOpensBlock && detail === 'address'
               return (
                 <input
                   key={b.key}
-                  type="text"
-                  inputMode={b.type === 'digits' ? 'numeric' : 'text'}
-                  autoComplete="off"
+                  type={hints.type}
+                  inputMode={b.type === 'digits' ? 'numeric' : hints.inputMode}
+                  autoComplete={block ? 'off' : hints.autoComplete}
+                  readOnly={block || undefined}
                   aria-label={label}
                   aria-invalid={err ? true : undefined}
                   data-fill-key={b.key}
                   value={shown}
                   onFocus={() => onFocus(b.key)}
-                  onBlur={() => onFocus(null)}
+                  onClick={block ? () => onFocus(b.key) : undefined}
+                  onBlur={() => {
+                    onFocus(null)
+                    if (detail === 'phone' && typeof v === 'string' && formatPhone(v) !== v) onText(b, formatPhone(v))
+                  }}
                   onChange={(e) => onText(b, b.type === 'digits' ? acceptDigitsInput(b, e.target.value) : e.target.value)}
                   maxLength={b.type === 'text' && b.maxLength ? b.maxLength : undefined}
-                  style={{ ...base, border: frame, borderRadius: 2, background: focused ? 'rgba(255,255,255,0.97)' : 'rgba(255,247,240,0.55)', padding: '0 3px', textAlign: b.align ?? 'left', outline: 'none', letterSpacing: b.type === 'digits' ? '0.08em' : undefined }}
+                  style={{ ...base, border: frame, borderRadius: 2, background: focused ? 'rgba(255,255,255,0.97)' : 'rgba(255,247,240,0.55)', padding: '0 3px', textAlign: b.align ?? 'left', outline: 'none', letterSpacing: b.type === 'digits' ? '0.08em' : undefined, cursor: block ? 'pointer' : undefined }}
                 />
               )
             }
@@ -103,7 +116,7 @@ export function FormFillOverlay({
             case 'date':
               if ((b.dateMode ?? 'today') === 'today') {
                 return (
-                  <div key={b.key} aria-hidden style={{ ...base, display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden' }}>
+                  <div key={b.key} aria-hidden style={{ ...base, display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                     {todayLabel}
                   </div>
                 )

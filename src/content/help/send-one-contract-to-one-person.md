@@ -44,6 +44,22 @@ The **Send for signature** window has two boxes above the email address.
 
 The paper keeps the name, the title and the address it went to. Sending again opens on the same name and title.
 
+## See what a form will ask
+
+Some papers are forms the signer fills in. When you send one to an outside company from **Send a paper**, the window shows **What they will be asked**.
+
+Each line is one question. It says **must** or **can skip**.
+
+A line may start filled, from what we know of them. That comes from their record and from the name, the title and the email you typed above. The signer sees it filled and can change it.
+
+An underlined value is yours to change. Press it, type, and press **Keep**. Empty it and the signer types it themselves.
+
+A line with nothing on their record has {{button:outline|Fill it in}}. Press it to type the answer for them.
+
+A number that is kept hidden is never filled in ahead. Neither is a signature or a tick box.
+
+Nothing is saved until you press {{button:blue|Send email}}. A paper you send again keeps what it went with the first time.
+
 ## What the email looks like
 
 The **Send for signature** dialog shows the real email before you send it. It is built by the same code that sends it.

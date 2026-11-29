@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { FilledBuilder } from '../documentBuilder/FilledBuilder'
+import { BuilderGcPicksCard } from '../documentBuilder/BuilderGcPicksCard'
 import { BuilderGcSendCard } from '../documentBuilder/BuilderGcSendCard'
 import { WalkedBuilder as WalkedEditor } from '../documentBuilder/WalkedBuilder'
 import { BuilderSideProvider } from '../documentBuilder/builderSideContext'
@@ -133,11 +134,25 @@ function LoadFirstDraft({ entry, busy, refusal, onLoad }: { entry: DocumentBuild
 function WalkedBuilder({ entry, rec, onBack, onRecord, side, onSide }: { entry: DocumentBuilderEntry; rec: BuilderRecord; onBack: () => void; onRecord: (rec: BuilderRecord) => void; side: BuilderSide; onSide: (side: BuilderSide) => void }) {
   const parsed = parsePaperDef(rec.draft)
   if (parsed.ok) {
+    // What a GC walked is the published copy, so their picks are read against it and never against the draft.
+    const published = rec.revision > 0 ? parsePaperDef(rec.published) : null
     return (
       <div style={{ display: 'grid', gap: 8, minWidth: 0 }}>
-        {/* Step 9: on the Share side, under the link, the send of the published builder to GCs. The side is the address's. */}
+        {/* Step 9: on the Share side, under the link, the send of the published builder to GCs. Step 10: under it, what a GC can do and the picks they sent. The side is the address's. */}
         <BuilderSideProvider side={side} onSide={onSide}>
-          <WalkedEditor entry={entry} rec={rec} def={parsed.def} onBack={onBack} onRecord={onRecord} share={<BuilderGcSendCard builderKey={entry.id} revision={rec.revision} unread={builderUnreadWords(rec)} />} />
+          <WalkedEditor
+            entry={entry}
+            rec={rec}
+            def={parsed.def}
+            onBack={onBack}
+            onRecord={onRecord}
+            share={
+              <>
+                <BuilderGcSendCard builderKey={entry.id} revision={rec.revision} unread={builderUnreadWords(rec)} />
+                <BuilderGcPicksCard builderKey={entry.id} def={published?.ok ? published.def : null} revision={rec.revision} />
+              </>
+            }
+          />
         </BuilderSideProvider>
         <p style={FINE}>
           {`${parsed.def.title} on job ${parsed.def.job}, for ${parsed.def.protectedParty}. Nobody is asked to sign. The disclaimer, the breach lines, the site lines and the meanings are placeholders until an attorney has read them. No clause wording is on this page.`}
