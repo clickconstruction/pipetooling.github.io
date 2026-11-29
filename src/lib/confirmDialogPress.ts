@@ -15,7 +15,7 @@ export type ConfirmDialogOptions = {
   cancelLabel?: string
   /** Red confirm button for destructive actions. The window opens with the focus on Cancel, so Enter does not act. */
   danger?: boolean
-  /** The cancel button is the safe answer: it is the blue one and takes the focus, so Enter stays put. */
+  /** The cancel button is the safe answer: it is the filled blue one and takes the focus, so Enter stays put. The act is then outlined, unless it is red. */
   cancelIsSafe?: boolean
 }
 
@@ -47,3 +47,24 @@ export function confirmPressSize(narrow: boolean): CSSProperties {
 export function confirmOpensOn(options: { danger?: boolean; cancelIsSafe?: boolean }): 'cancel' | 'confirm' {
   return options.cancelIsSafe || options.danger ? 'cancel' : 'confirm'
 }
+
+/** How a confirm window's two presses are drawn. `quiet` is Cancel's grey. `outlined` is the act on the window's own ground, with the link's colour. */
+export type ConfirmPressLook = { cancel: 'quiet' | 'filled'; act: 'filled' | 'red' | 'outlined' }
+
+/**
+ * Which press of a confirm window is filled (punch list #416, the five-fix walk of 2026-11-24, and the person's word
+ * of 2026-11-29: the safe press filled, the act outlined). With `cancelIsSafe` both presses were filled blue, so
+ * **Not yet** and **Publish revision 2** read as one kind of press. Now only the safe one is filled.
+ *
+ * - A plain confirm: the act is filled blue and Cancel is quiet, as it always was.
+ * - Cancel is the safe answer: Cancel is filled blue and the act is outlined.
+ * - A red confirm keeps its own rule: the act is filled red, and Cancel is blue only when the caller says it is safe.
+ *
+ * The two are never both filled the same way. Pure.
+ */
+export function confirmPressLook(options: { danger?: boolean; cancelIsSafe?: boolean }): ConfirmPressLook {
+  const cancel = options.cancelIsSafe ? 'filled' : 'quiet'
+  if (options.danger) return { cancel, act: 'red' }
+  return { cancel, act: options.cancelIsSafe ? 'outlined' : 'filled' }
+}
+
