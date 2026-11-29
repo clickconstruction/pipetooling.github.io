@@ -461,3 +461,28 @@ export function newTaskWindowRole<R extends string>(read: R | null, held: R | st
   return read ?? held ?? null
 }
 
+// ─────────────────────────────────────────────────────────── the people ──
+
+/**
+ * What the window shows of the people a task can go to (finding 479, a phone walk). The window read them on every
+ * open, threw a failure away and wrote an empty list over the one it had. So a read that failed looked exactly like
+ * a company with nobody in it: no face for the giver, a list that read *No matches* and a grey Send.
+ *
+ *  - `people`: there are people to draw. A later read that fails keeps them, so this wins over a failure.
+ *  - `failed`: no people, and the last read failed. The window says why and offers the read again.
+ *  - `reading`: no people, and no read has answered yet. The list says so, and never *No matches*.
+ *  - `none`: a read answered, and it answered nobody.
+ */
+export type NewTaskPeopleArea = 'people' | 'failed' | 'reading' | 'none'
+
+export function newTaskPeopleArea(a: { count: number; answered: boolean; failed: boolean }): NewTaskPeopleArea {
+  if (a.count > 0) return 'people'
+  if (a.failed) return 'failed'
+  return a.answered ? 'none' : 'reading'
+}
+
+/** The full list's line while the people are still being read. */
+export const NEW_TASK_PEOPLE_READING = 'Loading people…'
+/** The lead of a failed read's words, for a failure that carries no sentence of its own. */
+export const NEW_TASK_PEOPLE_FAILED = 'The people did not load.'
+

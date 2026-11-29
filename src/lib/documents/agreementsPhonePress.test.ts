@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PHONE_PRESS_MIN_HEIGHT } from '../phonePress'
-import { FIND_AGREEMENT_HINT, PARTY_PICKER_CLOSE_DRAWN, findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor, partyPickerClosePress } from './agreementsPhonePress'
+import { FIND_AGREEMENT_HINT, PARTY_PICKER_CLOSE_DRAWN, findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor, partyPickerClosePress, PHONE_BOX_TYPE_SIZE, paperBoxFloor } from './agreementsPhonePress'
 
 describe('the Agreements presses on a phone', () => {
   it('stands every press a fingertip tall at a phone width, by the app\'s one height', () => {
@@ -36,6 +36,12 @@ describe('the Agreements presses on a phone', () => {
     // Side to side: the × keeps its place, and the title beside it its width.
     expect(Number(press.minWidth) + Number(press.marginLeft) + Number(press.marginRight)).toBe(PARTY_PICKER_CLOSE_DRAWN.width)
     expect(press.marginLeft).toBe(press.marginRight)
+  })
+
+  it('a box to type in stands a fingertip tall on a phone and types at 16 px, and is the caller’s own at a desk (finding 439)', () => {
+    expect(PHONE_BOX_TYPE_SIZE).toBe(16)
+    expect(paperBoxFloor(true)).toEqual({ minHeight: 44, boxSizing: 'border-box', fontSize: 16 })
+    expect(paperBoxFloor(false)).toEqual({})
   })
 
   it('the find box’s hint fits a phone: the long one at a desk, a short one at a phone’s width (finding 435)', () => {

@@ -11,7 +11,7 @@ A job can require papers. An NDA, site rules or a GC's own form are common ones.
 
 A person who owes a paper meets a prompt when they open the job. The prompt shows the job's number and the papers. It shows nothing else of the job until they sign. Nobody can clock in to the job before signing.
 
-For the crew and subs the database holds the lock too. A helper, a sub, a superintendent or an estimator who owes a paper cannot read the job at all. That covers its notes, photos, plans, files and texts. Their lists show the job by its number and a lock. They get no push about that job until they sign.
+For the crew and subs the database holds the lock too. A helper, a sub, a superintendent or an estimator who owes a paper cannot read the job at all. That covers its notes, photos, plans, files and texts. Their lists show the job by its number and a lock. A search finds the job by its number, and its row opens the signing card. They get no push about that job until they sign.
 
 Your own lists keep showing the job. So do a primary's. For the office and a primary the prompt at the job is the lock.
 
@@ -229,6 +229,8 @@ A site's secrecy asks our own people. A supply house, a sub or a GC on the site 
 5. Press the blue button. The button names its count, such as {{button:blue|Ask 3 companies to sign}}.
 
 Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
+
+With no paper marked **Secrecy agreement**, the window says so and asks nobody. Press **Open the Contract library** in that line to tick one. Then come back and press the door again.
 
 A row can say more.
 

@@ -108,16 +108,13 @@ type CustomerRow = Database['public']['Tables']['customers']['Row']
 /** A stable empty list for tabs that never render card charges (see `jobListForCardCharges`). */
 const NO_JOBS_FOR_CARD_CHARGES: JobWithDetails[] = []
 
-export type UserRow = { id: string; name: string; email: string | null; role: string; notes: string | null; phone?: string | null }
+import type { Person, UserRow } from '../lib/jobs/jobsPageRows'
 
 type JobsTab = 'reports' | 'stages' | 'subs' | 'combined-labor' | 'teams-summary' | 'parts' | 'materials' | 'job-summary' | 'inspections' | 'billed'
 
 /** Align with Layout mobile breakpoint; shortens primary create button to "New". */
 const JOBS_SHORT_NEW_JOB_BUTTON_MQ = '(max-width: 640px)'
 
-// Roster (for Labor / Sub Sheet Ledger)
-/** v2.3618: `account_user_id` and `end_date` ride along so the sheet form can leave benched subs out (`lib/people/subBench.ts`). */
-export type Person = { id: string; master_user_id: string; kind: string; name: string; email: string | null; phone: string | null; notes: string | null; account_user_id?: string | null; end_date?: string | null; /** v2.8467: the linked account is archived, so the sheet form leaves the row out (`lib/people/leftAccounts.ts`). */ account_archived?: boolean }
 const JOBS_TABS: JobsTab[] = ['reports', 'stages', 'subs', 'combined-labor', 'teams-summary', 'parts', 'materials', 'job-summary', 'inspections', 'billed']
 /** v2.2927: Work Orders and Sub Labor folded into Subs — old links keep landing. */
 const SUBS_TAB_ALIASES: Record<string, SubsView> = { work_orders: 'work', sub_sheet_ledger: 'pay', labor: 'pay' }

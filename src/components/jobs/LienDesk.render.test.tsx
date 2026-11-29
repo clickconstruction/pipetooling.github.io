@@ -2143,6 +2143,8 @@ describe('LienDesk', () => {
       expect(card.textContent).toContain('1 waiting on you')
       expect(card.textContent).toContain('$33,500 owed by Lowbeck Contracting')
       expect((card.querySelector('[data-lien-approve-mail-by]') as HTMLElement).textContent).toBe('Mail by Sep 15 · 1 day')
+      // Values in place (punch list #399): the count, the money, the GC, the day and the days left are each a value apart from the words.
+      expect(Array.from(card.querySelectorAll('[data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['1', '$33,500', 'Lowbeck Contracting', 'Sep 15', '1 day', 'Sep 14'])
       expect(card.textContent).toContain('Sent to you Sep 14. All four gates clear.')
       const tiles = Array.from(card.querySelectorAll('.lienStepTile')).map((t) => `${t.textContent}:${t.getAttribute('data-state')}`)
       expect(tiles).toEqual(['✓Owner:done', '✓Drafted:done', 'youApprove:now', '\u00a0Mail:todo'])
@@ -2215,7 +2217,15 @@ describe('LienDesk', () => {
     expect(screen.getByRole('button', { name: /Awaiting Master approval/ }).textContent).toContain('1')
     expect(screen.getByText("What you're deciding")).toBeTruthy()
     expect(screen.getByText(/Open with Lowbeck Contracting/)).toBeTruthy()
-    expect(screen.getByText(/Jun 2026's lien right ends September 15, 2026/)).toBeTruthy()
+    // Values in place (punch list #399): what he is deciding is one fact a line, every value bold with no press.
+    const facts = document.querySelector('[data-lien-deciding-facts]') as HTMLElement
+    expect(facts.querySelector('[data-value-lines]')).toBeTruthy()
+    expect(Array.from(facts.querySelectorAll('.vipLineLabel')).map((l) => l.textContent)).toEqual(['Open with Lowbeck Contracting', 'Their word', 'Months', 'If you hold'])
+    const hold = facts.querySelector('[data-lien-deciding-hold]') as HTMLElement
+    expect(hold.textContent).toBe("Jun 2026's lien right ends September 15, 2026")
+    expect(Array.from(hold.querySelectorAll('[data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['Jun 2026', 'September 15, 2026'])
+    expect(Array.from(facts.querySelectorAll('.vipLineValues')).map((v) => v.textContent)[2]).toMatch(/^Jun · Jul · Aug/)
+    expect(facts.querySelector('[data-value="changeable"]')).toBeNull()
     expect(screen.getByText(/Standing rule for Lowbeck Contracting/)).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Send notices without asking' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Sign and approve & next/ })).toBeTruthy()
@@ -3951,6 +3961,8 @@ describe('LienDesk · wording and the preview (v2.3522)', () => {
     expect(box.textContent).toContain('$1,500 under the $33,500 unpaid in the app · carries until cleared')
     expect(box.textContent).toContain('Taunya · Sep 10 · “GC disputes the 8/14 change order”')
     expect((document.querySelector('[data-lien-claim-carry-strip]') as HTMLElement).textContent).toContain('Carrying Taunya’s correction from Sep 10: $1,500 off')
+    // Values in place (punch list #399): who, when and the three figures are values. The reason stays the person's words.
+    expect(Array.from(document.querySelectorAll('[data-lien-claim-carry-strip] [data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['Taunya', 'Sep 10', '$1,500', '$32,000', '$33,500'])
     expect(screen.getByRole('button', { name: 'Still true' })).toBeTruthy()
     // The paper claims the corrected figure.
     expect(document.body.textContent).toContain('$32,000.00')

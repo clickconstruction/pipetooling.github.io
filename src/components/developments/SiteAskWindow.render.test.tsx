@@ -116,6 +116,11 @@ describe('Ask every outside company on this site', () => {
     const io = fakeIo({ readBook: vi.fn(async () => book(false)) })
     open(io)
     expect(await screen.findByText('Nothing in the Contract library is marked as a secrecy agreement yet.')).toBeTruthy()
+    // The line leads to where a paper is ticked, with a press a finger takes (finding 441).
+    const door = screen.getByRole('link', { name: 'Open the Contract library' }) as HTMLAnchorElement
+    expect(door.getAttribute('href')).toBe('/people?tab=contracts')
+    expect(door.style.minHeight).toBe('44px')
+    expect(door.closest('[data-empty-state]')?.textContent).toBe('Nothing in the Contract library is marked as a secrecy agreement yet. Open the Contract library to tick one, then come back here.')
     expect(screen.queryByRole('button', { name: /^Ask / })).toBeNull()
   })
 

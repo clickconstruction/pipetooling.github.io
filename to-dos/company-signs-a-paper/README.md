@@ -19,8 +19,7 @@ opinion: your call — the size turns on whether every paper needs the company's
 # The company signs a paper too (#412)
 
 Taunya asked on 2026-11-21 that this be its own card. It was the last unbuilt row under *What is left*
-on card #376 (`to-dos/documents-agreements-tab/README.md`), and that card closes once its two built
-pieces land. Nothing here is designed or built.
+on card #376, which closed on 2026-11-29 (its entry is in `to-dos/README.md`). Nothing here is designed or built.
 
 ## What is true today
 

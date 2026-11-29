@@ -2,7 +2,7 @@
 name: "One day of money, two screens: Money in and By day paid from one rule"
 number: 440
 group: gated
-status: found 2026-11-24 on the live test of Bills sent (#422) · the first shared piece, the bank deposits on no bill, built the same day in v2.8493, with a mend for old months in its own PR · nothing else built · call 1 answered 2026-11-25 (UTC) in the managing session, first as the day the bank posts it, the same rule as #437, then amended by a later answer of the same day: By day paid shows a counted check on the day the bank names · calls 2 to 4 open
+status: found 2026-11-24 on the live test of Bills sent (#422) · the first shared piece, the bank deposits on no bill, built the same day in v2.8493, with a mend for old months in its own PR · piece 1 built 2026-11-28 (v2.8854): a test payment is out of Money in by the rule By day paid reads · call 1 answered 2026-11-25 (UTC) in the managing session, first as the day the bank posts it, the same rule as #437, then amended by a later answer of the same day: By day paid shows a counted check on the day the bank names · calls 2 to 4 open
 summary: >
   The Dashboard's Money in bar and Bills sent's By day paid both answer what came in on a day, and
   they can still give two figures for one day. Each is right by its own rule, and neither says how
@@ -10,11 +10,11 @@ summary: >
   names a deposit that is on no bill yet. Four differences are left: the day a check counts on, a
   payment whose check came back, test rows, and the day a week starts. The card lists each one and
   the call it needs, then proposes one rule for a day's money that both screens draw from.
-next: The owner answers calls 2 to 4. Piece 1 (S) needs no call and can be built first. Piece 3 has its answer and waits on #437's held check.
+next: The owner answers calls 2 to 4. Piece 1 is built (v2.8854). Piece 2 waits on call 2. Piece 3 has its answer and waits on #437's held check.
 size: L as a train of four (S · S · M · M)
 blocker: The owner's calls 2 to 4. Call 1 is answered: the day the bank names. Piece 3 waits on #437's piece 3.
 ask: owner · decide · Answer calls 2 to 4: a returned check in a day's figure, the day a week starts, and what Money in names.
-opinion: build piece 1 now, since it needs no call; hold pieces 2 to 4 for the calls
+opinion: piece 1 is built; hold pieces 2 to 4 for the calls
 ---
 
 # One day of money, two screens (#440)
@@ -37,7 +37,7 @@ This card follows punch list #422, *Bills sent: who paid, when, and what came in
 | 0 | A bank deposit on no bill yet | Counts it the day it posts, *Landed · not applied yet* | Names it under the day, never adds it | Built, v2.8493. One rule, `src/lib/moneyInDeposits.ts` |
 | 1 | A check typed in, not yet at the bank | *In the drawer*, on no day. It lands the day a deposit of the same amount posts | Counts it on the day the person named | Answered 2026-11-25: the day the bank names, which amends that day's first answer, the day the bank posts it. Not built. Call 1 |
 | 2 | A payment whose check came back | Never counted as landed while the return case is open | Counted until someone takes it off the job | Open. Call 2 |
-| 3 | A payment on a test bill or a ZZ test job | Counted | Left out (`billTestRows.ts`) | Open. No call needed |
+| 3 | A payment on a test bill or a ZZ test job | Left out, by the same rule (`moneyInTestRows.ts`) | Left out (`billTestRows.ts`) | Built, v2.8854. One rule, `isBillsTestRow` |
 | 4 | A Sunday payment | In the week that ends that day | In the week that starts that day | Open. Call 3 |
 | 5 | A payment matched to a deposit after it was typed in | On the day the deposit posted | On the day the payment row names | Not checked. The two days are the same when Accounts Receivable made the payment. Read the rows before building |
 
@@ -54,7 +54,7 @@ A Stripe payment, a bank transfer typed by hand and a credit in kind already agr
 
 | # | What | Size | Waits on |
 |---|---|---|---|
-| 1 | Test rows out of Money in, by the rule By day paid reads (`isBillsTestRow`). A kernel test that feeds both screens one test payment | S | Nothing |
+| 1 | Test rows out of Money in, by the rule By day paid reads (`isBillsTestRow`). A kernel test that feeds both screens one test payment. **Built, v2.8854** | S | Nothing |
 | 2 | A payment on an open return case is marked in By day paid and left out of its figure, by Money in's own list of such payments (`returnedPaymentIdsOfCases`) | S | Call 2 |
 | 3 | A typed-in check's day. By day paid reads the match Money in makes (`matchMoneyInDeposits`) and places or holds the check by call 1 | M | #437's piece 3. The question under call 1 is answered |
 | 4 | One pure rule for a day's money: every payment and deposit with the day it counts on and whether it is in the figure. Both screens draw from it, and one test holds their figures equal for a week | M | Pieces 1 to 3 |
@@ -65,6 +65,8 @@ For the leader, yes: one day, one figure, on either screen. The cheaper end is t
 
 ## What is known
 
+- Piece 1 is built (v2.8854). A payment on a test-mode bill or a ZZ test job leaves Money in's two lists of payments, so it is on no day and in no drawer. `src/lib/moneyInTestRows.test.ts` feeds both screens one Monday of four payments, three of them tests, and holds their figures equal. It was not seen on the live site: the thread that built it had no dev seat.
+- Left alone by piece 1, on purpose: a bank deposit, a return case and an open bill in the pile. None is a payment typed onto a job. Whether a ZZ test job's open bill belongs in *Still expected* was not checked.
 - The deposit rule is shared and tested. With it broken on purpose, both screens' suites fail.
 - On the live site on 2026-11-24 the two screens agreed for the week once the deposits were counted: Money in's *Landed · not applied yet* chips and By day paid's lines named the same deposits.
 - By day paid is to name only deposits Accounts Receivable lists, so a month from before that list's start date has no such line. That mend was in its own PR when this card was written.

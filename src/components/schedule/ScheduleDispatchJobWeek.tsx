@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useAuth } from '../../hooks/useAuth'
+import { rereadJobsClosedToMe, useJobsClosedToMe } from '../../hooks/useJobsClosedToMe'
+import { jobReadFailedForPapers } from '../../lib/jobs/jobPapers'
+import { JobPapersGate } from '../jobs/JobPapersGate'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useJobFormModal } from '../../contexts/JobFormModalContext'
 import {
@@ -176,6 +179,10 @@ export function ScheduleDispatchJobWeek() {
   )
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // A job this person must sign for first is shut to the read below, which then says *not found* (finding 11).
+  // The job is found: its paper is why. The signing card stands in place of the red line.
+  const { closed: closedJobs } = useJobsClosedToMe()
+  const waitsOnPaper = jobReadFailedForPapers(jobId, loadError != null, closedJobs)
   /** Set in `load()` finally when the latest request finishes so the grid does not flash “no roster” before data arrives. */
   const [jobWeekHydratedKey, setJobWeekHydratedKey] = useState<string | null>(null)
 
@@ -978,7 +985,17 @@ export function ScheduleDispatchJobWeek() {
             </svg>
           </button>
         </div>
-        {loadError ? (
+        {waitsOnPaper && jobId ? (
+          <div style={{ margin: '0.5rem 0 0', maxWidth: 520 }} data-testid="job-week-papers">
+            <JobPapersGate
+              jobId={jobId}
+              frame
+              onOpenJob={() => {
+                void rereadJobsClosedToMe().then(() => void load())
+              }}
+            />
+          </div>
+        ) : loadError ? (
           <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0.5rem 0 0', whiteSpace: 'pre-wrap' }}>{loadError}</p>
         ) : null}
       </div>

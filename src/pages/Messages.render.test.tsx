@@ -538,6 +538,24 @@ describe('/messages: the kept queue (punch list #183 PR 5)', () => {
     expect(keptStore.write.mock.calls[0]![0]).toMatchObject({ key: messagesKeptKey(SMOKE_AUTH_USER_ID), scopes: ['queue'] })
   })
 
+  it('on a phone the search box stands 44 px and types at 16 px; at a desk it is as it was (finding 478)', async () => {
+    at('/messages')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open the search' })).toBeTruthy())
+    openSearch()
+    const atDesk = screen.getByTestId('search-lines')
+    expect(atDesk.style.minHeight).toBe('')
+    expect(atDesk.style.fontSize).toBe('0.95rem')
+    cleanup()
+
+    window.matchMedia = ((query: string) => ({ matches: query.includes('760px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    at('/messages')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open the search' })).toBeTruthy())
+    openSearch()
+    const onPhone = screen.getByTestId('search-lines')
+    expect(onPhone.style.minHeight).toBe('44px')
+    expect(onPhone.style.fontSize).toBe('16px')
+  })
+
   it('a phone never folds a kept queue, whose stamp must show, even one with nobody waiting; it folds once the live read says so', async () => {
     window.matchMedia = ((query: string) => ({ matches: query.includes('760px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
     keptStore.read.mockResolvedValue(stored([], []))
