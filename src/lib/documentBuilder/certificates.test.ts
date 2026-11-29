@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { certificateBackEmail, certificateCheck, certificateChip, certificateCounts, certificatePress, certificateStanding, type CertRow } from './certificates'
+import { certificateBackEmail, certificateBackUnsentWords, certificateCheck, certificateEmailAgainLabel, certificateEmailWentWords, certificateChip, certificateCounts, certificatePress, certificateStanding, type CertRow } from './certificates'
 import { sheetAsks, type ResolvedSheet } from './sheet'
 
 const CO = 'co-1'
@@ -164,5 +164,28 @@ describe('the words', () => {
       ...certificateBackEmail('a job', ['A line.']).lines.filter((l): l is string => typeof l === 'string'),
     ]
     for (const words of said) expect(plainWordsFailures(words)).toEqual([])
+  })
+})
+
+describe('a send-back whose email did not go (punch list #416)', () => {
+  const SERVICE = 'The email did not go out. The mail service said: Invalid `to` field.'
+
+  it('says the record stands and why the email did not go, without saying it twice', () => {
+    expect(certificateBackUnsentWords(SERVICE, 'first')).toBe('It is marked as sent back. The email did not go out. The mail service said: Invalid `to` field.')
+    expect(certificateBackUnsentWords('No one at the company has an email for this kind of message. Call them.', 'first')).toBe('It is marked as sent back. The email to them did not go. No one at the company has an email for this kind of message. Call them.')
+  })
+
+  it('says so again after a second try, and leaves the record out of it', () => {
+    expect(certificateBackUnsentWords(SERVICE, 'again')).toBe('It is still marked as sent back. The email did not go out. The mail service said: Invalid `to` field.')
+    expect(certificateBackUnsentWords('The email did not go out. Try again.', 'again')).toBe('It is still marked as sent back. The email did not go out. Try again.')
+  })
+
+  it('names the company on the press and in the line once it went', () => {
+    expect(certificateEmailAgainLabel('Capped Concrete')).toBe('Email Capped Concrete again')
+    expect(certificateEmailWentWords('Capped Concrete')).toBe('The email went to Capped Concrete.')
+  })
+
+  it('is plain', () => {
+    for (const words of [certificateBackUnsentWords('The email did not go out. Try again.', 'first'), certificateBackUnsentWords('The email did not go out. Try again.', 'again'), certificateEmailAgainLabel('Capped Concrete'), certificateEmailWentWords('Capped Concrete')]) expect(plainWordsFailures(words)).toEqual([])
   })
 })
