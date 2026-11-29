@@ -503,6 +503,16 @@ export function maskLockedPick<T extends { source: string; id: string }>(pick: T
 export const LOCKED_ROW_NAME = '🔒 Papers to sign first'
 
 /**
+ * A schedule block's dispatch note, as a person may read it. A note is written about the job, so on a job that is
+ * shut to this person until they sign it says nothing, as the calendar and the schedule already do (finding 28).
+ */
+export function blockNoteFor(note: string | null | undefined, jobId: string | null | undefined, locked: ReadonlySet<string>): string | null {
+  const words = (note ?? '').trim()
+  if (!words) return null
+  return jobId != null && locked.has(jobId) ? null : words
+}
+
+/**
  * The roles the database lock leaves alone: for them the prompt at the job is the lock (the owner's call 8), since
  * hiding the job would take it out of their Pipeline and money totals. The same set as `job_papers_prompt_only()`:
  * dev, master technician, assistant, controller and primary. Their lists keep a closed job's name.
