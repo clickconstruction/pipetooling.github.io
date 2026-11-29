@@ -1198,6 +1198,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The card's call 7 was answered *Estimators too* on 2026-11-25, and `20261129050800_estimator_reads_bill_lines.sql` adds `supply_papers_estimator_purchase_read` and `supply_paper_lines_estimator_purchase_read`: an estimator who is not a digital twin reads a paper whose kind is `invoice` or `credit`, and its lines.
   An estimator still reads no bill's own row, no bill's job, no PO Generator code and no hold, so their page has no Job filter, What to stock has no Jobs column and tells a counter trip by the bill's size alone, and the count of bills not counted is left off.
   A digital twin reads no bill and is told so on the tab.
+  Since v2.8917 the press **Use $…** on Price over time's book card is drawn for the office roles alone (`isMaterialsOfficeRole`), narrower than `price_row_file`'s own gate, `may_edit_parts_book()`, which also admits an estimator, a primary and a superintendent.
 - **`supply_bill_holds`** (v2.6882), the bills the sweep could not give a paper, each with its reason — **read** `is_office_staff()`;
   **write** the service role only.
   The four fences apply.

@@ -10,6 +10,7 @@ import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import type { PurchaseData, PurchaseLinesIo } from '../../lib/materials/lines/purchaseLinesIo'
 import type { HeldBillsIo } from '../../lib/materials/lines/heldBillsIo'
 import type { PurchaseLine } from '../../lib/materials/lines/whatWeBuy'
+import type { PriceFiling } from './PriceOverTime'
 import { WhatWeBuyTab } from './WhatWeBuyTab'
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -37,9 +38,21 @@ const data: PurchaseData = {
   counterBills: new Set(),
 }
 
-function mount(io: PurchaseLinesIo = { load: vi.fn(async () => data), bookPrices: vi.fn(async () => []) }, heldIo?: HeldBillsIo) {
-  return renderWithProviders(<WhatWeBuyTab io={io} heldIo={heldIo} />)
+function mount(io: PurchaseLinesIo = { load: vi.fn(async () => data), bookPrices: vi.fn(async () => []) }, heldIo?: HeldBillsIo, filing?: PriceFiling) {
+  return renderWithProviders(<WhatWeBuyTab io={io} heldIo={heldIo} filing={filing} />)
 }
+
+/** Opens Price over time on the copper tube, whose book price at Ridgeway is $3.62 and whose last bill there says $3.84. */
+async function openTube(filing: PriceFiling | undefined, book = [{ houseId: 'h1', price: 3.62, checkedOn: '2026-07-14' }]) {
+  const io: PurchaseLinesIo = { load: vi.fn(async () => data), bookPrices: vi.fn(async () => book) }
+  mount(io, undefined, filing)
+  const page = await screen.findByTestId('what-we-buy')
+  fireEvent.click(within(page).getByRole('button', { name: 'Copper tube, type L, 3/4 in.' }))
+  const price = await screen.findByTestId('price-over-time')
+  await within(price).findByTestId('price-book')
+  return { io, price }
+}
+const FILED = { ok: true as const, filed: true as const, lineId: '1', paperId: 'paper-1', price: 3.84, datedOn: '2026-10-22', was: { price: 3.62, effectiveDate: '2026-07-14' } }
 
 afterEach(() => cleanup())
 
@@ -130,6 +143,8 @@ describe('WhatWeBuyTab', () => {
     expect(last.textContent).toMatch(/Last paid · Ridgeway Supply.*\$3\.84.*Oct 22 · up 2% since Sep 18/)
     expect((await within(price).findByTestId('price-book')).textContent).toMatch(/\$3\.62.*checked Jul 14.*stale/)
     expect(within(price).getByTestId('price-book-line')).toBeTruthy()
+    // A reader handed no filing, an estimator among them, reads the book's card and gets no press.
+    expect(within(price).queryByTestId('price-book-use')).toBeNull()
     // The purchases are a table too, newest first, with the bill's job.
     const rows = within(price).getAllByTestId('price-row')
     expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/Oct 22.*Ridgeway Supply.*80 FT.*\$3\.84.*JP1042 Oak Hollow C/), expect.stringMatching(/Sep 18.*200 FT.*\$3\.78/)])
@@ -139,6 +154,71 @@ describe('WhatWeBuyTab', () => {
     fireEvent.click(within(page).getByRole('tab', { name: 'What we buy' }))
     await settle()
     expect(within(page).getAllByTestId('what-we-buy-row')).toHaveLength(2)
+  })
+
+  it('the office’s book card offers the last price paid there, and the press files that bill’s line with an Undo', async () => {
+    const filing: PriceFiling = { file: vi.fn(async () => FILED), takeBack: vi.fn(async () => ({ ok: true as const, restored: true, why: null })) }
+    const { io, price } = await openTube(filing)
+    const press = within(price).getByTestId('price-book-use')
+    expect(press.textContent).toBe('Use $3.84')
+    expect(press.getAttribute('title')).toBe('Set the book’s price at Ridgeway Supply to $3.84, from a bill of Oct 22')
+    expect(within(price).getByTestId('price-book').contains(press)).toBe(true)
+    fireEvent.click(press)
+    await settle()
+    // The bill's own line, its price for one, its own pricing unit and the house's own factor: nothing else is sent.
+    expect(filing.file).toHaveBeenCalledTimes(1)
+    expect(filing.file).toHaveBeenCalledWith({ supplyHouseId: 'h1', partId: 'p-tube', lineId: '1', unitPrice: 3.84, pricingUnit: 'each', unitFactor: 1, cameBy: 'pasted' })
+    expect(await screen.findByText('The book now has $3.84 at Ridgeway Supply, from a bill.')).toBeTruthy()
+    // The book is read again, so the card shows what it now holds.
+    expect(io.bookPrices).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await settle()
+    expect(filing.takeBack).toHaveBeenCalledWith('1')
+    expect(await screen.findByText('The book’s price is back to what it was.')).toBeTruthy()
+    expect(io.bookPrices).toHaveBeenCalledTimes(3)
+  })
+
+  it('a move past a quarter asks first, and only a yes sends it again as looked at', async () => {
+    const moved = { ok: true as const, filed: false as const, why: 'moved' as const, price: 3.84, onFile: { price: 2.9, effectiveDate: '2026-07-14' } }
+    const file = vi.fn().mockResolvedValueOnce(moved).mockResolvedValueOnce(moved).mockResolvedValueOnce(FILED)
+    const filing: PriceFiling = { file, takeBack: vi.fn() }
+    const { price } = await openTube(filing)
+    fireEvent.click(within(price).getByTestId('price-book-use'))
+    const ask = await screen.findByText('The book has $2.90 at Ridgeway Supply. The bill says $3.84. A move this big is often a unit, like a stick against a foot. Check the bill before you use it.')
+    expect(ask).toBeTruthy()
+    // Leave the book: nothing more is sent.
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the book' }))
+    await settle()
+    expect(file).toHaveBeenCalledTimes(1)
+    // Again, and this time yes.
+    fireEvent.click(within(price).getByTestId('price-book-use'))
+    await screen.findByText(/A move this big is often a unit/)
+    const yes = screen.getAllByRole('button', { name: 'Use $3.84' }).find((b) => b.getAttribute('data-testid') !== 'price-book-use')!
+    fireEvent.click(yes)
+    await settle()
+    expect(file).toHaveBeenCalledTimes(3)
+    expect(file.mock.calls[2]![0]).toMatchObject({ lineId: '1', allowBigMove: true })
+    expect(file.mock.calls[0]![0]).not.toHaveProperty('allowBigMove')
+    expect(await screen.findByText('The book now has $3.84 at Ridgeway Supply, from a bill.')).toBeTruthy()
+  })
+
+  it('a newer price in the book is kept and said, and a refusal shows its reason', async () => {
+    const file = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true as const, filed: false as const, why: 'newer_on_file' as const, price: 3.84, onFile: { price: 3.9, effectiveDate: '2026-11-01' } })
+      .mockResolvedValueOnce({ ok: false as const, notLive: false, error: 'The price could not be filed: That row is already filed.' })
+    const { price } = await openTube({ file, takeBack: vi.fn() })
+    fireEvent.click(within(price).getByTestId('price-book-use'))
+    expect((await within(price).findByTestId('price-book-use-error')).textContent).toBe('The book’s price at Ridgeway Supply is newer than this bill. It is kept.')
+    fireEvent.click(within(price).getByTestId('price-book-use'))
+    await settle()
+    expect(within(price).getByTestId('price-book-use-error').textContent).toBe('The price could not be filed: That row is already filed.')
+    expect(within(price).getByTestId('price-book-use-error').getAttribute('role')).toBe('alert')
+  })
+
+  it('a book checked on or after the last bill offers nothing', async () => {
+    const { price } = await openTube({ file: vi.fn(), takeBack: vi.fn() }, [{ houseId: 'h1', price: 3.84, checkedOn: '2026-10-22' }])
+    expect(within(price).queryByTestId('price-book-use')).toBeNull()
   })
 
   it('Price over time with no row picked offers the most spent, and a search narrows them', async () => {
