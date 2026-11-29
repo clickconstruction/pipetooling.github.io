@@ -78,6 +78,11 @@ describe('FormStudioEditor · the rail of kinds', () => {
     expect(count(container, 'signer')).toBe('1 for the signer')
     expect((screen.getByLabelText('What the box is about') as HTMLSelectElement).value).toBe('address')
     expect((screen.getByLabelText('Whose the box is') as HTMLSelectElement).value).toBe('signer')
+    const ahead = screen.getByLabelText('Fill in ahead') as HTMLSelectElement
+    expect(ahead.value).toBe('known')
+    expect(ahead.disabled).toBe(false)
+    fireEvent.change(ahead, { target: { value: 'none' } })
+    expect((screen.getByLabelText('Fill in ahead') as HTMLSelectElement).value).toBe('none')
   })
 
   it('a number is kept hidden from the day it is placed, and a plain box can be told what it is about', () => {
@@ -85,6 +90,8 @@ describe('FormStudioEditor · the rail of kinds', () => {
     fireEvent.click(kind(container, 'number'))
     fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
     expect((screen.getByRole('checkbox', { name: /sensitive/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('Fill in ahead') as HTMLSelectElement).disabled).toBe(true)
+    expect(screen.getByText('This one is never filled in ahead.')).toBeTruthy()
     fireEvent.click(kind(container, 'text'))
     fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
     const about = screen.getByLabelText('What the box is about') as HTMLSelectElement
