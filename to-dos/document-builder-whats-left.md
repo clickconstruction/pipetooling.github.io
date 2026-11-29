@@ -448,8 +448,9 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
     insurance chip beside a company, the company's record and the line that says what stops a
     company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
-    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
-    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
+    the live site. The trade's own page and its to-do lines follow in v2.8838, in English and in
+    Spanish, in a PR that is held: the two files it changes ride the edge functions' copy, so its
+    merge leaves 14 functions reading behind until each is deployed.
   - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
     minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
     service's own reason and offers **Email** the company **again**, which sends the email alone.
