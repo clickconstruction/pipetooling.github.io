@@ -11,6 +11,7 @@ import {
   picksChange,
   readKeptJobSettings,
   readRuleProblem,
+  readRuleWarning,
   requireProblem,
   sealHolds,
   sealText,
@@ -102,17 +103,17 @@ describe('the read-revision rule', () => {
   const read = { name: 'Sample NDA', revision: 4, readRevision: 4 }
   const unread = { name: 'Sample NDA', revision: 5, readRevision: 4 }
   const never = { name: 'Sample NDA', revision: 5, readRevision: null }
-  it('lets any job take the revision an attorney read', () => {
-    expect(readRuleProblem(read, { job_name: 'Cedar Bluff Lofts' })).toBeNull()
+  it('holds no job back from a revision nobody has read', () => {
+    for (const paper of [read, unread, never]) expect(readRuleProblem(paper)).toBeNull()
   })
-  it('lets only a ZZ Test job take a revision nobody has read', () => {
-    expect(readRuleProblem(unread, { job_name: 'Cedar Bluff Lofts' })).toBe('Sample NDA has not been read by an attorney as it reads today. Until it is, only a ZZ Test job takes it.')
-    expect(readRuleProblem(never, { job_name: 'Cedar Bluff Lofts', customer_name: 'Ridgeway Sample Holdings' })).toBe(JOB_SETTINGS_WORDS.unread('Sample NDA'))
-    expect(readRuleProblem(unread, { job_name: ' zz Test walk' })).toBeNull()
-    expect(readRuleProblem(never, { job_name: 'Walk', customer_name: 'ZZ Test customer' })).toBeNull()
+  it('warns over a revision nobody has read, and says nothing over one an attorney read', () => {
+    expect(readRuleWarning(read)).toBeNull()
+    expect(readRuleWarning(unread)).toBe('Sample NDA is not yet read by an attorney as it reads today.')
+    expect(readRuleWarning(never)).toBe(JOB_SETTINGS_WORDS.unreadWarn('Sample NDA'))
+    expect(readRuleWarning({ name: 'Sample NDA', revision: 0, readRevision: null })).toBeNull()
   })
   it('takes no paper with no clause published, on any job', () => {
-    expect(readRuleProblem({ name: 'Sample NDA', revision: 0, readRevision: null }, { job_name: 'ZZ Test walk' })).toBe('Sample NDA has no clause yet. Write it in Contracts and clauses first.')
+    expect(readRuleProblem({ name: 'Sample NDA', revision: 0 })).toBe('Sample NDA has no clause yet. Write it in Contracts and clauses first.')
   })
 })
 
@@ -177,7 +178,7 @@ describe('the words', () => {
     expect(MIGRATION).toContain("' has no clause yet. Write it in Contracts and clauses first.'")
   })
   it('read plainly', () => {
-    for (const words of [JOB_SETTINGS_WORDS.needsSettings('Sample NDA'), JOB_SETTINGS_WORDS.takesNone('Site rules'), JOB_SETTINGS_WORDS.noticeUnticked('Sample NDA'), JOB_SETTINGS_WORDS.notALevel, JOB_SETTINGS_WORDS.unread('Sample NDA'), JOB_SETTINGS_WORDS.noClause('Sample NDA'), SEAL_WORDS.holds, SEAL_WORDS.broken]) {
+    for (const words of [JOB_SETTINGS_WORDS.needsSettings('Sample NDA'), JOB_SETTINGS_WORDS.takesNone('Site rules'), JOB_SETTINGS_WORDS.noticeUnticked('Sample NDA'), JOB_SETTINGS_WORDS.notALevel, JOB_SETTINGS_WORDS.unreadWarn('Sample NDA'), JOB_SETTINGS_WORDS.noClause('Sample NDA'), SEAL_WORDS.holds, SEAL_WORDS.broken]) {
       expect(plainWordsFailures(words)).toEqual([])
     }
   })
