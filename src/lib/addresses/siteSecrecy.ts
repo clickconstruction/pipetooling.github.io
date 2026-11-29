@@ -33,6 +33,12 @@ export const SITE_SECRECY_SELECT = 'id, development_id, address_key, address, bo
 export interface SecrecyPreview {
   jobs: number
   people: number
+  /**
+   * How many of those jobs are at the site's address and outside the development, which the database shuts too once a
+   * development's site takes its address (punch list #439, finding 36). Null or absent when the database does not say:
+   * an older function, or an address's site. The block then keeps the words it had.
+   */
+  outsideJobs?: number | null
 }
 
 /** What a site that is on holds: the jobs that carry its paper and the people who have signed it. */
@@ -46,7 +52,7 @@ const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(
 
 export function parseSecrecyPreview(raw: unknown): SecrecyPreview {
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  return { jobs: count(o.jobs), people: count(o.people) }
+  return { jobs: count(o.jobs), people: count(o.people), outsideJobs: typeof o.outside_jobs === 'number' && Number.isFinite(o.outside_jobs) ? count(o.outside_jobs) : null }
 }
 
 /** The four office roles turn secrecy on and off (the person's call, 2026-11-27). */
@@ -161,6 +167,30 @@ export function outsideSentence(outside: Pick<SecrecyOutside, 'jobs' | 'address'
   const head = `${val('count', countWords(n, JOB))} ${at} ${n === 1 ? 'is' : 'are'} not in this development.`
   if (on) return `${head} ${n === 1 ? 'It is' : 'They are'} open to everyone.`
   return `${head} ${n === 1 ? 'It' : 'They'} would stay open.`
+}
+
+/**
+ * The same note, once the database may take those jobs too (finding 36). `taken` is the database's own count of the
+ * jobs at the address that secrecy reaches outside the development, or null when it does not say, and then the note
+ * is `outsideSentence` as it was. When every one is taken the note says they shut too and the page's press that puts
+ * them in is not needed. When only some are, it says how many shut and how many stay open, and keeps the press.
+ */
+export function outsideNote(outside: Pick<SecrecyOutside, 'jobs' | 'address'> | null | undefined, on: boolean, taken: number | null | undefined): { text: string; putIn: boolean } | null {
+  const old = outsideSentence(outside, on)
+  if (old == null) return null
+  const n = count(outside?.jobs)
+  const shut = taken == null ? 0 : Math.min(n, count(taken))
+  if (shut === 0) return { text: old, putIn: true }
+  const where = (outside?.address ?? '').trim()
+  const at = where ? `at ${val('address', where)}` : 'at this address'
+  const head = `${val('count', countWords(n, JOB))} ${at} ${n === 1 ? 'is' : 'are'} not in this development.`
+  if (shut === n) {
+    if (on) return { text: `${head} ${n === 1 ? 'It is' : 'They are'} shut too.`, putIn: false }
+    return { text: `${head} ${n === 1 ? 'It shuts' : 'They shut'} too, since ${n === 1 ? 'it is' : 'they are'} at its address.`, putIn: false }
+  }
+  const open = n - shut
+  if (on) return { text: `${head} ${shut} of them ${shut === 1 ? 'is' : 'are'} shut too, and ${open} ${open === 1 ? 'is' : 'are'} open to everyone.`, putIn: true }
+  return { text: `${head} ${shut} of them ${shut === 1 ? 'shuts' : 'shut'} too, and ${open} would stay open.`, putIn: true }
 }
 
 /** The last press of the Turn on panel: it names the act and how many people it asks. Dead until a paper is picked. */
