@@ -137,7 +137,7 @@ Three more calls, each quoted from the managing session's relay of the user's wo
 - **Day one.** No paper on the live site carries the tick, so the panel reads empty until the office ticks the real agreement.
 - **Not asked:** a column and a refusal in the database. The tick is a help on the screen. The database would still take any paper of plain words from a hand-made call.
 - **The panel says whether a paper was read, and never holds the press for it.** Green *Read by an attorney*, amber *Not yet read by an attorney*, on a real site and a test one alike.
-- **The single-job rule goes, for a warning.** Not built yet: a migration, held, and the same amber words where a person met the refusal.
+- **The single-job rule goes, for a warning.** The warning is built, v2.8842: the settings page says in amber that no attorney has read the paper as it reads today, and holds no press. The database's refusal goes with its own migration, held until its push. A signer is shown no warning: the office picked the paper, and a signer can do nothing about its read.
 
 ## What the one pass found
 

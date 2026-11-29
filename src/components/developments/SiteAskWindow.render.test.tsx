@@ -12,7 +12,7 @@ vi.mock('../../hooks/useAuth', async () => (await import('../../test/renderSmoke
 
 import type { PaperSite } from '../../lib/addresses/paperSite'
 import type { SiteAskIo } from '../../lib/addresses/siteAskIo'
-import { SITE_WHY, whyAwarded, whyGc, type SiteCompanySeen } from '../../lib/addresses/siteCompanies'
+import { SITE_WHY, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen } from '../../lib/addresses/siteCompanies'
 import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { SiteAskPress } from './SiteAskPress'
@@ -28,6 +28,7 @@ const seen: SiteCompanySeen[] = [
   { kind: 'trade', id: 't-1', name: 'Sample Electric Co.', why: whyAwarded('Electrical'), signer: { name: 'Dana Ortiz', email: 'dana@example.com' } },
   { kind: 'supply_house', id: 'sh-2', name: 'Lone Star Pipe (sample)', why: SITE_WHY.priceRequest, signer: null },
 ]
+const SUB: SiteCompanySeen = { kind: 'sub', id: 'p-1', name: 'Sample Tile Crew', why: whyWorkOrder('2391'), signer: { name: 'Lee Tran', email: 'lee@example.com' } }
 const doc = (person: string, status: string, over: Record<string, unknown> = {}) => ({ id: `d-${person}`, person_name: person, document_name: PAPER, status, site_development_id: 'dev-1', site_address_key: null, sent_at: null, signed_at: null, signer_last_viewed_at: null, ...over })
 const book = (ticked = true): AgreementsSendBook =>
   ({
@@ -126,6 +127,35 @@ describe('Ask every outside company on this site', () => {
   it('a read that fails draws the retry panel with its reason', async () => {
     open(fakeIo({ readCompanies: vi.fn(async () => Promise.reject(new Error('permission denied for table bid_rfqs'))) }))
     expect(await screen.findByText(/permission denied for table bid_rfqs/)).toBeTruthy()
+  })
+})
+
+describe('a roster sub on the site', () => {
+  it('is asked as any company is, by the sub’s own name, and shows signed once the sub signed for the site', async () => {
+    const io = fakeIo({ readCompanies: vi.fn(async () => [SUB]), paperNamesOf: vi.fn(async (c) => (c.kind === 'sub' ? ['Lee Tran'] : [])) })
+    open(io)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask 1 company to sign' }))
+    await waitFor(() => expect(io.ask).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(io.ask).mock.calls[0]![0].company.key).toBe('sub:p-1')
+    cleanup()
+    const signed = fakeIo({
+      readCompanies: vi.fn(async () => [SUB]),
+      paperNamesOf: vi.fn(async () => ['Lee Tran']),
+      readBook: vi.fn(async () => ({ ...book(), personDocuments: [doc('Lee Tran', 'signed', { signed_at: '2026-11-21' })] }) as never),
+    })
+    open(signed)
+    expect(await screen.findByText('signed Nov 21')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
+  })
+})
+
+describe('handed its companies', () => {
+  it('lists exactly those, and does not read the site’s own', async () => {
+    const io = fakeIo()
+    renderWithProviders(<SiteAskWindow site={SITE} siteLabel="Larkspur Row" only={[seen[0]!]} onClose={() => {}} io={io} readPlaceAnswers={async () => []} />)
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
+    expect(io.readCompanies).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
   })
 })
 

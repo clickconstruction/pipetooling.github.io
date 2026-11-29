@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
+import { LIBRARY_DELETE_PRESS, libraryPressName } from '../../lib/contracts/libraryPressName'
 import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
@@ -752,6 +753,7 @@ export function ContractBookModal({
                         {onQuickSend && hasLoadableContent ? (
                           <button
                             type="button"
+                            aria-label={libraryPressName('Send to…', row.document_name)}
                             onClick={() => onQuickSend(row.document_name)}
                             title={`Send ${row.document_name} to a person`}
                             style={{
@@ -800,7 +802,8 @@ export function ContractBookModal({
                               ? 'Open a full-page preview in a new tab'
                               : 'Add a library body to enable preview'
                           }
-                          onClick={() => openContractBookEntryPreview(row)}
+                          aria-label={libraryPressName('Preview', row.document_name)}
+                            onClick={() => openContractBookEntryPreview(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -819,7 +822,8 @@ export function ContractBookModal({
                           id={`contract-book-view-trigger-${row.id}`}
                           aria-expanded={viewingId === row.id}
                           aria-controls={`contract-book-view-${row.id}`}
-                          onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
+                          aria-label={libraryPressName('View', row.document_name)}
+                            onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -834,7 +838,8 @@ export function ContractBookModal({
                         </button>
                         <button
                           type="button"
-                          onClick={() => startEdit(row)}
+                          aria-label={libraryPressName('Edit', row.document_name)}
+                            onClick={() => startEdit(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -1108,8 +1113,30 @@ export function ContractBookModal({
                           }}
                         />
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.5rem' }}>
+                      {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+                          {canDeleteLibraryEntries ? (
+                            <button
+                              type="button"
+                              onClick={() => setBookEntryDeleteConfirmOpen(true)}
+                              disabled={saving || deleting}
+                              aria-label={libraryPressName(LIBRARY_DELETE_PRESS, row.document_name)}
+                              style={{
+                                padding: '0.4rem 0.85rem',
+                                fontWeight: 600,
+                                border: '1px solid #fecaca',
+                                borderRadius: 6,
+                                background: 'var(--bg-red-tint)',
+                                color: 'var(--text-red-700)',
+                                cursor: saving || deleting ? 'not-allowed' : 'pointer',
+                              }}
+                            >
+                              {LIBRARY_DELETE_PRESS}
+                            </button>
+                          ) : null}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                           <button
                             type="button"
                             onClick={cancelEdit}
@@ -1124,28 +1151,6 @@ export function ContractBookModal({
                           >
                             Cancel
                           </button>
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                          {canDeleteLibraryEntries ? (
-                            <button
-                              type="button"
-                              onClick={() => setBookEntryDeleteConfirmOpen(true)}
-                              disabled={saving || deleting}
-                              style={{
-                                padding: '0.4rem 0.85rem',
-                                fontWeight: 600,
-                                border: '1px solid #fecaca',
-                                borderRadius: 6,
-                                background: 'var(--bg-red-tint)',
-                                color: 'var(--text-red-700)',
-                                cursor: saving || deleting ? 'not-allowed' : 'pointer',
-                              }}
-                            >
-                              Delete
-                            </button>
-                          ) : null}
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
                           <button
                             type="button"
                             onClick={() => void saveEdit()}

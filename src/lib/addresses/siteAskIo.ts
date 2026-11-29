@@ -12,7 +12,7 @@ import { quickSendNoContentWords, quickSendPlan, quickSendPlanWrites, quickSendR
 import { readAgreementsSendBook, type AgreementsSendBook } from '../documents/agreementsSendIo'
 import { findPartyContacts, makeContactForAddress, readContactForAddress, readPartyContact } from '../documents/paperPartyIo'
 import type { PlaceAnswer } from './lookAlikes'
-import { paperSiteColumns, rowsForSite, type PaperSite } from './paperSite'
+import { paperSiteColumns, personSitePlan, rowsForSite, type PaperSite } from './paperSite'
 import type { SiteCompany, SiteCompanySeen } from './siteCompanies'
 import { readSiteCompanies, type SiteReach } from './siteCompaniesIo'
 
@@ -42,11 +42,22 @@ export const supabaseSiteAskIo: SiteAskIo = {
       const known = await readContactForAddress(company.signer.email)
       return known ? [partyPaperName(known.contactId)] : []
     }
+    // A roster sub's own paper is filed under the sub's own name, with no party on it.
+    if (company.kind === 'sub' && company.signer?.name) return [company.signer.name]
     return []
   },
   async ask({ company, documentName, site, book, answers }) {
     const signer = company.signer
     if (!signer) throw new Error('Nobody to sign is on file.')
+    if (company.kind === 'sub') {
+      // A sub signs their own paper, with the site named on it. The send fills who they sign for from their company.
+      const { plan, signed } = personSitePlan({ documentName, personName: signer.name, book: book.book, personDocuments: book.personDocuments, site, answers })
+      if (signed) throw new Error(`${signer.name} signed ${documentName} for this site already.`)
+      if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
+      const id = quickSendPlanWrites(plan) ? await materializeQuickSendRow({ personName: signer.name, documentName, plan, site: paperSiteColumns(site, false) }) : plan.docId
+      await sendPersonPaperForSignature({ documentId: id, mode: 'email', signerEmail: signer.email, signerName: signer.name, signerTitle: '' })
+      return
+    }
     const record = recordOf(company)
     const contactId = record ? await readPartyContact(record) : await makeContactForAddress(signer.email, signer.name)
     const storedName = partyPaperName(contactId)

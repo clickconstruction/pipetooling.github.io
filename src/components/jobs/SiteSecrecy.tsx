@@ -8,6 +8,7 @@ import {
   type SecrecyPreview,
   type SecrecySite,
   type SiteSecrecyRow,
+  SITE_SECRECY_ANCHOR,
   SITE_SECRECY_WORDS as W,
   TURNED_OFF_TOAST,
   canReadSecrecy,
@@ -32,12 +33,12 @@ import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
 import { keptPaperOf } from '../../lib/contracts/keptPaper'
-import { KEPT_WINDOW_WORDS, builtPapers } from '../../lib/contracts/keptPaperWindow'
+import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
- * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page, and on a lone job's
- * Documents tab. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
+ * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page. A lone job's Documents tab
+ * does not draw it yet: that is its own PR, not merged. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
  * paper our own people sign, picked from the Contract library, then the jobs it shuts and the people it asks, counted
  * before the last press. The panel opens the library in place, so a paper that is not written yet has a door, and it
  * reads the library again when that window closes and when the person comes back to this tab. On, it says since when, the paper, the jobs that carry it and who has signed.
@@ -71,9 +72,11 @@ export interface SiteSecrecyProps {
   /** The reads and presses. A smoke hands a fake. */
   io?: SiteSecrecyIo
   testId?: string
+  /** Told whether secrecy is on each time the read settles, so the page's head can say so and lead here. */
+  onOn?: (on: boolean) => void
 }
 
-export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy' }: SiteSecrecyProps) {
+export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy', onOn }: SiteSecrecyProps) {
   const headingId = useId()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -184,8 +187,17 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
     }
   }, [wantPick, papers])
   // A paper built from settings is not in the list, but its words can be kept as one that is.
-  const canBuild = useMemo(() => (book ? builtPapers(book).length > 0 : false), [book])
+  // The builder's press is drawn for whoever turns secrecy on, whatever the library holds (the person's call of
+  // 2026-11-29): with no paper built from settings the window says so and leads to where one is made. The live
+  // library held none, so nobody was offered the press.
+  const canBuild = canTurn
   const row = read.kind === 'read' ? read.row : null
+  const isOn = row != null
+  const tellOn = useRef(onOn)
+  tellOn.current = onOn
+  useEffect(() => {
+    if (read.kind === 'read') tellOn.current?.(isOn)
+  }, [read.kind, isOn])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -253,7 +265,7 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
     ) : null
 
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={box}>
+    <section id={SITE_SECRECY_ANCHOR} aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={box}>
       <h3 id={headingId} style={heading}>
         {W.heading}
       </h3>

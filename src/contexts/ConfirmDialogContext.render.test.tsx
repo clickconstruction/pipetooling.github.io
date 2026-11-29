@@ -210,6 +210,25 @@ describe('ConfirmDialogProvider · where the focus opens (finding 339)', () => {
     expect(red.cancel.style.background).toBe('rgb(37, 99, 235)')
   })
 
+  it('never draws the two presses alike: with a safe Cancel the act is outlined, and a red act stays red (punch list #416)', () => {
+    // Cancel is the safe answer and the act is not red: Cancel is the one filled press.
+    const safe = open({ cancelIsSafe: true })
+    expect(safe.cancel.style.background).toBe('rgb(37, 99, 235)')
+    expect(safe.act.style.background).toBe('var(--surface)')
+    expect(safe.act.style.color).toBe('var(--text-link)')
+    expect(safe.act.style.border).toBe('1px solid var(--border-strong)')
+    cleanup()
+    // A red confirm keeps its own rule: the act is filled red beside the blue Cancel.
+    const red = open({ cancelIsSafe: true, danger: true })
+    expect(red.act.style.background).toBe('rgb(220, 38, 38)')
+    expect(red.act.style.color).toBe('white')
+    cleanup()
+    // A plain confirm is as it was: the act filled blue, Cancel quiet.
+    const plain = open({})
+    expect(plain.act.style.background).toBe('rgb(37, 99, 235)')
+    expect(plain.cancel.style.background).toBe('var(--bg-muted)')
+  })
+
   it.each([
     ['a red confirm', { danger: true }],
     ['a plain confirm', {}],

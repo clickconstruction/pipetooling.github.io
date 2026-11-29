@@ -6,7 +6,7 @@ import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
 import { SEND_A_PAPER_LABEL, papersMatching, sendablePapers } from '../../lib/documents/agreementsSend'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
-import { quickSendNoContentWords, quickSendPickPlan, quickSendPlan, quickSendPlanWrites, quickSendReusablePersonRow, quickSendRosterSplit, resolveQuickSendSource, type QuickSendPlan } from '../../lib/contractsQuickSend'
+import { quickSendNoContentWords, quickSendPlan, quickSendPlanWrites, quickSendReusablePersonRow, quickSendRosterSplit, resolveQuickSendSource, type QuickSendPlan } from '../../lib/contractsQuickSend'
 import { materializeQuickSendRow, readPersonSendFactsByName, readSenderFacts, writePaperPrintsAddress, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
 import { readSignerPageShowsSite } from '../../lib/contracts/sitePrintReadyIo'
 import { partyNameToKeep, sendWindowPartyOfPick, type PartyPick, type PartyRecordTable, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -19,7 +19,7 @@ import { EmptyState } from '../EmptyState'
 import { PaperPartyPicker } from './PaperPartyPicker'
 import { PaperSitePicker } from './PaperSitePicker'
 import { PaperSiteLine } from './PaperSiteLine'
-import { paperSiteColumns, paperSiteSentence, rowsForSite, signedForSiteWords, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
+import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { partyPaperName } from '../../lib/contracts/paperParty'
@@ -62,7 +62,11 @@ const choiceHint: CSSProperties = { display: 'block', color: 'var(--text-muted)'
 type Step =
   | { at: 'paper' }
   | { at: 'person'; documentName: string }
-  | { at: 'send'; documentName: string; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts }
+  /**
+   * A roster person's own paper. `sub` is a roster sub, whose paper can name the site it is for (punch list #439): a
+   * sub is an outside company whose paper is filed under the sub's own name. A teammate's paper names no site.
+   */
+  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean }
   /**
    * An outside party's paper: nothing is decided until Send email, when its contact is found and its row written.
    * `again` is a copy that is already out, sent to the same person again. `second` is a second copy for someone else
@@ -112,7 +116,9 @@ export function AgreementsSendPaper({
   const pickDocumentName = step?.at === 'person' ? step.documentName : null
   const rosterToPick = useMemo(() => {
     if (!data || pickDocumentName == null) return []
-    const split = quickSendRosterSplit({ documentName: pickDocumentName, rosterNames: data.rosterNames, personDocuments: data.personDocuments })
+    // A paper that names a site is that site's paper (punch list #439): a sub who signed for one site can still be
+    // picked, for another site or for none. Only the copies that name no site say who has the paper already.
+    const split = quickSendRosterSplit({ documentName: pickDocumentName, rosterNames: data.rosterNames, personDocuments: rowsForSite(data.personDocuments, null) })
     const offered = new Set([...split.needsIt, ...split.resend.map((r) => r.personName)])
     return data.roster.filter((p) => offered.has(p.name))
   }, [data, pickDocumentName])
@@ -136,7 +142,8 @@ export function AgreementsSendPaper({
   // A person was picked for the paper: decide the plan, read their address, and open the Send window. Nothing is written.
   const pickPerson = async (documentName: string, personName: string) => {
     if (busy || !data) return
-    const { existing, plan } = quickSendPickPlan({ documentName, personName, templateDocuments: data.book, personDocuments: data.personDocuments })
+    // A paper that names a site is that site's paper: with no site named yet, only the copies that name none count.
+    const { existing, plan } = personSitePlan({ documentName, personName, book: data.book, personDocuments: data.personDocuments, site: null, answers: [] })
     if (plan.kind === 'no-content') {
       showToast(quickSendNoContentWords(documentName), 'error')
       return
@@ -144,7 +151,7 @@ export function AgreementsSendPaper({
     setBusy('pick')
     try {
       const facts = await readPersonSendFactsByName(personName, documentName, user?.id)
-      setStep({ at: 'send', documentName, docId: plan.kind === 'insert' ? null : plan.docId, plan, again: existing?.status === 'sent', facts })
+      setStep({ at: 'send', documentName, personName, sub: data.roster.some((r) => r.name === personName && r.sub), docId: plan.kind === 'insert' ? null : plan.docId, plan, again: existing?.status === 'sent', facts })
     } catch (e) {
       showToast(formatErrorMessage(e, 'The person’s address did not read.'), 'error')
     } finally {
@@ -268,6 +275,36 @@ export function AgreementsSendPaper({
     }
   }
 
+  /**
+   * A site was picked for a roster sub's own paper, or taken off (punch list #439). The sub's papers for that site are
+   * looked at first: a signature for the site stops here with the reason, and a copy that is out for it goes again.
+   * Nothing is written.
+   */
+  const nameSiteForPerson = async (site: PaperSite | null) => {
+    if (step?.at !== 'send' || !step.sub || step.kept || !data || siteBusy) return
+    setSiteBusy(true)
+    try {
+      const answers = site ? await readAnswers().catch(() => [] as PlaceAnswer[]) : []
+      placeAnswers.current = answers
+      const { existing, plan, signed } = personSitePlan({ documentName: step.documentName, personName: step.personName, book: data.book, personDocuments: data.personDocuments, site, answers })
+      if (signed) {
+        const day = signed.signed_at ? formatWorkDateYmdMonthDayShort(calendarYmdInAppTzFromIso(signed.signed_at)) : ''
+        showToast(signedForSiteWords(step.personName, step.documentName, day), 'error')
+        return
+      }
+      if (plan.kind === 'no-content') {
+        showToast(quickSendNoContentWords(step.documentName), 'error')
+        return
+      }
+      setStep({ ...step, site, printsAddress: false, plan, docId: plan.kind === 'insert' ? null : plan.docId, again: existing?.status === 'sent' })
+      setSitePicking(false)
+    } catch (e) {
+      showToast(formatErrorMessage(e, 'The papers for that site did not read.'), 'error')
+    } finally {
+      setSiteBusy(false)
+    }
+  }
+
   const close = () => {
     setSitePicking(false)
     setStep(null)
@@ -275,7 +312,9 @@ export function AgreementsSendPaper({
 
   // A site with an address was named for a new paper: ask whether the signer's page can show an address. Until the
   // answer is yes the box stays dead and unticked, so a tick never promises a line no signer reads.
-  const printSiteKey = step?.at === 'send-party' && !step.again && step.site?.kind === 'address' ? step.site.key : null
+  // The step whose new paper can name a site: an outside party's, or a roster sub's own.
+  const siteStep = step?.at === 'send-party' && !step.again ? step : step?.at === 'send' && step.sub && !step.again ? step : null
+  const printSiteKey = siteStep?.site?.kind === 'address' ? siteStep.site.key : null
   useEffect(() => {
     if (printSiteKey == null) return
     let live = true
@@ -292,7 +331,7 @@ export function AgreementsSendPaper({
       live = false
     }
   }, [printSiteKey])
-  const printBox = step?.at === 'send-party' && !step.again ? sitePrintBox(step.site ?? null, step.printsAddress === true, printReady) : null
+  const printBox = siteStep ? sitePrintBox(siteStep.site ?? null, siteStep.printsAddress === true, printReady) : null
 
   // Escape closes the three windows this press draws itself: the paper list, Who is it with? and the one that says a
   // paper is already out. Nothing is written in any of them. The Send window keeps its own keys: it holds an address
@@ -515,6 +554,7 @@ export function AgreementsSendPaper({
         </Suspense>
       ) : null}
       {sitePicking && step?.at === 'send-party' && !step.again ? <PaperSitePicker busy={siteBusy} onPick={(site) => void nameSite(site)} onClose={() => setSitePicking(false)} /> : null}
+      {sitePicking && step?.at === 'send' && step.sub && !step.kept ? <PaperSitePicker busy={siteBusy} onPick={(site) => void nameSiteForPerson(site)} onClose={() => setSitePicking(false)} /> : null}
       {step?.at === 'send' ? (
         <Suspense fallback={null}>
           <ContractSendWindow
@@ -527,6 +567,15 @@ export function AgreementsSendPaper({
             initialSignerTitle={step.facts.signerTitle}
             sender={step.facts.sender}
             personId={step.facts.personId}
+            siteSlot={
+              // A roster sub's own paper can name its site (punch list #439). A copy that is out keeps the site it went
+              // for, so the line stands as kept. A teammate's paper names no site.
+              step.sub && (!step.again || step.site) ? (
+                <PaperSiteLine site={step.site ?? null} box={step.again ? null : printBox} kept={step.kept === true || step.again} onPick={() => setSitePicking(true)} onTakeOff={() => void nameSiteForPerson(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
+              ) : null
+            }
+            {...(step.site && !step.again ? { rowSite: paperSiteColumns(step.site, sitePrintsAtSend(step.site, step.printsAddress === true, printReady)) } : {})}
+            onRowWritten={() => setStep((s) => (s?.at === 'send' ? { ...s, kept: true } : s))}
             onClose={close}
             onSent={() => {
               setStep(null)
