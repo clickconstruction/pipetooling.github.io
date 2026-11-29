@@ -197,6 +197,27 @@ On a job, the site's paper has no **Take off**. Open the development's page and 
 
 An estimator can read the block. Only the office can turn secrecy on or off.
 
+## Build the site's paper from settings
+
+A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
+
+1. In the panel, press **Build one from settings**. The press shows when the library holds a paper built from settings.
+2. Pick the level. Then go through the topics, one page each.
+3. On **Review**, type the words that are for this site only.
+4. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.
+5. Press **Read the words** to read the paper as it will be kept.
+6. Press {{button:blue|Keep these words as a paper}}.
+
+The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
+
+A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
+
+The kept paper is a paper of plain words in the Contract library. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
+
+:::example A paper no attorney has read
+The window does not refuse it. The line says so, in the window and in the panel's list. Ask before you turn secrecy on for a real site with it.
+:::
+
 ## Change a paper's words
 
 The job keeps the words the paper had on the day you required it. Editing the Contract library later does not change them. To use new words, take the paper off and add it again. Everyone then signs the new words.

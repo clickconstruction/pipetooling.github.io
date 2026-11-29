@@ -256,7 +256,17 @@ export function jobPapersChip(count: number): { label: string; title: string } |
 }
 
 /** A Contract library entry the picker can offer. The table behind it is the old Contract Book's. */
-export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_kind?: string | null; /** The settings list of a paper built from settings (#389). */ settings_def?: unknown }
+export type BookPaperRow = QuickSendBookRow & {
+  audience?: string | null
+  flow_kind?: string | null
+  /** The settings list of a paper built from settings (#389). */
+  settings_def?: unknown
+  /** A kept paper says where it came from in its tags (#451). */
+  tags?: string[] | null
+  /** One up on every publish of a paper's clauses, and the revision an attorney's read is marked on. */
+  revision?: number | null
+  read_revision?: number | null
+}
 
 /**
  * A paper built from settings is required with a job's settings (`job_papers_require`'s third name, punch list #389
