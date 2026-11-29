@@ -39,6 +39,7 @@ vi.mock('../../lib/supabase', async () => {
 
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { DATE_BOX_FIT_CLASS } from '../../lib/dateBoxFit'
+import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { BidFormModal, type BidFormAutosaveProps, type BidFormModalProps } from './BidFormModal'
 
 const values: BidEditFormValues = {
@@ -238,6 +239,19 @@ describe('BidFormModal date boxes on a phone (finding 498)', () => {
     expect(rules).toContain('.bid-form-grid-2 { grid-template-columns: minmax(0, 1fr) !important; }')
     // A bare 1fr is as wide as its widest box at the least: the rule that let a box push the column out.
     expect(rules).not.toMatch(/grid-template-columns: 1fr !important/)
+  })
+})
+
+describe('BidFormModal · the line under Bid Date Sent (finding 559)', () => {
+  it('a sent day still to come is not read as sent, and today reads as today', async () => {
+    const today = todayYmdInAppTz()
+    const view = renderWithProviders(<BidFormModal {...baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave(), bidDateSent: ymdAddDays(today, 2) })} />)
+    await settle()
+    expect(screen.getByTestId('bid-form-sent-line').textContent).toBe('This day is still to come. It is 2 days ahead.')
+    view.unmount()
+    renderWithProviders(<BidFormModal {...baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave(), bidDateSent: today })} />)
+    await settle()
+    expect(screen.getByTestId('bid-form-sent-line').textContent).toBe('Sent today.')
   })
 })
 

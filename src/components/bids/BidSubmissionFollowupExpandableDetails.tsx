@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { BidWithBuilder, EstimatorUser } from '../../types/bidWithBuilder'
 import { BidPackageSendsDetails } from './BidPackageSendsDetails'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { BidBasisExportsList } from './BidBasisCard'
 import {
   bidAttestationDisplayName,
   normalizeBidDateInput,
-  wholeCalendarDaysSinceSentDate,
+  sentDayLine,
 } from '../../lib/bidDateSentDisplay'
 
 function formatCompactCurrency(n: number | null): string {
@@ -91,14 +92,12 @@ function BidDateSentNote({ bid, estimatorUsers }: { bid: BidWithBuilder; estimat
   const raw = bid.bid_date_sent
   if (!raw?.trim()) return null
   const dNorm = normalizeBidDateInput(raw)
-  const days = wholeCalendarDaysSinceSentDate(dNorm)
+  const sentLine = sentDayLine(dNorm, todayYmdInAppTz())
   const serverSent = normalizeBidDateInput(bid.bid_date_sent)
   const ackById = bid.bid_date_sent_attested_by
   return (
     <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.25rem', lineHeight: 1.45 }}>
-      <div>
-        Sent {days} day{days === 1 ? '' : 's'} ago (by calendar date).
-      </div>
+      <div data-testid="bid-followup-sent-line">{sentLine}</div>
       {ackById ? (
         <div>Acknowledged by {bidAttestationDisplayName(estimatorUsers, ackById)}</div>
       ) : serverSent === dNorm ? (
