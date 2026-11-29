@@ -211,7 +211,7 @@ Each company gets its own email with its own link. The paper is one marked **Sec
 
 A row can say more.
 
-- {{chip:green|signed Nov 20}} means the company signed for this site. It is not asked again.
+- {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
 - {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
 - *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
 
