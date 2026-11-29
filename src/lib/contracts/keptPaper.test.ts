@@ -69,7 +69,8 @@ describe('the final pass: a clause changed by hand (punch list #451)', () => {
   })
 
   it('words that are empty, or the built words again, are no change: the paper reads as read', () => {
-    for (const changed of [null, {}, { c2: '   ' }, { c2: ' Placeholder words: ask before a photo. ' }, { 'not-a-clause': 'x' }]) {
+    const noChange: Array<Readonly<Record<string, string>> | null> = [null, {}, { c2: '   ' }, { c2: ' Placeholder words: ask before a photo. ' }, { 'not-a-clause': 'x' }]
+    for (const changed of noChange) {
       const plan = keepPlan({ paper, clauses, picks: STD, fields: typed, readRevision: 3, changed })
       expect(plan.read).toBe('read')
       expect(plan.entry?.tags).not.toContain('kept-changed:1')
