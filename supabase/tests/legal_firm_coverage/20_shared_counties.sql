@@ -1,7 +1,7 @@
 -- Firms and their coverage, PR 3 (v2.6227, punch list #222, migration *_legal_firm_shared_counties): two firms
--- share a county with one first call. A dev colors Comal for ZZ Snell, shares it with ZZ Alamo, hands Alamo first
+-- share a county with one first call. A dev colors Comal for ZZ Sedge, shares it with ZZ Alamo, hands Alamo first
 -- call, and is refused a stale save; a save with one bad county writes none of its counties; a first call outside
--- the county's firms, an assistant and a training account are refused; Snell leaves Comal, the first call leaving
+-- the county's firms, an assistant and a training account are refused; Sedge leaves Comal, the first call leaving
 -- a shared county hands it to the firm that stays, a cleared county keeps its history, a retired firm's leftover
 -- row closes when its county is saved, and the database itself refuses a second first call. Everything rolls back.
 -- Raises on the first failed assertion; ends with "legal_firm_coverage shared counties PASSED".
@@ -19,7 +19,7 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
   ('00000000-0000-0000-0000-0000000222a1', 'assistant@lfc.test', 'Wendi', 'assistant', false, false)
   ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name, read_only = EXCLUDED.read_only, is_digital_twin = EXCLUDED.is_digital_twin;
 INSERT INTO public.legal_firms (id, name, active) VALUES
-  ('00000000-0000-0000-0000-0000000222f1', 'ZZ Snell', true),
+  ('00000000-0000-0000-0000-0000000222f1', 'ZZ Sedge', true),
   ('00000000-0000-0000-0000-0000000222f2', 'ZZ Alamo', true),
   ('00000000-0000-0000-0000-0000000222f3', 'ZZ Retired', false);
 
@@ -55,7 +55,7 @@ BEGIN
   IF v_state <> want_state THEN RAISE EXCEPTION '% was refused for another reason: % %', label, v_state, v_msg; END IF;
   RAISE NOTICE 'ok: % (refused: % %)', label, v_state, v_msg;
 END $$;
--- The live map in one line: `Comal:ZZ Alamo* Comal:ZZ Snell`, the star on the first call.
+-- The live map in one line: `Comal:ZZ Alamo* Comal:ZZ Sedge`, the star on the first call.
 CREATE FUNCTION lfc.live() RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
   SELECT COALESCE(string_agg(c.county || ':' || f.name || CASE WHEN c.first_call THEN '*' ELSE '' END, ' ' ORDER BY c.county, f.name), '')
     FROM public.legal_firm_counties c JOIN public.legal_firms f ON f.id = c.firm_id WHERE c.until IS NULL $$;
@@ -68,25 +68,25 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA lfc TO anon, authenticated, service_rol
 SET LOCAL ROLE authenticated;
 SELECT lfc.as_user('00000000-0000-0000-0000-0000000222d1');
 
-SELECT lfc.has('a dev colors Comal for Snell',
+SELECT lfc.has('a dev colors Comal for Sedge',
   lfc.save('[{"county": "Comal", "firms": ["00000000-0000-0000-0000-0000000222f1"], "first_call": "00000000-0000-0000-0000-0000000222f1", "was": []}]'), '"ok": true');
-SELECT lfc.same('Comal is Snell''s, first call', lfc.live(), 'Comal:ZZ Snell*');
+SELECT lfc.same('Comal is Sedge''s, first call', lfc.live(), 'Comal:ZZ Sedge*');
 
-SELECT lfc.has('Snell shares Comal with Alamo',
+SELECT lfc.has('Sedge shares Comal with Alamo',
   lfc.save('[{"county": "Comal", "firms": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"], "first_call": "00000000-0000-0000-0000-0000000222f1", "was": ["00000000-0000-0000-0000-0000000222f1"]}]'), '"ok": true');
-SELECT lfc.same('both cover Comal, Snell first call', lfc.live(), 'Comal:ZZ Alamo Comal:ZZ Snell*');
+SELECT lfc.same('both cover Comal, Sedge first call', lfc.live(), 'Comal:ZZ Alamo Comal:ZZ Sedge*');
 
 SELECT lfc.has('Alamo takes first call',
   lfc.save('[{"county": "Comal", "firms": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"], "first_call": "00000000-0000-0000-0000-0000000222f2", "was": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"]}]'), '"ok": true');
-SELECT lfc.same('Alamo first call, Snell still covers it', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Snell');
+SELECT lfc.same('Alamo first call, Sedge still covers it', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Sedge');
 
 SELECT lfc.has('a picker that read Comal before the share is stale',
   lfc.save('[{"county": "Comal", "firms": ["00000000-0000-0000-0000-0000000222f1"], "first_call": null, "was": ["00000000-0000-0000-0000-0000000222f1"]}]'), '"error": "stale"');
-SELECT lfc.same('the stale save changed nothing', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Snell');
+SELECT lfc.same('the stale save changed nothing', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Sedge');
 
 SELECT lfc.has('one county naming a retired firm refuses the whole save',
   lfc.save('[{"county": "Hays", "firms": ["00000000-0000-0000-0000-0000000222f1"], "first_call": null, "was": []}, {"county": "Bexar", "firms": ["00000000-0000-0000-0000-0000000222f3"], "first_call": null, "was": []}]'), 'no longer stands');
-SELECT lfc.same('Hays, earlier in that save, was not written', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Snell');
+SELECT lfc.same('Hays, earlier in that save, was not written', lfc.live(), 'Comal:ZZ Alamo* Comal:ZZ Sedge');
 
 SELECT lfc.has('a first call that does not cover the county is refused',
   lfc.save('[{"county": "Hays", "firms": ["00000000-0000-0000-0000-0000000222f1"], "first_call": "00000000-0000-0000-0000-0000000222f2", "was": []}]'), 'must be a firm that covers it');
@@ -94,15 +94,15 @@ SELECT lfc.has('a firm id that is not a uuid is refused',
   lfc.save('[{"county": "Hays", "firms": ["not-a-firm"], "first_call": null, "was": []}]'), 'not a firm');
 SELECT lfc.has('an empty save is refused', lfc.save('[]'), 'Nothing to save');
 
-SELECT lfc.has('Snell leaves Comal',
+SELECT lfc.has('Sedge leaves Comal',
   lfc.save('[{"county": "Comal", "firms": ["00000000-0000-0000-0000-0000000222f2"], "first_call": null, "was": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"]}]'), '"ok": true');
 SELECT lfc.same('Alamo alone covers Comal', lfc.live(), 'Comal:ZZ Alamo*');
-SELECT lfc.same('Snell''s Comal row is history, not gone', lfc.closed('Comal'), '1');
+SELECT lfc.same('Sedge''s Comal row is history, not gone', lfc.closed('Comal'), '1');
 
 -- The first call leaving a shared county hands first call to the firm that stays.
-SELECT lfc.has('Travis shared, Snell first call',
+SELECT lfc.has('Travis shared, Sedge first call',
   lfc.save('[{"county": "Travis", "firms": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"], "first_call": "00000000-0000-0000-0000-0000000222f1", "was": []}]'), '"ok": true');
-SELECT lfc.has('Snell leaves Travis',
+SELECT lfc.has('Sedge leaves Travis',
   lfc.save('[{"county": "Travis", "firms": ["00000000-0000-0000-0000-0000000222f2"], "first_call": null, "was": ["00000000-0000-0000-0000-0000000222f1", "00000000-0000-0000-0000-0000000222f2"]}]'), '"ok": true');
 SELECT lfc.same('Alamo is first call in Travis now', lfc.live(), 'Comal:ZZ Alamo* Travis:ZZ Alamo*');
 
@@ -126,9 +126,9 @@ RESET ROLE;
 INSERT INTO public.legal_firm_counties (firm_id, county, first_call) VALUES ('00000000-0000-0000-0000-0000000222f3', 'Bell', true);
 SET LOCAL ROLE authenticated;
 SELECT lfc.as_user('00000000-0000-0000-0000-0000000222d1');
-SELECT lfc.has('Snell takes Bell, which only a retired firm held',
+SELECT lfc.has('Sedge takes Bell, which only a retired firm held',
   lfc.save('[{"county": "Bell", "firms": ["00000000-0000-0000-0000-0000000222f1"], "first_call": null, "was": []}]'), '"ok": true');
-SELECT lfc.same('Bell is Snell''s alone, first call', lfc.live(), 'Bell:ZZ Snell* Travis:ZZ Alamo*');
+SELECT lfc.same('Bell is Sedge''s alone, first call', lfc.live(), 'Bell:ZZ Sedge* Travis:ZZ Alamo*');
 SELECT lfc.same('the retired firm''s Bell row closed', lfc.closed('Bell'), '1');
 RESET ROLE;
 

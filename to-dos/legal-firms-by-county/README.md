@@ -91,7 +91,7 @@ Legal Desk or on `/map` as a layer.
    `firms` and `countiesByFirm`; nothing reads them yet. The three house calls on the new table.
 2. **PR 2 — the desk picks the firm by venue**: `firmForAccount` (the property record's county, else
    the job address's suggested county, else none; the largest-bill rule across counties); the header's
-   firm group reads *Snell Law Firm · Bexar County*, amber *No firm covers Hays County* when none;
+   firm group reads *Sedge Law Firm · Bexar County*, amber *No firm covers Hays County* when none;
    *Mark attorney ready* releases to the shown firm; *What's left for us?* uses its fee model; the
    Robot/Needs You lines that name "the firm" read the account's.
 3. **PR 3 — the Map lens**: Legal Desk → **Map**: counties colored by firm, a pin per Collections
@@ -106,7 +106,7 @@ Legal Desk or on `/map` as a layer.
 - PR 1: color Bexar for firm A and Travis for firm B on a local preview against prod, read-only; the
   rows land in `legal_firm_counties`; clicking Bexar again clears it; a county held by A shows A's
   name when B's card is open.
-- PR 2: The Reading Corner (Bee Cave, Travis) reads the Austin firm; Brund & Assoc. (Amarillo,
+- PR 2: The Rowan Corner (Bee Cave, Travis) reads the Austin firm; Brund & Assoc. (Amarillo,
   Potter) reads *No firm covers Potter County*; a two-county account shows the switch. Never press
   *Mark attorney ready* on a live account — use a ZZ test customer with a Collections job.
 - PR 3: every pinned account opens the desk on itself; the legend's dollars add up to the desk's list

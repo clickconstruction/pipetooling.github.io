@@ -11,14 +11,14 @@ import type { LegalFirmRow } from '../../../lib/legal/legalMatters'
 
 const firm = (id: string, name: string, pct: number, cost: number) => ({ id, name, active: true, contingency_pct: pct, filing_cost: cost }) as unknown as LegalFirmRow
 const ALAMO = firm('alamo', 'Alamo Collections Law, PLLC', 33, 400)
-const SNELL = firm('snell', 'Snell Law Firm, PLLC', 33, 350)
+const SEDGE = firm('sedge', 'Sedge Law Firm, PLLC', 33, 350)
 const job = { jobId: 'j1', label: '904', county: 'Comal', from: 'record' as const, balance: 2140 }
 
 describe('LegalReleaseFirmChooser', () => {
   it('lists the first call and the firm that also covers the county, with what Click keeps on each, and the pick switches', () => {
-    const account = firmForAccount({ jobs: [job], matterFirmId: null, assignments: new Map([['Comal', 'alamo']]), also: new Map([['Comal', ['snell']]]), firms: [ALAMO, SNELL] })
+    const account = firmForAccount({ jobs: [job], matterFirmId: null, assignments: new Map([['Comal', 'alamo']]), also: new Map([['Comal', ['sedge']]]), firms: [ALAMO, SEDGE] })
     const onPick = vi.fn()
-    render(<LegalReleaseFirmChooser account={account} pickedId="alamo" balance={2140} alsoByCounty={new Map([['Comal', ['snell']]])} onPick={onPick} />)
+    render(<LegalReleaseFirmChooser account={account} pickedId="alamo" balance={2140} alsoByCounty={new Map([['Comal', ['sedge']]])} onPick={onPick} />)
     expect(screen.getByRole('radiogroup', { name: 'Which firm takes it' })).toBeTruthy()
     const words = [...document.querySelectorAll('[data-legal-release-firm-words]')].map((e) => e.textContent)
     expect(words).toEqual([
@@ -26,12 +26,12 @@ describe('LegalReleaseFirmChooser', () => {
       'also covers Comal County · 33% · $350 filing · Click keeps ~$1,083.80',
     ])
     expect((document.querySelector('[data-legal-release-firm="alamo"] input') as HTMLInputElement).checked).toBe(true)
-    fireEvent.click(document.querySelector('[data-legal-release-firm="snell"] input')!)
-    expect(onPick).toHaveBeenCalledWith('snell')
+    fireEvent.click(document.querySelector('[data-legal-release-firm="sedge"] input')!)
+    expect(onPick).toHaveBeenCalledWith('sedge')
   })
 
   it('draws nothing when one firm could take it', () => {
-    const account = firmForAccount({ jobs: [job], matterFirmId: null, assignments: new Map([['Comal', 'alamo']]), firms: [ALAMO, SNELL] })
+    const account = firmForAccount({ jobs: [job], matterFirmId: null, assignments: new Map([['Comal', 'alamo']]), firms: [ALAMO, SEDGE] })
     const { container } = render(<LegalReleaseFirmChooser account={account} pickedId="alamo" balance={2140} alsoByCounty={new Map()} onPick={vi.fn()} />)
     expect(container.innerHTML).toBe('')
   })

@@ -7,13 +7,13 @@ const dbAnswering = (answer: { data: unknown; error: unknown }) => {
   return { db: { rpc } as unknown as SupabaseClient, rpc }
 }
 
-const CHANGE = [{ county: 'Comal', from: { first: 'alamo', also: [] }, to: { first: 'alamo', also: ['snell'] } }]
+const CHANGE = [{ county: 'Comal', from: { first: 'alamo', also: [] }, to: { first: 'alamo', also: ['sedge'] } }]
 
 describe('saveCountyChanges (v2.6227)', () => {
   it('sends each changed county with its firms, its first call and the firms the picker read', async () => {
     const { db, rpc } = dbAnswering({ data: { ok: true, counties: 1 }, error: null })
     expect(await saveCountyChanges(db, CHANGE)).toEqual({ ok: true })
-    expect(rpc).toHaveBeenCalledWith('legal_save_county_coverage', { p_counties: [{ county: 'Comal', firms: ['alamo', 'snell'], first_call: 'alamo', was: ['alamo'] }] })
+    expect(rpc).toHaveBeenCalledWith('legal_save_county_coverage', { p_counties: [{ county: 'Comal', firms: ['alamo', 'sedge'], first_call: 'alamo', was: ['alamo'] }] })
   })
   it('writes nothing for nothing', async () => {
     const { db, rpc } = dbAnswering({ data: null, error: null })

@@ -31,7 +31,7 @@ import {
   type LegalFirmCountyRow,
 } from './firmCounties'
 
-const A = { id: 'firm-a', name: 'Snell Law Firm', active: true, created_at: '2026-09-01' }
+const A = { id: 'firm-a', name: 'Sedge Law Firm', active: true, created_at: '2026-09-01' }
 const B = { id: 'firm-b', name: 'Austin firm', active: true, created_at: '2026-10-22' }
 const OLD = { id: 'firm-old', name: 'Retired firm', active: false, created_at: '2026-01-01' }
 
@@ -135,13 +135,13 @@ describe('pressCounty and the held answers', () => {
     expect(makeFirstCall(draft, 'Travis', 'firm-a').get('Travis')).toEqual({ first: 'firm-b', also: [] })
   })
   it('the held words', () => {
-    expect(moveQuestion('Travis', 'Austin firm', 'Snell Law Firm')).toBe('Travis is Austin firm’s. Move it to Snell Law Firm? Matters already with Austin firm stay there.')
-    expect(heldQuestion('Comal', 'Alamo', 'Snell')).toBe('Comal is Alamo’s. How should Snell cover it? Matters already with Alamo stay there.')
-    expect(heldChoices('Comal', 'Alamo', 'Snell').map((c) => c.label)).toEqual(['Share it', 'Make Snell first call', 'Move it to Snell'])
-    expect(heldChoices('Comal', 'Alamo', 'Snell')[0]!.detail).toBe('Both cover Comal. Alamo stays first call, and the office can switch a release to Snell.')
-    expect(heldDoneWords('share', 'Comal', 'Snell', 'Alamo')).toBe('Snell covers Comal too once you save. Alamo stays first call.')
-    expect(heldDoneWords('first_call', 'Comal', 'Snell', 'Alamo')).toBe('Snell is first call in Comal once you save. Alamo still covers it.')
-    expect(heldDoneWords('move', 'Comal', 'Snell', 'Alamo')).toBe('Comal moved to Snell. New releases there go to them.')
+    expect(moveQuestion('Travis', 'Austin firm', 'Sedge Law Firm')).toBe('Travis is Austin firm’s. Move it to Sedge Law Firm? Matters already with Austin firm stay there.')
+    expect(heldQuestion('Comal', 'Alamo', 'Sedge')).toBe('Comal is Alamo’s. How should Sedge cover it? Matters already with Alamo stay there.')
+    expect(heldChoices('Comal', 'Alamo', 'Sedge').map((c) => c.label)).toEqual(['Share it', 'Make Sedge first call', 'Move it to Sedge'])
+    expect(heldChoices('Comal', 'Alamo', 'Sedge')[0]!.detail).toBe('Both cover Comal. Alamo stays first call, and the office can switch a release to Sedge.')
+    expect(heldDoneWords('share', 'Comal', 'Sedge', 'Alamo')).toBe('Sedge covers Comal too once you save. Alamo stays first call.')
+    expect(heldDoneWords('first_call', 'Comal', 'Sedge', 'Alamo')).toBe('Sedge is first call in Comal once you save. Alamo still covers it.')
+    expect(heldDoneWords('move', 'Comal', 'Sedge', 'Alamo')).toBe('Comal moved to Sedge. New releases there go to them.')
   })
 })
 
@@ -178,9 +178,9 @@ describe('words', () => {
     expect(countiesLine(['Bexar', 'Comal'], new Set(['Comal']))).toBe('2 counties · Bexar, Comal (also)')
     expect(countyWords('Bexar')).toBe('Bexar County')
     expect(countyWords('Bexar County')).toBe('Bexar County')
-    expect(pressWords({ kind: 'colored' }, 'Comal', 'Snell Law Firm')).toBe('Comal is Snell Law Firm’s once you save.')
-    expect(pressWords({ kind: 'cleared' }, 'Comal', 'Snell Law Firm')).toBe('Comal cleared. No firm covers it until you pick one.')
-    expect(pressWords({ kind: 'held', byFirmId: 'firm-b' }, 'Travis', 'Snell Law Firm', 'Austin firm')).toBe('Travis is Austin firm’s. Open that firm to clear it, or move it.')
+    expect(pressWords({ kind: 'colored' }, 'Comal', 'Sedge Law Firm')).toBe('Comal is Sedge Law Firm’s once you save.')
+    expect(pressWords({ kind: 'cleared' }, 'Comal', 'Sedge Law Firm')).toBe('Comal cleared. No firm covers it until you pick one.')
+    expect(pressWords({ kind: 'held', byFirmId: 'firm-b' }, 'Travis', 'Sedge Law Firm', 'Austin firm')).toBe('Travis is Austin firm’s. Open that firm to clear it, or move it.')
   })
 })
 
@@ -198,7 +198,7 @@ describe('firmHues / firmLegend', () => {
   it('lists each firm with its counties, then No firm yet', () => {
     const legend = firmLegend([A, B], new Map([['Bexar', 'firm-a'], ['Comal', 'firm-a'], ['Travis', 'firm-b']]))
     expect(legend.map((r) => [r.name, r.counties])).toEqual([
-      ['Snell Law Firm', ['Bexar', 'Comal']],
+      ['Sedge Law Firm', ['Bexar', 'Comal']],
       ['Austin firm', ['Travis']],
       ['No firm yet', []],
     ])

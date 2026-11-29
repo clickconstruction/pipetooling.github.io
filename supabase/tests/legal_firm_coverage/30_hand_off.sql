@@ -1,6 +1,6 @@
--- Firms and their coverage, PR 4 (v2.6233, punch list #222, migration *_legal_hand_off_counties): Snell hands Bell and
--- Travis to Alamo, which becomes first call there; a county Snell no longer covers is refused; Hays goes to a new
--- firm typed in the sheet; retiring Snell with the hand-off waits while an account is still with it, then retires it
+-- Firms and their coverage, PR 4 (v2.6233, punch list #222, migration *_legal_hand_off_counties): Sedge hands Bell and
+-- Travis to Alamo, which becomes first call there; a county Sedge no longer covers is refused; Hays goes to a new
+-- firm typed in the sheet; retiring Sedge with the hand-off waits while an account is still with it, then retires it
 -- once the account closes and revokes its portal link; retire as its own step is refused while the firm covers a county and when it is the only
 -- firm that stands; the receiver missing, a county list left empty, a hand-off to the giver itself, an assistant and
 -- a training account are refused. Everything rolls back. Raises on the first failed assertion; ends with
@@ -18,20 +18,20 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
   ('00000000-0000-0000-0000-0000000222a1', 'assistant@lfc.test', 'Wendi', 'assistant', false, false)
   ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name, read_only = EXCLUDED.read_only, is_digital_twin = EXCLUDED.is_digital_twin;
 INSERT INTO public.legal_firms (id, name, active) VALUES
-  ('00000000-0000-0000-0000-0000000222f1', 'ZZ Snell', true),
+  ('00000000-0000-0000-0000-0000000222f1', 'ZZ Sedge', true),
   ('00000000-0000-0000-0000-0000000222f2', 'ZZ Alamo', true);
--- Snell is first call in Travis, Bell and Hays and also covers Comal, where Alamo is first call.
+-- Sedge is first call in Travis, Bell and Hays and also covers Comal, where Alamo is first call.
 INSERT INTO public.legal_firm_counties (firm_id, county, first_call) VALUES
   ('00000000-0000-0000-0000-0000000222f1', 'Travis', true),
   ('00000000-0000-0000-0000-0000000222f1', 'Bell', true),
   ('00000000-0000-0000-0000-0000000222f1', 'Hays', true),
   ('00000000-0000-0000-0000-0000000222f2', 'Comal', true),
   ('00000000-0000-0000-0000-0000000222f1', 'Comal', false);
--- One account is with Snell.
+-- One account is with Sedge.
 INSERT INTO public.legal_matters (id, payer_key, payer_name, firm_id, stage) VALUES
-  ('00000000-0000-0000-0000-0000000222e1', 'c:zz-learning', 'ZZ The Reading Corner', '00000000-0000-0000-0000-0000000222f1', 'referred');
--- Snell's portal link is live; retiring Snell revokes it and keeps the row.
-INSERT INTO public.legal_portal_links (firm_id, token_hash) VALUES ('00000000-0000-0000-0000-0000000222f1', 'zz-snell-link');
+  ('00000000-0000-0000-0000-0000000222e1', 'c:zz-learning', 'ZZ The Rowan Corner', '00000000-0000-0000-0000-0000000222f1', 'referred');
+-- Sedge's portal link is live; retiring Sedge revokes it and keeps the row.
+INSERT INTO public.legal_portal_links (firm_id, token_hash) VALUES ('00000000-0000-0000-0000-0000000222f1', 'zz-sedge-link');
 
 CREATE SCHEMA lfh;
 CREATE FUNCTION lfh.same(label text, got text, want text) RETURNS void LANGUAGE plpgsql AS $$
@@ -68,32 +68,32 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA lfh TO anon, authenticated, service_rol
 SET LOCAL ROLE authenticated;
 SELECT lfh.as_user('00000000-0000-0000-0000-0000000222d1');
 
-SELECT lfh.has('Snell hands Bell and Travis to Alamo',
+SELECT lfh.has('Sedge hands Bell and Travis to Alamo',
   lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Travis', 'Bell'], '00000000-0000-0000-0000-0000000222f2', NULL, false), '"ok": true');
-SELECT lfh.same('Alamo is first call in Bell and Travis; Snell keeps Hays and Comal',
-  lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Snell Hays:ZZ Snell* Travis:ZZ Alamo*');
+SELECT lfh.same('Alamo is first call in Bell and Travis; Sedge keeps Hays and Comal',
+  lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Sedge Hays:ZZ Sedge* Travis:ZZ Alamo*');
 
-SELECT lfh.has('a county Snell no longer covers is refused',
+SELECT lfh.has('a county Sedge no longer covers is refused',
   lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Bell'], '00000000-0000-0000-0000-0000000222f2', NULL, false), 'no longer covers Bell');
-SELECT lfh.same('the refusal changed nothing', lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Snell Hays:ZZ Snell* Travis:ZZ Alamo*');
+SELECT lfh.same('the refusal changed nothing', lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Sedge Hays:ZZ Sedge* Travis:ZZ Alamo*');
 
 SELECT lfh.has('Hays goes to a new firm typed in the sheet',
   lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Hays'], NULL, '{"name": "ZZ Hill Country", "handling_name": "M. Reyes", "contingency_pct": 30, "filing_cost": 300}', false), '"ok": true');
 SELECT lfh.same('the new firm stands and is first call in Hays',
-  lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Snell Hays:ZZ Hill Country* Travis:ZZ Alamo*');
+  lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Sedge Hays:ZZ Hill Country* Travis:ZZ Alamo*');
 
-SELECT lfh.has('retiring Snell with its last county waits while an account is still with it',
-  lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Comal'], '00000000-0000-0000-0000-0000000222f2', NULL, true), '1 account is still with ZZ Snell');
-SELECT lfh.same('that refusal changed nothing either', lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Snell Hays:ZZ Hill Country* Travis:ZZ Alamo*');
-SELECT lfh.same('Snell''s portal link still works while the retire waits', lfh.links('00000000-0000-0000-0000-0000000222f1'), '1 live of 1');
+SELECT lfh.has('retiring Sedge with its last county waits while an account is still with it',
+  lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Comal'], '00000000-0000-0000-0000-0000000222f2', NULL, true), '1 account is still with ZZ Sedge');
+SELECT lfh.same('that refusal changed nothing either', lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Comal:ZZ Sedge Hays:ZZ Hill Country* Travis:ZZ Alamo*');
+SELECT lfh.same('Sedge''s portal link still works while the retire waits', lfh.links('00000000-0000-0000-0000-0000000222f1'), '1 live of 1');
 RESET ROLE;
 UPDATE public.legal_matters SET closed_at = now() WHERE id = '00000000-0000-0000-0000-0000000222e1';
 SET LOCAL ROLE authenticated;
 SELECT lfh.as_user('00000000-0000-0000-0000-0000000222d1');
-SELECT lfh.has('with the account closed, Snell hands off Comal and is retired in the same call',
+SELECT lfh.has('with the account closed, Sedge hands off Comal and is retired in the same call',
   lfh.hand('00000000-0000-0000-0000-0000000222f1', ARRAY['Comal'], '00000000-0000-0000-0000-0000000222f2', NULL, true), '"retired": true');
-SELECT lfh.same('Snell is retired', lfh.firms(), 'ZZ Alamo, ZZ Hill Country, ZZ Snell (retired)');
-SELECT lfh.same('retiring Snell revoked its portal link and kept the row', lfh.links('00000000-0000-0000-0000-0000000222f1'), '0 live of 1');
+SELECT lfh.same('Sedge is retired', lfh.firms(), 'ZZ Alamo, ZZ Hill Country, ZZ Sedge (retired)');
+SELECT lfh.same('retiring Sedge revoked its portal link and kept the row', lfh.links('00000000-0000-0000-0000-0000000222f1'), '0 live of 1');
 SELECT lfh.same('Comal is Alamo''s alone', lfh.live(), 'Bell:ZZ Alamo* Comal:ZZ Alamo* Hays:ZZ Hill Country* Travis:ZZ Alamo*');
 
 SELECT lfh.has('retire as its own step is refused while the firm covers a county',
@@ -101,7 +101,7 @@ SELECT lfh.has('retire as its own step is refused while the firm covers a county
 SELECT lfh.has('Hill Country hands Hays to Alamo',
   lfh.hand(lfh.firm_id('ZZ Hill Country'), ARRAY['Hays'], '00000000-0000-0000-0000-0000000222f2', NULL, false), '"ok": true');
 SELECT lfh.has('then retires on its own', lfh.retire(lfh.firm_id('ZZ Hill Country')), '"ok": true');
-SELECT lfh.same('only Alamo stands', lfh.firms(), 'ZZ Alamo, ZZ Hill Country (retired), ZZ Snell (retired)');
+SELECT lfh.same('only Alamo stands', lfh.firms(), 'ZZ Alamo, ZZ Hill Country (retired), ZZ Sedge (retired)');
 
 SELECT lfh.has('the receiver missing is refused',
   lfh.hand('00000000-0000-0000-0000-0000000222f2', ARRAY['Bell'], NULL, NULL, false), 'Pick the firm that takes them');

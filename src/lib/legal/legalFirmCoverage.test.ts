@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { coverageCountWords, coverageMatterWords, parseFirmCoverage, shapeFirmCoverage } from './legalFirmCoverage'
 
 const FIRMS = [
-  { id: 'f-snell', name: 'Snell Law Firm', active: true, created_at: '2026-01-01T00:00:00Z' },
+  { id: 'f-sedge', name: 'Sedge Law Firm', active: true, created_at: '2026-01-01T00:00:00Z' },
   { id: 'f-austin', name: 'Austin Collections', active: true, created_at: '2026-06-01T00:00:00Z' },
   { id: 'f-old', name: 'Retired & Gone', active: false, created_at: '2025-01-01T00:00:00Z' },
 ]
@@ -12,16 +12,16 @@ describe('shapeFirmCoverage', () => {
     const out = shapeFirmCoverage({
       firms: [FIRMS[1]!, FIRMS[0]!, FIRMS[2]!],
       countyRows: [
-        { firm_id: 'f-snell', county: 'Comal', until: null },
-        { firm_id: 'f-snell', county: 'Bexar', until: null },
-        { firm_id: 'f-snell', county: 'Hays', until: '2026-10-01T00:00:00Z' },
+        { firm_id: 'f-sedge', county: 'Comal', until: null },
+        { firm_id: 'f-sedge', county: 'Bexar', until: null },
+        { firm_id: 'f-sedge', county: 'Hays', until: '2026-10-01T00:00:00Z' },
         { firm_id: 'f-austin', county: 'Travis', until: null },
         { firm_id: 'f-old', county: 'Potter', until: null },
         { firm_id: 'f-austin', county: '  ', until: null },
       ],
       matters: [
-        { id: 'm1', firm_id: 'f-snell' },
-        { id: 'm2', firm_id: 'f-snell' },
+        { id: 'm1', firm_id: 'f-sedge' },
+        { id: 'm2', firm_id: 'f-sedge' },
         { id: 'm3', firm_id: 'f-austin' },
         { id: 'm4', firm_id: 'f-old' },
       ],
@@ -32,8 +32,8 @@ describe('shapeFirmCoverage', () => {
         ['m4', null],
       ]),
     })
-    expect(out.firms.map((f) => f.id)).toEqual(['f-snell', 'f-austin'])
-    expect(out.firms[0]).toEqual({ id: 'f-snell', name: 'Snell Law Firm', createdAt: '2026-01-01T00:00:00Z', counties: ['Bexar', 'Comal'], matterCount: 2 })
+    expect(out.firms.map((f) => f.id)).toEqual(['f-sedge', 'f-austin'])
+    expect(out.firms[0]).toEqual({ id: 'f-sedge', name: 'Sedge Law Firm', createdAt: '2026-01-01T00:00:00Z', counties: ['Bexar', 'Comal'], matterCount: 2 })
     expect(out.firms[1]!.counties).toEqual(['Travis'])
     expect(out.firms[1]!.matterCount).toBe(1)
     // The retired firm is gone; its matter still counts in no county (its records named none).
@@ -44,10 +44,10 @@ describe('shapeFirmCoverage', () => {
     const out = shapeFirmCoverage({
       firms: [FIRMS[0]!],
       countyRows: [],
-      matters: [{ id: 'm1', firm_id: 'f-snell' }],
+      matters: [{ id: 'm1', firm_id: 'f-sedge' }],
       countyOfMatter: new Map([['m1', 'Potter']]),
     })
-    expect(out.firms).toEqual([{ id: 'f-snell', name: 'Snell Law Firm', createdAt: '2026-01-01T00:00:00Z', counties: [], matterCount: 1 }])
+    expect(out.firms).toEqual([{ id: 'f-sedge', name: 'Sedge Law Firm', createdAt: '2026-01-01T00:00:00Z', counties: [], matterCount: 1 }])
     expect(out.countyCounts).toEqual({ Potter: 1 })
   })
 })
@@ -56,8 +56,8 @@ describe('parseFirmCoverage', () => {
   it('round-trips what the function shapes', () => {
     const shaped = shapeFirmCoverage({
       firms: FIRMS,
-      countyRows: [{ firm_id: 'f-snell', county: 'Bexar', until: null }],
-      matters: [{ id: 'm1', firm_id: 'f-snell' }],
+      countyRows: [{ firm_id: 'f-sedge', county: 'Bexar', until: null }],
+      matters: [{ id: 'm1', firm_id: 'f-sedge' }],
       countyOfMatter: new Map([['m1', 'Bexar']]),
     })
     expect(parseFirmCoverage(JSON.parse(JSON.stringify(shaped)))).toEqual(shaped)

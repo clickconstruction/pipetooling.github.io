@@ -1,6 +1,6 @@
 /**
  * The office's address editor for a firm's link (v2.4756): the name part the office types and a
- * three-character tail it rolls — my.clickplumbing.com/snell-law-f6a. The server checks the same
+ * three-character tail it rolls — my.clickplumbing.com/sedge-law-f6a. The server checks the same
  * shape (`legal_portal_address_problem`) and that no customer or sub holds the address.
  */
 import { normalizeSlugInput } from '../portal/portalSlug'
