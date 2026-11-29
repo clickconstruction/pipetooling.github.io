@@ -2,7 +2,7 @@
 name: "Values in place: where else the app should mark its values and change them where they sit"
 number: 399
 group: gated
-status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit · the third screen built 2026-11-28 (v2.8852): the notice pane draws every day, count, name and amount it prints bold, and what the leader is deciding is one fact a line; no value there is changed in a new way · the fourth screen built the same day (v2.8858): the affidavit pane draws its days, months, amounts and names bold, the owner's answers among them
+status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit · the third screen built 2026-11-28 (v2.8852): the notice pane draws every day, count, name and amount it prints bold, and what the leader is deciding is one fact a line; no value there is changed in a new way · the fourth screen built the same day (v2.8858): the affidavit pane draws its days, months, amounts and names bold, the owner's answers among them · the plans-by-date card and the open trip built 2026-11-29 (v2.8876, v2.8880)
 summary: >
   #382 approved one way to draw a value on a screen. A date, a count, a name or an amount is drawn apart
   from the words. If a person can change it, it is underlined and tinted, and a press turns it into a field
@@ -84,8 +84,8 @@ not checked line by line; each PR reads that first.
 | `LienDeskAffidavitPane.tsx` | The owner's answers (`ownerCallWords`). **Built, v2.8858**: every day, month, amount and name the pane prints is bold, and the owner's answers keep their one sentence with its values marked |
 | `src/lib/jobs/lienGateRow.ts` and its rows | Each gate's date and state |
 | `src/lib/jobs/lienTimeline.ts` and its timeline | Every date on the timeline. The strip draws every day since v2.8222. Left: the counts that are not days, money, and the timeline's other readers |
-| `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word |
-| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for |
+| `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word. **Built, v2.8880**: each person, their hours, who asked and a job's hours are bold. The two tables of figures keep their own weights |
+| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for. **Built, v2.8876**: each fact's value is bold beside its label, and a person's own sentence stays words |
 
 ### Jobs and billing (6)
 
@@ -214,4 +214,6 @@ every pile. No sentence was rewritten.
 give each answer a label (*Owes the GC*, *The 10%*, *Their contract*), which is new wording. The default is to
 build it only on the owner's yes, with a picture of both.
 
-Next is `src/lib/jobs/lienGateRow.ts` and its rows. The other 27 strong fits are not built.
+The plans-by-date card (v2.8876) and the open trip (v2.8880) were built the same day. Their rows in the table say how.
+
+Next is `src/lib/jobs/lienGateRow.ts` and its rows. The other 25 strong fits are not built.

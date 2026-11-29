@@ -3,13 +3,19 @@ import { test, expect } from './fixtures'
 /**
  * Every Jobs tab cold-loads and renders its distinctive surface. Assertions
  * are STRUCTURAL (headings/column labels), never data-exact — prod data moves.
+ *
+ * `src/lib/jobs/jobsPageTabs.test.ts` reads this list and fails a PR when a `tab` here is no
+ * longer a tab of the row: the suite never gates a PR, so the Billing tab's retirement (v2.8698)
+ * left its row waiting 30 seconds for the tab's own words on every run for two days.
  */
 
 const TABS: Array<{ tab: string; marker: RegExp | string }> = [
   { tab: 'teams-summary', marker: 'Labor Cost' },
   { tab: 'reports', marker: /Reports/ },
   { tab: 'stages', marker: 'Billed Awaiting Payment' },
-  { tab: 'billing', marker: 'Specific Work' },
+  // The Billing tab left the row in v2.8698. Its old link lands on the Pipeline (`retiredJobsTab`),
+  // so the marker is the Pipeline's own.
+  { tab: 'billing', marker: 'Billed Awaiting Payment' },
   { tab: 'combined-labor', marker: /./ },
   { tab: 'sub_sheet_ledger', marker: 'Sub Labor Due' },
   { tab: 'parts', marker: 'Parts from Tally' },
@@ -37,12 +43,13 @@ for (const { tab, marker } of TABS) {
 // always-mounted (no key/boundary; jsdom active-flip test passes). Suspects:
 // the fill racing React's listener attach, or a real reset in the tab-click
 // path the jsdom test bypasses. Quarantined, tracked — do not delete.
+// The tab it switched to was Billing, retired in v2.8698; it switches to Parts now.
 test.fixme('Stages tab state survives switching tabs and back (always-mounted contract)', async ({ page }) => {
   await page.goto('/jobs?tab=stages')
   const search = page.getByPlaceholder(/Search HCP, name, address/)
   await search.fill('e2e-persistence-probe')
-  await page.getByRole('button', { name: 'Billing' }).click()
-  await expect(page.locator('main')).toContainText('Specific Work')
-  await page.getByRole('button', { name: 'Pipeline' }).click()
+  await page.getByRole('button', { name: 'Parts', exact: true }).click()
+  await expect(page.locator('main')).toContainText('Parts from Tally')
+  await page.getByRole('button', { name: 'Pipeline', exact: true }).click()
   await expect(page.getByPlaceholder(/Search HCP, name, address/)).toHaveValue('e2e-persistence-probe')
 })

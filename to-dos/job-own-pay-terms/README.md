@@ -12,9 +12,9 @@ summary: >
   sheet. No row says a job is on its own calendar, and a job switched off has no door back. Past
   that, four kinds of terms have no home: one bill due on a named date, a number of days after the
   bill, a real date for pay when paid, and dated draws not yet billed.
-next: One reads-only look, then this card is retired: Part 1 of *The live walk* below, by the walking thread, at a desk and at 380 px, with **Save pay calendar** never pressed. Answered 2026-11-29 by the person at the keyboard, *Picks stand* to *Retire all six*, the six being cards that wait only on a first real use. So the first real save, Part 2, is no longer what the card waits on: the owner sets a calendar when a job is on its own terms, and a fault met then is a finding. No calendar was set on any payer or job on 2026-11-29 (a count through the dev seat). The terms in days choice is hidden since v2.8714, on the answer to call 4. The owner can still change calls 2 and 3, and each fragment says how.
-size: M as a train of five (S · S · S · M · M) and the morning run's two reads (XS); built and deployed, and the terms in days choice hidden (XS, v2.8714). left: a reads-only look of the window (XS)
-blocker: none. A reads-only look of the Pay calendar window by the walking thread.
+next: Two phone fits land and a simulator reads them, then this card is retired. The reads-only look is made: Part 1 of *The live walk* passed at a desk on 2026-11-29 (the walking thread, sitting 38, steps 1 to 4) and at 380 px in the browser pane (sittings 39 and 40, on v2.8834 and v2.8839). Step 5 is reworded to what is built: from a job's own row with nothing set the switch stands on *Every job <the payer> pays*. Kept as built on 2026-11-29, picked on the default in run 10, and one line changes it to **Only <the job>** if the owner wants that. A phone's own browser then read three faults the pane did not (the simulator, sitting 9, and a scratch page): the window's three pick boxes stood 36 points tall, the row above took the top of the job row's door, and a long payer name cut the door away. Their mends are v2.8853 and v2.8855, open on 2026-11-29. Answered 2026-11-29 by the person at the keyboard, *Picks stand* to *Retire all six*, the six being cards that wait only on a first real use. So the first real save, Part 2, is no longer what the card waits on: the owner sets a calendar when a job is on its own terms, and a fault met then is a finding. No calendar was set on any payer or job on 2026-11-29 (a count through the dev seat). The terms in days choice is hidden since v2.8714, on the answer to call 4. The owner can still change calls 2 and 3, and each fragment says how.
+size: M as a train of five (S · S · S · M · M) and the morning run's two reads (XS); built and deployed, and the terms in days choice hidden (XS, v2.8714). left: a simulator's read of two phone fits (XS)
+blocker: none. The two phone fits of 2026-11-29, v2.8853 and v2.8855, merged and read on the simulator.
 opinion: set one real calendar on the biggest GC job and walk it; nothing more to build here until that says something reads wrong
 ver: v2.7036 · v2.7039 · v2.7040 · v2.7127 · v2.7151 · v2.7153 · v2.7339 · v2.7341 · v2.7343 · v2.7452 · v2.8714
 ---
@@ -306,8 +306,9 @@ on Taunya: which job is on its own terms, and what its contract says.
    *A number of days after the bill*.
 4. Change a choice and read the blue box say the calendar back in dates. Do not press
    **Save pay calendar**. Close the window with Cancel.
-5. Open a job's window and press its **Pay calendar** row. The same window opens with the switch
-   at the top on that job. Close it the same way.
+5. Open a job's window and press its **Pay calendar** row. The same window opens. With nothing
+   set, the switch at the top stands on *Every job <the payer> pays*, and **Only <the job>** is the
+   press beside it. Close it the same way.
 6. At 380 px wide the fields stack, and no press is under 44 px tall.
 
 **Part 2, the first real save. It writes, so it needs Taunya's yes by name and her facts.**

@@ -21,6 +21,8 @@ mockup: not required — every part was built on a spike and walked by the owner
 
 # The Bridge as a pulse (#334)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The builder's defaults stand as built. Among them: a to-do turns amber after three days, and a finished to-do stays named on its line for 14 days. Each pick can still be changed.
+
 ## The ask
 
 All of this was asked on 2026-11-12, on a spike, while the owner used the page on live data. His words are

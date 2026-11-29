@@ -91,6 +91,23 @@ export const STICKY_MODAL_CLOSE_BUTTON_STYLE: CSSProperties = {
   margin: '-0.5rem -0.5rem 0 0',
 }
 
+/** The wrench as it was drawn in the head, in px: an 18 px mark with 0.35rem round it. What the phone's margins give back. */
+export const STICKY_MODAL_WRENCH_DRAWN = 29
+
+/**
+ * The head's Tell the dev wrench on a phone (punch list #380, finding 466: it stood 29 by 40 at 375 px). A thumb's
+ * square, with the ×'s own lift, so the two stand level and the head is no taller. The side margins give back the
+ * 15 px it grew by, half at each side, so the title keeps its room; the row's 0.75rem gap still parts it from the ×.
+ */
+export const STICKY_MODAL_WRENCH_STYLE: CSSProperties = {
+  padding: 0,
+  color: 'var(--text-muted)',
+  minWidth: 44,
+  minHeight: 44,
+  justifyContent: 'center',
+  margin: `-0.5rem -${(44 - STICKY_MODAL_WRENCH_DRAWN) / 2}px 0`,
+}
+
 /**
  * Phone-safe replacement for a `minWidth: <n>` floor on a modal panel that
  * sizes itself to its content (`maxWidth: '90%'`), where switching to a fixed
