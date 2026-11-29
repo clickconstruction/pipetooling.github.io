@@ -1,7 +1,7 @@
 ---
 name: "The Bridge under one story"
 number: 303
-group: ready
+group: gated
 status: asked 2026-11-10 · the October design recovered from history, the page walked at desk and phone width, its loop read through the dev seat · three stories and a pick drawn as thirteen frames the same day · the owner chose the pick the same day and said build it · PR 1, the first screen above the page as it is, shipped as v2.6832 · the owner said the bank is the whole bank and asked for every account, so v2.6838 lists them with a switch on each and turns the cash rule on · PR 2, the doors with the six cuts, shipped as v2.6840 · PR 3, the strip of pipe, shipped as v2.6847 · PR 4, the call reaches its people, shipped as v2.6864 · PR 5, the Monday email is the first screen, shipped as v2.6888 and switched on at his word
 mockup: to-dos/bridge-one-story/mockup.html
 summary: >
