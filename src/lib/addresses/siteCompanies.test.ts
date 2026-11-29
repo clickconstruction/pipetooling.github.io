@@ -70,14 +70,12 @@ describe('who the press asks', () => {
     expect(row('supply_house:sh-2')).toMatchObject({ state: 'held', who: SITE_ASK_WORDS.nobody, held: SITE_ASK_WORDS.heldNoEmail })
   })
 
-  it('holds a sub until a sub’s paper can name a site, and asks one once it can', () => {
-    expect(row('sub:p-1')).toMatchObject({ state: 'held', held: SITE_ASK_WORDS.heldSub })
-    const can = siteAskRows(gatherSiteCompanies(seen), states, { subsCanNameSite: true })
-    expect(can.find((r) => r.key === 'sub:p-1')).toMatchObject({ state: 'ready', held: null })
+  it('asks a sub as any company is asked: a sub’s own paper can name the site', () => {
+    expect(row('sub:p-1')).toMatchObject({ state: 'ready', held: null, who: 'Lee Tran · lee@example.com' })
   })
 
   it('lists who can be asked first, then who signed, then who is held', () => {
-    expect(rows.map((r) => r.state)).toEqual(['ready', 'out', 'signed', 'held', 'held'])
+    expect(rows.map((r) => r.state)).toEqual(['ready', 'ready', 'out', 'signed', 'held'])
   })
 
   it('the button says exactly how many it asks, and is dead with nobody', () => {
@@ -87,13 +85,13 @@ describe('who the press asks', () => {
   })
 
   it('the line under the list counts what the press leaves alone, and names a paper that goes again', () => {
-    expect(siteAskSummary(rows, new Set(['supply_house:sh-1', 'gc:c-1']))).toBe('1 has signed. 2 are held. Sample Builders is sent its paper again.')
-    expect(siteAskSummary(rows, new Set(['supply_house:sh-1']))).toBe('1 has signed. 2 are held.')
+    expect(siteAskSummary(rows, new Set(['supply_house:sh-1', 'gc:c-1']))).toBe('1 has signed. 1 is held. Sample Builders is sent its paper again.')
+    expect(siteAskSummary(rows, new Set(['supply_house:sh-1']))).toBe('1 has signed. 1 is held.')
     expect(siteAskSummary(siteAskRows(gatherSiteCompanies(seen.slice(0, 1)), new Map()), new Set(['supply_house:sh-1']))).toBe('')
   })
 
   it('every sentence a person reads passes the plain-words rules', () => {
-    const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.pressLead, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.heldSub, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
+    const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.pressLead, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
     for (const w of words) expect(plainWordsFailures(w)).toEqual([])
   })
 })
@@ -170,7 +168,7 @@ describe('the run', () => {
     const withSigned = siteAskRows(gatherSiteCompanies(seen), new Map([['trade:t-1', { status: 'signed' as const, day: '2026-11-20', opened: true }]]))
     const asked: string[] = []
     await runSiteAsk(withSigned, new Set(withSigned.map((r) => r.key)), async (r) => void asked.push(r.key))
-    expect(asked).toEqual(['supply_house:sh-1', 'gc:c-1'])
+    expect(asked).toEqual(['supply_house:sh-1', 'sub:p-1', 'gc:c-1'])
   })
 })
 

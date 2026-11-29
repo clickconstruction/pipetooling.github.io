@@ -54,8 +54,6 @@ export const SITE_ASK_WORDS = {
   /** In place of who signs, when nobody with an address is on file. */
   nobody: 'Nobody to sign is on file.',
   heldNoEmail: 'Held: no email on file.',
-  /** Until a sub's own paper can name a site. */
-  heldSub: 'Held: a sub’s paper cannot name a site yet.',
   none: 'Nothing waiting on an outside company. No company is on a job or a bid at this site yet.',
   site: 'Site',
   paper: 'Paper',
@@ -123,17 +121,16 @@ const ORDER: Record<SiteAskState, number> = { ready: 0, out: 1, signed: 2, held:
 
 /**
  * What a press would do with each company, the ones it asks first. A company that signed for the site is never asked
- * again. A paper that is out goes again. A company with nobody to sign is held, with its reason. A sub is held until
- * a sub's own paper can name a site (`subsCanNameSite`).
+ * again. A paper that is out goes again. A company with nobody to sign is held, with its reason. A sub is asked as
+ * any company is, since a sub's own paper can name a site (v2.8827).
  */
-export function siteAskRows(companies: ReadonlyArray<SiteCompany>, states: ReadonlyMap<string, SitePaperState>, opts: { subsCanNameSite?: boolean } = {}): SiteAskRow[] {
+export function siteAskRows(companies: ReadonlyArray<SiteCompany>, states: ReadonlyMap<string, SitePaperState>): SiteAskRow[] {
   const rows = companies.map((c): SiteAskRow => {
     const sub = siteCompanySub(c)
     const who = c.signer ? [c.signer.name, c.signer.email].filter(Boolean).join(' · ') : SITE_ASK_WORDS.nobody
     const paper = states.get(c.key)
     const day = shortDay(paper?.day ?? null)
     if (paper?.status === 'signed') return { ...c, sub, who, state: 'signed', chip: day ? `signed ${day}` : 'signed', held: null }
-    if (c.kind === 'sub' && !opts.subsCanNameSite) return { ...c, sub, who, state: 'held', chip: null, held: SITE_ASK_WORDS.heldSub }
     if (!c.signer) return { ...c, sub, who, state: 'held', chip: null, held: SITE_ASK_WORDS.heldNoEmail }
     if (paper?.status === 'out') return { ...c, sub, who, state: 'out', chip: `sent${day ? ` ${day}` : ''}, ${paper.opened ? 'opened, not signed' : 'never opened'}`, held: null }
     return { ...c, sub, who, state: 'ready', chip: null, held: null }
