@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": ".cache/typecheck/middle",
+    "tsBuildInfoFile": ".cache/typecheck/middle.tsbuildinfo"
+  },
+  "include": [
+    "src/components",
+    "src/hooks",
+    "src/contexts",
+    "src/**/*.d.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ],
+  "references": [{ "path": "./tsconfig.lowest.json" }]
+}

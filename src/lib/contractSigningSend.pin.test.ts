@@ -6,6 +6,10 @@
  * it to make this pass: a difference here is the person path changing. The refusals and the sent copy below are main's
  * handler word for word (`send-contract-for-signature/index.ts` at abd08c17c, lines 138-153, 177-204 and 306-309), now
  * in `_shared/contractSigningSend.ts`, which the handler calls.
+ *
+ * One change was made to the pinned copy by hand, never by regenerating it: on 2026-11-29 the owner asked for **Read
+ * and sign** in safety orange, so the press's cell and link in both cases read `#c75000` where they read `#16283c`
+ * (v2.8958). Every other byte is main's as pinned.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

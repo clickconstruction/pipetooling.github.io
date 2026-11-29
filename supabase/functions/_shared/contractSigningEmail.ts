@@ -51,6 +51,12 @@ export type ContractSigningEmail = {
 /** Matches the signing page's title link and the portal letterhead (`PORTAL_COMPANY.name`). */
 export const CONTRACT_SIGNING_EMAIL_COMPANY = 'Click Plumbing and Electrical'
 
+/**
+ * The fill of **Read and sign**: safety orange's deep shade, the app's own orange under white words. An edge function
+ * cannot read the app's file, so it is written here, and `src/lib/contractSigningEmail.test.ts` holds it equal to
+ * `ORANGE_UNDER_WORDS`.
+ */
+export const CONTRACT_SIGNING_EMAIL_PRESS = '#c75000'
 export const CONTRACT_SIGNING_EMAIL_MAX_SUBJECT = 200
 export const CONTRACT_SIGNING_EMAIL_MAX_INTRO = 4000
 
@@ -149,6 +155,9 @@ export function buildContractSigningEmail(input: ContractSigningEmailInput): Con
   const hair = '#ddd6c8'
   const copper = '#9a5b2b'
   const band = '#f1ece2'
+  // Read and sign is safety orange (the owner's word, 2026-11-29), the deep shade the app fills an orange press with
+  // under white words (`src/lib/orangeUnderWords.ts`, 4.59:1). Navy read as switched off in a dark mail app.
+  const press = CONTRACT_SIGNING_EMAIL_PRESS
   const font = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
   const para = (p: string, first: boolean) => `<p style="${font}font-size:15px;line-height:1.55;color:${ink};margin:${first ? '18px' : '10px'} 0 0">${e(p).replace(/\n/g, '<br />')}</p>`
 
@@ -182,7 +191,7 @@ export function buildContractSigningEmail(input: ContractSigningEmailInput): Con
     introParas.map((p, i) => para(p, i === 0)).join('') +
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${card}" style="margin:18px 0 0;background:${card};border:1px solid ${hair};border-radius:8px;border-collapse:separate">${stepRows}</table>` +
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 8px"><tr>` +
-    `<td bgcolor="${ink}" style="border-radius:6px"><a href="${e(input.acceptUrl)}" style="${font}display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border:1px solid ${ink};border-radius:6px">${e(buttonLabel)}</a></td>` +
+    `<td bgcolor="${press}" style="border-radius:6px;background:${press}"><a href="${e(input.acceptUrl)}" style="${font}display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;background:${press};border:1px solid ${press};border-radius:6px">${e(buttonLabel)}</a></td>` +
     `</tr></table>` +
     // The link is written out whole and has no space in it, so it must break inside itself: left whole, it holds the
     // email 80 px wider than a 375 px phone and the letterhead and the paper's name run off the edge (punch list #376).

@@ -6,14 +6,11 @@ import {
   billToUpdatePayload,
   invoiceBillToFromRow,
   validateBillToDraft,
-  type InvoiceBillToRowFields,
 } from '../../lib/jobs/invoiceBillTo'
 import { Money } from '../Money'
+import type { BillToEditorInvoice } from '../../lib/jobs/billToEditorInvoice'
 
-export type BillToEditorInvoice = InvoiceBillToRowFields & {
-  id: string
-  amount: number | string | null
-}
+export type { BillToEditorInvoice }
 
 const fieldStyle: CSSProperties = {
   width: '100%',

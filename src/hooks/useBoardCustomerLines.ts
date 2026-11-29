@@ -8,7 +8,7 @@
  * and says nothing: the box's line is a courtesy, and Job activity holds the record. The newest read wins.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useMessagesLive } from '../components/gc/messages/useMessagesLive'
+import { useMessagesLive } from './useMessagesLive'
 import type { JobActivityMessage } from '../lib/jobs/jobActivityMessages'
 import { loadPipelineCustomerLines } from '../lib/messages/pipelineCustomerLinesIo'
 

@@ -2,9 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import type { MercuryJobAllocationWithAttributionRow } from '../../lib/fetchMercuryJobAllocationsWithAttributionForJob'
 import { useToastContext } from '../../contexts/ToastContext'
-import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
-import { supabase } from '../../lib/supabase'
-import type { SearchableSelectOption } from '../SearchableSelect'
+import { formatErrorMessage } from '../../utils/errorHandling'
 import { formatMercuryDebitCardIdCompact, mercuryDebitCardIdFromRaw } from '../../lib/mercuryRawDebitCard'
 import { shortUuidPrefix } from '../../lib/shortUuidPrefix'
 import {
@@ -14,6 +12,7 @@ import {
 import { dedupeUnattributedRows } from '../../lib/dedupeUnattributedMercuryRows'
 import { EmptyState } from '../EmptyState'
 import { MoneyText } from '../Money'
+import { loadUsersOptionsForBankingAttribution } from '../../lib/bankingAttributionUsers'
 
 const overlay: CSSProperties = {
   position: 'fixed',
@@ -269,11 +268,4 @@ function shortJobLabel(id: string): string {
   return `${id.slice(0, 8)}…${id.slice(-4)}`
 }
 
-export async function loadUsersOptionsForBankingAttribution(): Promise<SearchableSelectOption[]> {
-  const data = await withSupabaseRetry(
-    () => supabase.rpc('list_users_for_banking_attribution'),
-    'list users banking attribution',
-  )
-  const rowsU = (data ?? []) as { id: string; name: string }[]
-  return rowsU.map((p) => ({ value: p.id, label: p.name }))
-}
+export { loadUsersOptionsForBankingAttribution }

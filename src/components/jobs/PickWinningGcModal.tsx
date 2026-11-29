@@ -1,4 +1,5 @@
 import { Money } from '../Money'
+import type { WinningGcOption } from '../../lib/jobs/winningGcOption'
 
 /**
  * Bid→Job (Per-GC Phase 3, docs/PER_GC_BID_PLAN.md): a multi-GC bid is becoming a job and no
@@ -8,16 +9,7 @@ import { Money } from '../Money'
  * pick only chooses which packet the job is for — nothing is written.
  */
 
-export type WinningGcOption = {
-  /** GcPacket.key ('' = own GC, 'shared:<cid>' = shared-letter recipient). */
-  key: string
-  customerId: string | null
-  name: string
-  sentOn: string | null
-  value: number | null
-  outcome: string | null
-  sharedLetter: boolean
-}
+export type { WinningGcOption }
 
 export function PickWinningGcModal({
   bidName,

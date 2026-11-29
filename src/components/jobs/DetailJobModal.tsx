@@ -149,6 +149,7 @@ import { JobTripsLine } from '../trips/JobTripsLine'
 import { useJobTrips } from '../../hooks/useJobTrips'
 import { developmentDoorFor } from '../../lib/developments/readDoor'
 import { MoneyText } from '../Money'
+import type { DetailJobModalAssignedJobRow } from '../../lib/jobs/detailJobModalRows'
 
 export type DetailJobScheduleContext = {
   workDate: string
@@ -157,18 +158,7 @@ export type DetailJobScheduleContext = {
   note: string | null
 }
 
-/** Matches Dashboard `assignedJobs` / `list_assigned_jobs_for_dashboard` shape used for My schedule. */
-export type DetailJobModalAssignedJobRow = {
-  id: string
-  hcp_number: string
-  job_name: string
-  job_address: string
-  google_drive_link: string | null
-  job_pictures_link?: string | null
-  job_plans_link: string | null
-  revenue: number | null
-  project_id?: string | null
-}
+export type { DetailJobModalAssignedJobRow }
 
 type Props = {
   open: boolean

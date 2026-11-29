@@ -1,28 +1,6 @@
-import {
-  MIN_MIN,
-  MAX_MIN,
-  timeInputToPg,
-} from '../../lib/dispatchAddBlockTime'
-import {
-  scheduleTimeToMinutesFromMidnight,
-  validateJobScheduleBlockMinuteRange,
-} from '../../lib/jobScheduleOverlap'
+import { validateScheduleDispatchBlockTimeRange } from '../../lib/schedule/dispatchBlockTimeRange'
 
-export function validateScheduleDispatchBlockTimeRange(
-  timeStart: string,
-  timeEnd: string,
-): string | null {
-  const ts = timeInputToPg(timeStart)
-  const te = timeInputToPg(timeEnd)
-  const sm = scheduleTimeToMinutesFromMidnight(ts)
-  const em = scheduleTimeToMinutesFromMidnight(te)
-  return validateJobScheduleBlockMinuteRange({
-    startMin: sm,
-    endMin: em,
-    minWallMin: MIN_MIN,
-    maxWallMin: MAX_MIN,
-  })
-}
+export { validateScheduleDispatchBlockTimeRange }
 
 export function RemoveScheduleBlockConfirmModal({
   open,

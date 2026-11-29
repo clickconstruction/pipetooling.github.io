@@ -57,11 +57,18 @@ export function noteEnded(tally: AnswerTally, kind: string, how: string): void {
   bump(tally.ended, `${kind} ${how}`, 1)
 }
 
+/** What the suite did itself with the app's own files in one test (`smokeAppFiles.ts`): how many it handed back from the runner's disk, and how many times it asked the host again after being held back. */
+export interface OwnCounts {
+  kept: number
+  askedAgain: number
+}
+
 /**
- * The one line: every kind with how its requests ended, the usual answers first, then what never answered.
- * `site: 200 ×41, 429 ×3 · supabase rest: 200 ×12 · never answered: site ×2`.
+ * The one line: every kind with how its requests ended, the usual answers first, then what never answered, then
+ * what the suite did itself.
+ * `site: 200 ×41, 429 ×3 · supabase rest: 200 ×12 · never answered: site ×2 · asked again after being held back ×3`.
  */
-export function answersLine(tally: AnswerTally): string {
+export function answersLine(tally: AnswerTally, own: OwnCounts = { kept: 0, askedAgain: 0 }): string {
   const byKind = new Map<string, string[]>()
   for (const [key, n] of [...tally.ended].sort(([a], [b]) => a.localeCompare(b))) {
     const cut = key.lastIndexOf(' ')
@@ -71,5 +78,7 @@ export function answersLine(tally: AnswerTally): string {
   const bits = [...byKind].map(([kind, ends]) => `${kind}: ${ends.join(', ')}`)
   const out = [...tally.out].sort(([a], [b]) => a.localeCompare(b)).map(([kind, n]) => `${kind} ×${n}`)
   if (out.length) bits.push(`never answered: ${out.join(', ')}`)
+  if (own.kept > 0) bits.push(`handed back from the runner's own copy ×${own.kept}`)
+  if (own.askedAgain > 0) bits.push(`asked again after being held back ×${own.askedAgain}`)
   return bits.length ? bits.join(' · ') : 'no request left the browser'
 }

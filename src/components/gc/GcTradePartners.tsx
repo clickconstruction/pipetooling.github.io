@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { BIDS_WANTED } from '../../lib/gc/bids'
 import type { NewCompanyDraft } from '../../lib/gc/gcIo'
 import { assistantRules, itemsByTrade, partnerAsks, toldAheadWords, tradeBenches, tradeTodoCounts, type AssistantRule, type TradeBench, type TradeNeed } from '../../lib/gc/bench'
-import { BENCH_REMOVE_FAILED, BENCH_REMOVE_PRESS, BENCH_REMOVE_PRESS_TITLE, BenchRemoveRefused, benchRemoveConfirmWords, canRemoveFromBench } from '../../lib/gc/benchRemove'
+import { BENCH_REMOVE_FAILED, BENCH_REMOVE_PRESS, BENCH_REMOVE_PRESS_TITLE, BenchRemoveRefused, benchRemoveConfirmWords, canRemoveFromBench, type BenchServerHold } from '../../lib/gc/benchRemove'
 import { declinedTitle, declinedWords } from '../../lib/gc/decline'
 import { askPromise, promiseWords } from '../../lib/gc/followUp'
 import { townFromAddress, travelFor, travelWords } from '../../lib/gc/map'
@@ -67,12 +67,15 @@ export function GcTradePartners({
   scriptOpenAtStart = false,
   onFind,
   origins = {},
+  holds = null,
 }: {
   state: GcState
   writes: TradePartnerWrites
   onOpenProject: (projectId: string) => void
   /** Where a company came from (v2.5807): the Prospects sub it landed as, by company id, so the line under the name reads it until the first quote. */
   origins?: Record<string, BenchOrigin>
+  /** The remove function's own hold on each company, by company id (v2.8899): null where the remove would work. Null or a company missing: the screen's own count decides. */
+  holds?: Readonly<Record<string, string | null>> | null
   /** Open the Ask window. Unset: no Ask buttons. */
   onAsk?: AskFor
   /** Trades on our projects that no company does yet, so each still gets a card to add one to. */
@@ -154,6 +157,7 @@ export function GcTradePartners({
           adding={addingTrade === bench.trade}
           onAdding={(on) => setAddingTrade(on ? bench.trade : null)}
           origins={origins}
+          holds={holds}
         />
       ))}
     </section>
@@ -457,6 +461,7 @@ function BenchCard({
   adding,
   onAdding,
   origins,
+  holds,
 }: {
   state: GcState
   bench: TradeBench
@@ -466,6 +471,7 @@ function BenchCard({
   adding: boolean
   onAdding: (on: boolean) => void
   origins: Record<string, BenchOrigin>
+  holds: Readonly<Record<string, string | null>> | null
 }) {
   const [company, setCompany] = useState('')
   const [contact, setContact] = useState('')
@@ -642,7 +648,7 @@ function BenchCard({
           </thead>
           <tbody>
             {bench.partners.map((partner) => (
-              <PartnerLine key={partner.id} state={state} partner={partner} bench={bench} writes={writes} origin={origins[partner.id]} />
+              <PartnerLine key={partner.id} state={state} partner={partner} bench={bench} writes={writes} origin={origins[partner.id]} hold={holds?.[partner.id]} />
             ))}
             {bench.partners.length === 0 && (
               <tr>
@@ -789,7 +795,7 @@ function NeedLine({ state, need, bench, onOpenProject, onAsk }: { state: GcState
   )
 }
 
-function PartnerLine({ state, partner, bench, writes, origin }: { state: GcState; partner: Partner; bench: TradeBench; writes: TradePartnerWrites; origin?: BenchOrigin }) {
+function PartnerLine({ state, partner, bench, writes, origin, hold }: { state: GcState; partner: Partner; bench: TradeBench; writes: TradePartnerWrites; origin?: BenchOrigin; hold: BenchServerHold }) {
   const [editing, setEditing] = useState(false)
   const [base, setBase] = useState(partner.address || partner.base || '')
   const [maxMiles, setMaxMiles] = useState(partner.maxMiles === null ? '' : String(partner.maxMiles))
@@ -800,9 +806,10 @@ function PartnerLine({ state, partner, bench, writes, origin }: { state: GcState
   const confirmDialog = useConfirmDialog()
   const record = RECORD_WORDS[answerRecord(partner)]
   const asks = partnerAsks(state, partner.id, bench.trade)
-  // Remove from the bench (v2.6749, punch list #153): only on a company with no history; the server holds the same rule.
+  // Remove from the bench (v2.6749, punch list #153): only on a company with no history. Since v2.8899 `hold` is the
+  // function's own answer for this company, so the press shows where it would work and the window promises.
   const remove = async () => {
-    const words = benchRemoveConfirmWords(partner.company, !!origin)
+    const words = benchRemoveConfirmWords(partner.company, !!origin, hold !== undefined)
     if (!(await confirmDialog({ ...words, danger: true }))) return
     setProblem(null)
     setRemoving(true)
@@ -862,7 +869,7 @@ function PartnerLine({ state, partner, bench, writes, origin }: { state: GcState
               </button>
             </div>
           )}
-          {canRemoveFromBench(partner) && !refused && (
+          {canRemoveFromBench(partner, hold) && !refused && (
             <div style={{ marginTop: '0.2rem' }}>
               <button
                 type="button"

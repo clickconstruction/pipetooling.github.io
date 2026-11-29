@@ -26,6 +26,7 @@ import { INTERNAL_TRANSFERS_DEFAULT_KEY } from '../lib/dragSortDefaultLabels'
 import { fetchAttributionsByMercuryTxIds, fetchJobAllocationsByMercuryTxIds } from '../lib/fetchMercuryRelationsByTxIds'
 import { decideSplitSaveGuard, seedStateFromRows, type MercurySplitSeedState } from '../lib/mercuryAllocModalSeed'
 import { MoneyText } from './Money'
+import type { MercuryAllocSavedDetail } from '../lib/mercuryAllocSaved'
 
 type MercuryTxRow = Database['public']['Tables']['mercury_transactions']['Row']
 type JobSearchRow = {
@@ -49,13 +50,7 @@ type ReplaceMercuryTransactionSplitsCall = {
 /** One job's share of a transaction. The type lives in `src/lib/tallyJobSplits.ts`, so a kernel can name it without reading this file (punch list #434). */
 export type { MercuryJobSplit }
 
-/** Snapshot of person/job splits after a successful save (for optimistic parent updates). */
-export type MercuryAllocSavedDetail = {
-  mercuryTransactionId: string
-  userId: string | null
-  personId: string | null
-  allocations: MercuryJobSplit[]
-}
+export type { MercuryAllocSavedDetail }
 
 export type MercuryTransactionAllocationsModalProps = {
   open: boolean

@@ -20,8 +20,8 @@ import {
   summarizeMultiCellAddResult,
 } from '../lib/scheduleDispatch/multiCellAdd'
 import { hubModeClears, type HubModeEntry, type HubModePageEntry } from '../lib/scheduleDispatch/hubModes'
-import { validateScheduleDispatchBlockTimeRange } from '../components/schedule/scheduleDispatchRemoveBlockModal'
-import type { ScheduleDispatchCardPlacementMode, ScheduleDispatchCardPlacementVariant } from '../components/schedule/ScheduleDispatchGrid'
+import { validateScheduleDispatchBlockTimeRange } from '../lib/schedule/dispatchBlockTimeRange'
+import type { ScheduleDispatchCardPlacementMode, ScheduleDispatchCardPlacementVariant } from '../lib/schedule/scheduleDispatchCardPlacement'
 import type { useScheduleDispatchHubData } from './useScheduleDispatchHubData'
 
 export type HubAssignJobPlacementState = { jobId: string }

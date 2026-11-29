@@ -188,6 +188,36 @@ describe('GcTradePartners', () => {
     expect(w.removeCompany).toHaveBeenCalledTimes(1)
   })
 
+  it('v2.8899 · with the function’s hold read, the press shows only where the remove would work, and the window promises', async () => {
+    const w = writes()
+    // The walk’s case: Alamo has nothing on its row, and the function holds it for an email we sent.
+    const held = render(<GcTradePartners state={boardStateFromRows(withAlamo())} writes={w} onOpenProject={() => undefined} holds={{ alamo: 'we emailed them', lonestar: 'they were asked to quote', hillside: 'they were asked to quote' }} />)
+    expect(document.querySelector('[data-gc-remove="alamo"]')).toBeNull()
+    expect(within(document.querySelector('[data-gc-partner="alamo"]') as HTMLElement).queryByRole('button', { name: 'Remove from the bench…' })).toBeNull()
+    held.unmount()
+
+    // The function holds nothing on Alamo: the press shows, and the confirm promises with no *unless*.
+    render(<GcTradePartners state={boardStateFromRows(withAlamo())} writes={w} onOpenProject={() => undefined} holds={{ alamo: null, lonestar: 'they were asked to quote', hillside: 'they were asked to quote' }} />)
+    expect(document.querySelector('[data-gc-remove="lonestar"]')).toBeNull()
+    const row = document.querySelector('[data-gc-partner="alamo"]') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove from the bench…' }))
+    const ask = await screen.findByRole('alertdialog', { name: 'Remove Alamo Concrete from the bench?' })
+    expect(within(ask).getByText('Alamo Concrete has no quote, no ask, no work order and no contact logged. Their row leaves Trade partners.')).toBeTruthy()
+    fireEvent.click(within(ask).getByRole('button', { name: 'Remove from the bench' }))
+    await waitFor(() => expect(w.removeCompany).toHaveBeenCalledWith('alamo'))
+  })
+
+  it('v2.8899 · a company the read did not answer for keeps the screen’s own count and the window’s warning', async () => {
+    // The read answered, and Alamo was added since: no row for it.
+    render(<GcTradePartners state={boardStateFromRows(withAlamo())} writes={writes()} onOpenProject={() => undefined} holds={{ lonestar: 'they were asked to quote' }} />)
+    // Hillside has no answer either, and the screen counts its ask: no press.
+    expect(document.querySelector('[data-gc-remove="hillside"]')).toBeNull()
+    const row = document.querySelector('[data-gc-partner="alamo"]') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove from the bench…' }))
+    const ask = await screen.findByRole('alertdialog', { name: 'Remove Alamo Concrete from the bench?' })
+    expect(within(ask).getByText(/Their row leaves Trade partners unless we emailed them/)).toBeTruthy()
+  })
+
   it('v2.6749 · a sub from Prospects is told its card goes back on the lane, and a failure that is no refusal keeps the press', async () => {
     const w = writes()
     // A Supabase failure thrown bare is a plain object, never an Error: the row must still read its reason.

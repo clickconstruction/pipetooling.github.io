@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { useDevelopmentNames } from '../../hooks/useDevelopmentNames'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
@@ -20,7 +22,7 @@ import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clau
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN } from '../../lib/contracts/signedRecordWords'
+import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -44,6 +46,10 @@ type PersonContractDocumentRow = Pick<
   | 'signer_name'
   | 'signer_title'
   | 'signing_for'
+  // The site the paper names (punch list #439): an address as written, or a development.
+  | 'site_address'
+  | 'site_development_id'
+  | 'site_prints_address'
 > & {
   /** Contract Forms (v2.2798): set when the signer filled a form instead of reading a body. */
   form_template_id?: string | null
@@ -78,6 +84,9 @@ export function PersonContractSignedRecordModal({
   // Finding 434: on a phone Close and Open the PDF stood 32 and 29 px. Each takes the Agreements presses' own floor.
   const pressFloor = paperPressFloor(useNarrowViewport640())
   const [row, setRow] = useState<PersonContractDocumentRow | null>(null)
+  // The site the paper names, for the line under who signed (punch list #439). A development is said by its name.
+  const developments = useDevelopmentNames(useMemo(() => (row?.site_development_id ? [row.site_development_id] : []), [row?.site_development_id]))
+  const siteLine = row ? signedRecordSiteLine(row, developments) : ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signatureSignedUrl, setSignatureSignedUrl] = useState<string | null>(null)
@@ -144,7 +153,7 @@ export function PersonContractSignedRecordModal({
             await supabase
               .from('person_contract_documents')
               .select(
-                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, signing_body_html, signing_body_format, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
+                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
               )
               .eq('id', id)
               .maybeSingle(),
@@ -364,6 +373,12 @@ export function PersonContractSignedRecordModal({
                     <strong>Recorded:</strong> {new Date(row.signed_at).toLocaleString()}
                   </span>
                 ) : null}
+              </p>
+            ) : null}
+            {/* The site the paper names: a signed paper of words says nothing of it unless the office ticked the print. */}
+            {siteLine ? (
+              <p data-testid="signed-record-site" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                <ValueSentence text={siteLine} />
               </p>
             ) : null}
           </div>

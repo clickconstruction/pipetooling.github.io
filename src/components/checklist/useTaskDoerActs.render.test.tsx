@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useTaskDoerActs, type TaskDoerActsTarget } from './useTaskDoerActs'
 
-vi.mock('./useIsMobile', () => ({ useIsMobile: () => true }))
+vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => true }))
 
 const TASK: TaskDoerActsTarget = { instanceId: 'inst-1', title: 'Give every tool a home', once: true, roadmap: false, vehicle: false, done: false, giverId: 'u-imani', giverName: 'Imani', dueYmd: null }
 

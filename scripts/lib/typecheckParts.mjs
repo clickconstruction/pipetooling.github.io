@@ -18,25 +18,47 @@
  * when it left one unwritten. App code that tests import is still checked again in the test programs: that
  * costs time and not correctness.
  *
+ * Why a second project over it (the split's step 6a). The components, the hooks and the contexts are 850,000
+ * lines that the app part and the tests outside `src/lib` both held whole, and the check's time is spent there.
+ * They are one project (`tsconfig.middle.json`): the feature folders import each other in a ring, so they do not
+ * cut apart yet. It reads the lowest project's declarations and writes its own under `.cache/typecheck/middle`.
+ * The app part is then the pages, the content and the files straight under `src`, and a test reads a component
+ * as its declaration. A project reads nothing of a folder above it: `check:layers` refuses the import on the
+ * pull request, and here it is TS6307.
+ *
  * Every `.ts` and `.tsx` file under `src` is a root file of at least one part; the test holds that against
  * `tsconfig.json`'s own list, so a new folder cannot fall outside the check.
  */
 
 /**
  * In the order they run. `name` is the handle in the words, `config` the tsconfig at the repo root.
- * `declarations` marks the project the parts after it read as declarations.
+ * `declarations` marks a project the parts after it read as declarations, lowest first: each such project
+ * reads the ones before it. `homes` says where a file it may read lives, for the hint after a TS6307.
  */
 export const PARTS = [
-  { name: 'lowest', config: 'tsconfig.lowest.json', what: 'src/lib, utils, types and constants with the edge kernels they read, written out as declarations', declarations: true },
-  { name: 'app', config: 'tsconfig.app.json', what: 'src without its tests' },
+  {
+    name: 'lowest',
+    config: 'tsconfig.lowest.json',
+    what: 'src/lib, utils, types and constants with the edge kernels they read, written out as declarations',
+    declarations: true,
+    homes: 'src/lib, src/utils, src/types or src/constants',
+  },
+  {
+    name: 'middle',
+    config: 'tsconfig.middle.json',
+    what: 'src/components, hooks and contexts, written out as declarations',
+    declarations: true,
+    homes: 'src/components, src/hooks or src/contexts, or lower, under src/lib, src/utils, src/types or src/constants',
+  },
+  { name: 'app', config: 'tsconfig.app.json', what: 'the rest of src without its tests: the pages, the content and the files straight under src' },
   { name: 'tests-lib', config: 'tsconfig.tests-lib.json', what: 'the tests under src/lib and what they import' },
   { name: 'tests-rest', config: 'tsconfig.tests-rest.json', what: 'the tests outside src/lib and what they import' },
 ]
 
 /**
  * The part the build's `tsc -b` checks: the tests do not ship, and the merge queue has checked them.
- * Build mode builds what a config names in `references` first, so the one command would check the lowest
- * project too, in the same process: `buildRuns` below gives that project a process of its own first.
+ * Build mode builds what a config names in `references` first, so the one command would check the projects
+ * under it too, in the same process: `buildRuns` below gives each of them a process of its own first.
  */
 export const BUILD_PART = PARTS.find((p) => p.name === 'app')
 
@@ -47,21 +69,22 @@ function forces(arg) {
 
 /**
  * The build's tsc runs, in order, each a process of its own (punch list #434). One `tsc -b` of the app part
- * builds the lowest project it references first and then the app in the same process, and what the first
- * program held is still there while the second fills: 9,818 MB resident on a runner on 2026-11-29, 72% of its
- * cap, where the two apart hold 4,430 and 6,530 MB. So the lowest project is built by a `tsc -b` of its own,
- * and the app's `tsc -b` after it finds that project up to date and reads its declarations.
+ * builds every project it references first and then the app in the same process, and what the first program
+ * held is still there while the next fills: 10,078 MB resident on a runner on 2026-11-29, 74% of its cap, with
+ * the lowest project and the app, where the two apart hold 4,430 and 6,530 MB. So each declarations' project is
+ * built by a `tsc -b` of its own, lowest first, and the app's `tsc -b` after them finds them up to date and
+ * reads their declarations.
  *
- * `extra` is what the caller passed for tsc. `--force` goes to the first run alone: in the second it would
- * build the lowest project again, beside the app. There `dropBuildInfo` says the same thing for the app alone:
- * the runner removes the app's build info, so tsc checks it from nothing.
+ * `extra` is what the caller passed for tsc. `--force` goes to the first run alone: in a later one it would
+ * build the projects before it again, in the same process. There `dropBuildInfo` says the same thing for that
+ * run's own project: the runner removes its build info, so tsc checks it from nothing.
  */
 export function buildRuns(extra = []) {
   const forced = extra.some(forces)
-  return [
-    ...PARTS.filter((p) => p.declarations === true).map((part) => ({ part, args: ['-b', part.config, ...extra], dropBuildInfo: false })),
-    { part: BUILD_PART, args: ['-b', BUILD_PART.config, ...extra.filter((a) => !forces(a))], dropBuildInfo: forced },
-  ]
+  const rest = extra.filter((a) => !forces(a))
+  return [...PARTS.filter((p) => p.declarations === true), BUILD_PART].map((part, index) =>
+    index === 0 ? { part, args: ['-b', part.config, ...extra], dropBuildInfo: false } : { part, args: ['-b', part.config, ...rest], dropBuildInfo: forced },
+  )
 }
 
 /**
@@ -113,13 +136,13 @@ export function stopsTheRest({ part, code }) {
 }
 
 /**
- * The line after the declarations' project ends with errors, or null. A file the project imports and its config
- * does not name is refused with TS6307. The edge kernels it imports are written into its list before tsc runs
+ * The line after a declarations' project ends with errors, or null. A file the project imports and its config
+ * does not name is refused with TS6307. The edge kernels it imports are written into the list before tsc runs
  * (scripts/lib/lowestKernels.mjs), so such a file is something else: most likely a file of a folder above.
  */
 export function listHintWords({ part, code }) {
   if (part.declarations !== true || code === 0 || stoppedByHand(code) || !answered(code)) return null
-  return `typecheck: if tsc named TS6307 above, a file of ${part.name} imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/lib, src/utils, src/types or src/constants.`
+  return `typecheck: if tsc named TS6307 above, a file of ${part.name} imports a file its project does not hold and that is no edge kernel: give what it reads a home under ${part.homes}.`
 }
 
 /**

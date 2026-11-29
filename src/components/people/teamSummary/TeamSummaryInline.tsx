@@ -33,19 +33,9 @@ import type {
   TeamSummaryDrilldownType,
   TeamSummarySortKey,
 } from './types'
+import type { TeamSummaryInlineHandle } from '../../../lib/people/teamSummaryTypes'
 
-/** Imperative handle exposed to the parent so the after-save flow can
- * re-open the Hours drilldown after the data refresh, and so a
- * lifted-out meta header can still open the Overhead rate drilldown.
- * Mirrors the `team-summary-open-hours-drilldown` postMessage path the
- * iframe used. */
-export type TeamSummaryInlineHandle = {
-  openDrilldown: (personName: string, type: TeamSummaryDrilldownType) => void
-  /** Open the global "overhead_rate" drilldown — used when the meta
-   * header is rendered outside this component (showInlineMeta=false)
-   * and needs to wire its info button back to the same modal. */
-  openOverheadRateDrilldown: (triggerEl?: HTMLElement | null) => void
-}
+export type { TeamSummaryInlineHandle }
 
 export function TeamSummaryInline(props: {
   /** Stable handle for parent-driven imperative operations. Optional —

@@ -4,11 +4,7 @@ import { useToastContext } from '../contexts/ToastContext'
 import { useAuth } from './useAuth'
 import { DISPATCH_INBOX_GROUP, useInboxGroupEligibility } from './useInboxGroupEligibility'
 import { useRealtimeChannel } from './useRealtimeChannel'
-import type {
-  DispatchInboxDismissedRow,
-  DispatchInboxRow,
-  DispatchThreadNoteRow,
-} from '../components/DispatchInboxSection'
+import type { DispatchInboxDismissedRow, DispatchInboxRow, DispatchThreadNoteRow } from '../lib/dispatchInboxRows'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import { DISPATCH_REQUESTS_CHANGED_EVENT } from '../lib/dispatchRequestHelpers'
 import {
