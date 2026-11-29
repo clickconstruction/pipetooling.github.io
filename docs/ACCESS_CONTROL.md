@@ -2170,6 +2170,7 @@ the signed rows they can already see keep their own `signer_consented_at`.
 
 A Contract Book entry can be a **form** (an uploaded PDF the signer fills on the page;
 `contract_form_templates`, written by a dev or the controller since v2.6761 — punch list #188 row 60, `canUseFormStudio`, with `contract_form_pdf_opens` readable by the controller too — and read by the office).
+Since v2.8930 (punch list #453, `20261129164317_office_marks_agreement_forms.sql`) the owner and an assistant also insert and update a form whose paperwork type is *agreement* and delete one that is still a draft, and the four office roles read the `contract-form-templates` bucket, store a new file there, and replace or remove a file unless a form of another paperwork type stands on it, which stays a dev's and the controller's.
 After signing, the flattened PDF in the private `contract-form-pdfs` bucket is the only place the form's **sensitive** answers (SSN / EIN) exist;
 the row keeps `form_values` (non-sensitive) and `form_hints` (last four).
 The row stays readable to the contracts roles as before.
