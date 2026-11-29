@@ -2,7 +2,7 @@
 title: get supply house prices on a bid
 category: Bids & Estimating
 roles: dev, estimator, master_technician, assistant
-keywords: fixture schedule, specified, as specified, alternate, superseded, design change, submittal, set up on this mac, pricing robot, supply house, quotes, vendor prices, compare quotes, plug in a quote, paste quote, rfq, price request, ferguson, moore supply, parts pricing, best price, quote comparison, requests I sent myself, edit bid, price requests table, requested date, quote link, robot, price it with the robot, price matrix, robot pricing, kits, carriers, needs a choice, incomplete kit, option, settle
+keywords: fixture schedule, specified, as specified, alternate, superseded, design change, submittal, set up on this mac, pricing robot, supply house, quotes, vendor prices, compare quotes, plug in a quote, paste quote, rfq, price request, ferguson, moore supply, parts pricing, best price, quote comparison, requests I sent myself, edit bid, price requests table, requested date, quote link, robot, price it with the robot, price matrix, robot pricing, kits, carriers, needs a choice, incomplete kit, option, settle, secret site, secrecy agreement, NDA
 ---
 
 Getting parts priced used to mean texting a list and retyping three different replies into a spreadsheet. Now the whole loop lives on Bids → Pricing.
@@ -127,3 +127,13 @@ The comparison won't quietly mislead you:
 :::example Two houses, one order
 Wendi plugs in Ferguson's texted reply, then Moore Supply's link quote comes back green. Ferguson's better on cast iron, Moore on copper. She taps her picks line by line and the picked total shows what the split order costs at today's counts.
 :::
+
+## On a secret site
+
+A site can be secret. Then each outside company signs the site's secrecy agreement first.
+
+The window warns you before a price request goes. An amber box reads *This site is secret*. The box names each supply house that has not signed.
+
+The box does not stop you. The send still goes if you press it.
+
+Press **Send the NDA…** in the box to ask those supply houses to sign. An estimator has no such press. Ask the office to send it.

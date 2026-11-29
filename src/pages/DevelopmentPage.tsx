@@ -17,6 +17,7 @@ import DevelopmentHouseIcon from '../components/icons/DevelopmentHouseIcon'
 import { DevelopmentFeed } from '../components/developments/DevelopmentFeed'
 import { HistoryLegendPress } from '../components/developments/HistoryLegendWindow'
 import { DevelopmentPaintedMapsStrip } from '../components/paintedMap/JobPaintedMapsStrip'
+import { SITE_SECRECY_ANCHOR, SITE_SECRECY_WORDS } from '../lib/addresses/siteSecrecy'
 import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY, type DevelopmentJumpKey, type DevelopmentLook } from '../components/developments/DevelopmentJumpStrip'
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
@@ -274,6 +275,8 @@ export default function DevelopmentPage() {
   const [busy, setBusy] = useState(false)
   // A bump after the ask-everyone window closes, so Papers for this site reads what just went.
   const [papersLook, setPapersLook] = useState(0)
+  // Whether secrecy is on for this site, as its block at the foot of the page read it. The head says so and leads there (finding 20).
+  const [secrecyOn, setSecrecyOn] = useState(false)
   const [notThese, setNotThese] = useState<Set<string>>(() => readNotThese(developmentId))
   const [backfillJob, setBackfillJob] = useState<MemberJob | null>(null)
   // The GC contact sheet (the Gray Fox spike, 2026-11-02): the head's contact edited here, onto the site's bids.
@@ -1439,6 +1442,17 @@ export default function DevelopmentPage() {
           {dev.name.trim() || '—'}
         </h1>
         {dev.archived_at ? <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-muted)', color: 'var(--text-muted)' }}>Archived</span> : null}
+        {secrecyOn ? (
+          <button
+            type="button"
+            data-testid="development-secrecy-chip"
+            title={SITE_SECRECY_WORDS.chipTitle}
+            onClick={() => document.getElementById(SITE_SECRECY_ANCHOR)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }}>🔒 {SITE_SECRECY_WORDS.chip}</span>
+          </button>
+        ) : null}
         <span style={{ fontSize: '0.78rem', color: 'var(--text-faint)' }}>Development since {shortDay(dev.created_at)}</span>
         <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
           {btn('Ask a question', () => openAsk(), 'Ask the estimators or Dispatch about the site or one of its jobs or bids; the answer comes back under Questions', true)}
@@ -1854,6 +1868,7 @@ export default function DevelopmentPage() {
           site={{ developmentId: dev.id }}
           role={role}
           testId="development-site-secrecy"
+          onOn={setSecrecyOn}
           outside={{ jobs: atAddress.jobs.length, address: address ?? null, putInLabel: putInLabel(atAddress, dev.name), onPutIn: doPutAllIn, busy }}
         />
 
