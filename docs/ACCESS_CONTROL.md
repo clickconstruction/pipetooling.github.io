@@ -1738,6 +1738,8 @@ A tech reads only their own row;
   **Select** by whoever reads the bid;
   **insert** by the same people with `by_user_id = auth.uid()`;
   **update** (the name, the removal stamp) by the adder or the office (`is_office_staff`: dev, master, assistant, controller);
+  Since v2.8831 the `bid-photos` function holds its `rename`, `remove` and `restore` to the same people, the adder and the office, on the person's answer of 2026-11-29 to who may remove a bid's photo (`mayChangeBidPhoto`).
+  A removal there sends the Drive file to Drive's trash, and a picture adopted from the folder has no adder, so it is the office's.
   **delete** by the adder only while `added_at` is null (a removal is the `removed_at` stamp, and the row stays).
   The private bucket **`bid-photos`** (2 MB a file;
   JPEG, PNG, WebP) holds a shot as `<bid_id>/<photo_id>.jpg` until the photo sweep files it;

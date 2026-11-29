@@ -1,12 +1,23 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { DRIVE, googleAccessToken } from '../_shared/driveUpload.ts'
-import { driveGet, driveMedia } from '../_shared/driveJobFolder.ts'
+import { DRIVE, driveAnswerOf, driveAnswerWords, googleAccessToken } from '../_shared/driveUpload.ts'
+import { driveFileState, driveGet, driveMedia, folderFiles } from '../_shared/driveJobFolder.ts'
 import { DRIVE_FOLDER_MIME } from '../_shared/driveLink.ts'
 import { readDriveSettings } from '../_shared/driveSettings.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { bidPhotoFolderState, ensureBidPhotoFolder, readBidForFolder, type BidFolderContext } from '../_shared/bidFolder.ts'
-import { bidPhotosAskWrites, parseBidPhotosAsk, strayPhotoRows, type ListedBidPhoto } from '../_shared/bidPhotos.ts'
+import {
+  BID_PHOTO_NOT_YOURS_WORDS,
+  bidPhotoRemovePlan,
+  bidPhotoRenameTo,
+  bidPhotoRestorePlan,
+  bidPhotosAskWrites,
+  bidPhotosReadOnlyRefusal,
+  mayChangeBidPhoto,
+  parseBidPhotosAsk,
+  strayPhotoRows,
+  type ListedBidPhoto,
+} from '../_shared/bidPhotos.ts'
 
 /**
  * A bid's photos in the app (punch list #306, PR 2; the owner, 2026-11-10: a photos icon on the Bid Board, the photos
@@ -20,6 +31,10 @@ import { bidPhotosAskWrites, parseBidPhotosAsk, strayPhotoRows, type ListedBidPh
  * Who: anyone signed in who can read the bid. The gate is a read of the bid through the caller's own client, so
  * `bids`' policies decide: the six roles that read a bid, a primary only on the bids they estimate, manage or made.
  * A training account and a twin read; `make` is refused to both, and their `list` adopts nothing.
+ *
+ * Who may change a photo (PR 4, call 6 answered 2026-11-29): the person who added it and the office (a dev, a leader,
+ * an assistant, a controller), on a bid they can read. A picture adopted from the folder has no adder, so it is the
+ * office's. `rename`, `remove` and `restore` are refused to a training account and a twin, as `make` is.
  *
  *   POST { action: 'list', bid_id }           → { folder: { kind: 'none' | 'project' | 'ready', projectName, projectUrl,
  *                                                 photosUrl, hold }, photos: [{ id, name, by_name, by_user_id, taken_at,
@@ -36,6 +51,16 @@ import { bidPhotosAskWrites, parseBidPhotosAsk, strayPhotoRows, type ListedBidPh
  *                                                 under the jobs root, by the office's bid pattern, its link written
  *                                                 on the bid) and Team only › Photos are made. 409 with the hold's
  *                                                 words when the app cannot make them.
+ *   POST { action: 'rename', bid_id, photo_id, name } → { photo: { id, name } }. A filed photo's Drive file takes the
+ *                                                 name with the picture's own ending, and *(2)* when the folder holds
+ *                                                 it. The row keeps the name Drive kept. A photo still waiting in the
+ *                                                 app is renamed on its row, and the sweep files it under that name.
+ *   POST { action: 'remove', bid_id, photo_ids }  → { done: [id], held: [{ id, why }] }, 1 to 50 photos. A filed photo
+ *                                                 goes to Drive's trash, where Drive keeps it 30 days, and its row is
+ *                                                 stamped `removed_at` and `removed_by`. One it cannot remove is held
+ *                                                 with its reason and the rest still go.
+ *   POST { action: 'restore', bid_id, photo_ids } → the same answer: the file out of Drive's trash and the stamp
+ *                                                 lifted. The window's Undo. A file Drive no longer holds is held.
  *   POST { action: 'thumb', bid_id, file_id } → the file's thumbnail bytes (Drive's, fetched with our token), image/*
  *   POST { action: 'full', bid_id, file_id }  → the file's bytes, streamed, up to 25 MB
  *
@@ -112,6 +137,28 @@ async function adoptStrays(admin: SupabaseClient, bidId: string, listed: readonl
   return made
 }
 
+/** One Drive file changed in place: a new name, or into and out of the trash. Null when it went, Drive's own words when it did not. */
+async function drivePatch(token: string, fileId: string, body: Record<string, unknown>): Promise<string | null> {
+  const res = await fetch(`${DRIVE}/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (res.ok) return null
+  const words = driveAnswerWords(driveAnswerOf(await res.text().catch(() => '')))
+  return `Drive refused (${res.status}): ${words}`
+}
+
+const CHANGE_COLUMNS = 'id, bid_id, name, by_user_id, drive_file_id, removed_at'
+interface ChangeRow {
+  id: string
+  bid_id: string
+  name: string
+  by_user_id: string | null
+  drive_file_id: string | null
+  removed_at: string | null
+}
+
 /** The picture's type, name and thumbnail when it sits in the bid's photo folder; null when it does not. */
 async function pictureInside(token: string, photosId: string, fileId: string): Promise<{ mime: string; thumb: string | null } | null> {
   const meta = await driveGet<{ parents?: string[]; mimeType: string; thumbnailLink?: string }>(
@@ -143,12 +190,12 @@ serve(async (req) => {
     const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
     const archivedRefusal = await refuseArchivedCaller(admin, u?.user?.id, corsHeaders)
     if (archivedRefusal) return archivedRefusal
-    const { data: who } = await admin.from('users').select('read_only, is_digital_twin').eq('id', u.user.id).maybeSingle()
-    const caller = who as { read_only?: boolean | null; is_digital_twin?: boolean | null } | null
+    const { data: who } = await admin.from('users').select('read_only, is_digital_twin, role').eq('id', u.user.id).maybeSingle()
+    const caller = who as { read_only?: boolean | null; is_digital_twin?: boolean | null; role?: string | null } | null
     const readsOnly = caller?.read_only === true || caller?.is_digital_twin === true
-    if (bidPhotosAskWrites(ask) && readsOnly) {
-      return json({ error: caller?.is_digital_twin ? 'A digital twin cannot make a bid’s folders.' : 'A training account cannot make a bid’s folders.' }, 403)
-    }
+    if (bidPhotosAskWrites(ask) && readsOnly) return json({ error: bidPhotosReadOnlyRefusal(ask, caller?.is_digital_twin === true) }, 403)
+    /** The caller as the photo rules read them: who they are and their role. */
+    const me = { id: u.user.id, role: caller?.role ?? null }
 
     const bid = await readBidForFolder(admin, ask.bidId)
     if (!bid) return json({ error: 'That bid is gone.' }, 404)
@@ -190,6 +237,77 @@ serve(async (req) => {
       if (readError) return json({ error: `The bid’s photos did not read: ${readError.message}` }, 500)
       const { photosId: _photosId, seen: _seen, ...folder } = state
       return json({ folder, photos: rows ?? [], adopted, capped })
+    }
+
+    if (ask.action === 'rename') {
+      const { data: found } = await admin.from('bid_photos').select(CHANGE_COLUMNS).eq('id', ask.photoId).maybeSingle()
+      const row = found as ChangeRow | null
+      if (!row || row.bid_id !== ask.bidId || row.removed_at != null) return json({ error: 'That photo is not on this bid.' }, 404)
+      if (!mayChangeBidPhoto(me, row)) return json({ error: BID_PHOTO_NOT_YOURS_WORDS }, 403)
+      let name = ask.name
+      if (row.drive_file_id) {
+        // A filed photo: the name is the Drive file's, so the rename is Drive's, inside the bid's photo folder alone.
+        if (!state.photosId) return json({ error: 'This bid has no photo folder yet.' }, 404)
+        const inside = await pictureInside(token, state.photosId, row.drive_file_id)
+        if (!inside) return json({ error: 'That photo is not in the bid’s photo folder.' }, 404)
+        const names = await folderFiles(token, state.photosId)
+        const to = bidPhotoRenameTo(ask.name, inside.mime, names.get(row.drive_file_id) ?? '', new Set(names.values()))
+        if (!to) return json({ error: 'Give the photo a name.' }, 400)
+        const refused = await drivePatch(token, row.drive_file_id, { name: to.fileName })
+        if (refused) return json({ error: `The photo was not renamed. ${refused}` }, 502)
+        name = to.name
+      }
+      const { error: kept } = await admin.from('bid_photos').update({ name: name.slice(0, 200) }).eq('id', row.id)
+      if (kept) return json({ error: `Drive took the name, but the row did not keep it: ${kept.message}` }, 500)
+      return json({ photo: { id: row.id, name } })
+    }
+
+    if (ask.action === 'remove' || ask.action === 'restore') {
+      const removing = ask.action === 'remove'
+      const { data: found } = await admin.from('bid_photos').select(CHANGE_COLUMNS).in('id', ask.photoIds)
+      const rows = new Map(((found ?? []) as ChangeRow[]).map((r) => [r.id, r]))
+      const done: string[] = []
+      const held: { id: string; why: string }[] = []
+      // Each photo in turn. One that cannot go is named with its reason, and the rest still go.
+      for (const id of ask.photoIds) {
+        const row = rows.get(id) ?? null
+        const plan = removing ? bidPhotoRemovePlan(row, ask.bidId, me) : bidPhotoRestorePlan(row, ask.bidId, me)
+        if (plan.kind === 'held' || !row) {
+          held.push({ id, why: plan.kind === 'held' ? plan.why : 'That photo is not on this bid.' })
+          continue
+        }
+        try {
+          if (plan.drive && row.drive_file_id) {
+            const at = await driveFileState(token, row.drive_file_id)
+            if (!at) {
+              // Drive no longer holds it. A remove has nothing left to trash, and a restore has nothing to bring back.
+              if (!removing) {
+                held.push({ id, why: 'Drive no longer has this photo.' })
+                continue
+              }
+            } else if (state.photosId && at.parents[0] !== state.photosId) {
+              held.push({ id, why: 'It is no longer in the bid’s photo folder. Change it in Drive.' })
+              continue
+            } else if (at.trashed !== removing) {
+              const refused = await drivePatch(token, row.drive_file_id, { trashed: removing })
+              if (refused) {
+                held.push({ id, why: refused })
+                continue
+              }
+            }
+          }
+          const stamp = removing ? { removed_at: new Date().toISOString(), removed_by: me.id } : { removed_at: null, removed_by: null }
+          const { error: kept } = await admin.from('bid_photos').update(stamp).eq('id', id)
+          if (kept) {
+            held.push({ id, why: `Drive took it, but the row did not keep it: ${kept.message}` })
+            continue
+          }
+          done.push(id)
+        } catch (e) {
+          held.push({ id, why: e instanceof Error ? e.message : 'It did not go.' })
+        }
+      }
+      return json({ done, held })
     }
 
     if (!state.photosId) return json({ error: 'This bid has no photo folder yet.' }, 404)
