@@ -775,7 +775,7 @@ export default function LienDeskAffidavitPane({
                 {...(!g.ok && g.key === 'contractor' && contractorDoor ? { 'data-lien-affidavit-contractor-door': '' } : {})}
               >
                 <span aria-hidden="true" style={{ fontWeight: 700, color: g.ok ? 'var(--text-green-800)' : 'var(--text-red-600)' }}>{g.ok ? '✓' : '✗'}</span>
-                <span className="lienGateWords">{g.label}{row.fact ? ` — ${row.fact}` : ''}</span>
+                <span className="lienGateWords">{g.label}{row.fact ? <> — <ValueSentence text={row.factValues} /></> : ''}</span>
                 {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{row.doorWords}</span> : null}
               </button>
             )
