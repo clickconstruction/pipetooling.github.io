@@ -17,7 +17,7 @@ describe('materialsGroupsFor', () => {
   it('gives an estimator the same groups with the office lanes left out', () => {
     expect(materialsGroupsFor('estimator').map((g) => [g.key, g.tabs])).toEqual([
       ['plan', ['parts-book', 'assembly-book', 'assemblies-po']],
-      ['purchase', ['purchase-orders', 'supply-houses']],
+      ['purchase', ['purchase-orders', 'supply-houses', 'what-we-buy']],
       ['track', ['on-site']],
     ])
   })

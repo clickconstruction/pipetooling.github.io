@@ -1175,11 +1175,14 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 
 ### Supply house bill lines — the paper beside the row (punch list #298, v2.6817 · v2.6819 · v2.6882, `20261109170000_supply_paper_lines.sql`, `20261109210000_supply_paper_save.sql`, `20261110230000_bill_lines_sweep.sql`)
 
-- **`supply_papers`, `supply_paper_lines`, the view `supply_purchase_lines`** — **read** `is_office_staff()`;
+- **`supply_papers`, `supply_paper_lines`, the view `supply_purchase_lines`** — **read** `is_office_staff()`, and since v2.8850 an estimator for a bill or a credit (see *What we buy* below);
   **write** the service role (the edge function `bill-lines-sweep`, v2.6882) and the two RPCs below;
   a quote's paper and lines are also written by `price_row_file` and the price sheet functions, and by `twin-mcp put_price_sheet`, and read by `may_edit_parts_book()` (see *House numbers* above).
   The four fences apply.
-- **Materials → What we buy** (v2.7114) reads the view and `supply_part_codes`, `supply_house_invoice_job_allocations`, `material_parts`, `jobs_ledger` and `supply_houses` under their own policies, and is a tab for the office roles alone (`OFFICE_ONLY_TABS` in `materialsTabs.ts`): the papers' read policy is `is_office_staff()`, so an estimator, whom the card's call 7 names, would read nothing until that policy is widened.
+- **Materials → What we buy** (v2.7114) reads the view and `supply_part_codes`, `supply_house_invoice_job_allocations`, `material_parts`, `jobs_ledger` and `supply_houses` under their own policies, and is a tab for the office roles and, since v2.8850, an estimator (`materialsTabsFor` in `materialsTabs.ts`).
+  The card's call 7 was answered *Estimators too* on 2026-11-25, and `20261129050800_estimator_reads_bill_lines.sql` adds `supply_papers_estimator_purchase_read` and `supply_paper_lines_estimator_purchase_read`: an estimator who is not a digital twin reads a paper whose kind is `invoice` or `credit`, and its lines.
+  An estimator still reads no bill's own row, no bill's job, no PO Generator code and no hold, so their page has no Job filter, What to stock has no Jobs column and tells a counter trip by the bill's size alone, and the count of bills not counted is left off.
+  A digital twin reads no bill and is told so on the tab.
 - **`supply_bill_holds`** (v2.6882), the bills the sweep could not give a paper, each with its reason — **read** `is_office_staff()`;
   **write** the service role only.
   The four fences apply.

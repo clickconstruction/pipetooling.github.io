@@ -1,7 +1,7 @@
 ---
 title: see what we buy from supply houses
 category: Billing & Money
-roles: assistant, controller, master_technician
+roles: assistant, controller, master_technician, estimator
 keywords: what we buy, purchases, bill lines, line items, parts, spend, quantity, how often, how many, supply house, by month, last paid, price, price over time, price history, cheapest, chart, stock, what to stock, trips, counter, shelf, charges, freight, code, no part yet
 ---
 Every supply house bill is read line by line. **What we buy** adds those lines up. The page shows which parts the company buys, how often, how many and for how much.
@@ -41,6 +41,12 @@ Each row under the figures is one thing the company buys.
 :::
 
 Press *Clear the filters* at the foot of the page to go back to every house and every job.
+
+## If you are an estimator
+
+You see the same parts, the same prices and the same three lists as the office. You do not see which job a bill was for. So your page has no **Job** filter, and **What to stock** has no **Jobs** column.
+
+For you, **Where** says *the counter* when most trips were small bills.
 
 ## See a part's price over time
 

@@ -8,7 +8,7 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import type { PurchaseData, PurchaseLinesIo } from '../../lib/materials/lines/purchaseLinesIo'
 import type { HeldBillsIo } from '../../lib/materials/lines/heldBillsIo'
 import { heldBills } from '../../lib/materials/lines/heldBills'
-import { defaultSpan, dollarsWords, monthWords, priceWords, quantityWords, timesWords, WHAT_WE_BUY_FOOT, whatWeBuy, type BuyFilters, type BuyRow, type BuySort } from '../../lib/materials/lines/whatWeBuy'
+import { defaultSpan, dollarsWords, monthWords, priceWords, quantityWords, timesWords, whatWeBuy, whatWeBuyFoot, type BuyFilters, type BuyRow, type BuySort } from '../../lib/materials/lines/whatWeBuy'
 import { PriceOverTime } from './PriceOverTime'
 import { WhatToStock } from './WhatToStock'
 
@@ -220,15 +220,18 @@ export function WhatWeBuyTab({ io, heldIo }: { io: PurchaseLinesIo; /** For the 
             ))}
           </select>
         </label>
-        <label style={label}>
-          Job
-          <select aria-label="Job" value={filters.jobId} onChange={(e) => set({ jobId: e.target.value })} style={{ ...control, maxWidth: 260 }}>
-            <option value="">All jobs</option>
-            {jobs.map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </select>
-        </label>
+        {/* An estimator reads no bill's job (punch list #298, call 7), so there is no job to hold the page to. */}
+        {jobs.length > 0 ? (
+          <label style={label}>
+            Job
+            <select aria-label="Job" value={filters.jobId} onChange={(e) => set({ jobId: e.target.value })} style={{ ...control, maxWidth: 260 }}>
+              <option value="">All jobs</option>
+              {jobs.map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label style={label}>
           From
           <input type="month" aria-label="From month" value={filters.fromMonth} max={filters.toMonth} onChange={(e) => e.target.value && set({ fromMonth: e.target.value })} style={control} />
@@ -330,7 +333,7 @@ export function WhatWeBuyTab({ io, heldIo }: { io: PurchaseLinesIo; /** For the 
       ) : null}
 
       <div style={{ marginTop: '0.9rem', fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {WHAT_WE_BUY_FOOT.map((line) => (
+        {whatWeBuyFoot(jobs.length > 0).map((line) => (
           <span key={line}>{line}</span>
         ))}
         {filtered ? (

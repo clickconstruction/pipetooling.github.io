@@ -295,3 +295,17 @@ export const WHAT_WE_BUY_FOOT = [
   'A part with no match is counted by its house’s code. The same part bought at two houses is two rows until someone matches it.',
   'Card purchases at big-box stores are not here. They have no lines on any paper.',
 ] as const
+
+/** The foot's line about a bill split across jobs, which a page with no job to filter by leaves off. */
+const FOOT_JOBS_LINE = WHAT_WE_BUY_FOOT[1]
+
+/**
+ * The foot for a reader. An estimator reads the bills' lines and not which job a bill is on (punch list #298, call 7),
+ * so their page has no job filter and its foot says nothing of a split across jobs.
+ */
+export function whatWeBuyFoot(withJobs: boolean): readonly string[] {
+  return withJobs ? WHAT_WE_BUY_FOOT : WHAT_WE_BUY_FOOT.filter((line) => line !== FOOT_JOBS_LINE)
+}
+
+/** What the tab says to a digital twin, which carries the estimator's role and reads no bill's line. */
+export const WHAT_WE_BUY_TWIN_WORDS = 'A digital twin does not read the supply house bills. A person who estimates does.'
