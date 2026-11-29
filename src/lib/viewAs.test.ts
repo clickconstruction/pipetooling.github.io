@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterViewAsPeople, IMITABLE_ROLES, missingSampleRoles, sampleAccountPassword, sampleAccountsByRole, sampleEmailForRole, sampleNameForRole, switchChipsFor, VIEW_AS_ROLE_ORDER } from './viewAs'
+import { filterViewAsPeople, searchViewAs, IMITABLE_ROLES, missingSampleRoles, sampleAccountPassword, sampleAccountsByRole, sampleEmailForRole, sampleNameForRole, switchChipsFor, VIEW_AS_ROLE_ORDER } from './viewAs'
 
 describe('the sample accounts', () => {
   it('names and addresses a sample by its role, never a dev', () => {
@@ -53,3 +53,39 @@ describe('the door (v2.3608)', () => {
     expect(filterViewAsPeople(people, 'wendi assistant')).toEqual([])
   })
 })
+
+describe('searchViewAs (finding 550)', () => {
+  // Made-up accounts. The samples are the app's own, one a role.
+  const people = [
+    { id: '1', name: 'Wendi Park', email: 'wendi@example.com', role: 'assistant' },
+    { id: '2', name: 'Theo Marsh', email: 'theo@example.com', role: 'master_technician' },
+  ]
+  const samples = [
+    { id: 's1', name: sampleNameForRole('assistant'), email: sampleEmailForRole('assistant'), role: 'assistant' },
+    { id: 's2', name: sampleNameForRole('estimator'), email: sampleEmailForRole('estimator'), role: 'estimator' },
+  ]
+  const ids = (rows: Array<{ row: { id: string } }>) => rows.map((r) => r.row.id)
+
+  it('typing Sample finds the sample accounts, where it found nobody', () => {
+    const found = searchViewAs(people, samples, 'Sample')
+    expect(ids(found)).toEqual(['s1', 's2'])
+    expect(found.every((r) => r.sample)).toBe(true)
+    expect(ids(searchViewAs(people, samples, 'sample estimator'))).toEqual(['s2'])
+  })
+
+  it('a role finds its people first, then its sample account', () => {
+    const found = searchViewAs(people, samples, 'assistant')
+    expect(ids(found)).toEqual(['1', 's1'])
+    expect(found.map((r) => r.sample)).toEqual([false, true])
+  })
+
+  it('with nothing typed the list is the roster alone: the samples stand under Roles', () => {
+    expect(ids(searchViewAs(people, samples, ''))).toEqual(['1', '2'])
+    expect(ids(searchViewAs(people, samples, '   '))).toEqual(['1', '2'])
+  })
+
+  it('words that match nobody still answer nobody', () => {
+    expect(searchViewAs(people, samples, 'zzz')).toEqual([])
+  })
+})
+
