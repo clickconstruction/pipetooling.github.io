@@ -38,6 +38,12 @@ function walkToReview() {
   pressNext() // the review
 }
 const keepPress = () => screen.getByRole('button', { name: 'Keep these words as a paper' }) as HTMLButtonElement
+/** Type a blank of the site's in its own field, and keep it with Enter, as a person does. */
+function typeBlank(label: string, value: string) {
+  const box = screen.getByLabelText(label)
+  fireEvent.change(box, { target: { value } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+}
 
 afterEach(() => cleanup())
 
@@ -58,7 +64,16 @@ describe('KeptPaperBuilderWindow', () => {
     expect(keepPress().disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Type The protected party first.' }))
     expect(document.activeElement).toBe(screen.getByLabelText('The protected party'))
-    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    // Fill in and read: the paper is drawn before the blank is typed, and says what is still to type, where it goes.
+    const words = within(review).getByTestId('kept-paper-words')
+    expect(within(review).getByText('The paper as they will read it')).toBeTruthy()
+    expect(words.querySelector('[data-read-empty="party"]')?.textContent).toBe('Type The protected party')
+    // A value the level filled is worked out, in bold, and is no press.
+    expect(Array.from(words.querySelectorAll('[data-value="worked-out"]')).map((b) => b.textContent)).toContain('one year')
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    // The typed value now sits in the words as a value to press, and in the site's own line.
+    expect(words.querySelector('[data-read-empty]')).toBeNull()
+    expect(within(words).getByRole('button', { name: /Ridgeway Sample Holdings/ }).getAttribute('data-value')).toBe('changeable')
     // Before the press: where the words come from, the level, and that no attorney has read this revision.
     const line = within(review).getByTestId('kept-paper-line')
     expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Not yet read by an attorney.')
@@ -87,6 +102,26 @@ describe('KeptPaperBuilderWindow', () => {
     })
     await waitFor(() => expect(onKept).toHaveBeenCalledWith('kept-new'))
     expect(await screen.findByText('ZZ Test site secrecy paper is kept in the Contract library.')).toBeTruthy()
+  })
+
+  it('a value is changed where it sits in the paper, and the words that are kept follow it', async () => {
+    const io = fakeIo()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    const words = screen.getByTestId('kept-paper-words')
+    // Press the value in the words: it turns into its own field, right there. Escape leaves it as it was.
+    fireEvent.click(within(words).getByRole('button', { name: /Ridgeway Sample Holdings/ }))
+    const box = within(words).getByLabelText('The protected party') as HTMLInputElement
+    expect(box.value).toBe('Ridgeway Sample Holdings')
+    fireEvent.change(box, { target: { value: 'Larkspur Sample Owner LLC' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(words.textContent).toContain('for Larkspur Sample Owner LLC.'))
+    expect(words.textContent).not.toContain('Ridgeway Sample Holdings')
+    fireEvent.click(keepPress())
+    await waitFor(() => expect(io.keep).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(io.keep).mock.calls[0]![1].book_body_html).toContain('secrecy lasts one year, for Larkspur Sample Owner LLC.')
   })
 
   it('a revision an attorney read says so, in green words', async () => {
@@ -125,7 +160,7 @@ describe('KeptPaperBuilderWindow', () => {
     renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={io} />)
     await screen.findByText('Pick the level this site’s paper should express.')
     walkToReview()
-    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
     expect(keepPress().disabled).toBe(true)
     expect(screen.getByText('No packet is made yet. Make one in the Contract library first.')).toBeTruthy()
   })
@@ -136,7 +171,7 @@ describe('KeptPaperBuilderWindow', () => {
     renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={onKept} io={io} />)
     await screen.findByText('Pick the level this site’s paper should express.')
     walkToReview()
-    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
     fireEvent.click(keepPress())
     expect((await screen.findByRole('alert')).textContent).toContain('row-level security')
     expect(onKept).not.toHaveBeenCalled()
