@@ -266,6 +266,8 @@ export type BookPaperRow = QuickSendBookRow & {
   /** One up on every publish of a paper's clauses, and the revision an attorney's read is marked on. */
   revision?: number | null
   read_revision?: number | null
+  /** The name of the packet the entry sits in, for the facts on a job's list (#439). */
+  packet?: string | null
 }
 
 /**
@@ -501,6 +503,16 @@ export function maskLockedPick<T extends { source: string; id: string }>(pick: T
 
 /** What a locked job reads as in a schedule or calendar row, in place of its name. */
 export const LOCKED_ROW_NAME = '🔒 Papers to sign first'
+
+/**
+ * A schedule block's dispatch note, as a person may read it. A note is written about the job, so on a job that is
+ * shut to this person until they sign it says nothing, as the calendar and the schedule already do (finding 28).
+ */
+export function blockNoteFor(note: string | null | undefined, jobId: string | null | undefined, locked: ReadonlySet<string>): string | null {
+  const words = (note ?? '').trim()
+  if (!words) return null
+  return jobId != null && locked.has(jobId) ? null : words
+}
 
 /**
  * The roles the database lock leaves alone: for them the prompt at the job is the lock (the owner's call 8), since

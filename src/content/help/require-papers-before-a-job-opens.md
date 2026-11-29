@@ -31,12 +31,31 @@ The line under the button counts the people who can open the job today. That is 
 A paper with no words is grey in the list. Write it in the Contract library first. A third-party PDF becomes a form in the Form Studio.
 :::
 
+Under the list sits *Is the paper not here?* with two presses.
+
+- **Open the Contract library** opens the library over the job. Write the paper there and close the window. The list reads the library again.
+- **Build one from settings** opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
+
+## Find a paper in a long list
+
+A list of more than six papers gets a find box and groups.
+
+- **The find box.** Type a word of the paper's name, its packet or a tag. The list keeps the papers that match.
+- **Secrecy agreements** come first. These are the papers with the tick **Secrecy agreement**.
+- **Built from settings** comes next, then **Other papers**, then **Forms**.
+- **Other papers** shows four. Press **Show more** under them for the rest.
+- **Forms** start folded. Press **Show forms** to open them.
+
+Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. The words turn green once an attorney has read them. The words are amber before that.
+
+A list of six papers or fewer stays one list by name.
+
 ## When the paper is the GC's own form
 
 A GC may hand you a form of their own. The GC's PDF becomes a form in the Form Studio. Once the form is in the Contract library, it shows in the **Add a paper** list.
 
 1. Press {{button:outline|Add a paper}}.
-2. Find the form's line.
+2. Find the form's line. In a long list the forms are folded. Press **Show forms** to open them.
 3. Tick **This is the GC's own form** beside it. The form joins the list as *not saved yet*, with its tick on.
 4. Press the blue button, such as {{button:blue|Require 1 paper}}.
 
@@ -52,7 +71,7 @@ Only a form takes the tick. A paper built from settings has none. A paper in pro
 
 Some papers are built from settings. Such a paper changes with the job. The list says *Built from settings* beside its name.
 
-1. Press the paper in the **Add a paper** list. The settings page opens.
+1. Press the paper in the **Add a paper** list. The settings page opens. **Build one from settings**, under the list, opens the same page.
 2. Read the notice and tick its box.
 3. Pick the basis. That is the level the whole paper should express.
 4. Read the note on the real site.
@@ -67,7 +86,7 @@ The button stays grey while a blank is empty. A line under it names the blank. P
 The paper joins the job at once. It does not wait for the blue count button.
 
 :::example A paper no attorney has read
-A real job takes such a paper only after an attorney has read it. The page says so at the top and holds the last press. A ZZ Test job takes any version.
+The page says so at the top, in amber. The page holds no press for it. Ask before you require such a paper on a real job.
 :::
 
 ## Change a job's settings
@@ -172,7 +191,7 @@ A paper you take off stays on file. Only the developer can delete one. The paper
 
 ## Ask for one paper across a whole site
 
-A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**.
+A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**. The block is near the foot of the page. While secrecy is on, the page's head shows the chip **Secrecy is on**. Press the chip to go to the block.
 
 1. Press **Turn on secrecy for this site**.
 2. Pick a paper under **The paper our own people sign**. The list shows the papers marked **Secrecy agreement** in the Contract library.

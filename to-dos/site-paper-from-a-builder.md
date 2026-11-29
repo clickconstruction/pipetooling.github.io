@@ -42,7 +42,7 @@ So the sentence in the ask names a road that does not exist. The owner was told 
 | What a site signs | One fixed wording, as it stood on the day it was kept | The clauses for the site's picks, read from the library each time someone opens the paper |
 | A later change of a clause | Does not reach the site. That is the rule a site already follows: it keeps the words it had the day it went on. | Reaches the site, as a new version. Everyone signs again. |
 | What a GC can be shown | Nothing new. A plain paper is not on a GC's page. | The site's levels in plain words, as a job's are today |
-| The attorney's read | The mark stays on the built paper. The kept paper says which revision it was made from. | The rule that holds a real job to a read revision would hold a real site too |
+| The attorney's read | The mark stays on the built paper. The kept paper says which revision it was made from. | The rule that held a real job to a read revision would have held a real site too. The owner lifted it for a warning on 2026-11-29. |
 | Spanish | A kept paper is plain words, read in English alone. A second kept paper would be needed for Spanish. | The clauses carry their Spanish, as a job's built paper does |
 | Migration | None | One: the site's row keeps picks, typed words, a basis and a revision, and the turn-on and the sync write them onto each job's row |
 | Size | M as three PRs (S · S · S) | L (M the ground with its bed · M the panel and the walk for a site · S the guide and the docs) |
