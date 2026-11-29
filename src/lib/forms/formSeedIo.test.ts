@@ -48,7 +48,19 @@ describe('writeSeedValues', () => {
     expect(db.updates).toEqual([{ form_values: { legal_name: 'Harbor Line Supply' } }])
   })
 
-  it('keeps what the row already holds and fills only its empty lines', async () => {
+  it('a paper that never went out takes the lines as they stand now: a changed line is sent, an emptied one is emptied', async () => {
+    // A press that wrote the row and then failed to send, and the office changed two lines before pressing again.
+    db.row = { status: 'unsent', form_values: { legal_name: 'Harbor Line Supply', phone: '(512) 555-0100', job: 'Sample job' } }
+    expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply Company, LLC' }, ['legal_name', 'phone', 'title'])).toBe(2)
+    expect(db.updates).toEqual([{ form_values: { legal_name: 'Harbor Line Supply Company, LLC', job: 'Sample job' } }])
+    db.updates = []
+    // Pressed again with nothing changed: nothing is written.
+    db.row = { status: 'unsent', form_values: { legal_name: 'Harbor Line Supply Company, LLC', job: 'Sample job' } }
+    expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply Company, LLC' }, ['legal_name', 'phone', 'title'])).toBe(0)
+    expect(db.updates).toEqual([])
+  })
+
+  it('a paper already out keeps what it holds and fills only its empty lines', async () => {
     db.row = { status: 'sent', form_values: { legal_name: 'Harbor Line Supply Company, LLC', title: ' ', job: 'Sample job' } }
     expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply', title: 'Branch manager' })).toBe(1)
     const opened = { legal_name: 'Harbor Line Supply Company, LLC', title: 'Branch manager', job: 'Sample job' }
@@ -60,7 +72,7 @@ describe('writeSeedValues', () => {
     expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply' })).toBe(0)
     db.row = null
     expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply' })).toBe(0)
-    db.row = { status: 'unsent', form_values: { legal_name: 'Kept' } }
+    db.row = { status: 'sent', form_values: { legal_name: 'Kept' } }
     expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply' })).toBe(0)
     expect(await writeSeedValues('d1', {})).toBe(0)
     expect(db.updates).toEqual([])
