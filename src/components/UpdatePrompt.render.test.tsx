@@ -517,6 +517,33 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
         resetPhoneSheetOpenForTests()
       })
 
+      it('ticks only: a form that holds answers makes Reload ask, in its own words, and Reload anyway then reloads (finding 557)', async () => {
+        pillWaiting()
+        // A half-filled form with no typed words: a tick, a picked day or a drawing. It says it holds work.
+        const release = holdUnsavedWork('Form answers')
+        fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+        expect(updateSW).not.toHaveBeenCalled()
+        expect(screen.getByText('Reloading clears your answers on this page.')).toBeTruthy()
+        expect(screen.queryByText('Reloading clears what you typed.')).toBeNull()
+        expect(screen.getByRole('button', { name: 'Reload anyway' }).getAttribute('aria-disabled')).toBe('true')
+        await pass(TYPED_TOUR_SHOWN_MS)
+        const press = screen.getByRole('button', { name: 'Reload anyway' })
+        expect(press.getAttribute('aria-disabled')).toBeNull()
+        expect(reload).not.toHaveBeenCalled()
+        fireEvent.click(press)
+        expect(updateSW).toHaveBeenCalledTimes(1)
+        release()
+      })
+
+      it('with typed words and a hold both, the warning is the typed words’ own: the walk shows them', async () => {
+        pillWaiting()
+        const release = holdUnsavedWork('Form answers')
+        place(leaveAMessage(), 200)
+        fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+        expect(screen.getByText('Reloading clears what you typed.')).toBeTruthy()
+        release()
+      })
+
       it('Reload anyway, once the place was shown, reloads: the person saw what goes and said yes', async () => {
         pillWaiting()
         place(leaveAMessage(), 200)
