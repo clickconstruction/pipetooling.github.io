@@ -19,6 +19,7 @@ import {
   signInHrefCarrying,
   waitingReturnAddress,
 } from '../lib/signInReturnAddress'
+import { signInWaitingLine } from '../lib/signInWaitingLine'
 
 /** The address a signed-out visitor asked for, if one is waiting: this page's own `?next=`, else the stored one. */
 function waitingAddress(): string | null {
@@ -62,6 +63,8 @@ export default function SignIn() {
   // Continue with Google (v2.8670, punch list #447): shown only while the project has Google switched on.
   const [googleOn, setGoogleOn] = useState(false)
   const [googleError, setGoogleError] = useState<string | null>(null)
+  /** Read once, as the page opens: the place asked for does not change while the person signs in. */
+  const [waitingLine] = useState<string | null>(() => signInWaitingLine(waitingAddress()))
   const [googleLeaving, setGoogleLeaving] = useState(false)
 
   useEffect(() => {
@@ -275,6 +278,12 @@ export default function SignIn() {
             </div>
           )}
           {googleError ? <p className="auth-public-landing__signin-error" role="alert">{googleError}</p> : null}
+          {/* Finding 555: a guide's share link lands here signed out, and the page said nothing of the guide. */}
+          {waitingLine ? (
+            <p role="status" data-testid="sign-in-waiting" style={{ margin: '0 0 0.75rem', fontSize: '0.9375rem', fontWeight: 600 }}>
+              {waitingLine}
+            </p>
+          ) : null}
           <form className="auth-public-landing__signin-form" onSubmit={handleSubmit}>
             <div className="auth-public-landing__signin-field">
               <input

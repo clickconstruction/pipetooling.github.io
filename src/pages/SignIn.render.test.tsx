@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom'
 import SignIn from './SignIn'
 import { supabase } from '../lib/supabase'
 import { settle } from '../test/renderSmokeMocks'
+import { browserReturnAddressStore, forgetStoredReturnAddress, keepReturnAddress } from '../lib/signInReturnAddress'
 import { VIEW_AS_SIGNED_OUT_WORDS } from '../lib/impersonationExit'
 import { SIGN_IN_NOTICE_STORAGE_KEY, leaveSignInNotice } from '../lib/signInNotice'
 
@@ -80,6 +81,28 @@ describe('SignIn after a forced sign-out', () => {
     renderSignIn()
     await settle()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('SignIn with a guide waiting (finding 555)', () => {
+  it('says a guide is waiting when the kept way back is a guide’s share address', async () => {
+    keepReturnAddress(browserReturnAddressStore(), '/help?g=bill-a-customer-and-get-paid&via=share')
+    renderSignIn()
+    await settle()
+    expect(screen.getByTestId('sign-in-waiting').textContent).toBe('A guide is waiting for you. Sign in and it opens.')
+    expect(screen.getByRole('status').textContent).toBe('A guide is waiting for you. Sign in and it opens.')
+  })
+
+  it('says nothing for any other place, or for none', async () => {
+    keepReturnAddress(browserReturnAddressStore(), '/jobs?tab=stages')
+    renderSignIn()
+    await settle()
+    expect(screen.queryByTestId('sign-in-waiting')).toBeNull()
+    cleanup()
+    forgetStoredReturnAddress(browserReturnAddressStore())
+    renderSignIn()
+    await settle()
+    expect(screen.queryByTestId('sign-in-waiting')).toBeNull()
   })
 })
 
