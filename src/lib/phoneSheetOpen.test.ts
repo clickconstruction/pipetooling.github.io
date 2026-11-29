@@ -112,4 +112,16 @@ describe('updatePillStands', () => {
     expect(updatePillStands({ sheetOpen: false, windowOpen: true, held: true })).toBe('bottom')
     expect(updatePillStands({ sheetOpen: true, windowOpen: true, held: true })).toBe('top')
   })
+
+  it('on a phone it waits while the page is held, which is while any window is open (findings 408 and 440)', () => {
+    expect(updatePillStands({ sheetOpen: false, windowOpen: false, pageHeld: true })).toBe('wait')
+  })
+
+  it('a sheet keeps its own rule while the page is held: the pill goes to the top, the band the sheet leaves free', () => {
+    expect(updatePillStands({ sheetOpen: true, windowOpen: false, pageHeld: true })).toBe('top')
+  })
+
+  it('a pill the person is answering stays over a held page too', () => {
+    expect(updatePillStands({ sheetOpen: false, windowOpen: false, pageHeld: true, held: true })).toBe('bottom')
+  })
 })
