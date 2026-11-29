@@ -43,7 +43,7 @@ END $$;
 -- The list every load in this bed sends. Eight rows, one of each thing the loader does.
 CREATE FUNCTION bedt.rows() RETURNS jsonb LANGUAGE sql AS $$
   SELECT '[
-    {"license_class":"journeyman","license_number":"J-90001","kind":"phone","value":"(210) 555-0142","owner_kind":"employer","source_url":"https://permits.example/p/1","source_kind":"permit","match_basis":"city_employer","found_on":"2026-11-29","found_by":"Bed search"},
+    {"license_class":"journeyman","license_number":"J-90001","kind":"phone","value":"(210) 555-0142","owner_kind":"employer","source_url":"permit:00000000-0000-0000-0000-0000000005f1","source_kind":"permit","match_basis":"city_employer","found_on":"2026-11-29","found_by":"Bed search"},
     {"license_class":"journeyman","license_number":"J-90001","kind":"phone","value":"1-210-555-0142","owner_kind":"employer","source_url":"https://staterecords.example/r/1","source_kind":"state_record","match_basis":"license_number","found_on":"2026-11-29","found_by":"Bed search"},
     {"license_class":"tradesman","license_number":"T-90004","kind":"employer","value":"Cedar Fork Plumbing","source_url":"https://listings.example/l/1","source_kind":"listing","match_basis":"name_only","found_on":"2026-11-29","found_by":"Bed search"},
     {"license_class":"journeyman","license_number":"J-99999","kind":"employer","value":"Cedar Fork Plumbing","source_url":"https://cedarfork.example/team","source_kind":"company_site","match_basis":"city_employer","found_on":"2026-11-29","found_by":"Bed search"},
@@ -173,7 +173,17 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- 5 · the table itself refuses a match by name alone and a line with no owner, whoever writes.
+-- 5 · the table itself refuses a match by name alone, a line with no owner and a source that is neither a page nor a
+-- permit we hold, whoever writes.
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.license_roll_finds (roll_id, kind, value, source_url, source_kind, match_basis, found_on)
+    VALUES ('00000000-0000-0000-0000-00000005e004', 'place', 'Seguin', 'roll:license_roll.company', 'state_record', 'license_number', '2026-11-29');
+    RAISE EXCEPTION 'FAILED: a source that is not a page was kept';
+  EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok: the table refuses a source that is neither a page nor permit:<id>';
+  END;
+END $$;
 DO $$
 BEGIN
   BEGIN

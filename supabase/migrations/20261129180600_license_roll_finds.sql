@@ -20,7 +20,7 @@ SET lock_timeout = '3s';
 -- What cannot be kept, by the table's own checks:
 --   - a match by name alone (match_basis has no such value);
 --   - a person's own cell (a phone or an email is own_company or employer, and nothing else);
---   - a fact with no source (source_url is a web address).
+--   - a fact with no source (source_url is a web address, or permit:<id> for a permit we already hold).
 --
 -- Who: the people who hold the Hiring switch read a find and check one, through user_can_read_license_roll(), as for
 -- every roll table. Checking is the one write a signed-in person makes: verdict, right or wrong, and the database
@@ -62,7 +62,8 @@ CREATE TABLE IF NOT EXISTS public.license_roll_finds (
   value_key text GENERATED ALWAYS AS (public.license_roll_find_key(kind, value)) STORED,
   -- Whose line a phone or an email is. There is no value for a person's own, so a personal cell cannot be kept.
   owner_kind text CHECK (owner_kind IS NULL OR owner_kind IN ('own_company', 'employer')),
-  source_url text NOT NULL CHECK (source_url ~* '^https?://' AND length(source_url) <= 2000),
+  -- A web page, or permit:<id> for a plumbing permit we already hold (a city feed's row in public.permits).
+  source_url text NOT NULL CHECK ((source_url ~* '^https?://' OR source_url ~* '^permit:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') AND length(source_url) <= 2000),
   source_kind text NOT NULL CHECK (source_kind IN (
     'state_record', 'permit', 'company_site', 'trade_directory', 'profile', 'listing', 'review')),
   -- How the person was matched. A match by name alone is doubtful and is not a find, so it has no value here.
@@ -265,7 +266,7 @@ BEGIN
         WHEN k.key = '' THEN 'value holds nothing to match on'
         WHEN k.kind = 'phone' AND length(k.key) <> 10 THEN 'a phone needs ten digits'
         WHEN k.kind = 'email' AND k.value !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' THEN 'an email needs an address'
-        WHEN k.source_url !~* '^https?://' OR length(k.source_url) > 2000 THEN 'source_url is not a web address'
+        WHEN (k.source_url !~* '^https?://' AND k.source_url !~* '^permit:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') OR length(k.source_url) > 2000 THEN 'source_url is not a web address or permit:<id>'
         WHEN k.source_kind NOT IN ('state_record', 'permit', 'company_site', 'trade_directory', 'profile', 'listing', 'review') THEN 'source_kind is not one the table keeps'
         WHEN k.match_basis NOT IN ('license_number', 'same_person_across_classes', 'city_employer', 'name_only') THEN 'match_basis is not one the table keeps'
         WHEN k.kind IN ('phone', 'email') AND k.owner_kind IS NULL THEN 'a phone or an email says whose line it is: own_company or employer'

@@ -9,7 +9,7 @@ State roll finds (punch list #454; `to-dos/roll-finds/`). A home for what a sear
   - `kind` is `employer`, `phone`, `email` or `place`. `value` is the fact as read.
   - `value_key` is worked out by the database with `license_roll_find_key()`. One fact is kept once for a license: `(roll_id, kind, value_key)` is unique.
   - `owner_kind` says whose line a phone or an email is: `own_company` or `employer`. A phone or an email must carry it, and nothing else may.
-  - `source_url` is the page, and `source_kind` is `state_record`, `permit`, `company_site`, `trade_directory`, `profile`, `listing` or `review`.
+  - `source_url` is the page, or `permit:<id>` for a plumbing permit we already hold in `permits`, and `source_kind` is `state_record`, `permit`, `company_site`, `trade_directory`, `profile`, `listing` or `review`.
   - `match_basis` is `license_number`, `same_person_across_classes` or `city_employer`.
   - `found_on` and `found_by` are the search's. `loaded_by` and `loaded_at` are stamped at the load.
   - `verdict` is empty until a person here checks the find, then `right` or `wrong`. A trigger stamps `checked_by`, `checked_by_name` and `checked_at` as the verdict is set, and clears them as it is taken back.
@@ -30,7 +30,7 @@ The table's own checks refuse these, whoever writes.
 
 - **A match by name alone.** `match_basis` has no such value. The person ruled on 2026-11-29 that such a match is doubtful and never counts as a find.
 - **A person's own cell or address.** A phone or an email is `own_company` or `employer`.
-- **A fact with no source.** `source_url` must be a web address.
+- **A fact with no source.** `source_url` must be a web address, or `permit:<id>` for a permit we hold.
 
 ## Who
 
