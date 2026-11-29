@@ -11,6 +11,7 @@ start-checks
 ar-unbanked-checks
 ar-stripe-cases
 primary-money-desks
+primary-own-payers
 gc-building
 gc-owner-billing
 portal-customer-lines

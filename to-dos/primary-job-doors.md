@@ -3,7 +3,7 @@ name: "A primary's job doors: the ones the scope never reached"
 number: 400
 mockup: not required — it narrows database doors and changes no screen
 group: ready
-status: live on prod 2026-11-19 · seven PRs merged and pushed, `job-photos` deployed · two families left open, each a call for the owner · both calls answered 2026-11-25 (UTC) in the managing session: own jobs' payers only, and fence the stage checklist (the card's pick, leave it open, overturned) · neither piece is built
+status: live on prod 2026-11-19 · seven PRs merged and pushed, `job-photos` deployed · two families left open, each a call for the owner · both calls answered 2026-11-25 (UTC) in the managing session: own jobs' payers only, and fence the stage checklist (the card's pick, leave it open, overturned) · the rule over payers built 2026-11-29 as v2.8859, its migration held for a push · the stage checklist fence is not built
 summary: >
   A primary has been held to their own jobs since v2.2177, but only where the tables' restrictive
   policies can see. Functions that run as the owner, and the policies that call them, still ask
@@ -11,8 +11,8 @@ summary: >
   named. Through them a primary on no job reads another job's money lines, photos and test
   papers, and can write down or delete its bill. No screen of theirs asks, so this is a hole at
   the API. The card lists every door, what it gives, and the predicate proposed for it.
-next: Two pieces, in either order. The rule over payers (M): a primary reads pay speeds, promises and returned checks only for the payers of their own jobs, in the four reads PR 5 left open. The stage checklist fence (M): the report form writes its checklist through a function of its own, and the tables are fenced behind it.
-size: L as a train of five (M · M · S · M · S), all built; left: the rule over payers and the stage checklist fence (M · M)
+next: Push `20261129052438_primary_own_payers.sql` (the rule over payers, built as v2.8859 and held; read its page's four statements first, the guard's own among them). Then the stage checklist fence (M): the report form writes its checklist through a function of its own, and the tables are fenced behind it.
+size: L as a train of five (M · M · S · M · S), all built; the rule over payers (M) built and held for its push; left: the stage checklist fence (M)
 blocker: Nothing. Both of the owner's calls are answered.
 opinion: build both; the reviewer's pick was to leave the stage checklist as it is, and the answer of 2026-11-25 overturned it
 ---
@@ -275,7 +275,9 @@ Two new calls for the owner come out of that.
   The company keeps the role to its own jobs on purpose.
 
 Both answers are quoted from the managing session's record of the user's answers.
-Each is a piece to build, and nothing of either is built.
+Each is a piece to build.
+The rule over payers is built (v2.8859, 2026-11-29) and its migration waits on a push: see *The rule over payers, as built* below.
+Nothing of the stage checklist fence is built.
 
 The stage checklist fence gives the report form's photo checklist a function of its own to read the job's skips and the live answer row and to write an answer.
 Then `stage_checklist_answers`, `stage_checklist_records` and `stage_checklist_skips` take the fence family 4 proposed, so a primary still reports on any job and reads the checklist only where family 4's rule lets them.
@@ -286,6 +288,16 @@ The rule over payers holds the four reads PR 5 left open to the payers of a prim
 It needs the rule over payers written first, then one migration with its page and a bed, as each PR of the train had.
 Suggested, for the build to confirm: a primary's own jobs are the ones family 2 already reads by, `is_job_people`.
 The size of each, M, is this note's estimate and not the card's.
+
+## The rule over payers, as built
+
+`20261129052438_primary_own_payers.sql`, v2.8859, built 2026-11-29 and **not on prod**. Its page is `docs/migrations/20261129052438_primary_own_payers.md`.
+
+- **The rule.** A primary's own jobs are the ones `is_job_people` says yes to, as suggested above and confirmed against the per-job money reads. Their own payers are the customer and the GC of those jobs. A primary reads who pays when for those payers, on their own jobs and on any other job the same payer pays for.
+- **Where it is asked.** The four reads PR 5 left open, the two promise lists behind the gate, and the read policies of `payer_pay_calendars`, `invoice_payer_acceptances` and `invoice_due_days`, which came after this card was written and asked the same gate. `can_read_payment_promises()` no longer names the role.
+- **What is narrower than the rule.** `list_job_payment_promises_for` and `list_paid_claims` are not touched, so a primary reads them on their own jobs alone.
+- **How it was written.** No copy of the schema could be stood up, so each of the six bodies was cut from the newest migration that defines it, and a guard at the head of the file reads `md5(prosrc)` of each on the database and stops the push if one is not the body it was written from. The plan's rule, replace from the live definition, is kept by that guard and by the page's first read.
+- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg is the first run of the bed, of the three older beds that changed with it, and of the guard.
 
 ## The five calls for the owner
 
