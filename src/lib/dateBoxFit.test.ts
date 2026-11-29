@@ -36,6 +36,12 @@ describe('a date box that fits its column on an iPhone (finding 498)', () => {
     expect(rule).toContain('text-align: inherit;')
   })
 
+  it('the box is filled and worded as a type box is, not in Safari’s grey and blue', () => {
+    const rule = ruleOf(`.${DATE_BOX_FIT_CLASS}`)
+    expect(rule).toContain('background-color: Field;')
+    expect(rule).toContain('color: FieldText;')
+  })
+
   it('on a phone the box keeps a fingertip’s height', () => {
     expect(css).toContain(`@media (max-width: 640px) { .${DATE_BOX_FIT_CLASS} { min-height: 44px; } }`)
   })

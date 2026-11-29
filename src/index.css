@@ -133,13 +133,17 @@ input.rough-takeoff-qty-input[type="number"]:focus-visible {
    page set: a box of `width: 100%` stood wider than its column by its own padding and border, 361 points in a
    343-point column. With Safari's control taken off, the page's sizing holds. A box with no control has no line
    of its own while it is empty and Safari centres its value, so the value keeps a line and reads from the start;
-   on a phone the box keeps a fingertip's height. The class name is `DATE_BOX_FIT_CLASS` in `src/lib/dateBoxFit.ts`. */
+   on a phone the box keeps a fingertip's height. Safari still fills such a box grey and writes its value in blue,
+   so the box takes a type box's own fill and words, the browser's `Field` and `FieldText` in either theme; a box
+   that sets its own in its style keeps them. The class name is `DATE_BOX_FIT_CLASS` in `src/lib/dateBoxFit.ts`. */
 .dateBoxFit {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
+  background-color: Field;
+  color: FieldText;
 }
 .dateBoxFit::-webkit-date-and-time-value {
   min-height: 1.5em;
