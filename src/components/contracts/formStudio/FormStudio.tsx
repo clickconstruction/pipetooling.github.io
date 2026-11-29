@@ -12,6 +12,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
 import { FormStudioEditor } from './FormStudioEditor'
 import { EmptyState } from '../../EmptyState'
 import { formatErrorMessage } from '../../../utils/errorHandling'
+import { libraryPressName } from '../../../lib/contracts/libraryPressName'
 
 /**
  * Form Studio (Contract Forms PR 2) — the dev-only Forms tab of the Contract
@@ -283,11 +284,13 @@ export function FormStudio({ packets, bookEntries, onSaved }: { packets: Contrac
                   ) : null}
                 </div>
                 <span style={{ ...chip, background: r.status === 'published' ? 'var(--bg-green-tint, #e8f3ea)' : 'var(--bg-subtle)', color: r.status === 'published' ? 'var(--text-green-700, #1f7a3a)' : 'var(--text-muted)' }}>{r.status}</span>
-                <button type="button" onClick={() => void openRow(r)} disabled={!!busy} style={{ ...btn, fontWeight: 700 }}>
+                {/* Finding 504: each row's two presses say their form, after the words on the press. */}
+                <button type="button" aria-label={libraryPressName('Open', r.name)} onClick={() => void openRow(r)} disabled={!!busy} style={{ ...btn, fontWeight: 700 }}>
                   Open
                 </button>
                 <button
                   type="button"
+                  aria-label={`${libraryPressName('Delete', r.name)}…`}
                   onClick={() => void remove(r)}
                   disabled={!!busy || heldBy > 0}
                   title={heldBy > 0 ? formDeleteHoldWords(heldBy) : undefined}
