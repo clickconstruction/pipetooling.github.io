@@ -32,8 +32,10 @@ import {
 import { publishFormTemplate, replaceFormTemplatePdf, saveFormTemplate, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
 import { useHoldsUnsavedWork } from '../../../hooks/useHoldsUnsavedWork'
 import { useReloadDraft } from '../../../hooks/useReloadDraft'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
 import { DRAFT_RESTORED_TOAST, draftStorageKey } from '../../../lib/reloadDraft'
 import { formatErrorMessage } from '../../../utils/errorHandling'
+import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
 
 /**
  * The Form Studio editor (Contract Forms PR 2): the rendered page with the
@@ -42,7 +44,10 @@ import { formatErrorMessage } from '../../../utils/errorHandling'
  * through `formStudioState.ts`, so this file is wiring and layout.
  */
 
-const ZOOMS = [0.75, 0.9, 1.1, 1.3, 1.6, 2]
+/** Half size is for a phone (punch list #453): a letter page then stands inside a 375 px screen. */
+const ZOOMS = [0.5, 0.75, 0.9, 1.1, 1.3, 1.6, 2]
+/** The zoom a page opens at when it fits, and the largest the fit picks by itself. */
+const OPEN_ZOOM = ZOOMS.indexOf(1.3)
 const DOC_TYPES = ['agreement', 'coi', 'w9', 'license', 'other'] as const
 
 export function FormStudioEditor({
@@ -53,6 +58,8 @@ export function FormStudioEditor({
   onBack,
   onSaved,
   onPdfReplaced,
+  backLabel = '‹ Forms',
+  plain,
 }: {
   row: FormTemplateRow
   pdf: ArrayBuffer
@@ -61,7 +68,17 @@ export function FormStudioEditor({
   onBack: () => void
   onSaved: (row: FormTemplateRow) => void
   onPdfReplaced: (row: FormTemplateRow, pdf: ArrayBuffer) => void
+  /** The way out, in the words of the door that opened the editor: Documents → Agreements' Upload a document closes it (punch list #453). */
+  backLabel?: string
+  /**
+   * The plain mode (punch list #453): the editor as one step of Documents → Agreements' Upload a document. The
+   * revision, the paperwork type and Publish… are left out, the builder's extras wait under **More**, **Save for
+   * later** saves and leaves, and the press named here saves and hands the form on to the next step.
+   */
+  plain?: { doneLabel: string; onDone: (saved: FormTemplateRow) => void }
 }) {
+  const narrow = useNarrowViewport640()
+  const [moreOpen, setMoreOpen] = useState(false)
   const [schema, setSchema] = useState<FormSchema>(row.schema)
   const [name, setName] = useState(row.name)
   const [revision, setRevision] = useState(row.revision_label)
@@ -69,7 +86,7 @@ export function FormStudioEditor({
   const [dirty, setDirty] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [pageNo, setPageNo] = useState(1)
-  const [zoomIdx, setZoomIdx] = useState(3)
+  const [zoomIdx, setZoomIdx] = useState(OPEN_ZOOM)
   const [showSamples, setShowSamples] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -137,7 +154,7 @@ export function FormStudioEditor({
     const room = (stageRef.current?.clientWidth ?? 0) - 26
     if (room <= 0) return
     const fits = ZOOMS.map((z, i) => (firstPageWidth * z <= room ? i : -1)).filter((i) => i >= 0)
-    setZoomIdx(fits.length > 0 ? Math.min(3, fits[fits.length - 1]!) : 0)
+    setZoomIdx(fits.length > 0 ? Math.min(OPEN_ZOOM, fits[fits.length - 1]!) : 0)
   }, [firstPageWidth])
 
   const change = useCallback((next: FormSchema) => {
@@ -312,10 +329,11 @@ export function FormStudioEditor({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button type="button" onClick={onBack} style={btn}>
-          ‹ Forms
+          {backLabel}
         </button>
         <input value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} aria-label="Form name" style={{ ...inp, width: 220, fontWeight: 700 }} />
-        <input value={revision} onChange={(e) => (setRevision(e.target.value), setDirty(true))} aria-label="Revision label" placeholder="Revision, e.g. Rev. March 2024" style={{ ...inp, width: 190 }} />
+        {plain ? null : <input value={revision} onChange={(e) => (setRevision(e.target.value), setDirty(true))} aria-label="Revision label" placeholder="Revision, e.g. Rev. March 2024" style={{ ...inp, width: 190 }} />}
+        {plain ? null : (
         <select value={docType} onChange={(e) => (setDocType(e.target.value), setDirty(true))} aria-label="Document type" style={{ ...inp, width: 130 }}>
           {DOC_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -323,7 +341,8 @@ export function FormStudioEditor({
             </option>
           ))}
         </select>
-        <span style={{ ...chip, background: row.status === 'published' ? 'var(--bg-green-tint, #e8f3ea)' : 'var(--bg-subtle)', color: row.status === 'published' ? 'var(--text-green-700, #1f7a3a)' : 'var(--text-muted)' }}>{row.status}</span>
+        )}
+        {plain ? null : <span style={{ ...chip, background: row.status === 'published' ? 'var(--bg-green-tint, #e8f3ea)' : 'var(--bg-subtle)', color: row.status === 'published' ? 'var(--text-green-700, #1f7a3a)' : 'var(--text-muted)' }}>{row.status}</span>}
         <span style={{ ...chip, textTransform: 'none', letterSpacing: 0, border: `1px solid ${OWNER_COLOR.signer}`, color: 'var(--text-strong)', background: 'var(--surface)' }} data-owner-count="signer">
           {owners.signer} for the signer
         </span>
@@ -331,6 +350,22 @@ export function FormStudioEditor({
           {owners.office + owners.printed} ours
         </span>
         {dirty ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>unsaved changes</span> : null}
+        {plain ? (
+          <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem' }}>
+            <button type="button" onClick={() => void save().then((saved) => (saved ? onBack() : undefined))} disabled={!!busy} style={{ ...btn, fontWeight: 700, ...plainFloor(narrow) }}>
+              Save for later
+            </button>
+            <button
+              type="button"
+              onClick={() => void save().then((saved) => (saved ? plain.onDone(saved) : undefined))}
+              disabled={!!busy || problems.length > 0}
+              title={problems.length > 0 ? 'Fix the problems first' : undefined}
+              style={problems.length > 0 ? { ...btn, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, fontWeight: 700, cursor: 'not-allowed', ...plainFloor(narrow) } : { ...btn, background: '#2563eb', color: 'white', borderColor: '#2563eb', fontWeight: 700, ...plainFloor(narrow) }}
+            >
+              {plain.doneLabel}
+            </button>
+          </span>
+        ) : (
         <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem' }}>
           <button type="button" onClick={() => void save()} disabled={!!busy} style={{ ...btn, fontWeight: 700 }}>
             Save
@@ -339,9 +374,17 @@ export function FormStudioEditor({
             {row.status === 'published' ? 'Republish…' : 'Publish…'}
           </button>
         </span>
+        )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.8125rem' }}>
+        {plain ? (
+          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={{ ...btn, ...plainFloor(narrow) }}>
+            {moreOpen ? 'Less' : 'More'}
+          </button>
+        ) : null}
+        {!plain || moreOpen ? (
+        <>
         <button type="button" onClick={() => void importPdfFields()} disabled={!!busy} style={btn} title="Turn the PDF's own fillable fields into boxes (already-placed ones are skipped)">
           Import PDF fields
         </button>
@@ -368,6 +411,8 @@ export function FormStudioEditor({
         <button type="button" onClick={() => void preview()} disabled={!!busy} style={{ ...btn, fontWeight: 700 }}>
           Preview filled PDF
         </button>
+        </>
+        ) : null}
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: '0.3rem', alignItems: 'center' }}>
           <button type="button" onClick={() => setPageNo((p) => Math.max(1, p - 1))} disabled={pageNo <= 1} style={btn}>
             ‹
@@ -422,7 +467,7 @@ export function FormStudioEditor({
       ) : null}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-start' }}>
-        <aside style={{ flex: '0 0 184px', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--bg-subtle)', maxHeight: '70vh', overflow: 'auto', boxSizing: 'border-box' }}>
+        <aside data-kind-rail style={{ flex: plain && narrow ? '1 1 100%' : '0 0 184px', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--bg-subtle)', maxHeight: plain && narrow ? '11.5rem' : '70vh', overflow: 'auto', boxSizing: 'border-box' }}>
           <FormKindRail party={placeParty} armed={armed} onParty={setPlaceParty} onArm={setArmed} />
         </aside>
         <div ref={stageRef} style={{ flex: '1 1 460px', minWidth: 0, boxSizing: 'border-box', cursor: armed ? 'crosshair' : undefined, overflow: 'auto', maxHeight: '70vh', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-subtle)', padding: '0.75rem' }}>
@@ -441,7 +486,7 @@ export function FormStudioEditor({
             />
           </div>
         </div>
-        <aside style={{ flex: '0 0 280px', boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--surface)', maxHeight: '70vh', overflow: 'auto' }}>
+        <aside style={{ flex: plain && narrow ? '1 1 100%' : '0 0 280px', boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--surface)', maxHeight: '70vh', overflow: 'auto' }}>
           {primary ? (
             <FormBoxInspector
               schema={schema}
@@ -599,6 +644,8 @@ function Modal({ title, onClose, wide, children }: { title: string; onClose: () 
   )
 }
 
+/** In the plain mode a phone's presses stand a thumb tall. A desk adds nothing. */
+const plainFloor = (narrow: boolean): CSSProperties => (narrow ? { minHeight: 44 } : {})
 const btn: CSSProperties = { padding: '0.3rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit' }
 const inp: CSSProperties = { boxSizing: 'border-box', padding: '0.3rem 0.45rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem', fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--text-strong)', display: 'block', width: '100%' }
 const chip: CSSProperties = { fontSize: '0.6875rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.04em' }

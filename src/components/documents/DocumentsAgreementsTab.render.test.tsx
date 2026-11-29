@@ -38,6 +38,8 @@ const io = vi.hoisted(() => ({
   /** How many papers were made and never sent; the Not sent chip shows while it is above none. */
   notSent: 0 as number | null,
   notSentCounts: [] as string[],
+  /** The forms the list of uploaded documents reads. */
+  uploaded: [] as unknown[],
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
@@ -67,6 +69,13 @@ vi.mock('../../lib/contracts/personPaperReminderIo', () => ({
     io.reminderWrites.push({ id, turnOn })
     if (io.reminderFail) throw io.reminderFail
   },
+}))
+// Punch list #453: the list of uploaded documents reads through its own io, held here so the tab's smoke reads no network.
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedDocuments: async () => ({ rows: io.uploaded, copies: [], packets: [], bookEntries: [] }),
+  keepUploadedDocument: async () => ({ documentName: '' }),
+  deleteUploadedDraft: async () => undefined,
+  readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, user: { id: 'u1' } })
@@ -665,6 +674,31 @@ describe('DocumentsAgreementsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'fake send' }))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
     expect(screen.queryByTestId('send-window')).toBeNull()
+  })
+
+  it('Upload a document stands beside Contract library for the office’s four roles, with their list over the ledger', async () => {
+    // Punch list #453: the person's pick of 2026-11-29. An estimator reads the tab and has neither.
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller']) {
+      io.role = role
+      const r = renderWithProviders(<DocumentsAgreementsTab />)
+      await screen.findByRole('button', { name: 'Contract library' })
+      expect(screen.getByRole('button', { name: 'Upload a document' }), role).toBeTruthy()
+      // With nothing uploaded the list draws nothing.
+      expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+      r.unmount()
+    }
+    io.role = 'assistant'
+    io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
+    const second = renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    second.unmount()
+    io.role = 'estimator'
+    const third = renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByRole('button', { name: /Find by site/ })
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
+    expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+    third.unmount()
+    io.uploaded = []
   })
 
   it('Take back on a paper that was never sent says nobody holds a link', async () => {
