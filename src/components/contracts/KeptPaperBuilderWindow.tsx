@@ -12,7 +12,8 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import ResponsiveModalShell from '../ResponsiveModalShell'
-import { ContractBodyDisplay } from './ContractBodyDisplay'
+import { FILL_IN_AND_READ_WORDS as R, paperToRead } from '../../lib/contracts/keptPaperRead'
+import { ChangeableValue, ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 /**
@@ -20,6 +21,10 @@ import { PICK_BOX_THUMB } from '../../lib/phonePress'
  * panel. A paper built from settings is put together for one job's picks, and a site cannot take one. Here the same
  * walk is made for the site, its words are read, and **Keep these words as a paper** writes them to the Contract
  * library as a paper of plain words. The window closes on the kept paper, and the panel picks it.
+ *
+ * The review is the walk's last step, **Fill in and read** (the person's yes of 2026-11-29): the paper is drawn as the
+ * other side will read it, always open, and each blank is a value where it sits. One the office typed for the site is
+ * changed in place. One the level filled is worked out. One with no value yet says what to type.
  *
  * Before the press a person reads the level the words are built at and whether an attorney has read that revision.
  * A paper already kept at that level is offered first. An unread paper is not refused: its line says so.
@@ -90,6 +95,9 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
   )
   const already = useMemo(() => (builtPaper && plan?.level ? keptPapersAtLevel(book, builtPaper.paper.id, plan.level) : []), [book, builtPaper, plan?.level])
   const missing = builtPaper ? blanksMissing(builtPaper.def, picks, typed) : []
+  // The paper as it will be read, cut into words and values. It is there before every blank is typed.
+  const toRead = useMemo(() => (builtPaper ? paperToRead({ paper: builtPaper.paper, clauses: builtPaper.clauses, picks, typed }) : null), [builtPaper, picks, typed])
+  const keepTyped = (key: string, value: string) => setTyped((was) => ({ ...was, [key]: value }))
   const packets = read.kind === 'read' ? read.packets : []
 
   const keep = useCallback(async () => {
@@ -107,7 +115,8 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
   }, [plan, packetId, busy, io, showToast, onKept])
 
   const toBlank = () => {
-    const empty = [...(blanksRef.current?.querySelectorAll('input') ?? [])].find((i) => i.value.trim() === '')
+    // A blank with no value stands open as its own field. One that was closed again is a press: it takes the focus.
+    const empty = [...(blanksRef.current?.querySelectorAll('input') ?? [])].find((i) => i.value.trim() === '') ?? blanksRef.current?.querySelector<HTMLButtonElement>('[data-blank-empty="true"] button')
     empty?.scrollIntoView?.({ block: 'center' })
     empty?.focus()
   }
@@ -167,15 +176,55 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
           confirm: { label: busy ? W.keeping : KEPT_WORDS.keep, ...(dead ? { dead: true } : {}), ...(note ? { note } : {}), ...(missing.length > 0 ? { onNote: toBlank } : {}) },
           reviewExtra: (
             <div ref={blanksRef} style={{ display: 'grid', gap: 12 }} data-testid="kept-paper-review">
+              {/* Fill in and read: the paper as the other side will read it, each blank a value where it sits. */}
+              {toRead && toRead.clauses.length > 0 ? (
+                <div style={card} data-testid="kept-paper-read">
+                  <h4 style={head}>{R.heading}</h4>
+                  <p style={muted}>{R.lead}</p>
+                  <div data-testid="kept-paper-words" data-theme="light" style={{ maxHeight: 'min(46vh, 380px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem 0.85rem', background: 'var(--surface)', color: 'var(--text)', display: 'grid', gap: '0.55rem', fontSize: '0.875rem', lineHeight: 1.55 }}>
+                    <b style={{ fontSize: '1rem', color: 'var(--text-strong)' }}>{toRead.title}</b>
+                    {toRead.clauses.map((c) => (
+                      <p key={c.id} style={{ margin: 0, overflowWrap: 'anywhere' }} data-read-clause={c.n}>
+                        <b>{c.n}.</b>{' '}
+                        {c.pieces.map((p, i) =>
+                          p.kind === 'words' ? (
+                            <span key={i} style={{ whiteSpace: 'pre-wrap' }}>
+                              {p.text}
+                            </span>
+                          ) : p.kind === 'typed' ? (
+                            <ChangeableValue key={`${i}:${p.key}`} text={p.value} label={p.label} type="text" value={p.value} onKeep={(v) => keepTyped(p.key, v)} canClear />
+                          ) : p.kind === 'filled' ? (
+                            <WorkedOutValue key={i} title={R.fromLevel}>
+                              {p.value}
+                            </WorkedOutValue>
+                          ) : (
+                            <span key={i} data-read-empty={p.key} style={{ color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: 4, padding: '0 0.25rem', fontWeight: 600 }}>
+                              {R.empty(p.label)}
+                            </span>
+                          ),
+                        )}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {blanks.length > 0 ? (
                 <div style={card}>
                   <h4 style={head}>{W.forSite}</h4>
-                  {blanks.map((f) => (
-                    <label key={f.key} style={label}>
-                      <span>{f.label || f.key}</span>
-                      <input aria-label={f.label || f.key} value={typed[f.key] ?? ''} onChange={(e) => setTyped({ ...typed, [f.key]: e.target.value })} style={field} />
-                    </label>
-                  ))}
+                  <ValueLines>
+                    {blanks.map((f) => {
+                      const name = f.label || f.key
+                      const value = (typed[f.key] ?? '').trim()
+                      return (
+                        <ValueLine key={f.key} label={name}>
+                          {/* A blank with no value opens as its own field: it is the next thing to type. */}
+                          <span data-blank-line={f.key} data-blank-empty={value === '' ? 'true' : 'false'}>
+                            <ChangeableValue text={value || W.notTyped} label={name} type="text" value={value} onKeep={(v) => keepTyped(f.key, v)} canClear startOpen={value === ''} />
+                          </span>
+                        </ValueLine>
+                      )
+                    })}
+                  </ValueLines>
                 </div>
               ) : null}
               {/* Where the words come from, the level, and whether an attorney has read that revision: said before the press. */}
@@ -217,12 +266,6 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                       </select>
                     </label>
                   ) : null}
-                  <details>
-                    <summary style={{ ...linkPress, display: 'inline-flex' }}>{W.readTheWords}</summary>
-                    <div data-testid="kept-paper-words" style={{ maxHeight: 'min(40vh, 320px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem', background: 'var(--bg-subtle)' }}>
-                      <ContractBodyDisplay format="html" bodyHtml={plan.entry.book_body_html} />
-                    </div>
-                  </details>
                 </div>
               ) : null}
               {error ? (

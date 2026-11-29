@@ -32,7 +32,8 @@ export const KEPT_WINDOW_WORDS = {
   name: 'Name in the library',
   packet: 'Packet',
   noPacket: 'No packet is made yet. Make one in the Contract library first.',
-  readTheWords: 'Read the words',
+  /** A blank of the site's that has no value yet, as its line reads once its field was closed. */
+  notTyped: 'Not typed yet',
   useThis: 'Use this one',
   keeping: 'Keeping…',
   /** Under the review, in place of a job's *Nothing reaches a signer until this press.* */
