@@ -16,7 +16,7 @@ import type { BidEditForm } from '../../lib/bids/useBidEditForm'
 import {
   bidAttestationDisplayName,
   normalizeBidDateInput,
-  wholeCalendarDaysSinceSentDate,
+  sentDayLine,
 } from '../../lib/bidDateSentDisplay'
 import { formatProjectNumberLabel } from '../../lib/projectNumberLabel'
 import { itbLinkLabel } from '../../lib/itbLinks'
@@ -965,7 +965,7 @@ export function BidFormModal(props: BidFormModalProps) {
                     {bidDateSent.trim() &&
                       (() => {
                         const dNorm = normalizeBidDateInput(bidDateSent)
-                        const days = wholeCalendarDaysSinceSentDate(dNorm)
+                        const sentLine = sentDayLine(dNorm, todayYmdInAppTz())
                         const serverSent = editingBid ? normalizeBidDateInput(editingBid.bid_date_sent) : ''
                         const bidRow = editingBid as Bid | null
                         const fromPending =
@@ -977,9 +977,7 @@ export function BidFormModal(props: BidFormModalProps) {
                             : null
                         return (
                           <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-                            <div>
-                              Sent {days} day{days === 1 ? '' : 's'} ago (by calendar date).
-                            </div>
+                            <div data-testid="bid-form-sent-line">{sentLine}</div>
                             {ackById ? (
                               <div>Acknowledged by {bidAttestationDisplayName(estimatorUsers, ackById)}</div>
                             ) : dNorm && serverSent === dNorm && !fromPending ? (
