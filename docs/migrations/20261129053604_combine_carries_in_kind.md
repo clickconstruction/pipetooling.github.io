@@ -2,6 +2,8 @@
 
 A combine of two jobs carries what was paid in kind. Punch list #301, the loose end under *Left*: *a combine of two jobs carries no line across*. The card names it as one migration and no call. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 10:12 UTC with `bash scripts/db-push.sh`, after #10256 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 The combine, `migrate_job_ledger_costs_and_delete(p_from, p_to, p_allow_billed)`, moves a job's costs, labor and records onto the job that is kept and deletes the other. It never named the in-kind tables ([`20261110071633`](./20261110071633_in_kind_arrangements.md)). Two things went with the deleted job:
