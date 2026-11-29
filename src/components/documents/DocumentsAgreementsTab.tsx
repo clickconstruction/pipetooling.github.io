@@ -80,6 +80,8 @@ import { samePlaceKeys } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { AgreementsContractLibrary } from './AgreementsContractLibrary'
 import { UploadDocument } from './UploadDocument'
+import { UploadedDocumentsList } from './UploadedDocumentsList'
+import type { FormTemplateRow } from '../../lib/forms/formTemplateRepo'
 import { canUploadDocuments } from '../../lib/documents/uploadFile'
 import { EmptyState } from '../EmptyState'
 import JobContractModal from '../jobs/JobContractModal'
@@ -220,6 +222,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const [signedNeedsAList, setSignedNeedsAList] = useState(false)
   /** The Contract library, opened in place; and the paper its Send to… named, which starts Send a paper at the person. */
   const [libraryOpen, setLibraryOpen] = useState(false)
+  /** Punch list #453: the list of uploaded documents reads again when this moves, and a line's Open hands its form to the window. */
+  const [uploadsVersion, setUploadsVersion] = useState(0)
+  const [uploadReopen, setUploadReopen] = useState<{ row: FormTemplateRow } | null>(null)
   const [sendStart, setSendStart] = useState<{ documentName: string } | null>(null)
   /** The one act in flight, `<act>:<line id>`, so a second press waits for the first. */
   const [busyAct, setBusyAct] = useState<string | null>(null)
@@ -479,7 +484,17 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                 Contract library
               </button>
               {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
-              {canUploadDocuments(role) ? <UploadDocument pressStyle={documentsQuietButton} onChanged={retry} onSend={(documentName) => setSendStart({ documentName })} /> : null}
+              {canUploadDocuments(role) ? (
+                <UploadDocument
+                  pressStyle={documentsQuietButton}
+                  reopen={uploadReopen}
+                  onChanged={() => {
+                    retry()
+                    setUploadsVersion((n) => n + 1)
+                  }}
+                  onSend={(documentName) => setSendStart({ documentName })}
+                />
+              ) : null}
             </>
           ) : null}
           <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setSitePicking(true)}>
@@ -499,6 +514,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
       ) : null}
       {sitePicking ? (
         <PaperSitePicker busy={siteBusy} onPick={(picked) => void pickSite(picked)} onClose={() => setSitePicking(false)} lead={AGREEMENTS_SITE_WORDS.lead} none={{ label: AGREEMENTS_SITE_WORDS.every, hint: AGREEMENTS_SITE_WORDS.everyHint }} closesOnEscape />
+      ) : null}
+      {!embedded && canAct && canUploadDocuments(role) ? (
+        <UploadedDocumentsList version={uploadsVersion} onOpen={(row) => setUploadReopen({ row })} onSend={(documentName) => setSendStart({ documentName })} onChanged={retry} />
       ) : null}
       {quietEmbed ? (
         <p style={quiet} data-testid="documents-agreements-embed-hint">

@@ -56,6 +56,10 @@ vi.mock('../../lib/forms/formTemplateRepo', async (importOriginal) => {
   }
 })
 vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedPdfFile: async () => {
+    if (io.keepFail) throw io.keepFail
+    return new ArrayBuffer(8)
+  },
   keepUploadedDocument: async (input: { row: { name: string }; packets: unknown[] }) => {
     if (io.keepFail) throw io.keepFail
     io.keeps.push({ name: input.row.name, packets: input.packets.length })
@@ -142,6 +146,8 @@ describe('UploadDocument', () => {
     expect(io.made[0]).toMatchObject({ name: 'Site access agreement', revisionLabel: '', docType: 'agreement', createdBy: 'u-dev' })
     expect(io.made[0]?.schema.pages).toEqual([PAGE, PAGE])
     expect(io.made[0]?.schema.boxes).toEqual([])
+    // The schema says the form came through this door, so the tab's list holds it.
+    expect((io.made[0]?.schema as { upload?: unknown }).upload).toEqual({ file: 'Site access agreement.pdf', kind: 'pdf' })
     // The upload window is gone and the editor's way out says Close.
     expect(screen.queryByRole('dialog', { name: 'Upload a document' })).toBeNull()
     expect(screen.getByRole('button', { name: '‹ Close' })).toBeTruthy()
@@ -155,7 +161,7 @@ describe('UploadDocument', () => {
     fireEvent.click(markPress())
     fireEvent.click(await screen.findByRole('button', { name: '‹ Close' }))
     expect(screen.queryByTestId('editor')).toBeNull()
-    expect(await screen.findByText('Site access agreement is kept as a draft. Open it again from Contract library, then Forms.')).toBeTruthy()
+    expect(await screen.findByText('Site access agreement is kept. Open it again from Documents you uploaded.')).toBeTruthy()
   })
 
   it('turns a file away in the kernel’s words, keeps nothing, and leaves the press dead', async () => {
@@ -182,6 +188,7 @@ describe('UploadDocument', () => {
     fireEvent.click(markPress())
     await screen.findByTestId('editor')
     expect(io.made[0]).toMatchObject({ name: 'Equipment rental terms', docType: 'agreement' })
+    expect((io.made[0]?.schema as { upload?: unknown }).upload).toEqual({ file: 'IMG_2291.jpg', kind: 'photo' })
   })
 
   it('uses a PDF’s own fields when the box is ticked, and leaves them when it is not', async () => {
@@ -293,6 +300,22 @@ describe('UploadDocument', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('row-level security')
     expect(screen.getByRole('list', { name: 'The check' })).toBeTruthy()
     expect(io.sends).toEqual([])
+  })
+
+  it('opens a document the list asks for at the marking, with its own file and the Book read again', async () => {
+    const row = { id: 'f-old', name: 'Vendor information sheet', revision_label: '', schema: markedSchema(), status: 'draft', doc_type: 'agreement', page_count: 2 } as unknown as import('../../lib/forms/formTemplateRepo').FormTemplateRow
+    renderWithProviders(<UploadDocument reopen={{ row }} />)
+    expect((await screen.findByTestId('editor')).textContent).toContain('editing Vendor information sheet with 3 boxes')
+    expect(currentStep()).toBe('2 Mark the places')
+    expect(io.made).toEqual([])
+  })
+
+  it('says the reason when a document the list asks for cannot be opened', async () => {
+    io.keepFail = { message: 'Object not found' }
+    const row = { id: 'f-old', name: 'Vendor information sheet', revision_label: '', schema: markedSchema(), status: 'draft', doc_type: 'agreement', page_count: 2 } as unknown as import('../../lib/forms/formTemplateRepo').FormTemplateRow
+    renderWithProviders(<UploadDocument reopen={{ row }} />)
+    expect(await screen.findByText(/Object not found/)).toBeTruthy()
+    expect(screen.queryByTestId('editor')).toBeNull()
   })
 
   it('Escape and the × close the window and forget the file', async () => {

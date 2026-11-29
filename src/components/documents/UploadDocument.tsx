@@ -9,8 +9,8 @@ import { readBookForForms, readUpload, type UploadRead } from '../../lib/documen
 import { emptyFormSchema, hasOfficeBoxes, schemaForParty, type FormValues } from '../../lib/forms/formSchema'
 import { partyRegions } from '../../lib/forms/formParties'
 import type { FillLang } from '../../lib/forms/formFillState'
-import { BACK_TO_MARKING_LABEL, CHECK_IT_LABEL, KEEP_AND_SEND_LABEL, LOOK_NOTE, SEE_AS_THEY_WILL_LABEL, UPLOAD_STEPS, documentCheck, otherBookNames, uploadStepIndex, type CheckLine, type UploadStep } from '../../lib/documents/uploadedDocument'
-import { keepUploadedDocument } from '../../lib/documents/uploadedDocumentIo'
+import { BACK_TO_MARKING_LABEL, CHECK_IT_LABEL, KEEP_AND_SEND_LABEL, LOOK_NOTE, SEE_AS_THEY_WILL_LABEL, UPLOAD_STEPS, documentCheck, otherBookNames, uploadMarkOf, uploadStepIndex, withUploadMark, type CheckLine, type UploadStep } from '../../lib/documents/uploadedDocument'
+import { keepUploadedDocument, readUploadedPdfFile } from '../../lib/documents/uploadedDocumentIo'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { mergeDraftedFields } from '../../lib/forms/formStudioState'
 import { createFormTemplate, type BookEntryLite, type FormTemplateRow } from '../../lib/forms/formTemplateRepo'
@@ -56,6 +56,7 @@ export function UploadDocument({
   pressStyle,
   onChanged,
   onSend,
+  reopen = null,
 }: {
   /** The look of the tab's own quiet presses, so this one stands with them. */
   pressStyle?: CSSProperties
@@ -63,6 +64,8 @@ export function UploadDocument({
   onChanged?: () => void
   /** A document was kept as a paper: the tab's Send a paper starts on its name, at who it is with. */
   onSend?: (documentName: string) => void
+  /** A document the tab's list asked to open again. A new object opens it at the marking. */
+  reopen?: { row: FormTemplateRow } | null
 }) {
   const { user } = useAuth()
   const narrow = useNarrowViewport640()
@@ -143,6 +146,8 @@ export function UploadDocument({
       let schema = emptyFormSchema(read.pages)
       if (ownFields && read.fields.length > 0) schema = mergeDraftedFields(schema, read.fields, read.pages).schema
       const book = await readBookForForms()
+      // The mark says the form came through this door, so the tab's list holds it, and whether its page is a photo.
+      schema = withUploadMark(schema, { file: read.fileName, kind: read.kind })
       const row = await createFormTemplate({ name, revisionLabel: '', docType: UPLOADED_DOC_TYPE, pdf: read.pdf, schema, createdBy: user?.id ?? null })
       setStep('mark')
       setSendFailed(null)
@@ -157,12 +162,33 @@ export function UploadDocument({
     }
   }
 
+  // The tab's list asked for a document again: read its file and the Book, and open it at the marking.
+  useEffect(() => {
+    if (!reopen) return
+    let live = true
+    Promise.all([readUploadedPdfFile(reopen.row), readBookForForms()]).then(
+      ([pdf, book]) => {
+        if (!live) return
+        setStep('mark')
+        setSendFailed(null)
+        setLookValues({})
+        setKept({ row: reopen.row, pdf, ...book, photo: uploadMarkOf(reopen.row.schema)?.kind === 'photo' })
+      },
+      (e: unknown) => {
+        if (live) showToast(formatErrorMessage(e, 'The document did not open.'), 'error')
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [reopen, showToast])
+
   const ready = read?.ok === true && name.trim() !== ''
   const check = useMemo(() => (kept ? documentCheck({ schema: kept.row.schema, name: kept.row.name, photo: kept.photo, bookNames: otherBookNames(kept.bookEntries, kept.row.id) }) : null), [kept])
 
   function leave(row: FormTemplateRow) {
     setKept(null)
-    showToast(`${row.name} is kept as a draft. Open it again from Contract library, then Forms.`, 'success')
+    showToast(`${row.name} is kept. Open it again from Documents you uploaded.`, 'success')
     onChanged?.()
   }
 

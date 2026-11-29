@@ -38,6 +38,8 @@ const io = vi.hoisted(() => ({
   /** How many papers were made and never sent; the Not sent chip shows while it is above none. */
   notSent: 0 as number | null,
   notSentCounts: [] as string[],
+  /** The forms the list of uploaded documents reads. */
+  uploaded: [] as unknown[],
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
@@ -67,6 +69,13 @@ vi.mock('../../lib/contracts/personPaperReminderIo', () => ({
     io.reminderWrites.push({ id, turnOn })
     if (io.reminderFail) throw io.reminderFail
   },
+}))
+// Punch list #453: the list of uploaded documents reads through its own io, held here so the tab's smoke reads no network.
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedDocuments: async () => ({ rows: io.uploaded, copies: [], packets: [], bookEntries: [] }),
+  keepUploadedDocument: async () => ({ documentName: '' }),
+  deleteUploadedDraft: async () => undefined,
+  readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, user: { id: 'u1' } })
@@ -657,7 +666,14 @@ describe('DocumentsAgreementsTab', () => {
     const first = renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findByRole('button', { name: 'Contract library' })
     expect(screen.getByRole('button', { name: 'Upload a document' })).toBeTruthy()
+    // With nothing uploaded the list draws nothing. With one document it stands over the ledger.
+    expect(screen.queryByTestId('uploaded-documents')).toBeNull()
     first.unmount()
+    io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
+    const second = renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    second.unmount()
+    io.uploaded = []
     for (const role of ['master_technician', 'assistant', 'controller']) {
       io.role = role
       const r = renderWithProviders(<DocumentsAgreementsTab />)

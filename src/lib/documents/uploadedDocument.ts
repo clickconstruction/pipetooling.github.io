@@ -85,3 +85,98 @@ export function otherBookNames(bookEntries: ReadonlyArray<{ document_name: strin
 export function nextPacketOrder(packets: ReadonlyArray<{ sequence_order: number }>): number {
   return packets.reduce((m, p) => Math.max(m, p.sequence_order), -1) + 1
 }
+
+// ── What was uploaded, and where each one stands (PR 3) ─────────────────────────────────────────────────────────────
+
+/**
+ * The mark an uploaded document carries on its schema, as one more top-level property beside `pages` and `boxes`, the
+ * way a form drawn from a paper's words carries `words`. It says the form came through Documents → Agreements' Upload
+ * a document, so the tab's list holds it and the Form Studio's own forms stay out, and whether its page is a photo.
+ * The functions read a schema by the properties they know, so nothing on prod reads or loses it.
+ */
+export type UploadMark = { file: string; kind: 'pdf' | 'photo' }
+
+export function withUploadMark(schema: FormSchema, mark: UploadMark): FormSchema {
+  return { ...schema, upload: { file: mark.file.slice(0, 120), kind: mark.kind } } as FormSchema
+}
+
+export function uploadMarkOf(schema: FormSchema | null | undefined): UploadMark | null {
+  const raw = (schema as { upload?: unknown } | null | undefined)?.upload
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as { file?: unknown; kind?: unknown }
+  if (typeof o.file !== 'string') return null
+  return { file: o.file, kind: o.kind === 'photo' ? 'photo' : 'pdf' }
+}
+
+export const UPLOADED_LIST_TITLE = 'Documents you uploaded'
+export const SEND_TO_LABEL = 'Send to…'
+export const DELETE_DRAFT_LABEL = 'Delete…'
+
+/** A form as the list reads it. */
+export type UploadedRow = { id: string; name: string; status: string; schema: FormSchema; page_count: number; created_at: string }
+/** A copy of a form sent to someone, as far as the list counts it. */
+export type UploadedCopy = { form_template_id: string | null; status: string }
+
+export type UploadedChip = { tone: 'green' | 'amber' | 'grey'; text: string }
+export type UploadedLine = {
+  id: string
+  name: string
+  /** The facts under the name, each value marked: pages, places, the day it was uploaded. */
+  facts: string
+  chips: UploadedChip[]
+  /** Kept as a paper in the Contract Book: Send to… starts Send a paper on its name. */
+  kept: boolean
+  /** May it go out now? A draft that passes the check is kept on the way. */
+  canSend: boolean
+  /** Why Send to… is dead, in the check's own words. */
+  sendHold: string | null
+  /** A draft nobody was sent and the Book does not hold can be deleted from the list. */
+  canDelete: boolean
+}
+
+/**
+ * The list on Agreements: every form that carries the upload mark and is not retired, newest first, with where each
+ * stands. A draft reads *Draft* with what holds it, or *Ready to send* once the check passes. A kept document counts
+ * its copies: *Out with 2*, *Signed by 3*, and what was made and never sent.
+ */
+export function uploadedLines(input: {
+  rows: readonly UploadedRow[]
+  copies: readonly UploadedCopy[]
+  bookEntries: ReadonlyArray<{ document_name: string; form_template_id?: string | null }>
+  /** A stored instant as the day a person reads, in the company's time zone. */
+  dayOf: (iso: string) => string
+}): UploadedLine[] {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  return input.rows
+    .filter((r) => r.status !== 'retired' && uploadMarkOf(r.schema) !== null)
+    .slice()
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((r) => {
+      const mark = uploadMarkOf(r.schema)!
+      const kept = input.bookEntries.some((d) => d.form_template_id === r.id)
+      const mine = input.copies.filter((c) => c.form_template_id === r.id)
+      const signed = mine.filter((c) => c.status === 'signed').length
+      const out = mine.filter((c) => c.status === 'sent').length
+      const unsent = mine.length - signed - out
+      const check = documentCheck({ schema: r.schema, name: r.name, photo: mark.kind === 'photo', bookNames: otherBookNames(input.bookEntries, r.id) })
+      const hold = check.lines.find((l) => l.tone === 'hold')?.text ?? null
+      const chips: UploadedChip[] = []
+      if (signed > 0) chips.push({ tone: 'green', text: `Signed by ${signed}` })
+      if (out > 0) chips.push({ tone: 'amber', text: `Out with ${out}` })
+      if (unsent > 0) chips.push({ tone: 'grey', text: `${unsent} not sent` })
+      if (chips.length === 0) chips.push(check.canSend ? { tone: 'green', text: 'Ready to send' } : { tone: 'grey', text: 'Draft' })
+      const pages = Math.max(1, r.schema.pages.length || r.page_count)
+      const facts = `${val('pages', count(pages, 'page', 'pages'))}${mark.kind === 'photo' ? ', a photo' : ''}, ${val('places', count(check.places, 'place', 'places'))} to fill in, uploaded ${val('day', input.dayOf(r.created_at))}`
+      return { id: r.id, name: r.name, facts, chips, kept, canSend: check.canSend, sendHold: check.canSend ? null : hold, canDelete: !kept && mine.length === 0 }
+    })
+}
+
+/** The list opens by itself while something on it still needs the office: a draft, or a document ready and never sent. */
+export function uploadedListOpens(lines: readonly UploadedLine[]): boolean {
+  return lines.some((l) => l.chips.some((c) => c.text === 'Draft' || c.text === 'Ready to send'))
+}
+
+/** The words that ask before a draft is deleted. */
+export function deleteDraftConfirm(name: string): { title: string; message: string; confirmLabel: string } {
+  return { title: `Delete ${name}?`, message: 'The uploaded file and its marked places are removed. Nobody was sent this document. This cannot be undone.', confirmLabel: 'Delete document' }
+}

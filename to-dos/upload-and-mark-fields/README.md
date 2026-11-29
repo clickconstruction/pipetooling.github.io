@@ -2,7 +2,7 @@
 name: "Documents: upload a document, mark the places someone fills in, and send it to be filled and signed"
 number: 453
 group: ready
-status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · every pick taken by the person the same day, *Yes, every pick* · building as a train of five · PR 1 (v2.8911) and PR 2 (v2.8925) built, PR 2 on `claude/453-four-steps`
+status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · every pick taken by the person the same day, *Yes, every pick* · building as a train of five · PRs 1 to 3 built (v2.8911, v2.8925, v2.8929), PR 3 on `claude/453-uploaded-list`
 summary: >
   A person uploads a document of their own, marks the places a recipient would fill in, and sends
   it off to be filled and signed. The engine is in the app already: the Form Studio draws an
@@ -11,8 +11,8 @@ summary: >
   library, shows for a dev and the controller, and on prod only a dev can store the file. The road
   from the file to a sent paper crosses four places. This card puts one press on Documents →
   Agreements, one window with four steps, and a list of what was uploaded with where each stands.
-next: PR 3, the list of what was uploaded, then the office's roles and the signer's larger page.
-size: M as a train of five (S · M · S · S · S); left: PRs 3 to 5 (S)
+next: PR 4, the office's roles, which owes one push, then the signer's larger page.
+size: M as a train of five (S · M · S · S · S); left: PRs 4 and 5 (S)
 blocker: None. PR 4 owes one push, the database lane's.
 opinion: build — the engine is there and is live, and this is a door, a window and a list on top of it
 ---
@@ -213,8 +213,8 @@ docs its change touches. *Owes* says what the PR needs on prod after its merge.
 2. **One window, four steps (M). Built, v2.8925.** The strip, the editor's plain mode, the check kernel, **See it as
    they will**, and **Keep it and send…** into Send a paper. The guide *upload a document and mark
    what someone fills in* shipped with PR 1 and is amended here. Client only. *Owes:* nothing.
-3. **Documents you uploaded (S).** The list on Agreements, its state kernel, **Open**, **Send to…**
-   and **Archive**. Client only. *Owes:* nothing.
+3. **Documents you uploaded (S). Built, v2.8929.** The list on Agreements, its state kernel, **Open**, **Send to…**
+   and **Delete…** on a draft. **Archive** was left out: a retired form means nothing to the app today. Client only. *Owes:* nothing.
 4. **The office is let in (S).** One migration: the table's insert, update and delete, and the
    bucket's policy, for the owner and an assistant beside the controller and a dev. The client works
    on either side of the push, since a refused store says its reason. *Owes:* one `supabase db push`.

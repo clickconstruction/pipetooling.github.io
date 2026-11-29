@@ -2,7 +2,7 @@
 title: upload a document and mark what someone fills in
 category: Office
 roles: dev
-keywords: upload, document, pdf, photo, scan, mark, fields, fill in, fill out, sign, signature, agreements, form, form studio, vendor form, their paper, our own paper, send for signature, word file, too big, check it, see it as they will, keep it and send, save for later, four steps
+keywords: upload, document, pdf, photo, scan, mark, fields, fill in, fill out, sign, signature, agreements, form, form studio, vendor form, their paper, our own paper, send for signature, word file, too big, check it, see it as they will, keep it and send, save for later, four steps, documents you uploaded, draft, ready to send, out with, signed by, delete a draft, open again
 where: /documents?tab=agreements
 ---
 You have a document of your own that someone else must fill in and sign. Upload it, mark the places they write in, and send it.
@@ -90,4 +90,23 @@ Press {{button:blue|Keep it and send…}}. The app keeps the document as a paper
 
 Press {{button:outline|Save for later}} while you mark. The document is kept as a draft.
 
-Open the draft again from **Contract library**, then **Forms**.
+The Agreements tab lists every document you uploaded. The list is named **Documents you uploaded**.
+
+Each line says where the document stands.
+
+- {{chip:gray|Draft}} means the check still holds the document. The line says why.
+- {{chip:green|Ready to send}} means the document can go.
+- {{chip:yellow|Out with 2}} means two people have the document and have not signed.
+- {{chip:green|Signed by 3}} means three people signed.
+
+Press {{button:outline|Open}} to go back to the marking.
+
+Press {{button:outline|Send to…}} to send the document to someone else.
+
+## Delete a draft
+
+A draft that nobody was sent has {{button:outline|Delete…}} on its line.
+
+Press the button and read what the window says. Then press {{button:red|Delete document}}.
+
+The app removes the file and its marked places. You cannot undo the delete.
