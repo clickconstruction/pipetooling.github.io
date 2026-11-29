@@ -556,8 +556,11 @@ Each line names the call and its answer. The answers are of 2026-11-24, by Diane
   contact. It is the only way to tie one person's phone to their laptop. It changes how a send
   makes links, so it is the biggest piece here. **Decided: build it.**
 - **Step 10, a GC sends their picks.** **Decided: yes, build it.** See #404, *Calls still open*.
-- **The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
-  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**
+- ~~**The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
+  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**~~ Built, v2.8821: a
+  sent row's **Send it again** or **Tell them it changed** that cannot go says why in a line right
+  under itself, and a screen reader hears that line with the press. Seen on a scratch page with
+  made-up rows, not on the live tab.
 - **Opening the tab to the office.** The tab is a dev's. See #404, *Who fills a job's sheet*.
   **Decided: open it to the office.** With it, the GC send list takes `hidesZzTestJobs(role)`, and
   *Send it anyway* becomes a hard stop for a real customer, as #404 says of both. The gate is in
