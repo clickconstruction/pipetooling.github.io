@@ -19,6 +19,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { formatCompactNoteDateTime } from '../../utils/dateUtils'
+import { reviewFine } from '../../lib/documentBuilder/reviewFine'
 import {
   PAPER_OFF,
   basisNote,
@@ -231,8 +232,10 @@ export type FlowLook = { lastStep: string }
  * A host that acts on the flow's answer (punch list #389 step 4, a job's settings page). `start` is where the walk
  * begins: settings to open on, the box already ticked, a step to open at. `onHeld` hears every change, so the host can
  * work out what the answer means while the person walks. `onConfirm` is the review's press. `confirm` overrides that
- * press while the host is busy or holds it, and `reviewExtra` is drawn under the review. Without a host the flow is as
- * it was: its state lives here, and the review's press requires nothing of anyone.
+ * press while the host is busy or holds it, and `reviewExtra` is drawn under the review. `read` says an attorney has
+ * read the very revision these words are built from, and the review then leaves out its placeholder line
+ * (`reviewFine`). Without a host the flow is as it was: its state lives here, and the review's press requires nothing
+ * of anyone.
  */
 export type FlowHost = {
   start?: { settings?: PaperSettings; ackAt?: string | null; step?: number }
@@ -240,6 +243,7 @@ export type FlowHost = {
   onConfirm?: (answer: { settings: PaperSettings; ackAt: string | null }) => void
   confirm?: { label?: string; dead?: boolean; note?: string; onNote?: () => void }
   reviewExtra?: ReactNode
+  read?: boolean
 }
 
 /** The page the flow shows, told to whoever draws a map beside it: its step, and for a topic the stop it stands on. */
@@ -372,7 +376,7 @@ export function DocumentBuilderFlow({ def, style, edit, open, look, host, onShow
           {step.kind === 'basis' ? <BasisPage def={def} settings={settings} onPick={pickBasis} edit={edit} /> : null}
           {step.kind === 'site' ? <SitePage def={def} settings={settings} edit={edit} /> : null}
           {topic ? <TopicPage def={def} topic={topic} settings={settings} edit={edit} /> : null}
-          {step.kind === 'review' ? <ReviewPage def={def} settings={settings} flow={flow} edit={edit} onChange={(key) => go(steps.findIndex((s) => s.key === key))} /> : null}
+          {step.kind === 'review' ? <ReviewPage def={def} settings={settings} flow={flow} edit={edit} read={host?.read === true} onChange={(key) => go(steps.findIndex((s) => s.key === key))} /> : null}
           {step.kind === 'review' ? (host?.reviewExtra ?? null) : null}
         </div>
       </div>
@@ -759,7 +763,7 @@ function TopicPage({ def, topic, settings, edit }: { def: PaperDef; topic: Paper
  * Step 11: the paper's shape. Each topic is a small track with its dot against the basis, and the row opens its
  * page. Under them, what the paper as it stands asks of the site, which is the list to hold against the real site.
  */
-function ReviewPage({ def, settings, flow, onChange, edit }: { def: PaperDef; settings: PaperSettings; flow: FlowState; onChange: (key: string) => void; edit?: FlowEdit }) {
+function ReviewPage({ def, settings, flow, onChange, edit, read = false }: { def: PaperDef; settings: PaperSettings; flow: FlowState; onChange: (key: string) => void; edit?: FlowEdit; read?: boolean }) {
   if (settings.off) {
     return (
       <div style={{ ...CARD, fontSize: '0.84rem' }}>
@@ -770,6 +774,7 @@ function ReviewPage({ def, settings, flow, onChange, edit }: { def: PaperDef; se
   const needs = siteNeeds(def, settings)
   const strictest = def.levels[def.levels.length - 1]
   const TRACK = 96
+  const fine = reviewFine({ read, tickedAt: flow.ackAt && def.notice.lines.length > 0 ? formatCompactNoteDateTime(flow.ackAt) : null })
   return (
     <>
       <div style={CARD}>
@@ -850,11 +855,12 @@ function ReviewPage({ def, settings, flow, onChange, edit }: { def: PaperDef; se
         )}
       </div>
 
-      <p style={FINE}>
-        Placeholder words, for an attorney to set.
-        {/* A list with no notice has no box, so nobody ticked one: the host opens the walk past it. */}
-        {flow.ackAt && def.notice.lines.length > 0 ? ` You ticked the disclaimer on ${formatCompactNoteDateTime(flow.ackAt)}.` : ''}
-      </p>
+      {/* A list with no notice has no box, so nobody ticked one: the host opens the walk past it. */}
+      {fine ? (
+        <p style={FINE} data-testid="builder-review-fine">
+          {fine}
+        </p>
+      ) : null}
     </>
   )
 }

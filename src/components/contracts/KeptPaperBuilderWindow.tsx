@@ -160,6 +160,8 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
           // A list with no notice has no box to tick: the walk opens on the basis.
           ...(hasNotice(builtPaper.def) ? {} : { start: { ackAt: new Date().toISOString(), step: 1 } }),
           onHeld: setAnswer,
+          // Read by an attorney at this revision: the review leaves out its placeholder line, which the line below would contradict.
+          read: plan?.read === 'read',
           onConfirm: () => void keep(),
           confirm: { label: busy ? W.keeping : KEPT_WORDS.keep, ...(dead ? { dead: true } : {}), ...(note ? { note } : {}), ...(missing.length > 0 ? { onNote: toBlank } : {}) },
           reviewExtra: (
