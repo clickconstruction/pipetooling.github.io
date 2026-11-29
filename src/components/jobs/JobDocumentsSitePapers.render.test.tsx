@@ -245,6 +245,19 @@ describe('Job Documents · the proof for a lone job’s site (punch list #439)',
     expect(screen.queryByRole('button', { name: 'Make the packet' })).toBeNull()
   })
 
+  it('a signed record opened from the list tells the window under it, so one Escape closes the record alone (finding 564)', async () => {
+    io.byKey = [paper('signed', { status: 'signed', signed_at: '2026-11-12', party_name: 'Sample Well Drilling', signer_name: 'Rae Sample', signer_title: null })]
+    const onOverlayOpenChange = vi.fn()
+    renderWithProviders(<JobDocumentsSitePapers job={JOB} onOverlayOpenChange={onOverlayOpenChange} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the signed copy of Vendor NDA, Sample Well Drilling' }))
+    expect(await screen.findByRole('dialog', { name: 'Signed record' })).toBeTruthy()
+    // The job's window holds its own Escape while it is told a window is up over it.
+    expect(onOverlayOpenChange.mock.calls).toEqual([[true]])
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Signed record' })).toBeNull())
+    expect(onOverlayOpenChange.mock.calls).toEqual([[true], [false]])
+  })
+
   it('a lone job with no address draws no proof', async () => {
     io.byDevelopment = []
     io.byKey = []

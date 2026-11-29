@@ -33,7 +33,7 @@ export function JobDocumentsSitePapers({
   job: SiteJob
   /** The client the proof is for, when the tab knows one: the job's GC, else its customer. */
   clientName?: string | null
-  /** Told while the packet is open, so the job's window leaves Escape to it. */
+  /** Told while the packet or a signed record is open, so the job's window leaves Escape to it. */
   onOverlayOpenChange?: (open: boolean) => void
 }) {
   const { role, readOnly } = useAuth()
@@ -51,7 +51,7 @@ export function JobDocumentsSitePapers({
         {SITE_PAPERS_WORDS.heading}
       </h3>
       {read.failure ? <OfflineRetryPanel failure={read.failure} onRetry={read.retry} surface="job-site-papers" idempotent busy={read.reading} /> : null}
-      <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.lead} testId="job-site-papers" opensRecords={canOpenSignedRecord(role, readOnly)} />
+      <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.lead} testId="job-site-papers" opensRecords={canOpenSignedRecord(role, readOnly)} {...(onOverlayOpenChange ? { onOverlayOpenChange } : {})} />
       {proof ? <SiteProof proof={proof} clientName={clientName} siteName={address} site={site} todayYmd={today} {...(onOverlayOpenChange ? { onOpenChange: onOverlayOpenChange } : {})} /> : null}
     </section>
   )
