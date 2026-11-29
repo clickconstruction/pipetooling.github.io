@@ -1270,8 +1270,9 @@ Since v2.8903 the review's own fine print leaves out *Placeholder words, for an 
 Since v2.8905 its row in the Contract library says those tags in words, *Made from …, revision 4, at Strict.*, and draws none of them as a chip, its Tags box never holds them and a save keeps them (`keptRowWords`, `tagsWithoutKept` and `withKeptTags` in `keptPaper.ts`).
 Since v2.8808 (punch list #451, PR 3) a published built paper's card on Settings → **Contracts and clauses** has **Keep its words as a paper** in its *Built from settings* strip, for the office roles (`isOfficeRole`) and never an estimator, which opens the same window on that paper and reads the cards again after a keep ([`SettingsClausesTab.tsx`](../src/components/settings/SettingsClausesTab.tsx), the words in [`keptPaperWindow.ts`](../src/lib/contracts/keptPaperWindow.ts)).
 Nothing refuses a paper no attorney has read, by the owner's word of 2026-11-29: its line says so and the person decides.
+Since v2.8968 every Contract library paper keeps the wording it had before a save, whatever its audience: an add, a change of its words, format, name or version date, and a delete each write one row of `contract_text_versions` (migration `20261129212406`, the SQL bed `contract-library-wording`), where until then a customer's paper alone was recorded, and no screen reads a staff paper's or a sub's paper's rows yet.
 
-**Database**: `contract_templates`, `contract_template_documents` (the Contract library documents live here too, one copy per packet), `person_contract_assignments`, `person_contract_documents`
+**Database**: `contract_templates`, `contract_template_documents` (the Contract library documents live here too, one copy per packet), `person_contract_assignments`, `person_contract_documents`, `contract_text_versions` (each paper's earlier wording)
 
 ### Clock Sessions / Pending Clock Sessions
 User clock-in/clock-out records from the Dashboard.
