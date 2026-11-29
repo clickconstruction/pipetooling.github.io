@@ -48,6 +48,9 @@ vi.mock('../../lib/addresses/siteSecrecyIo', () => ({
   supabaseSiteSecrecyIo: { readLive: (site: unknown) => secrecyReadSpy(site), readCounts: () => Promise.resolve({ jobs: 2, signed: 1 }) },
 }))
 vi.mock('../../hooks/useSitePapers', () => ({ useSitePapers: () => ({ rows: [], answers: [], failure: null, reading: false, retry: () => {} }) }))
+// A lone job's ask reads the site's jobs and bids only at the press (punch list #439): here it must never be asked.
+const addressReachSpy = vi.fn((_address: string) => Promise.resolve({ jobs: [], bidIds: [] }))
+vi.mock('../../lib/addresses/addressReachIo', () => ({ readAddressReach: (address: string) => addressReachSpy(address) }))
 vi.mock('../../lib/aiaPayApplicationsIo', () => ({
   PayApplicationNumberTaken: class extends Error {},
   loadPayApplications: (jobId: string) => loadSpy(jobId),
@@ -795,6 +798,38 @@ describe('the five sections with a read of their own draw what the fake answers'
     await expect(fetch('https://example.supabase.co/rest/v1/not_faked')).rejects.toThrow('A read that is not faked went out: https://example.supabase.co/rest/v1/not_faked')
     expect(wentOut()).toEqual(['https://example.supabase.co/rest/v1/not_faked'])
     fetchSpy.mockClear()
+  })
+})
+
+describe('Ask every outside company on this site, on a lone job’s Documents tab (punch list #439)', () => {
+  it('a lone job’s tab is the door for the office, with the site as the job’s address', async () => {
+    secrecyLive = null
+    authRole = 'assistant'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    const block = await screen.findByTestId('job-site-ask')
+    expect(within(block).getByRole('heading', { name: 'Outside companies on this site' })).toBeTruthy()
+    expect(within(block).getByRole('button', { name: 'Ask every outside company on this site…' })).toBeTruthy()
+    // Nothing of the site's jobs and bids is read while the press is not pressed.
+    expect(addressReachSpy).not.toHaveBeenCalled()
+  })
+
+  it('a job in a development has no press here: the development’s page asks its companies', async () => {
+    secrecyLive = null
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: 'dev-1', job_address: '12 Sample St' })} />)
+    await screen.findByText(/Papers before this job opens/i)
+    expect(screen.queryByTestId('job-site-ask')).toBeNull()
+  })
+
+  it('a job with no address has no site, and an estimator sends no paper', async () => {
+    secrecyLive = null
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '  ' })} />)
+    await screen.findByText(/Papers before this job opens/i)
+    expect(screen.queryByTestId('job-site-ask')).toBeNull()
+    cleanup()
+    authRole = 'estimator'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByTestId('job-site-ask')).toBeNull()
   })
 })
 

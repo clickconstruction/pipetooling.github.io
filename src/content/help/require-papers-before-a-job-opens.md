@@ -261,6 +261,8 @@ A row can say more.
 
 A company that fails stays in the window with its reason. The rest are still asked.
 
+A job in no development has the same press. Open the job, press **Documents** and find **Outside companies on this site**. The site is the job's address. The window lists each company on any job or bid at that address.
+
 A sub on your roster is asked too. The sub signs their own paper, with the site named on it.
 
 ## Build the site's paper from settings

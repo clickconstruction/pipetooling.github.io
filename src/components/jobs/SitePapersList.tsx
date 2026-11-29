@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, type CSSProperties } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { sitePapersCountSentence, type SitePaperLine } from '../../lib/addresses/sitePapers'
 import { PARTY_PAPER_TONE_COLORS } from '../../lib/contracts/partyPapers'
@@ -28,9 +28,33 @@ function namePress(narrow: boolean): CSSProperties {
   return { ...paperNamePress(narrow), padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, textAlign: 'left', overflowWrap: 'anywhere' }
 }
 
-export function SitePapersList({ lines, lead, testId, opensRecords = false }: { lines: ReadonlyArray<SitePaperLine>; lead: string; testId: string; /** The reader opens a signed paper's record from its name. */ opensRecords?: boolean }) {
+export function SitePapersList({
+  lines,
+  lead,
+  testId,
+  opensRecords = false,
+  onOverlayOpenChange,
+}: {
+  lines: ReadonlyArray<SitePaperLine>
+  lead: string
+  testId: string
+  /** The reader opens a signed paper's record from its name. */
+  opensRecords?: boolean
+  /** Told while a signed record is open: a window under the list, as a job's, then leaves Escape to the record (finding 564). */
+  onOverlayOpenChange?: (open: boolean) => void
+}) {
   const narrow = useNarrowViewport640()
   const [signedDocId, setSignedDocId] = useState<string | null>(null)
+  // The record closes on Escape by itself. A job's window under it closed on the same press, so three windows
+  // became none (finding 564). The window is told the record is up, and holds its own Escape until it is gone.
+  const tellOverlay = useRef(onOverlayOpenChange)
+  tellOverlay.current = onOverlayOpenChange
+  const recordOpen = signedDocId != null
+  useEffect(() => {
+    if (!recordOpen) return
+    tellOverlay.current?.(true)
+    return () => tellOverlay.current?.(false)
+  }, [recordOpen])
   if (lines.length === 0) return null
   return (
     <>

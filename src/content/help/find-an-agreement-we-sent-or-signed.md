@@ -290,6 +290,10 @@ Nothing is sent from that list. To send a paper again, find its line on the Agre
 
 A development's page has the same section. That list holds the papers for every job in the development.
 
+A job in no development has **The proof** under its list. Press **Make the packet** there to show the client who signed. The steps are in [show the client who signed](/help/see-everything-on-a-development#show-the-client-who-signed).
+
+The same tab has **Outside companies on this site**, for the office. Its press asks every company at the job's address to sign. See [ask the outside companies on the site](/help/require-papers-before-a-job-opens#ask-the-outside-companies-on-the-site).
+
 ## Find a site's papers on the tab
 
 The Agreements tab can show one site's papers alone.
