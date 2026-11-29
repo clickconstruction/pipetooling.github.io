@@ -15,6 +15,7 @@ import { asksForPhotoDefault } from '../lib/taskProgress'
 import type { TaskPlaceDraft } from '../lib/tasks/taskPlace'
 import { sentenceWithMap, taskMapAfterPlace, type TaskMapDraft } from '../lib/tasks/taskMapPick'
 import { newTaskAssigneeRows, newTaskSend } from '../lib/tasks/newTaskSend'
+import { newTaskHalfSentWords, type NewTaskHalfSentStep } from '../lib/tasks/newTaskHalfSent'
 import type { TaskSpotPhotoDraft } from './checklist/TaskSpotPhotoField'
 import { putTaskSpotPhoto } from '../lib/tasks/taskSpotPhotoIo'
 import {
@@ -28,7 +29,7 @@ import {
   type TaskAddKey,
 } from '../lib/tasks/newTaskWindow'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
-import { withSupabaseRetry } from '../utils/errorHandling'
+import { checkSupabaseError, formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import OfflineRetryPanel from './OfflineRetryPanel'
 import { DONE_WHEN_HINT } from '../lib/tasks/taskRowsOnAPhone'
 import { useRecentTaskAssignees } from '../hooks/useRecentTaskAssignees'
@@ -185,13 +186,15 @@ export default function ChecklistAddModal({
       return
     }
     let cancelled = false
-    void supabase
-      .from('push_subscriptions')
-      .select('user_id')
-      .in('user_id', form.assigned_to_user_ids)
-      .then(({ data }) => {
+    const ids = form.assigned_to_user_ids
+    withSupabaseRetry(() => supabase.from('push_subscriptions').select('user_id').in('user_id', ids), 'load phone alert list')
+      .then((data) => {
         if (cancelled) return
         setPushEnabledIds(new Set(((data ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)))
+      })
+      .catch(() => {
+        // A read that fails is not an answer. Until finding 488 it drew every person as *no phone alerts set up*.
+        if (!cancelled) setPushEnabledIds(null)
       })
     return () => {
       cancelled = true
@@ -224,11 +227,14 @@ export default function ChecklistAddModal({
   useEffect(() => {
     if (!modalContext?.isOpen) return
     if (authUser?.id) {
-      supabase.from('users').select('role').eq('id', authUser.id).single().then(({ data }) => {
+      const userId = authUser.id
+      withSupabaseRetry(() => supabase.from('users').select('role').eq('id', userId).single(), 'load role')
+        .then((data) => {
+          const read = (data as { role: UserRole } | null)?.role ?? null
+          if (read) setReadRole(read)
+        })
         // A read that fails answers no row. It keeps the role it had: blanking it took an open window away (finding 347).
-        const read = (data as { role: UserRole } | null)?.role ?? null
-        if (read) setReadRole(read)
-      })
+        .catch(() => {})
     }
   }, [modalContext?.isOpen, authUser?.id])
 
@@ -347,13 +353,16 @@ export default function ChecklistAddModal({
     }
   }, [modalContext?.isOpen, canManage])
 
-  /** The day rows a new task gets at once (`newTaskInstanceDates`), each with its people. */
+  /**
+   * The day rows a new task gets at once (`newTaskInstanceDates`), each with its people. A write that fails throws its
+   * reason: until finding 488 both answers were thrown away, and a task could land on no day and read as sent.
+   */
   async function generateInstances(itemId: string, instanceDates: string[], assigneeIds: string[]) {
     if (assigneeIds.length === 0) return
 
     for (const scheduledDate of instanceDates) {
       // Upsert against the (item, date) unique index — idempotent by construction.
-      const { data: inst } = await supabase
+      const made = await supabase
         .from('checklist_instances')
         .upsert(
           { checklist_item_id: itemId, scheduled_date: scheduledDate },
@@ -361,11 +370,13 @@ export default function ChecklistAddModal({
         )
         .select('id')
         .single()
-      if (inst?.id) {
-        await supabase.from('checklist_instance_assignees').insert(
-          assigneeIds.map((uid) => ({ checklist_instance_id: inst.id, user_id: uid }))
-        )
-      }
+      checkSupabaseError(made, 'save task days')
+      const instanceId = (made.data as { id: string } | null)?.id
+      if (!instanceId) throw new Error('A day row was not made.')
+      const on = await supabase.from('checklist_instance_assignees').insert(
+        assigneeIds.map((uid) => ({ checklist_instance_id: instanceId, user_id: uid }))
+      )
+      checkSupabaseError(on, 'save task days')
     }
   }
 
@@ -421,17 +432,33 @@ export default function ChecklistAddModal({
         .select('id')
         .single()
       if (error) {
-        setFormError(error.message)
+        // Nothing landed, so the window stays as it is and Send can be pressed again. The reason is the server's own,
+        // by its class: a result's error is a plain object, and its bare `message` read the same for every refusal.
+        setFormError(formatErrorMessage(error, 'The task was not sent.'))
         return
       }
       const newId = (data as { id: string })?.id
       if (newId) {
         // Where the card came from, on the card itself. Written apart from the insert, so a card is still made if this
         // does not land: the page that made it then finds it by its link. The column is younger than the generated types.
+        // Its answer is left unread on purpose: the card's first link carries the same tag (`callTodoState`).
         if (sourceTag) await supabase.from('checklist_items').update({ source_tag: sourceTag } as never).eq('id', newId)
-        const nextOrders = await getNextDisplayOrders(form.assigned_to_user_ids)
-        await supabase.from('checklist_item_assignees').insert(newTaskAssigneeRows(newId, form.assigned_to_user_ids, nextOrders))
-        await generateInstances(newId, send.instanceDates, form.assigned_to_user_ids)
+        // The task is made. Its people and its day rows follow, and each write's failure is read (finding 488): until
+        // then the window closed over a task with nobody on it, and a read that threw here left Send doing nothing.
+        let step: NewTaskHalfSentStep = 'people'
+        try {
+          const nextOrders = await getNextDisplayOrders(form.assigned_to_user_ids)
+          const put = await supabase.from('checklist_item_assignees').insert(newTaskAssigneeRows(newId, form.assigned_to_user_ids, nextOrders))
+          checkSupabaseError(put, 'save task people')
+          step = 'days'
+          await generateInstances(newId, send.instanceDates, form.assigned_to_user_ids)
+        } catch (e) {
+          // The window stays open with its words. Sending again would make a second task, so the words name the door.
+          setFormError(newTaskHalfSentWords(step, e, { photo: spotPhoto?.kind === 'new', lines: parseLines(linesText).length > 0 }))
+          modalContext.onSaved?.(newId)
+          window.dispatchEvent(new CustomEvent('checklist-item-saved'))
+          return
+        }
         // The photo of the spot (#328, PR 6) is filed under the task's id, so it goes now. The task is sent either way; a
         // photo that did not land says so and leaves the dialog open, since sending again would make a second task.
         if (spotPhoto?.kind === 'new') {
@@ -466,6 +493,9 @@ export default function ChecklistAddModal({
       modalContext.onSaved?.(newId || undefined)
       modalContext.closeModal()
       window.dispatchEvent(new CustomEvent('checklist-item-saved'))
+    } catch (e) {
+      // A write that throws, as a lost signal can: the reason is said, never a press that does nothing.
+      setFormError(formatErrorMessage(e, 'The task was not sent.'))
     } finally {
       setSubmitting(false)
     }
