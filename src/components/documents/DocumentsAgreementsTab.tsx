@@ -479,7 +479,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                 Contract library
               </button>
               {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
-              {canUploadDocuments(role) ? <UploadDocument pressStyle={documentsQuietButton} onChanged={retry} /> : null}
+              {canUploadDocuments(role) ? <UploadDocument pressStyle={documentsQuietButton} onChanged={retry} onSend={(documentName) => setSendStart({ documentName })} /> : null}
             </>
           ) : null}
           <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setSitePicking(true)}>

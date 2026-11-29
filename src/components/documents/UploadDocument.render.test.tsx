@@ -4,11 +4,16 @@
  * Mark the places is pressed; a file that is read says what was read and starts the name from the file; a file that is
  * turned away says why and keeps nothing; a PDF's own fields are used when ticked and left when not; the document is
  * kept as a draft agreement form and the Form Studio's editor opens on it with a way out that says Close.
+ *
+ * Since PR 2 the editor is one step of four on a strip. Check it reads the marking back and holds the send for a
+ * document with nothing marked. See it as they will draws the signer's page and sends nothing. Keep it and send…
+ * keeps the document as a paper and hands its name to the tab's Send a paper.
  * Every name here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import type { FormSchema } from '../../lib/forms/formSchema'
+import { emptyFormSchema, type FormSchema } from '../../lib/forms/formSchema'
+import { placeKind } from '../../lib/forms/formKinds'
 import type { UploadRead } from '../../lib/documents/uploadFileIo'
 
 const io = vi.hoisted(() => ({
@@ -17,6 +22,11 @@ const io = vi.hoisted(() => ({
   made: [] as Array<{ name: string; revisionLabel: string; docType: string; schema: FormSchema; pdf: ArrayBuffer; createdBy: string | null }>,
   fail: null as null | { message: string },
   changed: 0,
+  /** What the editor hands on when Check it is pressed: the marking as the person left it. */
+  marked: null as FormSchema | null,
+  keeps: [] as Array<{ name: string; packets: number }>,
+  keepFail: null as null | { message: string },
+  sends: [] as string[],
 }))
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -45,13 +55,32 @@ vi.mock('../../lib/forms/formTemplateRepo', async (importOriginal) => {
     },
   }
 })
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  keepUploadedDocument: async (input: { row: { name: string }; packets: unknown[] }) => {
+    if (io.keepFail) throw io.keepFail
+    io.keeps.push({ name: input.row.name, packets: input.packets.length })
+    return { row: input.row, documentName: input.row.name }
+  },
+}))
 vi.mock('../contracts/formStudio/FormStudioEditor', () => ({
-  FormStudioEditor: ({ row, backLabel, onBack }: { row: { name: string; schema: FormSchema }; backLabel?: string; onBack: () => void }) => (
+  FormStudioEditor: ({ row, backLabel, onBack, plain }: { row: { name: string; schema: FormSchema }; backLabel?: string; onBack: () => void; plain?: { doneLabel: string; onDone: (saved: unknown) => void } }) => (
     <div data-testid="editor">
       editing {row.name} with {row.schema.boxes.length} boxes
       <button type="button" onClick={onBack}>
         {backLabel}
       </button>
+      {plain ? (
+        <button type="button" onClick={() => plain.onDone({ ...row, schema: io.marked ?? row.schema })}>
+          {plain.doneLabel}
+        </button>
+      ) : null}
+    </div>
+  ),
+}))
+vi.mock('../contracts/formFill/ContractFormFill', () => ({
+  ContractFormFill: ({ schema, templateUrl }: { schema: FormSchema; templateUrl: string }) => (
+    <div data-testid="their-page">
+      their page asks {schema.boxes.length} from {templateUrl.slice(0, 5)}
     </div>
   ),
 }))
@@ -75,12 +104,19 @@ describe('UploadDocument', () => {
     io.made = []
     io.fail = null
     io.changed = 0
+    io.marked = null
+    io.keeps = []
+    io.keepFail = null
+    io.sends = []
     localStorage.clear()
+    // jsdom has no blob addresses: the look hands the signer's page one made from the document's own bytes.
+    URL.createObjectURL = () => 'blob:made-up'
+    URL.revokeObjectURL = () => undefined
   })
   afterEach(cleanup)
 
   function open() {
-    renderWithProviders(<UploadDocument onChanged={() => io.changed++} />)
+    renderWithProviders(<UploadDocument onChanged={() => io.changed++} onSend={(name) => io.sends.push(name)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
   }
 
@@ -181,6 +217,82 @@ describe('UploadDocument', () => {
     expect(screen.queryByTestId('editor')).toBeNull()
     await waitFor(() => expect(markPress().disabled).toBe(false))
     expect(io.changed).toBe(0)
+  })
+
+  /** A two-page document with a legal name, a mailing address they can leave, a signature and its date, all theirs. */
+  function markedSchema(): FormSchema {
+    let schema = emptyFormSchema([PAGE, PAGE])
+    for (const [i, kind] of (['legal_name', 'signature', 'date_signed'] as const).entries()) schema = placeKind(schema, kind, 1, 'signer', { x: 300, y: 120 + i * 50 }).schema
+    return schema
+  }
+  async function toTheCheck() {
+    open()
+    pickFile('Site access agreement.pdf')
+    await screen.findByText('Read. 2 pages.')
+    fireEvent.click(markPress())
+    fireEvent.click(await screen.findByRole('button', { name: 'Check it' }))
+  }
+  const currentStep = () => screen.getByRole('list', { name: 'Steps' }).querySelector('[aria-current="step"]')?.textContent
+
+  it('draws the four steps over the editor, with the upload done and the marking current', async () => {
+    open()
+    pickFile('Site access agreement.pdf')
+    await screen.findByText('Read. 2 pages.')
+    fireEvent.click(markPress())
+    await screen.findByTestId('editor')
+    expect([...screen.getByRole('list', { name: 'Steps' }).children].map((li) => li.textContent)).toEqual(['✓ Upload', '2 Mark the places', '3 Check', '4 Send'])
+    expect(currentStep()).toBe('2 Mark the places')
+    expect(screen.getByRole('button', { name: 'Check it' })).toBeTruthy()
+  })
+
+  it('Check it reads the marking back, and Keep it and send… keeps the paper and hands its name to Send a paper', async () => {
+    io.marked = markedSchema()
+    await toTheCheck()
+    expect(currentStep()).toBe('3 Check')
+    const lines = [...screen.getByRole('list', { name: 'The check' }).children].map((li) => `${li.getAttribute('data-tone')}: ${li.textContent}`)
+    expect(lines).toEqual(['ok: ✓Right: 2 pages read, and each one draws.', 'ok: ✓Right: 3 places marked. They must fill 2 and can skip 0.', 'ok: ✓Right: A signature is placed on the page.'])
+    expect(io.keeps).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it and send…' }))
+    await waitFor(() => expect(io.sends).toEqual(['Site access agreement']))
+    expect(io.keeps).toEqual([{ name: 'Site access agreement', packets: 1 }])
+    expect(screen.queryByRole('list', { name: 'Steps' })).toBeNull()
+  })
+
+  it('a document with nothing marked cannot be kept or looked at, and the check says why', async () => {
+    await toTheCheck()
+    const hold = screen.getByRole('list', { name: 'The check' }).querySelector('[data-tone="hold"]')
+    expect(hold?.textContent).toBe('✕Holds the send: You have marked no place. There is nothing for them to fill in.')
+    expect((screen.getByRole('button', { name: 'Keep it and send…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'See it as they will' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Mend what holds the send, then check it again.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the marking' }))
+    expect(await screen.findByTestId('editor')).toBeTruthy()
+    expect(currentStep()).toBe('2 Mark the places')
+    expect(io.keeps).toEqual([])
+  })
+
+  it('See it as they will draws their page over the document’s own file and sends nothing', async () => {
+    io.marked = markedSchema()
+    await toTheCheck()
+    fireEvent.click(screen.getByRole('button', { name: 'See it as they will' }))
+    // The date fills itself and is still a box on their page: three boxes, read from the document's own bytes.
+    expect((await screen.findByTestId('their-page')).textContent).toBe('their page asks 3 from blob:')
+    expect(screen.getByText('This is what they will see. The app sends nothing and keeps nothing you type here.')).toBeTruthy()
+    expect(screen.getByTestId('their-page').closest('[data-theme="light"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '‹ Back to the check' }))
+    expect(screen.getByRole('list', { name: 'The check' })).toBeTruthy()
+    expect(io.keeps).toEqual([])
+    expect(io.sends).toEqual([])
+  })
+
+  it('says the reason when the paper cannot be kept, and stays on the check', async () => {
+    io.marked = markedSchema()
+    io.keepFail = { message: 'new row violates row-level security policy for table "contract_templates"' }
+    await toTheCheck()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it and send…' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('row-level security')
+    expect(screen.getByRole('list', { name: 'The check' })).toBeTruthy()
+    expect(io.sends).toEqual([])
   })
 
   it('Escape and the × close the window and forget the file', async () => {
