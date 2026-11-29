@@ -66,9 +66,11 @@ export async function applyEditRegeneration(
       .single()
     if (error) return { ok: false, error: error.message }
     if (inst?.id && assigneeIds.length > 0) {
-      await supabase
+      // Its answer is read (finding 505): unread, a new day row could land with nobody on it and the edit read as saved.
+      const { error: onErr } = await supabase
         .from('checklist_instance_assignees')
         .insert(assigneeIds.map((uid) => ({ checklist_instance_id: inst.id, user_id: uid })))
+      if (onErr) return { ok: false, error: onErr.message }
     }
   }
 
