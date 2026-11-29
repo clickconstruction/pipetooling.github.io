@@ -75,6 +75,8 @@ export interface SiteProofProps {
   print?: typeof printAndFile
   /** Files the downloaded PDF under Sent copies. Resolves to whether it was kept. A smoke hands a spy. */
   file?: typeof fileSentCopy
+  /** Told when the packet opens and closes: a window under it, as a job's, then leaves Escape to the packet. */
+  onOpenChange?: (open: boolean) => void
 }
 
 /** The count of our own people for the packet: secrecy off says nothing, a count that fails is said. */
@@ -107,7 +109,7 @@ function Lines({ lines, signerLabel, dayLabel }: { lines: ReadonlyArray<ProofLin
   )
 }
 
-export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = supabaseSiteSecrecyIo, fetchCopy = fetchSignedCopy, save = saveBlobAs, print = printAndFile, file = fileSentCopy }: SiteProofProps) {
+export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = supabaseSiteSecrecyIo, fetchCopy = fetchSignedCopy, save = saveBlobAs, print = printAndFile, file = fileSentCopy, onOpenChange }: SiteProofProps) {
   const [open, setOpen] = useState(false)
   const [own, setOwn] = useState<ProofOwnPeople | null>(null)
   /** What the last press of Print did: a copy kept, or the window blocked. */
@@ -147,6 +149,15 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // A window the packet opened over is told, so its own Escape waits while the packet is up.
+  const tellOpen = useRef(onOpenChange)
+  tellOpen.current = onOpenChange
+  useEffect(() => {
+    if (!open) return
+    tellOpen.current?.(true)
+    return () => tellOpen.current?.(false)
   }, [open])
 
   const ownWords = own ? ownPeopleWords(own) : null

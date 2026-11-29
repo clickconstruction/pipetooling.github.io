@@ -23,6 +23,10 @@ import { JobDocumentsRequiredPapers } from './JobDocumentsRequiredPapers'
 import { JobDocumentsSitePapers } from './JobDocumentsSitePapers'
 import { SiteSecrecy } from './SiteSecrecy'
 import { jobSecrecyDoor } from '../../lib/addresses/siteSecrecy'
+import { normalizeAddressKey } from '../../lib/developments/notInIt'
+import { paperSiteOfEntry } from '../../lib/addresses/paperSite'
+import { readAddressReach } from '../../lib/addresses/addressReachIo'
+import { SiteAskPress } from '../developments/SiteAskPress'
 import { JobDocumentsLienPaper } from './JobDocumentsLienPaper'
 import { JobDocumentsSent } from './JobDocumentsSent'
 import { JobDocumentsTestReports } from './JobDocumentsTestReports'
@@ -98,6 +102,13 @@ export function JobWindowDocumentsTab({
   const [papersKey, setPapersKey] = useState(0)
   // The sites whose secrecy put a paper on this job, as the papers above read them (finding 45). Null until they read.
   const [sitePaperIds, setSitePaperIds] = useState<string[] | null>(null)
+  // A lone job's site as a paper names it: its address under its cleaned key. Null for a job in a development, whose
+  // page asks its companies, and for a job with no address.
+  const loneSiteAddress = secrecyDoor?.mode === 'door' && 'address' in secrecyDoor.site ? secrecyDoor.site.address : ''
+  const loneSite = useMemo(() => (loneSiteAddress ? paperSiteOfEntry({ key: normalizeAddressKey(loneSiteAddress), address: loneSiteAddress }) : null), [loneSiteAddress])
+  const readLoneSiteReach = useCallback(() => readAddressReach(loneSiteAddress), [loneSiteAddress])
+  // Raised when the ask window closes, so the site's papers read again with what it sent.
+  const [sitePapersLook, setSitePapersLook] = useState(0)
   const [apps, setApps] = useState<SavedPayApplication[] | null>(null)
   // Everything sent from the job, read once: the pay application workbooks go under their applications, the rest to Sent from this job.
   const [sent, setSent] = useState<SentCopy[] | null>(null)
@@ -390,7 +401,11 @@ export function JobWindowDocumentsTab({
       ) : null}
 
       {/* Papers for this site (punch list #439): what outside companies were sent for the place this job is at. Drawn only when there is one. */}
-      <JobDocumentsSitePapers job={job} />
+      <JobDocumentsSitePapers key={`site-papers-${sitePapersLook}`} job={job} clientName={job.gcCustomer?.name ?? job.customer_name ?? null} onOverlayOpenChange={onOverlayOpenChange} />
+
+      {/* Ask every outside company on this site (punch list #439): a lone job's site is its address, and this tab is its door, as
+          the development's page is for a job in one. The office's four roles. The site's jobs and bids are read when the window opens. */}
+      {loneSite ? <SiteAskPress role={role} site={loneSite} readReach={readLoneSiteReach} boxed={false} testId="job-site-ask" onAsked={() => setSitePapersLook((n) => n + 1)} onOpenChange={onOverlayOpenChange} /> : null}
 
       <JobDocumentsTestReports job={job} />
 
