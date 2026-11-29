@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OFFLINE_ERROR_MESSAGE } from '../networkErrorMessage'
-import { TROUBLE_WINDOW_MS, errorLineOffersNote, isLostSignalLine, makeTroubleMemory, refusedCallName, wrapFetchRememberingRefusals } from './trouble'
+import { TROUBLE_WINDOW_MS, edgeFunctionRefusalDrawn, errorLineOffersNote, isLostSignalLine, makeTroubleMemory, refusedCallName, wrapFetchRememberingRefusals } from './trouble'
 
 describe('a lost signal is not a note', () => {
   it('knows the app’s own no-connection line and the browsers’ raw ones', () => {
@@ -101,5 +101,51 @@ describe('wrapFetchRememberingRefusals', () => {
     }, m)
     await expect(f('https://a.b/rest/v1/users')).rejects.toThrow('Load failed')
     expect(m.recent().refused).toEqual([])
+  })
+})
+
+describe('a refusal the screen drew is not trouble (finding 511)', () => {
+  // My email's tab reads *Google will not read this address for the app* for a person off the company Workspace,
+  // and Tell the dev still listed the call as Refused by the server.
+  const MINE = 'https://x.supabase.co/functions/v1/gmail-mine'
+
+  it('lets go of a refusal the caller says it drew', () => {
+    const memory = makeTroubleMemory(() => 1000)
+    memory.noteRefusedCall({ method: 'POST', url: MINE, status: 403 })
+    expect(memory.recent().refused.map((r) => r.what)).toEqual(['gmail-mine (edge function)'])
+    edgeFunctionRefusalDrawn('gmail-mine', 403, memory)
+    expect(memory.recent().refused).toEqual([])
+  })
+
+  it('keeps a 403 nobody drew', () => {
+    const memory = makeTroubleMemory(() => 1000)
+    memory.noteRefusedCall({ method: 'POST', url: MINE, status: 403 })
+    memory.noteRefusedCall({ method: 'POST', url: 'https://x.supabase.co/functions/v1/send-bill', status: 403 })
+    // Another function's refusal is drawn. gmail-mine's was not.
+    edgeFunctionRefusalDrawn('send-bill', 403, memory)
+    expect(memory.recent().refused.map((r) => r.what)).toEqual(['gmail-mine (edge function)'])
+  })
+
+  it('lets go of one refusal a statement, the newest, and only of that status', () => {
+    let now = 1000
+    const memory = makeTroubleMemory(() => now)
+    memory.noteRefusedCall({ method: 'POST', url: MINE, status: 403 })
+    now = 2000
+    memory.noteRefusedCall({ method: 'POST', url: MINE, status: 502 })
+    now = 3000
+    memory.noteRefusedCall({ method: 'POST', url: MINE, status: 403 })
+    edgeFunctionRefusalDrawn('gmail-mine', 403, memory)
+    // The newest 403 went. The older one, which no screen spoke for, and Google's failure are kept.
+    expect(memory.recent(3000).refused.map((r) => [r.status, r.at])).toEqual([
+      [502, 2000],
+      [403, 1000],
+    ])
+  })
+
+  it('a statement with nothing kept, or for an address that is not the app’s, does nothing', () => {
+    const memory = makeTroubleMemory(() => 1000)
+    edgeFunctionRefusalDrawn('gmail-mine', 403, memory)
+    memory.noteRefusalDrawn({ url: 'https://elsewhere.example/x', status: 403 })
+    expect(memory.recent().refused).toEqual([])
   })
 })

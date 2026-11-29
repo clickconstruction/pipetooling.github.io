@@ -64,6 +64,12 @@ export function refusedCallName(method: string | null | undefined, url: string):
 export type TroubleMemory = {
   noteErrorLine: (words: string) => void
   noteRefusedCall: (call: { method?: string | null; url: string; status: number }) => void
+  /**
+   * The screen drew this refusal in its own words, so it is not trouble (finding 511). The newest kept refusal of
+   * that call and status is let go. The watcher keeps a refusal as it arrives, before any caller has read it, so
+   * only the caller can say this: it states it once the words are on the screen, and never for a call by its name.
+   */
+  noteRefusalDrawn: (call: { method?: string | null; url: string; status: number }) => void
   recent: (now?: number) => RecentTrouble
   clear: () => void
 }
@@ -85,6 +91,12 @@ export function makeTroubleMemory(clock: () => number = Date.now): TroubleMemory
       if (!what) return
       refused = [{ what, status: call.status, at: clock() }, ...refused].slice(0, KEEP)
     },
+    noteRefusalDrawn(call) {
+      const what = refusedCallName(call.method, call.url)
+      if (!what) return
+      const at = refused.findIndex((r) => r.what === what && r.status === call.status)
+      if (at >= 0) refused = [...refused.slice(0, at), ...refused.slice(at + 1)]
+    },
     recent(now = clock()) {
       const since = now - TROUBLE_WINDOW_MS
       return { errors: errors.filter((e) => e.at >= since), refused: refused.filter((r) => r.at >= since) }
@@ -98,6 +110,16 @@ export function makeTroubleMemory(clock: () => number = Date.now): TroubleMemory
 
 /** The app's one memory. Cleared at sign-out. */
 export const troubleMemory = makeTroubleMemory()
+
+/**
+ * An edge function answered with a refusal by design, and the screen drew its words (finding 511): My email's tab
+ * reads *Google will not read this address for the app* for a person off the company Workspace, and Tell the dev
+ * still listed the call as *Refused by the server*. The caller that drew the words says so here. A refusal nobody
+ * drew is kept, as before.
+ */
+export function edgeFunctionRefusalDrawn(functionName: string, status: number, memory: TroubleMemory = troubleMemory): void {
+  memory.noteRefusalDrawn({ method: 'POST', url: `/functions/v1/${functionName}`, status })
+}
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
 
