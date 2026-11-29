@@ -145,6 +145,31 @@ describe('ContractFormFill · the signer’s own details', () => {
     expect(container.querySelector('[data-lens]')).toBeNull()
   })
 
+  it('a form drawn from a paper’s words shows them as text: open on a phone, one press away at a desk', async () => {
+    const worded = { ...schema(), words: { title: 'Secrecy agreement (sample)', company: 'Tall Pine Plumbing (sample)', paragraphs: ['1. What is kept secret. Placeholder words.', '2. How long it lasts. Placeholder words.'] } } as FormSchema
+    function Worded() {
+      const [values, setValues] = useState<FormValues>({})
+      return <ContractFormFill schema={worded} templateUrl="/form.pdf" values={values} onValuesChange={setValues} lang="en" onLangChange={() => {}} errors={{}} todayLabel="Nov 30, 2026" signature={null} />
+    }
+    const phone = render(<Worded />)
+    await screen.findByText('1 of 4 · required')
+    expect(screen.getByText('1. What is kept secret. Placeholder words.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the words' }))
+    expect(screen.queryByText('1. What is kept secret. Placeholder words.')).toBeNull()
+    phone.unmount()
+    media.narrow = false
+    render(<Worded />)
+    await screen.findByLabelText('Mailing address')
+    expect(screen.queryByText('2. How long it lasts. Placeholder words.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Read the words' }))
+    expect(screen.getByText('2. How long it lasts. Placeholder words.')).toBeTruthy()
+    // A form that is somebody's PDF has no such card.
+    cleanup()
+    render(<Page />)
+    await screen.findByLabelText('Mailing address')
+    expect(document.querySelector('[data-paper-words]')).toBeNull()
+  })
+
   it('a mark on a line shows on its step, in the language picked', async () => {
     const { container } = render(<Page errors={{ legal_name: 'Legal name of the company is required' }} />)
     await screen.findByText('1 of 4 · required')

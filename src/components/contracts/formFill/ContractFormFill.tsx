@@ -6,6 +6,7 @@ import type { PartyRegion } from '../../../lib/forms/formParties'
 import { acceptDigitsInput, boxHelp, boxLabel, displayValue, fillProgress, fillString, fitScale, hasAdvancedBoxes, isRequiredBox, lensSequence, reviewRows, setOneOfValue, toggleCheckbox, type FillLang } from '../../../lib/forms/formFillState'
 import { ADDRESS_LINES, composeAddress, detailInputHints, detailOf, formatPhone, splitAddress, type AddressParts } from '../../../lib/forms/formDetails'
 import { isFilled } from '../../../lib/forms/formSchema'
+import { paperWordsOf } from '../../../lib/forms/paperToForm'
 import { useMatchMedia } from '../../../hooks/useMatchMedia'
 import { CARD, COPPER, HAIR, INK, MUTED, NOTE_BAND as BAND, PAPER_RED } from '../../../lib/portal/portalTheme'
 import { formatErrorMessage } from '../../../utils/errorHandling'
@@ -60,6 +61,11 @@ export function ContractFormFill({
   const [showAdvanced, setShowAdvanced] = useState(false)
   // A mailing address is asked as a block at any width: at a desk, a press on its box opens the block under the page.
   const [deskBlockKey, setDeskBlockKey] = useState<string | null>(null)
+  // A form drawn from a paper's words carries them (punch list #452): the same words as text, open on a phone, where
+  // the page is too small to read, and one press away at a desk.
+  const words = useMemo(() => paperWordsOf(schema), [schema])
+  const [wordsOpen, setWordsOpen] = useState<boolean | null>(null)
+  const showWords = wordsOpen ?? narrow
   const containerRef = useRef<HTMLDivElement>(null)
   const lensRef = useRef<HTMLDivElement>(null)
   const reviewRef = useRef<HTMLDivElement>(null)
@@ -223,6 +229,27 @@ export function ContractFormFill({
           </button>
         </div>
       </div>
+
+      {words ? (
+        <div data-paper-words style={{ background: CARD, border: `1px solid ${HAIR}`, borderRadius: 10, padding: '0.6rem 0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.8125rem', color: MUTED }}>{t('wordsNote')}</span>
+            <button type="button" aria-expanded={showWords} onClick={() => setWordsOpen(!showWords)} style={{ ...pill, minHeight: 44 }}>
+              {showWords ? t('hideWords') : t('readWords')}
+            </button>
+          </div>
+          {showWords ? (
+            <div style={{ marginTop: '0.5rem', maxHeight: '55vh', overflow: 'auto', color: INK, fontSize: '1rem', lineHeight: 1.6 }}>
+              {words.title ? <div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '0.4rem' }}>{words.title}</div> : null}
+              {words.paragraphs.map((p, i) => (
+                <p key={i} style={{ margin: '0 0 0.6rem' }}>
+                  {p}
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div ref={containerRef} style={{ width: '100%', overflow: 'auto', border: `1px solid ${HAIR}`, borderRadius: 8, background: BAND, padding: '0.5rem' }}>
         {pdfError ? (

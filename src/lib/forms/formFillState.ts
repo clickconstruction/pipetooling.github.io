@@ -253,6 +253,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     zip: 'ZIP',
     country: 'Country',
     addressTap: 'Press to fill in the address',
+    readWords: 'Read the words',
+    hideWords: 'Hide the words',
+    wordsNote: 'The same words as the page below, in type a phone can read.',
   },
   es: {
     officeRegion: 'Esta parte la completa la oficina',
@@ -296,6 +299,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     zip: 'Código postal',
     country: 'País',
     addressTap: 'Oprima para llenar la dirección',
+    readWords: 'Leer el texto',
+    hideWords: 'Ocultar el texto',
+    wordsNote: 'El mismo texto de la página de abajo, en letra que se lee en un teléfono.',
   },
 }
 

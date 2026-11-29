@@ -27,6 +27,12 @@ A W-9 needs one or the other, not both. Type the digits and the dashes are added
 
 **Show rarely-needed lines** shows lines most people leave blank. **Hide rarely-needed lines** tucks them away again. Exempt-payee codes and account numbers are examples. Open it only if the office asked you to.
 
+## Read the words of an agreement
+
+Some forms are an agreement to read before you sign. The page is small on a phone. So the words are also shown as text above it, in type you can read.
+
+Press {{button:outline|Hide the words}} to put them away. On a computer, press {{button:outline|Read the words}} to see them. They are the same words as the page.
+
 ## Your address, phone and email
 
 Some forms ask about you or your company. A **mailing address** is asked as six short lines. They are street, suite or unit, city, state, ZIP and country. On a computer, tap the address box on the page and the lines open under it. Press {{button:outline|Done}} when it is right.
