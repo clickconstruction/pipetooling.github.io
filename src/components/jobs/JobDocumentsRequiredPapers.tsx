@@ -98,6 +98,8 @@ export function JobDocumentsRequiredPapers({
   proposalsIo = supabaseJobPaperProposalsIo,
   removedIo,
   onOverlayOpenChange,
+  reloadKey = 0,
+  onSitePapers,
 }: {
   /** The job's names say whether it is a ZZ test job. A caller that knows only the id hands only the id. */
   job: { id: string; job_name?: string | null; customer_name?: string | null }
@@ -110,6 +112,10 @@ export function JobDocumentsRequiredPapers({
   settingsIo?: JobPaperSettingsIo
   proposalsIo?: JobPaperProposalsIo
   onOverlayOpenChange?: (open: boolean) => void
+  /** A number the tab raises when a neighbour changed the job's papers: the site's secrecy turned on or off. */
+  reloadKey?: number
+  /** Told the sites whose secrecy put a paper on this job, each time the roster reads (punch list #439, finding 45). */
+  onSitePapers?: (siteSecrecyIds: string[]) => void
 }) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -174,7 +180,14 @@ export function JobDocumentsRequiredPapers({
 
   useEffect(() => {
     void reload()
-  }, [reload])
+  }, [reload, reloadKey])
+
+  // The sites whose secrecy put a paper here, told to the tab each time the roster reads (finding 45).
+  const tellSitePapers = useRef(onSitePapers)
+  tellSitePapers.current = onSitePapers
+  useEffect(() => {
+    if (roster) tellSitePapers.current?.([...new Set(roster.papers.map((p) => p.siteSecrecyId).filter((id): id is string => !!id))])
+  }, [roster])
 
   const openSettings = (target: JobPaperSettingsTarget) => {
     setError(null)

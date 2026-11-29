@@ -59,6 +59,8 @@ function makeIo(photos: BidPhotoRow[] = []): BidPhotosWindowIo & { loads: number
     add: (writes) => Promise.resolve({ added: writes.length, failed: [], failedIds: [] }),
     thumb: () => Promise.resolve(null),
     full: () => Promise.resolve(null),
+    rename: (_bid, _id, name) => Promise.resolve({ ok: true as const, name }),
+    change: (_action, _bid, ids) => Promise.resolve({ done: [...ids], held: [] }),
   }
   return io
 }
@@ -272,7 +274,7 @@ describe('BidFilesModal', () => {
     open(full, 'photos', { io: makeIo([photo()]) })
     await settle()
     await waitFor(() => expect(document.querySelector('[data-bid-photo-tile="p1"]')).toBeTruthy())
-    fireEvent.click(document.querySelector('[data-bid-photo-tile="p1"]')!)
+    fireEvent.click(document.querySelector('[data-bid-photo-tile="p1"] button')!)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Mechanical room north' })).toBeTruthy())
     expect(document.querySelector('[data-bid-file-row]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back to the photos' }))

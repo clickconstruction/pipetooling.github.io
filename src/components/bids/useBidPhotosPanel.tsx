@@ -36,7 +36,10 @@ import { fileTimeOrNow } from '../../lib/photos/shotTiles'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { supabaseBidPhotosWindowIo, type BidPhotosRead, type BidPhotosWindowIo } from '../../lib/bids/bidPhotosIo'
-import { BidPhotoFull, BidPhotoThumb } from './BidPhotoPictures'
+import { BID_PHOTO_CHANGE_WORDS, bidPhotoMenu, selectRemovePress } from '../../lib/bids/bidPhotoChange'
+import { BidPhotoFull } from './BidPhotoPictures'
+import { BidPhotoGridTile } from './BidPhotoGridTile'
+import { useBidPhotoChanges } from './useBidPhotoChanges'
 import {
   BID_PHOTO_NAME_MAX,
   BID_PHOTO_WORDS,
@@ -77,16 +80,12 @@ const headCount: CSSProperties = { fontWeight: 700, color: 'var(--text-strong)',
 const smallBtn: CSSProperties = { minHeight: 36, padding: '0 0.8rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', fontFamily: 'inherit' }
 const smallBlue: CSSProperties = { ...smallBtn, border: 'none', background: '#1d4ed8', color: 'white' }
 const smallDead: CSSProperties = { ...smallBtn, border: 'none', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' }
+const smallRed: CSSProperties = { ...smallBtn, border: 'none', background: '#b91c1c', color: 'white' }
+const heldBox: CSSProperties = { ...S.warn, margin: 0, display: 'grid', gap: 4 }
 const bigBlue: CSSProperties = { ...S.hereBtn, width: '100%' }
 const bigPlain: CSSProperties = { ...S.secondaryBtn, width: '100%' }
 const deadPress: CSSProperties = { ...S.hereBtn, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' }
 const grid: CSSProperties = { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${TILE}px, 1fr))`, gap: '0.75rem 0.6rem' }
-const tileBtn: CSSProperties = { display: 'grid', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'var(--text-700)', minWidth: 0 }
-const thumbBox: CSSProperties = { position: 'relative', aspectRatio: '4 / 3', width: '100%', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-muted)', overflow: 'hidden', display: 'block' }
-const tileName: CSSProperties = { fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-const tileUnnamed: CSSProperties = { ...tileName, fontWeight: 400, color: 'var(--text-muted)' }
-const tileWho: CSSProperties = { fontSize: '0.72rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-const waitChip: CSSProperties = { position: 'absolute', left: 4, bottom: 4, fontSize: '0.65rem', fontWeight: 700, borderRadius: 999, padding: '1px 7px', background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)' }
 const hold: CSSProperties = { ...S.warn, margin: 0, display: 'grid', gap: 4 }
 const where: CSSProperties = { padding: '0.55rem 0.7rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-subtle)', fontSize: '0.8125rem', color: 'var(--text-700)', display: 'grid', gap: 3 }
 const wherePath: CSSProperties = { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: '0.78rem', color: 'var(--text-strong)', overflowWrap: 'anywhere' }
@@ -130,7 +129,7 @@ export interface BidPhotosPanel {
 export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled = true, showLabel = true }: BidPhotosPanelInput): BidPhotosPanel {
   const io = useMemo(() => ioProp ?? supabaseBidPhotosWindowIo(), [ioProp])
   const { showToast } = useToastContext()
-  const { user, profileName, readOnly } = useAuth()
+  const { user, profileName, readOnly, role } = useAuth()
   const authUserId = user?.id ?? null
   const phone = useNarrowViewport640()
 
@@ -204,6 +203,18 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
   const heldLine = heldFilesWords(held)
   const canAdd = !readOnly
   const keptLine = keptNextWords({ tiles: host.tiles, pressLabel: press.label, phone })
+  const caller = useMemo(() => ({ id: authUserId, role, readOnly: !!readOnly }), [authUserId, role, readOnly])
+  const changes = useBidPhotoChanges({
+    bidId: bid.id,
+    io,
+    photos,
+    previews: read?.previews ?? {},
+    caller,
+    setPhotos: (next) => setRead((r) => (r ? { ...r, photos: next(r.photos) } : r)),
+    reread: () => setTick((t) => t + 1),
+    onChanged,
+  })
+  const removePress = selectRemovePress(changes.picked.size, changes.busy)
 
   /** Files from a pick or a drop: the pictures go to the engine through its own handler, the rest are named. */
   const hand = useCallback(
@@ -465,38 +476,78 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
               )
             ) : (
               <>
-                <div style={headRow}>
-                  <span style={headCount}>{gridHeadWords(photos)}</span>
-                  <span style={{ ...sub, fontSize: '0.8125rem' }}>newest first</span>
-                  <span style={{ flex: 1 }} />
-                  {folderUrl ? (
-                    <button type="button" style={smallBtn} onClick={() => openInExternalBrowser(folderUrl)}>
-                      {BID_PHOTO_WORDS.openFolder}
+                {changes.selecting ? (
+                  <div style={headRow} data-bid-photos-select="on">
+                    <button type="button" style={phone ? { ...smallBtn, minHeight: 44 } : smallBtn} onClick={changes.cancelSelect}>
+                      {BID_PHOTO_CHANGE_WORDS.cancel}
                     </button>
-                  ) : null}
-                  {host.tiles.length === 0 && !phone ? (
-                    <button type="button" style={canAdd ? smallBlue : smallDead} disabled={!canAdd} title={canAdd ? undefined : BID_PHOTO_WORDS.trainingWhy} onClick={pickFiles} data-bid-photos-add-more="">
-                      {BID_PHOTO_WORDS.add}
+                    <span style={{ flex: 1 }} />
+                    <button type="button" style={{ ...(removePress.dead ? smallDead : smallRed), ...(phone ? { minHeight: 44 } : null) }} disabled={removePress.dead} onClick={() => void changes.removePicked()} data-bid-photos-remove={removePress.dead ? 'dead' : 'live'}>
+                      {removePress.label}
                     </button>
-                  ) : null}
-                </div>
-                {host.tiles.length === 0 && phone ? addControls : null}
+                  </div>
+                ) : (
+                  <div style={headRow}>
+                    <span style={headCount}>{gridHeadWords(photos)}</span>
+                    <span style={{ ...sub, fontSize: '0.8125rem' }}>newest first</span>
+                    <span style={{ flex: 1 }} />
+                    {changes.mine.size > 0 ? (
+                      <button type="button" style={phone ? { ...smallBtn, minHeight: 44 } : smallBtn} onClick={changes.startSelect} data-bid-photos-select="off">
+                        {BID_PHOTO_CHANGE_WORDS.select}
+                      </button>
+                    ) : null}
+                    {folderUrl ? (
+                      <button type="button" style={smallBtn} onClick={() => openInExternalBrowser(folderUrl)}>
+                        {BID_PHOTO_WORDS.openFolder}
+                      </button>
+                    ) : null}
+                    {host.tiles.length === 0 && !phone ? (
+                      <button type="button" style={canAdd ? smallBlue : smallDead} disabled={!canAdd} title={canAdd ? undefined : BID_PHOTO_WORDS.trainingWhy} onClick={pickFiles} data-bid-photos-add-more="">
+                        {BID_PHOTO_WORDS.add}
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+                {changes.held ? (
+                  <div style={heldBox} role="status" data-bid-photos-change-held="">
+                    <b>{changes.held.head}</b>
+                    {changes.held.lines.map((h) => (
+                      <span key={h.id}>
+                        <b>{h.name}</b>: {h.why}
+                      </span>
+                    ))}
+                    <button type="button" style={quiet} onClick={changes.clearHeld}>
+                      Hide this
+                    </button>
+                  </div>
+                ) : null}
+                {host.tiles.length === 0 && phone && !changes.selecting ? addControls : null}
                 <div style={grid}>
                   {photos.map((row, index) => {
-                    const words = gridTileWords(row, today)
+                    const mayChange = changes.mine.has(row.id)
+                    const preview = read.previews[row.id] ?? null
                     return (
-                      <button key={row.id} type="button" style={tileBtn} onClick={() => setOpen(index)} aria-label={`${words.name} · ${words.who}: open the photo`} data-bid-photo-tile={row.id}>
-                        <span style={thumbBox}>
-                          <BidPhotoThumb bidId={bid.id} row={row} preview={read.previews[row.id] ?? null} io={io} />
-                          {words.waiting ? (
-                            <span style={waitChip} title={row.fail_why ?? undefined}>
-                              {words.waiting}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span style={words.unnamed ? tileUnnamed : tileName}>{words.name}</span>
-                        <span style={tileWho}>{words.who}</span>
-                      </button>
+                      <BidPhotoGridTile
+                        key={row.id}
+                        bidId={bid.id}
+                        row={row}
+                        preview={preview}
+                        io={io}
+                        today={today}
+                        phone={phone}
+                        mayChange={mayChange}
+                        items={bidPhotoMenu(row, mayChange, Boolean(preview))}
+                        selecting={changes.selecting}
+                        picked={changes.picked.has(row.id)}
+                        onOpen={() => setOpen(index)}
+                        onToggle={() => changes.toggle(row.id)}
+                        onMenu={(item) => {
+                          if (item === 'drive') openInExternalBrowser(drivePhotoUrl(row.drive_file_id as string))
+                          else if (item === 'download') void changes.download(row)
+                          else void changes.removeOne(row)
+                        }}
+                        onRename={(name) => changes.rename(row, name)}
+                      />
                     )
                   })}
                 </div>

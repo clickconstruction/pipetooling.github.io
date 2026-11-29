@@ -17,10 +17,10 @@ summary: >
   opens the window. Half the plumbing exists: a bid's photo already has a landing folder, the
   Drive door already takes a bid, and a won bid's folder already becomes the job's folder. The
   train is nine small PRs with the photos icon first.
-next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is free to build since call 6 was answered on 2026-11-29, and owes a deploy of `bid-photos`. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
-size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: PRs 4 and 6 (S · M)
-blocker: Nothing for PR 6, which owes a migration and its push. Nothing for PR 4, which owes a deploy of `bid-photos`.
-opinion: build — PR 6 next, since call 11 is answered; PR 4 after it, since call 6 is answered
+next: Every PR of the train is built and on main. Two walks are owed. PR 4 (rename and remove, v2.8831, v2.8841, v2.8848, `bid-photos` deployed 2026-11-29): one walk on the ZZ Test bid in Drive. PR 6 (B and J, v2.8863 with its migration pushed 2026-11-29, and v2.8882): a look at a won ZZ Test bid on the Bid Board, as an estimator and as the office. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
+size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: none to build; the walks of PRs 4 and 6
+blocker: Nothing. PR 4's function is deployed and PR 6's migration pushed; their walks are owed.
+opinion: close out — walk PR 4 and PR 6 on ZZ Test rows, then retire the card
 ---
 
 # Bid photos, and a Links column that is always there (#306)
@@ -391,14 +391,16 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
 - *Left for PR 5*: the other four link icons still draw only when the link exists, so the camera does not line up
   down the column yet.
 
-**PR 4 · rename and remove (S).** Call 6 was answered on 2026-11-29: the person who added it and the office may remove. Nothing gates it. It owes a deploy of `bid-photos`.
+**PR 4 · rename and remove (S).** Call 6 was answered on 2026-11-29: the person who added it and the office may remove. The function is merged and deployed (2026-11-29). The walk is owed.
 - *Edge functions*: `bid-photos` gains `rename`, `remove` (Drive's trash, `removed_at` on the row)
-  and `restore`. Redeploy. **Built as v2.8831, the function alone, in a PR that is held and
-  unarmed.** It owes `supabase functions deploy bid-photos` after its merge, on the person's own
-  word. No screen calls the three yet, so the deploy changes nothing a person sees.
+  and `restore`. **Built as v2.8831, the function alone, merged and deployed on 2026-11-29**
+  (`bid-photos` from main at 10:00 UTC, in run 10's close). Its handler is proved under a test
+  against a stand-in Drive, not yet against the real one.
 - *Client*: rename in place, the ⋯ menu, Select with *Remove 2 photos* from `countedLabel`, the
-  Undo. **Not built.** It is a PR of its own after the function is deployed and its three actions
-  are walked on the ZZ Test bid, since the window calls what only the deployed function answers.
+  Undo. **Built as v2.8848** on the door v2.8841. It is seen on pictures made from the real
+  components with made-up photos, not on the live site. Its three actions are still to be walked
+  on the ZZ Test bid in Drive: a rename, a remove, a look in Drive's trash, Undo, and the test
+  photo taken back.
 - *Docs*: `docs/EDGE_FUNCTIONS.md` (the section amended); `docs/ACCESS_CONTROL.md` (who may
   remove); the guide.
 
@@ -415,16 +417,16 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
   board that is 124 grey link icons over 85 rows beside the grey cameras.
 
 **PR 6 · B and J: the job's pair beside the bid's (M).** Call 11 was answered on 2026-11-25: both pairs lettered, so nothing gates it. The owner's calls of 2026-11-10.
-- *Migration*: **built as v2.8863 (`20261129052954`), in a PR that is held and unarmed: it owes a
-  push on the person's own word.** It is a view gated on the bids the caller reads, not a definer,
+- *Migration*: **built as v2.8863 (`20261129052954`), merged and pushed on 2026-11-29** (run 10's
+  close; read back as written). It is a view gated on the bids the caller reads, not a definer,
   so the gate is `bids`' own policies. As planned:
   a read for the board that an estimator may call, `bid_board_job_doors(p_bid_ids uuid[])`,
   a definer that answers only for bids the caller can read (the same sub-select on `bids` the photo table
   uses, run as the caller before the definer part) and returns, for each, its job's id, number, Drive folder
   link and how many photos the job has. Nothing else of the job leaves it: no money, no customer. No policy on
   `jobs_ledger` changes, so an estimator still opens no job.
-- *Client*: **built as v2.8882, in a PR that is held and unarmed behind the migration's push.** Not
-  seen on a screen. As planned:
+- *Client*: **built as v2.8882, on main after the migration's push.** Not seen on a screen yet:
+  the look on a won ZZ Test bid is owed. As planned:
   the kernel's slots become Photos B · Folder B · Photos J · Folder J · Plans · CountTooling · Bid
   submission; the B letter on the bid's pair, the J pair once the bid has a job and empty until then; the J
   camera opens the Job photos window (`JobPhotosWindow.tsx`, its Drive read through `job-photos`), the J

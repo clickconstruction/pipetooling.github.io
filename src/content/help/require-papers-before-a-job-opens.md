@@ -218,6 +218,24 @@ On a job, the site's paper has no **Take off**. Open the development's page and 
 
 An estimator can read the block. Only the office can turn secrecy on or off.
 
+### A job that is in no development
+
+A job in no development has the same block on its own Documents tab. Find **Secrecy on this site** under **Papers before this job opens**. The site is the job's address.
+
+Turn it on the same way. Every job at that address takes the paper. So does a job at another spelling of the address, once the two are answered **Same place**.
+
+A job can already carry the paper of a development at its address. Then the block has no **Turn on secrecy for this site** press. The block says so instead. The development's page turns that secrecy on and off.
+
+A job in a development shows the block only while its development has secrecy on. The block has no press there. Open the development's page to turn it off.
+
+### While you send a paper
+
+**Send a paper** offers the same press. Name a site in the email window. When secrecy is not on for that site, **Secrecy on this site** shows under the site's line.
+
+A development can hold the address you named. When that development has secrecy on, the block offers no press. The block says so, and the development's page turns that secrecy on and off.
+
+Press **Turn on secrecy for this site** to turn it on there. Press **Only send this one** to send the one paper and leave secrecy off. More is in [find an agreement we sent or signed](/help/find-an-agreement-we-sent-or-signed#turn-on-secrecy-for-the-site-from-the-email-window).
+
 ## Ask the outside companies on the site
 
 A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.
