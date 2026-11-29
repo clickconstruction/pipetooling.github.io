@@ -219,7 +219,7 @@ A row can say more.
 
 A company that fails stays in the window with its reason. The rest are still asked.
 
-A sub is held for now. A sub's own paper cannot name a site yet.
+A sub on your roster is asked too. The sub signs their own paper, with the site named on it.
 
 ## Build the site's paper from settings
 
