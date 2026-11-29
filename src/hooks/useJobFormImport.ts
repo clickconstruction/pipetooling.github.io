@@ -23,10 +23,10 @@ import type { JobBillToParty } from '../lib/jobs/billToParty'
 import { workbenchLineBudget, type AwardBidBreakdown } from '../lib/jobs/awardBaseline'
 import { readLineBudgetSettings } from '../lib/jobs/lineBudgetSettingsStore'
 import type { FixtureRow, JobFormServiceType, MeServiceTypeColumns } from '../lib/jobs/jobFormTypes'
-import type { WinningGcOption } from '../components/jobs/PickWinningGcModal'
-import type { BidCarryAnswer, BidCarryAsk } from '../components/jobs/BidCarryWindow'
+import type { WinningGcOption } from '../lib/jobs/winningGcOption'
+import type { BidCarryAnswer, BidCarryAsk } from '../lib/jobs/bidCarryAsk'
 import { loadBidScheduleForJob } from '../lib/aiaBidScheduleIo'
-import type { JobBidLinkOption } from '../components/jobs/JobBidLinkChoiceModal'
+import type { JobBidLinkOption } from '../lib/jobs/jobBidLinkOption'
 
 type EstimatesRow = Database['public']['Tables']['estimates']['Row']
 type CustomerRow = Database['public']['Tables']['customers']['Row']

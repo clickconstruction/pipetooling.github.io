@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import type { BidWithBuilder } from '../types/bidWithBuilder'
-import type { RobotOpenQuestion } from '../components/bids/RobotNeedsSheet'
+import type { RobotOpenQuestion } from '../lib/bids/robotOpenQuestion'
 import { ROBOT_AUDIT_ROLES } from '../lib/bids/bidAudits'
 import { bestEffortGap, bestEffortGapNote } from '../lib/bids/bestEffort'
 import { referenceWholeValue } from '../../supabase/functions/_shared/referenceWhole'

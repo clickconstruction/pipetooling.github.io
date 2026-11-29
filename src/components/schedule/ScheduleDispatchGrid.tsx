@@ -35,6 +35,7 @@ import { shortDowLabel } from '../../lib/scheduleDispatch/hubDayLabels'
 import { ScheduleDispatchPlusCopyMenu } from './ScheduleDispatchPlusCopyMenu'
 import { ScheduleDispatchWeekNav } from './ScheduleDispatchWeekNav'
 import { EmptyState } from '../EmptyState'
+import type { ScheduleDispatchCardPlacementVariant, ScheduleDispatchCardPlacementMode } from '../../lib/schedule/scheduleDispatchCardPlacement'
 
 function formatDayHeader(dateKey: string): { dow: string; md: string } {
   const d = referenceDateForWorkDateYmd(dateKey)
@@ -48,8 +49,7 @@ function cellKey(assigneeUserId: string, workDate: string): string {
   return `${assigneeUserId}\t${workDate}`
 }
 
-export type ScheduleDispatchCardPlacementVariant = 'linked' | 'unlinked' | 'move'
-export type ScheduleDispatchCardPlacementMode = { sourceBlockId: string; variant: ScheduleDispatchCardPlacementVariant }
+export type { ScheduleDispatchCardPlacementVariant, ScheduleDispatchCardPlacementMode }
 
 function ScheduleDispatchBlockCard({
   block,

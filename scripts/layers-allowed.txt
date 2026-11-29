@@ -3,38 +3,19 @@
 # This list only shrinks. `npm run check:layers -- --write` takes off the rows that are mended.
 # A row is added by hand alone, and only when a listed file was renamed.
 src/hooks/useBidEditController.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useBidPricingRows.ts -> src/components/bids/PackageAndSendBidPricingModal.tsx
-src/hooks/useBidRobotLayer.ts -> src/components/bids/RobotNeedsSheet.tsx
 src/hooks/useBoardCustomerLines.ts -> src/components/gc/messages/useMessagesLive.ts
 src/hooks/useBoardDots.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useBringBidStages.ts -> src/components/jobs/BidCarryWindow.tsx
 src/hooks/useBulkGeneratePayStubs.ts -> src/components/people/peopleHoursTabShared.ts
-src/hooks/useDashboardBillingInvoices.ts -> src/components/jobs/DetailJobModal.tsx
-src/hooks/useDashboardMyTeamSectionState.ts -> src/components/clock-sessions/AssignSessionJobPopover.tsx
-src/hooks/useDashboardOverheadSnapshot.ts -> src/components/people/OverheadLensModal.tsx
-src/hooks/useDispatchInbox.ts -> src/components/DispatchInboxSection.tsx
 src/hooks/useDrawBillPick.tsx -> src/components/jobs/SubSheetDrawBillModal.tsx
 src/hooks/useEstimateDetailData.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useEstimatorInbox.ts -> src/components/EstimatorInboxSection.tsx
 src/hooks/useJobFormAutosaveEngine.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
-src/hooks/useJobFormImport.ts -> src/components/jobs/BidCarryWindow.tsx
-src/hooks/useJobFormImport.ts -> src/components/jobs/JobBidLinkChoiceModal.tsx
-src/hooks/useJobFormImport.ts -> src/components/jobs/PickWinningGcModal.tsx
-src/hooks/useJobFormInvoiceActions.ts -> src/components/jobs/JobFormBillToEditor.tsx
-src/hooks/useJobFormPaymentActions.ts -> src/components/jobs/useJobFormAutosaveSlice.ts
 src/hooks/useJobMessages.ts -> src/components/gc/messages/useMessagesLive.ts
 src/hooks/useJobThreadSummary.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useJobsMercuryAllocations.ts -> src/components/MercuryTransactionAllocationsModal.tsx
 src/hooks/useJobsMercuryAllocations.ts -> src/components/jobs/PartsUnattributedMercuryListModal.tsx
-src/hooks/usePipelineMoneyOpportunities.ts -> src/components/jobs/PipelineMoneyOpportunities.tsx
 src/hooks/useQuickEstimateDoor.ts -> src/components/estimates/QuickEstimateWizard.tsx
 src/hooks/useQuickfillMessages.ts -> src/components/gc/messages/useMessagesLive.ts
-src/hooks/useReportPhotos.ts -> src/components/reports/ReportPhotoTiles.tsx
 src/hooks/useScheduleDispatchAddBlockModal.ts -> src/components/schedule/ScheduleDispatchAddBlockModal.tsx
-src/hooks/useScheduleDispatchHubModes.ts -> src/components/schedule/ScheduleDispatchGrid.tsx
 src/hooks/useScheduleDispatchHubModes.ts -> src/components/schedule/scheduleDispatchRemoveBlockModal.tsx
-src/hooks/useSettingsMyReports.ts -> src/components/MyReportsModal.tsx
-src/hooks/useTakeoffPartsCatalog.ts -> src/components/bids/SortableRoughPartLineRow.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskFinishSheet.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPercentSheet.tsx
 src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPhotoSheet.tsx
@@ -44,6 +25,5 @@ src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskHandOnSheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskMoveDaySheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskPassSheet.tsx
 src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskStuckSheet.tsx
-src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/TeamSummaryInline.tsx
 src/hooks/useTeamSummaryData.ts -> src/components/people/teamSummary/formatters.ts
 src/hooks/useWorkbenchHelp.ts -> src/components/SpotlightTour.tsx

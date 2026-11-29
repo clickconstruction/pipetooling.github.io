@@ -28,7 +28,7 @@ import {
 import { finalDrawDiscountSweep } from '../lib/jobs/stagePlanForm'
 import { planPayerCarves } from '../lib/jobs/splitByPayer'
 import type { FixtureRow, PaymentRow } from '../lib/jobs/jobFormTypes'
-import type { BillToEditorInvoice } from '../components/jobs/JobFormBillToEditor'
+import type { BillToEditorInvoice } from '../lib/jobs/billToEditorInvoice'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 
 export type JobFormInvoiceActionsArgs = {

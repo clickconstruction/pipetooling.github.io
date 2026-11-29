@@ -4,21 +4,9 @@ import { displayReportTemplateName } from '../lib/reportTemplateDisplayName'
 import { isReportSignatureImageDataUrl } from '../lib/reportSignatureField'
 import { emptyWords, emptyWordsWithPress } from '../lib/emptyWords'
 import { EmptyState } from './EmptyState'
+import type { ReportForMyReports } from '../lib/reportForMyReports'
 
-export type ReportForMyReports = {
-  id: string
-  template_id: string
-  template_name: string
-  job_display_name: string
-  job_ledger_id?: string | null
-  project_id?: string | null
-  bid_id?: string | null
-  created_at: string
-  created_by_name: string
-  field_values?: Record<string, string>
-  reported_at_lat?: number | null
-  reported_at_lng?: number | null
-}
+export type { ReportForMyReports }
 
 type Props = {
   open: boolean

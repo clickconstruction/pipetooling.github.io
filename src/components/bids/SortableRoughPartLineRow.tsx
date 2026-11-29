@@ -19,18 +19,11 @@ import { takeoffCellKeys } from '../../lib/bids/bidCellHistory'
 import { STAGE_KEYS, toggleStage, weightsEqual, type StageSplitLookup, type StageWeights } from '../../lib/bids/materialsByStage'
 import type { StageSplitScopeKey } from '../../lib/bids/materialsByStageIo'
 import { Money } from '../Money'
+import type { PartType } from '../../lib/bids/roughPartType'
 
 type MaterialPart = Database['public']['Tables']['material_parts']['Row']
 
-export interface PartType {
-  id: string
-  service_type_id: string
-  name: string
-  category: string | null
-  sequence_order: number
-  created_at: string
-  updated_at: string
-}
+export type { PartType }
 
 export type RoughTakeoffMaterialPart = MaterialPart & { part_types?: PartType | null }
 

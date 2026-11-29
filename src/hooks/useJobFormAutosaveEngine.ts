@@ -32,7 +32,8 @@ import { discountSnapshot, type DiscountSnapshotEntry } from '../lib/jobs/discou
 import { fixtureRowsFromDb } from '../lib/jobs/jobFormFixtureHydrate'
 import type { JobFormDevelopmentRow } from '../lib/jobs/jobDevelopments'
 import type { FixtureRow, MaterialRow, PaymentRow } from '../lib/jobs/jobFormTypes'
-import { useJobFormAutosaveSlice, type JobFormAutosaveSlice } from '../components/jobs/useJobFormAutosaveSlice'
+import { useJobFormAutosaveSlice } from '../components/jobs/useJobFormAutosaveSlice'
+import type { JobFormAutosaveSlice } from '../lib/jobs/jobFormAutosaveSlice'
 import { heldDatesToTell } from '../lib/autosaveDateHold'
 import { unfinishedDateMessage } from '../lib/dateBoxEntry'
 

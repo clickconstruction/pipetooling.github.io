@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { denverCalendarDayKey } from '../utils/dateUtils'
 import { loadOverheadPoolSnapshot, loadOverheadPoolSnapshotInputs } from '../lib/overheadPoolSnapshot'
 import { dashboardOverheadCacheIsFresh, dashboardOverheadCacheKey } from '../lib/dashboardOverheadCard'
-import type { OverheadLensDetail } from '../components/people/OverheadLensModal'
+import type { OverheadLensDetail } from '../lib/overheadLensDetail'
 
 /** The JSON-safe slice of the 90-day snapshot the Dashboard card and its lens modal need. */
 export type DashboardOverheadPayload = {

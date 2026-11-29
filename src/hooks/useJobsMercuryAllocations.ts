@@ -8,7 +8,7 @@ import {
   fetchUnattributedMercuryLinesForManyJobs,
   type UnattributedMercuryLineForJob,
 } from '../lib/fetchUnattributedMercuryForManyJobs'
-import type { MercuryAllocSavedDetail } from '../components/MercuryTransactionAllocationsModal'
+import type { MercuryAllocSavedDetail } from '../lib/mercuryAllocSaved'
 import { isSelectableOption, type SearchableSelectOption } from '../lib/searchableSelectOptions'
 import { mercuryQuickAssignUserAttribution } from '../lib/mercuryQuickAssignUserAttribution'
 import type { BankingAttributionUser } from '../lib/mercuryCardNicknameUserMatch'
