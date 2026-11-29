@@ -9,6 +9,7 @@
 import { useState, type CSSProperties } from 'react'
 import { EmptyState } from '../../EmptyState'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
+import { phoneThumbPressesCss } from '../../../lib/phonePress'
 import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
 import { amendmentDayLabel } from '../../../lib/people/personAmendments'
 import {
@@ -35,6 +36,9 @@ const CARD: CSSProperties = { background: 'var(--surface)', border: '1px solid v
 const FIELD: CSSProperties = { padding: '0.35rem 0.55rem', border: '1px solid var(--border-strong)', borderRadius: 7, fontSize: '0.82rem', background: 'var(--bg-page)', color: 'var(--text-base)', fontFamily: 'inherit', boxSizing: 'border-box' }
 const HEAD: CSSProperties = { margin: '0 0 0.45rem', fontSize: '0.7rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--text-faint)', fontWeight: 700 }
 const NUMBER: CSSProperties = { display: 'inline-block', padding: '0.05rem 0.45rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', whiteSpace: 'nowrap' }
+
+/** On a phone every press on the case stands a fingertip tall (the audit of 2026-11-20 read them under 44 px). */
+const CASE_THUMB_CSS = phoneThumbPressesCss('[data-person-case]')
 
 const press = (primary: boolean, dead = false): CSSProperties => ({
   font: 'inherit',
@@ -138,7 +142,9 @@ export function PersonCaseView({
   }
 
   return (
-    <div style={{ maxWidth: '88ch' }} data-testid="person-case-view">
+    <div style={{ maxWidth: '88ch' }} data-testid="person-case-view" data-person-case>
+      {/* On a phone every press on the case stands a fingertip tall: the app's one rule for a shell (v2.8959). */}
+      <style>{CASE_THUMB_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
         <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
           {caseStandingWords(counts)}. The file numbers each item, so two people never take the same number.

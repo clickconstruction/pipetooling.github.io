@@ -36,9 +36,30 @@ describe('PersonStandingWindow (punch list #315, upgrade 4b)', () => {
     show()
     expect(screen.getByTestId('person-standing-now').textContent).toBe('Employee · since Jun 1, 2026 · still engaged')
     const items = within(screen.getByRole('dialog', { name: 'Standing' })).getAllByRole('listitem')
-    expect(items[0]?.textContent).toContain('Employee since Jun 1, 2026, by how they were paid')
-    expect(items[1]?.textContent).toContain('Subcontractor from Feb 1, 2026 to May 31, 2026, by a signed paper')
-    expect(items[1]?.textContent).toContain('the February agreement')
+    // One fact a line, the days apart from the words around them: each label, then its value alone.
+    const facts = (li: Element | undefined) => {
+      const cells = [...(li?.querySelectorAll('[data-value-lines] > span') ?? [])].map((c) => c.textContent)
+      return cells.reduce<Record<string, string>>((acc, c, i) => (i % 2 === 0 ? acc : { ...acc, [cells[i - 1] ?? '']: c ?? '' }), {})
+    }
+    expect(facts(items[0])).toEqual({ As: 'Employee', 'First day': 'Jun 1, 2026', 'Last day': 'Still engaged', 'The fact comes from': 'How they were paid' })
+    expect(facts(items[1])).toEqual({ As: 'Subcontractor', 'First day': 'Feb 1, 2026', 'Last day': 'May 31, 2026', 'The fact comes from': 'A signed paper · the February agreement' })
+    // A day is a value by itself, never words inside a sentence.
+    expect([...(items[1]?.querySelectorAll('[data-value="worked-out"]') ?? [])].map((b) => b.textContent)).toEqual(['Subcontractor', 'Feb 1, 2026', 'May 31, 2026'])
+  })
+
+  it('a stretch with a note says it on a line of its own', () => {
+    show({ rows: [row('g1', 'employee', '2026-06-01', null, { note: ' Moved from the trade crew. ' })] })
+    const item = within(screen.getByRole('dialog', { name: 'Standing' })).getAllByRole('listitem')[0]
+    expect(item?.textContent).toContain('NoteMoved from the trade crew.')
+  })
+
+  it('on a phone every press in the window stands a fingertip tall, by the shell rule', () => {
+    show()
+    const win = screen.getByTestId('person-standing-window')
+    expect(win.hasAttribute('data-person-standing')).toBe(true)
+    const css = win.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('@media (max-width: 640px)')
+    expect(css).toContain('[data-person-standing] button { min-height: 44px !important; }')
   })
 
   it('changes the standing from a day: the other kind is offered, and the door takes one change', async () => {

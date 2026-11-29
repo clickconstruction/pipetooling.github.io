@@ -144,6 +144,8 @@ A person's roster row says what they are today. The row does not say what they w
 
 The strip then reads the standing, like *Subcontractor · since Mar 3, 2025 · still engaged*.
 
+The window lists each stretch on file, the newest first. Each one reads a fact a line. You see what the person was, the first day, the last day and where the fact comes from.
+
 Did the person move from one to the other? Press {{button:blue|Change to employee…}} and set the day. The running stretch ends the day before. The new one starts on that day.
 
 Press *End the stretch…* when someone leaves. Set their last day.
@@ -166,6 +168,8 @@ Each row names the person and what the plan is about. It shows how long the plan
 To say yes, tell the agent in a session to apply it. The agent checks the plan against the file again first. A plan that no longer fits is not written.
 
 A row marked *no longer matches* was not written. The file changed after the plan was made. The agent plans again.
+
+The list holds 200 waiting plans, the oldest first. When more wait, a line under the list says how many.
 
 With a person's file open, the list is that person's alone. A line under the list names each other person a plan waits on. Press a name to open that file.
 

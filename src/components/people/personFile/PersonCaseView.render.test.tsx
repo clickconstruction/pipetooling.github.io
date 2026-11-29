@@ -130,6 +130,15 @@ describe('PersonCaseView (punch list #315)', () => {
     expect(screen.queryByRole('button', { name: 'Close Item 3' })).toBeNull()
   })
 
+  it('on a phone every press on the case stands a fingertip tall, by the shell rule (v2.8959)', () => {
+    show()
+    const view = screen.getByTestId('person-case-view')
+    expect(view.hasAttribute('data-person-case')).toBe(true)
+    const css = view.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('@media (max-width: 640px)')
+    expect(css).toContain('[data-person-case] button { min-height: 44px !important; }')
+  })
+
   it('names the reason when the case could not be read', () => {
     show({ heldWhy: 'relation "person_case_items" does not exist' })
     expect(screen.getByTestId('case-held').textContent).toContain('could not be read')
