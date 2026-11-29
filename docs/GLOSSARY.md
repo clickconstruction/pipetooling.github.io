@@ -2590,6 +2590,7 @@ Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*)
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
 Since v2.8798 a window that fills a phone marks the same store as its own kind (`markPhoneWindowOpen`: the task window's `TaskWindowShell`, the On site tab's `Sheet` and a thread's `ThreadWindow`), and the pill waits until it closes (`updatePillStands`).
+Since v2.8875 on a phone the pill also waits while the page is held still by the app's one scroll lock (`subscribeBodyScrollLock` in `bodyScrollLock.ts`), which is while any window is open, hand-made or not, and a phone sheet keeps its own rule.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
