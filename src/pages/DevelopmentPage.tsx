@@ -133,7 +133,7 @@ import { tripHistoryLines } from '../lib/trips/tripHistory'
 import { NO_TRIP_PEOPLE, tripOfRecord } from '../lib/trips/tripRecord'
 import { tripsStripWords } from '../lib/trips/tripsLook'
 import { scheduleLookWords } from '../lib/startChecks/startChecks'
-import { contactName } from '../lib/startChecks/startCheckRows'
+import { siteContactName } from '../lib/startChecks/siteContact'
 import { isOfficeRole } from '../lib/doorRoles'
 import { foldPhotoBatches } from '../lib/developments/photoLines'
 
@@ -450,7 +450,7 @@ export default function DevelopmentPage() {
   )
   const [scheduleWantsFar, setScheduleWantsFar] = useState(false)
   const siteFar = useSiteIsFar(siteAddress, scheduleWantsFar)
-  const siteStart = useSiteStartChecks({ developmentId: developmentId ?? '', jobs: scheduleJobs, contact: contactName({ gcContact: people?.gcContact?.name, gc: data?.customer?.name }), far: siteFar, enabled: !!data && !!developmentId, role, todayYmd: todayYmdInAppTz() })
+  const siteStart = useSiteStartChecks({ developmentId: developmentId ?? '', jobs: scheduleJobs, contact: siteContactName({ gcContact: people?.gcContact?.name, siteGc: data?.gcCustomer?.name, siteCustomer: data?.customer?.name }), far: siteFar, enabled: !!data && !!developmentId, role, todayYmd: todayYmdInAppTz() })
   const scheduleNeedsFar = siteStart.shows && !siteStart.notice.own
   useEffect(() => {
     if (scheduleNeedsFar) setScheduleWantsFar(true)

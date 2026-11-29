@@ -223,7 +223,7 @@ Every ask is kept with its day. An open bullet then reads when you asked and how
 
 On the Schedule look, the banner has one **Ask** press for the whole site. It covers every stage whose day to decide is near.
 
-The office's Dashboard says when a customer owes us answers. Press **Open the list** on that line to go to the site.
+The office's Dashboard says when a customer owes us answers. The line names the same person the Schedule look names. Press **Open the list** on that line to go to the site.
 
 ## Go or hold
 
