@@ -1,8 +1,8 @@
 ---
-name: "The type check in parts: three programs and the memory line are built; the app program is cut by project references, by layer, and steps 1 and 2 of that train are built, the layering check and the role type's home, with the first three of step 3's four PRs"
+name: "The type check in parts: three programs and the memory line are built; the app program is cut by project references, by layer, and steps 1, 2 and 3 of that train are built: the layering check, the role type's home, and the lowest layer reading nothing above it"
 number: 434
 group: ready
-status: measured 2026-11-24 on a GitHub runner and a dev Mac · the whole program needs 12.0 to 12.3 GB and grows about 190 MB a day · v2.8482 sized the heap from the machine · PR 1 built the same day (v2.8505): npm run typecheck runs three programs, the largest 8.6 GB, and the build checks the app part alone · PR 2 built 2026-11-27 (v2.8696, its line corrected in v2.8707): every tsc ends with a line on its memory and warns from four fifths of its cap · measured again 2026-11-27: the largest part peaks at 9.3 GB, 70% of a runner's cap; no short list of heavy files; the typed database client holds 80 MB; TypeScript 7 is five times as fast and no lighter · PR 3's way chosen 2026-11-27: project references, by layer first · sized the same day as a train of its own · its step 1 built (v2.8749): check:layers refuses a new import that reaches up a layer · one measure run read what declarations cost and save: 2 exports to mend, and the lowest project alone takes the largest part from 9.3 to 7.3 GB · its step 2 built (v2.8757): the type UserRole lives under src/types, and the list fell from 232 rows to 140 · its step 3's first PR built (v2.8788): five shared pieces' types have homes under src/lib, and the list holds 126 rows · its second built (v2.8793): nine feature folders' types have homes under src/lib, the list holds 104 rows, and CLAUDE.md states the rule · its third built (v2.8804): the job window's, the Lien desk's papers' and People's types have homes under src/lib, and the list holds 83 rows
+status: measured 2026-11-24 on a GitHub runner and a dev Mac · the whole program needs 12.0 to 12.3 GB and grows about 190 MB a day · v2.8482 sized the heap from the machine · PR 1 built the same day (v2.8505): npm run typecheck runs three programs, the largest 8.6 GB, and the build checks the app part alone · PR 2 built 2026-11-27 (v2.8696, its line corrected in v2.8707): every tsc ends with a line on its memory and warns from four fifths of its cap · measured again 2026-11-27: the largest part peaks at 9.3 GB, 70% of a runner's cap; no short list of heavy files; the typed database client holds 80 MB; TypeScript 7 is five times as fast and no lighter · PR 3's way chosen 2026-11-27: project references, by layer first · sized the same day as a train of its own · its step 1 built (v2.8749): check:layers refuses a new import that reaches up a layer · one measure run read what declarations cost and save: 2 exports to mend, and the lowest project alone takes the largest part from 9.3 to 7.3 GB · its step 2 built (v2.8757): the type UserRole lives under src/types, and the list fell from 232 rows to 140 · its step 3's first PR built (v2.8788): five shared pieces' types have homes under src/lib, and the list holds 126 rows · its second built (v2.8793): nine feature folders' types have homes under src/lib, the list holds 104 rows, and CLAUDE.md states the rule · its third built (v2.8804): the job window's, the Lien desk's papers' and People's types have homes under src/lib, and the list holds 83 rows · its fourth built (v2.8814): what the lowest layer read from 19 hooks and one context has a home under src/lib, the list holds 54 rows, all the hooks', and step 3 is done
 summary: >
   One tsc over all of src needed 12.3 GB of heap on 2026-11-24 and grew about 190 MB a day, and a
   GitHub runner can give about 13.3 GB. Since v2.8505 the check runs the same files as three
@@ -14,11 +14,11 @@ summary: >
   by layer first. Since v2.8749 a check refuses a new import that reaches up a layer. A measure run of
   2026-11-27 says the lowest project alone takes the largest part from 9.3 to 7.3 GB, for one mend.
   This card holds the numbers, the plan, the train's sizes and the measuring script.
-next: Step 3's last PR, cut from fresh main after the third merges: the 26 lowest files that still reach up, 29 rows of scripts/layers-allowed.txt, to 19 hooks and one context, 12 of the rows values. A file an open PR touches goes last. Each type or constant gets its home in the lower layer and the upper file exports it again. Then step 4a, the lowest project, which the measure run sized at one mend. Each step waits for its own yes.
-size: M as a train of three (M · S · L); PR 3 (L) is a train of its own, sized in the card; its steps 1 and 2 (S, S) are built; left of the short way: 3 (M), 4a (M), 6a (M)
+next: Step 4a, the lowest project, on its own yes. Step 3 is done, so no file of the lowest folders reads a layer above it. Step 4a makes lib, utils, types, constants and the kernels one project the other programs read as declarations. The measure run sized it at two PRs, tooling of about 15 files and one export to annotate, the typed database client in src/lib/supabase.ts. It owes nothing on prod. Then step 6a.
+size: M as a train of three (M · S · L); PR 3 (L) is a train of its own, sized in the card; its steps 1, 2 and 3 (S, S, M) are built; left of the short way: 4a (M), 6a (M)
 blocker: none
-ver: v2.8482 · 8505 · 8696 · 8707 · 8749 · 8757 · 8788 · 8793 · 8804
-opinion: build, a step at a time — the measure run says step 4a is the memory win (2.0 GB off the largest part, the room from 20 to 50 days to about 50 to 130) and 6a the time win; steps 3 and 4a are seven PRs between here and that
+ver: v2.8482 · 8505 · 8696 · 8707 · 8749 · 8757 · 8788 · 8793 · 8804 · 8814
+opinion: build, a step at a time — the measure run says step 4a is the memory win (2.0 GB off the largest part, the room from 20 to 50 days to about 50 to 130) and 6a the time win; step 4a is two PRs between here and that
 mockup: not required — build tooling, no screen
 ---
 
@@ -85,6 +85,10 @@ run. This card is the real cut. Its first PR shipped as v2.8505, and
   window's Activity panel, `components/jobs` and `components/people` have homes under `src/lib`.
   `PersonKind` moved down from the roster hook with them, which mended two of the fourth PR's rows.
   The list holds 83 rows: 29 of the lowest folders' in 26 files, and the hooks' 54.
+- **Its fourth PR is built (v2.8814), and step 3 with it.** What the lowest layer read from 19 hooks
+  and one context has a home under `src/lib`, 11 of the 29 rows a value. One hook that lived under
+  `src/lib` moved up to `src/hooks`. The list holds 54 rows, all the hooks', in 39 files. No file of
+  the lowest folders reads a layer above it.
 
 ## What was measured for the cut
 
@@ -280,7 +284,7 @@ Counted on `origin/main` that day with a read-only import map. Steps 1 and 2 are
 |---|---|---|---|---|
 | 1. The layering check. **Built, v2.8749** | a script, its kernel, its test, a list of 232 rows | 1 | S | nothing; it holds the tangle where it is |
 | 2. `UserRole`'s home. **Built, v2.8757** | 92 files, one line each; a sweep that merged alone | 1 | S | nothing; the lowest files reaching up fell from 168 to 79 |
-| 3. The other lowest files that reach up. **PRs 1, 2 and 3 of 4 built, v2.8788, v2.8793 and v2.8804**: 14 rows, then 22, then 21 | 79 files and 50 targets, 71 names, 767 lines of types and 97 of values; left after PR 3: 26 files, 29 rows, 20 targets | 4 | M | nothing; it opens step 4 |
+| 3. The other lowest files that reach up. **Built in four PRs, v2.8788, v2.8793, v2.8804 and v2.8814**: 14 rows, then 22, then 21, then 29 | 79 files and 50 targets, 71 names, 767 lines of types and 97 of values; none left | 4 | M | nothing; it opens step 4 |
 | 4a. The lowest project: `lib`, `utils`, `types`, `constants`, the kernels | 4,739 files, 745,913 lines; tooling of about 15 files; one export to mend, measured | 2 | M | measured: 2.0 GB of peak off `tests-rest` and off the app part, 2.8 GB off `tests-lib` |
 | 4b. `src/content` as a plain fourth part, any day | 6,551 files, 100,123 lines; tooling of about 8 files | 1 | S | 0.4 to 0.5 GB off the app part alone, so no room on the largest part |
 | 5. The hooks as a project | 524 files; 39 files and 3 contexts to untangle | 3 to 4 | M | about 0.3 GB; it can be skipped, since the hooks fit inside 6a |
