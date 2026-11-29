@@ -39,10 +39,13 @@ describe('which rule a file answers to', () => {
     }
     expect(k.ruleFor('src/hooks/useThing.ts')?.name).toBe('hooks')
     expect(k.ruleFor('src/hooks/useSheet.tsx')?.name).toBe('hooks')
+    for (const file of ['src/components/A.tsx', 'src/components/jobs/useJobThing.ts', 'src/contexts/ToastContext.tsx']) {
+      expect(k.ruleFor(file)?.name, file).toBe('components')
+    }
   })
 
-  it('rules no test, no declaration file and no file of an upper folder', () => {
-    for (const file of ['src/lib/a.test.ts', 'src/hooks/useThing.test.tsx', 'src/lib/lens/lensWindow.d.ts', 'src/components/A.tsx', 'src/pages/Jobs.tsx', 'src/contexts/ToastContext.tsx', 'src/App.tsx', 'src/lib/readme.md']) {
+  it('rules no test, no declaration file, no page and no file straight under src', () => {
+    for (const file of ['src/lib/a.test.ts', 'src/hooks/useThing.test.tsx', 'src/components/A.render.test.tsx', 'src/lib/lens/lensWindow.d.ts', 'src/pages/Jobs.tsx', 'src/test/renderSmokeMocks.tsx', 'src/App.tsx', 'src/lib/readme.md']) {
       expect(k.ruleFor(file), file).toBeUndefined()
     }
   })
@@ -61,6 +64,14 @@ describe('which rule a file answers to', () => {
     const hooks = k.LAYER_RULES.find((rule) => rule.name === 'hooks')!
     for (const target of ['src/lib/a.ts', 'src/hooks/useAuth.ts', 'src/contexts/ToastContext.tsx']) expect(k.isAbove(hooks, target), target).toBe(false)
     for (const target of ['src/components/jobs/A.tsx', 'src/pages/Jobs.tsx', 'src/test/renderSmokeMocks.tsx', 'src/main.tsx']) expect(k.isAbove(hooks, target), target).toBe(true)
+  })
+
+  it('lets a component or a context read everything but the pages, the test helpers and the files straight under src', () => {
+    const components = k.LAYER_RULES.find((rule) => rule.name === 'components')!
+    for (const target of ['src/lib/a.ts', 'src/hooks/useAuth.ts', 'src/contexts/ToastContext.tsx', 'src/components/jobs/A.tsx', 'src/content/releaseNotes.ts']) {
+      expect(k.isAbove(components, target), target).toBe(false)
+    }
+    for (const target of ['src/pages/Jobs.tsx', 'src/test/renderSmokeMocks.tsx', 'src/main.tsx']) expect(k.isAbove(components, target), target).toBe(true)
   })
 
   it('names no folder as both a rule\'s own and above it', () => {
