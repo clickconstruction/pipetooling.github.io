@@ -26,7 +26,9 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55440}"
 NAME="pgtest-site-secrecy"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_site_secrecy.sql)"
+# The ground, then the file that restates three of its functions (a development's site also takes the jobs at its
+# address): applied in that order, so the scenario below runs over the functions as they stand on main.
+WRITES="$(ls supabase/migrations/*_site_secrecy.sql supabase/migrations/*_site_secrecy_takes_its_address.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -43,8 +45,9 @@ sleep 5
 psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql -U "$user" -h localhost -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 pgtest_migrate
-# A second run must change nothing: the table, its indexes and the column are there, the policy and the two triggers
-# are remade, and every function is replaced by itself with the grants it had.
+# A second run must change nothing: the table, its indexes and the column are there, the policy and the triggers
+# are remade, and every function is replaced by itself with the grants it had. The ground puts three functions back
+# as it wrote them, and the file after it restates them again.
 for w in $WRITES; do
   psql_as postgres -f - < "$w" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $w"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 done

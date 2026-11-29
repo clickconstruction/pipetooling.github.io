@@ -1,6 +1,8 @@
 # 20261127075633_case_items_direct_grants_revoked.sql (2026-11-27, v2.8727)
 
-The direct grants on a case's items are revoked, and so are the ones nothing uses on the correction links. Punch list #315, the audit's leak, on the answer of 2026-11-25 recorded in the card's audit section: *Fix all of them; the leak closed by revoking the direct grants.* The yes covers the build. The push waits on its own.
+The direct grants on a case's items are revoked, and so are the ones nothing uses on the correction links. Punch list #315, the audit's leak, on the answer of 2026-11-25 recorded in the card's audit section: *Fix all of them; the leak closed by revoking the direct grants.* The yes covers the build. The push took its own: the person's word at the close of run 10, relayed by the managing session, that every written PR goes to main with its push.
+
+**Applied** to prod on 2026-11-29 at 10:26 UTC with `bash scripts/db-push.sh`, a minute after #10072 merged, together with `20261129054642`, another lane's file merged at the same time, after a dry run that named those two alone. The read before matched *Expected before* below. The read after matched *Verify after the push*: `authenticated` holds SELECT on the case items and INSERT, SELECT and UPDATE on the links, `anon` has no row on either, and `hr_agent` is as before.
 
 ## Why
 
@@ -21,12 +23,9 @@ Three `REVOKE`s on two tables, one more that says again what already holds, and 
 
 With no privilege the database refuses the statement before any trigger runs, in the same words whatever it names: `42501 permission denied for table …`.
 
-## What is still open
+## What it left open, closed since
 
-**INSERT and UPDATE on `person_file_amendments` for the signed-in role.** The HR tab adds a link and takes one off by writing the table as the signed-in dev (`src/lib/people/personAmendmentsIo.ts`), so those two cannot be revoked until the tab writes another way. A signed-in user who is not a dev can still put the guard's question to this table. Two ways close it, and the pick is the person's, asked on 2026-11-27:
-
-- **The door.** Move the tab's two writes behind `dev_hr_entry_write`, the dev-gated function the dev seat already uses, which carries a link (`amendments[]`) and a withdrawal (`withdraw_amendments[]`). Then revoke INSERT and UPDATE in a later migration, pushed once that client is live.
-- **The guard asks first.** Make `person_file_amendments_guard` tell a dev, the two doors and the HR agent's key from everyone else before it answers anything. One migration, no client change, and the grants stay.
+**INSERT and UPDATE on `person_file_amendments` for the signed-in role.** The HR tab added a link and took one off by writing the table as the signed-in dev, so those two could not be revoked with the rest. Two ways were put to the person on 2026-11-27, the door or a guard that asks who is calling first, and the pick was **A, the door**. v2.8730 moved the tab's two writes behind `dev_hr_entry_write`, and [`20261127163949`](./20261127163949_links_direct_grants_revoked.md) (v2.8739) revokes the two privileges.
 
 ## What nothing loses
 
