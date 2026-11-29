@@ -10,7 +10,7 @@
  *
  * Pure. The reads are `siteCompaniesIo.ts`. Nothing here sends anything.
  */
-import { countedLabel } from '../batchWords'
+import { batchOutcomeWords, countedLabel, type BatchOutcome } from '../batchWords'
 import { shortDay } from '../jobs/jobPapers'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
@@ -50,7 +50,7 @@ export const SITE_ASK_WORDS = {
   lead: 'These companies are on a job or a bid at this site. Each gets its own email with its own link.',
   /** In place of who signs, when nobody with an address is on file. */
   nobody: 'Nobody to sign is on file.',
-  heldNoEmail: 'Held: no email on file. Open its record.',
+  heldNoEmail: 'Held: no email on file.',
   /** Until a sub's own paper can name a site. */
   heldSub: 'Held: a sub’s paper cannot name a site yet.',
   none: 'Nothing waiting on an outside company. No company is on a job or a bid at this site yet.',
@@ -60,6 +60,19 @@ export const SITE_ASK_WORDS = {
 } as const
 
 const COMPANY = ['company', 'companies'] as const
+
+/** The door of a company held for want of an address: a link where the app has one, else where to add it, in words. */
+export function siteHeldDoor(row: Pick<SiteCompany, 'kind' | 'id'>): { href: string | null; words: string } {
+  if (row.kind === 'gc') return { href: `/customers/${row.id}`, words: 'Open its record' }
+  if (row.kind === 'supply_house') return { href: null, words: 'Add a rep with an email on Materials, under Supply Houses.' }
+  if (row.kind === 'trade') return { href: null, words: 'Add its email on the company’s record.' }
+  return { href: null, words: '' }
+}
+
+/** After a run: the toast, and the line over the companies that were not asked. */
+export function siteAskOutcomeWords(done: number, failed: number): BatchOutcome {
+  return batchOutcomeWords({ verb: 'send', past: 'asked', done, failed, noun: COMPANY })
+}
 
 /** One row a company: every reason kept in the order it was seen, and the first person with an address signs. */
 export function gatherSiteCompanies(seen: ReadonlyArray<SiteCompanySeen>): SiteCompany[] {

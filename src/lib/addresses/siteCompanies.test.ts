@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskOutcomeWords, siteAskRows, siteAskSummary, siteCompanySub, siteHeldDoor, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
 
 // Every company here is made up.
 const seen: SiteCompanySeen[] = [
@@ -171,5 +171,18 @@ describe('the run', () => {
     const asked: string[] = []
     await runSiteAsk(withSigned, new Set(withSigned.map((r) => r.key)), async (r) => void asked.push(r.key))
     expect(asked).toEqual(['supply_house:sh-1', 'gc:c-1'])
+  })
+})
+
+describe('a held company’s door, and the words after a run', () => {
+  it('links the GC’s record, and says where a supply house or a trade company takes its address', () => {
+    expect(siteHeldDoor({ kind: 'gc', id: 'c-1' })).toEqual({ href: '/customers/c-1', words: 'Open its record' })
+    expect(siteHeldDoor({ kind: 'supply_house', id: 'sh-2' })).toEqual({ href: null, words: 'Add a rep with an email on Materials, under Supply Houses.' })
+    expect(siteHeldDoor({ kind: 'trade', id: 't-1' }).href).toBeNull()
+  })
+  it('says how many were asked and how many were not', () => {
+    expect(siteAskOutcomeWords(3, 0)).toMatchObject({ line: 'Asked 3 companies.', head: null, tone: 'success' })
+    expect(siteAskOutcomeWords(2, 1)).toMatchObject({ line: 'Asked 2 companies. 1 did not send.', tone: 'warning' })
+    expect(siteAskOutcomeWords(0, 2).tone).toBe('error')
   })
 })
