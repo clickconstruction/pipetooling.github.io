@@ -73,6 +73,21 @@ The CLICK. letterhead on the same paper as the sub portal · **One document to s
 - **Opening message** is the only part in your words. Leave it blank for the default line. Or write it like a text to the person: "Taunya, here's the agreement we talked about. Sign once and it covers every job."
 - The link works for **14 days**. Sending again mints a fresh link and a fresh email.
 
+## When the email does not go
+
+Sometimes the mail service refuses an address. The paper is still made, and its signing link works. The window does not close. An amber block above **Send email** says so.
+
+- The first line names the address that was not written to.
+- The next line is the mail service's own reason.
+- **The signing link** sits in a box under it.
+
+You have two ways on.
+
+1. Fix the address in **Signer email** and press **Send email** again. The same paper goes to the new address.
+2. Or press **Copy the signing link** and send the link yourself, by text or by your own email.
+
+Press **Close** when you are done. The paper's line is on the list. The line still reads *Sent*, because its link is live.
+
 ## What canceling does
 
 **Cancel leaves nothing behind.** Picking a name in {{button:blue|Send to…}} only opens the email. The person's copy is created the moment you tap {{button:blue|Send email}}. Close the dialog instead and there is no unsent copy. There is nothing new under **Needs attention**, and nothing for anyone to clean up.

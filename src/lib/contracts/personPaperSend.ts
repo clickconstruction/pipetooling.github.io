@@ -73,9 +73,45 @@ export type PersonPaperSendResult = {
   emailNote: string | null
 }
 
-/** The toast after a send from the window: the email went, or the link is ready and the mail did not go. */
-export function sentToastWords(result: PersonPaperSendResult): { words: string; tone: 'success' | 'info' } {
+/**
+ * True when the paper stands with a working link and its email did not go (punch list #439). The function still
+ * answers ok then, and the row reads as sent, so the window must say it: a toast that named a link for a few seconds
+ * read as a send that worked, and the office waited on someone who was never written to.
+ */
+export function emailDidNotGo(result: PersonPaperSendResult): boolean {
+  return !result.emailed && (result.emailNote ?? '').trim() !== ''
+}
+
+const endSentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`)
+
+/**
+ * What the window says when the email did not go: who was not written to, the mail service's own reason, and the two
+ * ways on. It stays until the office acts, beside the presses.
+ */
+export function emailDidNotGoWords(to: string, reason: string | null | undefined): { head: string; reason: string; next: string } {
+  const address = to.trim()
+  const why = (reason ?? '').trim()
+  return {
+    head: address ? `The email to ${address} did not go.` : 'The email did not go.',
+    reason: why ? `The mail service answered: ${endSentence(why)}` : '',
+    next: 'The paper is made and its link works. Fix the address and press Send email again. Or copy the link and send it yourself.',
+  }
+}
+
+/** The words of that block's presses, and what copying the link says after. */
+export const EMAIL_DID_NOT_GO_PRESSES = {
+  copy: 'Copy the signing link',
+  copied: `Signing link copied. It works for ${PERSON_PAPER_LINK_DAYS} days.`,
+  /** The clipboard is closed to the app: the link sits in its box to copy by hand. */
+  byHand: 'The link is in the box. Select it and copy it by hand.',
+  linkLabel: 'The signing link',
+  close: 'Close',
+} as const
+
+/** The toast after a send from the window: the email went, or a link was made with no email asked for. */
+export function sentToastWords(result: PersonPaperSendResult): { words: string; tone: 'success' | 'info' | 'error' } {
   if (result.emailed) return { words: 'Signing link emailed.', tone: 'success' }
-  if (result.emailNote) return { words: `Link ready${result.acceptUrl ? ` — ${result.acceptUrl}` : ''}`, tone: 'info' }
+  // The window says the rest, and keeps saying it: no link rides a toast that is gone in seconds.
+  if (emailDidNotGo(result)) return { words: 'The email did not go. The paper is made and its link works.', tone: 'error' }
   return { words: 'Signing link created.', tone: 'info' }
 }
