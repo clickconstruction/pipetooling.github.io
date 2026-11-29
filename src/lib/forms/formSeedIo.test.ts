@@ -52,7 +52,8 @@ describe('writeSeedValues', () => {
     // A press that wrote the row and then failed to send, and the office changed two lines before pressing again.
     db.row = { status: 'unsent', form_values: { legal_name: 'Harbor Line Supply', phone: '(512) 555-0100', job: 'Sample job' } }
     expect(await writeSeedValues('d1', { legal_name: 'Harbor Line Supply Company, LLC' }, ['legal_name', 'phone', 'title'])).toBe(2)
-    expect(db.updates).toEqual([{ form_values: { legal_name: 'Harbor Line Supply Company, LLC', job: 'Sample job' } }])
+    const now = { legal_name: 'Harbor Line Supply Company, LLC', job: 'Sample job' }
+    expect(db.updates).toEqual([{ form_values: now }, { form_sent_values: now }])
     db.updates = []
     // Pressed again with nothing changed: nothing is written.
     db.row = { status: 'unsent', form_values: { legal_name: 'Harbor Line Supply Company, LLC', job: 'Sample job' } }
