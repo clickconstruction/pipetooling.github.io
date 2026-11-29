@@ -8,12 +8,14 @@
  *   TYPECHECK_LOCK_DIR=/some/dir npm run typecheck   # the lock somewhere else
  *   TYPECHECK_HEAP_MB=20480 npm run typecheck   # this heap, whatever the machine has
  *
- * `src` is checked in three parts, one tsc after the other under the one lock (scripts/lib/typecheckParts.mjs,
- * punch list #434): the app without its tests, the tests under src/lib, the tests elsewhere. One program over
- * all of `src` needed 12.3 GB on 2026-11-24, more than a runner would soon have; the largest part needs 8.6.
- * A part that fails does not stop the next, so every part's errors print, and the last line says which parts
- * were clean. Extra arguments go to every tsc. The exit code is the worst part's: tsc's own, or 128 + n when a
- * signal ended a part (134 for a heap death).
+ * `src` is checked in four parts, one tsc after the other under the one lock (scripts/lib/typecheckParts.mjs,
+ * punch list #434): the lowest project, which writes its declarations under .cache/typecheck/lowest, then the
+ * three that read them: the app without its tests, the tests under src/lib, the tests elsewhere. One program
+ * over all of `src` needed 12.3 GB on 2026-11-24, more than a runner would soon have. A part that fails does
+ * not stop the next, so every part's errors print, and the last line says which parts were clean. The one
+ * exception is the lowest project ending with no declarations written: the three would have nothing to read.
+ * Extra arguments go to every tsc. The exit code is the worst part's: tsc's own, or 128 + n when a signal
+ * ended a part (134 for a heap death).
  *
  * Each tsc takes its heap from the machine's memory (scripts/lib/typecheckHeap.mjs: 85% of it, from 12,288 MB
  * to 16,384 MB) through scripts/lib/runTsc.mjs, which also says in one line when tsc died of its heap and gave
@@ -28,7 +30,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { runTsc as runTscUnderHeap } from './lib/runTsc.mjs'
 import { acquire, holderRecord, lockRoot, LOCK_DIR_NAME } from './lib/typecheckLock.mjs'
-import { outcomeWords, partWords, PARTS, stoppedByHand, worstExit } from './lib/typecheckParts.mjs'
+import { listHintWords, outcomeWords, partWords, PARTS, stopsTheRest, worstExit } from './lib/typecheckParts.mjs'
 
 function gitCommonDir() {
   try {
@@ -38,14 +40,19 @@ function gitCommonDir() {
   }
 }
 
-/** Every part in order, each its own tsc. A part with errors or a heap death does not stop the next; a Ctrl-C does. */
+/**
+ * Every part in order, each its own tsc. A part with errors or a heap death does not stop the next; a Ctrl-C
+ * does, and so does the lowest project ending with no declarations for the rest to read.
+ */
 async function runParts() {
   const results = []
   for (const [index, part] of PARTS.entries()) {
     console.error(partWords({ index, part }))
     const code = await runTscUnderHeap('typecheck', ['-p', part.config, ...process.argv.slice(2)], { label: part.name })
     results.push({ part, code })
-    if (stoppedByHand(code)) break
+    const hint = listHintWords({ part, code })
+    if (hint) console.error(hint)
+    if (stopsTheRest({ part, code })) break
   }
   console.error(outcomeWords(results))
   return worstExit(results.map((r) => r.code))
