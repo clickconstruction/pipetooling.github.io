@@ -7940,6 +7940,33 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   text-decoration-style: solid;
   text-decoration-thickness: 2px;
 }
+/* The Pay calendar's own fields (`PayCalendarFields`, in its window and in the estimator's part of a job draft). The
+   layout that a thumb changes lives here and not inline, where it would win over the rule below. */
+.payCalField { min-height: 36px; font-size: 0.9rem; }
+.payCalPair { display: flex; flex-wrap: wrap; gap: 6px; }
+.payCalPayDay { align-items: center; font-size: 0.875rem; }
+.payCalOf { display: contents; }
+.payCalClauseNo { width: 90px; }
+.payCalClauseWords { flex: 1 1 200px; min-width: 0; }
+.payCalTick { display: flex; gap: 8px; align-items: flex-start; }
+.payCalTick > input { margin-top: 3px; }
+/* The Pay calendar window for a thumb (punch list #341, finding 427): no press and no field under 44 px, a field
+   types at 16 px so a phone does not zoom in, a tick's whole line is its press, and the two pairs stack: the pay day
+   over *of* and its month, the clause number over the clause's words. The door on a job's Pay calendar row
+   (`.payCalendarDoor`, finding 430) reaches 44 px above and below its line without moving its words, as a value's
+   press does. Only that door: other word presses stand one under the other, where a reach would lie over a neighbour. */
+@media (pointer: coarse), (max-width: 640px) {
+  .payCalPress, .payCalField, .payCalTick { min-height: 44px; }
+  .payCalField { font-size: 16px; }
+  .payCalTick { align-items: center; }
+  .payCalTick > input { margin-top: 0; flex: none; }
+  .payCalPair { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .payCalOf { display: flex; align-items: center; gap: 6px; }
+  .payCalOf > select { flex: 1 1 auto; min-width: 0; }
+  .payCalClauseWords { flex: none; }
+  .payCalendarDoor { position: relative; }
+  .payCalendarDoor::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+}
 .developmentMoneyCard.isLit {
   border-color: var(--bg-amber-200);
 }
