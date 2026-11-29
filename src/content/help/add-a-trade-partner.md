@@ -75,7 +75,7 @@ Press Escape to leave the address as it was.
 
 A company with no quote, no ask, no work order and no contact logged can leave the bench. Its row shows {{button:outline|Remove from the bench…}} under the address. Press it. A window asks to be sure. Press {{button:red|Remove from the bench}}. The row leaves Trade partners.
 
-Three more things hold a company. They are an email we sent it, a file it sent us and a Messages thread. The list checks for all three, so a company held by one shows no Remove press.
+Three more things hold a company. The three are an email we sent it, a file it sent us and a Messages thread. The list checks for all three, so a company held by one shows no Remove press.
 
 A hold can land in the moment before you press. The row then stays and says why in red. The press leaves that row until you load the page again.
 
