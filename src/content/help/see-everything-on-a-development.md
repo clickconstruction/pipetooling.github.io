@@ -34,6 +34,8 @@ Press × to close the window. Escape closes it too, and so does a press outside 
 
 The window only reads. The counts in it have no cards, and nothing in it changes a record. The page has the money, the plans, the questions, the photos and the trips.
 
+While secrecy is on for the site, the top of the window shows {{chip:yellow|Secrecy is on}}. The office and the estimators see it. The paper and who has signed are on the page, under [Secrecy on this site](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
+
 The house line in a bid's window opens the same window. So does the house line in a job's window. That window closes first, and the job is in the list under Jobs & bids.
 
 An opened row on the Bid Board names the development too, and that name is the same press.
