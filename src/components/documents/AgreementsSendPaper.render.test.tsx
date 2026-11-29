@@ -169,6 +169,12 @@ describe('AgreementsSendPaper', () => {
     expect(io.reads).toBe(1)
     expect(Array.from(dialog.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['×', 'Subcontractor HandbookFrom the Contract library', 'W-9A form from the Contract library', 'Contract library'])
     expect(screen.getByTestId('send-paper-no-words').textContent).toBe('Empty shellNo words yet. Write it in the Contract library first.')
+    // Finding 522: the lead names the window as its press does, and nothing here says Contract Book.
+    expect(dialog.textContent).toContain('Pick a paper from the Contract library. You pick who it is with next.')
+    expect(dialog.textContent).not.toContain('Contract Book')
+    // Finding 509: a press on a row leaves the cursor in the find box, so a phone's keyboard stays up and the first tap picks.
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: /^Subcontractor Handbook/ }))).toBe(false)
+    expect(fireEvent.mouseDown(screen.getByLabelText('Find a paper'))).toBe(true)
     fireEvent.change(screen.getByLabelText('Find a paper'), { target: { value: 'zebra' } })
     expect(await screen.findByText('No papers match ‘zebra’.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }))
@@ -213,7 +219,9 @@ describe('AgreementsSendPaper', () => {
     renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={onOpenLibrary} />)
     fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
     const dialog = await screen.findByRole('dialog', { name: 'Send a paper' })
-    expect(dialog.textContent).toContain('No papers in the Contract Book yet. Contract library is where a paper is written.')
+    expect(dialog.textContent).toContain('No papers to send yet. Contract library is where a paper is written.')
+    // Finding 522: one window, one name for where the papers are kept.
+    expect(dialog.textContent).not.toContain('Contract Book')
     fireEvent.click(screen.getByRole('button', { name: 'Contract library' }))
     expect(onOpenLibrary).toHaveBeenCalledTimes(1)
     // The paper step steps aside for the library.

@@ -38,6 +38,14 @@ describe('the Agreements presses on a phone', () => {
     expect(press.marginLeft).toBe(press.marginRight)
   })
 
+  it('lifts the × over the line under it, so the foot of its square takes the tap (finding 496)', () => {
+    // The square reaches under its row, and the window's next line is drawn after it: unlifted, that line took the tap.
+    const press = partyPickerClosePress(true)
+    expect(Number(press.marginBottom)).toBeLessThan(0)
+    expect(press.position).toBe('relative')
+    expect(press.zIndex).toBe(1)
+  })
+
   it('a box to type in stands a fingertip tall on a phone and types at 16 px, and is the caller’s own at a desk (finding 439)', () => {
     expect(PHONE_BOX_TYPE_SIZE).toBe(16)
     expect(paperBoxFloor(true)).toEqual({ minHeight: 44, boxSizing: 'border-box', fontSize: 16 })

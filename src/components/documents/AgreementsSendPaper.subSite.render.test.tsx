@@ -199,7 +199,8 @@ describe('Send a paper · a roster sub’s paper names a site', () => {
     io.personDocuments = [subPaper({ id: 'sub-signed', status: 'signed', signed_at: '2026-11-21', site_address_key: KEY_QUARRY, site_address: QUARRY })]
     await openOn('Subs', /^Lee Tran/)
     await pickSite('118 old', /^118 Old Quarry Trl, Sampleton, TX/)
-    expect(await screen.findByText(/Lee Tran signed Vendor NDA for this site/)).toBeTruthy()
+    // The day is the one the row keeps (finding 548), and the reason stands in the site's window (finding 549).
+    expect((await screen.findByTestId('paper-site-hold')).textContent).toBe('Lee Tran signed Vendor NDA for this site on Nov 21. One signature covers a site.')
     expect(screen.getByTestId('row-site').textContent).toBe('no site')
   })
 })
