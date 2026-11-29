@@ -374,8 +374,10 @@ by line after that day's walk of five of them.
   With them: each signer's signature file, the form's answers and its filled PDF, and two `esign_consents` rows, made at 16:05 and 16:13 UTC and read through the dev seat that day.
   Two copies of the site's proof packet in Sent copies, made at 16:06 and 16:14 UTC and read the same way (row 26).
   No email left the building: neither send's mail went. Secrecy was never turned on.
-  Standing beside them and deletable, kept by the walker for the look that turns secrecy on: the library entry *ZZ Test vendor NDA*, ticked as a secrecy agreement, the form *ZZ Test vendor NDA (form)* with its library entry, and the packet *ZZ Test papers*.
-  While the ticked entry stands, every site's Turn on panel and every job's paper list offers it by name.
+  Standing beside them and deletable, kept by the walker for the look that turns secrecy on: the library entry *ZZ Test vendor NDA*, the form *ZZ Test vendor NDA (form)* with its library entry, and the packet *ZZ Test papers*.
+  The entry was ticked **Secrecy agreement** from 16:01 to 16:20 UTC that day, and the walker unticked it.
+  While it was ticked, the window **Ask every outside company on this site…** opened on every development with that paper picked and companies ticked, real ones among them on *ZZ Test development*, whose bid names real supply houses.
+  Nothing was sent. The tick is one press, so a walk ticks it only for the minutes it needs and reads the ask window's list before anything else.
 
 ## When a take-back is built
 
