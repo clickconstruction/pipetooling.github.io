@@ -12,6 +12,11 @@ export interface PeopleHoursPendingBannerProps {
    * count cannot see, from the all-weeks approvals count (v2.2694). '' / undefined hides the line.
    */
   outsideWeekLine?: string
+  /**
+   * The same count said by itself, for a week that holds no pending session (finding 565): *7 sessions wait in
+   * earlier weeks.* Drawn with the press to the all-weeks queue, so a count above an empty week has its door.
+   */
+  outsideWeekAloneLine?: string
 }
 
 /** Hours grid warning banner: pending sessions not yet in payroll, with a bulk review/approve CTA. Renders nothing when there is nothing pending. */
@@ -22,8 +27,33 @@ export function PeopleHoursPendingBanner({
   onReviewApprove,
   onOpenQueue,
   outsideWeekLine,
+  outsideWeekAloneLine,
 }: PeopleHoursPendingBannerProps) {
-  if (!(summary.totalSessions > 0 && (canAccessHours || canAccessPay))) return null
+  if (!(canAccessHours || canAccessPay)) return null
+  if (!(summary.totalSessions > 0)) {
+    // Finding 565: nothing waits in this week, and sessions wait in others. Said here, with the press that lists them.
+    if (!outsideWeekAloneLine) return null
+    return (
+      <div
+        role="status"
+        data-testid="hours-pending-elsewhere"
+        style={{ marginBottom: '0.5rem', padding: '0.45rem 0.6rem', border: '1px solid #f59e0b', background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', borderRadius: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', fontSize: '0.8125rem', lineHeight: 1.35 }}
+      >
+        <span style={{ flex: '1 1 auto', minWidth: 0 }}>
+          Nothing is pending in this week. <strong>{outsideWeekAloneLine}</strong>
+        </span>
+        {onOpenQueue ? (
+          <button
+            type="button"
+            onClick={onOpenQueue}
+            style={{ padding: '0.25rem 0.6rem', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, border: '1px solid #b45309', background: '#b45309', color: 'white', borderRadius: 4, cursor: 'pointer' }}
+          >
+            Open Hours approvals
+          </button>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <div
       role="status"
