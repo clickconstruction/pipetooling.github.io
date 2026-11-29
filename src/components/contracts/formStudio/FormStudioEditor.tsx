@@ -256,7 +256,7 @@ export function FormStudioEditor({
       const r = await publishFormTemplate({ row: { ...saved, name: name.trim() || saved.name }, packetTemplateId: publishPacket, documentName: publishDocName, audience: publishAudience, versionDate: publishVersionDate.trim() || null, existingEntries: bookEntries })
       onSaved(r.template)
       setPublishOpen(false)
-      setNotice(`Published. "${publishDocName.trim()}" is now a Contract Book entry in ${packets.find((p) => p.id === publishPacket)?.name ?? 'the packet'}.`)
+      setNotice(`Published. "${publishDocName.trim()}" is now in the Contract library, in ${packets.find((p) => p.id === publishPacket)?.name ?? 'the packet'}.`)
     } catch (e) {
       setError(formatErrorMessage(e))
     } finally {
@@ -537,7 +537,7 @@ export function FormStudioEditor({
       ) : null}
 
       {publishOpen ? (
-        <Modal title={myEntry ? 'Republish this form' : 'Publish as a Contract Book entry'} onClose={() => setPublishOpen(false)}>
+        <Modal title={myEntry ? 'Republish this form' : 'Publish to the Contract library'} onClose={() => setPublishOpen(false)}>
           <p style={{ margin: '0 0 0.6rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             The form becomes a document in the Contract library. Assigning its packet, sending, and the portal&rsquo;s Sign now all work the way they do for any document; the signer fills this PDF instead of reading text.
           </p>
