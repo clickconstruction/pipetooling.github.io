@@ -6,6 +6,10 @@
  * Settings → Data & recovery → Recently deleted, so the words say that and do not say it is gone for good. A contact
  * who gets a copy of every bill stops getting one, so the words say that too.
  *
+ * The way back is wider than one contact. Recently deleted keeps one bundle a customer, so a restore puts back every
+ * contact and project removed under that customer in the 90 days (the walk of 2026-11-24). The words say so before the
+ * press, since nobody can put one contact back alone.
+ *
  * Pure: no React, no supabase.
  */
 import type { ConfirmDialogOptions } from '../confirmDialogPress'
@@ -24,7 +28,7 @@ export function removeContactConfirm(contact: { name: string | null; getsBillCop
   const who = contactNameForConfirm(contact.name)
   const bills = contact.getsBillCopies ? ' They stop getting a copy of every bill.' : ''
   return {
-    message: `Remove ${who} from this customer’s contacts?${bills} A dev can put them back for 90 days, from Recently deleted in Settings.`,
+    message: `Remove ${who} from this customer’s contacts?${bills} A dev can put them back for 90 days, from Recently deleted in Settings. Putting them back also puts back anything else removed from this customer in that time.`,
     confirmLabel: `Remove ${who}`,
     cancelLabel: 'Keep them',
     danger: true,

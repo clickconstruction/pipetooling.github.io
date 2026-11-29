@@ -6,7 +6,7 @@ import { contactNameForConfirm, removeContactConfirm } from './removeContactConf
 describe('the question before a contact is removed', () => {
   it('names the contact on its press, and says where they come back from', () => {
     expect(removeContactConfirm({ name: 'Dana Whitlock', getsBillCopies: false })).toEqual({
-      message: 'Remove Dana Whitlock from this customer’s contacts? A dev can put them back for 90 days, from Recently deleted in Settings.',
+      message: 'Remove Dana Whitlock from this customer’s contacts? A dev can put them back for 90 days, from Recently deleted in Settings. Putting them back also puts back anything else removed from this customer in that time.',
       confirmLabel: 'Remove Dana Whitlock',
       cancelLabel: 'Keep them',
       danger: true,
@@ -15,7 +15,12 @@ describe('the question before a contact is removed', () => {
   })
 
   it('says a contact who gets every bill stops getting one', () => {
-    expect(removeContactConfirm({ name: 'Accounts Payable', getsBillCopies: true }).message).toBe('Remove Accounts Payable from this customer’s contacts? They stop getting a copy of every bill. A dev can put them back for 90 days, from Recently deleted in Settings.')
+    expect(removeContactConfirm({ name: 'Accounts Payable', getsBillCopies: true }).message).toBe('Remove Accounts Payable from this customer’s contacts? They stop getting a copy of every bill. A dev can put them back for 90 days, from Recently deleted in Settings. Putting them back also puts back anything else removed from this customer in that time.')
+  })
+
+  it('says the way back is wider than one contact (punch list #416)', () => {
+    // Recently deleted keeps one bundle a customer: a restore brings back every contact and project removed under it.
+    for (const getsBillCopies of [true, false]) expect(removeContactConfirm({ name: 'Dana Whitlock', getsBillCopies }).message.endsWith(' Putting them back also puts back anything else removed from this customer in that time.')).toBe(true)
   })
 
   it('never names the act OK, and reads a row with no name as this contact', () => {
