@@ -42,6 +42,7 @@ import {
   type SubPortalReference,
   type SubPortalSheet,
 } from '../lib/subPortal/subPortalPayload'
+import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
 
 /**
  * Sub portal (sub-portal train): the no-login "Work & pay statement" behind a
@@ -178,7 +179,7 @@ export default function SubPortal() {
       return
     }
     if (!token && !slug) {
-      setState({ kind: 'error', message: 'This link is missing its key. Please use the exact link we sent you.' })
+      setState({ kind: 'error', message: LINK_MISSING_KEY })
       return
     }
     void (async () => {

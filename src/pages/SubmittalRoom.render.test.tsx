@@ -256,7 +256,8 @@ describe('SubmittalRoom', () => {
     // v2.5965: the status decides, never the function's words.
     expect(await screen.findByText('This link is no longer active. Please call the office for a new one.')).toBeTruthy()
     mount('/submittal')
-    expect(await screen.findByText('This link is incomplete.')).toBeTruthy()
+    // Finding 556: a link with no key says the next step, as the portal does.
+    expect(await screen.findByText('This link is missing its key. Please use the exact link we sent you.')).toBeTruthy()
   })
 })
 
