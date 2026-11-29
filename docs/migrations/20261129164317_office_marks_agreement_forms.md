@@ -39,7 +39,7 @@ Either way round. The client that widens the press to the four roles ships after
 
 ## Read back after the push
 
-1. `select policyname, cmd from pg_policies where tablename = 'contract_form_templates' order by 1;` lists the three new names beside the seven older ones.
+1. `select policyname, cmd from pg_policies where tablename = 'contract_form_templates' order by 1;` lists eighteen: the three new names beside the fifteen read there at 16:46 UTC on 2026-11-29, eight that let a role in and the seven fences.
 2. `select policyname, cmd from pg_policies where schemaname = 'storage' and tablename = 'objects' and (qual ilike '%contract-form-templates%' or with_check ilike '%contract-form-templates%') order by 1;` lists five: the older one and the four new.
 3. A role sweep, each inside `BEGIN; … ROLLBACK;` so nothing lands, as a user of each role by `SET LOCAL ROLE authenticated` and `request.jwt.claims`: an assistant's insert of a row with `doc_type = 'agreement'` is taken and one with `doc_type = 'w9'` is refused with `42501`; an estimator's insert of either is refused.
 4. No types change: no column moved.
