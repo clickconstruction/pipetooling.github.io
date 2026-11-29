@@ -166,6 +166,35 @@ export function siteAskSummary(rows: ReadonlyArray<SiteAskRow>, ticked: Readonly
   return out.join(' ')
 }
 
+/** The most companies the confirm names one by one. A site with more says how many more go. */
+export const SITE_ASK_CONFIRM_NAMED = 20
+
+/**
+ * The confirm before any email goes (finding 530, the person's yes of 2026-11-29). The window ticks every company it
+ * can ask, and one press emailed them all: on a test site that list held real supply houses. So the press now says
+ * who it is about to write to, each company with who signs and the address the email goes to, and the confirm's own
+ * press names the act and its count. Null with nobody ticked: there is nothing to confirm.
+ */
+export function siteAskConfirm(rows: ReadonlyArray<SiteAskRow>, ticked: ReadonlySet<string>, documentName: string, siteLabel: string): { title: string; message: string; confirmLabel: string } | null {
+  const going = rows.filter((r) => ticked.has(r.key) && (r.state === 'ready' || r.state === 'out'))
+  const n = going.length
+  if (n === 0) return null
+  const paper = documentName.trim() || 'the paper'
+  const site = siteLabel.trim()
+  const lines = going.slice(0, SITE_ASK_CONFIRM_NAMED).map((r) => {
+    const who = [r.signer?.name, r.signer?.email].map((s) => (s ?? '').trim()).filter(Boolean).join(', ')
+    return `${r.name}: ${who || SITE_ASK_WORDS.nobody}${r.state === 'out' ? '. Its paper is sent again.' : ''}`
+  })
+  const more = n - lines.length
+  if (more > 0) lines.push(`And ${more} more ${more === 1 ? COMPANY[0] : COMPANY[1]}.`)
+  const lead = `${n === 1 ? 'One email goes' : `${n} emails go`} out now, each with ${paper} and its own signing link${site ? `, for ${site}` : ''}. An email cannot be taken back.`
+  return {
+    title: `${countedLabel('Email', n, COMPANY)}?`,
+    message: `${lead}\n\n${lines.join('\n')}`,
+    confirmLabel: countedLabel('Email', n, COMPANY),
+  }
+}
+
 /** The columns of a paper's row that say where it stands. */
 export type SitePaperRow = { person_name: string | null; document_name: string | null; status: string | null; signed_at?: string | null; sent_at?: string | null; signer_last_viewed_at?: string | null }
 

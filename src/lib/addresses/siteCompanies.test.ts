@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskOutcomeWords, siteAskRows, siteAskSummary, siteCompanySub, siteHeldDoor, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+import { SITE_ASK_CONFIRM_NAMED, SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskConfirm, siteAskOutcomeWords, siteAskRows, siteAskSummary, siteCompanySub, siteHeldDoor, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
 
 // Every company here is made up.
 const seen: SiteCompanySeen[] = [
@@ -149,6 +149,60 @@ describe('what the site’s own papers say of each company', () => {
   it('a signature wins over a later copy that is out', () => {
     const both = [rows[2]!, { ...rows[0]!, person_name: 'party:c-trade' }]
     expect(sitePaperStates(companies, names, both, 'Vendor paper').get('trade:t-1')?.status).toBe('signed')
+  })
+})
+
+describe('the confirm before any email goes (finding 530)', () => {
+  const company = (i: number, state: 'ready' | 'out' | 'signed' | 'held' = 'ready') => ({
+    key: `supply_house:sh-${i}`,
+    kind: 'supply_house' as const,
+    id: `sh-${i}`,
+    name: `Sample Supply ${i}`,
+    whys: [],
+    signer: state === 'held' ? null : { name: `Signer ${i}`, email: `signer${i}@example.com` },
+    state,
+    sub: 'Supply house',
+    who: '',
+    chip: null,
+    held: state === 'held' ? 'Held: no email on file.' : null,
+  })
+
+  it('names each company that is ticked and can be asked, with who signs and the address, and the press says the act and its count', () => {
+    const rows = [company(1), company(2, 'out'), company(3, 'signed'), company(4, 'held'), company(5)]
+    const ask = siteAskConfirm(rows as never, new Set(['supply_house:sh-1', 'supply_house:sh-2', 'supply_house:sh-3', 'supply_house:sh-4']), ' Vendor secrecy agreement (sample) ', ' Larkspur Row ')
+    expect(ask).toEqual({
+      title: 'Email 2 companies?',
+      message: [
+        '2 emails go out now, each with Vendor secrecy agreement (sample) and its own signing link, for Larkspur Row. An email cannot be taken back.',
+        '',
+        'Sample Supply 1: Signer 1, signer1@example.com',
+        'Sample Supply 2: Signer 2, signer2@example.com. Its paper is sent again.',
+      ].join('\n'),
+      confirmLabel: 'Email 2 companies',
+    })
+  })
+
+  it('says one email for one company, and is nothing with nobody to ask', () => {
+    const one = siteAskConfirm([company(1)] as never, new Set(['supply_house:sh-1']), 'Vendor paper', '')
+    expect(one?.title).toBe('Email 1 company?')
+    expect(one?.confirmLabel).toBe('Email 1 company')
+    expect(one?.message.split('\n')[0]).toBe('One email goes out now, each with Vendor paper and its own signing link. An email cannot be taken back.')
+    expect(siteAskConfirm([company(1)] as never, new Set(), 'Vendor paper', 'Larkspur Row')).toBeNull()
+    expect(siteAskConfirm([company(3, 'signed'), company(4, 'held')] as never, new Set(['supply_house:sh-3', 'supply_house:sh-4']), 'Vendor paper', 'Larkspur Row')).toBeNull()
+  })
+
+  it('names the first twenty and says how many more go, and counts them all on the press', () => {
+    const rows = Array.from({ length: SITE_ASK_CONFIRM_NAMED + 3 }, (_, i) => company(i + 1))
+    const ask = siteAskConfirm(rows as never, new Set(rows.map((r) => r.key)), 'Vendor paper', 'Larkspur Row')!
+    const lines = ask.message.split('\n')
+    expect(lines).toHaveLength(2 + SITE_ASK_CONFIRM_NAMED + 1)
+    expect(lines[lines.length - 1]).toBe('And 3 more companies.')
+    expect(ask.confirmLabel).toBe('Email 23 companies')
+  })
+
+  it('its own sentences pass the plain-words rules', () => {
+    const ask = siteAskConfirm([company(1), company(2)] as never, new Set(['supply_house:sh-1', 'supply_house:sh-2']), 'Vendor paper', 'Larkspur Row')!
+    for (const line of [ask.message.split('\n')[0]!, 'And 3 more companies.', ask.confirmLabel]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })
 
