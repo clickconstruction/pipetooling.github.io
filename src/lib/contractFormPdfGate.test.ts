@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FORM_PDF_REFUSALS, formPdfOpener, formPdfRefusal } from '../../supabase/functions/_shared/contractFormPdfGate'
+import { FORM_PDF_REFUSALS, formAsksNoHiddenNumber, formPdfOpener, formPdfRefusal } from '../../supabase/functions/_shared/contractFormPdfGate'
 
 const refused = (error: string) => ({ status: 403, error, code: 'forbidden' })
 /** Every fact said yes: the most a caller could be handed. */
@@ -18,11 +18,13 @@ describe('formPdfOpener', () => {
     expect(formPdfOpener({ role: 'dev' })).toBe('always')
     expect(formPdfOpener({ role: 'controller' })).toBe('always')
     expect(formPdfOpener({ role: 'master_technician' })).toBe('master')
+    expect(formPdfOpener({ role: 'assistant' })).toBe('office')
+    expect(formPdfOpener({ role: 'assistant', read_only: true })).toBe('office')
     expect(formPdfOpener({ role: 'estimator' })).toBe('estimator')
     expect(formPdfOpener({ role: 'estimator', is_digital_twin: false })).toBe('estimator')
   })
 
-  it.each(['assistant', 'primary', 'superintendent', 'helpers', 'subcontractor', '', 'ESTIMATOR'])('is none for the role %j', (role) => {
+  it.each(['primary', 'superintendent', 'helpers', 'subcontractor', '', 'ESTIMATOR', 'ASSISTANT'])('is none for the role %j', (role) => {
     expect(formPdfOpener({ role })).toBe('none')
   })
 
@@ -37,6 +39,7 @@ describe('formPdfOpener', () => {
 
   it('is none for a digital twin who is an estimator, and for no account row', () => {
     expect(formPdfOpener({ role: 'estimator', is_digital_twin: true })).toBe('none')
+    expect(formPdfOpener({ role: 'assistant', is_digital_twin: true })).toBe('none')
     expect(formPdfOpener(null)).toBe('none')
     expect(formPdfOpener(undefined)).toBe('none')
     expect(formPdfOpener({})).toBe('none')
@@ -51,9 +54,9 @@ describe('formPdfRefusal', () => {
     }
   })
 
-  it('opens for a leader only once they are pay-approved, and never a signed hours statement', () => {
-    expect(formPdfRefusal({ role: 'master_technician' }, {})).toEqual(refused(FORM_PDF_REFUSALS.role))
-    expect(formPdfRefusal({ role: 'master_technician' }, { payApprovedMaster: false, estimatorReads: true })).toEqual(refused(FORM_PDF_REFUSALS.role))
+  it('opens every form for a leader only once they are pay-approved, and never a signed hours statement', () => {
+    expect(formPdfRefusal({ role: 'master_technician' }, {})).toEqual(refused(FORM_PDF_REFUSALS.hidden))
+    expect(formPdfRefusal({ role: 'master_technician' }, { payApprovedMaster: false, estimatorReads: true })).toEqual(refused(FORM_PDF_REFUSALS.hidden))
     expect(formPdfRefusal({ role: 'master_technician' }, { payApprovedMaster: true })).toBeNull()
     expect(formPdfRefusal({ role: 'master_technician' }, { payApprovedMaster: true, hoursStatement: true })).toEqual(refused(FORM_PDF_REFUSALS.hoursStatement))
   })
@@ -87,17 +90,68 @@ describe('formPdfRefusal', () => {
     expect(formPdfRefusal({ role: 'dev', read_only: true }, {})).toBeNull()
     expect(formPdfRefusal({ role: 'controller', read_only: true }, {})).toBeNull()
     expect(formPdfRefusal({ role: 'master_technician', read_only: true }, { payApprovedMaster: true })).toBeNull()
-    // And a training assistant is refused as an assistant is, never as a training account.
-    expect(formPdfRefusal({ role: 'assistant', read_only: true }, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.role))
   })
 
-  it.each(['assistant', 'primary', 'superintendent', 'helpers', 'subcontractor', ''])('refuses the role %j whatever the facts say', (role) => {
+  it('refuses a training account on the office’s road, whatever the form asks (punch list #439)', () => {
+    // An assistant in training, and a leader in training who is not pay-approved, read the line and not the file.
+    for (const role of ['assistant', 'master_technician']) {
+      expect(formPdfRefusal({ role, read_only: true }, { noHiddenNumber: true })).toEqual(refused(FORM_PDF_REFUSALS.training))
+      expect(formPdfRefusal({ role, read_only: true }, {})).toEqual(refused(FORM_PDF_REFUSALS.training))
+      expect(formPdfRefusal({ role, read_only: false }, { noHiddenNumber: true })).toBeNull()
+    }
+    // A leader's pay approval opens nothing for an assistant, in training or not.
+    expect(formPdfRefusal({ role: 'assistant', read_only: true }, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.training))
+  })
+
+  it('opens for the office a signed form that asks for no hidden number, and no other (punch list #439)', () => {
+    expect(FORM_PDF_REFUSALS.hidden).toBe('This form holds a hidden number. It opens for a dev, the controller or a pay-approved master.')
+    for (const caller of [{ role: 'assistant' }, { role: 'master_technician' }]) {
+      expect(formPdfRefusal(caller, { noHiddenNumber: true })).toBeNull()
+      expect(formPdfRefusal(caller, { noHiddenNumber: false })).toEqual(refused(FORM_PDF_REFUSALS.hidden))
+      // Not told is not a yes.
+      expect(formPdfRefusal(caller, {})).toEqual(refused(FORM_PDF_REFUSALS.hidden))
+      // A signed hours statement is payroll data, whatever its layout asks.
+      expect(formPdfRefusal(caller, { noHiddenNumber: true, hoursStatement: true })).toEqual(refused(FORM_PDF_REFUSALS.hoursStatement))
+      // An estimator's fact and a leader's fact open nothing for the office.
+      expect(formPdfRefusal(caller, { estimatorReads: true })).toEqual(refused(FORM_PDF_REFUSALS.hidden))
+    }
+    expect(formPdfRefusal({ role: 'assistant' }, { payApprovedMaster: true })).toEqual(refused(FORM_PDF_REFUSALS.hidden))
+    // A digital twin is refused whatever its role says.
+    expect(formPdfRefusal({ role: 'assistant', is_digital_twin: true }, { noHiddenNumber: true })).toEqual(refused(FORM_PDF_REFUSALS.role))
+  })
+
+  it.each(['primary', 'superintendent', 'helpers', 'subcontractor', ''])('refuses the role %j whatever the facts say', (role) => {
     expect(formPdfRefusal({ role }, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.role))
   })
 
   it('refuses a caller with no account row', () => {
     expect(formPdfRefusal(null, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.role))
     expect(formPdfRefusal(undefined, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.role))
+  })
+})
+
+describe('formAsksNoHiddenNumber', () => {
+  const box = (over: Record<string, unknown> = {}) => ({ id: 'b', type: 'text', party: 'signer', ...over })
+
+  it('is yes for a layout with no box marked sensitive and a row with no hint', () => {
+    expect(formAsksNoHiddenNumber({ boxes: [box(), box({ type: 'signature' })] }, null)).toBe(true)
+    expect(formAsksNoHiddenNumber({ boxes: [box({ sensitive: false })] }, {})).toBe(true)
+    expect(formAsksNoHiddenNumber({ boxes: [] }, undefined)).toBe(true)
+  })
+
+  it('is no for a layout with one sensitive box, a W-9’s tax number or a number kept hidden', () => {
+    expect(formAsksNoHiddenNumber({ boxes: [box(), box({ sensitive: true })] }, null)).toBe(false)
+  })
+
+  it('is no when the signed row keeps a hint of a hidden answer, whatever the layout says today', () => {
+    expect(formAsksNoHiddenNumber({ boxes: [box()] }, { tin: '6789' })).toBe(false)
+    // Hints in a shape that does not read are no yes either.
+    expect(formAsksNoHiddenNumber({ boxes: [box()] }, ['6789'])).toBe(false)
+    expect(formAsksNoHiddenNumber({ boxes: [box()] }, 'x')).toBe(false)
+  })
+
+  it('is no for a layout that did not read', () => {
+    for (const schema of [null, undefined, {}, { boxes: 'x' }, { boxes: [null] }, { boxes: ['text'] }, 'schema']) expect(formAsksNoHiddenNumber(schema, null)).toBe(false)
   })
 })
 
@@ -109,10 +163,16 @@ describe('open-contract-form-pdf, the handler', () => {
     return i
   }
 
-  it('asks the gate before it reads the paper or mints a link', () => {
+  it('asks the gate before it reads the paper as the caller or mints a link', () => {
     const gate = at('formPdfRefusal(caller, facts)')
-    expect(gate).toBeLessThan(at(".from('person_contract_documents')"))
+    const callersRead = source.search(/await userClient\s+\.from\('person_contract_documents'\)/)
+    expect(callersRead, 'the handler reads the paper as the caller').toBeGreaterThan(-1)
+    expect(gate).toBeLessThan(callersRead)
     expect(gate).toBeLessThan(at('createSignedUrl('))
+    // The one read of the paper before the gate is the office's fact, and it asks for two columns alone.
+    const before = source.slice(0, gate)
+    expect(before.match(/\.from\('person_contract_documents'\)/g)).toHaveLength(1)
+    expect(before).toContain("admin.from('person_contract_documents').select('form_template_id, form_hints').eq('id', docId)")
   })
 
   it('refuses an archived caller before the gate', () => {
@@ -129,8 +189,18 @@ describe('open-contract-form-pdf, the handler', () => {
     expect(source).not.toMatch(/admin\.rpc\('estimator_reads_paper'/)
   })
 
-  it('looks for a signed hours statement for a leader and for an estimator who got that far', () => {
-    expect(source).toContain("(opener === 'master' && facts.payApprovedMaster) || (opener === 'estimator' && facts.estimatorReads)")
+  it('looks for a signed hours statement for a leader, for an estimator and for the office, once each got that far', () => {
+    expect(source).toContain("(opener === 'master' && facts.payApprovedMaster) || (opener === 'estimator' && facts.estimatorReads) || (asOffice && facts.noHiddenNumber)")
+  })
+
+  it('reads the form’s layout and the row’s hints for the office alone, with the service role, before the gate', () => {
+    expect(source).toContain("const asOffice = opener === 'office' || (opener === 'master' && !facts.payApprovedMaster)")
+    const read = at(".select('form_template_id, form_hints')")
+    expect(at('if (asOffice) {')).toBeLessThan(read)
+    expect(read).toBeLessThan(at('formPdfRefusal(caller, facts)'))
+    expect(source).toContain('facts.noHiddenNumber = formAsksNoHiddenNumber(')
+    // A paper with no layout on file is no yes.
+    expect(source).toContain('} else facts.noHiddenNumber = false')
   })
 
   it('hands the link over only once the open is written down', () => {
