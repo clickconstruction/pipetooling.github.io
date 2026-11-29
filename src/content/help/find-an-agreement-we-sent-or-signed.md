@@ -142,6 +142,8 @@ If the window cannot send, it says why right above **Send email**.
 
 A person who already has the paper out gets the same copy again. The window says so.
 
+A paper built from settings is not a press in this list. It goes from a job, with that job's settings. To send its words to a company, press **Open Contracts and clauses** on its row. There, press **Keep its words as a paper**. Then send the kept paper from here.
+
 ## Send a paper to an outside company
 
 The second window is **Who is it with?** It lists your team and your subs first.
