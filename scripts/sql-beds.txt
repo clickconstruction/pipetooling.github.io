@@ -199,6 +199,7 @@ portal-link-delete
 paper-site
 lien-notice-record-delete
 site-secrecy
+site-secrecy-address
 job-build-waits
 document-builder-picks
 bid-board-job-doors
