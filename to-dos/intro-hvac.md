@@ -12,8 +12,9 @@ summary: >
 next: >
   Lesson 18's two labels were read again on 2026-11-25, in light and in dark, and both hold.
   The read-only walks are done in dark and in light at 1280, 768 and 390 px, below. Still owed: a person's read of each
-  question's words, the final check read live, each role's Dashboard card, a real phone, and the
-  licensed reader. The learner walk on a test account is done, below.
+  question's words, the final check read live, each role's Dashboard card, and the licensed
+  reader. The look on a real phone was taken off on 2026-11-27. The learner walk on a test
+  account is done, below.
 size: S as walks and loose ends; the reader's corrections are unsized until the read
 blocker: A licensed HVAC reader, not yet named. The look on a real phone was taken off on Taunya's words of 2026-11-27 (*looks that only a real phone can give, we can skip them*).
 ver: v2.8158 · 8163 · 8168 · 8169 · 8209 · 8239 · 8569
@@ -52,7 +53,7 @@ The course is thirty lessons and forty-seven drawings. The files are `src/conten
 - **The learner's walk.** As a test account in a role the course is not required of, a helper or a subcontractor, at 390 px and on a desk. The Dashboard's Training card should list *Intro to HVAC* under **Available** with **Start**. Inside, a wrong pick should say why and **Try again** should reshuffle. Four right should pass a lesson, and the rail should read *1 of 30 lessons*. The final check should draw twenty and pass at fourteen, a miss should draw twenty new, and a pass should show with no colour and no clock. Afterwards Settings → Training should read *1 took it*. Not walked because every press writes a pass for whoever is signed in. It needs a ZZ test account, or the sample account by View as with its rows deleted after.
   **Walked on 2026-11-23, lesson 1 at 390 px, on a ZZ test helper account made that day through the dev seat (`plan_account` → `apply_account`, a login attached, no mail) and reached by View as.** The Dashboard's Training card listed Intro to HVAC under **Available** with **Start**, under the two courses the role must take. Inside, a wrong pick on lesson 1's first question said why in one line and **Try again** reshuffled the four options. Four right read *All four right. This lesson is done.* with **Next lesson ›**, and the rail read *1 of 30 lessons*. One `training_lesson_passes` row landed on that account, lesson `01-heat-only-moves`, two tries. **Finished the same day, 14:49 to 15:00 UTC, on the same account.** Lessons 2 to 30 were each passed with four right picks pressed by hand, the lesson's own text in hand, and the rail counted each one. The Final check drew 20 questions from every part and was handed in 20 of 20 right; the toast read *Passed. Your training is recorded.* and the page offered **Back to the Dashboard** and **Read a lesson again**. The Dashboard's Training card then listed Intro to HVAC under **Available** with **Read it again**, and Settings → Training's Intro to HVAC line read *1 took it* under *Also open to*, with *Where everyone stands* at 0 current, 0 lapsed, 0 not done, since a helper is not a required role. One thing seen on the way: the View as door hides while the browser still holds an earlier View as stash, and pressing **Exit** once from the dev's own account clears it. The account, its 30 pass rows and its final-check row stay on prod, named ZZ Test Learner; the seat cannot delete them.
 - **Each role sees it.** The catalog row was read as the sample helper and the sample subcontractor through the dev seat, and both see it on. The Dashboard card itself was not seen as any role but the dev.
-- **A real phone.** Never opened on one.
+- **A real phone.** Never opened on one. This look was taken off on 2026-11-27 and is no longer owed.
 
 ### Loose ends
 
@@ -83,7 +84,7 @@ Read on clicktooling.com as the dev at `/training/intro-hvac`, in dark, at 1280,
 
 - **Holds, the same at each width.** Thirty lessons opened and 47 drawings drawn. No sideways scroll, no drawing off the screen, no label outside its drawing, no two labels over each other, no raw markup. Every lesson has four *Check yourself* questions with four choices, and none runs off the right edge.
 - **How.** Each lesson was opened in turn and the page measured. At 390 px the lessons open from the *Lessons* list, since **Next lesson** is dead until a lesson is passed.
-- **Not covered, still owed.** Light, at any width: the theme is a saved preference on the account, so it was left. The colours of the drawings, and a person's read of each question's words: the measure checks boxes, not sense. The final check, the learner's pass, each role's Dashboard card, a real phone, and the licensed reader.
+- **Not covered, still owed.** Light, at any width: the theme is a saved preference on the account, so it was left. The colours of the drawings, and a person's read of each question's words: the measure checks boxes, not sense. The final check, the learner's pass, each role's Dashboard card, a real phone, and the licensed reader. The real phone was taken off on 2026-11-27.
 
 ## Read live in light (2026-11-25)
 

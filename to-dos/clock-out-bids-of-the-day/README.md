@@ -298,7 +298,7 @@ Why the tick: it is the smallest, it needs no second icon for putting a bid back
 thing the strip already shows, filled for kept and outline for not. Its one weakness is that a box does
 not say *take off* in words. The press carries the words for a screen reader and on hover.
 
-The six calls below are not answered yet.
+The six calls below were not answered at that look. All six are answered since, as the next section says.
 
 ## The calls
 

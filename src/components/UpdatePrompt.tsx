@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useLocation } from 'react-router-dom'
 import { shouldResurfaceUpdatePill } from '../lib/updatePillResurface'
 import { isPhoneSheetOpen, isPhoneWindowOpen, subscribePhoneSheetOpen, updatePillPlace, updatePillStands } from '../lib/phoneSheetOpen'
+import { isBodyScrollLockHeld, subscribeBodyScrollLock } from '../lib/bodyScrollLock'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import {
   IDLE_HIDDEN_MIN_MS,
   decideAutoReload,
@@ -127,6 +129,10 @@ export function UpdatePrompt() {
   const sheetOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneSheetOpen, () => false)
   // A window that fills a phone leaves no band free, top or foot, so the pill waits until it closes (finding 351).
   const windowOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneWindowOpen, () => false)
+  // Any other window on a phone holds the page still while it is open, and may stand its last press where the pill is:
+  // there the pill waits too (findings 408 and 440). At a desk a window leaves the foot of the screen free.
+  const phone = useNarrowViewport640()
+  const pageHeld = useSyncExternalStore(subscribeBodyScrollLock, isBodyScrollLockHeld, () => false) && phone
   /** v2.4214: a move is a new page or a new `?tab=` — a tab switch is a quiet moment too. */
   const moveKey = routeMoveKey(pathname, search)
 
@@ -411,7 +417,7 @@ export function UpdatePrompt() {
 
   const view = updatePillView(warn)
   // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
-  const stands = updatePillStands({ sheetOpen, windowOpen, held: view.warned || autoUpdating })
+  const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, held: view.warned || autoUpdating })
   if (stands === 'wait') return null
 
   return (

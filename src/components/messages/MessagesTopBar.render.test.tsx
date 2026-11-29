@@ -5,6 +5,7 @@
  * bar, 7 days flipping; the phone's split (the controls apart from the strip); a dark render. Since punch list #230
  * PR 3 the two tabs after the title, drawn while the switch is on, and My email's bar with Follow up's controls out.
  */
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { installDomShims } from '../../test/renderSmokeMocks'
@@ -93,6 +94,17 @@ describe('MessagesTopBar', () => {
     bar({ strip: undefined })
     expect(screen.queryByTestId('jump-lane')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Messages' })).toBeTruthy()
+  })
+
+  it('the glass wears the mark that gives it a thumb’s reach in the phone’s controls row, and keeps its 30 px circle (finding 477)', () => {
+    bar({ phone: true })
+    const glass = screen.getByTestId('search-glass')
+    expect(glass.classList.contains('messagesGlass')).toBe(true)
+    expect(glass.style.width).toBe('30px')
+    expect(glass.style.height).toBe('30px')
+    const css = readFileSync('src/index.css', 'utf8').replace(/\s+/g, ' ')
+    expect(css).toContain('.messagesTopBar.isControls .messagesGlass { position: relative; }')
+    expect(css).toContain(".messagesTopBar.isControls .messagesGlass::after { content: ''; position: absolute; inset: -8px; }")
   })
 
   it('on a phone the controls scroll away and the strip sticks on its own', () => {

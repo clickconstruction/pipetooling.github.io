@@ -99,6 +99,7 @@ import { getZonedSettingsGroups, canSeeShipPace, canSeeWhatCustomersSee } from '
 import SettingsCompanyDocumentsSection from '../components/settings/SettingsCompanyDocumentsSection'
 import SettingsHcpReconcileSection from '../components/settings/SettingsHcpReconcileSection'
 import SettingsReleaseNotesSection from '../components/settings/SettingsReleaseNotesSection'
+import { RELEASE_NOTES } from '../content/releaseNotes'
 import SettingsShipPaceSection from '../components/settings/SettingsShipPaceSection'
 import TeamReviewCadenceSettingsBlock from '../components/settings/TeamReviewCadenceSettingsBlock'
 import LegalThemesSettingsBlock from '../components/settings/LegalThemesSettingsBlock'
@@ -1990,7 +1991,7 @@ export default function Settings() {
         hidden={activeSettingsTab !== 'settings-release-notes'}
         title="Release notes"
       >
-        <SettingsReleaseNotesSection role={myRole} />
+        <SettingsReleaseNotesSection notes={RELEASE_NOTES} role={myRole} />
       </SettingsGroup>
 
       {/* How fast a change ships (v2.6399): the office roles; the row is the ship-pace cron's, so nothing here loads until the tab is open. */}

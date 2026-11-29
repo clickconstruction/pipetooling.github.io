@@ -23,9 +23,12 @@ const scenario: {
   role: string
   phone: boolean
   closed: Set<string>
+  /** The jobs this person's lists mask, and whether the job's own row reads: a locked job's does not (finding 10). */
+  masked: Set<string>
+  jobRowHidden: boolean
   /** The job's thread notes, as the thread's read returns them. */
   notes: Array<Record<string, unknown>>
-} = { blocks: [], openSession: null, visited: [], role: 'helpers', phone: true, closed: new Set(), notes: [] }
+} = { blocks: [], openSession: null, visited: [], role: 'helpers', phone: true, closed: new Set(), masked: new Set(), jobRowHidden: false, notes: [] }
 
 const doors = vi.hoisted(() => ({ openJobDetail: vi.fn(), openInExternalBrowser: vi.fn(), navigate: vi.fn() }))
 
@@ -58,6 +61,7 @@ vi.mock('../../lib/supabase', () => {
       if (table === 'jobs_ledger_thread_notes') return Promise.resolve({ data: single ? null : scenario.notes, error: null, count: 0 })
       // The job's own row: its labels for a job off today's schedule, and its customer for the details.
       if (table === 'jobs_ledger' && single) {
+        if (scenario.jobRowHidden) return Promise.resolve({ data: null, error: null, count: 0 })
         return Promise.resolve({
           data: { id: JOB_X, hcp_number: '777', click_number: null, job_name: 'Off Schedule Job', job_address: '9 Elsewhere Rd', service_type_id: null, customer_name: 'Pat Customer', customer_phone: '6175550142', customer_email: 'pat@example.com', status: 'working', created_at: '2026-11-01T12:00:00Z', job_plans_link: null, development_id: null },
           error: null,
@@ -97,7 +101,7 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, ro
 vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: () => scenario.phone }))
 vi.mock('../../hooks/useJobsClosedToMe', () => ({
   useJobsClosedToMe: () => ({ closed: scenario.closed }),
-  useJobsLockedInLists: () => new Set<string>(),
+  useJobsLockedInLists: () => scenario.masked,
   rereadJobsClosedToMe: async () => {},
 }))
 vi.mock('../../contexts/JobDetailModalContext', () => ({ useJobDetailModal: () => ({ openJobDetail: doors.openJobDetail }) }))
@@ -142,9 +146,9 @@ function device(opts: { switchOn: boolean; phone: boolean }) {
   else localStorage.removeItem(NEW_PHONE_LAYOUT_STORAGE_KEY)
 }
 
-type Day = Partial<Pick<typeof scenario, 'blocks' | 'openSession' | 'visited' | 'role' | 'notes'>> & { closed?: string[] }
+type Day = Partial<Pick<typeof scenario, 'blocks' | 'openSession' | 'visited' | 'role' | 'notes' | 'jobRowHidden'>> & { closed?: string[]; masked?: string[] }
 function day(d: Day) {
-  Object.assign(scenario, { blocks: [], openSession: null, visited: [], role: 'helpers', notes: [], ...d, closed: new Set(d.closed ?? []) })
+  Object.assign(scenario, { blocks: [], openSession: null, visited: [], role: 'helpers', notes: [], jobRowHidden: false, ...d, closed: new Set(d.closed ?? []), masked: new Set(d.masked ?? []) })
 }
 
 /** A thread note. `ago` is how long before now it was written, in hours. */
@@ -565,5 +569,26 @@ describe('DashboardJobModeCard: the card laid out for a thumb', { timeout: 15_00
     renderCard()
     await screen.findByLabelText('Call customer at 6175550142')
     expect(card().hasAttribute('class')).toBe(false)
+  })
+})
+
+describe('DashboardJobModeCard: clocked in to a job that locked (punch list #439, finding 10)', { timeout: 15_000 }, () => {
+  it('a job off the schedule whose row is shut is still the job in hand: Papers to sign, and the prompt, never No job or bid linked yet', async () => {
+    device({ switchOn: false, phone: true })
+    day({ blocks: makeBlocks(), openSession: { id: 'sess-1', job_ledger_id: JOB_X, bid_id: null }, closed: [JOB_X], masked: [JOB_X], jobRowHidden: true })
+    renderCard()
+    expect(await screen.findByText('Papers to sign')).toBeTruthy()
+    expect(screen.getByText('Sign them below and the job opens.')).toBeTruthy()
+    expect((await screen.findByTestId('papers-gate')).textContent).toBe(JOB_X)
+    expect(screen.queryByText('No job or bid linked yet')).toBeNull()
+    expect(card().textContent).not.toContain('Off Schedule Job')
+  })
+
+  it('a clock whose job cannot be read and is not locked keeps the old words', async () => {
+    device({ switchOn: false, phone: true })
+    day({ blocks: makeBlocks(), openSession: { id: 'sess-1', job_ledger_id: JOB_X, bid_id: null }, jobRowHidden: true })
+    renderCard()
+    expect(await screen.findByText('No job or bid linked yet')).toBeTruthy()
+    expect(screen.queryByText('Papers to sign')).toBeNull()
   })
 })

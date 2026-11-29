@@ -3,7 +3,7 @@
 ---
 file: EDGE_FUNCTIONS.md
 type: API Reference
-purpose: Complete API documentation for all 202 Supabase Edge Functions
+purpose: Complete API documentation for all 203 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
 last_updated: 2026-11-28
 estimated_read_time: 20-25 minutes
@@ -3979,7 +3979,7 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 **Files**: `RMP` (responsible master), `MP` (master), `JP` (journeyman) and `TP` (tradesman), from `https://tsbpe.texas.gov/free-licensee-list/`. One file a call, so a call stays inside the edge's CPU limit. `JP` is a zip, read by [`_shared/zipFirst.ts`](../supabase/functions/_shared/zipFirst.ts), which checks the entry's checksum. Since v2.8202 `PA` (apprentice) is read too, for our own apprentices alone: no county is kept from it.
 
-**What is kept**: a row whose county is in `license_roll_counties`, or since v2.8202 whose number is one of our own people's (`ours`: the license texts on `person_licenses.license_type` and `people.license`, read by `parseLicenseType` and compared as digits by `rollNumberKey`, a master looked for in both master files), and never a row that matches `license_roll_left_off` by number or by name key. The name, the number, the class, the status, the two dates, the ZIP, the county and the endorsements; on a responsible master, the company, the day the insurance on file ends and, since v2.8771, the address and phone the file lists for that company (`ADDR1` to `ADDR3`, `CITY`, `STATE` and `PHONE`, kept as `business_address`, `business_city`, `business_state` and `business_phone`; a phone as ten digits when it is a plain US number, a state with no street and no city left out, and each kept in step with no line of history). No home address, home phone or email: the board gives none for a person. The insurer and the insurance agent's phone are read past.
+**What is kept**: a row whose county is in `license_roll_counties`, or since v2.8202 whose number is one of our own people's (`ours`: the license texts on `person_licenses.license_type` and `people.license`, read by `parseLicenseType` and compared as digits by `rollNumberKey`, a master looked for in both master files), and never a row that matches `license_roll_left_off` by number or by name key. The name, the number, the class, the status, the two dates, the ZIP, the county and the endorsements; on a responsible master, the company, the day the insurance on file ends and, since v2.8771 (the columns v2.8769 added, `20261128180500`), the address and phone the file lists for that company (`ADDR1` to `ADDR3`, `CITY`, `STATE` and `PHONE`, kept as `business_address`, `business_city`, `business_state` and `business_phone`; a phone as ten digits when it is a plain US number, a state with no street and no city left out, and each kept in step with no line of history). No home address, home phone or email: the board gives none for a person. The insurer and the insurance agent's phone are read past.
 
 **What changes**: a new row is added with a `first_seen` change. A kept row the file still has is stamped as seen and patched where it differs, with a change for each difference a person would read: `renewed`, `lapsed`, `current_again`, `moved`, `endorsement`, `named`. A kept row that leaves our counties or is left off is deleted, and its history goes with it. A kept row the file no longer has is marked `gone` and deleted after 28 days (`GONE_KEPT_DAYS`).
 

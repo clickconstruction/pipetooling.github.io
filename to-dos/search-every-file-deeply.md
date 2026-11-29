@@ -12,13 +12,15 @@ summary: >
   The backfill is to be run one time by a Claude agent session after the features land, not by a cron.
 next: the owner sets `GOOGLE_DOCAI_PROCESSOR` and `GEMINI_API_KEY` (`docs/DRIVE_INTAKE_SETUP.md` → Our own OCR, Search by meaning); nothing redeploys, both are read at call time, and the sweep then reads five waiting scans and embeds ten files a run by itself; `drive-link`'s `ocr_probe` and `embed_probe`, called as a dev, say it took; tune `max_distance` from the first days' hits by meaning The owner asked on 2026-11-08 for the cheapest way first; the recommendation given is to keep the built pair: Document AI's Enterprise Document OCR at $1.50 per 1,000 pages, so the 1,595 waiting scans at fifteen pages each at most cost under $36 once, and Gemini's `gemini-embedding-001` at $0.15 per million tokens, about $3 once for every file's text. Cloud Vision's text detection is the same $1.50 per 1,000 pages with 1,000 free a month, not worth the code change, and a chat model reading the pages would cost tens of dollars per 1,000. His word on it comes before the secrets.
 size: L
-blocker: the two secrets are the owner's. New files in a bid's folder outside the Shared Drive wait on decision 4. PDFs over 12 MB stay `big`, found by Drive's search, unless a heavier reader is built later.
+blocker: the two secrets are the owner's. Decision 4 was answered and done on 2026-11-10, when the three bid folders moved into the shared Drive. PDFs over 12 MB stay `big`, found by Drive's search, unless a heavier reader is built later.
 ver: v2.6319 · 6332 · 6336 · 6338 · 6343 · 6364 · 6369 · 6396 · 6403 · 6408 · 6417 · 6488 · 6491
 opinion: your call — the code is done and deployed; the two secrets are yours, and each turns its part on with no redeploy
 mockup: not required — the box is the shipped Find a file; the index changes what it finds and how fast, not the screen, and PR #6752 already draws the excerpt line the index will feed
 ---
 
 # Search every file deeply: our own index, OCR and meaning, backfilled once by an agent
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The cheapest way, asked on 2026-11-08: the built pair is kept, as recommended that day. What is left is the owner's alone, since no session sets a secret: he sets the two secrets named in this card's next line. Each pick can still be changed.
 
 ## The ask, in the owner's words (2026-11-02)
 
