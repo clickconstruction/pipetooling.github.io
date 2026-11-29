@@ -10,6 +10,7 @@ import { unnamedOnLine } from '../contacts/names'
 import { inPill, type KindPill } from './kindPills'
 import { listWhen } from './listRows'
 import { channelWord, type ThreadMessage } from './thread'
+import { PHONE_PRESS_MIN_HEIGHT } from '../phonePress'
 
 /** Fewer letters than this match too much to be worth a read. */
 export const SEARCH_MIN = 2
@@ -108,4 +109,13 @@ export const SEARCH_WORDS = {
   reading: 'Reading the messages…',
   short: 'Type two letters or more.',
   more: (n: number) => `${n} more match. Add a word to narrow it.`,
+}
+
+/**
+ * The search box on a phone (finding 478): it stood 42 px and typed at 15.2 px. A fingertip tall, and its type at
+ * 16 px, the size under which a phone's Safari zooms the page in when a box is tapped. That zoom is the likely reason
+ * the box would not hold its words on an iPhone (finding 459), not proved. At a desk it adds nothing.
+ */
+export function searchBoxFloor(phone: boolean): { minHeight?: number; fontSize?: number } {
+  return phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, fontSize: 16 } : {}
 }

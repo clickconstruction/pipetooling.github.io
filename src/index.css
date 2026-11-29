@@ -5921,6 +5921,11 @@ tr.gcNoticeBandRow[data-flash='yes'] > td:first-child {
 .messagesTopBar.isControls {
   position: static;
 }
+/* The search glass is a 30 px circle (finding 477). In the phone's controls row it reaches 7 px past its edge on
+   every side, a thumb's 44 px, without moving the circle or the row: 8 px from inside its 1 px line. The row's own gap
+   is 8 px, so the reach lies over no neighbour. */
+.messagesTopBar.isControls .messagesGlass { position: relative; }
+.messagesTopBar.isControls .messagesGlass::after { content: ''; position: absolute; inset: -8px; }
 .messagesTopTitle {
   margin: 0 0.15rem;
   font-size: 1rem;
