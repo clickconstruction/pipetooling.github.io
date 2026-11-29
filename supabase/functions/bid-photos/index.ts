@@ -285,7 +285,8 @@ serve(async (req) => {
                 held.push({ id, why: 'Drive no longer has this photo.' })
                 continue
               }
-            } else if (state.photosId && at.parents[0] !== state.photosId) {
+            } else if (!state.photosId || at.parents[0] !== state.photosId) {
+              // Only a file that sits in this bid's own photo folder is ever touched. With no such folder, nothing is.
               held.push({ id, why: 'It is no longer in the bid’s photo folder. Change it in Drive.' })
               continue
             } else if (at.trashed !== removing) {
