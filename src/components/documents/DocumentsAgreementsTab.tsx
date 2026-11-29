@@ -57,7 +57,7 @@ import {
 import { TAKE_BACK_LABEL, canTakeBackPapers, takeBackConfirm, takeBackHolder, takeBackOutcomeWords, takeBackVerdict } from '../../lib/documents/paperTakeBack'
 import { takeBackCompanyPaper, takeBackPartyPaper } from '../../lib/documents/paperTakeBackIo'
 import { canOpenSignedRecord } from '../../lib/contracts/partyPapers'
-import { paperChipFloor, paperNamePress, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
+import { findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { readPersonPaperSendFacts, sendPersonPaperForSignature, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
 import { ADD_TO_A_LIST_LABEL } from '../../lib/documents/paperPartyList'
 import { NO_PAPER_REMINDERS, readPaperReminders, writePaperReminderSwitch, type PaperReminders } from '../../lib/contracts/personPaperReminderIo'
@@ -466,7 +466,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
               setTyped(ev.target.value)
               setLimit(AGREEMENTS_PAGE)
             }}
-            placeholder="Find an agreement: a customer, a job number, a person, a paper"
+            placeholder={findAgreementHint(narrow)}
             aria-label="Find an agreement"
             style={{ flex: '1 1 16rem', minWidth: 0, padding: '0.5rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', font: 'inherit', boxSizing: 'border-box', ...pressFloor }}
           />

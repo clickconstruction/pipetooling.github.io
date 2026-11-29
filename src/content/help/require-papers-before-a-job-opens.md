@@ -219,13 +219,15 @@ A row can say more.
 
 A company that fails stays in the window with its reason. The rest are still asked.
 
-A sub is held for now. A sub's own paper cannot name a site yet.
+A sub on your roster is asked too. The sub signs their own paper, with the site named on it.
 
 ## Build the site's paper from settings
 
 A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
 
-1. In the panel, press **Build one from settings**. The press shows when the library holds a paper built from settings.
+The press is always there. With no paper built from settings in the library yet, the window says so. A controller or a dev builds one in Settings, from the agreement's own wording. Press **Open Contracts and clauses** in the window to go there. To turn secrecy on today, write the paper by hand in the Contract library.
+
+1. In the panel, press **Build one from settings**.
 2. Pick the level. Then go through the topics, one page each.
 3. On **Review**, type the words that are for this site only.
 4. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.

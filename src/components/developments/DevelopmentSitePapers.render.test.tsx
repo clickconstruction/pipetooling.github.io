@@ -20,6 +20,7 @@ const io = vi.hoisted(() => ({
   byKey: [] as unknown[],
   byDevelopment: [] as unknown[],
   fail: null as unknown,
+  subs: [] as string[],
   /** Each read of the papers, as the filter it asked with. */
   asked: [] as string[],
 }))
@@ -31,6 +32,11 @@ vi.mock('../../hooks/useAddressLookAlikes', () => ({ readAnswers: async () => []
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
+      // The roster's subs (punch list #439): one read of its own, not one of the site's papers.
+      if (table === 'people') {
+        const people = { select: () => people, eq: () => people, limit: async () => ({ data: io.subs.map((name) => ({ name })), error: null }) }
+        return people
+      }
       let how = table
       let rows: unknown[] = []
       const chain = {
@@ -82,6 +88,7 @@ beforeEach(() => {
   io.byKey = []
   io.byDevelopment = []
   io.fail = null
+  io.subs = []
   io.asked = []
 })
 afterEach(() => cleanup())

@@ -76,6 +76,7 @@ The owner widened the ask the same day: *sometimes we trade with others for grav
 2. **A partner who gave first.** Whether goods taken before any work is done is a real case (frame F6). If not, every arrangement starts from a bill.
 3. **Who may see and enter.** The people who can record a payment today, or the owner only.
 4. **The words.** The page is called In kind and each row an arrangement, since trade already means plumbing or electrical in the app.
+5. **The cost readers.** Whether a job's in-kind lines count as cost on the Bridge's profit grid and on People Review, and for whom, since a primary and a superintendent read a job's cost without them today. Put to the person on 2026-11-29 with no pick, since the card names no rule, and not answered. It stays open.
 
 ## What shipped (2026-11-10)
 

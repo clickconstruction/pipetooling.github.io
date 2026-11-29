@@ -8,6 +8,9 @@
 import type { PaperDef } from '../documentBuilder/documentBuilder'
 import { KEPT_WORDS } from './keptPaper'
 
+/** Settings → Contracts and clauses, where a paper's clauses and its settings list are made. */
+export const KEPT_WINDOW_SETTINGS_HREF = '/settings?tab=settings-clauses'
+
 export const KEPT_WINDOW_WORDS = {
   title: 'Build a paper from settings',
   /** The press on the site's panel that opens the window. */
@@ -18,7 +21,11 @@ export const KEPT_WINDOW_WORDS = {
   fromCardHint: 'A site’s secrecy takes a paper of plain words. Keep this paper’s words for one level as such a paper.',
   pickPaper: 'Which paper is it built from?',
   none: 'No paper in the Contract library is built from settings yet.',
-  noneTail: 'A paper’s settings are made in Settings, under Contracts and clauses.',
+  /** With no paper built from settings: what one takes, the door to where it is made, and the road that works today. */
+  noneTakes: 'A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.',
+  noneWording: 'That takes the agreement’s own wording.',
+  openSettings: 'Open Contracts and clauses',
+  byHand: 'To turn secrecy on today, write the paper by hand. Close this window and press Open the Contract library.',
   noLevels: 'This paper has no levels yet, so it cannot be walked here.',
   gone: 'This paper is no longer built from settings in the Contract library.',
   forSite: 'For this site',

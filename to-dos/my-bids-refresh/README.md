@@ -153,7 +153,9 @@ recipe expected.
    notes, pieces it shares with other screens, had presses of 21 to 30 px. Since v2.8825 **Ask the
    estimators**, **Ask Dispatch**, **+ bid note**, **+ customer note** and the four note filters stand 44 px
    tall at a phone's width, measured at 430 px on a scratch page, and keep 30 and 25.5 px at a desk. Not
-   seen in the window itself on the live site.
+   seen in the window itself on the live site. The four note filters stand 44 px where the job window's
+   filter pills stand 32. Asked on 2026-11-29 *keep 44?*, with the pick *keep 44*, the person's answer to the
+   round-6 sheet, relayed by the managing session, was "Picks stand". They stay 44.
 5. **A desk has no strip to drag**, as said above. The recipe asked for the drag at both widths.
 6. **The bundle check from inside the page can pass on an old build.** `fetch('/index.html', { cache:
    'no-store' })` was answered with the worker's saved copy, which named the page's own old bundle, while `curl`

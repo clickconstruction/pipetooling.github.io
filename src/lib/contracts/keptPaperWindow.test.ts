@@ -6,7 +6,7 @@ import { DEMO_BUILT_ID, DEMO_DEF, demoBuiltRow, demoKeptRow } from '../../test/f
 import { plainWordsFailures } from '../plainWords'
 import { flowDefFromBook } from './jobPaperFlow'
 import { KEPT_WORDS } from './keptPaper'
-import { KEPT_WINDOW_WORDS, builtPapers, keptToast, siteFlowDef } from './keptPaperWindow'
+import { KEPT_WINDOW_SETTINGS_HREF, KEPT_WINDOW_WORDS, builtPapers, keptToast, siteFlowDef } from './keptPaperWindow'
 
 describe('the papers the window can walk', () => {
   it('are the library’s papers built from settings, by name, and never a kept paper or one written by hand', () => {
@@ -41,4 +41,11 @@ describe('the words', () => {
     const said = [...Object.values(KEPT_WINDOW_WORDS), keptToast('ZZ Test site paper'), def.words.offSays, def.words.offReview, def.words.offNote, def.words.basisAsk, def.words.beforeConfirm]
     for (const words of said) expect(plainWordsFailures(words), words).toEqual([])
   })
+
+  it('the words for a library with no built paper pass the plain-words rules', () => {
+    for (const w of [KEPT_WINDOW_WORDS.none, KEPT_WINDOW_WORDS.noneTakes, KEPT_WINDOW_WORDS.noneWording, KEPT_WINDOW_WORDS.byHand]) expect(plainWordsFailures(w)).toEqual([])
+    expect(KEPT_WINDOW_WORDS.openSettings).toBe('Open Contracts and clauses')
+    expect(KEPT_WINDOW_SETTINGS_HREF).toBe('/settings?tab=settings-clauses')
+  })
+
 })

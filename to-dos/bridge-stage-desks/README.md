@@ -14,10 +14,10 @@ summary: >
   Every figure traces to columns that exist today; no desk needs a migration. The folder
   carries the four approved prototypes, the eight concept wireframes and the three review
   files.
-next: Taunya's look at a waiting job on the Build desk and at its Waits row in the job window, once one is marked on a real job. The owner still answers write B's yes-or-no line under § The two writes, drawn; a yes on write B is one migration and a strip on four desks.
-size: M per desk — a kernel, a loader widening and the desk component each; the four desks are built, and write A whole: its ground, its screens and the job window's fact row (v2.8709, v2.8723, v2.8726); left: nothing to build until write B is answered
-blocker: The owner's yes or no on write B is open, drawn as a mock-up beside this card (2026-11-09), and the card recommends no for now. The thresholds are settled as his numbers.
-ask: owner · decide · Write B: record a desk's plan on bridge_calls with a kind marker, or keep recording with the lit link only?
+next: Taunya's look at a waiting job on the Build desk and at its Waits row in the job window, once one is marked on a real job. Write B is answered no on 2026-11-29, under § The two writes, drawn.
+size: M per desk — a kernel, a loader widening and the desk component each; the four desks are built, and write A whole: its ground, its screens and the job window's fact row (v2.8709, v2.8723, v2.8726); left: nothing to build, write B being answered no
+blocker: Write B is answered no on 2026-11-29, as the card recommended, so nothing is left to build. Taunya's look at a waiting job is left. The thresholds are settled as his numbers.
+ask: owner · look · Look at a waiting job on the Build desk and at its Waits row in the job window.
 opinion: Built one desk per PR, in parallel from one shared contract, to the drawn defaults, so the owner's numbers drop into the constants without a redesign; retire this folder once he has looked and the thresholds are his.
 ---
 
@@ -168,7 +168,7 @@ he planned on a desk that was not the link.
   The card calls it one small PR, and its list is a table with the four fences, the desk's write, a fifth group in `buildDesk.ts` and the chip and fact row on two job surfaces, so it is sized S to M here.
 - Write B: record a desk's plan on `bridge_calls` with a kind marker, or keep recording with the
   lit link only? Yes or no.
-  Still open: it is not on the record of 2026-11-25.
+  **Answered 2026-11-29: no.** The round-6 sheet put it with the pick *no, as the card recommends*, and the person's answer to the sheet, relayed by the managing session, was "Picks stand". Recording stays with the lit link only. The mock-up stays beside the card, for a Friday when the owner wants to know what he planned on a desk that was not the link.
 
 ## What is in this folder
 
