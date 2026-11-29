@@ -74,3 +74,17 @@ export function filterViewAsPeople<T extends ViewAsPerson>(people: ReadonlyArray
     return words.every((w) => hay.includes(w))
   })
 }
+
+/**
+ * What the People search of the View as window answers (finding 550, a walk as the dev). Typing *Sample* found
+ * nobody: the sample accounts are the eight presses under Roles, named by their role alone, and the search read the
+ * roster only. With words typed, the sample accounts that match follow the people that do, by the same rule (name,
+ * email or role), so *Sample* finds all eight and *sample assistant* finds one. With nothing typed the list is the
+ * roster, as before: the samples already stand under Roles.
+ */
+export function searchViewAs<T extends ViewAsPerson>(people: ReadonlyArray<T>, samples: ReadonlyArray<T>, query: string): Array<{ row: T; sample: boolean }> {
+  const found = filterViewAsPeople(people, query).map((row) => ({ row, sample: false }))
+  if (query.trim() === '') return found
+  return [...found, ...filterViewAsPeople(samples, query).map((row) => ({ row, sample: true }))]
+}
+

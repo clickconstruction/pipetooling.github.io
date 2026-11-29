@@ -101,14 +101,26 @@ export function siteKeysOfAddress(address: string | null | undefined, answers: R
 export const SITE_PRINTED_WORDS = 'printed on the paper'
 
 /**
- * What a paper's line says of its site: `for the site at 118 Old Quarry Trl, Sampleton, TX`, or nothing. When the
+ * What a paper's line says of its site: `for the site at 118 Old Quarry Trl, Sampleton, TX`, `for the site Old Quarry
+ * Ranch` for a paper that names a development whose name was handed in, or nothing. When the
  * office ticked **Print the site's address on the paper** the line says so after the address: `, printed on the
  * paper`. Only `true` itself says it, so a row read without the column says nothing about a print.
  */
-export function paperSiteNote(row: { site_address?: string | null; site_prints_address?: boolean | null }): string {
+export function paperSiteNote(row: { site_address?: string | null; site_prints_address?: boolean | null; site_development_id?: string | null }, developments?: DevelopmentNames): string {
   const address = oneSpace(row.site_address ?? '')
-  if (!address) return ''
-  return `for the site at ${val('address', address)}${row.site_prints_address === true ? `, ${SITE_PRINTED_WORDS}` : ''}`
+  if (address) return `for the site at ${val('address', address)}${row.site_prints_address === true ? `, ${SITE_PRINTED_WORDS}` : ''}`
+  // A paper sent from a development's page names the development (punch list #439). It has no address to say, so the
+  // line says the development by its name, once a caller has read it. With no name in hand it says nothing.
+  const name = row.site_development_id ? oneSpace(developments?.get(row.site_development_id) ?? '') : ''
+  return name ? `for the site ${val('development', name)}` : ''
+}
+
+/** A development's name by its id, for a line that names the site a paper is for. */
+export type DevelopmentNames = ReadonlyMap<string, string>
+
+/** The developments a list's papers name, each once, in a steady order: what a caller reads the names of. */
+export function developmentIdsOfRows(rows: ReadonlyArray<{ site_development_id?: string | null }>): string[] {
+  return [...new Set(rows.map((r) => r.site_development_id ?? '').filter(Boolean))].sort()
 }
 
 /** The words of the site's line in the email window, and of the window that finds a site. */

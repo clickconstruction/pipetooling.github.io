@@ -8,14 +8,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { JobScheduleBlockRow } from '../lib/jobScheduleBlocks'
-import { hubPersonDayKey } from '../lib/scheduleDispatchHub'
+import type { JobScheduleBlockRow } from '../../lib/jobScheduleBlocks'
+import { hubPersonDayKey } from '../../lib/scheduleDispatchHub'
 
 type SaveResult = { ok: true } | { ok: false; error: string }
 const h = vi.hoisted(() => ({
   saveNew: vi.fn<(args: Record<string, unknown>) => Promise<{ ok: true } | { ok: false; error: string }>>(),
 }))
-vi.mock('../lib/scheduleDispatchAddBlockSave', () => ({
+vi.mock('../../lib/scheduleDispatchAddBlockSave', () => ({
   saveNewScheduleBlockForPersonDay: h.saveNew,
   saveEditedScheduleBlockTimes: vi.fn(),
 }))

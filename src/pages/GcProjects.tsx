@@ -229,6 +229,7 @@ import {
   shareGcBidTab,
   setGcCompanyCoverage,
   removeGcBenchCompany,
+  loadGcBenchHolds,
   setGcCompanyLanguage,
   vetGcCompany,
   loadSetEmailParties,
@@ -523,6 +524,23 @@ export default function GcProjects() {
   useEffect(() => {
     setDevView(gcViewFromSearch(new URLSearchParams(viewParam ? `view=${viewParam}` : '')))
   }, [viewParam])
+  // Which companies the remove function would take (v2.8899, finding 338 part 3): its own hold, read while Trade
+  // partners is open and again each time the board is read. Null while the read is out or failed: the screen's count decides.
+  const [benchHolds, setBenchHolds] = useState<Record<string, string | null> | null>(null)
+  useEffect(() => {
+    if (devView !== 'partners' || !boardRead) return
+    let live = true
+    loadGcBenchHolds()
+      .then((holds) => {
+        if (live) setBenchHolds(holds)
+      })
+      .catch(() => {
+        if (live) setBenchHolds(null)
+      })
+    return () => {
+      live = false
+    }
+  }, [devView, boardRead])
   // How Trade partners and Customers show their companies (Messages cut 4). `?by=` opens on one.
   const [partnersBy, setPartnersBy] = useState<BoardBy>(() => gcBoardByFromSearch(params) ?? 'list')
   const [customersBy, setCustomersBy] = useState<BoardBy>(() => gcBoardByFromSearch(params) ?? 'list')
@@ -2124,7 +2142,7 @@ export default function GcProjects() {
                 kind="trade"
                 by={partnersBy}
                 onBy={setPartnersBy}
-                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} />}
+                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} holds={benchHolds} />}
                 onFollowUp={boardNeedsAHand}
                 onOpenProject={boardOpenProject}
                 onBillDay={boardBillDay}

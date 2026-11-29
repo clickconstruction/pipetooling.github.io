@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useMessagesLive } from '../components/gc/messages/useMessagesLive'
+import { useMessagesLive } from './useMessagesLive'
 import type { MessagesStation } from '../lib/quickfill/messagesStation'
 import type { TextsLedger } from '../lib/quickfill/textsLedger'
 import { todayYmdInAppTz } from '../utils/dateUtils'

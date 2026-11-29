@@ -27,15 +27,18 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: process.env.CI ? 2 : 0,
-  workers: 2,
+  // One test at a time on CI (finding 483): a first load of the app is about 300 files, and two at once from one
+  // runner's address had GitHub Pages answering 429. After the first, the files come from the runner's own copy.
+  workers: process.env.CI ? 1 : 2,
   // On CI the log is public: the quiet list prints no words of the live page (finding 484). The HTML report is whole.
   reporter: process.env.CI ? [['./src/test/smokeQuietReporter.ts'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: process.env.E2E_BASE_URL || 'https://pipetooling.com',
     // Finding 483: every test opens a fresh browser context, and in each one the app's service worker installed
     // itself and began fetching the whole app ahead (1,580 files, 50 MB on 2026-11-29), about a hundred times a run
-    // from one runner's address. Pages then never came up for a whole wait, on any kind of page. A first load never
-    // goes through the worker anyway, so the suite reads the same pages without it.
+    // from one runner's address, until GitHub Pages answered 429 and pages never came up. A first load never goes
+    // through the worker anyway, so the suite reads the same pages without it. The page's own 300 files a load are
+    // asked of the host once a run (`e2e/fixtures.ts`, `src/test/smokeAppFiles.ts`).
     serviceWorkers: 'block',
     // Finding 489: the suite is signed in to the live site, and this public repo's run artifacts are open to anyone.
     // So a run on CI keeps no picture and no trace of a page, and the workflow uploads no report. To see a failure,

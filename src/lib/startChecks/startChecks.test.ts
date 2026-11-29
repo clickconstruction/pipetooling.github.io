@@ -383,6 +383,40 @@ describe('the site', () => {
     expect(quiet.askLabel).toBeNull()
   })
 
+  it('finding 474 · while every answer owed was asked for in the last two days, the banner says so and offers no second ask', () => {
+    const askedOn = (day: string) => ({ asks: [{ day, how: 'text' }] })
+    const lodgeAsked = (day: string) => stage({ id: 'lodge', part: 'Lodge', name: 'Top Out', window: ['2026-12-01', '2026-12-12'], bullets: [them('The framing inspection has passed.', askedOn(day)), them('Power is on for our tools.', { yes: yes('saw') })] })
+    // Asked today: the ask is out. The count stands, since nothing was answered.
+    const today = siteBanner([lodgeAsked(TODAY)], SITE, TODAY)
+    expect(plainSentence(today.sentence)).toBe('Ray owes us 1 answer on 1 stage. Asked today. No answer yet.')
+    expect(today.askLabel).toBeNull()
+    expect(answersOwed([lodgeAsked(TODAY)], SITE, TODAY)).toBe(1)
+    // Two days on it is still out, and the banner names the day.
+    const twoDays = siteBanner([lodgeAsked('2026-11-15')], SITE, TODAY)
+    expect(plainSentence(twoDays.sentence)).toBe('Ray owes us 1 answer on 1 stage. Asked Nov 15. No answer yet.')
+    expect(twoDays.askLabel).toBeNull()
+    // Three days on, the press is back, as the stage's own card offers the ask again.
+    const threeDays = siteBanner([lodgeAsked('2026-11-14')], SITE, TODAY)
+    expect(plainSentence(threeDays.sentence)).toBe('Ray owes us 1 answer on 1 stage.')
+    expect(threeDays.askLabel).toBe('Ask Ray about 1')
+    expect(stageStanding(lodgeAsked('2026-11-15'), SITE, TODAY).next).toBe('decide')
+    expect(stageStanding(lodgeAsked('2026-11-14'), SITE, TODAY).next).toBe('ask')
+  })
+
+  it('finding 474 · one answer not asked for brings the press back for all of them, and the newest ask names the day', () => {
+    const asked = (day: string, words: string) => them(words, { asks: [{ day, how: 'text' }] })
+    const bunkAsked = stage({ id: 'bunk', part: 'Bunkhouse', name: 'Underground', window: ['2026-12-08', '2026-12-12'], bullets: [asked('2026-11-16', 'Forms are set where our pipe passes.'), asked(TODAY, 'Water is on site.')] })
+    const lodgeAsked = stage({ id: 'lodge', part: 'Lodge', name: 'Top Out', window: ['2026-12-01', '2026-12-12'], bullets: [asked('2026-11-15', 'The framing inspection has passed.')] })
+    // Three answers on two stages, each asked for in the last two days: no press, and the day is the newest ask's.
+    const out = siteBanner([bunkAsked, lodgeAsked], SITE, TODAY)
+    expect(plainSentence(out.sentence)).toBe('Ray owes us 3 answers on 2 stages. Asked today. No answer yet.')
+    expect(out.askLabel).toBeNull()
+    // The Lodge's answer was never asked for: the press asks about all three.
+    const mixed = siteBanner([bunkAsked, lodge], SITE, TODAY)
+    expect(plainSentence(mixed.sentence)).toBe('Ray owes us 3 answers on 2 stages.')
+    expect(mixed.askLabel).toBe('Ask Ray about all 3')
+  })
+
   it('sorts the stages ahead by trouble, then by first day', () => {
     const clash = stage({ id: 'clash', window: ['2026-12-20', '2026-12-22'], bullets: [them('Water is on site.')], theirDays: [{ day: '2026-12-24', said: TODAY, who: 'Ray', how: 'phone' }] })
     const go = stage({ id: 'go', window: ['2026-11-20', '2026-11-21'], bullets: [them('A.', { yes: yes('saw') })], decision: { kind: 'go', by: 'Dana', day: '2026-11-12', openThen: [] } })

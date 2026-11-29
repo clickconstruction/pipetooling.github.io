@@ -3,15 +3,9 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatBidLedgerDocTitle, type LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import type { JobBidLinkOption } from '../../lib/jobs/jobBidLinkOption'
 
-export type JobBidLinkOption = {
-  id: string
-  project_name: string | null
-  bid_number: string | null
-  customer_id: string | null
-  customers: { name: string } | null
-  service_type_id?: string | null
-}
+export type { JobBidLinkOption }
 
 type JobBidLinkChoiceModalProps = {
   open: boolean

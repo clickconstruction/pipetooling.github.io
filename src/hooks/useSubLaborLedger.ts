@@ -8,7 +8,7 @@ import { buildLaborJobNamesById } from '../lib/subLaborLedgerNames'
 import type { SubLaborSheetAssignee } from '../lib/subLaborOutstanding'
 import type { SubSheetStage } from '../lib/subSheetStage'
 import type { SetSubSheetStageResult } from '../types/database-functions'
-import type { DrawBillAnswer } from './useDrawBillPick'
+import type { DrawBillAnswer } from '../lib/jobs/drawBillAnswer'
 import { loadCustomerPaidDays, loadDrawBillsByJob, loadDrawTieSheet, loadDrawTies, loadUsualPayWeeks } from '../lib/subWorkOrders/drawTieIo'
 import type { DrawBill } from '../lib/subWorkOrders/drawTie'
 

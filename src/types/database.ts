@@ -47267,6 +47267,7 @@ export type Database = {
       bid_job_doors: {
         Row: {
           bid_id: string | null
+          click_number: string | null
           drive_link: string | null
           hcp_number: string | null
           job_id: string | null
@@ -48373,6 +48374,7 @@ export type Database = {
         Args: { p_bid_ids: string[] }
         Returns: {
           bid_id: string
+          click_number: string
           drive_link: string
           hcp_number: string
           job_id: string

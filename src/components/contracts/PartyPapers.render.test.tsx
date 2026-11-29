@@ -31,6 +31,10 @@ vi.mock('../../lib/contracts/partyPapersIo', () => ({
     return io.rows
   },
 }))
+// The developments' names are another file's read: here one development has a made-up name.
+vi.mock('../../lib/addresses/developmentNamesIo', () => ({
+  readDevelopmentNames: async (ids: ReadonlyArray<string>) => new Map(ids.filter((id) => id === 'd1').map((id) => [id, 'Larkspur Row'])),
+}))
 // The signed record is its own file's to test: here it says which paper it opened on.
 vi.mock('./PersonContractSignedRecordModal', () => ({
   PersonContractSignedRecordModal: (p: { documentId: string | null; onClose: () => void }) => (
@@ -101,6 +105,14 @@ describe('a supply house’s papers', () => {
     const sites = screen.getAllByTestId('party-paper-site')
     expect(sites.map((s) => s.textContent)).toEqual(['for the site at 118 Old Quarry Trl, Sampleton, TX'])
     expect(lines.find((l) => l.textContent?.includes('Vendor terms'))?.querySelector('[data-testid="party-paper-site"]')).toBeNull()
+  })
+
+  it('says a development’s paper by the development’s name, once its name is read (punch list #439)', async () => {
+    // A paper sent from a development's page names the development and keeps no address.
+    io.rows = [paper('p-dev', { site_development_id: 'd1' }), paper('p-other', { document_name: 'Vendor terms', site_development_id: 'd-unread' })]
+    renderWithProviders(<PartyPapersSection party={HOUSE} />)
+    await screen.findAllByTestId('party-paper-row')
+    await waitFor(() => expect(screen.getAllByTestId('party-paper-site').map((s) => s.textContent)).toEqual(['for the site Larkspur Row']))
   })
 
   it('says a paper prints its address under the site, only for the paper whose box was ticked (punch list #439, part 3e)', async () => {

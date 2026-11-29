@@ -18,7 +18,7 @@ import { pluralNoun } from '../batchWords'
 import { emptyWords, type EmptyWords } from '../emptyWords'
 import { val } from '../valuesInPlace'
 import { paperSignerLine, signingForBeside } from './paperParty'
-import { paperSiteNote } from '../addresses/paperSite'
+import { paperSiteNote, type DevelopmentNames } from '../addresses/paperSite'
 
 // ── Who reads the list ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -199,7 +199,7 @@ function ymdWords(ymd: string, todayYmd: string): string {
  * *not sent*, which the tab has no line for. `todayYmd` is the company's day. `partyName` is the name of the party whose
  * page this is, today: a paper that names another business says so.
  */
-export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>, todayYmd: string, partyName?: string | null): PartyPaperLine {
+export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>, todayYmd: string, partyName?: string | null, developments?: DevelopmentNames): PartyPaperLine {
   const kind = partyPaperKindWords(row.doc_type)
   const signed = row.status === 'signed' || row.status === 'received'
   const sent = row.status === 'sent'
@@ -231,16 +231,16 @@ export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>
     // With no party name to hold it against, the line says nothing: it never names the page's own party as another's.
     signingFor: partyName?.trim() ? signingForBeside(row.signing_for, [partyName, row.signer_name, row.signer_printed_name]) : '',
     day,
-    site: paperSiteNote(row),
+    site: paperSiteNote(row, developments),
     opens: row.status === 'signed',
   }
 }
 
 /** The lines of a party's papers, newest first, from the rows the read answered. */
-export function partyPaperLines(rows: ReadonlyArray<PartyPaperRow>, contactIds: ReadonlyArray<string>, todayYmd: string, partyName?: string | null): PartyPaperLine[] {
+export function partyPaperLines(rows: ReadonlyArray<PartyPaperRow>, contactIds: ReadonlyArray<string>, todayYmd: string, partyName?: string | null, developments?: DevelopmentNames): PartyPaperLine[] {
   const mine = papersOfParty(rows, contactIds)
   const replaced = replacedPaperIds(mine)
-  return mine.map((r) => partyPaperLine(r, replaced, todayYmd, partyName))
+  return mine.map((r) => partyPaperLine(r, replaced, todayYmd, partyName, developments))
 }
 
 /** *⟪count|1⟫ paper*, *⟪count|3⟫ papers*, the count marked with `val`. */

@@ -3,14 +3,13 @@ import { supabase } from '../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
 import { fetchMercuryJobAllocationsWithAttributionForJob } from '../lib/fetchMercuryJobAllocationsWithAttributionForJob'
 import { loadMercuryAllocModalDataForTransaction, type MercuryAllocModalData } from '../lib/mercuryAllocModalData'
-import { loadUsersOptionsForBankingAttribution } from '../components/jobs/PartsUnattributedMercuryListModal'
+import { loadUsersOptionsForBankingAttribution } from '../lib/bankingAttributionUsers'
 import {
   fetchUnattributedMercuryLinesForManyJobs,
   type UnattributedMercuryLineForJob,
 } from '../lib/fetchUnattributedMercuryForManyJobs'
-import type { MercuryAllocSavedDetail } from '../components/MercuryTransactionAllocationsModal'
-import type { SearchableSelectOption } from '../components/SearchableSelect'
-import { isSelectableOption } from '../components/SearchableSelect'
+import type { MercuryAllocSavedDetail } from '../lib/mercuryAllocSaved'
+import { isSelectableOption, type SearchableSelectOption } from '../lib/searchableSelectOptions'
 import { mercuryQuickAssignUserAttribution } from '../lib/mercuryQuickAssignUserAttribution'
 import type { BankingAttributionUser } from '../lib/mercuryCardNicknameUserMatch'
 import type { JobWithDetails } from '../types/jobWithDetails'

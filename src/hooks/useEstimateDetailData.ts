@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useJobFormAutosaveSlice } from '../components/jobs/useJobFormAutosaveSlice'
+import { useJobFormAutosaveSlice } from './useJobFormAutosaveSlice'
 import { useToastContext } from '../contexts/ToastContext'
 import type { ValidUntilPresetDays } from '../lib/addCalendarDaysYmd'
 import { heldDatesToTell } from '../lib/autosaveDateHold'

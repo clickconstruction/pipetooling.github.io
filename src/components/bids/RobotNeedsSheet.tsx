@@ -12,18 +12,9 @@ import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../../lib/bids
 import { TwinQuestionChoiceButtons } from './TwinQuestionChoiceButtons'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import type { RobotOpenQuestion } from '../../lib/bids/robotOpenQuestion'
 
-export type RobotOpenQuestion = {
-  id: string
-  question: string
-  topic: string | null
-  created_at: string
-  /** v2.3210 tap labels + the robot's pick; absent on older rows. */
-  choices?: unknown
-  recommended?: string | null
-  /** v2.3212: 'plans' = the robot needs a different plan set on this bid; absent → the text decides. */
-  kind?: string | null
-}
+export type { RobotOpenQuestion }
 
 type RobotNeedsSheetProps = {
   /** The human bid the robot is stuck on; null = closed. */

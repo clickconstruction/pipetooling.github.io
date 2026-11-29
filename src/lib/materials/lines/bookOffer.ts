@@ -14,7 +14,7 @@
 import { foldCode } from '../partMatch'
 import type { PricingUnit } from './paperChecks'
 import type { PricePoint } from './priceOverTime'
-import { indexTeaches, priceEach, priceWords, type CodeTeach, type PurchaseLine } from './whatWeBuy'
+import { bookPriceEach, indexTeaches, priceWords, type CodeTeach, type PurchaseLine } from './whatWeBuy'
 
 export interface BookOffer {
   lineId: string
@@ -67,25 +67,30 @@ export function bookOffer(args: {
 
 /**
  * The price and the factor to send for one bill line, or null when the line cannot say (findings 533 to 535 of
- * 2026-11-29). A house's unit factor is the **whole** divisor of the house's printed price, the pricing unit
- * included: a price sheet's row priced by the hundred files with 100 and the house's number keeps it
- * (`supply_part_codes.unit_factor`, `price_row_file`, `rowCard.ts`). So:
+ * 2026-11-29). The price for one is `bookPriceEach`'s, the one rule the Last paid card and the chart read too, so
+ * the press cannot offer a price the card does not show. That rule, in short: a house's unit factor is the
+ * **whole** divisor of the house's printed price, the pricing unit included, so a factor of 1 leaves the line's own
+ * pricing unit standing and any other factor stands in for it.
  *
- *   - **a factor of 1** says nothing of units. The price is the line's own for one, through its pricing unit, and 1
- *     is sent, so the house's number stays as it is.
- *   - **any other factor** stands in for the line's pricing unit. The printed price is divided by it once. A line
- *     priced by the hundred on a number filed by the hundred is not divided twice.
- *   - **any other factor on a line that prints no price for one** is not offered. Its price is its total over its
- *     count, and one number cannot say whether the factor is a pricing unit or a pack (finding 535). A press that
- *     writes the book's price does not guess.
+ * `price_row_file` divides the price sent by the factor sent and writes that factor back on the house's number. So
+ * what is sent is the price for one times the factor: the line's own price for one at a factor of 1, and the
+ * printed price at any other. The house's number keeps what it was taught either way.
+ *
+ * **The one place this parts from `bookPriceEach`** (finding 535): a factor other than 1 on a line that prints no
+ * price for one. Its price is its total over its count, and one number cannot say whether the factor is a pricing
+ * unit or a pack. The card still divides by the factor there. A press that writes the book's price does not guess,
+ * and offers nothing.
  */
 export function bookPriceFor(line: Pick<PurchaseLine, 'unitPrice' | 'pricingUnit' | 'quantity' | 'extendedCents'>, unitFactor: number): { unitPrice: number; unitFactor: number } | null {
-  if (unitFactor === 1) {
-    const each = priceEach(line)
-    return each == null ? null : { unitPrice: each, unitFactor: 1 }
-  }
-  return line.unitPrice != null && line.unitPrice > 0 ? { unitPrice: line.unitPrice, unitFactor } : null
+  const printsAPrice = line.unitPrice != null && line.unitPrice > 0
+  if (unitFactor !== 1 && !printsAPrice) return null
+  const each = bookPriceEach(line, unitFactor)
+  if (each == null) return null
+  return { unitPrice: unitFactor === 1 ? each : millionths(each * unitFactor), unitFactor }
 }
+
+/** A printed price comes back to itself after it was divided by the factor and multiplied again: 384 and never 384.00000000000006. */
+const millionths = (dollars: number): number => Math.round(dollars * 1e6) / 1e6
 
 /** A price as the book keeps it: dollars and cents. `priceWords` prints a third place under a dollar, which the book does not hold. */
 export function bookPriceWords(dollars: number): string {

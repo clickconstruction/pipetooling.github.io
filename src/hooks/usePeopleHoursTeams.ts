@@ -3,8 +3,7 @@ import { supabase } from '../lib/supabase'
 import { localCalendarDayKey, todayYmdInAppTz } from '../utils/dateUtils'
 import type { PayConfigRow } from '../types/peoplePayConfig'
 import type { ArchivedRoster } from '../lib/people/rosterPeople'
-import type { PeopleHoursTeam } from '../components/people/PeopleHoursTeams'
-import { buildPeopleHoursTeams, teamDayCost, teamsWithoutArchivedMembers, type PeopleTeamMemberRow, type PeopleTeamRow } from '../lib/people/hoursTeams'
+import { buildPeopleHoursTeams, teamDayCost, teamsWithoutArchivedMembers, type PeopleHoursTeam, type PeopleTeamMemberRow, type PeopleTeamRow } from '../lib/people/hoursTeams'
 
 export type UsePeopleHoursTeamsInput = {
   canAccessPay: boolean

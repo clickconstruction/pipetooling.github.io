@@ -284,6 +284,12 @@ describe('the site (punch list #439)', () => {
     expect(agreementSiteWords({})).toBe('')
   })
 
+  it('says a development’s paper by its development’s name, once the page has read it (punch list #439)', () => {
+    const names = new Map([['d1', 'Larkspur Row']])
+    expect(plainSentence(agreementSiteWords({ site_development_id: 'd1' }, names))).toBe('for the site Larkspur Row')
+    expect(agreementSiteWords({ site_development_id: 'd1' })).toBe('')
+  })
+
   it('says a line’s paper prints its address, only when the view says so', () => {
     expect(plainSentence(agreementSiteWords({ site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: true }))).toBe('for the site at 118 Old Quarry Trl, Sampleton, TX, printed on the paper')
     expect(plainSentence(agreementSiteWords({ site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: false }))).toBe('for the site at 118 Old Quarry Trl, Sampleton, TX')
