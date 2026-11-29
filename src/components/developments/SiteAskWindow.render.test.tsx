@@ -14,6 +14,7 @@ import type { PaperSite } from '../../lib/addresses/paperSite'
 import type { SiteAskIo } from '../../lib/addresses/siteAskIo'
 import { SITE_WHY, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen } from '../../lib/addresses/siteCompanies'
 import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
+import { normalizeAddressKey } from '../../lib/developments/notInIt'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { SiteAskPress } from './SiteAskPress'
 import { SiteAskWindow } from './SiteAskWindow'
@@ -151,6 +152,46 @@ describe('a roster sub on the site', () => {
     open(signed)
     expect(await screen.findByText('signed Nov 21')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
+  })
+})
+
+describe('a company that signed a paper sent from Send a paper, which names the site’s address', () => {
+  // Made up. The paper names the address of one of the development's jobs, and no development.
+  const ADDRESS = '118 Old Quarry Trl, Sampleton, TX'
+  const KEY = normalizeAddressKey(ADDRESS)
+  const atAddress = (status: string, over: Record<string, unknown> = {}) => doc('party:c-supply', status, { site_development_id: null, site_address_key: KEY, ...over })
+  const io = (docs: unknown[]) => fakeIo({ readBook: vi.fn(async () => ({ ...book(), personDocuments: docs }) as never), paperNamesOf: vi.fn(async (c) => (c.key === 'supply_house:sh-1' ? ['party:c-supply'] : [])) })
+  const openAt = (over: SiteAskIo, addresses?: string[]) =>
+    renderWithProviders(<SiteAskWindow site={SITE} siteLabel="Larkspur Row" {...(addresses ? { addresses } : {})} only={[seen[0]!]} onClose={() => {}} io={over} readPlaceAnswers={async () => []} />)
+
+  it('reads as signed and is not asked a second time', async () => {
+    const fake = io([atAddress('signed', { signed_at: '2026-11-20' })])
+    openAt(fake, [ADDRESS])
+    expect(await screen.findByText('signed Nov 20')).toBeTruthy()
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('signed')
+    expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
+    expect(fake.ask).not.toHaveBeenCalled()
+  })
+
+  it('a copy that is out there goes again by the site with its addresses, so the send lands on that copy', async () => {
+    const fake = io([atAddress('sent', { sent_at: '2026-11-26T15:00:00Z' })])
+    openAt(fake, [ADDRESS])
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask 1 company to sign' }))
+    await waitFor(() => expect(fake.ask).toHaveBeenCalledTimes(1))
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('out')
+    const site = vi.mocked(fake.ask).mock.calls[0]![0].site
+    expect(site.kind === 'development' && [...(site.addressKeys ?? [])]).toEqual([KEY])
+  })
+
+  it('a paper for another address is no paper of this site', async () => {
+    openAt(io([atAddress('signed', { signed_at: '2026-11-20', site_address_key: normalizeAddressKey('801 Magnolia Cove, Exampleville, TX') })]), [ADDRESS])
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('ready')
+  })
+
+  it('with no address handed in, only a paper that names the development counts, as before', async () => {
+    openAt(io([atAddress('signed', { signed_at: '2026-11-20' })]))
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
   })
 })
 

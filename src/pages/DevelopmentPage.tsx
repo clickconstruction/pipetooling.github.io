@@ -1856,6 +1856,7 @@ export default function DevelopmentPage() {
         <SiteAskPress
           role={role}
           site={{ kind: 'development', developmentId: dev.id, name: dev.name }}
+          addresses={siteAddresses}
           reach={{
             jobs: [...shown.jobs, ...atAddress.jobs].map((j) => ({ id: j.id, number: j.hcp_number ?? (j.click_number != null ? String(j.click_number) : null), gcCustomerId: j.gc_customer_id ?? null })),
             bidIds: [...shown.bids, ...atAddress.bids].map((b) => b.id),

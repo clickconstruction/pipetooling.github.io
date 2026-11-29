@@ -253,6 +253,7 @@ With no paper marked **Secrecy agreement**, the window says so and asks nobody. 
 A row can say more.
 
 - {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
+- A paper sent from **Send a paper** counts too. It must name the address of a job or a bid here.
 - {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
 - *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
 
