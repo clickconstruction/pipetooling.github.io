@@ -36,20 +36,22 @@ const stand = (rows: CertRow[], asks = ASKS, today = TODAY) => certificateStandi
 describe('where a trade\'s certificate stands for a job', () => {
   it('has none when the company sent nothing', () => {
     expect(stand([])).toEqual({ kind: 'none' })
-    expect(certificateChip(stand([])).words).toBe('No certificate yet')
+    expect(certificateChip(stand([]), TODAY).words).toBe('No certificate yet')
   })
 
   it('came in, when one waits for a look with no job on it', () => {
     const s = stand([row()])
     expect(s.kind).toBe('came')
-    expect(certificateChip(s)).toEqual({ tone: 'warn', words: 'Certificate came in Nov 18' })
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'warn', words: 'Certificate came in Nov 18' })
     expect(certificatePress(s)?.label).toBe('Check it against the sheet')
   })
 
   it('is good until its day once marked good for this job', () => {
     const s = stand([good()])
     expect(s).toMatchObject({ kind: 'good', goodUntil: '2027-03-03' })
-    expect(certificateChip(s)).toEqual({ tone: 'ok', words: 'Certificate good to Mar 3' })
+    // Good into next year: the chip names the year, so Mar 3 is not read as this year's (punch list #416).
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'ok', words: 'Certificate good to Mar 3, 2027' })
+    expect(certificateChip(stand([good({ expiresOn: '2026-12-15' })]), TODAY).words).toBe('Certificate good to Dec 15')
     expect(certificatePress(s)).toBeNull()
   })
 
@@ -58,7 +60,7 @@ describe('where a trade\'s certificate stands for a job', () => {
     expect(stand([good()], sheetAsks(sheet({ foot: 'Another made-up foot line.' }))).kind).toBe('good')
     const s = stand([good()], sheetAsks(sheet({ cover: [{ label: 'General liability', limit: 'a larger made-up amount' }] })))
     expect(s.kind).toBe('outdated')
-    expect(certificateChip(s).words).toBe('The sheet changed since their certificate')
+    expect(certificateChip(s, TODAY).words).toBe('The sheet changed since their certificate')
     expect(certificatePress(s)?.label).toBe('Check it again')
   })
 
@@ -71,7 +73,9 @@ describe('where a trade\'s certificate stands for a job', () => {
   it('ran out once its last day has come', () => {
     const s = stand([good({ expiresOn: '2026-11-21' })])
     expect(s).toMatchObject({ kind: 'ranOut', on: '2026-11-21' })
-    expect(certificateChip(s).words).toBe('Their certificate ran out Nov 21')
+    expect(certificateChip(s, TODAY).words).toBe('Their certificate ran out Nov 21')
+    // Read the next January, last year's day says its year.
+    expect(certificateChip(s, '2027-01-04').words).toBe('Their certificate ran out Nov 21, 2026')
     expect(stand([good({ expiresOn: '2026-11-22' })]).kind).toBe('good')
   })
 
@@ -79,13 +83,13 @@ describe('where a trade\'s certificate stands for a job', () => {
     const back = row({ sheetProjectId: JOB, sentBackAt: '2026-11-20T15:00:00Z', sentBackOn: '2026-11-20', missing: ['A line.', 'Another line.'] })
     const s = stand([back])
     expect(s).toMatchObject({ kind: 'sentBack', missing: 2 })
-    expect(certificateChip(s)).toEqual({ tone: 'wait', words: 'Sent back Nov 20, 2 things missing' })
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'wait', words: 'Sent back Nov 20, 2 things missing' })
     expect(certificatePress(s)).toBeNull()
-    expect(certificateChip(stand([{ ...back, missing: ['A line.'] }])).words).toBe('Sent back Nov 20, 1 thing missing')
+    expect(certificateChip(stand([{ ...back, missing: ['A line.'] }]), TODAY).words).toBe('Sent back Nov 20, 1 thing missing')
     // The company sends a new file over it: it came in again.
     const again = stand([{ ...back, sentAt: '2026-11-21T09:00:00Z', sentOn: '2026-11-21' }])
     expect(again.kind).toBe('came')
-    expect(certificateChip(again).words).toBe('Certificate came in Nov 21')
+    expect(certificateChip(again, TODAY).words).toBe('Certificate came in Nov 21')
   })
 
   it('reads a good one sent back later as sent back, and one marked good later as good', () => {
@@ -156,6 +160,7 @@ describe('the words', () => {
                   : k === 'ranOut'
                     ? { kind: 'ranOut', row: good(), on: '2026-11-21' }
                     : { kind: 'sentBack', row: row(), on: '2026-11-20', missing: 2 },
+          TODAY,
         ).words,
       ),
       'Say the day it is good until.',
