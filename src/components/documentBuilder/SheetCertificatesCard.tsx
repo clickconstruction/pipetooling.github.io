@@ -187,7 +187,7 @@ export function SheetCertificatesCard({ projectId, job, sheetId, revision, page,
       {went ? <p style={MUTED} role="status">{went}</p> : null}
       <div>
         {standings.map(({ party, standing }) => {
-          const chip = certificateChip(standing)
+          const chip = certificateChip(standing, today)
           const press = published ? certificatePress(standing) : null
           const isOpen = open?.companyId === party.id && press != null && open.paperId === press.row.id
           return (
