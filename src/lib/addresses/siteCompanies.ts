@@ -45,6 +45,9 @@ export const whyGc = (jobNumber: string | null | undefined): string => ((jobNumb
 const KIND_WORDS: Record<SiteCompanyKind, string> = { supply_house: 'Supply house', sub: 'Sub', trade: 'Trade company', gc: 'GC' }
 
 export const SITE_ASK_WORDS = {
+  heading: 'Outside companies on this site',
+  /** Under the heading on the development's page: what the press does, in one sentence. */
+  pressLead: 'Ask each one to sign this site’s secrecy agreement, in one press.',
   open: 'Ask every outside company on this site…',
   title: 'Ask every outside company on this site',
   lead: 'These companies are on a job or a bid at this site. Each gets its own email with its own link.',

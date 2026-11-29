@@ -93,7 +93,7 @@ describe('who the press asks', () => {
   })
 
   it('every sentence a person reads passes the plain-words rules', () => {
-    const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.heldSub, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
+    const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.pressLead, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.heldSub, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
     for (const w of words) expect(plainWordsFailures(w)).toEqual([])
   })
 })
