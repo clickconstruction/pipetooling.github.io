@@ -156,7 +156,8 @@ import {
   summarizePeopleHoursPendingByCell,
   type PeopleHoursPendingCellEntry,
 } from '../lib/peopleHoursPendingByCell'
-import { countClosedPendingSessions, describePendingElsewhereAlone, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
