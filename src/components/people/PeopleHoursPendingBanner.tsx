@@ -1,4 +1,8 @@
 import type { PeopleHoursPendingSummary } from '../../lib/peopleHoursPendingByCell'
+import { EmptyState } from '../EmptyState'
+
+/** The press of a week with nothing pending while sessions wait in others: it opens the window that lists them all. */
+const PENDING_ELSEWHERE_PRESS = 'Open Hours approvals'
 
 export interface PeopleHoursPendingBannerProps {
   summary: PeopleHoursPendingSummary
@@ -34,23 +38,12 @@ export function PeopleHoursPendingBanner({
     // Finding 565: nothing waits in this week, and sessions wait in others. Said here, with the press that lists them.
     if (!outsideWeekAloneLine) return null
     return (
-      <div
-        role="status"
-        data-testid="hours-pending-elsewhere"
-        style={{ marginBottom: '0.5rem', padding: '0.45rem 0.6rem', border: '1px solid #f59e0b', background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', borderRadius: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', fontSize: '0.8125rem', lineHeight: 1.35 }}
-      >
-        <span style={{ flex: '1 1 auto', minWidth: 0 }}>
-          Nothing is pending in this week. <strong>{outsideWeekAloneLine}</strong>
-        </span>
-        {onOpenQueue ? (
-          <button
-            type="button"
-            onClick={onOpenQueue}
-            style={{ padding: '0.25rem 0.6rem', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, border: '1px solid #b45309', background: '#b45309', color: 'white', borderRadius: 4, cursor: 'pointer' }}
-          >
-            Open Hours approvals
-          </button>
-        ) : null}
+      <div role="status" data-testid="hours-pending-elsewhere" style={{ marginBottom: '0.5rem', border: '1px solid #f59e0b', background: 'var(--bg-amber-100)', borderRadius: 6 }}>
+        <EmptyState
+          compact
+          main={`Nothing is pending in this week. ${outsideWeekAloneLine}`}
+          {...(onOpenQueue ? { next: { label: PENDING_ELSEWHERE_PRESS, onPress: onOpenQueue }, tail: 'lists them.' } : {})}
+        />
       </div>
     )
   }

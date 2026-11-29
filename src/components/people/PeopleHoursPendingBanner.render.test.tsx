@@ -20,7 +20,9 @@ describe('PeopleHoursPendingBanner in a week with nothing pending (finding 565)'
     render(<PeopleHoursPendingBanner summary={NONE} canAccessHours canAccessPay={false} onReviewApprove={() => {}} onOpenQueue={onOpenQueue} outsideWeekLine="+7 sessions in earlier weeks" outsideWeekAloneLine="7 sessions wait in earlier weeks." />)
     const line = screen.getByTestId('hours-pending-elsewhere')
     expect(line.getAttribute('role')).toBe('status')
-    expect(line.textContent).toBe('Nothing is pending in this week. 7 sessions wait in earlier weeks.Open Hours approvals')
+    // Drawn as the app's empty states are: what is true, the press, and what the press does.
+    expect(line.textContent).toBe('Nothing is pending in this week. 7 sessions wait in earlier weeks. Open Hours approvals lists them.')
+    expect(line.querySelector('[data-empty-state]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Open Hours approvals' }))
     expect(onOpenQueue).toHaveBeenCalledTimes(1)
   })
