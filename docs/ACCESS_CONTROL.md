@@ -1602,6 +1602,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The Job photos window lists the photos of the bid a job was won from as *From the bid*, read through the same view, so a crew member with no read of the bid sees the job's photos alone.
   Since v2.8882 (punch list #306 PR 6) the Bid Board draws a **J** camera and a **J** folder beside a bid's own **B** pair once the bid has a job, for whoever reads the bid: the office, an estimator, a primary on their own bids.
   The pair's four facts (the job's id, number, Drive folder link and photo count) come from `bid_board_job_doors` (`docs/migrations/20261129052954_bid_board_job_doors.md`), which answers only for a bid the caller reads, and no `jobs_ledger` policy changed, so an estimator still opens no job.
+  Since `20261129155812` the number is the job's HCP number and its Click number, each as the job has it, through the same gate (`docs/migrations/20261129155812_bid_board_job_doors_click_number.md`).
   The J camera opens the Job photos window, which `job-photos` already answers for an estimator.
   That window's rows from `uploaded_photos` still join `jobs_ledger` under the reader's own policies, so an estimator reads a job's photos by file name, without the words.
 - **`job_photo_notes`** (punch list #244, `docs/migrations/20261102171500_job_photo_notes.md`, v2.6359): **read / insert** by whoever may stamp the job's stages, `can_report_stage_progress(job_id)`;
