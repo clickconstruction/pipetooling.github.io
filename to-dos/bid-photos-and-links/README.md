@@ -432,6 +432,12 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
   camera opens the Job photos window (`JobPhotosWindow.tsx`, its Drive read through `job-photos`), the J
   folder opens the job's folder; the board's job index for every role that reads the board comes from the new
   read, and the job's green chip keeps its own gate, since it opens the Jobs page.
+- *Seen as the dev on 2026-11-29, reads only, and passed but for two things* (findings 501 and 502): a job numbered
+  by Click read *the job* in both J titles, and a bid with two jobs draws one pair that did not say whose.
+  **Mended in v2.8924, with the function's `click_number` of v2.8908 (`20261129155812`):** the pair names its job by
+  HCP number, else Click number, and so does the office's green chip, which read *Job*. A bid with two jobs still
+  draws one pair, the newer job's, and a second job's doors are not drawn: whether each job gets a pair is a call
+  nobody has made.
 - *To settle in the build*: the Job photos window lays its own rows (`uploaded_photos`) over the Drive
   listing, and that view joins `jobs_ledger` under the reader's policies, so an estimator sees the job's
   photos by file name, without the words. Widening the view is a second decision.
