@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { useToastContext } from '../../contexts/ToastContext'
 import { KEPT_WORDS, keepPlan, keptPapersAtLevel, type KeptBookRow } from '../../lib/contracts/keptPaper'
 import { supabaseKeptPaperIo, type BuiltPaper, type KeptPaperIo } from '../../lib/contracts/keptPaperIo'
-import { KEPT_WINDOW_WORDS as W, builtPapers, keptToast, siteFlowDef } from '../../lib/contracts/keptPaperWindow'
+import { KEPT_WINDOW_SETTINGS_HREF, KEPT_WINDOW_WORDS as W, builtPapers, keptToast, siteFlowDef } from '../../lib/contracts/keptPaperWindow'
 import { blanksMissing, blanksToType, flowDefFromBook, flowUnfit, hasNotice, picksFromFlow } from '../../lib/contracts/jobPaperFlow'
 import type { PaperSettings } from '../../lib/documentBuilder/documentBuilder'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
-import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
@@ -113,7 +113,22 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
 
   let body
   if (built.length === 0) {
-    body = <EmptyState compact main={W.none} tail={W.noneTail} />
+    // Nothing to build from (punch list #439): the press is drawn whatever the library holds, so the window says what
+    // a built paper takes, gives the door to where one is made, in a new tab so the panel stays, and names the road
+    // that works today.
+    body = (
+      <div style={{ display: 'grid', gap: '0.6rem' }} data-testid="kept-paper-none">
+        <p style={{ ...head, fontSize: '0.9375rem' }}>{W.none}</p>
+        <p style={muted}>{W.noneTakes}</p>
+        <p style={muted}>{W.noneWording}</p>
+        <div>
+          <Link to={KEPT_WINDOW_SETTINGS_HREF} target="_blank" rel="noopener noreferrer" style={{ ...linkPress, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+            {W.openSettings}
+          </Link>
+        </div>
+        <p style={muted}>{W.byHand}</p>
+      </div>
+    )
   } else if (!sourceId) {
     body = (
       <div style={{ display: 'grid', gap: '0.4rem' }}>

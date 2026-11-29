@@ -32,7 +32,7 @@ import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
 import { keptPaperOf } from '../../lib/contracts/keptPaper'
-import { KEPT_WINDOW_WORDS, builtPapers } from '../../lib/contracts/keptPaperWindow'
+import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
@@ -184,7 +184,10 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
     }
   }, [wantPick, papers])
   // A paper built from settings is not in the list, but its words can be kept as one that is.
-  const canBuild = useMemo(() => (book ? builtPapers(book).length > 0 : false), [book])
+  // The builder's press is drawn for whoever turns secrecy on, whatever the library holds (the person's call of
+  // 2026-11-29): with no paper built from settings the window says so and leads to where one is made. The live
+  // library held none, so nobody was offered the press.
+  const canBuild = canTurn
   const row = read.kind === 'read' ? read.row : null
 
   const close = useCallback(() => {
