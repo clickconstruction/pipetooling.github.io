@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { Clause, ContractPaper } from './assemble'
-import { KEPT_WORDS, keepPlan, keptBodyHtml, keptChangedWords, keptFromTags, keptLine, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptTags, withChangedClauses, type KeptBookRow } from './keptPaper'
+import { KEPT_WORDS, keepPlan, keptBodyHtml, keptChangedWords, keptFromTags, keptLine, keptMadeFrom, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptRowWords, keptTags, keptTagsOf, tagsWithoutKept, withChangedClauses, withKeptTags, type KeptBookRow } from './keptPaper'
 import { isSecrecyPaper } from './secrecyTag'
 import { settingsDefProblems, type SettingsDef } from './paperSettings'
 
@@ -214,5 +214,56 @@ describe('the kept papers a library holds', () => {
   it('the mark put on a revision later reads on every paper kept from it', () => {
     const later = book.map((b) => (b.id === SOURCE ? { ...b, read_revision: 3 } : b))
     expect(keptPapersAtLevel(later, SOURCE, 'Strict').map((k) => `${k.id} ${k.read}`)).toEqual(['k1 read', 'k2 unread'])
+  })
+})
+
+describe('a kept paper’s tags, said in words on its library row (row 16 of the sheet of 2026-11-29)', () => {
+  const SRC = '7f3a2c1e-9b44-4d0a-8c1f-5e2d6a0b9c13'
+  const from = { sourceId: SRC, revision: 4, level: 'Strict', lang: 'en' as const }
+  const tags = [...keptTags(from), 'site']
+
+  it('the Tags box and the row’s chips hold the office’s tags, never a kept paper’s own', () => {
+    expect(tagsWithoutKept(tags)).toEqual(['secrecy', 'site'])
+    expect(keptTagsOf(tags)).toEqual([`kept-from:${SRC}`, 'kept-revision:4', 'kept-level:Strict'])
+    expect(tagsWithoutKept(['KEPT-Level:Strict', ' kept-lang:es ', 'kept', 'kept-safe'])).toEqual(['kept', 'kept-safe'])
+    expect(tagsWithoutKept(null)).toEqual([])
+    expect(keptTagsOf(undefined)).toEqual([])
+  })
+
+  it('a save from the Edit window keeps where the paper came from, whatever the box held', () => {
+    expect(withKeptTags(['secrecy', 'site', 'new'], tags)).toEqual(['secrecy', 'site', 'new', `kept-from:${SRC}`, 'kept-revision:4', 'kept-level:Strict'])
+    // Emptied, the box still cannot take them off, and what comes back reads as the same kept paper.
+    expect(keptFromTags(withKeptTags([], tags))).toEqual(from)
+  })
+
+  it('a kept tag typed by hand is not saved, on a paper kept from nothing or from something', () => {
+    expect(withKeptTags(['rules', 'kept-revision:9'], null)).toEqual(['rules'])
+    expect(withKeptTags(['kept-revision:9'], tags)).toEqual([`kept-from:${SRC}`, 'kept-revision:4', 'kept-level:Strict'])
+  })
+
+  it('the row says where the words came from, by the built paper’s name', () => {
+    const book = [{ id: SRC, document_name: 'Site Secrecy Agreement' }]
+    expect(keptRowWords({ tags }, book)).toBe('Made from Site Secrecy Agreement, revision 4, at Strict.')
+    expect(keptRowWords({ tags }, book)).toBe(keptMadeFrom(from, 'Site Secrecy Agreement'))
+    // The lists that ask for a paper say the same first sentence, then the attorney's read.
+    expect(keptLine(from, 'Site Secrecy Agreement', 'read').startsWith(keptRowWords({ tags }, book)!)).toBe(true)
+  })
+
+  it('a paper with a clause changed by hand keeps that through an Edit, and its row says it', () => {
+    const changedTags = [...tags, 'kept-changed:2']
+    const book = [{ id: SRC, document_name: 'Site Secrecy Agreement' }]
+    // The Edit window's save cannot take the mark off: it is a kept tag like the other three.
+    expect(tagsWithoutKept(changedTags)).toEqual(['secrecy', 'site'])
+    expect(keptFromTags(withKeptTags(['secrecy'], changedTags))).toEqual({ ...from, changed: 2 })
+    expect(keptRowWords({ tags: changedTags }, book)).toBe(`Made from Site Secrecy Agreement, revision 4, at Strict. ${keptChangedWords(2)}`)
+    expect(keptRowWords({ tags: changedTags }, [])).toBe(`Made from revision 4, at Strict. ${keptChangedWords(2)} ${KEPT_WORDS.gone}`)
+    // The lists that ask for a paper still open with the row's words.
+    expect(keptLine({ ...from, changed: 2 }, 'Site Secrecy Agreement', 'unread').startsWith(keptRowWords({ tags: changedTags }, book)!)).toBe(true)
+  })
+
+  it('says so when the built paper has left the library, and nothing for a paper written by hand', () => {
+    expect(keptRowWords({ tags }, [])).toBe(`Made from revision 4, at Strict. ${KEPT_WORDS.gone}`)
+    expect(keptRowWords({ tags: ['secrecy', 'site'] }, [])).toBeNull()
+    expect(keptRowWords({ tags: null }, [])).toBeNull()
   })
 })

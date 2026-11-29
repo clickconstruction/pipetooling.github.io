@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>State roll finds</title>
+<style>
+  /* Layout: the screen first. One person's sheet at desk and phone width, then each state drawn, then the calls.
+     Drawn 2026-11-29 for punch list #454. Nothing here is built. Every person, license number, company,
+     phone, address and link is made up. Colours are the app's own tokens (src/index.css). */
+  :root {
+    --paper: #eceae4; --ink: #1f2937;
+    --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text: #1a1a1a; --text-700: #374151; --text-muted: #6b7280;
+    --text-link: #2563eb; --bg-blue-tint: #eff6ff;
+    --text-green-700: #15803d; --bg-green-tint: #f0fdf4;
+    --text-amber-800: #92400e; --bg-amber-tint: #fffbeb;
+    --text-red-700: #b91c1c; --bg-red-tint: #fef2f2;
+    --press: #2563eb;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --paper: #0b1220; --ink: #d1d5db;
+      --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151;
+      --border: #374151; --border-strong: #4b5563;
+      --text-strong: #f9fafb; --text: #f3f4f6; --text-700: #d1d5db; --text-muted: #9ca3af;
+      --text-link: #60a5fa; --bg-blue-tint: #1e3358;
+      --text-green-700: #86efac; --bg-green-tint: #12301f;
+      --text-amber-800: #fcd34d; --bg-amber-tint: #3a2f11;
+      --text-red-700: #fca5a5; --bg-red-tint: #3b1414;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0b1220; --ink: #d1d5db;
+    --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151;
+    --border: #374151; --border-strong: #4b5563;
+    --text-strong: #f9fafb; --text: #f3f4f6; --text-700: #d1d5db; --text-muted: #9ca3af;
+    --text-link: #60a5fa; --bg-blue-tint: #1e3358;
+    --text-green-700: #86efac; --bg-green-tint: #12301f;
+    --text-amber-800: #fcd34d; --bg-amber-tint: #3a2f11;
+    --text-red-700: #fca5a5; --bg-red-tint: #3b1414;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font);
+    padding-block: 0 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header.top { padding: 24px 0 14px; border-bottom: 2px solid var(--text-strong); display: grid; gap: 6px; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0; }
+  h1 { margin: 0; font: 700 28px/1.15 var(--font); color: var(--text-strong); text-wrap: balance; }
+  h2 { margin: 44px 0 6px; font: 700 21px/1.2 var(--font); color: var(--text-strong); text-wrap: balance; }
+  h3 { margin: 0 0 8px; font: 700 15px/1.25 var(--font); color: var(--text-strong); }
+  p { margin: 6px 0; max-width: 72ch; }
+  .made-up { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--bg-amber-tint); color: var(--text-amber-800); }
+
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 16px; }
+  .frame { min-width: 0; flex: 0 1 auto; }
+  .frame > .cap { font-size: 12px; color: var(--text-muted); margin: 0 0 6px; font-weight: 600; }
+  .sheet { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; width: 620px; max-width: 100%; }
+  .sheet.phone { width: 375px; }
+  .sheet > .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .sheet > .bar b { font-size: 17px; color: var(--text-strong); }
+  .sheet > .bar span { color: var(--text-muted); font-size: 20px; line-height: 1; }
+  .sheet > .body { padding: 10px 16px 14px; overflow-wrap: anywhere; }
+  .sheet > .foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--bg-subtle); }
+
+  /* Values in place: one fact a line, the label on the left, the values in a column. */
+  .lines { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; }
+  .lines > .l { color: var(--text-muted); font-size: 13.5px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .lines > .v { padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .v b { color: var(--text-strong); font-weight: 700; }
+  .capline { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 6px; }
+  .quiet { font-size: 13px; color: var(--text-muted); }
+
+  .find .top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+  .find .state { margin-left: auto; font-size: 12.5px; white-space: nowrap; }
+  .find[data-state="grey"] .value { color: var(--text-muted); }
+  .find[data-state="grey"] .state { color: var(--text-muted); }
+  .find[data-state="right"] .state { color: var(--text-green-700); font-weight: 600; }
+  .find[data-state="stale"] .value { color: var(--text-muted); }
+  .find[data-state="stale"] .state { color: var(--text-amber-800); font-weight: 600; }
+  .find .src { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .find .src a { color: var(--text-link); text-decoration: none; font-weight: 600; }
+  .find .reach { font-size: 13px; color: var(--text-amber-800); margin-top: 2px; }
+  .find .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 9px; white-space: nowrap; border: 1px solid var(--border-strong); color: var(--text-700); background: var(--bg-muted); }
+  .chip.own { background: var(--bg-blue-tint); color: var(--text-link); border-color: transparent; }
+  .chip.lit { background: var(--bg-blue-tint); color: var(--text-link); border-color: var(--text-link); }
+  .btn { font: inherit; font-size: 14px; min-height: 44px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .btn.small { min-height: 44px; padding: 6px 12px; font-size: 13px; }
+  .btn.go { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
+  .btn.red { color: var(--text-red-700); }
+  .btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--text-link); outline-offset: 2px; }
+  .undo { background: none; border: 0; padding: 0 0 0 6px; font: inherit; font-size: 12.5px; color: var(--text-link); cursor: pointer; text-decoration: underline; min-height: 24px; }
+  details.aside { margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+  details.aside summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .alert { background: var(--bg-red-tint); color: var(--text-red-700); border-radius: 8px; padding: 9px 12px; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .alert small { display: block; font-weight: 400; font-size: 13px; }
+  .empty { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 12px; color: var(--text-muted); font-size: 14px; }
+
+  .row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .note { white-space: pre-wrap; font-size: 13.5px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  ol.calls { padding-left: 22px; margin: 8px 0; }
+  ol.calls li { margin: 8px 0; max-width: 78ch; }
+  ol.calls .pick { color: var(--text-strong); font-weight: 600; }
+  @media (max-width: 480px) { .lines { grid-template-columns: 84px minmax(0, 1fr); } .row { grid-template-columns: minmax(0, 1fr) auto; } .row .mid { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Punch list #454 · Prospects → State roll → a person's sheet · a mock-up, nothing built</p>
+    <h1>What a search found, on the person's sheet</h1>
+    <p>A find shows grey until someone here checks it. Each one names its source and whose line it is. <span class="made-up">Every person, number, company and link here is made up</span></p>
+  </header>
+
+  <h2>The sheet, with finds in place</h2>
+  <p>Press <b>Mark checked</b>, <b>Not right</b> and <b>Undo</b>. They work on this page.</p>
+  <div class="frames">
+    <div class="frame">
+      <p class="cap">At a desk, 620 px</p>
+      <div class="sheet" id="desk"></div>
+    </div>
+    <div class="frame">
+      <p class="cap">On a phone, 375 px</p>
+      <div class="sheet phone" id="phone"></div>
+    </div>
+  </div>
+
+  <h2>Each state, drawn</h2>
+  <div class="frames">
+    <div class="frame">
+      <p class="cap">Marked do not contact: the finds are not drawn, and Add to Screen is not offered</p>
+      <div class="sheet phone">
+        <div class="bar"><b>Lionel Abernathy-Voss</b><span aria-hidden="true">×</span></div>
+        <div class="body">
+          <div class="alert">Do not contact.<small>Marked by <b>Marcy</b> on <b>Nov 12, 2026</b>: asked us by phone not to call the shop again.</small></div>
+          <div class="lines">
+            <div class="l">License</div><div class="v"><b>Master 23456</b>, <b>current</b></div>
+            <div class="l">Expires</div><div class="v"><b>Tue, Mar 9, 2027</b></div>
+            <div class="l">County</div><div class="v"><b>Comal</b></div>
+          </div>
+          <div class="capline">What a search found</div>
+          <div class="quiet"><b>3</b> finds are kept and not shown, because this person is marked do not contact.</div>
+        </div>
+        <div class="foot"><button class="btn red" type="button">Leave off</button><span class="quiet">Only a master or a dev lifts the mark.</span><button class="btn" type="button">Close</button></div>
+      </div>
+    </div>
+    <div class="frame">
+      <p class="cap">Nothing found: the good, quiet state</p>
+      <div class="sheet phone">
+        <div class="bar"><b>Tobias Ferreira-Lund</b><span aria-hidden="true">×</span></div>
+        <div class="body">
+          <div class="lines">
+            <div class="l">License</div><div class="v"><b>Tradesman 34567</b>, <b>current</b></div>
+            <div class="l">County</div><div class="v"><b>Hays</b></div>
+          </div>
+          <div class="capline">What a search found</div>
+          <div class="empty">Nothing found yet. A search of public pages fills this.</div>
+        </div>
+        <div class="foot"><button class="btn red" type="button">Leave off</button><button class="btn go" type="button">Add to Screen</button><button class="btn" type="button">Close</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Everyone gains one chip</h2>
+  <div class="frames">
+    <div class="frame" style="flex: 1 1 520px; max-width: 720px;">
+      <p class="cap">Has finds narrows the list. A row says how many are checked.</p>
+      <div class="sheet" style="width: 100%;">
+        <div class="body" style="padding-bottom: 10px;">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <span class="chip lit">Current 5,914</span><span class="chip">Lapsed 600</span><span class="chip">Master</span><span class="chip">Journeyman</span><span class="chip">Tradesman</span><span class="chip">Medical gas</span><span class="chip">Has our notes 4</span><span class="chip lit">Has finds 212</span>
+          </div>
+        </div>
+        <div style="border-top: 1px solid var(--border);">
+          <div class="row"><div><b>Dana Whitlock</b></div><div class="mid quiet">Journeyman 12345 · Bexar</div><div class="tags"><span class="chip">3 finds · 1 checked</span></div></div>
+          <div class="row"><div><b>Priya Castellanos-Reed</b></div><div class="mid quiet">Master 45678 · Travis</div><div class="tags"><span class="chip">2 finds · none checked</span></div></div>
+          <div class="row"><div><b>Lionel Abernathy-Voss</b></div><div class="mid quiet">Master 23456 · Comal</div><div class="tags"><span class="chip" style="color: var(--text-red-700); border-color: var(--text-red-700); background: var(--bg-red-tint);">Do not contact</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>What Add to Screen writes on the Hiring card</h2>
+  <p>Only finds that are checked, right and under a year old. The card's phone box stays empty.</p>
+  <div class="frames">
+    <div class="frame" style="flex: 1 1 520px; max-width: 720px;">
+      <div class="sheet" style="width: 100%;">
+        <div class="body">
+          <div class="lines">
+            <div class="l">Name</div><div class="v"><b>Dana Whitlock</b></div>
+            <div class="l">License</div><div class="v"><b>Journeyman 12345</b></div>
+            <div class="l">Phone</div><div class="v"><span class="quiet">None. A company's line is never written here.</span></div>
+            <div class="l">Source</div><div class="v"><b>State roll</b></div>
+          </div>
+          <div class="capline">Notes</div>
+          <div class="note" id="cardnote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>The calls, each with a pick</h2>
+  <ol class="calls">
+    <li><b>Who reads a find and who checks one.</b> <span class="pick">Pick: the people who hold the Hiring switch, for both.</span></li>
+    <li><b>Where do not contact lives, and who sets and lifts it.</b> <span class="pick">Pick: beside the roll, kept by number and by name and ZIP. Any Hiring holder sets it. Only a master or a dev lifts it.</span></li>
+    <li><b>What Add to Screen carries.</b> <span class="pick">Pick: the checked finds in the card's notes, with their sources. A company's line never fills the card's phone, an owner's own company included.</span></li>
+    <li><b>How long before a find reads as stale.</b> <span class="pick">Pick: one year after the later of the day found and the day checked.</span></li>
+    <li><b>Whether a match by name alone is stored.</b> <span class="pick">Pick: no. The loader counts it and holds it, and the table refuses it.</span></li>
+    <li><b>Whether a second source for the same fact is a second row.</b> <span class="pick">Pick: no. One row a fact, the strongest source kept.</span></li>
+  </ol>
+</div>
+
+<script>
+  // One made-up person draws both frames, so the two can never disagree.
+  var finds = [
+    { id: 'f1', label: 'Employer', value: 'Cedar Fork Plumbing', chip: null, src: "The company's own site", url: 'https://cedarforkplumbing.example/team', basis: 'Matched by city and employer', found: 'Nov 29, 2026', state: 'right', by: 'Marcy', on: 'Nov 29', phone: false },
+    { id: 'f2', label: 'Phone', value: '(210) 555-0142', chip: 'Company line', src: 'A city permit', url: 'https://permits.example/plumbing/2026-118', basis: 'Matched by city and employer', found: 'Nov 29, 2026', state: 'grey', phone: true },
+    { id: 'f3', label: 'Email', value: 'office@cedarforkplumbing.example', chip: 'Company line', src: 'A trade directory', url: 'https://tradedirectory.example/cedar-fork', basis: 'Matched by city and employer', found: 'Nov 29, 2026', state: 'grey', phone: false },
+    { id: 'f4', label: 'Place', value: 'New Braunfels', chip: null, src: 'A state record', url: 'https://staterecords.example/lp-gas', basis: 'Matched by license number', found: 'Oct 2, 2025', state: 'stale', phone: false },
+    { id: 'f5', label: 'Phone', value: '(830) 555-0177', chip: 'Company line', src: 'A business listing', url: 'https://listings.example/cedar-fork', basis: 'Matched by city and employer', found: 'Nov 29, 2026', state: 'wrong', by: 'Marcy', on: 'Nov 29', phone: true }
+  ];
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function stateWords(f) {
+    if (f.state === 'right') return 'Checked by <b>' + esc(f.by) + '</b> on <b>' + esc(f.on) + '</b><button class="undo" type="button" data-act="undo" data-id="' + f.id + '">Undo</button>';
+    if (f.state === 'stale') return 'Found over a year ago. Check it again.';
+    return 'Not checked';
+  }
+  function findLine(f) {
+    var acts = f.state === 'right' ? '' : '<div class="acts"><button class="btn small go" type="button" data-act="right" data-id="' + f.id + '">Mark checked</button><button class="btn small" type="button" data-act="wrong" data-id="' + f.id + '">Not right</button></div>';
+    return '<div class="l">' + esc(f.label) + '</div><div class="v find" data-state="' + f.state + '">' +
+      '<div class="top"><b class="value">' + esc(f.value) + '</b>' + (f.chip ? '<span class="chip">' + esc(f.chip) + '</span>' : '') + '<span class="state">' + stateWords(f) + '</span></div>' +
+      '<div class="src"><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.src) + ' ↗</a> · ' + esc(f.basis) + ' · found <b>' + esc(f.found) + '</b></div>' +
+      (f.phone ? '<div class="reach">This number reaches the company first, not ' + 'Dana.</div>' : '') + acts + '</div>';
+  }
+  function sheet() {
+    var shown = finds.filter(function (f) { return f.state !== 'wrong'; });
+    var aside = finds.filter(function (f) { return f.state === 'wrong'; });
+    var checked = finds.filter(function (f) { return f.state === 'right'; }).length;
+    return '<div class="bar"><b>Dana Whitlock</b><span aria-hidden="true">×</span></div><div class="body">' +
+      '<div class="lines"><div class="l">License</div><div class="v"><b>Journeyman 12345</b>, <b>current</b></div>' +
+      '<div class="l">Licensed</div><div class="v"><b>Jun 4, 2019</b>, held <b>7 years</b></div>' +
+      '<div class="l">Expires</div><div class="v"><b>Sun, Jun 30, 2027</b></div>' +
+      '<div class="l">County</div><div class="v"><b>Bexar</b>, ZIP <b>78201</b></div></div>' +
+      '<div class="capline">What a search found</div>' +
+      '<div class="quiet" style="margin-bottom: 4px;"><b>' + shown.length + '</b> finds, <b>' + checked + '</b> checked. A find is grey until someone here opens its source and checks it.</div>' +
+      '<div class="lines">' + shown.map(findLine).join('') + '</div>' +
+      (aside.length ? '<details class="aside"><summary>Set aside as not right: ' + aside.length + '</summary>' + aside.map(function (f) {
+        return '<div style="padding: 4px 0;"><s>' + esc(f.value) + '</s> · ' + esc(f.src) + ' · set aside by <b>' + esc(f.by) + '</b> on <b>' + esc(f.on) + '</b><button class="undo" type="button" data-act="undo" data-id="' + f.id + '">Undo</button></div>';
+      }).join('') + '</details>' : '') +
+      '<div class="capline">What changed, as we saw it</div><div class="lines"><div class="l">Nov 21, 2026</div><div class="v">First seen on the roll, <b>current</b></div></div>' +
+      '<div class="capline">Our notes</div><div class="quiet">No notes yet.</div></div>' +
+      '<div class="foot"><button class="btn red" type="button">Leave off</button><button class="btn" type="button">Do not contact…</button><button class="btn go" type="button">Add to Screen</button><button class="btn" type="button">Close</button></div>';
+  }
+  function cardNote() {
+    var lines = ["From the state roll: Journeyman 12345, current, expires Sun, Jun 30, 2027. County on the state's row: Bexar."];
+    finds.filter(function (f) { return f.state === 'right'; }).forEach(function (f) {
+      lines.push('Found and checked by ' + f.by + ' on ' + f.on + ': ' + f.label.toLowerCase() + ' ' + f.value + (f.chip ? ' (' + f.chip.toLowerCase() + ', reaches the company first)' : '') + '. Source: ' + f.url);
+    });
+    return lines.join('\n');
+  }
+  function draw() {
+    document.getElementById('desk').innerHTML = sheet();
+    document.getElementById('phone').innerHTML = sheet();
+    document.getElementById('cardnote').textContent = cardNote();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var f = finds.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+    if (!f) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'undo') { f.state = 'grey'; } else { f.state = act; f.by = 'you'; f.on = 'Nov 29'; }
+    draw();
+  });
+  draw();
+</script>
+</body>
+</html>

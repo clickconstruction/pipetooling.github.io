@@ -302,6 +302,20 @@ describe('buildNeedsYouItems', () => {
     expect(buildNeedsYouItems(inputs({ startAnswersOwedEnabled: true, startAnswersOwed: null }))).toEqual([])
   })
 
+  it('a GC sent their picks (punch list #404, step 10): one blue line with the count, gated by the flag', () => {
+    const row = (pickId: string, customerName = 'ZZ Test Northgate Builders') => ({ pickId, builderId: 'sub-nda', builderName: 'Sub NDA', customerName, sentAt: '2026-11-26T15:00:00Z' })
+    const one = buildNeedsYouItems(inputs({ gcPicksUnreadEnabled: true, gcPicksUnread: { rows: [row('p1')] } }))
+    expect(one.map((i) => i.key)).toEqual(['gc-picks-unread'])
+    expect(one[0]).toMatchObject({ severity: 'blue', kicker: 'Document builder', title: 'A GC sent their picks', figure: '1', actionLabel: 'Open the builder' })
+    expect(one[0]!.detail).toBe('ZZ Test Northgate Builders sent their picks for the Sub NDA on Nov 26. The picks set nothing. Open the builder to read them.')
+    const two = buildNeedsYouItems(inputs({ gcPicksUnreadEnabled: true, gcPicksUnread: { rows: [row('p1'), row('p2', 'ZZ Test Tidewater Homes')] } }))
+    expect(two[0]).toMatchObject({ title: '2 sends of picks to read', figure: '2' })
+    expect(NEEDS_YOU_RANK['gc-picks-unread']).toBe(60)
+    expect(buildNeedsYouItems(inputs({ gcPicksUnreadEnabled: false, gcPicksUnread: { rows: [row('p1')] } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ gcPicksUnreadEnabled: true, gcPicksUnread: { rows: [] } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ gcPicksUnreadEnabled: true, gcPicksUnread: null }))).toEqual([])
+  })
+
   it('a GC’s proposal that waits on the office (punch list #389, step 6): one amber line, gated by the flag', () => {
     const row = (proposalId: string, jobLabel = '#900 ZZ Test Oak') => ({ proposalId, jobId: 'j1', jobLabel, byName: 'ZZ Test Pat', proposedAt: '2026-11-20T15:00:00Z' })
     const one = buildNeedsYouItems(inputs({ jobPaperProposalsEnabled: true, jobPaperProposals: { rows: [row('p1')] } }))

@@ -14,6 +14,7 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { FILL_IN_AND_READ_WORDS as R, paperToRead } from '../../lib/contracts/keptPaperRead'
 import { ChangeableValue, ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 /**
  * **Build a paper from settings** (punch list #451): the builder's walk in a window, opened from a site's Turn on
@@ -319,7 +320,7 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                   {packets.length > 0 ? (
                     <label style={label}>
                       <span>{W.packet}</span>
-                      <select aria-label={W.packet} value={packetId} onChange={(e) => setPacketId(e.target.value)} style={field}>
+                      <select aria-label={W.packet} value={packetId} onChange={(e) => setPacketId(e.target.value)} style={{ ...field, ...PICK_BOX_THUMB }}>
                         {packets.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}

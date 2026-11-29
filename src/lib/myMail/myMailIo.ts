@@ -16,6 +16,7 @@ import { supabase } from '../supabase'
 import type { MyMailSetParams, MyMailSetRow } from '../../types/database-functions'
 import { errorKindOf, withSupabaseRetry } from '../../utils/errorHandling'
 import { supabaseFollowUpIo } from '../followUp/followUpIo'
+import { edgeFunctionRefusalDrawn } from '../tellTheDev/trouble'
 import type { AfterTagPress } from './reader'
 import {
   MY_MAIL_FUNCTION,
@@ -57,6 +58,19 @@ export function isMyMailRefusal(answer: unknown): answer is MyMailRefusal {
   const a = answer as { ok?: unknown; error?: unknown; words?: unknown }
   return a.ok === false && typeof a.error === 'string' && REFUSALS.has(a.error) && typeof a.words === 'string'
 }
+
+/**
+ * A screen drew this refusal's words (finding 511). The five refusals the function makes by design, the ones that
+ * say who may not read (read only, office only, the switch off, imitated, off the Workspace), all answer 403, and a
+ * drawn one is not trouble for Tell the dev. A bad request, a mail that is gone and a failure of Google's are faults
+ * a note should still carry, drawn or not.
+ */
+export function myMailRefusalDrawn(refusal: MyMailRefusal): void {
+  if (MY_MAIL_REFUSALS_BY_DESIGN.has(refusal.error)) edgeFunctionRefusalDrawn(MY_MAIL_FUNCTION, 403)
+}
+
+/** The refusals that answer 403 (`MY_MAIL_REFUSAL_STATUS` in `mineFunction.ts`; a test holds the two together). */
+export const MY_MAIL_REFUSALS_BY_DESIGN: ReadonlySet<MyMailRefusal['error']> = new Set(['readOnly', 'officeOnly', 'off', 'imitated', 'offWorkspace'])
 
 /** The function's own body under a non-2xx answer, or null when it has none the app can read. */
 async function refusalBody(error: unknown): Promise<unknown> {

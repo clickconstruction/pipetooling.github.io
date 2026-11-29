@@ -21,6 +21,7 @@ import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { DocumentBuilderSlider } from '../documentBuilder/DocumentBuilderSlider'
 import { Chip } from '../gc/gcUi'
 import { PortalFailureNote } from './PortalFailureNote'
+import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const FUNCTION_URL = `${supabaseUrl}/functions/v1/submit-portal-request`
@@ -143,7 +144,7 @@ export function PortalJobPaperPropose({ paper, token, phone = null }: { paper: G
                     }}
                   />
                 ) : (
-                  <select aria-label={s.label} value={picks[s.key] ?? ''} onChange={(e) => setPicks((p) => ({ ...p, [s.key]: e.target.value }))} style={FIELD}>
+                  <select aria-label={s.label} value={picks[s.key] ?? ''} onChange={(e) => setPicks((p) => ({ ...p, [s.key]: e.target.value }))} style={{ ...FIELD, ...PICK_BOX_THUMB }}>
                     {stricterChoices(ground.def, s, ground.picks[s.key]).map((c) => (
                       <option key={c.key} value={c.key}>
                         {c.label}

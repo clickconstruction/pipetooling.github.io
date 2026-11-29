@@ -9,7 +9,7 @@ import type { PurchaseData, PurchaseLinesIo } from '../../lib/materials/lines/pu
 import type { HeldBillsIo } from '../../lib/materials/lines/heldBillsIo'
 import { heldBills } from '../../lib/materials/lines/heldBills'
 import { defaultSpan, dollarsWords, monthWords, priceWords, quantityWords, timesWords, whatWeBuy, whatWeBuyFoot, type BuyFilters, type BuyRow, type BuySort } from '../../lib/materials/lines/whatWeBuy'
-import { PriceOverTime } from './PriceOverTime'
+import { PriceOverTime, type PriceFiling } from './PriceOverTime'
 import { WhatToStock } from './WhatToStock'
 
 /** The tab's own views: the sums, one row's price bill by bill (PR 4b), and what the company keeps going back for (PR 4c). */
@@ -64,7 +64,7 @@ function MonthBars({ values, months }: { values: readonly number[]; months: read
  * are a house, a job and a span of months; the sort is spend, quantity or how often. Only bills whose lines add up
  * are counted, and the foot says so. The sums are `whatWeBuy.ts`; the reads are `purchaseLinesIo.ts`.
  */
-export function WhatWeBuyTab({ io, heldIo }: { io: PurchaseLinesIo; /** For the *Bills not counted* figure; the page stands without it. */ heldIo?: HeldBillsIo }) {
+export function WhatWeBuyTab({ io, heldIo, filing }: { io: PurchaseLinesIo; /** For the *Bills not counted* figure; the page stands without it. */ heldIo?: HeldBillsIo; /** For **Use $…** on Price over time's book card, the office's press (PR 2b). */ filing?: PriceFiling }) {
   const [data, setData] = useState<PurchaseData | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [busy, setBusy] = useState(false)
@@ -187,7 +187,7 @@ export function WhatWeBuyTab({ io, heldIo }: { io: PurchaseLinesIo; /** For the 
     return (
       <div data-testid="what-we-buy">
         {viewStrip}
-        <PriceOverTime data={data} io={io} rows={allRows} rowKey={priceKey} onPick={setPriceKey} />
+        <PriceOverTime data={data} io={io} rows={allRows} rowKey={priceKey} onPick={setPriceKey} filing={filing} />
       </div>
     )
   }

@@ -7,12 +7,20 @@
  * The job's four facts come from `bid_board_job_doors` (migration 20261129052954), which answers only for a bid the
  * caller reads. An estimator and a primary read no job row, so the board's older job index does not serve them.
  *
+ * The job is named by the number the app prints for it: its HCP number, or its Click number when it has none
+ * (`effectiveJobLedgerNumber`, as the won block's own read does). Findings 501 and 502, a walk of 2026-11-29: a job
+ * numbered by Click read *the job* in both titles, and a bid with two jobs drew one pair that did not say whose. The
+ * function answers `click_number` since migration 20261129155812. A database from before it leaves the column out,
+ * and the title falls back as it did.
+ *
  * Pure. The read is `bidBoardJobDoorsIo.ts`.
  */
+import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
 
 /** The job a bid became, as the board needs it. */
 export interface BidJobDoor {
   jobId: string
+  /** The job's number as the app prints it: HCP, else Click. '' when it has neither. */
   hcpNumber: string
   /** The job's Drive folder, or null when it has none yet. */
   driveLink: string | null
@@ -27,6 +35,8 @@ export interface BidJobDoorRow {
   hcp_number: string | null
   drive_link: string | null
   photo_count: number | null
+  /** The job's Click number. Absent on a read from before migration 20261129155812. */
+  click_number?: string | null
 }
 
 /** The doors by the bid they belong to. A row with no bid or no job is left out. */
@@ -35,7 +45,7 @@ export function indexJobDoors(rows: ReadonlyArray<BidJobDoorRow>): Map<string, B
   for (const r of rows) {
     if (!r.bid_id || !r.job_id) continue
     const link = (r.drive_link ?? '').trim()
-    out.set(r.bid_id, { jobId: r.job_id, hcpNumber: (r.hcp_number ?? '').trim(), driveLink: link || null, photoCount: Math.max(0, Math.trunc(Number(r.photo_count ?? 0)) || 0) })
+    out.set(r.bid_id, { jobId: r.job_id, hcpNumber: effectiveJobLedgerNumber(r.hcp_number, r.click_number ?? null), driveLink: link || null, photoCount: Math.max(0, Math.trunc(Number(r.photo_count ?? 0)) || 0) })
   }
   return out
 }

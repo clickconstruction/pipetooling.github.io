@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormSchema } from './formSchema'
-import { acceptDigitsInput, boxHelp, boxLabel, displayValue, errorsByBox, fillProgress, fillString, fitScale, lensSequence, maskSensitive, setOneOfValue, toggleCheckbox } from './formFillState'
+import { HOLD_LINE_NAMES, acceptDigitsInput, boxHelp, boxLabel, displayValue, errorsByBox, fillProgress, fillString, fitScale, holdLineWords, lensSequence, maskSensitive, setOneOfValue, toggleCheckbox } from './formFillState'
 
 function schema(): FormSchema {
   const s = emptyFormSchema([{ width: 612, height: 792 }])
@@ -74,5 +74,30 @@ describe('progress + errors', () => {
     expect(errs.ssn).toBe('SSN needs 9 digits')
     expect(fitScale(380, 612)).toBeCloseTo(0.6176, 3)
     expect(fitScale(2000, 612)).toBe(1.6)
+  })
+})
+
+describe('holdLineWords, the line that holds a signing (finding 528)', () => {
+  it('names the boxes it waits on, in the order Check your answers lists them', () => {
+    expect(holdLineWords(schema(), {}, 'en')).toBe('Please complete these first: Name, Classification, Taxpayer number.')
+    expect(holdLineWords(schema(), { name: 'Lena Park' }, 'en')).toBe('Please complete these first: Classification, Taxpayer number.')
+  })
+
+  it('speaks the signer’s language, with each box by its own name there', () => {
+    expect(holdLineWords(schema(), { cls_a: true, ssn: '123456789' }, 'es')).toBe('Primero complete: Nombre.')
+  })
+
+  it('names three and counts the rest', () => {
+    const s = emptyFormSchema([{ width: 612, height: 792 }])
+    for (const [i, label] of ['Legal name', 'Your name', 'Your title', 'Phone', 'Email'].entries()) {
+      s.boxes.push({ key: `b${i}`, type: 'text', page: 1, rect: { x: 1, y: 1, w: 10, h: 5 }, order: 10 + i, label, required: true })
+    }
+    expect(HOLD_LINE_NAMES).toBe(3)
+    expect(holdLineWords(s, {}, 'en')).toBe('Please complete these first: Legal name, Your name, Your title, and 2 more.')
+    expect(holdLineWords(s, {}, 'es')).toBe('Primero complete: Legal name, Your name, Your title, y 2 más.')
+  })
+
+  it('with nothing to name it says what it said before', () => {
+    expect(holdLineWords(schema(), { name: 'Lena Park', cls_a: true, ssn: '123456789' }, 'en')).toBe('Please complete the highlighted boxes first.')
   })
 })

@@ -14,12 +14,12 @@ summary: >
   backfill reads the 539 bills on file, about 520 of which link a PDF. Three views follow: what we
   buy by month, price over time, and what to stock. Deliveries on a job and the order log join in
   later stages.
-next: One look, not made: an estimator at Materials → What we buy, reads only (the estimator's read is v2.8850, and `20261129050800_estimator_reads_bill_lines.sql` is on prod since 2026-11-29). Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. Then PR 2b, the price offered from a bill, which the card holds to an offer for its first month. The two calls left open in *The calls the measure raises* were built on their defaults. The office works the held bills from PR 3's list (v2.7110). What we buy (v2.7114) came before the matching list (v2.7121).
+next: One look, not made: an estimator at Materials → What we buy, reads only (the estimator's read is v2.8850, and `20261129050800_estimator_reads_bill_lines.sql` is on prod since 2026-11-29). Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. PR 2b, the price offered from a bill, is built as v2.8917 (**Use $…** on Price over time's book card, the office's press) and wants one look on a ZZ Test part. The two calls left open in *The calls the measure raises* were built on their defaults. The office works the held bills from PR 3's list (v2.7110). What we buy (v2.7114) came before the matching list (v2.7121).
 ask: office · use · Press Match 105 offered codes, then work the first forty rows of Codes with no part.
 size: XL as a train of about nine (PR 1 M · PR 2 M · then measure · 1b M · 2a M · 2b S · 4a M · 4b M · 4c S), the parsers optional and the joins of stage 5 apart
 blocker: None. The sweep runs every ten minutes and reads a new bill within minutes of Save.
 opinion: the reader is good enough to build on (nine bills of nine matched their PDFs, no part code was misread, no parser is needed) and the tail of codes is long, so draw What we buy on the house's own code first and teach the crosswalk the top two hundred codes after
-ver: v2.6817 · v2.6819 · v2.6882 (PR 1, 1b and 2) · v2.6897 (the suffix match) · v2.7103 (PR 1c) · v2.7110 (PR 3) · v2.7114 (PR 4a) · v2.7116 (PR 4b) · v2.7118 (PR 4c) · v2.7121 (PR 2a) · v2.8850 (the estimator's read) · v2.6088 · v2.6095 (the bill reader this builds on)
+ver: v2.6817 · v2.6819 · v2.6882 (PR 1, 1b and 2) · v2.6897 (the suffix match) · v2.7103 (PR 1c) · v2.7110 (PR 3) · v2.7114 (PR 4a) · v2.7116 (PR 4b) · v2.7118 (PR 4c) · v2.7121 (PR 2a) · v2.8850 (the estimator's read) · v2.8917 (PR 2b) · v2.6088 · v2.6095 (the bill reader this builds on)
 ---
 
 # Every supply house bill's lines as rows
@@ -464,6 +464,8 @@ Gating:
    offered, with the bill beside it. So PR 2b is free to build. Read for it in run 10: it may need no migration, since
    `price_row_file` (`20261111080000_price_sheet_filing.sql`) already files a paper's line by `line_id`, a bill's among
    them, and holds a move past a quarter for a person.
+   **Picked by the person, 2026-11-29**, asked in run 11 *Should a supply house bill's price reach the Parts Book only
+   by a press?*: "Yes, by a press". Built as v2.8917: see the head of *Where it stands*.
 
 Later:
 
@@ -673,6 +675,16 @@ read back here after the deploy.
 So **49 bills need a person**: 28 held and 21 off. PR 3's list is where they are seen.
 
 ## Where it stands
+
+**PR 2b (v2.8917) is built** (2026-11-29): the price offered from a bill. On Price over time, the card **The book**
+has **Use $3.84** for the office roles: the last price paid at the house the card names, when that bill is newer
+than the day the book's price was checked. The press files the bill's own line through `price_row_file`, so the
+price's source reads *From bill N*, an older bill never replaces a newer price, and a move past a quarter asks first.
+A toast offers **Undo**, which is `price_row_take_back`. No migration. **Three things it does not do.** An estimator
+reads the card and gets no press, though the database would take their call, since it lets whoever edits the Parts
+Book file a price. A part with no price in the book at that house has no card and so no press. Nothing is written by
+itself: the month of offers the design asks for starts with this press. **Not seen on the live site**: its one look
+is a ZZ Test house and part with a bill, which writes and so takes the live-write slot.
 
 **The estimator's read of What we buy (v2.8850) is built and waits on its push** (2026-11-29). Call 7's answer,
 *Estimators too*, is two read policies in `20261129050800_estimator_reads_bill_lines.sql`: an estimator who is not a

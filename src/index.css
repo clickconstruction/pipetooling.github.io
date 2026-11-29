@@ -1844,6 +1844,10 @@ button:focus-visible {
     font-size: 16px;
     padding: 0.75rem;
   }
+  /* A pick box takes a height (finding 482): a phone's Safari keeps its own least height on a native pick box over the floor above. */
+  .prospectsConvert select.convertSelect {
+    height: 44px;
+  }
   .prospectsConvert .convertAddBtn,
   .prospectsConvert .convertRemoveBtn {
     min-height: 44px;
@@ -7163,6 +7167,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 /* Write someone up (punch list #410) is a phone sheet: a value's press keeps its look and takes a thumb's 44 px. */
 [data-write-up-sheet] button.vipChange::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 [data-write-up-sheet] .vipKeep, [data-write-up-sheet] .vipCancel, [data-write-up-sheet] .vipInput { min-height: 44px; }
+/* A pick box takes a height, not a floor alone (finding 482): a phone's Safari gives a native pick box a least height of its own over ours. */
+[data-write-up-sheet] select.vipInput { height: 44px; }
 .vipChangeSample { cursor: default; }
 /* A bid photo's name under its tile (punch list #306): the press keeps to the tile's width and ends in dots, and its open field fills the tile. */
 .bidPhotoName { display: block; overflow: hidden; }
@@ -7303,6 +7309,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
   .vipChangeSample::after { content: none; }
   .vipLines { row-gap: 18px; }
   .vipInput, .vipKeep, .vipCancel { min-height: 44px; }
+  /* A pick box takes a height (finding 482): a phone's Safari keeps its own least height on a native pick box over the floor above. */
+  select.vipInput { height: 44px; }
   .vipInput { font-size: 16px; }
   .vipKeep { padding: 2px 16px; }
   .vipCancel { padding: 0 6px; }

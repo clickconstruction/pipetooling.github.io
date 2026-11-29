@@ -210,6 +210,7 @@ on top of the normal role permissions:
 
 - **Training mode** (`users.read_only`) — the tester rung: full role visibility, zero writes.
   Two writes are let through, each its own open row and nothing else: a clock punch (`clock_sessions`) and, since v2.7666, a note to the dev (`help_feedback`, punch list #380), each by a row guard in place of the statement trigger.
+  Since v2.8941 (finding 536, `docs/migrations/20261129170223_storage_training_fence.md`) the zero holds for files too: `storage.objects`, which the public schema's sweep leaves out, carries `read_only_users_cannot_insert`, `_update` and `_delete` as restrictive policies for the signed-in role, so a training account adds, replaces and removes no file in any bucket and still reads and downloads, and the service role's writes are untouched.
 - **The twin write-fence** (v2.2428, `apply_digital_twin_write_blocks()`): restrictive
   policies on every RLS-enabled table, `(NOT is_digital_twin()) OR (<allowance>)` — a no-op
   for every real user.
@@ -979,6 +980,8 @@ The training-mode blocks, the twin fence and the archived seal hold on it as on 
 Since v2.8352 a party's line that was never sent carries **Send**, the window and the function **Send again** uses, so it is the four roles' under the same rule.
 Since v2.7937 **Send a paper** writes a person's copy as People → Contracts' quick send does, under `person_contract_documents`' own write policy, and reads the Contract Book and the roster under theirs.
 Since v2.7938 the tab's **Contract library** door opens People's library with one copy of its role rules (`contractLibraryRoles.ts`): the owner and a dev delete, and the controller and a dev see the Forms tab.
+Since v2.8933 (punch list #453, first drawn for a dev alone in v2.8911) the tab's **Upload a document** is drawn for the four office roles (`canUploadDocuments`: the owner, an assistant, the controller and a dev), whom migration `20261129164317` lets store a file in the `contract-form-templates` bucket and write an agreement form, and a refusal there reads *Your account may not keep a document here yet.*
+Since v2.8929 the tab's list **Documents you uploaded** is drawn for the same roles, reads `contract_form_templates`, `contract_template_documents` and `person_contract_documents` under their own policies, and deletes a draft through `contract_form_templates`' delete policy.
 Since v2.7726 a person's copy of a paper a job requires is in it with its job, under the same read as every person's agreement: the office.
 `primary` and `superintendent` open `/documents` without the tab, and an old link to `?tab=agreements` shows them Estimates.
 Since v2.8175 (punch list #403, the owner's call 8) an `estimator` has the tab to read, and an old link to it lands them on it: the kind chips are the ones their role reads (*All*, *Outside companies*, *Work orders*), with no **Send a paper**, no **Contract library**, and no act on a line, and since v2.8668 with **Find by site…**, which narrows the same read by `site_address_key`.
@@ -1033,6 +1036,8 @@ The switch for all is the `app_settings` row `person_paper_reminders_v1`, which 
 Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words or clauses for the four roles that send a paper, and only for a row the caller's own policy reads: an archived account is refused.
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
+Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.
+A training account is refused on that road, as an estimator in training is.
 The signer's copy is emailed by `accept-contract` as the service role, to the address the paper kept, and to nobody else.
 
 **Hours statements** (v2.6097, `20261030030000_hours_statements.sql`, punch list #212): `hours_statements` — **read / insert / update / delete** through `can_touch_hours_statement(with_pay)`: a dev or the controller (`is_dev() OR is_controller()`, since v2.6450's `20261103063000_hours_statement_payroll_roles.sql` — the paper is payroll data, Diane's call of 2026-11-02;
@@ -1196,6 +1201,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The card's call 7 was answered *Estimators too* on 2026-11-25, and `20261129050800_estimator_reads_bill_lines.sql` adds `supply_papers_estimator_purchase_read` and `supply_paper_lines_estimator_purchase_read`: an estimator who is not a digital twin reads a paper whose kind is `invoice` or `credit`, and its lines.
   An estimator still reads no bill's own row, no bill's job, no PO Generator code and no hold, so their page has no Job filter, What to stock has no Jobs column and tells a counter trip by the bill's size alone, and the count of bills not counted is left off.
   A digital twin reads no bill and is told so on the tab.
+  Since v2.8917 the press **Use $…** on Price over time's book card is drawn for the office roles alone (`isMaterialsOfficeRole`), narrower than `price_row_file`'s own gate, `may_edit_parts_book()`, which also admits an estimator, a primary and a superintendent.
 - **`supply_bill_holds`** (v2.6882), the bills the sweep could not give a paper, each with its reason — **read** `is_office_staff()`;
   **write** the service role only.
   The four fences apply.
@@ -1395,7 +1401,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The crew **reads** the bullets on them that are still on the list and their live yeses, and writes through one door alone, `start_check_arrive`.
   A helper on no job, a superintendent on no job, and an estimator or a primary with no claim read nothing.
   A job shut by its papers is shut here too (`job_shut_to_me` in each gate).
-- **`start_check_decide(fixture, kind, open_then, hold_until)`** and **`start_check_take_back(decision)`** are the one door for Go and Hold, SECURITY DEFINER, for **`start_checks_may_decide(job)`**: the office and the job's superintendent.
+- **`start_check_decide(fixture, kind, open_then, hold_until)`** and **`start_check_take_back(decision)`** are the one door for Go and Hold, SECURITY DEFINER, for **`start_checks_may_decide(job)`**: the office and the job's superintendent, who reaches the press from Job Mode's job details since v2.8918 (the job window and the Development page do not open for the role).
   The name on a decision is read from the caller's own row.
   A Hold moves the stage's window in `job_stage_windows` with its length kept, which a superintendent could not write by hand.
   Both refuse a training account, a digital twin and an archived caller themselves.
@@ -1603,6 +1609,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The Job photos window lists the photos of the bid a job was won from as *From the bid*, read through the same view, so a crew member with no read of the bid sees the job's photos alone.
   Since v2.8882 (punch list #306 PR 6) the Bid Board draws a **J** camera and a **J** folder beside a bid's own **B** pair once the bid has a job, for whoever reads the bid: the office, an estimator, a primary on their own bids.
   The pair's four facts (the job's id, number, Drive folder link and photo count) come from `bid_board_job_doors` (v2.8863, `docs/migrations/20261129052954_bid_board_job_doors.md`), which answers only for a bid the caller reads, and no `jobs_ledger` policy changed, so an estimator still opens no job.
+  Since `20261129155812` the number is the job's HCP number and its Click number, each as the job has it, through the same gate (`docs/migrations/20261129155812_bid_board_job_doors_click_number.md`).
   The J camera opens the Job photos window, which `job-photos` already answers for an estimator.
   That window's rows from `uploaded_photos` still join `jobs_ledger` under the reader's own policies, so an estimator reads a job's photos by file name, without the words.
 - **`job_photo_notes`** (punch list #244, `docs/migrations/20261102171500_job_photo_notes.md`, v2.6359): **read / insert** by whoever may stamp the job's stages, `can_report_stage_progress(job_id)`;
@@ -2170,11 +2177,13 @@ the signed rows they can already see keep their own `signer_consented_at`.
 
 A Contract Book entry can be a **form** (an uploaded PDF the signer fills on the page;
 `contract_form_templates`, written by a dev or the controller since v2.6761 — punch list #188 row 60, `canUseFormStudio`, with `contract_form_pdf_opens` readable by the controller too — and read by the office).
+Since v2.8930 (punch list #453, `20261129164317_office_marks_agreement_forms.sql`) the owner and an assistant also insert and update a form whose paperwork type is *agreement* and delete one that is still a draft, and the four office roles read the `contract-form-templates` bucket, store a new file there, and replace or remove a file unless a form of another paperwork type stands on it, which stays a dev's and the controller's.
 After signing, the flattened PDF in the private `contract-form-pdfs` bucket is the only place the form's **sensitive** answers (SSN / EIN) exist;
 the row keeps `form_values` (non-sensitive) and `form_hints` (last four).
 The row stays readable to the contracts roles as before.
 **Opening the PDF** goes only through `open-contract-form-pdf`: `dev`, `controller`, or a `master_technician` present in `pay_approved_masters`;
 since v2.8108 an `estimator` too, for a paper that is with an outside company and no other (punch list #403, above under Documents → Agreements);
+since v2.8934 an `assistant` and a `master_technician` who is not pay-approved too, for a form that asks for no hidden number (no sensitive box in its layout, no `form_hints` on its row) and no other;
 each open is logged in `contract_form_pdf_opens`, which a dev and the controller read and nobody signed in can write, and since v2.8108 the link is handed over only once that line is kept.
 Since v2.8323 (punch list #403, the owner's fourth decision of 2026-11-22, `20261123030000_form_pdf_opens_outlive_paper.sql`) a line of that log outlives its paper: deleting a paper empties the line's link and leaves the line, with the paper's name and who it was with kept on it, and who reads the log is unchanged.
 No client-side storage policy exists on that bucket.
@@ -2184,6 +2193,7 @@ the signer page receives a 15-minute signed URL from `get-contract-for-signer`.
 **Enter from paper** (v2.2801): `contract-form-paper-entry` lets dev · master_technician · assistant · controller key a hand-filled form into a person's row as signed on paper (the roles that may insert person copies);
 it files the scan alongside the flattened PDF in `contract-form-pdfs`.
 Opening the scan goes through `open-contract-form-pdf` with `which: 'scan'` — the same dev / controller / pay-approved-master gate and the same `contract_form_pdf_opens` log.
+Since v2.8934 the scan follows the gate's office rule as the PDF does.
 
 **Two-party forms** (v2.2802): `complete-contract-form-office` lets dev · master_technician · assistant · controller fill a form's `party: 'office'` boxes on the filed PDF and flatten it (the I-9's Section 2), provided the row is readable under their own RLS.
 The signer never sees office boxes;

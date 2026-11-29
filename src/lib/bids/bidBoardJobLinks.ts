@@ -1,7 +1,12 @@
 /**
  * Bid Board ↔ job links (v2.2741). Estimators cannot see jobs, so the J#### link on the board is
  * shown only to the roles that can open one; the kernel is the single place that rule lives.
+ *
+ * A job is numbered the way the app prints it: its HCP number, or its Click number when it has none. The chip
+ * read *Job* for a job numbered by Click until v2.8924 (findings 501 and 502).
  */
+import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
+
 export type BidBoardJobLink = { jobId: string; hcpNumber: string }
 
 const JOB_LINK_ROLES = new Set(['dev', 'master_technician', 'assistant', 'controller'])
@@ -19,13 +24,13 @@ export function bidBoardJobLinkLabel(hcpNumber: string | null | undefined): stri
 
 /** Index jobs by the bid they came from — one chip per bid (the newest job wins a tie). */
 export function indexJobsByBidId(
-  rows: ReadonlyArray<{ id: string; hcp_number: string | null; bid_id: string | null; created_at?: string | null }>,
+  rows: ReadonlyArray<{ id: string; hcp_number: string | null; click_number?: string | null; bid_id: string | null; created_at?: string | null }>,
 ): Map<string, BidBoardJobLink> {
   const out = new Map<string, BidBoardJobLink>()
   const sorted = [...rows].sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')))
   for (const r of sorted) {
     if (!r.bid_id) continue
-    out.set(r.bid_id, { jobId: r.id, hcpNumber: r.hcp_number ?? '' })
+    out.set(r.bid_id, { jobId: r.id, hcpNumber: effectiveJobLedgerNumber(r.hcp_number, r.click_number ?? null) })
   }
   return out
 }
