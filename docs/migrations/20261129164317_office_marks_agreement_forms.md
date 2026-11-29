@@ -23,11 +23,13 @@ On the bucket, for the same four roles:
 | Policy | For | Rule |
 |---|---|---|
 | *Office reads contract form templates* | SELECT | every file in the bucket |
-| *Office stores contract form templates* | INSERT | a new file |
-| *Office replaces agreement form template files* | UPDATE | not a file a form of another paperwork type stands on, unless a dev or the controller |
+| *Office stores contract form templates* | INSERT | a new file, not in training mode |
+| *Office replaces agreement form template files* | UPDATE | not in training mode, and not a file a form of another paperwork type stands on, unless a dev or the controller |
 | *Office removes agreement form template files* | DELETE | the same |
 
 **Why the paperwork type is the fence.** A W-9, an I-9, a workers' comp form and the lien waivers are `w9` or `other`, and a signed hours statement has its own type. An uploaded document and a form drawn from a paper's words are `agreement`. So the owner and an assistant write the forms they mark and none of the tax and statutory forms, which stay a dev's and the controller's as they were.
+
+**Training mode.** The read-only sweep covers the public schema and not `storage.objects`, whose one restrictive fence is the archived caller's. So the three policies that write a file each carry `AND NOT (SELECT public.is_read_only())`, as the `person-photos` bucket's do: an office account in training mode reads the templates and stores, replaces and removes none. The table's own fences already refuse such an account's row. The database lane caught this on its read of the file before the merge, 2026-11-29.
 
 **Why a file's policy does not ask for its row.** A file is stored before its row is written, and a deleted draft's row goes before its file. So the file's policy asks the other way round: is there a form of another paperwork type on this path.
 
@@ -41,5 +43,6 @@ Either way round. The client that widens the press to the four roles ships after
 
 1. `select policyname, cmd from pg_policies where tablename = 'contract_form_templates' order by 1;` lists eighteen: the three new names beside the fifteen read there at 16:46 UTC on 2026-11-29, eight that let a role in and the seven fences.
 2. `select policyname, cmd from pg_policies where schemaname = 'storage' and tablename = 'objects' and (qual ilike '%contract-form-templates%' or with_check ilike '%contract-form-templates%') order by 1;` lists five: the older one and the four new.
-3. A role sweep, each inside `BEGIN; … ROLLBACK;` so nothing lands, as a user of each role by `SET LOCAL ROLE authenticated` and `request.jwt.claims`: an assistant's insert of a row with `doc_type = 'agreement'` is taken and one with `doc_type = 'w9'` is refused with `42501`; an estimator's insert of either is refused.
-4. No types change: no column moved.
+3. The seven policies' own text: `select policyname, cmd, qual, with_check from pg_policies where policyname like 'Office %form template%' order by 1;`, where the three that write a file each read `is_read_only`.
+4. A role sweep, each inside `BEGIN; … ROLLBACK;` so nothing lands, as a user of each role by `SET LOCAL ROLE authenticated` and `request.jwt.claims`: an assistant's insert of a row with `doc_type = 'agreement'` is taken and one with `doc_type = 'w9'` is refused with `42501`; an estimator's insert of either is refused. The database lane runs one plain read at a time, so this sweep is for a sitting that can roll a statement back.
+5. No types change: no column moved.
