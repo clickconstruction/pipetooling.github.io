@@ -67,6 +67,16 @@ describe('JobPayCalendarRow', () => {
     )
   })
 
+  it('never cuts its door: the row’s value wraps and no box over the press hides what runs past it (finding 430)', async () => {
+    const view = renderWithProviders(<JobPayCalendarRow job={job()} />)
+    const press = await screen.findByTestId('pay-calendar-line-press')
+    const row = view.container.querySelector('[data-fact-row="Pay calendar"]')!
+    for (let box = press.parentElement; box && box !== row.parentElement; box = box.parentElement) {
+      expect(box.style.overflow, box.outerHTML.slice(0, 80)).toBe('')
+      expect(box.style.whiteSpace, box.outerHTML.slice(0, 80)).toBe('')
+    }
+  })
+
   it('reads the customer’s when the customer pays', async () => {
     renderWithProviders(<JobPayCalendarRow job={job({ bill_to_party: 'customer' })} />)
     await waitFor(() => expect(io.loadPayerPayCalendars).toHaveBeenCalledWith(expect.anything(), 'cust-1'))

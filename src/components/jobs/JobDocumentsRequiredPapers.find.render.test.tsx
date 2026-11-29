@@ -82,6 +82,8 @@ describe('a long list of papers on a job', () => {
     fireEvent.change(box, { target: { value: 'zzzz nothing' } })
     expect(names()).toEqual([])
     expect(picker().textContent).toContain('No papers match ‘zzzz nothing’.')
+    // The way back is the only press in the emptied list, so it takes a finger: 44 px (finding 465).
+    expect((within(picker()).getByRole('button', { name: 'Clear the search' }) as HTMLElement).style.minHeight).toBe('44px')
     fireEvent.click(within(picker()).getByRole('button', { name: 'Clear the search' }))
     expect(box.value).toBe('')
     expect(group('secrecy')).toBeTruthy()

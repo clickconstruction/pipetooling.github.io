@@ -23,6 +23,8 @@ mockup: not required — a data run through the dev seat; no screen changes
 
 # Messages: file the mail we already have onto its jobs, for the record
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 11: the held mail is not placed by hand. Call 13: a customer with several jobs and nothing named is left out of this run. Call 12: the rule for a street several jobs share is built (S) and counted, which writes nothing; filing by it still waits on the office saying those jobs are phases of one house. The never-tag list is still the office's and still comes first, and the pilot's apply is still asked by name. Each pick can still be changed.
+
 ## The ask, in Grace's words (2026-11-13)
 
 > Now that this is live, do you think it would be a good idea even though it's expensive to search through all our users' mailboxes and pull in the mail related to jobs that we currently have open or are passed to create a record? I don't think this is unreasonable.

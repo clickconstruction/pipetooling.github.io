@@ -23,6 +23,8 @@ export type LienGateTone = 'ok' | 'blocker' | 'check'
  * sentence written straight into markup as an empty state.
  */
 export const LIEN_APPROVE_NO_MAIL_BY = 'No mail-by day yet'
+/** The leader's *Their word* line while the GC has promised no day (the notice pane, punch list #399). */
+export const LIEN_NO_PROMISE_WORDS = 'no promise on file'
 export const LIEN_GC_GATE_NO_ADDRESS = 'No mailing address on the customer.'
 
 export const LIEN_GATES_FOLD_WORDS = { open: 'More details ∨', close: 'Fewer details ∧' } as const
