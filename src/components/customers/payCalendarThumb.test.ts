@@ -30,6 +30,12 @@ describe('the Pay calendar window for a thumb (punch list #341)', () => {
     expect(block).toContain('.payCalField { font-size: 16px; }')
   })
 
+  it('under the thumb pair a pick box takes a height, since a phone’s Safari gives it no min-height of ours (finding 454)', () => {
+    // iOS Safari writes its own min-height on a native pick box whose height is auto, over the rule above, so the
+    // three pick boxes stood 36 px on a phone while the type boxes stood 44. A height it keeps.
+    expect(thumbBlock()).toContain('select.payCalField { height: 44px; }')
+  })
+
   it('under the thumb pair the two pairs stack, of stays beside its month, and the clause’s words take a line', () => {
     const block = thumbBlock()
     expect(block).toContain('.payCalPair { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }')

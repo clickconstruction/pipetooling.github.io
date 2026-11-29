@@ -7,16 +7,17 @@ import { workMonthLabel, workMonthShort, type JobWorkMonths } from '../../lib/jo
 import { coverLetterKindFor } from '../../lib/jobs/gcOnNotice'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { lienNothingBilledWords, type LienClaimBill } from '../../lib/jobs/lienClaimBills'
-import { claimDeltaWords, correctionNeedsLook, correctionSetWords, type CorrectedClaim, type LienClaimCorrection } from '../../lib/jobs/lienClaimCorrection'
+import { claimDeltaWords, correctionNeedsLook, type CorrectedClaim, type LienClaimCorrection } from '../../lib/jobs/lienClaimCorrection'
 import { clearLienClaimCorrection, lookLienClaimCorrection, saveLienClaimCorrection } from '../../lib/jobs/lienClaimCorrectionIo'
 import { LIEN_NOTICE_POLICIES, type LienDeskEntry, type LienDeskPile, type LienNoticePolicy } from '../../lib/jobs/lienDesk'
 import { moneyWords } from '../../lib/moneyParts'
 import { Money, MoneyText } from '../Money'
 import { lienGcNoticePress } from '../../lib/jobs/lienDeskGcPicker'
-import { LIEN_APPROVE_NO_MAIL_BY, LIEN_GC_GATE_NO_ADDRESS, lienFootBlockedSentence, lienGateMonthLine, lienGateShortWords, ownerSourceWords, propertyKindLine, propertyKindRuleWords, propertyKindSwitchWarning, sharedWithWords, type LienGate, type LienGateKey, type LienGateVerdict, type LienSentGatesFold } from '../../lib/jobs/lienDeskGates'
+import { LIEN_APPROVE_NO_MAIL_BY, LIEN_GC_GATE_NO_ADDRESS, LIEN_NO_PROMISE_WORDS, lienFootBlockedSentence, lienGateMonthLine, lienGateShortWords, ownerSourceWords, propertyKindRuleWords, propertyKindSwitchWarning, type LienGate, type LienGateKey, type LienGateVerdict, type LienSentGatesFold } from '../../lib/jobs/lienDeskGates'
 import { shortDay as footShortDay } from '../../lib/jobs/lienFootChip'
 import { lienDeskJobLabel as jobLabel } from '../../lib/jobs/lienJobLabel'
 import { LIEN_HOUSES_PARAGRAPH_READ_BY_COUNSEL, type LienSupplierJob } from '../../lib/jobs/lienJobSuppliers'
+import { lienDayValues } from '../../lib/jobs/lienDayValues'
 import { lienLastWorkDoorOffered } from '../../lib/jobs/lienLastWorkDoor'
 import { lienLastWorkAffidavitMonths } from '../../lib/jobs/lienLastWorkDayPreview'
 import { letterTwoKindLabel } from '../../lib/jobs/lienLetterTwo'
@@ -24,6 +25,7 @@ import { type LienMonthGrid } from '../../lib/jobs/lienMonthGrid'
 import { type LienNextAct, type LienNextActDoor } from '../../lib/jobs/lienNextAct'
 import { retainageInsideClaim, type LienDeskDraftFields } from '../../lib/jobs/lienNoticeDraft'
 import { payPageSummary } from '../../lib/jobs/lienNoticePayPage'
+import { correctionSetValues, lienNoticeValues, propertyKindLineValues, sharedWithValues, wordingLineValues } from '../../lib/jobs/lienNoticePaneValues'
 import { LIEN_NOTICE_FIELD_GUIDE, wordingLineText, type LienNoticeFieldKey } from '../../lib/jobs/lienNoticePreview'
 import { LIEN_RELEASE_PARAGRAPH_READ_BY_COUNSEL, type NoticeRelease } from '../../lib/jobs/lienNoticeRelease'
 import { type LienNoticeSignature } from '../../lib/jobs/lienNoticeSignature'
@@ -53,6 +55,7 @@ import { LienLastWorkDayWindow } from './LienLastWorkDayWindow'
 import LienStopPaperWindow, { type LienStopPaper } from './LienStopPaperWindow'
 import LienTimelineStrip, { LienTimelineViewSwitch } from './LienTimelineStrip'
 import PropertyKindSwitch from './PropertyKindSwitch'
+import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import type { LienPaneSectionKey } from '../../lib/jobs/lienPaneSections'
 import { lienBtnStyle as btn } from './lienDeskButtonStyles'
 import { lienBoxHeadStyle as boxHead, lienRowChipStyle as chip } from './lienDeskRowStyles'
@@ -195,6 +198,11 @@ export type LienNoticePaneContext = {
  *
  * The paper and the box typed over it stay inside one `position: relative` container here, as the wording
  * editor needs.
+ *
+ * Values in place (punch list #399, the Lien desk's third screen): every day, count, name and amount the pane
+ * itself prints is drawn apart from its words as a worked-out value, and what the leader is deciding is one fact a
+ * line. The sentences are the kernels' own, marked by `lienNoticePaneValues.ts` and `lienDayValues.ts`. No value is
+ * changed here that was not before: the doors to Edit Job and the kind's two-press switch are as they were.
  */
 export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
   const { data, todayYmd, authUserId, authName, onChanged, onOpenEditJob, onOpenJob, onPutGcOnNotice, onCalendarChanged, isMobile, leader, office, setCheckedMonths, coverNote, setCoverNote, housesInLetter, setHousesInLetter, releaseId, setByHandOpen, rulePick, setRulePick, detailsOpen, setDetailsOpen, busy, run, touchDraft, editing, setEditing, paperRef, editInputRef, payEditing, setPayEditing, payPaperRef, payInputRef, claimOpenSignal, paneScrolled, setPaneScrolled, stripRef, paneRef, activeGate, pickGate, kindOpen, setKindOpen, kindBusy, setNoticeFootHome, entries, suppliers, selected, job, gc, address, property, ownerName, stopOpen, setStopOpen, pickKind, promise, gcHasPriorNotice, wm, item, storedDraft, months, monthsList, openBalance, supplierJob, correction, lastSentAt, claimed, wordingDiff, wordingEditedBy, wordingLocked, paneSignature, signClearedLine, docHtml, onPaperClick, commitEdit, claimNumber, noticeRelease, releaseHtml, coverHtml, payPage, claimBills, unbilled, billFromHere, billWhy, payChangedCount, payHtml, onPayPaperClick, commitPayEdit, pageTotal, noticePageNumber, noteMissed, gcOpenTotal, toggleRelease, partedBandNode, saveRule, openPreview, counts, relightPages, pageLabel, monthCards, monthGrid, gates, gateVerdict, gateByKey, gatesFold, timeline, stopPaperFor, footInPane, stripChips, pressStripChip, stripChipStyle, simpleApprove, bandAct, onBandAct, paneHead, goToSection, relightPane } = ctx
@@ -205,6 +213,8 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
   const gcPress = lienGcNoticePress({ office, handed: !!onPutGcOnNotice, isMobile, gcId: selected?.gcCustomerId, gcName: gc?.name })
   useEffect(() => setLastWorkOpen(false), [selectedJobId])
   const lastWorkSaved = () => (onCalendarChanged ? onCalendarChanged('last_work') : onChanged())
+  // How many of the desk's jobs are this GC's: the count beside what is open with them.
+  const gcJobsInDesk = selected ? entries.filter((e) => e.gcCustomerId === selected.gcCustomerId).length : 0
   // What the window weighs a typed day against: the job's label, its months with hours, the months a notice or the affidavit already names.
   const lastWorkFacts = {
     jobLabel: `${job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '' : ''} · ${(job?.job_name ?? '').trim()}`,
@@ -267,14 +277,14 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       <div data-lien-pane-keep style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={jobLabel(job, selected.jobId)} onOpenJob={onOpenJob ? () => onOpenJob(selected.jobId) : undefined} />
         {storedDraft?.letterTwo && item ? (
-          <span style={chip('var(--bg-blue-tint)', 'var(--text-blue-800)')} data-lien-letter-two-heading title="The second owner letter, on the same form to the same two recipients; the first packet stays on the record">
-            the attorney’s letter · {letterTwoKindLabel(storedDraft.letterTwo.kind)}{storedDraft.letterTwo.afterSentAt ? ` · after the ${formatYmdMonthDay(calendarYmdInAppTzFromIso(storedDraft.letterTwo.afterSentAt))} packet` : ''}
+          <span className="lienNoticeTone" style={chip('var(--bg-blue-tint)', 'var(--text-blue-800)')} data-lien-letter-two-heading title="The second owner letter, on the same form to the same two recipients; the first packet stays on the record">
+            the attorney’s letter · {letterTwoKindLabel(storedDraft.letterTwo.kind)}{storedDraft.letterTwo.afterSentAt ? <> · after the <WorkedOutValue>{formatYmdMonthDay(calendarYmdInAppTzFromIso(storedDraft.letterTwo.afterSentAt))}</WorkedOutValue> packet</> : ''}
           </span>
         ) : null}
         {gcPress ? (
           <>
             {/* The GC's run opens from the job (v2.7806, the owner's pick: "Build 2"): the press sits beside the GC's name, where the title bar's door was a picker of every GC. */}
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>· GC {gc?.name}</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>· GC <WorkedOutValue>{gc?.name}</WorkedOutValue></span>
             <button type="button" data-lien-gc-notice-press={gcPress.gcId} aria-label={gcPress.name} title={gcPress.hint} onClick={() => onPutGcOnNotice?.(gcPress.gcId)} style={{ alignSelf: 'center', padding: '1px 8px', border: '1px solid var(--border-amber)', borderRadius: 9999, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', font: 'inherit', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer' }}>
               <span aria-hidden="true">⚠ </span>{gcPress.words}
             </button>
@@ -282,7 +292,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
           </>
         ) : (
           <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-            {gc?.name ? `· GC ${gc.name}` : '· no GC'} {job?.job_address ? `· ${job.job_address}` : ''}
+            {gc?.name ? <>· GC <WorkedOutValue>{gc.name}</WorkedOutValue></> : '· no GC'} {job?.job_address ? `· ${job.job_address}` : ''}
           </span>
         )}
         {/* Steps · Windows on the title line (v2.7317): the owner's ask, out of the timeline box's corner. */}
@@ -291,23 +301,23 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {simpleApprove ? (
         <div data-lien-pane-keep data-lien-approve-card style={{ display: 'grid', gap: '0.45rem', padding: '0.9rem 0.9rem 0.8rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-blue-tint)' }}>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-            Lien notice · {counts?.awaiting ?? 1} waiting on you
+            Lien notice · <WorkedOutValue>{String(counts?.awaiting ?? 1)}</WorkedOutValue> waiting on you
           </div>
           <div style={{ fontSize: '1.15rem', lineHeight: 1.25 }}>
-            <strong>{formatUsdNoCents(claimed.claim)}</strong> owed by {gc?.name ?? 'the GC'}
+            <WorkedOutValue>{formatUsdNoCents(claimed.claim)}</WorkedOutValue> owed by {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'}
           </div>
           <div style={{ fontSize: '1.15rem', lineHeight: 1.25 }} data-lien-approve-mail-by>
             {selected.earliestDeadline ? (
               <>
-                Mail by <strong>{footShortDay(selected.earliestDeadline)}</strong>
-                {selected.daysLeft != null && selected.daysLeft >= 0 ? ` · ${selected.daysLeft} ${selected.daysLeft === 1 ? 'day' : 'days'}` : selected.daysLeft != null ? ' · window closed' : ''}
+                Mail by <WorkedOutValue>{footShortDay(selected.earliestDeadline)}</WorkedOutValue>
+                {selected.daysLeft != null && selected.daysLeft >= 0 ? <> · <WorkedOutValue>{`${selected.daysLeft} ${selected.daysLeft === 1 ? 'day' : 'days'}`}</WorkedOutValue></> : selected.daysLeft != null ? ' · window closed' : ''}
               </>
             ) : (
               LIEN_APPROVE_NO_MAIL_BY
             )}
           </div>
           <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-            {item?.submitted_at ? `Sent to you ${footShortDay(item.submitted_at)}. ` : ''}
+            {item?.submitted_at ? <>Sent to you <WorkedOutValue>{footShortDay(item.submitted_at)}</WorkedOutValue>. </> : ''}
             {gateVerdict.ready ? 'All four gates clear.' : `${gateVerdict.headline}.`}
           </div>
           <LienStepRow at={{ ladder: 'notice', step: 3 }} ladder="notice" viewerIsLeader />
@@ -348,35 +358,37 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
         <div style={boxStyle}>
           <div style={boxHead}>What you're deciding</div>
           {correction ? (
-            <div style={{ fontSize: '0.8125rem', color: claimed.over ? 'var(--text-red-700)' : 'var(--text-amber-800)' }} data-lien-claim-leader-line>
-              <strong>Claim set by hand: {formatUsdNoCents(claimed.claim)}</strong>
-              {claimDeltaWords(claimed.delta, openBalance) ? `, ${claimDeltaWords(claimed.delta, openBalance)}` : ''} — {correctionSetWords(correction, formatYmdMonthDay)}.{correction.carry ? ' It carries to later notices and the affidavit.' : ' This notice only.'} The notice below carries it.
+            <div className="lienNoticeTone" style={{ fontSize: '0.8125rem', color: claimed.over ? 'var(--text-red-700)' : 'var(--text-amber-800)' }} data-lien-claim-leader-line>
+              Claim set by hand: <WorkedOutValue>{formatUsdNoCents(claimed.claim)}</WorkedOutValue>
+              {claimDeltaWords(claimed.delta, openBalance) ? <>, <ValueSentence text={lienNoticeValues(claimDeltaWords(claimed.delta, openBalance))} /></> : ''} — <ValueSentence text={correctionSetValues(correction, formatYmdMonthDay)} />.{correction.carry ? ' It carries to later notices and the affidavit.' : ' This notice only.'} The notice below carries it.
             </div>
           ) : null}
           {wordingDiff.length ? (
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>{wordingLineText(wordingDiff, wordingEditedBy)} from the job’s wording — the notice below carries it.</div>
+            <div className="lienNoticeTone" style={{ fontSize: '0.8125rem', color: 'var(--text-amber-800)' }} data-lien-wording-leader-line><ValueSentence text={wordingLineValues(wordingDiff, wordingEditedBy)} /> from the job’s wording — the notice below carries it.</div>
           ) : null}
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0.25rem 1rem', fontSize: '0.8125rem' }}>
-            <div>
-              <span style={{ color: 'var(--text-muted)' }}>Open with {gc?.name ?? 'this GC'}: </span>
-              <strong>{formatUsdNoCents(gcOpenTotal)}</strong> on {entries.filter((e) => e.gcCustomerId === selected.gcCustomerId).length} {entries.filter((e) => e.gcCustomerId === selected.gcCustomerId).length === 1 ? 'job' : 'jobs'} in the desk
-            </div>
-            <div>
-              <span style={{ color: 'var(--text-muted)' }}>Their word: </span>
-              {promise ? (
-                <span style={chip('var(--bg-subtle)', 'var(--text-green-800)')}>✓ promised {formatYmdMonthDay(promise.promisedYmd)}{promise.markedByName ? ` · ${promise.markedByName}` : ''}</span>
-              ) : (
-                'no promise on file'
-              )}
-            </div>
-            <div>
-              <span style={{ color: 'var(--text-muted)' }}>Months: </span>
-              {monthsList.map(workMonthShort).join(' · ')}
-              {wm ? ` — ${wm.totalHours.toLocaleString(undefined, { maximumFractionDigits: 1 })} h, ${new Set(wm.months.flatMap((m) => m.people)).size} people` : ''}
-            </div>
-            <div style={{ color: 'var(--text-red-600)' }}>
-              If you hold: {monthsList[0] ? `${workMonthLabel(monthsList[0])}'s lien right ends ${selected.earliestDeadline ? demandDate(selected.earliestDeadline) : '—'}` : ''}
-            </div>
+          {/* One fact a line (punch list #399): the label on the left, its values in a column. */}
+          <div style={{ fontSize: '0.8125rem' }} data-lien-deciding-facts>
+            <ValueLines>
+              <ValueLine label={`Open with ${gc?.name ?? 'this GC'}`}>
+                <WorkedOutValue>{formatUsdNoCents(gcOpenTotal)}</WorkedOutValue> on <WorkedOutValue>{`${gcJobsInDesk} ${gcJobsInDesk === 1 ? 'job' : 'jobs'}`}</WorkedOutValue> in the desk
+              </ValueLine>
+              <ValueLine label="Their word">
+                {promise ? (
+                  <span className="lienNoticeTone" style={chip('var(--bg-subtle)', 'var(--text-green-800)')}>✓ promised <WorkedOutValue>{formatYmdMonthDay(promise.promisedYmd)}</WorkedOutValue>{promise.markedByName ? <> · <WorkedOutValue>{promise.markedByName}</WorkedOutValue></> : ''}</span>
+                ) : (
+                  LIEN_NO_PROMISE_WORDS
+                )}
+              </ValueLine>
+              <ValueLine label="Months">
+                {monthsList.length ? <WorkedOutValue>{monthsList.map(workMonthShort).join(' · ')}</WorkedOutValue> : null}
+                {wm ? <> — <WorkedOutValue>{`${wm.totalHours.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`}</WorkedOutValue>, <WorkedOutValue>{`${new Set(wm.months.flatMap((m) => m.people)).size} people`}</WorkedOutValue></> : ''}
+              </ValueLine>
+              <ValueLine label="If you hold">
+                <span className="lienNoticeTone" style={{ color: 'var(--text-red-600)' }} data-lien-deciding-hold>
+                  {monthsList[0] ? <><WorkedOutValue>{workMonthLabel(monthsList[0])}</WorkedOutValue>'s lien right ends {selected.earliestDeadline ? <WorkedOutValue>{demandDate(selected.earliestDeadline)}</WorkedOutValue> : '—'}</> : ''}
+                </span>
+              </ValueLine>
+            </ValueLines>
           </div>
         </div>
       ) : null}
@@ -402,7 +414,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
             <>
               {gateByKey.owner.tone !== 'ok' && gateByKey.owner.value !== 'Public property' ? (
                 <div>
-                  Owner of record with a mailing address{ownerName ? ` — ${ownerName}, mailing address missing` : ''} — the statute sends the notice to the owner, so this comes first.
+                  Owner of record with a mailing address{ownerName ? <> — <WorkedOutValue>{ownerName}</WorkedOutValue>, mailing address missing</> : ''} — the statute sends the notice to the owner, so this comes first.
                 </div>
               ) : null}
               {gateByKey.owner.tone === 'ok'
@@ -414,7 +426,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
                     return (
                       <>
                         <div className="lienGateFact" data-lien-gate-owner-fact>
-                          <strong className="lienGateFactValue">{ownerName}</strong>
+                          <span className="lienGateFactValue"><WorkedOutValue>{ownerName}</WorkedOutValue></span>
                           <span className="lienGateFactActions">
                             {cadUrl ? (
                               <button type="button" style={linkBtn} onClick={() => openInExternalBrowser(cadUrl)} title={`Check this owner on the ${county || 'county'} appraisal district site`}>
@@ -467,7 +479,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
               // The GC as the notice names them, with the address the certified copy goes to.
               <>
                 <div className="lienGateFact" data-lien-gate-gc-fact>
-                  <strong className="lienGateFactValue">{gc?.name}</strong>
+                  <span className="lienGateFactValue"><WorkedOutValue>{gc?.name}</WorkedOutValue></span>
                   <span className="lienGateFactActions">
                     <button type="button" onClick={() => onOpenEditJob(selected.jobId)} style={{ ...btn('plain'), padding: '1px 8px', fontSize: '0.72rem' }} title="Edit Job: the GC on the job">
                       Change the GC ›
@@ -483,11 +495,11 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
               const kindSet = Boolean((property.propertyKind ?? '').trim())
               const chooser = address && (kindOpen || !kindSet)
               const shared = data && address ? jobsSharingProperty(selected.jobId, Object.keys(data.jobsById), (id) => data.jobsById[id]?.customer_address_id) : []
-              const sharedWords = sharedWithWords(shared.map((id) => effectiveJobLedgerNumber(data?.jobsById[id]?.hcp_number ?? null, data?.jobsById[id]?.click_number ?? null) || id.slice(0, 8)))
+              const sharedWords = sharedWithValues(shared.map((id) => effectiveJobLedgerNumber(data?.jobsById[id]?.hcp_number ?? null, data?.jobsById[id]?.click_number ?? null) || id.slice(0, 8)))
               return (
                 <>
                   <div className="lienGateFact" data-lien-gate-kind-fact data-kind-open={chooser ? 'yes' : 'no'}>
-                    <strong className="lienGateFactValue">{kindBusy ? 'saving…' : propertyKindLine(property.propertyKind, property.county)}</strong>
+                    <span className="lienGateFactValue">{kindBusy ? 'saving…' : <ValueSentence text={propertyKindLineValues(property.propertyKind, property.county)} />}</span>
                     <span className="lienGateFactActions">
                       {!address ? (
                         <button type="button" onClick={() => onOpenEditJob(selected.jobId, 'property-record')} style={{ ...btn('plain'), padding: '1px 8px', fontSize: '0.72rem' }} title="Edit Job → Property record: link the property, then say whether it is residential or commercial">
@@ -512,7 +524,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
                       <span className="lienGateRowMeta" style={{ flex: '1 1 16rem', minWidth: 0 }}>{propertyKindSwitchWarning(property.propertyKind)}</span>
                     </div>
                   ) : null}
-                  <div className="lienGateRowMeta">{[propertyKindRuleWords(property.propertyKind), address ? 'saved on the property record' : '', sharedWords].filter(Boolean).join(' · ')}.</div>
+                  <div className="lienGateRowMeta"><ValueSentence text={[propertyKindRuleWords(property.propertyKind), address ? 'saved on the property record' : '', sharedWords].filter(Boolean).join(' · ')} />.</div>
                 </>
               )
             })()
@@ -534,7 +546,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
                   <span style={{ display: 'grid', minWidth: 0 }}>
                     {monthCards.map((c) => (
                       <span key={c.key}>
-                        {lienGateMonthLine(workMonthLabel(c.key), c.hours, c.crew)}
+                        <ValueSentence text={lienNoticeValues(lienGateMonthLine(workMonthLabel(c.key), c.hours, c.crew))} />
                         {c.on ? <span className="lienGateRowMeta"> · on this notice</span> : null}
                       </span>
                     ))}
@@ -548,7 +560,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
               )}
               {wm && wm.pendingSessions > 0 ? (
                 <div className="lienGateRowMeta">
-                  {wm.pendingSessions} {wm.pendingSessions === 1 ? 'session' : 'sessions'} awaiting approval not counted in the hours.
+                  <WorkedOutValue>{`${wm.pendingSessions} ${wm.pendingSessions === 1 ? 'session' : 'sessions'}`}</WorkedOutValue> awaiting approval not counted in the hours.
                 </div>
               ) : null}
             </>
@@ -589,8 +601,8 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* A carried correction nobody has looked at since the last notice (v2.3682): the paper says so and asks before it goes. */}
       {correction && correctionNeedsLook(correction, lastSentAt) ? (
         <div data-lien-claim-carry-strip style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem 0.8rem', padding: '0.5rem 0.75rem', borderRadius: 9, border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', fontSize: '0.8125rem' }}>
-          <span style={{ color: 'var(--text-amber-800)', minWidth: 0, flex: '1 1 20rem' }}>
-            <strong>Carrying {correction.setByName || 'the office'}’s correction{correction.setAt ? ` from ${formatYmdMonthDay(calendarYmdInAppTzFromIso(correction.setAt))}` : ''}:</strong> {formatUsdNoCents(correction.amountOff)} {correction.amountOff < 0 ? 'on top' : 'off'} — “{correction.reason}”. This notice claims <strong>{formatUsdNoCents(claimed.claim)}</strong>, not the app’s {formatUsdNoCents(openBalance)}.
+          <span className="lienNoticeTone" style={{ color: 'var(--text-amber-800)', minWidth: 0, flex: '1 1 20rem' }}>
+            Carrying {correction.setByName ? <WorkedOutValue>{correction.setByName}</WorkedOutValue> : 'the office'}’s correction{correction.setAt ? <> from <WorkedOutValue>{formatYmdMonthDay(calendarYmdInAppTzFromIso(correction.setAt))}</WorkedOutValue></> : ''}: <WorkedOutValue>{formatUsdNoCents(correction.amountOff)}</WorkedOutValue> {correction.amountOff < 0 ? 'on top' : 'off'} — “{correction.reason}”. This notice claims <WorkedOutValue>{formatUsdNoCents(claimed.claim)}</WorkedOutValue>, not the app’s <WorkedOutValue>{formatUsdNoCents(openBalance)}</WorkedOutValue>.
           </span>
           {office ? (
             <>
@@ -628,12 +640,12 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
           // Retainage inside the claim (v2.3753, counsel): named on the form so the owner traps it now; the figure lives on the job.
           retainageInsideClaim(claimed.claim, job?.lien_retainage_held) > 0 ? (
             <span data-lien-claim-retainage="yes">
-              Includes <strong style={{ color: 'var(--text-700)' }}><Money amount={retainageInsideClaim(claimed.claim, job?.lien_retainage_held)} /></strong> unpaid retainage {gc?.name ?? 'the GC'} holds — named on the form.
+              Includes <WorkedOutValue><Money amount={retainageInsideClaim(claimed.claim, job?.lien_retainage_held)} /></WorkedOutValue> unpaid retainage {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'} holds — named on the form.
               {office ? <button type="button" onClick={() => onOpenEditJob(selected.jobId, 'lien-contract')} style={{ border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, padding: '0 0 0 4px' }}>Change ›</button> : null}
             </span>
           ) : job?.lien_retainage_held == null && office ? (
             <span data-lien-claim-retainage="unset">
-              Retainage {gc?.name ?? 'the GC'} holds: not recorded.
+              Retainage {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'} holds: not recorded.
               <button type="button" onClick={() => onOpenEditJob(selected.jobId, 'lien-contract')} style={{ border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, padding: '0 0 0 4px' }}>Set on the job ›</button>
             </span>
           ) : null
@@ -724,12 +736,12 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* The signing record (v2.7437, Taunya's ask): the paper prints the day alone, so the desk keeps the clock, the way and whose screen here, under the paper and outside it. */}
       {paneSignature ? (
         <p data-lien-desk-signature-record style={{ margin: '-0.2rem 0 0', fontSize: '0.72rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text-700)' }}>The signing record, kept here and not printed.</strong> {paneSignature.auditLine}
+          <strong style={{ color: 'var(--text-700)' }}>The signing record, kept here and not printed.</strong> <ValueSentence text={lienDayValues(paneSignature.auditLine)} />
         </p>
       ) : signClearedLine ? (
         // Sign it again (v2.7502): while the notice waits to be signed again, the record says who cleared the last signature.
         <p data-lien-desk-signature-cleared style={{ margin: '-0.2rem 0 0', fontSize: '0.72rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text-700)' }}>The signing record, kept here and not printed.</strong> {signClearedLine}
+          <strong style={{ color: 'var(--text-700)' }}>The signing record, kept here and not printed.</strong> <ValueSentence text={lienDayValues(signClearedLine)} />
         </p>
       ) : null}
 
@@ -776,7 +788,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
               </label>
             ))}
           </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>A rule sets the default for every future month on every {gc?.name ?? 'GC'} job. You still see each send in your FYI list, and a live promise always comes back to you.{gcHasPriorNotice ? '' : ' “Send” starts with the second notice — this first one comes to you either way, so the office proves the addresses on real mail first.'}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>A rule sets the default for every future month on every {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'GC'} job. You still see each send in your FYI list, and a live promise always comes back to you.{gcHasPriorNotice ? '' : ' “Send” starts with the second notice — this first one comes to you either way, so the office proves the addresses on real mail first.'}</div>
         </div>
       ) : null}
       </div>
