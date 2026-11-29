@@ -1,6 +1,6 @@
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { LienDeskItemRow } from './lienDesk'
-import type { LienDeskGc, LienDeskJob } from '../../hooks/useLienDeskData'
+import type { LienDeskGc, LienDeskJob } from './lienDeskData'
 import type { CustomerAddressRow, JobPropertyOwnerLike } from './lienProperty'
 import { lienPropertyOwnerDisplayName, resolveLienProperty } from './lienProperty'
 import type { LetterTwoStatus } from './lienLetterTwo'

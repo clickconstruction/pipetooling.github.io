@@ -933,6 +933,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "contact_for_customer": [{"args":{"p_customer_id":"string"},"returns":"string"}],
   "contact_for_job": [{"args":{"p_job_id":"string"},"returns":"string"}],
   "contact_for_prospect": [{"args":{"p_prospect_id":"string"},"returns":"string"}],
+  "contact_for_team_prospect": [{"args":{"p_team_prospect_id":"string"},"returns":"string"}],
   "contact_holds_paper": [{"args":{"p_contact_id":"string"},"returns":"boolean"}],
   "contact_job_check": [{"args":{"p_job_id":"string","p_job_kind":"string"},"returns":"undefined"}],
   "contact_make_for_channel": [{"args":{"p_kind":"string","p_value":"string"},"returns":"string"}],

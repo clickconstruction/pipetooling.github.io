@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { TaskWindowShell } from './TaskWindowShell'
-import { isPhoneSheetOpen, resetPhoneSheetOpenForTests, updatePillPlace, UPDATE_PILL_TOP } from '../../../lib/phoneSheetOpen'
+import { isPhoneSheetOpen, isPhoneWindowOpen, resetPhoneSheetOpenForTests, updatePillStands } from '../../../lib/phoneSheetOpen'
 
 type Listener = () => void
 
@@ -153,34 +153,38 @@ describe('the task window and the app’s new version pill (finding 348)', () =>
   )
   afterEach(() => resetPhoneSheetOpenForTests())
 
-  it('on a phone the window marks the store while it is drawn, so the pill leaves its send bar, and unmarks it when it closes', () => {
-    expect(isPhoneSheetOpen()).toBe(false)
+  const stands = () => updatePillStands({ sheetOpen: isPhoneSheetOpen(), windowOpen: isPhoneWindowOpen() })
+
+  it('on a phone the window marks the store as a window that fills the screen, so the pill waits, and unmarks it when it closes (finding 351)', () => {
+    expect(isPhoneWindowOpen()).toBe(false)
     const w = render(shell(true))
     expect(screen.getByRole('button', { name: 'Tell me' })).toBeTruthy()
-    expect(isPhoneSheetOpen()).toBe(true)
-    // The pill is pinned at the top while the store reads open.
-    expect(updatePillPlace(isPhoneSheetOpen())).toEqual({ top: UPDATE_PILL_TOP })
-    w.unmount()
+    expect(isPhoneWindowOpen()).toBe(true)
+    // Not a sheet: the window docks to the top, so the pill has no free band there. It stood on the title row and the ×.
     expect(isPhoneSheetOpen()).toBe(false)
+    expect(stands()).toBe('wait')
+    w.unmount()
+    expect(isPhoneWindowOpen()).toBe(false)
+    expect(stands()).toBe('bottom')
   })
 
   it('at a desk the window marks nothing, and the pill stays at the foot', () => {
     const w = render(shell(false))
-    expect(isPhoneSheetOpen()).toBe(false)
+    expect(isPhoneWindowOpen()).toBe(false)
+    expect(stands()).toBe('bottom')
     w.unmount()
-    expect(isPhoneSheetOpen()).toBe(false)
+    expect(isPhoneWindowOpen()).toBe(false)
   })
 
   it('a window that turns from a desk to a phone marks the store then, and two windows count as open until both close', () => {
     const one = render(shell(false))
-    expect(isPhoneSheetOpen()).toBe(false)
+    expect(isPhoneWindowOpen()).toBe(false)
     one.rerender(shell(true))
-    expect(isPhoneSheetOpen()).toBe(true)
+    expect(isPhoneWindowOpen()).toBe(true)
     const two = render(shell(true))
     one.unmount()
-    expect(isPhoneSheetOpen()).toBe(true)
+    expect(isPhoneWindowOpen()).toBe(true)
     two.unmount()
-    expect(isPhoneSheetOpen()).toBe(false)
+    expect(isPhoneWindowOpen()).toBe(false)
   })
 })
-

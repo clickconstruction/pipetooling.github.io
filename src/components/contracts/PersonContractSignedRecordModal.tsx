@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { contractBodyHasRenderableDisplay } from '../../lib/contractBodyFormat'
@@ -71,6 +73,8 @@ export function PersonContractSignedRecordModal({
   documentId,
   onAddToList,
 }: PersonContractSignedRecordModalProps) {
+  // Finding 434: on a phone Close and Open the PDF stood 32 and 29 px. Each takes the Agreements presses' own floor.
+  const pressFloor = paperPressFloor(useNarrowViewport640())
   const [row, setRow] = useState<PersonContractDocumentRow | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -348,7 +352,7 @@ export function PersonContractSignedRecordModal({
               </p>
             ) : null}
           </div>
-          <button type="button" onClick={onClose} style={{ padding: '0.4rem 0.85rem' }}>
+          <button type="button" onClick={onClose} style={{ padding: '0.4rem 0.85rem', ...pressFloor }}>
             Close
           </button>
         </div>
@@ -462,7 +466,7 @@ export function PersonContractSignedRecordModal({
 
               {!isForm && (signedClauses || hasRenderableSigningBody) ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.75rem' }} data-testid="signed-paper-pdf">
-                  <button type="button" onClick={() => void openPaperPdf()} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                  <button type="button" onClick={() => void openPaperPdf()} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                     {pdfBusy ? 'Opening…' : 'Open the PDF'}
                   </button>
                   {pdfError ? (

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Person, PersonKind, UserRow } from '../../hooks/usePeopleRoster'
+import { KIND_LABELS, KIND_TO_USER_ROLE } from '../../lib/people/personKinds'
 
 export const KINDS: PersonKind[] = [
   'master_technician',
@@ -12,27 +13,8 @@ export const KINDS: PersonKind[] = [
   'helper',
 ]
 
-export const KIND_LABELS: Record<PersonKind, string> = {
-  assistant: 'Assistants',
-  controller: 'Controllers',
-  master_technician: 'Leaders',
-  sub: 'Subcontractors',
-  helper: 'Helper',
-  estimator: 'Estimators',
-  primary: 'Primaries',
-  superintendent: 'Superintendents',
-}
-
-export const KIND_TO_USER_ROLE: Record<PersonKind, string> = {
-  assistant: 'assistant',
-  controller: 'controller',
-  master_technician: 'master_technician',
-  sub: 'subcontractor',
-  helper: 'helpers',
-  estimator: 'estimator',
-  primary: 'primary',
-  superintendent: 'superintendent',
-}
+/** The two tables live in `src/lib/people/personKinds.ts`, so the hire kernel can read them without this file (punch list #434). */
+export { KIND_LABELS, KIND_TO_USER_ROLE }
 
 /** Display order for People → Users tab sections (leader roster + user-only roles + devs last). */
 export type UsersTabSection = { type: 'personKind'; kind: PersonKind } | { type: 'dev' }

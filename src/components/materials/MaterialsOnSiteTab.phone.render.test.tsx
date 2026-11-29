@@ -53,7 +53,7 @@ vi.mock('../../lib/materials/onSiteStore', () => ({
   jobLoadState: () => ({ loaded: true, loading: false, error: null, raw: null }),
   loadJob: () => Promise.resolve(),
 }))
-const NAMES: Record<string, { number: string; name: string }> = { ja: { number: '224', name: 'ZZ Test phase 2' }, jb: { number: '1091', name: 'ZZ Test pump house' }, jc: { number: '972', name: 'ZZ Test gas test' } }
+const NAMES: Record<string, { number: string; name: string }> = { ja: { number: '9001', name: 'ZZ Test phase 2' }, jb: { number: '9002', name: 'ZZ Test pump house' }, jc: { number: '9003', name: 'ZZ Test gas test' } }
 vi.mock('../../hooks/useOnSiteDeskJobs', () => ({
   useOnSiteDeskJobs: () => ({
     jobs: (['ja', 'jb', 'jc'] as const).map((id) => ({ jobId: id, label: `${NAMES[id]!.number} · ${NAMES[id]!.name}`, number: NAMES[id]!.number, name: NAMES[id]!.name, containers: data.containers[id] as Container[], lines: containerLines(data.movements[id] as Movement[]), places: [] })),
@@ -106,9 +106,9 @@ describe('Materials → On site for a field role · a phone and a computer', () 
 
   it('a row names the boxes due a count, and a job with none says all counted', () => {
     draw('superintendent', true)
-    expect(document.querySelector('[data-desk-phone-row="ja"]')!.textContent).toBe('224ZZ Test phase 22 boxesR13 due a count›')
+    expect(document.querySelector('[data-desk-phone-row="ja"]')!.textContent).toBe('9001ZZ Test phase 22 boxesR13 due a count›')
     expect(document.querySelector('[data-desk-phone-row="ja"]')!.hasAttribute('data-marked')).toBe(true)
-    expect(document.querySelector('[data-desk-phone-row="jc"]')!.textContent).toBe('972ZZ Test gas test1 box · all counted this fortnight›')
+    expect(document.querySelector('[data-desk-phone-row="jc"]')!.textContent).toBe('9003ZZ Test gas test1 box · all counted this fortnight›')
     expect(document.querySelector('[data-desk-phone-row="jc"]')!.hasAttribute('data-marked')).toBe(false)
   })
 })
@@ -116,7 +116,7 @@ describe('Materials → On site for a field role · a phone and a computer', () 
 describe('Materials → On site for a field role on a phone · where the presses lead', () => {
   it('a row opens the job’s boxes on the Tally, where Open the boxes leads', () => {
     draw('superintendent', true)
-    fireEvent.click(screen.getByRole('button', { name: 'Open 1091 · ZZ Test pump house' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open 9002 · ZZ Test pump house' }))
     expect(screen.getByTestId('where').textContent).toBe('/tally?tab=on-site&job=jb')
   })
 
@@ -170,10 +170,10 @@ describe('Find a part or a box on any job · a phone and a computer', () => {
     expect(document.querySelector('table')).toBeNull()
     expect(hits()).toHaveLength(4)
     const first = hits()[0]!
-    expect(first.getAttribute('aria-label')).toBe('Open R12 on 224 · ZZ Test phase 2')
+    expect(first.getAttribute('aria-label')).toBe('Open R12 on 9001 · ZZ Test phase 2')
     expect(first.textContent).toContain('ZZ test elbow')
     expect(first.textContent).toContain('R12 · cage')
-    expect(first.textContent).toContain('224 · ZZ Test phase 2')
+    expect(first.textContent).toContain('9001 · ZZ Test phase 2')
     expect(first.querySelector('[data-find-phone-on-hand]')!.textContent).toBe('9on hand')
     // The list of jobs gives way to the hits, and the count of them is still said beside the box.
     expect(document.querySelector('[data-testid="materials-desk-phone"]')).toBeNull()

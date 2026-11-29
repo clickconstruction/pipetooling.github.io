@@ -361,7 +361,7 @@ describe('SuperintendentCard', () => {
     const said = await screen.findByTestId('pace-rail-said')
     expect(said.textContent).toContain('You said')
     expect(said.textContent).toContain('Mon, Jan 5')
-    expect(said.textContent).toContain('Waiting on the inspector')
+    expect(said.textContent).toContain('Waiting on the inspector.')
     expect(screen.queryByTestId('pace-finish-ask')).toBeNull()
     fireEvent.click(screen.getByTestId('pace-finish-date'))
     // The window opens on the plan and on his last word.

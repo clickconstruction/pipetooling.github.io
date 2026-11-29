@@ -29,6 +29,12 @@ vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock()
 })
+// The jobs shut to this person until they sign. A case fills it; the rest run with none.
+const lockedJobs = vi.hoisted(() => new Set<string>())
+vi.mock('../../hooks/useJobsClosedToMe', async (original) => ({
+  ...(await original<typeof import('../../hooks/useJobsClosedToMe')>()),
+  useJobsLockedInLists: () => lockedJobs,
+}))
 
 import { DashboardMyScheduleSection } from './DashboardMyScheduleSection'
 import type { DashboardMyScheduleSectionProps } from './DashboardMyScheduleSection'
@@ -290,5 +296,27 @@ describe('DashboardMyScheduleSection empty day (punch list #184, sweep C)', () =
     expect(Array.from(empty.children).map((u) => u.textContent)).toEqual(['Nothing scheduled tomorrow.', '+ Add job puts a job on your day.'])
     fireEvent.click(within(empty).getByRole('button', { name: '+ Add job' }))
     expect(await screen.findByRole('dialog', { name: 'Add a job to my schedule' })).toBeTruthy()
+  })
+})
+
+describe('DashboardMyScheduleSection, a block’s dispatch note (finding 28)', () => {
+  const withNote = { subScheduleDayPartition: { todayYmd: TODAY, tomorrowYmd: '2026-08-07', todayBlocks: [block({ note: 'Gate code is on the made-up clipboard.' })], tomorrowBlocks: [] } }
+
+  it('is drawn on a job the person can open', async () => {
+    lockedJobs.clear()
+    renderSection(withNote)
+    await settle()
+    expect(screen.getByText('Gate code is on the made-up clipboard.')).toBeTruthy()
+  })
+
+  it('is not drawn on a job shut to the person until they sign', async () => {
+    lockedJobs.add(JOB_ID)
+    try {
+      renderSection(withNote)
+      await settle()
+      expect(screen.queryByText('Gate code is on the made-up clipboard.')).toBeNull()
+    } finally {
+      lockedJobs.clear()
+    }
   })
 })

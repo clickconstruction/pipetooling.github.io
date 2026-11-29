@@ -48,7 +48,7 @@ async function openDana() {
 describe('CustomerContactsSection, removing a contact', () => {
   it('asks first, and Cancel writes nothing', async () => {
     const ask = await openDana()
-    expect(ask.getByText('Remove Dana Whitlock from this customer’s contacts? They stop getting a copy of every bill. A dev can put them back for 90 days, from Recently deleted in Settings.')).toBeTruthy()
+    expect(ask.getByText('Remove Dana Whitlock from this customer’s contacts? They stop getting a copy of every bill. A dev can put them back for 90 days, from Recently deleted in Settings. Putting them back also puts back anything else removed from this customer in that time.')).toBeTruthy()
     expect(db.deleted).toEqual([])
     fireEvent.click(ask.getByRole('button', { name: 'Keep them' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())

@@ -4,6 +4,7 @@ import { addWorker } from '../lib/people/addWorker'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { cascadePersonNameInPayTables } from '../lib/cascadePersonName'
 import { fetchActiveUsers } from '../lib/people/fetchActiveUsers'
+import type { PersonKind } from '../lib/people/personKinds'
 
 /** Account roles that belong on the People roster (dev is appended only for dev viewers). */
 const PEOPLE_ROSTER_ROLES = ['assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller'] as const
@@ -36,15 +37,8 @@ export type UserRow = {
   /** Punch list #260 (v2.6514): when a sign-in was attached; null is a worker with no login (`users.login_attached_at`). Required since v2.6527 (#264), so a reader that leaves it out of its select fails to compile. */
   login_attached_at: string | null
 }
-export type PersonKind =
-  | 'assistant'
-  | 'master_technician'
-  | 'sub'
-  | 'helper'
-  | 'estimator'
-  | 'primary'
-  | 'superintendent'
-  | 'controller'
+/** The kinds of person live in `src/lib/people/personKinds.ts`, so a kernel can name one without reading this hook (punch list #434). */
+export type { PersonKind }
 
 /**
  * Page-owned dependencies the roster loaders/handlers reach into. These live on

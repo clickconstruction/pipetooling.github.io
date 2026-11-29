@@ -87,6 +87,16 @@ A note stays when the person drops off the list and comes back. A note also foll
 
 Press **Delete** to take back a note you wrote. Only you can delete your own note.
 
+## Put a person on the Hiring board
+
+Press {{button:blue|Add to Screen}} at the bottom of the sheet. The person gets a card on the Hiring board, on **Screen**, under **Unsorted**. The card holds their name, their license and what the state says of it.
+
+The card holds no phone number. The state's file gives no cell for anyone. Type one on the card when you have it.
+
+A person who has a card already shows no button. The sheet says where the card stands, with **Open Screen** beside it. One of our own licenses shows no button either.
+
+To take the card back, open it on the Hiring board and delete it there.
+
 ## Leave off a person who asks
 
 Use **Leave off** when a person asks not to be listed. Press **Leave off** at the bottom of the sheet.

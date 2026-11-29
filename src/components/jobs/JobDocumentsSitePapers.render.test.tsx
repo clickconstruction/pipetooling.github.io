@@ -19,6 +19,7 @@ const io = vi.hoisted(() => ({
   byKey: [] as unknown[],
   byDevelopment: [] as unknown[],
   fail: null as unknown,
+  subs: [] as string[],
   answers: [] as unknown[],
   /** Each read of the papers, as the filters it asked with. */
   asked: [] as string[],
@@ -31,6 +32,11 @@ vi.mock('../../hooks/useAddressLookAlikes', () => ({ readAnswers: async () => io
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
+      // The roster's subs (punch list #439): one read of its own, not one of the site's papers.
+      if (table === 'people') {
+        const people = { select: () => people, eq: () => people, limit: async () => ({ data: io.subs.map((name) => ({ name })), error: null }) }
+        return people
+      }
       let how = table
       let rows: unknown[] = []
       const chain = {
@@ -86,6 +92,7 @@ beforeEach(() => {
   io.byKey = []
   io.byDevelopment = []
   io.fail = null
+  io.subs = []
   io.answers = []
   io.asked = []
 })
@@ -105,8 +112,8 @@ describe('Job Documents · Papers for this site', () => {
     ])
     expect(screen.getByTestId('job-site-papers-count').textContent).toBe('1 of 3 papers signed.')
     expect(io.asked.sort()).toEqual([
-      'person_contract_documents eq site_development_id d1 not party_contact_id is null',
-      `person_contract_documents in site_address_key [${KEY_QUARRY}] not party_contact_id is null`,
+      'person_contract_documents eq site_development_id d1',
+      `person_contract_documents in site_address_key [${KEY_QUARRY}]`,
     ])
   })
 
@@ -115,7 +122,7 @@ describe('Job Documents · Papers for this site', () => {
     io.byKey = [paper('at-barn', { site_address_key: KEY_BARN, site_address: '118 Old Quarry Trl Barn, Sampleton, TX' })]
     renderWithProviders(<JobDocumentsSitePapers job={{ job_address: QUARRY, development_id: null }} />)
     expect(await screen.findAllByTestId('job-site-paper-row')).toHaveLength(1)
-    expect(io.asked).toEqual([`person_contract_documents in site_address_key [${KEY_BARN} | ${KEY_QUARRY}] not party_contact_id is null`])
+    expect(io.asked).toEqual([`person_contract_documents in site_address_key [${KEY_BARN} | ${KEY_QUARRY}]`])
   })
 
   it('draws nothing for a site with no paper, and asks nothing for a job with no address and no development', async () => {
@@ -154,4 +161,18 @@ describe('Job Documents · Papers for this site', () => {
     expect(section.textContent).toContain('You don\'t have access to this record.')
     expect(screen.queryAllByTestId('job-site-paper-row')).toEqual([])
   })
+
+  it('lists a roster sub’s own paper for the site under the sub’s company, and never a teammate’s (punch list #439)', async () => {
+    io.subs = ['Lee Tran']
+    io.byKey = [
+      paper('sub', { party_contact_id: null, party_name: null, person_name: 'Lee Tran', signing_for: 'Sample Tile Crew', signer_name: 'Lee Tran', signer_printed_name: null, signer_title: null }),
+      paper('teammate', { party_contact_id: null, party_name: null, person_name: 'Our Helper', signing_for: null }),
+    ]
+    renderWithProviders(<JobDocumentsSitePapers job={JOB} />)
+    const rows = await screen.findAllByTestId('job-site-paper-row')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.textContent).toContain('Sample Tile Crew')
+    expect(rows[0]!.textContent).not.toContain('Our Helper')
+  })
+
 })

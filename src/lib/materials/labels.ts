@@ -1,6 +1,6 @@
 /**
  * Materials on site (punch list #209): the box label. A short code from the container's id makes a
- * small code — HTTPS://PRTS.CO/B/7D759246, all capitals so the QR packs it as letters and
+ * small code — HTTPS://PRTS.CO/B/1A2B3C4D, all capitals so the QR packs it as letters and
  * stays a 25-module square — and the label carries the box's lines with room to write: what the
  * ledger says is in it, then blank rows for the pen. Pure.
  */
@@ -47,12 +47,12 @@ export function dashedCode(code: string): string {
   return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c
 }
 
-/** The label's line under the QR: `7D75-9246`. The QR itself keeps `boxUrl`, with no dash. */
+/** The label's line under the QR: `1A2B-3C4D`. The QR itself keeps `boxUrl`, with no dash. */
 export function boxCodeWords(containerId: string): string {
   return dashedCode(boxCode(containerId))
 }
 
-/** The address as a person reads or relays it: `prts.co/b/7D75-9246`; typed with or without the dash it opens the same box. */
+/** The address as a person reads or relays it: `prts.co/b/1A2B-3C4D`; typed with or without the dash it opens the same box. */
 export function boxAddressWords(containerId: string): string {
   return `${BOX_LINK_HOST}/b/${boxCodeWords(containerId)}`
 }

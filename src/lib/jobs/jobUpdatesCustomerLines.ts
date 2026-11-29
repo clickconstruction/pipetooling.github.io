@@ -5,7 +5,7 @@
  * never an office-only note. Pipeline's Job activity draws the same lines in its own numbered feed
  * (`jobActivityLine.ts`); this is the panel's version: no numbers, the customer's side only, no link to the thread.
  */
-import type { JobThreadActivityItem } from '../../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from '../jobThreadActivityItem'
 import { activityItemMatchesFilter, type JobActivityFilter } from '../jobActivityFilter'
 import { jobActivityItemTimeIso } from './jobActivityBoxFeed'
 import { isCustomerSide, messageTone, type JobActivityMessage } from './jobActivityMessages'

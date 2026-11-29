@@ -19,7 +19,7 @@ import {
 import type { LedgerPrefixMap } from './ledgerDisplayPrefixes'
 import { normalizeAddressForGeocodeKey } from './map/normalizeAddressForGeocode'
 import { MAP_CANVAS_ANCHOR_COLOR, type MapCanvasPin } from './map/mapCanvasTypes'
-import type { AddressToGeocode } from '../hooks/useAddressGeocodeCoords'
+import type { AddressToGeocode } from './map/normalizeAddressForGeocode'
 import { dashboardJobsMapDirectionsUrl } from './dashboardJobsMap'
 
 export type ClockedInStopKind = 'job' | 'bid' | 'office'

@@ -15,9 +15,9 @@ summary: >
   where it can be renamed, moved to the right box or started over, with the old name kept in the
   history. Every label printed so far keeps working.
 next: Taunya's first named run off the P-touch, which is the walk of section 10; the stop to walk the site with the phone's own camera; PRs 4 to 6 on the owner's go.
-ask: owner · decide · Build PRs 4 to 6 of the stickers now, or after the site is walked?
+ask: owner · walk · Walk the site with the phone's own camera, after the first named run off the P-touch.
 size: L as a train of ten (M · M · M · S · M · S · M · M · S · M); left: M, PRs 4 to 6 (S · M · S)
-blocker: PRs 4 to 6 wait for the walk of the site, by the owner's order of 2026-11-14.
+blocker: PRs 4 to 6 wait for the walk of the site, by the owner's order of 2026-11-14, kept on the answer of 2026-11-29.
 ver: v2.7487
 opinion: build PRs 1 to 3, then walk the site — the loop is whole there with the phone's own camera, and the walk shows whether the in-app camera and the sheet of 30 are worth their PRs
 ---
@@ -47,7 +47,7 @@ boxes* and every name on the mock-up is made up (Juniper Ridge, Dana, Marcus, Pr
 
 - **A label cannot exist before its box.** `job_containers.code` is a generated column: the first
   eight characters of the row's own id (`20261029010000_materials_on_site.sql`). The QR carries
-  `HTTPS://PRTS.CO/B/<CODE>` and the words under it read `7D75-9246` (`src/lib/materials/labels.ts`:
+  `HTTPS://PRTS.CO/B/<CODE>` and the words under it read `1A2B-3C4D` (`src/lib/materials/labels.ts`:
   `boxCode`, `boxUrl`, `boxCodeWords`). No row, no code.
 - **A box is made first, by typing.** The phone's **Add a container** sheet
   (`AddContainerSheet` in `src/components/tally/TallyOnSiteTab.tsx`) asks the kind, the stencil, the
@@ -267,7 +267,7 @@ hundred loose strips for the one that matches the cage in front of you.
 
 ### 10 · A run that names its boxes (the owner's ask of 2026-11-15)
 
-Micah, 2026-11-15, looking at the window on job 224 after the preview fold (v2.7304) went in: "I'd
+Micah, 2026-11-15, looking at the window on job 9001 after the preview fold (v2.7304) went in: "I'd
 like to be able to set an array, such as G1-200 or g78-300. That way, I can continue to add to a list
 of boxes I already have if the box code is G, and then as I put those stickers on, I can just identify
 what is in those boxes and the name of the box and the location by scanning the QR code." And: "I
@@ -512,6 +512,8 @@ PR 3 after PR 2 and #351's PR 1 have both merged, then a stop to walk the site, 
 call 7: a new box made from a blank sticker takes the site's next free name under punch list #351's rule, with the
 sticker's number shown beside it (PR 3's and #351's business).
 
+2026-11-29: **PRs 4 to 6 still wait for the walk.** Asked *Build the stickers' PRs 4 to 6 now, or after the site is walked?*, with the pick *after the walk, as the owner ordered on 2026-11-14*, the person's answer to the round-6 sheet, relayed by the managing session, was "Picks stand". All three are client only, and none is started.
+
 2026-11-14: **PR 2, print a run, is built** as v2.7272. **Print blank stickers** sits beside Print labels on the
 job's On site strip and at the right end of the Materials tabs, for the office, a primary and a superintendent, dead
 with the trigger's words for the rest. It asks how many (30 · 60 · 100 · 200 or a typed 1 to 500), **Copies of each**
@@ -571,7 +573,7 @@ CI's `sticker-names` bed on the PR, since the local Postgres could not start. `d
 what it built and why. **PR 8 is next**: the Names field and its two notices, the strip with the name large and the
 number small, the preview, the Runs fold's title and the CSV, and the mint sending the names.
 
-2026-11-15, later still: **Taunya opened PRs 8 to 10.** She opened Print blank stickers on job 224, saw strips that read
+2026-11-15, later still: **Taunya opened PRs 8 to 10.** She opened Print blank stickers on job 9001, saw strips that read
 0003 with the sample code, and was shown where the feature stood. Her words: *Build PR 8-10, let me know when it's
 live*. One session builds the three in order, each seen to its merge and live before the next.
 

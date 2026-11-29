@@ -2,18 +2,18 @@
 name: "A job's burn prices labor at the burden, so burn and budget are measured the same way"
 number: 448
 group: close
-status: asked and decided 2026-11-27 · Taunya's *Yes, burn at the burden* to the sheet that asked *Should burn price labor at the burden too?* · read the same day from the code on main · a mock-up of the Costs tab drawn the same day with two homes for the one new line, and A picked, *Picks stand* · built the same day as v2.8731, client only, the multiply on the events before the burn's kernel · not walked live
+status: asked and decided 2026-11-27 · Taunya's *Yes, burn at the burden* to the sheet that asked *Should burn price labor at the burden too?* · read the same day from the code on main · a mock-up of the Costs tab drawn the same day with two homes for the one new line, and A picked, *Picks stand* · built the same day as v2.8731, client only, the multiply on the events before the burn's kernel · not walked live · 2026-11-29: the reads-only look could not be made, since no ZZ Test job holds a clocked hour that a whole-dollar line can show (the walking thread's sitting 38, then a read through the dev seat) · asked the same day, the person at the keyboard picked *ZZ Test hours*: the look writes one ZZ Test clock session and takes it back · not walked yet
 summary: >
   A job's budget prices its labor hours at the crew rate, which is the average field wage times the
   burden factor, 1.20 today. The job's burn prices the hours actually worked at raw wages. So the two
   sides of one comparison use two rulers, and the burn reads about a sixth kinder than the bid. On the
   sheet's own example, 100 hours at a $30 wage are budgeted as $3,600 and burn as $3,000. Taunya's
   answer is to price the burn's labor at the burden too. The Costs tab keeps showing the wages paid.
-next: A look that writes nothing, once v2.8731 is live. On a ZZ Test job with clocked hours and a price, open the Costs tab. Read **Where the money went**, Team labor, and the line on the **Spent so far** tile. The line's wages are the table's Team labor, and its result is the wages times 1.20. On Job Summary the same job's Burn agrees with the job's window, and its Labor column is the wages. Then this card is retired.
-size: S, built as one PR; left: a look (XS)
+next: A look that writes one ZZ Test clock session and takes it back, then this card is retired. It is the walking thread's, on the live-write slot and the person's own typed line. No read can make it: nine jobs are named ZZ Test, and the only live clock sessions on any of them are 0.055 hours on one, which a line in whole dollars cannot show (read through the dev seat on 2026-11-29, after the walking thread's sitting 38 found none). Asked that day *clock ten ZZ Test hours on a ZZ Test job, or read one real job?*, the person at the keyboard answered *ZZ Test hours*. So: ten hours are clocked for a ZZ Test person with a wage on a ZZ Test job that holds a price. Then the look. Open the Costs tab. Read **Where the money went**, Team labor, and the line on the **Spent so far** tile. The line's wages are the table's Team labor, and its result is the wages times 1.20. On Job Summary the same job's Burn agrees with the job's window, and its Labor column is the wages. Then the hours are taken back: the session is rejected, and a rejected session has its own **Delete** on People → Hours, so nothing stays.
+size: S, built as one PR; left: a look that writes one ZZ Test clock session (XS)
 mockup: to-dos/burn-labor-at-the-burden/mockup.html
 ver: v2.8731
-blocker: none
+blocker: none in the code. The look writes on ZZ Test rows, so it takes the live-write slot and the person's own typed line.
 opinion: built as A — one multiply on the way into the burn, and the line that says so on the tile; retire it on a clean look
 ---
 
@@ -142,3 +142,5 @@ function `npm run check:edge-drift` then names. That is the reason to try the lo
 - **Not changed, and worth its own read:** the line budgets under the verdict (`JobCostsLineBudgets`) still take labor at wages against a budget in hours at the crew rate.
 
 **Not walked live.** The look in `next` is what is left.
+
+**The look writes, since 2026-11-29.** The card first asked for a look that writes nothing, on a ZZ Test job with clocked hours and a price. No such job stands. Read through the dev seat that day, counts only: nine jobs are named ZZ Test, seven clock sessions stand on three of them, five of those are rejected or revoked, and the two that count are under two minutes each. One ZZ Test person holds a wage of $20 an hour and is not salaried, so ten clocked hours are $200 of wages and $240 at the burden, which a whole-dollar line shows apart. The person at the keyboard picked the ZZ Test hours over a read of one real job. Not read: whether an hour counts on the Costs tab before it is approved. The seat's own hours read counts the two unapproved sessions, so it should.

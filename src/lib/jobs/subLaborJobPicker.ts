@@ -4,7 +4,7 @@ import { sortJobPickerRowsFinishedLast } from '../scheduleDispatchHub'
 import { findJobsByNumber } from './stagesJobNumberJump'
 import { stripTrailingZip } from '../displayAddress'
 import { denverCalendarDaysBetweenInstantAndNow, formatDenverCalendarDayShort } from '../../utils/dateUtils'
-import type { ScheduleDispatchAssignJobPickerRow } from '../../components/schedule/ScheduleDispatchAssignJobPickerModal'
+import type { ScheduleDispatchAssignJobPickerRow } from './assignJobPickerRow'
 
 /**
  * Sub Labor job picker (v2.1616): the New Sub Labor modal picks a real job

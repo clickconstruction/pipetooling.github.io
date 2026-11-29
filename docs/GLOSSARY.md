@@ -220,6 +220,9 @@ The roster in the section lists each person who can open the job against each pa
 The chip *2 papers to sign* in the job window's head counts them.
 A sub with no login signs on their own page: the card **Work on J2391** stands in for the job's rows until each paper is signed (v2.7675, `SubPortalJobPapersCard.tsx`).
 **The prompt** (v2.7652, `JobPapersGate.tsx`): opening a job you owe a paper on draws **Before you open J…** in place of the job, with **Read and sign** on the first paper not signed and **Open the job** when nothing is left.
+Since v2.8801 a login tied to no People file reads on the prompt which presses fix it, **Create roster row** or **Link account** on the person's desk, with a door: **Open your desk** in a new tab for the office, **Call office** for everyone else.
+Since v2.8812 the prompt that stands in place of a job draws the job locked: grey bars with no word in them behind a frosted sheet, a lock, the job's number and how many papers unlock it, with the card on top ([`JobLockedSheet.tsx`](../src/components/jobs/JobLockedSheet.tsx), `lockedSheetWords`), in the window and in Job Mode, and never once nothing is left to sign.
+The office's roster says the same on the person's row with **Open their desk**, and names over its table who cannot sign yet (`jobPapersNoFile.ts`).
 A locked job in a list shows its number and a lock, never its name, for everyone but the office.
 The Needs you line **Papers to sign** leads to the prompt.
 Each person's copy is a line on Documents → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
@@ -390,6 +393,7 @@ Since v2.8774 **Subs** has its step row too: Identify is the list by trade, wher
 Since v2.8776 **Hires** is one top tab where State roll and Hiring were two, so the row reads Overview, Jobs, Hires, Subs: Identify is the State roll, Decide the Hiring board's Screen, Contact its Interview and Try-out, Ours its Hire, and the board keeps its stage on the address as `?stage=`.
 Since v2.8778 a prospect's card has **Open their thread**, the door to their Messages thread: the contact on their row or one made through `contact_for_prospect`, then `/messages?thread=`, so a text, an email or a logged call puts the person in Follow up (`src/lib/prospects/threadDoor.ts`), and Overview's Contact step counts the ones who wait on us there.
 Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
+Since v2.8780 a call logged on the deck is written on the person's Messages thread too, once they have one: an Answered with words as a logged call (`log_call`), a call nobody picked up as a team note (`deckCallLine`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -432,9 +436,9 @@ since v2.5810 Add to the bench ✓ from a run, or from the board with a project 
 Kernel `src/lib/prospects/prospectKinds.ts`;
 guides *find subs for the bench*, *find jobs to build as the GC*, *work the prospect calling queue*.
 
-### Team prospects (Prospects → Hiring tab — labelled "Team" until v2.1253; URL key `?tab=team`)
+### Team prospects (Prospects → Hires, the Hiring board — a tab labelled "Team" until v2.1253 and "Hiring" until v2.8776; URL key `?tab=team`)
 Prospective **hires** — candidates for the crew, tracked separately from customer leads.
-The Prospects page has two top-level tabs: **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709).
+The Prospects page had two top-level tabs when the board landed, **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709), and since v2.8776 the board is the Decide, Contact and Ours steps under **Hires**.
 The Team tab is a **board with one drag-ranked column per role** being hired for (v2.712): users add role columns as needed;
 drag re-ranks within a column (#1 = top candidate) or moves a candidate across columns;
 `role_id` NULL rows show in a virtual **Unsorted** column.
@@ -442,6 +446,7 @@ A role column is deletable **only when empty** (FK `ON DELETE RESTRICT`).
 Statuses `active` / `calling` / `trial` / `hired` / `passed`;
 **Talked today** stamps `last_contact`.
 A **try-out** (v2.3627) is the stage between Interview and Hire for a helper column: *Try out* makes the person a **trial helper** — a regular `helpers` login (`users.trial_prospect_id` set, so they are on every roster and schedulable on purpose) linked to the card (`trial_user_id`, `trial_started_at`) — until the office presses Hire or Pass.
+Since v2.8794 a candidate's card in Interview or on a Try-out has **Open their thread**, the board's door to their Messages thread (`CandidateThreadPress.tsx` over `contact_for_team_prospect`), drawn for a holder of the board alone, since a candidate's lines read only to them, and a candidate stays off Follow up.
 Access is **per-user** (v2.714): `user_has_team_prospects_access()` = prospects staff access AND `users.team_prospects_access` (dev-granted on the person desk's Extra access row, default off).
 A **column share** (v2.3798, `team_prospect_role_shares`) lets a full holder hand one role column to an account with prospects staff access but not the switch — they see that column's cards on Screen, Interview and Try-out and may add, edit, rank, Advance and Try out inside it, never Hire, Pass, move, delete, or see another column;
 `user_hiring_shared_role_ids()` is the rule the policies read.
@@ -921,7 +926,7 @@ Created from templates or built from scratch.
 
 ### State roll (Prospects, v2.8198)
 
-The state's public roll of licensed tradespeople, kept for our counties and for our own people's numbers, and the Prospects tab that shows it (`/prospects?tab=roll`, punch list #411).
+The state's public roll of licensed tradespeople, kept for our counties and for our own people's numbers, and the Prospects view that shows it (`/prospects?tab=roll`, punch list #411), a top tab until v2.8776 and **1 Identify** under **Hires** since.
 A **pull** is one read of one of the state's files by `license-roll-pull`, logged in `license_roll_pulls`.
 **Kept** means a row's county is in `license_roll_counties`, or since v2.8202 its number is one of our own people's on People → Licenses or the roster (`ours`), wherever they live;
 the apprentice file is read for ours alone.
@@ -931,6 +936,7 @@ A gone row is taken off 28 days later.
 Since v2.8380 the sheet's **Leave off** press writes it and takes the person's rows off at once, by number and by name and ZIP.
 **Put back on the list**, at the foot of Everyone, removes it, and the next pull keeps the person again.
 The roll holds no home address, home phone or email, since the state gives none for a person.
+Since v2.8791 the sheet's **Add to Screen** makes the person's card on the Hiring board, on Screen under Unsorted, with the license as *Journeyman 12345* and Source *State roll* (`StateRollToScreen.tsx` over `rollToScreen.ts`), and a person with a card already reads where it stands.
 Since v2.8771 a responsible master's row keeps the **company phone** and **company address** the board's file lists (`business_phone`, `business_address`, `business_city`, `business_state`), on about half those rows, and the sheet shows them as the state's with *It may be a home*.
 Since v2.8785 a responsible master's sheet also draws **On permits we hold**: the plumbing permits whose `builder_key` is the company's name key (`companyPermitKeys`, each side of a DBA too), counted a city with the newest day and any phone a feed lists, for a reader who passes `user_can_research_permits()`, as a match to check.
 It is not People → Licenses, which holds our own team's licenses.
@@ -1099,6 +1105,7 @@ The Document builder's block on the same page, *Secrecy on your jobs*, is anothe
 A job's **sample** (v2.8506) is the paper for that job's settings as a PDF, with a made-up job and signer and SAMPLE across each page, drawn by `open-job-paper-sample` from the same assembly a signer reads.
 It is the GC's to download from that block, and it is never for signing.
 The **read-revision rule**: a job that is not a ZZ Test job takes such a paper only at the revision an attorney read, where it is required, where its settings change and where it is read or signed (`job_paper_read_problem`).
+Since v2.8842 the settings page no longer holds a press for it and warns in amber instead, on any job, that no attorney has read the paper as it reads today (`readRuleWarning`), on the owner's call of 2026-11-29 to lift the rule for a warning, and the database's own refusal goes with a held migration.
 A signed copy keeps the picks, their plain words (`said`) and a **seal**, a SHA-256 of its settings, blanks and clauses with their versions (`contract_paper_seal`), and is signed only when all of it matches what `job_paper_clauses` reads at that moment.
 Since v2.8154 the sign page sends the seal it showed, the signed record draws **The job's settings when this was signed** with a line that says whether the seal still holds ([`jobPaperSettings.ts`](../src/lib/contracts/jobPaperSettings.ts), `SignedJobSettings`), and the job's **Add a paper** list holds such a paper until the page that sets a job's settings is built.
 Since v2.8020 its preview has a **Summary**, the picks in the list's own plain words under the **level** they make, a name and the kind of place it sits beside and never a score, and **Print the sample**, the same paper for a made-up party with SAMPLE across every page ([`paperSummary.ts`](../src/lib/contracts/paperSummary.ts)).
@@ -1250,6 +1257,8 @@ UI name (since v2.1411) for a **contract template** — a named bundle of Contra
 Assigning a packet materializes each of its documents on the person as an unsent copy (existing copies are kept and filled from the book when empty).
 Managed on the **Packets** tab of the **Contract library** modal (which merged the old Contract Book and Manage templates modals);
 one-off sends don't need a packet — see quick send (v2.1410).
+A **kept paper** (v2.8807, punch list #451) is a library document of plain words made from a paper built from settings for one set of picks, by **Keep these words as a paper** in the window **Build a paper from settings** on a site's Turn on panel ([`KeptPaperBuilderWindow.tsx`](../src/components/contracts/KeptPaperBuilderWindow.tsx), [`keptPaper.ts`](../src/lib/contracts/keptPaper.ts)).
+Its tags keep the built paper, the revision and the level, and its line says whether an attorney has read that revision.
 
 **Database**: `contract_templates`, `contract_template_documents` (the Contract library documents live here too, one copy per packet), `person_contract_assignments`, `person_contract_documents`
 
@@ -1793,6 +1802,7 @@ A day with no job, the short Job Mode page, a job closed by its papers and a car
 It is the guides' feedback box moved to every page: the same `help_feedback` table, the same row security and the same inbox.
 At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
+While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
 the start is the note's `kind` (`want`, `confusing`, `broken`), and the last two may be sent with no words.
@@ -2123,7 +2133,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   The owner and a dev read it on every bid (the `bids` view), the others on their own.
 
 Guides `read-the-team-scores` and `read-your-estimating-score`;
-the card is `to-dos/team-scorecard/README.md`;
+the card was `to-dos/team-scorecard/README.md`, closed 2026-11-29 and kept in git history;
 access in `ACCESS_CONTROL.md` → People → Review → Scores.
 
 ### Team Summary (People → Review)
@@ -2574,7 +2584,7 @@ Since v2.8174 a write-up carries up to four photos (`writeUpPhotos.ts`, the priv
 Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*) goes once no kept write-up is waiting, a sent one reads *Sent to HR at* with the time it went, and a refused one shows no sent word while its row, **Not sent**, carries the reason.
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
-Since v2.8760 a task window on a phone marks the same store (`TaskWindowShell`), so the pill leaves the bar at its foot too.
+Since v2.8798 a window that fills a phone marks the same store as its own kind (`markPhoneWindowOpen`: the task window's `TaskWindowShell`, the On site tab's `Sheet` and a thread's `ThreadWindow`), and the pill waits until it closes (`updatePillStands`).
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
@@ -3385,7 +3395,7 @@ The person doing a task may add a place it lacks from where they stand (`TaskPla
 The giver adds it on **Where is it?** with **＋ Add the way in**, from the painted maps that come within a mile of the ring (`waysNearPlace` in `taskPlaceWay.ts`), a place chip that has one wears the paint's stroke and brings it along, and the doer sees the line on the place's picture with **Directions to the start** and **Open the map**;
 whoever reads the task reads the map (→ *Painted map*).
 The word a person reads is **place** and the mark on a map is a **dot**: *pin* is the pin bar's word for a pinned page, and *location* is where a person is.
-The train and its calls: `to-dos/task-places/README.md`.
+The train and its calls were on `to-dos/task-places/README.md`, closed 2026-11-29 and kept in git history.
 
 ### Painted map
 Lines somebody walked, drove or drew by hand on the view from above, and named places with a word and a photo, on a job or a development (punch list #345;
@@ -4042,7 +4052,7 @@ Set in **Edit Job → Project | Plans | Bid | Development** (select + inline "+ 
 autosaves via the identity slice like Plans) and in **Edit Bid → the Links row, beside Project** (the same select and inline create, `BidFormDevelopmentPicker` over `useDevelopmentPicker`;
 rides the Edit tab's autosave diff).
 Shown with a house icon on **Jobs → Pipeline** (Job column, sharing the GC's muted line;
-since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development is the search bar's round house since v2.8786, `DevelopmentFilterPress` beside the # with the pick in the address as `?development=`, where it was a box in the Tools menu), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766 (the Bid window's went straight to the Development page from v2.6040 until then);
+since v2.6201 the name is a `Link` to the Development page, `/developments/<id>`, in place of the filter press it was, since v2.6204 the phone row's second line leads with the same door, and since v2.8766 a plain press on either opens the Development window while the link keeps the page's address for a new tab — filtering the board to one development is the search bar's round house since v2.8786, `DevelopmentFilterPress` beside the # with the pick in the address as `?development=`, where it was a box in the Tools menu), **Job Detail**, the **Bid Board** row (under the GC, and as a *Development* fact in the opened row) and the **Bid window** (under the bid number), each a press that opens the **Development window** since v2.8766, Job Detail's since v2.8782 (the Bid window's went straight to the Development page from v2.6040 until then);
 matched by the **Stages search** and the **Bid Board search**, and each board has a house **filter** beside its search with *No development set* (`jobsStagesBoard.ts`, `src/lib/bids/bidBoardDevelopment.ts`).
 **New Job from a won bid** copies the bid's development with the customer and the address.
 **The suggestion by address** (`src/lib/developments/notInIt.ts`, `useDevelopmentAddressSuggestion`): a saved bid or job with no development whose normalized address (case, punctuation, a trailing zip and the common street suffixes ignored) other members of one development share gets one line on Edit Bid and Edit Job — *N bids and M jobs at this address are in <name>* — with **Put it in <name>**, which sets the field.
@@ -4092,6 +4102,7 @@ never updated;
 since v2.6735 (punch list #280) the list reads them through `development_history_heads` — every column but the body, its first 400 characters and its length — and the whole body comes by id when *more ›* opens the window, or once for the site when a search is typed.
 **Questions on a record** (v2.6052, punch list #208 PR 4b): the Job window's Job tab, under *Where it stands*, and the Bid window's read tab, above the notes, draw *Questions on this job* / *Questions on this bid* (`RecordQuestions.tsx` over `lib/developments/recordQuestions.ts` and `fetchRecordQuestions.ts`) for the office team: the record's requests from both lanes, open first with the wait, then answered with the thread, a bid's question marked *asked on BP418* on the job it became, and **Ask the estimators** / **Ask Dispatch** opening the page's Ask sheet (`DevelopmentAskSheet`) with the record as its one About.
 **Put the N in** (v2.6046, PR 3): the *not in it* line's press sets `development_id` on every piece at the address in one transaction (`put_in_development`, SECURITY INVOKER, the caller's own update policies deciding row by row) after a confirm window with the counts before and after.
+Since v2.8802 the job form's **Development** pick asks before it takes a saved job out of a development whose secrecy is on, since the job then opens to everyone at once: a red confirm with **Take it out and open the job** and **Keep it in** (`leaveSecretSite.ts`, `useLeaveSecretDevelopment.ts`).
 The Plans card (v2.6048, PR 5) shows the question it asked the estimators while it waits and the answer when it comes (`plansAskOnRecord`, `plansAskLine`).
 Pairing (v2.6051): every write of the Jobs & bids look's pair mode — Pair, Pair the N, Unpair, Mark won — opens a confirm window in the chips' shape first (`lib/developments/pairingConfirm.ts`) and its toast carries the way back.
 An estimator (v2.6053, PR 6) reads the page through `list_development_overview`, a definer read with no money column, so the page draws no dollar, one head line for Money and no Job window for the role (`readDoor.ts`;
@@ -7216,7 +7227,20 @@ Since v2.8669 a development's page has **Papers for this site** too: the papers 
 Since v2.8710 **The proof** sits under those lines ([`SiteProof.tsx`](../src/components/developments/SiteProof.tsx), [`siteProof.ts`](../src/lib/addresses/siteProof.ts)): it counts the companies that signed and the ones asked, and **Make the packet** opens the packet as it prints, each company with who signed and the day, our own people as a count, with **Print**, which keeps a copy under Sent copies as `site_proof_packet`.
 Since v2.8715 the packet's window has **Download**, which makes one PDF in the browser, the list and then each signed copy as its record's **Open the PDF** gives it ([`siteProofPdf.ts`](../src/lib/addresses/siteProofPdf.ts), `siteProofCopiesIo.ts`): a copy that cannot be had is left out and named with its reason, the press names how many copies it goes for, and the PDF is kept under Sent copies as `site_proof_packet`.
 Since v2.8693 a development's page has the block **Secrecy on this site** ([`SiteSecrecy.tsx`](../src/components/jobs/SiteSecrecy.tsx), [`siteSecrecy.ts`](../src/lib/addresses/siteSecrecy.ts)): off, it offers **Turn on secrecy for this site**, whose panel picks the paper our own people sign and counts the jobs that shut and the people asked before its last press, and on, it says since when, the paper, the jobs that carry it and who has signed, with **Turn it off…**.
+Since v2.8847 the page's head draws the chip **Secrecy is on** while the block reads on, and a press on it scrolls to the block (`SITE_SECRECY_ANCHOR`, the block's `onOn`).
 A job's roster reads a site's paper with no **Take off**, and a sub who is not asked it as *not asked* (`siteSecrecyId`, `asked` in [`jobPapers.ts`](../src/lib/jobs/jobPapers.ts)).
+Since v2.8800 the panel names the place a paper is written as the **Contract library**, the name on its own button, opens that window in place with **Open the Contract library** ([`AgreementsContractLibrary.tsx`](../src/components/documents/AgreementsContractLibrary.tsx), with no **Send to…**), and reads the library again when the window saves or closes and when the person comes back to the tab.
+Since v2.8803 the block says how many jobs at the site's address are outside the development, which a development's secrecy does not shut, before the panel's blue press and while secrecy is on, with the page's own **Put the N in** (`SecrecyOutside`, `outsideSentence`).
+Since v2.8817 a development's page has **Outside companies on this site**, whose press **Ask every outside company on this site…** lists each supply house, sub, trade company and GC on the site's jobs and bids with who signs and where it stands, and emails the ticked ones a paper ticked **Secrecy agreement** with the site named ([`SiteAskWindow.tsx`](../src/components/developments/SiteAskWindow.tsx), [`siteCompanies.ts`](../src/lib/addresses/siteCompanies.ts)).
+The press acts on what is ready, holds a company with no email with its reason, and goes on past a send that fails.
+Since v2.8827 a roster sub's own paper can name a site in the plain send window (`personSitePlan`), the site's lists and the proof file it under the company the sub works for (`siteOutsidePaper`, `sitePaperCompany`), and the press asks a sub as it asks any company.
+Since v2.8810 a Contract library entry can carry the tick **Secrecy agreement**, set on its Add and Edit windows and never on a customer's contract, which is the tag `secrecy` in the entry's `tags`, kept out of the Tags box and drawn on the row as a chip ([`secrecyTag.ts`](../src/lib/contracts/secrecyTag.ts)).
+Since v2.8811 a site's Turn on panel lists only the entries with that tick (`secrecyPapers` over `isSecrecyPaper`), with no way to the rest but the library opened in place, and a paper kept from the builder's window carries the tick by itself (`keptTags`).
+A job's **Add a paper** and **Send a paper** still list every paper (`pickablePapers`).
+Since v2.8835 a job's **Add a paper** list has two presses under it, **Open the Contract library**, in place, and **Build one from settings**, which opens the built paper's settings page for the job, asks which of several, or says there is nothing to build from yet ([`jobBuildDoor.ts`](../src/lib/jobs/jobBuildDoor.ts), [`JobBuildDoorWindow.tsx`](../src/components/jobs/JobBuildDoorWindow.tsx)).
+Since v2.8839 that list, once it holds more than six papers, has a find box over the name, the packet and the office's tags, the groups *Secrecy agreements*, *Built from settings*, *Other papers* and *Forms* with the forms folded, and one line of facts a row ([`jobPaperPick.ts`](../src/lib/jobs/jobPaperPick.ts)).
+Since v2.8830 the panel's press **Build one from settings** is drawn whatever the library holds, and with no paper built from settings its window says so, links **Open Contracts and clauses** and names the by-hand road (`KEPT_WINDOW_SETTINGS_HREF`).
+Since v2.8832 **Send price requests** and **Add job account** draw an amber notice when secrecy is on for the site and a ticked supply house has not signed for it, with **Send the NDA…** for the office, and never block the send ([`SiteHoldNotice.tsx`](../src/components/developments/SiteHoldNotice.tsx), [`siteHold.ts`](../src/lib/addresses/siteHold.ts)).
 Since v2.8486 the look for a copy that is already out (v2.8325) reads the company's own contact and each named contact that points at it (`partyContactsToLook`, `findPartyContacts`), so a copy out under a person named there is found, and Escape closes the three windows the press draws.
 A paper with an outside company is a line tagged *Customer*, *Supply house* or *Not on a list*, under the chip **Outside companies**, and it says who signs after the party.
 Since v2.8419 a trade company's own paper, tagged *Trade company*, sits under **Staff and subs** with the subs who work there, where it sat under **GC projects** before.
@@ -7532,7 +7556,7 @@ A box that leaves the job is **retired**, one at a time on the phone or, since v
 Every change is one row: delivered, moved, used, returned, taken, cannot find, damaged or counted;
 **on hand** is the sum, a **count** resets the line and keeps its difference, and that difference is what the office reads as **missing**;
 **walked away** is what was bought and added less what was used, returned, taken or is still on site.
-A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `7D75-9246`, since v2.6796).
+A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `1A2B-3C4D`, since v2.6796).
 Scanned with no sign-in it opens the **box page** (v2.6797, punch list #294;
 `box-read`): since v2.7379 nothing a box holds, and since v2.7405 the company's card: the company's mark and name with the box's name under them on one plate, **Ask for a bid**, **Call**, *Moved, damaged or in the way?* and *Work with us* each opening a choice of a text or an email, and **Sign in to see what is inside**, never a part, a count, a photo, a place, the job, a price or a name (from v2.6797 it listed the parts with their counts, the newest photo and the place, and from v2.6799 searched that box's job;
 Taunya's call of 2026-11-15 put what is inside behind the sign-in);

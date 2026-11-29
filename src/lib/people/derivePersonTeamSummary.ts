@@ -18,7 +18,7 @@ import type {
   OverheadSessionLine,
   ProfitAfterOverheadBreakdown,
   TeamSummaryRow,
-} from '../../components/people/teamSummary/types'
+} from './teamSummaryTypes'
 import type { TeamReviewUnion } from './teamReviewTypes'
 
 /**

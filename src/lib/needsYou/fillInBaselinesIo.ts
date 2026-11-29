@@ -1,8 +1,7 @@
 import { supabase } from '../supabase'
 import { fetchAllRows, fetchAllRowsChunkedIn } from '../supabasePaging'
-import { JOB_BUDGET_CHANGED_EVENT } from '../../hooks/useJobBudget'
 import type { AwardBaselineRpcArgs, AwardBidBreakdown } from '../jobs/awardBaseline'
-import { awardJobBaseline } from '../jobs/awardBaselineIo'
+import { awardJobBaseline, JOB_BUDGET_CHANGED_EVENT } from '../jobs/awardBaselineIo'
 import type { BaselineRate } from '../bids/bidBaselineRates'
 import { projectsWithNoBaseline, type BaselineBidSource, type BaselineBudgetSource, type BaselineCandidates, type BaselineFixtureSource, type BaselineJobSource, type BaselineSources } from './fillInBaselines'
 

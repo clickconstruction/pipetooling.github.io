@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { EmptyState } from '../EmptyState'
+import { StateRollToScreen } from './StateRollToScreen'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -135,6 +136,7 @@ export function StateRollSheet({
           {busy ? 'Leaving off…' : 'Leave off'}
         </button>
       )}
+      <StateRollToScreen row={row} authUserId={authUserId} />
       <button type="button" onClick={onClose} style={press}>
         Close
       </button>

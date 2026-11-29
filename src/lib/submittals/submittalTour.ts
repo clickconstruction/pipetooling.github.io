@@ -11,7 +11,7 @@
  * and `missingBody` says what will appear and when, so a first-timer on a fresh bid sees
  * the whole road, not two stops.
  */
-import type { SpotlightTourStep } from '../../components/SpotlightTour'
+import type { SpotlightTourStep } from '../spotlightTourStep'
 
 export const SUBMITTAL_GUIDE_HREF = '/help?g=build-a-submittal-package'
 

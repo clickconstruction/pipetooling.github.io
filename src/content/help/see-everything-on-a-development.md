@@ -81,7 +81,7 @@ On a phone the strip is one row with a cell for each look. Each cell shows the l
 
 ## See a job's details without opening it
 
-Every job on the page shows as a blue number, such as *JP1091*. The number opens the job when you press it.
+Every job on the page shows as a blue number, such as *JP9002*. The number opens the job when you press it.
 
 1. Rest your pointer on a blue job number.
 2. A card floats beside the pointer. The card shows the job's full name, its address and its details.
@@ -160,6 +160,8 @@ A line above the looks counts the bids and jobs at the site's address that are n
 Press {{button:blue|Put the N in}} to put them all in at once. A window shows the counts now and after, and the jobs and bids that go in. Press the same words in the window to confirm.
 
 Press {{button:outline|Show the N here}} to draw them in the Jobs & bids table first. Edit Bid and Edit Job still put one record in at a time.
+
+Secrecy on a site shuts only the jobs that are in the development. A job in that line stays open. **Secrecy on this site** says so, with the same press. See [require papers before a job opens](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
 
 ## Read the money
 

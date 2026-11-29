@@ -140,8 +140,8 @@ describe('a job’s card', () => {
 
   it('is nothing for a job with no box to label, and takes the whole label for a job it cannot split', () => {
     expect(labelJobFacts({ ...job, containers: [box('un', 'Unsorted', { kind: 'unsorted' })] }, input())).toBeNull()
-    const bare = labelJobFacts({ jobId: 'j9', label: 'job 7d759246', containers: [box('x', 'A1')], lines: [], places: [] }, input())!
-    expect([bare.number, bare.name, bare.where]).toEqual(['', 'job 7d759246', ''])
+    const bare = labelJobFacts({ jobId: 'j9', label: 'job 1a2b3c4d', containers: [box('x', 'A1')], lines: [], places: [] }, input())!
+    expect([bare.number, bare.name, bare.where]).toEqual(['', 'job 1a2b3c4d', ''])
   })
 })
 

@@ -63,6 +63,7 @@ export default function DraftPayTermsPart({ gcName, value, onChange }: { gcName:
             onChange(null)
             setOpen(false)
           }}
+          className="payCalPress"
           style={{ ...plainBtn, color: 'var(--text-muted)' }}
         >
           Leave it out
@@ -73,6 +74,7 @@ export default function DraftPayTermsPart({ gcName, value, onChange }: { gcName:
             onChange({ scope, calendar: { ...form, clause: form.clause.trim(), words: form.words.trim() } })
             setOpen(false)
           }}
+          className="payCalPress"
           style={{ ...plainBtn, fontWeight: 600 }}
         >
           Done
@@ -105,6 +107,7 @@ export function DraftPayTermsEditor({
         role="radio"
         aria-checked={on}
         onClick={() => onScope(key)}
+        className="payCalPress"
         style={{ flex: '1 1 130px', minWidth: 0, textAlign: 'left', padding: '0.4rem 0.6rem', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: on ? 700 : 400, border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: 'var(--text-base)', borderRadius: 8, cursor: 'pointer' }}
       >
         {words}

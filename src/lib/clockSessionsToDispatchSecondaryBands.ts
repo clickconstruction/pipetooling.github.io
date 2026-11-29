@@ -1,4 +1,3 @@
-import type { DispatchSecondaryBand } from '@/components/schedule/DispatchAddBlockTimeRange'
 import {
   DISPATCH_ADD_BLOCK_SLOT_COUNT,
   dispatchMinutesToSlotIndex,
@@ -6,6 +5,22 @@ import {
   MIN_MIN,
 } from '@/lib/dispatchAddBlockTime'
 import { APP_CALENDAR_TZ, denverCalendarDayKey } from '@/utils/dateUtils'
+
+/**
+ * Read-only strip under the rail (e.g. clock sessions); same slot geometry as occupied bands. Its home is here,
+ * beside the kernel that builds the bands (punch list #434: a lower layer reads nothing from one above it,
+ * `npm run check:layers`). `src/components/schedule/DispatchAddBlockTimeRange.tsx` exports it again.
+ */
+export type DispatchSecondaryBand = {
+  id: string
+  startSlotIndex: number
+  endSlotIndex: number
+  label?: string
+  /** One-line job + notes (ellipsis); full times stay in `label` / `title`. */
+  displayLabel?: string
+  /** Roster user for opening My Time (Quickfill). */
+  sessionUserId?: string
+}
 
 export type ClockSessionForDispatchBand = {
   id: string

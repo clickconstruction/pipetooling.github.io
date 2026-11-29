@@ -62,8 +62,8 @@ vi.mock('../../hooks/useAuth', async () => {
 import JobsMaterialsTab from './JobsMaterialsTab'
 
 const jobs = [
-  { id: 'ja', hcp_number: '', click_number: '224', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
-  { id: 'jb', hcp_number: '', click_number: '1091', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
+  { id: 'ja', hcp_number: '', click_number: '9001', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
+  { id: 'jb', hcp_number: '', click_number: '9002', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
   { id: 'jc', hcp_number: '', click_number: '1111', job_name: 'ZZ Test bio walk', job_address: null, google_drive_link: null },
 ]
 
@@ -77,8 +77,8 @@ describe('the whole-job move’s press', () => {
     expect(press.disabled).toBe(false)
     fireEvent.click(press)
     const pick = screen.getByTestId('move-job-source-pick')
-    expect(pick.textContent).toContain('224')
-    expect(pick.textContent).toContain('1091')
+    expect(pick.textContent).toContain('9001')
+    expect(pick.textContent).toContain('9002')
     expect(pick.textContent).not.toContain('1111')
   })
 
@@ -94,8 +94,8 @@ describe('the whole-job move’s press', () => {
     const press = screen.getByTestId('materials-move-job') as HTMLButtonElement
     expect(press.disabled).toBe(false)
     fireEvent.click(press)
-    expect(screen.getByTestId('move-job-source').textContent).toContain('224')
-    expect(screen.getByTestId('move-job-same-site').textContent).toContain('1091')
+    expect(screen.getByTestId('move-job-source').textContent).toContain('9001')
+    expect(screen.getByTestId('move-job-same-site').textContent).toContain('9002')
     expect(screen.getByTestId('move-job-same-site').textContent).not.toContain('1111')
   })
 

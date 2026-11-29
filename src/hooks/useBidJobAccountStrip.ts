@@ -1,28 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { JOB_CREATED_FROM_BID_EVENT } from '../lib/bids/wonMomentActions'
+import type { BidJobAccountRow } from '../lib/bids/bidJobAccountRow'
 
-export interface BidJobAccountRow {
-  bid_id: string
-  job_id: string | null
-  job_hcp_number: string | null
-  job_click_number: string | null
-  job_name: string | null
-  job_address: string | null
-  supply_house_id: string
-  house_name: string
-  policy: string | null
-  quoted: boolean
-  status: string | null
-  account_ref: string | null
-  opened_via: string | null
-  opened_at: string | null
-  requested_at: string | null
-  rep_contact_id: string | null
-  rep_name: string | null
-  rep_phone: string | null
-  rep_email: string | null
-}
+/** One house's account on a bid's job. The type lives in `src/lib/bids/bidJobAccountRow.ts`, so the kernels that read the rows can name it without reading this hook (punch list #434). */
+export type { BidJobAccountRow }
 
 /**
  * Job accounts from the bid (v2.3451): the linked job's account status per

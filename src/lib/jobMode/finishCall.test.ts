@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FINISH_CALL_WORDS, boardSaysWords, finishAsk, finishChoices, finishDayOk, latestFinishCall, latestFinishCallsByPerson, saidRow, workingDayFrom, type FinishCall } from './finishCall'
+import { FINISH_CALL_WORDS, boardSaysWords, finishAsk, finishChoices, finishDayOk, latestFinishCall, latestFinishCallsByPerson, reasonAsSentence, saidRow, workingDayFrom, type FinishCall } from './finishCall'
 import { plainWordsFailures } from '../plainWords'
 
 const call = (c: Partial<FinishCall>): FinishCall => ({ userId: 'sam', userName: 'Sam Reyes', finishOn: '2026-11-20', planWas: '2026-11-20', why: null, createdAt: '2026-11-17T15:00:00Z', ...c })
@@ -87,13 +87,30 @@ describe('finishAsk', () => {
 describe('the words', () => {
   it('puts his word on the rail, with what is in the way', () => {
     expect(saidRow(null)).toBeNull()
-    expect(saidRow(call({ finishOn: '2026-11-23', why: ' Waiting on the inspector ' }))).toEqual({ day: 'Mon, Nov 23', why: 'Waiting on the inspector' })
+    expect(saidRow(call({ finishOn: '2026-11-23', why: ' Waiting on the inspector ' }))).toEqual({ day: 'Mon, Nov 23', why: 'Waiting on the inspector.' })
     expect(saidRow(call({ why: '  ' }))).toEqual({ day: 'Fri, Nov 20', why: null })
   })
 
   it('tells the office who says what', () => {
-    expect(boardSaysWords(call({ finishOn: '2026-11-23', why: 'waiting on the inspector' }))).toBe('Sam says Mon, Nov 23: waiting on the inspector')
+    // What he typed had no full stop. The line ends as a sentence all the same (punch list #396).
+    expect(boardSaysWords(call({ finishOn: '2026-11-23', why: 'waiting on the inspector' }))).toBe('Sam says Mon, Nov 23: waiting on the inspector.')
+    expect(boardSaysWords(call({ finishOn: '2026-11-23', why: 'Waiting on the inspector.  ' }))).toBe('Sam says Mon, Nov 23: Waiting on the inspector.')
     expect(boardSaysWords(call({ userName: null }))).toBe('The crew says Fri, Nov 20.')
+  })
+
+  it('ends a typed reason as a sentence, and leaves one that already ends alone', () => {
+    expect(reasonAsSentence('Test walk: waiting on the inspector')).toBe('Test walk: waiting on the inspector.')
+    for (const ended of ['Waiting on the inspector.', 'Is the slab poured?', 'No water on site!', 'Waiting on parts…', 'He said "Friday."', 'Rain (all week.)']) expect(reasonAsSentence(ended)).toBe(ended)
+    // Words that end on a comma, a colon or a dash were cut short: the mark gives way to the full stop.
+    expect(reasonAsSentence('waiting on the inspector,')).toBe('waiting on the inspector.')
+    expect(reasonAsSentence('waiting on: ')).toBe('waiting on.')
+    expect(reasonAsSentence('  ')).toBe('')
+    expect(reasonAsSentence(null)).toBe('')
+  })
+
+  it('ends the reason on his own You said row too', () => {
+    expect(saidRow(call({ finishOn: '2026-11-23', why: 'Test walk: waiting on the inspector' }))).toEqual({ day: 'Mon, Nov 23', why: 'Test walk: waiting on the inspector.' })
+    expect(saidRow(call({ finishOn: '2026-11-23', why: '  ' }))).toEqual({ day: 'Mon, Nov 23', why: null })
   })
 
   it('takes a real day that is not gone', () => {

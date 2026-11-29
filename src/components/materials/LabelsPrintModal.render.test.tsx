@@ -13,7 +13,7 @@ import type { Container, ContainerLine } from '../../lib/materials/onSite'
 vi.mock('../../lib/materials/photoShare', () => ({ downloadFile: vi.fn() }))
 import { downloadFile } from '../../lib/materials/photoShare'
 
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const B3 = '4f2a9c18-0000-4000-8000-000000000003'
 const container = (id: string, label: string, kind: Container['kind'], extra: Partial<Container> = {}): Container => ({ id, jobId: 'j1', label, kind, where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-11-01T00:00:00Z', ...extra })
 const containers = [container(A1, 'A1', 'cage', { locationId: 'p1' }), container(B3, 'B3', 'cage', { where: 'by the north stair' })]
@@ -35,7 +35,7 @@ describe('LabelsPrintModal', () => {
   it('opens on the sheets, one per box, with the dashed code and the press counting them', () => {
     const { print } = setup()
     expect(screen.getAllByTestId('labels-sheet')).toHaveLength(2)
-    expect(screen.getAllByTestId('labels-sheet')[0]!.textContent).toContain('7D75-9246')
+    expect(screen.getAllByTestId('labels-sheet')[0]!.textContent).toContain('1A2B-3C4D')
     expect(screen.getByTestId('labels-print').textContent).toBe('Print 2 labels')
     fireEvent.click(screen.getByTestId('labels-print'))
     expect(print).toHaveBeenCalledTimes(1)

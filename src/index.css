@@ -1025,6 +1025,15 @@ button:focus-visible {
   padding: var(--app-main-pad);
   /* Tight top: page content (tab bars, toolbars) sits close under the header chrome. */
   padding-top: 0.5rem;
+  /* While the Tell the dev pill floats (a desk, the switch on) the root carries its reach, and the foot pad is at
+     least that tall, so a page's last line scrolls clear of the pill (finding 411). Unset, it is the page's own pad. */
+  padding-bottom: max(var(--app-main-pad), var(--tell-the-dev-reach, 0px));
+}
+/* The pill is not printed, so its ground is not either. */
+@media print {
+  :root {
+    --tell-the-dev-reach: 0px !important;
+  }
 }
 
 .pageWrap {
@@ -4958,6 +4967,12 @@ button.lienCalKinds:hover, button.lienCalKinds[aria-expanded='true'] { border-st
    The rule is the shared one, word for word. It reached 1 px further on each side until the pad itself learned to add a press's border (finding 340, v2.8753). */
 [data-site-materials-phone] [data-press-pad] { position: relative; }
 [data-site-materials-phone] [data-press-pad]::after { content: ''; position: absolute; top: calc(-1 * var(--press-pad-y, 0px)); bottom: calc(-1 * var(--press-pad-y, 0px)); left: calc(-1 * var(--press-pad-x, 0px)); right: calc(-1 * var(--press-pad-x, 0px)); }
+/* A thread's reply box on a phone (finding 352): the same pad, the shared rule word for word. Its kind chips, **Attach** and the send press stood 31, 34 and 30 px on an SE.
+   The walk runs on the kinds row and the send row alone, so no other press of the box is marked. */
+[data-reply-box-phone] [data-press-pad] { position: relative; }
+[data-reply-box-phone] [data-press-pad]::after { content: ''; position: absolute; top: calc(-1 * var(--press-pad-y, 0px)); bottom: calc(-1 * var(--press-pad-y, 0px)); left: calc(-1 * var(--press-pad-x, 0px)); right: calc(-1 * var(--press-pad-x, 0px)); }
+/* The Quick replies line and the three *Send …* presses stand right under the kinds. Placed, each draws over a chip's pad, so the pad never takes a tap meant for them. */
+[data-reply-box-phone] [data-qr-strip], [data-reply-box-phone] [data-send-press] { position: relative; }
 /* The last day's press under the LAST WORK stop (v2.7684): a thumb tall inside a phone's open paper, on its own line, so the row above keeps its height. */
 [data-lien-pane-phone] [data-lien-timeline-last-work-door] { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px 0 0 !important; font-size: 0.8125rem !important; }
 /* Steps | Windows inside a phone's open paper (v2.7392): the switch clips its overflow for its round corners, and a pad with it, so its two presses are grown to a thumb's height instead of padded. */
@@ -7904,6 +7919,18 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
 .developmentMoneyCard.isLit {
   background: var(--bg-amber-tint);
 }
+/* The Contract library's tab strip (`ContractLibraryModal`). Its row, padding and type size live here and not
+   inline, where they would win over the rule below. */
+.contractLibraryTabs { display: flex; gap: 0.25rem; }
+.contractLibraryTab { padding: 0.5rem 1rem; font-size: 0.9rem; }
+/* The Contract library’s tab strip on a narrow screen (punch list #376, finding 405): with Forms there are four tabs,
+   and at 375 px the fourth ran past the window's edge. Each takes what its words need and a share of what is left,
+   with less padding and smaller type, on one line and 44 px tall. Never a sideways scroll: if counts ever grow past
+   the row, a tab goes to a second row whole. */
+@media (max-width: 640px) {
+  .contractLibraryTabs { gap: 0; flex-wrap: wrap; }
+  .contractLibraryTab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0.5rem 0.3rem; font-size: 0.8125rem; white-space: nowrap; }
+}
 /* The Pay calendar's word press (punch list #323): a line of small words that opens the window. The underline alone
    marks it, in the colour of the words beside it; dotted at rest, solid on hover, thicker for the keyboard. */
 .payCalendarPress {
@@ -7924,6 +7951,33 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   outline: none;
   text-decoration-style: solid;
   text-decoration-thickness: 2px;
+}
+/* The Pay calendar's own fields (`PayCalendarFields`, in its window and in the estimator's part of a job draft). The
+   layout that a thumb changes lives here and not inline, where it would win over the rule below. */
+.payCalField { min-height: 36px; font-size: 0.9rem; }
+.payCalPair { display: flex; flex-wrap: wrap; gap: 6px; }
+.payCalPayDay { align-items: center; font-size: 0.875rem; }
+.payCalOf { display: contents; }
+.payCalClauseNo { width: 90px; }
+.payCalClauseWords { flex: 1 1 200px; min-width: 0; }
+.payCalTick { display: flex; gap: 8px; align-items: flex-start; }
+.payCalTick > input { margin-top: 3px; }
+/* The Pay calendar window for a thumb (punch list #341, finding 427): no press and no field under 44 px, a field
+   types at 16 px so a phone does not zoom in, a tick's whole line is its press, and the two pairs stack: the pay day
+   over *of* and its month, the clause number over the clause's words. The door on a job's Pay calendar row
+   (`.payCalendarDoor`, finding 430) reaches 44 px above and below its line without moving its words, as a value's
+   press does. Only that door: other word presses stand one under the other, where a reach would lie over a neighbour. */
+@media (pointer: coarse), (max-width: 640px) {
+  .payCalPress, .payCalField, .payCalTick { min-height: 44px; }
+  .payCalField { font-size: 16px; }
+  .payCalTick { align-items: center; }
+  .payCalTick > input { margin-top: 0; flex: none; }
+  .payCalPair { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .payCalOf { display: flex; align-items: center; gap: 6px; }
+  .payCalOf > select { flex: 1 1 auto; min-width: 0; }
+  .payCalClauseWords { flex: none; }
+  .payCalendarDoor { position: relative; }
+  .payCalendarDoor::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 }
 .developmentMoneyCard.isLit {
   border-color: var(--bg-amber-200);

@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+/**
+ * The Contract library's **Secrecy agreement** tick (punch list #439): the office says which papers a secret site can
+ * ask its people to sign, in the Add and Edit windows. The tick is one tag on the entry, kept out of the Tags box, and
+ * the row says it with a chip. Every name here is made up.
+ */
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const calls = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>, rpcs: [] as Array<{ name: string; args: Record<string, unknown> }> }))
+
+vi.mock('../../lib/supabase', () => {
+  const chain = (row: Record<string, unknown> | null) => {
+    const b: Record<string, unknown> = {}
+    for (const m of ['select', 'eq', 'order', 'limit', 'is']) b[m] = () => b
+    b.single = () => Promise.resolve({ data: row, error: null })
+    b.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok)
+    return b
+  }
+  return {
+    supabase: {
+      from: () => ({
+        insert: (p: Record<string, unknown>) => {
+          calls.inserts.push(p)
+          return chain({ id: 'new-1', updated_at: '2026-11-28T00:00:00Z', canonical_document_url: null, ...p })
+        },
+        update: () => chain(null),
+        delete: () => chain(null),
+        select: () => chain(null),
+      }),
+      rpc: (name: string, args: Record<string, unknown>) => {
+        calls.rpcs.push({ name, args })
+        return Promise.resolve({ data: null, error: null })
+      },
+    },
+  }
+})
+
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import { ContractBookModal, type ContractBookTemplateDocument } from './ContractBookModal'
+
+const PACKET = [{ id: 't1', name: 'ZZ Test papers', sequence_order: 1 } as never]
+const doc = (over: Partial<ContractBookTemplateDocument>): ContractBookTemplateDocument =>
+  ({ id: 'd1', template_id: 't1', document_name: 'ZZ Test site rules', sequence_order: 1, book_body_html: '<p>Placeholder words.</p>', book_body_format: 'html', tags: [], canonical_document_url: null, updated_at: '2026-11-20T00:00:00Z', book_version_date: null, audience: 'staff', ...over }) as ContractBookTemplateDocument
+
+const open = (docs: ContractBookTemplateDocument[] = []) => renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={PACKET} templateDocuments={docs} onSaved={() => {}} />)
+const tick = (which: 'add' | 'edit') => document.querySelector(`[data-secrecy-tick="${which}"] input[type="checkbox"]`) as HTMLInputElement | null
+const field = (label: string) => screen.getByText(label).parentElement!.querySelector('input, select') as HTMLInputElement
+
+beforeEach(() => {
+  calls.inserts.length = 0
+  calls.rpcs.length = 0
+})
+afterEach(() => cleanup())
+
+describe('the Secrecy agreement tick in the Contract library', () => {
+  it('Add Contract has the tick, off, with what it is for, and a save with it on writes the tag first', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    expect(tick('add')!.checked).toBe(false)
+    const box = document.querySelector('[data-secrecy-tick="add"]') as HTMLElement
+    expect(within(box).getByText('Secrecy agreement')).toBeTruthy()
+    expect(within(box).getByText('Tick this on a paper a secret site can ask its people to sign.')).toBeTruthy()
+    fireEvent.change(field('Document name'), { target: { value: 'ZZ Test site secrecy paper A' } })
+    fireEvent.change(field('Tags (comma-separated)'), { target: { value: 'NDA' } })
+    fireEvent.click(tick('add')!)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.inserts).toHaveLength(1))
+    expect(calls.inserts[0]!.tags).toEqual(['secrecy', 'NDA'])
+    expect(calls.inserts[0]!.document_name).toBe('ZZ Test site secrecy paper A')
+  })
+
+  it('a save with the tick off writes no such tag, even typed in the Tags box', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    fireEvent.change(field('Document name'), { target: { value: 'ZZ Test handbook' } })
+    fireEvent.change(field('Tags (comma-separated)'), { target: { value: 'secrecy, handbook' } })
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.inserts).toHaveLength(1))
+    expect(calls.inserts[0]!.tags).toEqual(['handbook'])
+  })
+
+  it('is not offered on a customer’s contract', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    expect(tick('add')).toBeTruthy()
+    fireEvent.change(field('Audience'), { target: { value: 'customer' } })
+    await settle()
+    expect(tick('add')).toBeNull()
+  })
+
+  it('a ticked paper’s row says Secrecy agreement, and its tag is not drawn as a bare word', () => {
+    open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'NDA'] }), doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: ['rules'] })])
+    const chips = document.querySelectorAll('[data-secrecy-chip]')
+    expect(chips).toHaveLength(1)
+    expect(chips[0]!.textContent).toBe('Secrecy agreement')
+    expect(screen.queryByText('secrecy')).toBeNull()
+    expect(screen.getByText('NDA')).toBeTruthy()
+    expect(screen.getByText('rules')).toBeTruthy()
+  })
+
+  it('each row’s presses carry their paper’s name, and the edit form reads Delete…, then Cancel and Save together (findings 419, 420)', async () => {
+    open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy'] }), doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: [] })])
+    for (const paper of ['ZZ Test site secrecy paper A', 'ZZ Test site rules']) {
+      for (const press of ['Edit', 'View']) expect(screen.getByRole('button', { name: `${press} ${paper}` }).textContent?.trim()).toBe(press)
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+    const save = screen.getByRole('button', { name: 'Save' })
+    const foot = save.parentElement!.parentElement!
+    const order = Array.from(foot.querySelectorAll('button')).map((b) => b.textContent?.trim())
+    expect(order.slice(-2)).toEqual(['Cancel', 'Save'])
+    if (order.length === 3) {
+      expect(order[0]).toBe('Delete…')
+      expect(screen.getByRole('button', { name: 'Delete… ZZ Test site rules' })).toBeTruthy()
+    }
+    expect(save.previousElementSibling?.textContent?.trim()).toBe('Cancel')
+  })
+
+  it('Edit opens with the tick as the paper has it and the Tags box without the tag, and unticking saves it off', async () => {
+    open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'NDA'] })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    expect(tick('edit')!.checked).toBe(true)
+    expect(field('Tags (comma-separated)').value).toBe('NDA')
+    fireEvent.click(tick('edit')!)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.name).toBe('update_contract_book_entry')
+    expect(calls.rpcs[0]!.args.p_tags).toEqual(['NDA'])
+  })
+
+  it('Edit on an unticked paper ticks it on, and every other tag is kept', async () => {
+    open([doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: ['rules'] })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    expect(tick('edit')!.checked).toBe(false)
+    fireEvent.click(tick('edit')!)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'rules'])
+  })
+})

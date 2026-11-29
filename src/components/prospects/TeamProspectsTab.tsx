@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { CandidateThreadPress } from './CandidateThreadPress'
 import LinkifiedText from './LinkifiedText'
 import { COMMENT_KEY_BY_RATING, RATING_DEFS, RatingSliders, type RatingKey } from './ratingDimensions'
 import TeamReviewSection from './TeamReviewSection'
@@ -1827,6 +1828,8 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
                               <button type="button" disabled={busy} onClick={() => markContacted(c)} title="Stamp last contact as now" style={smallButtonStyle(busy)}>
                                 Talked today
                               </button>
+                              {/* Their Messages thread (punch list #450): the board's holders alone, who may read a candidate's lines. */}
+                              {!shared && <CandidateThreadPress candidateId={c.id} style={smallButtonStyle(false)} />}
                               <button type="button" disabled={busy} onClick={() => setStatus(c, 'active')} title="Send back to the Screen board" style={smallButtonStyle(busy)}>
                                 Back to Screen
                               </button>
@@ -1907,6 +1910,7 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
                               Talked today
                             </button>
                           )}
+                          {!shared && <CandidateThreadPress candidateId={c.id} style={smallButtonStyle(false)} />}
                           {powers.canHire && (
                             <button type="button" disabled={busy} onClick={() => endTryOut(c, 'passed')} style={{ ...smallButtonStyle(busy), color: 'var(--text-red-600)', marginLeft: 'auto' }}>
                               Pass

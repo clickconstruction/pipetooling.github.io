@@ -439,23 +439,40 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
 - ~~**The GC card's held list runs long.** Under the one press it is one line for each GC with no page, which is most of them.~~ Fixed by v2.8435: a reason that holds more than three GCs reads as one line with its count, and a press on it opens the names. Three or fewer keep a line each. Seen live on 2026-11-24, in the walk under 1g to 1i.
 - **The faults the walks named**, each with its notes under its walk in part 1. All are open and
   approved to build. A pick here is the session's suggestion, not the owner's word.
-  - **A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
-    only inside the send box, which a dead press cannot open.
-  - **A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
+  - ~~**A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
+    only inside the send box, which a dead press cannot open.~~ Fixed by v2.8826: the line under a
+    sent row's dead press says the page is off and carries **Turn their page on**. Seen on a
+    scratch page with made-up rows, not on the live tab.
+  - ~~**A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
     Nov 24*, on the sheet's card, the trade's page and the company's record. The pick: say the year
-    when it is not this year.
-  - **A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
-    minute*, and the function's own reason is not shown.
+    when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
+    insurance chip beside a company, the company's record and the line that says what stops a
+    company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
+    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
+    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
+  - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
+    minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
+    service's own reason and offers **Email** the company **again**, which sends the email alone.
+    `gc-trade-email` already took a second send and already passed the reason on, so nothing is
+    owed on prod. Seen on a scratch page with a made-up answer, not on the live tab. The press
+    lasts while the card is open: nothing records that an email did not go.
   - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
     page reads it as good and being checked, and the company's record still offers **Mark it good**.
   - **The bench row offers *Remove from the bench…* on a company we emailed** (1c), and says *no
     contact logged* first. The office cannot read the emails we sent, so only the function knows.
   - **The ask-back window says the company has not heard from us about it** (1c), after the sheet
     for that job was emailed to it.
-  - **A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
-    deleted under that customer. The pick: say so in the remove window.
-  - **A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
-    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.
+  - ~~**A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
+    deleted under that customer. The pick: say so in the remove window.~~ Fixed by v2.8822: the
+    remove window ends *Putting them back also puts back anything else removed from this customer
+    in that time.* The restore itself is as wide as it was. Seen on a scratch page, not on the
+    live site.
+  - ~~**A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
+    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.~~
+    Fixed by v2.8828, on the person's answer of 2026-11-29 to *which press is filled?*, with the
+    pick *the safe press filled, the act outlined*: "Picks stand". It reaches the 15 confirms that
+    name Cancel as the safe answer and are not red. The 9 red ones keep their own rule. Seen on a
+    scratch page in light and in dark, not on the live site.
 - **Not builds.** Revision 1 of the Sub NDA names the company *Acme Plumbing*, the placeholder. Its
   words are Taunya's and the attorney's, and v2.8469 makes the company a field but rewrites no line.
 - **Step 6 leaves four things**, as its own fragment will say:
@@ -556,8 +573,11 @@ Each line names the call and its answer. The answers are of 2026-11-24, by Diane
   contact. It is the only way to tie one person's phone to their laptop. It changes how a send
   makes links, so it is the biggest piece here. **Decided: build it.**
 - **Step 10, a GC sends their picks.** **Decided: yes, build it.** See #404, *Calls still open*.
-- **The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
-  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**
+- ~~**The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
+  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**~~ Built, v2.8821: a
+  sent row's **Send it again** or **Tell them it changed** that cannot go says why in a line right
+  under itself, and a screen reader hears that line with the press. Seen on a scratch page with
+  made-up rows, not on the live tab.
 - **Opening the tab to the office.** The tab is a dev's. See #404, *Who fills a job's sheet*.
   **Decided: open it to the office.** With it, the GC send list takes `hidesZzTestJobs(role)`, and
   *Send it anyway* becomes a hard stop for a real customer, as #404 says of both. The gate is in

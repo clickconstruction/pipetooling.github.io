@@ -1,13 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ROW_KIND_WORDS, type RowKind } from '../lib/bids/rowKinds'
+import type { ScopedRow } from '../lib/bids/scopedRow'
 
-/** What a scoped tool needs to know about a row. */
-export type ScopedRow = {
-  id: string
-  name: string
-  kind: RowKind
-  tags: ReadonlyArray<string>
-}
+/** A scoped row's type lives in `src/lib/bids/scopedRow.ts`, so a kernel can name it without reading this hook (punch list #434). */
+export type { ScopedRow }
 
 export type ScopePreset<R extends ScopedRow> = { key: string; words: string; keep: (r: R) => boolean }
 export type RowScope = { type: 'preset'; key: string } | { type: 'tag'; tag: string } | { type: 'kind'; kind: RowKind }

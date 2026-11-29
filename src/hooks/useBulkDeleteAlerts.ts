@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry } from '../utils/errorHandling'
+import type { BulkDeleteAlert } from '../lib/dashboardNeedsYou'
 
-export type BulkDeleteAlert = {
-  actor_id: string
-  actor_name: string
-  bundles: number
-  row_count: number
-  window_start: string
-  window_end: string
-  tables: string[]
-}
+/** One burst of deletions. The type lives in `src/lib/dashboardNeedsYou.ts`, beside the kernel that words the notice (punch list #434). */
+export type { BulkDeleteAlert }
 
 /**
  * Bursts of deletions detected in deleted_records_archive (dev dashboard notice).

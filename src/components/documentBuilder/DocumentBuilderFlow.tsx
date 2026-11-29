@@ -852,7 +852,8 @@ function ReviewPage({ def, settings, flow, onChange, edit }: { def: PaperDef; se
 
       <p style={FINE}>
         Placeholder words, for an attorney to set.
-        {flow.ackAt ? ` You ticked the disclaimer on ${formatCompactNoteDateTime(flow.ackAt)}.` : ''}
+        {/* A list with no notice has no box, so nobody ticked one: the host opens the walk past it. */}
+        {flow.ackAt && def.notice.lines.length > 0 ? ` You ticked the disclaimer on ${formatCompactNoteDateTime(flow.ackAt)}.` : ''}
       </p>
     </>
   )

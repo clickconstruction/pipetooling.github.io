@@ -1,4 +1,4 @@
-import type { EstimateAcceptSubmitPayload } from '../../components/estimates/EstimateAcceptBody'
+import type { EstimateAcceptSubmitPayload } from '../estimates/acceptSubmitPayload'
 import { buildLienWaiverPdfBlob, type LienWaiverFields, type LienWaiverFormType, type LienWaiverSignature } from '../jobsDocuments/lienWaiverRelease'
 import { LIEN_RELEASE_DOCUMENTS_BUCKET } from './lienReleaseDocuments'
 import { validateReportSignatureDataUrlForSubmit } from '../reportSignatureField'

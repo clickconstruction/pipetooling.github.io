@@ -361,8 +361,7 @@ function hiresFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ov
       line: 'The state roll for our counties. Find the ones worth a call.',
       facts: r ? [{ value: n(r.journeymen), words: s(r.journeymen, 'journeyman', 'journeymen') }] : [],
       press: { label: 'Open the State roll', to: OVERVIEW_DOORS.roll },
-      then: 'Then: no press carries a plumber to Screen yet.',
-      thenGap: true,
+      then: 'Then: Add to Screen puts one on the Hiring board.',
     }),
     step('hires', 'hiring', doors.hiring, 'The Hiring board opens with the Hiring switch.', {
       key: 'decide',
