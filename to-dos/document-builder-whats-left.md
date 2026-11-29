@@ -10,7 +10,7 @@ summary: >
   loose ends: PRs not merged, a migration not pushed, the test rows the walks left. Then the builds
   that are ready now, a way to see that the same person opened a link twice, and the builds that
   wait on one of Taunya's calls.
-next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24. One call is open since 2026-11-29: what a certificate sent back after it was marked good counts as, under *Faults seen and not fixed*. The live looks come first, then the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
+next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24. The call of 2026-11-29 is answered and built: a certificate sent back after it was marked good stops counting, under *Faults seen and not fixed*, and its migration owes one push. The live looks come first, then the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
 size: L as five parts (M · S · M · M · L), each alone
 blocker: Walk 1f waits on a way to set and clear a billing job. None for 1k. The Sub NDA was published as revision 1 on 2026-11-23, on the owner's go. Parts 4 and 5 wait on nothing: their calls were answered on 2026-11-24. An attorney's read of the Sub NDA and an insurance agent's read of the sheet come before anything goes to a real GC or a real trade.
 opinion: build — the walks first, since each one proves code that is already live
@@ -487,12 +487,14 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     `gc-trade-email` already took a second send and already passed the reason on, so nothing is
     owed on prod. Seen on a scratch page with a made-up answer, not on the live tab. The press
     lasts while the card is open: nothing records that an email did not go.
-  - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
-    page reads it as good and being checked, and the company's record still offers **Mark it good**.
-    **It needs a call first**, read in the code on 2026-11-29. A company's own insurance is its
-    newest signed certificate, and GC mode's start gate reads it. So what a sent-back certificate
-    counts as is a rule to pick, not a mend. The choices: it stops counting and the one before it
-    counts again, or it keeps counting until a new one is marked good. The mend is one migration.
+  - ~~**A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
+    page reads it as good and being checked, and the company's record still offers **Mark it good**.~~
+    Built as v2.8967, migration `20261129210903_coi_sent_back_stops_counting.sql`, on the answer of
+    2026-11-29. Asked *a certificate marked good and then sent back still counts as good. What should it
+    do?*, the person took the pick: "It stops counting, and the one before it counts again". A certificate
+    sent back is `received` again, so the company's signed one before it counts. It owes one `db push`,
+    and it is not seen on a screen. Left beside it: the company's record still offers **Mark it good** on
+    a certificate that was sent back, a press that checks no sheet.
   - **The bench row offers *Remove from the bench…* on a company we emailed** (1c), and says *no
     contact logged* first. The office cannot read the emails we sent, so only the function knows.
   - **The ask-back window says the company has not heard from us about it** (1c), after the sheet
