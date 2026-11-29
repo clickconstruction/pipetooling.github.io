@@ -214,6 +214,8 @@ The window closes. The panel lists the kept paper and picks it. Then press the b
 
 A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
 
+The same window opens from Settings. A built paper's card there has **Keep its words as a paper**. That road is in [change a contract clause](/help/change-a-contract-clause#keep-a-built-paper-s-words-for-a-site).
+
 The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
 
 :::example A paper no attorney has read

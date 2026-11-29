@@ -41,15 +41,17 @@ export interface KeptPaperBuilderWindowProps {
   onClose: () => void
   /** A paper was kept, or one already kept was taken: its entry's id, for the panel to pick. */
   onKept: (bookDocumentId: string) => void
+  /** The built paper to walk, when the window is opened from that paper's own card. Left out, the one there is, or a pick. */
+  startOn?: string | null
   io?: KeptPaperIo
   zIndex?: number
 }
 
-export function KeptPaperBuilderWindow({ book, onClose, onKept, io = supabaseKeptPaperIo, zIndex = 1150 }: KeptPaperBuilderWindowProps) {
+export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, io = supabaseKeptPaperIo, zIndex = 1150 }: KeptPaperBuilderWindowProps) {
   const { showToast } = useToastContext()
   const built = useMemo(() => builtPapers(book), [book])
   // One built paper is the paper. Several are a pick.
-  const [sourceId, setSourceId] = useState<string | null>(built.length === 1 ? built[0]!.id : null)
+  const [sourceId, setSourceId] = useState<string | null>(startOn && built.some((b) => b.id === startOn) ? startOn : built.length === 1 ? built[0]!.id : null)
   const [read, setRead] = useState<Read>({ kind: 'reading' })
   const [attempt, setAttempt] = useState(0)
   const [answer, setAnswer] = useState<{ settings: PaperSettings; ackAt: string | null } | null>(null)
