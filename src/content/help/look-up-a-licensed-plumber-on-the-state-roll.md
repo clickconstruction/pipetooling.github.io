@@ -97,7 +97,7 @@ This number reaches the company first, not Pat.
 
 A checked find shows who checked it and when. Press **Undo** to take a check back.
 
-A find you mark **Not right** moves under **Set aside as not right**. It stays there, so a later search does not bring it back.
+A find you mark **Not right** moves under **Set aside as not right**. The find stays there, so a later search does not bring it back.
 
 A find gets old. After a year its line asks you to check it again.
 
@@ -143,11 +143,11 @@ Use **Do not contact…** when a person or a company asks us not to call. Press 
 
 A window asks why. Type how they asked, or who said so. Then press **Mark do not contact**.
 
-The person stays on the list. Their sheet opens with a red line that says **Do not contact.** Their finds are hidden. **Add to Screen** is not offered.
+The person stays on the list. The person's sheet opens with a red line that says **Do not contact.** The person's finds are hidden. **Add to Screen** is not offered.
 
-Only a master or a dev can lift the mark. They press **Lift the mark** at the bottom of the sheet.
+Only a master or a dev can lift the mark. A master or a dev presses **Lift the mark** at the bottom of the sheet.
 
-This is not the same as **Leave off**. **Leave off** takes the person off the list.
+**Do not contact…** is not the same as **Leave off**. **Leave off** takes the person off the list.
 
 ## Put a person back
 
