@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCountTiles } from './countTiles'
 import { buildDevelopmentLook, type DevelopmentLookOptions } from './developmentLook'
 import {
+  DEVELOPMENT_PAGE_NAME,
   DEVELOPMENT_PAGE_PRESS,
   DEVELOPMENT_WINDOW_Z,
   developmentClosedWords,
@@ -10,6 +11,7 @@ import {
   developmentPageHref,
   developmentWindowAskFor,
   developmentWindowFace,
+  developmentWindowSecrecyChip,
   DEVELOPMENT_LINE_LABEL,
   isDevelopmentClosedError,
   isOnDevelopmentPage,
@@ -20,6 +22,7 @@ import type { DevelopmentPageData } from './fetchDevelopmentPage'
 import { headCounts, type MemberBid, type MemberJob } from './overview'
 import { DEVELOPMENT_NOT_HERE_WORDS } from './readDoor'
 import { plainWordsFailures } from '../plainWords'
+import { SITE_SECRECY_WORDS } from '../addresses/siteSecrecy'
 
 function bid(over: Partial<MemberBid> & { id: string }): MemberBid {
   return {
@@ -209,6 +212,26 @@ describe('the four faces', () => {
     const empty = developmentEmptyWords('ZZ Test development')
     expect(empty.main).toBe('Nothing in ZZ Test development yet.')
     expect(plainWordsFailures(`${empty.main} ${DEVELOPMENT_PAGE_PRESS} ${empty.tail}`)).toEqual([])
+  })
+})
+
+describe('the chip Secrecy is on in the head (punch list #439, finding 22)', () => {
+  it('draws while the site is on, for whoever reads the block on the page', () => {
+    for (const face of ['reading', 'failed', 'empty', 'look'] as const) expect(developmentWindowSecrecyChip({ canRead: true, on: true, face })).toBe(true)
+  })
+
+  it('draws nothing while the site is off, or for a reader the block is not drawn for', () => {
+    expect(developmentWindowSecrecyChip({ canRead: true, on: false, face: 'look' })).toBe(false)
+    expect(developmentWindowSecrecyChip({ canRead: false, on: true, face: 'look' })).toBe(false)
+  })
+
+  it('draws nothing on the closed face, which says only that the development does not open', () => {
+    expect(developmentWindowSecrecyChip({ canRead: true, on: true, face: 'closed' })).toBe(false)
+  })
+
+  it('its hover words are plain words and name the page', () => {
+    expect(plainWordsFailures(SITE_SECRECY_WORDS.windowChipTitle)).toEqual([])
+    expect(SITE_SECRECY_WORDS.windowChipTitle).toContain(DEVELOPMENT_PAGE_NAME)
   })
 })
 

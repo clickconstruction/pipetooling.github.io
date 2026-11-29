@@ -17,6 +17,14 @@ describe('readHrPersonLink', () => {
     expect(readHrPersonLink('33333333-3333-4333-8333-333333333333', [MARCUS])).toEqual({ kind: 'unknown' })
     expect(readHrPersonLink(MARCUS, [])).toEqual({ kind: 'unknown' })
   })
+  it('opens the person whose login the id names, by the person’s own id (finding 503)', () => {
+    const LOGIN = '44444444-4444-4444-8444-444444444444'
+    const byLogin = new Map([[LOGIN, MARCUS]])
+    expect(readHrPersonLink(LOGIN, [DANNY, MARCUS], byLogin)).toEqual({ kind: 'open', personId: MARCUS })
+    // A person's own id is read first, and an id that is nobody's login is still unknown.
+    expect(readHrPersonLink(DANNY, [DANNY, MARCUS], byLogin)).toEqual({ kind: 'open', personId: DANNY })
+    expect(readHrPersonLink('33333333-3333-4333-8333-333333333333', [MARCUS], byLogin)).toEqual({ kind: 'unknown' })
+  })
 })
 
 describe('hrPersonParams', () => {

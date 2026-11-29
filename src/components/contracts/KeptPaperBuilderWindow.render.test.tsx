@@ -63,6 +63,8 @@ describe('KeptPaperBuilderWindow', () => {
     const line = within(review).getByTestId('kept-paper-line')
     expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Not yet read by an attorney.')
     expect(line.getAttribute('data-read')).toBe('unread')
+    // The review's own fine print agrees with it: the words are still placeholders.
+    expect(screen.getByTestId('builder-review-fine').textContent).toBe('Placeholder words, for an attorney to set.')
     // An unread paper is not refused.
     expect(keepPress().disabled).toBe(false)
     expect(screen.getByText('Nobody is asked to sign until secrecy is turned on.')).toBeTruthy()
@@ -95,6 +97,9 @@ describe('KeptPaperBuilderWindow', () => {
     const line = screen.getByTestId('kept-paper-line')
     expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Read by an attorney.')
     expect(line.getAttribute('data-read')).toBe('read')
+    // The review no longer calls words an attorney read placeholders, right above the line that says they were read.
+    expect(screen.queryByTestId('builder-review-fine')).toBeNull()
+    expect(screen.getByRole('dialog').textContent).not.toContain('for an attorney to set')
   })
 
   it('offers a paper already kept at this level first, the one an attorney read on top, and Use this one hands it back', async () => {

@@ -422,7 +422,9 @@ all eleven PRs were on main by 2026-11-21.
     The server's rule was read first and is unchanged. Not yet walked as a superintendent on a job's team.
   - The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
     hold.
-  - Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.
+  - ~~Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.~~
+    Mended in v2.8906 (finding 475): a card names its job too where another card shares its part and its stage. Not
+    yet looked at on the live site.
   - The Needs you line takes its contact job by job. A site whose GC is named only on the development reads *The
     customer owes us…* there, while the Schedule look names the GC.
 - **Next:** the dev seat's verb, once the owner says what it reads. The seat has room, since its limit is 10 MB from

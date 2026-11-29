@@ -154,6 +154,8 @@ A banner on top says how many answers they owe us. It also says how many days th
 
 Each card has a coloured dot and one sentence. The sentence says where the stage stands.
 
+A card is headed by the part of the site and the stage. Two jobs on one part can have the same stage. Each of those cards also names its job.
+
 | Dot | What it means |
 |---|---|
 | Red | Their day is after ours, or the day to decide or the last check has come. |

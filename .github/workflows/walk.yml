@@ -4,7 +4,7 @@ name: Walk
 # end, on the company's own inbox and number, as the hidden walk tester, prints what landed where and cleans up after
 # itself. Deliberately NON-GATING: it never runs on a pull request and blocks no merge. It runs nightly at a quiet hour
 # and on demand; a red run means a leg of the loop held on prod (the report says which and what it saw), never that a
-# PR is wrong. The report is uploaded on every run. One walk at a time: two kits cannot stand on the one bids inbox.
+# PR is wrong. No report is uploaded and the log names nobody (finding 500). One walk at a time: two kits cannot stand on the one bids inbox.
 #
 # Needs three repository secrets: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the deploy's) and
 # VITE_DEV_LOGIN_SECRET (the dev-login door's shared secret, the same value as DEV_LOGIN_SECRET on the function).
@@ -49,11 +49,6 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_DEV_LOGIN_SECRET: ${{ secrets.VITE_DEV_LOGIN_SECRET }}
-      - name: Upload the report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: walk-report
-          path: tmp/walk/
-          retention-days: 30
-          if-no-files-found: ignore
+      # No report is uploaded (finding 500). The repo is public, so an artifact is open to anyone signed in to
+      # GitHub, and the log to anyone at all. On a run here the walk names nobody (`runIsPublic`): the lanes are
+      # counts, and the log holds every line of the report. Run `npm run walk` on your own machine for the names.
