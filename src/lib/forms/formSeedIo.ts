@@ -53,5 +53,29 @@ export async function writeSeedValues(docId: string, seeds: FormValues): Promise
   }
   if (filled === 0) return 0
   await withSupabaseRetry(async () => supabase.from('person_contract_documents').update({ form_values: next }).eq('id', docId), 'fill the form in ahead')
+  // What the paper opens with is kept a second time, where no signing writes over it (v2.8895), so the signed record
+  // can say which answers the signer changed. It is a step of its own: a database that has no such column yet, or a
+  // write that fails, leaves the paper filled in ahead all the same.
+  try {
+    const kept = await supabase.from('person_contract_documents').update({ form_sent_values: next } as never).eq('id', docId)
+    if (kept.error) throw kept.error
+  } catch {
+    /* the paper went filled in; only the record's marks are lost */
+  }
   return filled
+}
+
+/**
+ * What a paper opened with when it was sent, or null when nothing was filled in ahead, the paper is older than the
+ * column, or the read fails for any reason. Never throws: the record draws without its marks.
+ */
+export async function readSentValues(docId: string): Promise<FormValues | null> {
+  try {
+    const res = await supabase.from('person_contract_documents').select('form_sent_values' as never).eq('id', docId).maybeSingle()
+    if (res.error) return null
+    const v = (res.data as unknown as { form_sent_values?: unknown } | null)?.form_sent_values
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as FormValues) : null
+  } catch {
+    return null
+  }
 }

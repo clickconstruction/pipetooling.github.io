@@ -30,6 +30,18 @@ Devs, controllers, and pay-approved leaders. Assistants can see the record and t
 
 Print from the browser when the IRS or a builder needs a hard copy. Never forward the PDF by email. If someone needs the number, they open the PDF themselves.
 
+## See what the signer changed
+
+Sometimes we fill a form in ahead, from what we know of them. The signer can change any of it.
+
+On those forms, each answer on the **Form answers** card ends in a few small words.
+
+- *as we sent it*: they left our value as it was.
+- *they changed it*: they typed over what we sent.
+- *they typed it*: we sent nothing for that line.
+
+A form we sent with nothing filled in has no such words. Neither does a form signed before this was added.
+
 ## Keep what an outside company told us
 
 Some forms ask an outside signer about themselves. They may give a mailing address, a phone, an email or a title. Under **Form answers**, the card **Their details and our records** sets each answer beside what we have.
