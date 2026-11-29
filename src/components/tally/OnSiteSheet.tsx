@@ -8,6 +8,7 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { useVisualViewportBox } from '../../hooks/useVisualViewportBox'
 import { visibleBand, type VisibleBand } from '../../lib/visibleBand'
 import { onSiteSheetFit, onSiteSheetScrim, onSiteSheetTail, onSiteSheetTight, type OnSiteSheetFit } from '../../lib/materials/onSiteSheetScrim'
+import { markPhoneWindowOpen } from '../../lib/phoneSheetOpen'
 
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.85rem' }
 
@@ -52,6 +53,11 @@ export function Sheet({ title, sub, children, onClose, footer, fill }: { title: 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+  // On a phone the sheet keeps its last press at its foot, where the app's *A new version is ready* pill is pinned, and
+  // with the keys up it takes the whole room, so no band is free at the top either. It marks the pill's store as a
+  // window that fills a phone, and the pill waits until the sheet closes (finding 351).
+  const phone = useIsMobile()
+  useEffect(() => (phone ? markPhoneWindowOpen() : undefined), [phone])
   // On a phone the scrim is the part of the page that shows, so the sheet's foot stands on the keyboard's top.
   const band = useOnSiteSheetBand()
   // With the keys up the room is short (finding 310): the sheet takes all of it and gives up its handle and some padding,

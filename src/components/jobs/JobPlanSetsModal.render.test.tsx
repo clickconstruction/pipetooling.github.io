@@ -45,7 +45,7 @@ const entry: JobPlanSetsEntry = {
   sets: [
     set({ id: 's1', dated: '2026-08-11' }),
     set({ id: 's2', name: 'Permit set', kind: 'permit', dated: '2026-10-14', replaces_set_id: 's1', link: 'https://drive.google.com/drive/folders/permit' }),
-    set({ id: 's3', name: 'As-built · JP972 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', link: 'https://drive.google.com/drive/folders/asbuilt', came_at: '2026-11-01T18:00:00Z' }),
+    set({ id: 's3', name: 'As-built · JP9003 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', link: 'https://drive.google.com/drive/folders/asbuilt', came_at: '2026-11-01T18:00:00Z' }),
   ],
 }
 
@@ -78,14 +78,14 @@ describe('JobPlanSetsModal', () => {
   it('lists the set the job builds from first with its chip, the older set and our as-built, opens one, and the door closes first', () => {
     const onClose = vi.fn()
     const onOpenDocuments = vi.fn()
-    renderWithProviders(<JobPlanSetsModal job={{ id: 'j1', label: 'JP972' }} entry={entry} names={{ u1: 'Taunya' }} onClose={onClose} onOpenDocuments={onOpenDocuments} />)
-    expect(screen.getByRole('dialog', { name: 'Plans on JP972' })).toBeTruthy()
+    renderWithProviders(<JobPlanSetsModal job={{ id: 'j1', label: 'JP9003' }} entry={entry} names={{ u1: 'Taunya' }} onClose={onClose} onOpenDocuments={onOpenDocuments} />)
+    expect(screen.getByRole('dialog', { name: 'Plans on JP9003' })).toBeTruthy()
     expect(screen.getByText('3 sets of plans on this job. Open the one you want.')).toBeTruthy()
     const rows = screen.getAllByTestId('job-plan-set-row')
     expect(rows.map((r) => r.textContent)).toEqual([
       'Permit setbuilding fromPermit set · the GC · dated Oct 14, 2026Open ↗',
       'Issued setIssued set · the GC · dated Aug 11, 2026Open ↗',
-      'As-built · JP972 · 2026-11-01Nov 1 · Taunya · marks up Permit setOpen ↗',
+      'As-built · JP9003 · 2026-11-01Nov 1 · Taunya · marks up Permit setOpen ↗',
     ])
     fireEvent.click(screen.getAllByRole('button', { name: 'Open ↗' })[1]!)
     expect(opened).toEqual(['https://drive.google.com/drive/folders/issued'])

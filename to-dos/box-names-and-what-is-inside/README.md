@@ -57,7 +57,7 @@ A2, retired within minutes. Every box was a cage.
 ### 1 · The name
 
 - **One to three capital letters, then a number from 1 to 999.** No zeros in front; one letter after the
-  number allowed, `G24B` (call 1, the owner's change: Gun Dog has three such cages today). `R7`, `R89`, `AB12`.
+  number allowed, `G24B` (call 1, the owner's change: Sample Trail has three such cages today). `R7`, `R89`, `AB12`.
 - **Offered, not typed.** Add opens on the next free name: the letter most live boxes on the site carry, and
   one past its highest number. A retired box's number is not offered again. The first box on a site with no
   boxes asks for the letter once.
@@ -150,7 +150,7 @@ one place a name can be changed, to any text, until PR 1 holds it to the rule.
 
 2026-11-13, later: **a printed label carries the letters and number alone** since v2.7195, on the owner's word that a label should not depend on the rest of the name. `G12 COPPER 90` prints `G12` on tape, on the sheet and in the CSV (`labelPrintNames` in `labels.ts`). That settles half of call 4 ahead of the train: no words on a cage's or a box's label. Whether a loose pile's label adds the line is still the owner's call.
 
-2026-11-14: **the owner took the six calls, with one change and one addition**, quoted from the session that asked him: "Yes, as picked" to (1) one to three letters then a number from 1 to 999 **and one letter after the number allowed** (`G24B`; Gun Dog has three such cages today), (2) one of a kind across the whole site, (3) the line is the app's until a person says it better, (4) the line prints on a loose pile's label only, (5) old names stay and the Tidy window changes them when the office chooses, (6) the site's letter is the one most of its live boxes carry, asked once on a site with none, and (7) a new box made from a blank sticker (#329, its call 7) takes the site's next free name, not the sticker's number, with the number shown beside it. Build order approved: PR 1 here, then #329's PR 2 and PR 3, then PR 2 (the line) and PR 3 (Tidy).
+2026-11-14: **the owner took the six calls, with one change and one addition**, quoted from the session that asked him: "Yes, as picked" to (1) one to three letters then a number from 1 to 999 **and one letter after the number allowed** (`G24B`; Sample Trail has three such cages today), (2) one of a kind across the whole site, (3) the line is the app's until a person says it better, (4) the line prints on a loose pile's label only, (5) old names stay and the Tidy window changes them when the office chooses, (6) the site's letter is the one most of its live boxes carry, asked once on a site with none, and (7) a new box made from a blank sticker (#329, its call 7) takes the site's next free name, not the sticker's number, with the number shown beside it. Build order approved: PR 1 here, then #329's PR 2 and PR 3, then PR 2 (the line) and PR 3 (Tidy).
 
 2026-11-14, later: **PR 1 built** (v2.7276, migration `20261114100000_box_name_rule.sql`, `docs/recent-features/v2.7276.md`). The kernel `boxName.ts`; both Add screens open on the site's next free name with *How it sits* remembered; words typed after a name ride the where line until PR 2; Edit holds the same rule; the trigger, the carry's renumber and the seat hold it in the database; `compareLabels` already sorted `G24B` as read. A lettered twin counts its number: when `G24B` stands the next is `G25`, and `G24` is never offered, since one past the highest is the rule. The stickers card's call 7 is amended.
 

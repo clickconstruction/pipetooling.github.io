@@ -88,7 +88,8 @@ describe('GcTradeSow', () => {
   it('reads the papers all in on the chips, with no master agreement button', () => {
     const { el } = card({ status: 'draft', sent_on: null })
     expect(within(el).getByText('Master agreement signed')).toBeTruthy()
-    expect(within(el).getByText('Insured to Jun 30')).toBeTruthy()
+    // The certificate is good into next year, so the chip names the year (punch list #416).
+    expect(within(el).getByText('Insured to Jun 30, 2027')).toBeTruthy()
     expect(within(el).getByText('W-9')).toBeTruthy()
     expect(within(el).queryByRole('button', { name: 'Send the master agreement' })).toBeNull()
     expect(within(el).queryByText(/Cannot send yet/)).toBeNull()

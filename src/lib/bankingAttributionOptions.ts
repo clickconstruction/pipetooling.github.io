@@ -1,4 +1,4 @@
-import { isSelectableOption, type SearchableSelectOption } from '../components/SearchableSelect'
+import { isSelectableOption, type SearchableSelectOption } from './searchableSelectOptions'
 
 // Banking attribution picker: combine login `users` and roster `people` into one option list,
 // encoding the entity type in the value (`u:<userId>` / `p:<personId>`) so the save knows

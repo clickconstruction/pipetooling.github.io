@@ -1,0 +1,170 @@
+/**
+ * A built paper's words kept as a paper of plain words (punch list #451). Every name is made up, and every clause is a
+ * placeholder: no line here is wording anyone signs.
+ */
+import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
+import type { Clause, ContractPaper } from './assemble'
+import { KEPT_WORDS, keepPlan, keptBodyHtml, keptFromTags, keptLine, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptTags, type KeptBookRow } from './keptPaper'
+import { isSecrecyPaper } from './secrecyTag'
+import { settingsDefProblems, type SettingsDef } from './paperSettings'
+
+const SOURCE = '3f0c2a44-1111-4222-8333-444455556666'
+const choice = (key: string, label: string, says: string) => ({ key, label, labelEs: '', says, saysEs: '', out: false, fills: {}, fillsEs: {} })
+const def: SettingsDef = {
+  settings: [{ key: 'photos', label: 'Photos', labelEs: '', choices: [choice('ask', 'Ask first', 'Ask before any photo.'), choice('none', 'None', 'No photos at all.')] }],
+  fields: [{ key: 'party', label: 'Party', labelEs: '' }],
+  levels: [
+    { key: 'std', label: 'Standard', labelEs: '', alignedWith: 'Aligned with regular businesses', alignedWithEs: '', picks: { photos: 'ask' } },
+    { key: 'strict', label: 'Strict', labelEs: '', alignedWith: 'Aligned with private research labs', alignedWithEs: '', picks: { photos: 'none' } },
+  ],
+}
+const clause = (id: string, order: number, en: string, slot: string | null, when: Record<string, string> | null): Clause => ({ id, order, en, es: '', scope: 'all', v: 1, retiredAt: null, retiredBy: null, slot, when })
+const clauses: Clause[] = [
+  clause('c1', 1, 'Placeholder words about {party}.', null, null),
+  clause('c2', 2, 'Placeholder words: ask before a photo.', 'photos', { photos: 'ask' }),
+  clause('c3', 3, 'Placeholder words: no photo at all.\nA second line, with a <mark> & more.', 'photos', { photos: 'none' }),
+]
+const paper: ContractPaper = { id: SOURCE, title: 'ZZ Test built paper', name: 'the ZZ Test built paper', between: 'Click Construction and {company}', revision: 3, publishedAt: '2026-11-20T00:00:00.000Z', settingsDef: def }
+
+describe('the made-up settings list', () => {
+  it('keeps every rule of a settings list', () => {
+    expect(settingsDefProblems(def)).toEqual([])
+  })
+})
+
+describe('where a kept paper came from', () => {
+  it('is written as tags and read back the same', () => {
+    const from = { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' as const }
+    // A kept paper is a secrecy agreement by itself: the tick's own tag comes first (punch list #439).
+    expect(keptTags(from)).toEqual(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'])
+    expect(isSecrecyPaper(keptTags(from))).toBe(true)
+    expect(keptFromTags(keptTags(from))).toEqual(from)
+    expect(keptFromTags(['secrecy', ...keptTags({ ...from, lang: 'es' }), 'site'])).toEqual({ ...from, lang: 'es' })
+  })
+  it('a level with a comma in its name stays one tag', () => {
+    expect(keptTags({ sourceId: SOURCE, revision: 1, level: 'Strict, east gate', lang: 'en' })).toContain('kept-level:Strict east gate')
+  })
+  it('a paper written by hand has none, and tags that do not hold read as none', () => {
+    expect(keptFromTags(null)).toBeNull()
+    expect(keptFromTags(['nda', 'site'])).toBeNull()
+    expect(keptFromTags([`kept-from:not-an-id`, 'kept-revision:3', 'kept-level:Strict'])).toBeNull()
+    expect(keptFromTags([`kept-from:${SOURCE}`, 'kept-revision:0', 'kept-level:Strict'])).toBeNull()
+    expect(keptFromTags([`kept-from:${SOURCE}`, 'kept-revision:3'])).toBeNull()
+  })
+})
+
+describe('the attorney’s read', () => {
+  it('is the built paper’s mark on the very revision the words were kept from', () => {
+    expect(keptReadState({ revision: 3 }, { readRevision: 3 })).toBe('read')
+    expect(keptReadState({ revision: 3 }, { readRevision: 2 })).toBe('unread')
+    expect(keptReadState({ revision: 3 }, { readRevision: 4 })).toBe('unread')
+    expect(keptReadState({ revision: 3 }, { readRevision: null })).toBe('unread')
+    expect(keptReadState({ revision: 3 }, null)).toBe('gone')
+  })
+  it('is said on the paper’s line, with the paper, the revision and the level', () => {
+    const from = { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' as const }
+    expect(keptLine(from, 'ZZ Test built paper', 'read')).toBe('Made from ZZ Test built paper, revision 3, at Strict. Read by an attorney.')
+    expect(keptLine(from, 'ZZ Test built paper', 'unread')).toBe('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')
+    expect(keptLine(from, null, 'gone')).toBe('Made from revision 3, at Strict. The paper it was made from is no longer in the library.')
+  })
+  it('the words pass the plain-words rules', () => {
+    const from = { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' as const }
+    for (const words of [...Object.values(KEPT_WORDS), keptLine(from, 'ZZ Test built paper', 'read'), keptLine(from, 'ZZ Test built paper', 'unread'), keptLine(from, null, 'gone')]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('the name a kept paper starts with', () => {
+  it('says the built paper, the level and the day it was kept', () => {
+    expect(keptPaperName('ZZ Test built paper', 'Strict', '2026-11-28')).toBe('ZZ Test built paper, Strict, kept Nov 28')
+    expect(keptPaperName('ZZ Test built paper', 'Strict', null)).toBe('ZZ Test built paper, Strict, kept')
+    expect(keptPaperName('ZZ Test built paper', 'Strict', '2026-11-28', [], 'es')).toBe('ZZ Test built paper, Strict, Spanish, kept Nov 28')
+  })
+  it('takes a number when the library already holds that name', () => {
+    const first = 'ZZ Test built paper, Strict, kept Nov 28'
+    expect(keptPaperName('ZZ Test built paper', 'Strict', '2026-11-28', [first.toUpperCase()])).toBe(`${first} (2)`)
+    expect(keptPaperName('ZZ Test built paper', 'Strict', '2026-11-28', [first, `${first} (2)`])).toBe(`${first} (3)`)
+  })
+})
+
+describe('keepPlan', () => {
+  it('keeps the builder’s own words for the picks, numbered, under a heading, with every mark escaped', () => {
+    const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: { party: 'Ridgeway Builders' }, readRevision: 3, todayYmd: '2026-11-28' })
+    expect(plan.problem).toBeNull()
+    expect(plan.level).toBe('Strict')
+    expect(plan.aligned).toBe('Aligned with private research labs')
+    expect(plan.read).toBe('read')
+    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Strict. Read by an attorney.')
+    expect(plan.clauses).toBe(2)
+    expect(plan.entry).toEqual({
+      document_name: 'ZZ Test built paper, Strict, kept Nov 28',
+      book_body_html: ['<h2>ZZ Test built paper</h2>', '<p><strong>1.</strong> Placeholder words about Ridgeway Builders.</p>', '<p><strong>2.</strong> Placeholder words: no photo at all.<br>A second line, with a &lt;mark&gt; &amp; more.</p>'].join('\n'),
+      book_body_format: 'html',
+      audience: 'staff',
+      tags: ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Strict'],
+    })
+    // The between line names one company. A kept paper is the same words for everyone, so it is not in the body.
+    expect(plan.entry?.book_body_html).not.toContain('Click Construction and')
+  })
+  it('another level keeps other words, and the name typed over the first one is the name kept', () => {
+    const plan = keepPlan({ paper, clauses, picks: { photos: 'ask' }, fields: { party: 'Ridgeway Builders' }, readRevision: 3, name: '  ZZ Test site paper  ', taken: ['ZZ Test site paper'] })
+    expect(plan.level).toBe('Standard')
+    expect(plan.entry?.document_name).toBe('ZZ Test site paper')
+    expect(plan.entry?.book_body_html).toContain('<p><strong>2.</strong> Placeholder words: ask before a photo.</p>')
+    expect(plan.entry?.tags).toContain('kept-level:Standard')
+  })
+  it('a paper no attorney has read is not held: its line says so', () => {
+    const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: { party: 'Ridgeway Builders' }, readRevision: 2, todayYmd: '2026-11-28' })
+    expect(plan.problem).toBeNull()
+    expect(plan.entry).not.toBeNull()
+    expect(plan.read).toBe('unread')
+    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')
+  })
+  it('a blank with no value holds it, in the builder’s own words, and nothing is written', () => {
+    const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: {}, readRevision: 3 })
+    expect(plan.entry).toBeNull()
+    expect(plan.problem).toBe('Clause 1 has a blank with no value: Party.')
+    expect(plan.level).toBe('Strict')
+  })
+  it('a setting unpicked, a draft, and a paper of plain words each hold it', () => {
+    expect(keepPlan({ paper, clauses, picks: null, readRevision: 3 }).entry).toBeNull()
+    expect(keepPlan({ paper, clauses, picks: null, readRevision: 3 }).problem).toBeTruthy()
+    expect(keepPlan({ paper: { ...paper, revision: 0 }, clauses, picks: { photos: 'none' }, fields: { party: 'Ridgeway Builders' }, readRevision: null }).problem).toBe('The ZZ Test built paper is a draft. Publish it before it goes.')
+    expect(keepPlan({ paper: { ...paper, settingsDef: null }, clauses, picks: null, readRevision: null }).problem).toBe('ZZ Test built paper is not built from settings. It is a paper of plain words already.')
+  })
+  it('the body alone is the heading and the clauses, each under its number', () => {
+    expect(keptBodyHtml({ title: 'A & B', clauses: [{ id: 'x', v: 1, n: 1, text: ' One. ' }], exhibit: [{ id: 'y', v: 1, n: 2, text: 'Two.' }] })).toBe('<h2>A &amp; B</h2>\n<p><strong>1.</strong> One.</p>\n<p><strong>2.</strong> Two.</p>')
+  })
+})
+
+describe('the kept papers a library holds', () => {
+  const tags = (revision: number, level: string) => [`kept-from:${SOURCE}`, `kept-revision:${revision}`, `kept-level:${level}`]
+  const book: KeptBookRow[] = [
+    { id: SOURCE, document_name: 'ZZ Test built paper', tags: [], revision: 3, read_revision: 2 },
+    { id: 'k1', document_name: 'Kept at rev 3', tags: tags(3, 'Strict') },
+    { id: 'k2', document_name: 'Kept at rev 2', tags: tags(2, 'Strict') },
+    { id: 'k3', document_name: 'Kept at Standard', tags: tags(2, 'Standard') },
+    { id: 'h1', document_name: 'Written by hand', tags: ['nda'] },
+  ]
+  it('each says where it came from, and a paper written by hand says nothing', () => {
+    expect(keptPaperOf(book[1]!, book)).toEqual({ id: 'k1', name: 'Kept at rev 3', from: { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' }, read: 'unread', line: 'Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.' })
+    expect(keptPaperOf(book[2]!, book)?.read).toBe('read')
+    expect(keptPaperOf(book[4]!, book)).toBeNull()
+    expect(keptPaperOf(book[0]!, book)).toBeNull()
+  })
+  it('the built paper gone from the library is said, not guessed', () => {
+    const k = keptPaperOf(book[1]!, book.slice(1))
+    expect(k?.read).toBe('gone')
+    expect(k?.line).toBe('Made from revision 3, at Strict. The paper it was made from is no longer in the library.')
+  })
+  it('at one level, the ones an attorney read come first, then the newest revision', () => {
+    expect(keptPapersAtLevel(book, SOURCE, 'strict').map((k) => k.id)).toEqual(['k2', 'k1'])
+    expect(keptPapersAtLevel(book, SOURCE, 'Standard').map((k) => k.id)).toEqual(['k3'])
+    expect(keptPapersAtLevel(book, SOURCE, 'Elevated')).toEqual([])
+    expect(keptPapersAtLevel(book, SOURCE, 'Strict', 'es')).toEqual([])
+  })
+  it('the mark put on a revision later reads on every paper kept from it', () => {
+    const later = book.map((b) => (b.id === SOURCE ? { ...b, read_revision: 3 } : b))
+    expect(keptPapersAtLevel(later, SOURCE, 'Strict').map((k) => `${k.id} ${k.read}`)).toEqual(['k1 read', 'k2 unread'])
+  })
+})

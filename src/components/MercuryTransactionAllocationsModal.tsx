@@ -9,6 +9,7 @@ import { mercuryPostedOnALaterDay, mercurySwipeAtIso } from '../lib/mercurySwipe
 import { formatMercuryDebitCardIdCompact, mercuryDebitCardIdFromRaw } from '../lib/mercuryRawDebitCard'
 import { pushRecentPersonUserId, readRecentPersonUserIds } from '../lib/mercuryAllocRecentPersonUserIds'
 import { shortUuidPrefix } from '../lib/shortUuidPrefix'
+import type { MercuryJobSplit } from '../lib/tallyJobSplits'
 import {
   isSelectableOption,
   SearchableSelect,
@@ -45,11 +46,8 @@ type ReplaceMercuryTransactionSplitsCall = {
   p_user_id: string | null
 }
 
-export type MercuryJobSplit = {
-  job_id: string
-  amount: number
-  note?: string | null
-}
+/** One job's share of a transaction. The type lives in `src/lib/tallyJobSplits.ts`, so a kernel can name it without reading this file (punch list #434). */
+export type { MercuryJobSplit }
 
 /** Snapshot of person/job splits after a successful save (for optimistic parent updates). */
 export type MercuryAllocSavedDetail = {

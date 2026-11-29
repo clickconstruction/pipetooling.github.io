@@ -128,10 +128,10 @@ export function RecordQuestions({ record, role, io, onAskOpenChange }: { record:
           {data ? recordQuestionsMeta(data.requests) : loading ? 'reading…' : ''}
         </span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
-          <SmallButton onClick={() => openAsk('estimators')} title={`Ask the estimators about ${piece.label}: a bid, its plans, its price. The answer comes back here.`}>
+          <SmallButton thumb onClick={() => openAsk('estimators')} title={`Ask the estimators about ${piece.label}: a bid, its plans, its price. The answer comes back here.`}>
             Ask the estimators
           </SmallButton>
-          <SmallButton onClick={() => openAsk('dispatch')} title={`Ask Dispatch about ${piece.label}: a crew, a day on site. The answer comes back here.`}>
+          <SmallButton thumb onClick={() => openAsk('dispatch')} title={`Ask Dispatch about ${piece.label}: a crew, a day on site. The answer comes back here.`}>
             Ask Dispatch
           </SmallButton>
         </span>

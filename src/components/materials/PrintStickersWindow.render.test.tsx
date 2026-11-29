@@ -28,7 +28,7 @@ vi.mock('../../hooks/useAuth', async () => {
 import PrintStickersWindow from './PrintStickersWindow'
 
 const box = (id: string, jobId: string, label: string, over: Partial<Container> = {}): Container => ({ id, jobId, label, kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-11-01T00:00:00Z', ...over })
-const juniper: OnSiteFindJob = { jobId: 'j1', label: 'JP1204 · Juniper Ridge', number: 'JP1204', name: 'Juniper Ridge', address: '12 Kiln Road', containers: [box('7d759246-8476-4a37-884f-ed1562d5663f', 'j1', 'R12'), box('un', 'j1', 'Unsorted', { kind: 'unsorted' })], lines: [], places: [] }
+const juniper: OnSiteFindJob = { jobId: 'j1', label: 'JP1204 · Juniper Ridge', number: 'JP1204', name: 'Juniper Ridge', address: '12 Kiln Road', containers: [box('1a2b3c4d-0000-4000-8000-000000009003', 'j1', 'R12'), box('un', 'j1', 'Unsorted', { kind: 'unsorted' })], lines: [], places: [] }
 const bare: OnSiteFindJob = { jobId: 'j3', label: 'JP1071 · Larkspur Dental', number: 'JP1071', name: 'Larkspur Dental', containers: [box('un3', 'j3', 'Unsorted', { kind: 'unsorted' })], lines: [], places: [] }
 const quiet = { error: null, raw: null, retry: () => {} }
 /** The cards' reads as spies that never answer, so a card is read as it stands without them; a browser with USB and no printer. */
@@ -54,7 +54,7 @@ describe('PrintStickersWindow', () => {
   })
 
   it('a card says the runs so far, the stickers reserved and not on a box yet, and the name a new run opens on', async () => {
-    const runs = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', [run('j1', ['R13', 'R14', 'R15'], [sticker(1, 'R13', '7d759246-8476-4a37-884f-ed1562d5663f'), sticker(2, 'R14'), sticker(3, 'R15')])]]]))
+    const runs = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', [run('j1', ['R13', 'R14', 'R15'], [sticker(1, 'R13', '1a2b3c4d-0000-4000-8000-000000009003'), sticker(2, 'R14'), sticker(3, 'R15')])]]]))
     const sites = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', { site: 'Juniper Ridge Estates', names: { boxes: [{ label: 'R12', kind: 'cage', retiredAt: null }], blankNames: ['R14', 'R15'] } }], ['j3', { site: '', names: { boxes: [], blankNames: [] } }]]))
     const onOpenJob = vi.fn()
     renderWithProviders(<PrintStickersWindow jobs={[bare, juniper]} role="assistant" loading={false} failure={quiet} reads={reads({ runs, sites })} onOpenJob={onOpenJob} onClose={() => {}} />)
@@ -83,7 +83,7 @@ describe('PrintStickersWindow', () => {
   })
 
   it('the reserved line carries the press that prints those stickers, and it opens the window on their run with nothing minted (v2.7523)', async () => {
-    const runs = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', [run('j1', ['R13', 'R14', 'R15'], [sticker(1, 'R13', '7d759246-8476-4a37-884f-ed1562d5663f'), sticker(2, 'R14'), sticker(3, 'R15')])]]]))
+    const runs = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', [run('j1', ['R13', 'R14', 'R15'], [sticker(1, 'R13', '1a2b3c4d-0000-4000-8000-000000009003'), sticker(2, 'R14'), sticker(3, 'R15')])]]]))
     const sites = vi.fn(async (_ids: ReadonlyArray<string>) => new Map([['j1', { site: '', names: { boxes: [{ label: 'R12', kind: 'cage', retiredAt: null }], blankNames: ['R14', 'R15'] } }], ['j3', { site: '', names: { boxes: [], blankNames: [] } }]]))
     renderWithProviders(<PrintStickersWindow jobs={[bare, juniper]} role="assistant" loading={false} failure={quiet} reads={reads({ runs, sites })} onOpenJob={() => {}} onClose={() => {}} />)
     const press = await screen.findByTestId('print-stickers-reserved-press')

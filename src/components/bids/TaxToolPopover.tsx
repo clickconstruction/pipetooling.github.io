@@ -1,13 +1,10 @@
 import { useState } from 'react'
 import { ToolFooter, ToolPopover } from './RowScopePicker'
-import { useRowScope, type ScopedRow } from '../../hooks/useRowScope'
+import { useRowScope } from '../../hooks/useRowScope'
+import type { TaxToolRow } from '../../lib/bids/rowMarkToolRows'
 
-export type TaxToolRow = ScopedRow & {
-  /** True while the row's material is taxed. */
-  taxable: boolean
-  /** False for an Equipment row or one with no material — nothing to tax. */
-  hasMaterial: boolean
-}
+/** The tool's row type lives in `src/lib/bids/rowMarkToolRows.ts`, beside the kernel that builds the rows (punch list #434). */
+export type { TaxToolRow }
 
 type Props = {
   rows: ReadonlyArray<TaxToolRow>

@@ -76,7 +76,8 @@ import { RobotCheckedInLine } from '../components/bids/RobotCheckedInLine'
 import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
-import { bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
+import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
 import { BidsLensBar } from '../components/bids/BidsLensBar'
 import { BidCellHistoryProvider } from '../hooks/useBidHistoryCells'
@@ -211,6 +212,16 @@ export default function Bids() {
   // Role gates that say something (v2.2882): a superintendent's link to an
   // office-only tab toasts once and lands on the Bid board — not a silent rewrite.
   const { bounce: roleGateBounce } = useRoleGate(myRole, authUser?.id)
+  // No signal is not a refusal (punch list #306): the words say which, and the role is read again when the signal is back.
+  const online = useOnlineStatus()
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    const back = online && !wasOnline.current
+    wasOnline.current = online
+    if (back && myRole == null && authUser?.id) void loadRole()
+    // The role's loader is made new on every draw: the signal coming back is the one thing this waits on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online])
   // Marks for a teammate (v2.4297): the people a bid can be marked for, and who sent one.
   useEffect(() => {
     setBidMarkPeople(
@@ -1757,7 +1768,7 @@ export default function Bids() {
   if (!canOpenBids(myRole)) {
     return (
       <div style={{ padding: '2rem' }}>
-        <p>You do not have access to Bids.</p>
+        <p>{bidsClosedWords(myRole, online)}</p>
       </div>
     )
   }

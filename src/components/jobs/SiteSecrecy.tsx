@@ -4,15 +4,18 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { jobPapersChanged } from '../../hooks/useJobsClosedToMe'
 import {
   type SecrecyCounts,
+  type SecrecyOutside,
   type SecrecyPreview,
   type SecrecySite,
   type SiteSecrecyRow,
+  SITE_SECRECY_ANCHOR,
   SITE_SECRECY_WORDS as W,
   TURNED_OFF_TOAST,
   canReadSecrecy,
   canTurnSecrecy,
   onCountSentences,
   onSinceSentence,
+  outsideSentence,
   previewValues,
   secrecyLead,
   secrecyPapers,
@@ -26,14 +29,20 @@ import type { BookPaperRow } from '../../lib/jobs/jobPapers'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
+import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
+import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
+import { keptPaperOf } from '../../lib/contracts/keptPaper'
+import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page, and on a lone job's
  * Documents tab. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
- * paper our own people sign, picked from the Contract Book, then the jobs it shuts and the people it asks, counted
- * before the last press. On, it says since when, the paper, the jobs that carry it and who has signed.
+ * paper our own people sign, picked from the Contract library, then the jobs it shuts and the people it asks, counted
+ * before the last press. The panel opens the library in place, so a paper that is not written yet has a door, and it
+ * reads the library again when that window closes and when the person comes back to this tab. On, it says since when, the paper, the jobs that carry it and who has signed.
  *
  * The four office roles press. The estimator reads and presses nothing. Anyone else sees nothing. While the database
  * has no `site_secrecy` yet the block draws nothing, so a client ahead of its migration offers no dead press.
@@ -66,12 +75,19 @@ export interface SiteSecrecyProps {
   boxed?: boolean
   /** Told after secrecy was turned on or off, so a neighbour that lists the job's papers reads again. */
   onChanged?: () => void
+  /**
+   * The jobs at the site's address that are outside the development, from the page that draws the block. They are
+   * not shut, so the block says so before the blue press, with the page's own press that puts them in.
+   */
+  outside?: SecrecyOutside | null
   /** The reads and presses. A smoke hands a fake. */
   io?: SiteSecrecyIo
   testId?: string
+  /** Told whether secrecy is on each time the read settles, so the page's head can say so and lead here. */
+  onOn?: (on: boolean) => void
 }
 
-export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged, io = supabaseSiteSecrecyIo, testId = 'site-secrecy' }: SiteSecrecyProps) {
+export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy', onOn }: SiteSecrecyProps) {
   const headingId = useId()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -81,6 +97,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const siteKey = 'developmentId' in site ? `d:${site.developmentId}` : `a:${site.address}`
   const siteOf = useRef(site)
   siteOf.current = site
+  // A job put in the development changes what the site reaches, so the counts are read again when this moves.
+  const outsideJobs = outside?.jobs ?? 0
 
   const [read, setRead] = useState<Read>({ kind: 'reading' })
   const [counts, setCounts] = useState<SecrecyCounts | null>(null)
@@ -92,6 +110,10 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const [previewFailure, setPreviewFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [panelAttempt, setPanelAttempt] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  // The builder's window, and the paper it kept: picked once the library is read again and holds it.
+  const [builderOpen, setBuilderOpen] = useState(false)
+  const [wantPick, setWantPick] = useState<string | null>(null)
   const [busy, setBusy] = useState<'on' | 'off' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const live = useRef(true)
@@ -123,9 +145,9 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
     return () => {
       mine = false
     }
-  }, [canRead, io, siteKey, attempt])
+  }, [canRead, io, siteKey, attempt, outsideJobs])
 
-  // The panel's own reads, once it is open: the Contract Book and what the press would reach.
+  // The panel's own reads, once it is open: the Contract library and what the press would reach.
   useEffect(() => {
     if (!open) return
     let mine = true
@@ -133,7 +155,7 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
     setPreviewFailure(null)
     io.readBook().then(
       (rows) => mine && setBook(rows),
-      (e: unknown) => mine && setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract Book')),
+      (e: unknown) => mine && setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract library')),
     )
     io.preview(siteOf.current).then(
       (p) => mine && setPreview(p),
@@ -142,15 +164,59 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
     return () => {
       mine = false
     }
-  }, [open, io, siteKey, panelAttempt])
+  }, [open, io, siteKey, panelAttempt, outsideJobs])
+
+  // A paper written in another tab, or another window of the app, shows when the person comes back to this one.
+  useEffect(() => {
+    if (!open) return
+    const onBack = () => {
+      if (document.visibilityState === 'visible') setPanelAttempt((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onBack)
+    return () => document.removeEventListener('visibilitychange', onBack)
+  }, [open])
 
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
+  // What each kept paper says of itself, by its entry's id.
+  const keptLines = useMemo(() => {
+    const m = new Map<string, { line: string; read: string }>()
+    for (const row of book ?? []) {
+      const k = keptPaperOf(row, book ?? [])
+      if (k) m.set(k.id, { line: k.line, read: k.read })
+    }
+    return m
+  }, [book])
+  // A pick whose paper left the library, or lost its words, is no pick.
+  useEffect(() => {
+    if (picked && papers && !papers.some((p) => p.bookDocumentId === picked && p.hasWords)) setPicked(null)
+  }, [picked, papers])
+  // The paper the builder just kept is picked as soon as the list holds it.
+  useEffect(() => {
+    if (wantPick && papers?.some((p) => p.bookDocumentId === wantPick && p.hasWords)) {
+      setPicked(wantPick)
+      setWantPick(null)
+    }
+  }, [wantPick, papers])
+  // A paper built from settings is not in the list, but its words can be kept as one that is.
+  // The builder's press is drawn for whoever turns secrecy on, whatever the library holds (the person's call of
+  // 2026-11-29): with no paper built from settings the window says so and leads to where one is made. The live
+  // library held none, so nobody was offered the press.
+  const canBuild = canTurn
   const row = read.kind === 'read' ? read.row : null
+  const isOn = row != null
+  const tellOn = useRef(onOn)
+  tellOn.current = onOn
+  useEffect(() => {
+    if (read.kind === 'read') tellOn.current?.(isOn)
+  }, [read.kind, isOn])
 
   const close = useCallback(() => {
     setOpen(false)
     setPicked(null)
     setError(null)
+    setLibraryOpen(false)
+    setBuilderOpen(false)
+    setWantPick(null)
   }, [])
 
   const turnOn = useCallback(async () => {
@@ -199,9 +265,22 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const button = turnOnButton(preview, picked != null, busy === 'on')
   const reach = preview ? previewValues(preview) : null
   const onCounts = counts ? onCountSentences(counts) : null
+  // The jobs at the address that are outside the development: said to whoever presses, with the page's own press.
+  const outsideWords = canTurn ? outsideSentence(outside, row != null) : null
+  const outsideLine =
+    outsideWords && outside ? (
+      <div data-testid={`${testId}-outside`} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', padding: '0.5rem 0.65rem', borderRadius: 7, background: 'var(--bg-amber-tint)', border: '1px solid var(--bg-amber-200)' }}>
+        <p style={{ ...muted, color: 'var(--text-amber-800)' }}>
+          <ValueSentence text={outsideWords} />
+        </p>
+        <button type="button" style={linkPress} disabled={busy != null || outside.busy === true} onClick={outside.onPutIn}>
+          {outside.putInLabel}
+        </button>
+      </div>
+    ) : null
 
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={boxed ? box : plain}>
+    <section id={boxed ? SITE_SECRECY_ANCHOR : undefined} aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={boxed ? box : plain}>
       <h3 id={headingId} style={heading}>
         {W.heading}
       </h3>
@@ -230,6 +309,7 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
           <p style={muted}>
             {W.once} {W.later}
           </p>
+          {outsideLine}
           {canTurn ? (
             <button type="button" style={linkPress} disabled={busy != null} onClick={() => void turnOff()}>
               {busy === 'off' ? W.turningOff : W.turnOff}
@@ -261,7 +341,7 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
               ) : papers == null ? (
                 <p style={muted}>Loading…</p>
               ) : papers.length === 0 ? (
-                <p style={muted}>{W.noPapers}</p>
+                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={W.noPapersTail} {...(canBuild ? { orNext: { label: KEPT_WINDOW_WORDS.open, onPress: () => setBuilderOpen(true) } } : {})} />
               ) : (
                 <div role="radiogroup" aria-label={W.pickPaper} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   {papers.map((p) => {
@@ -279,11 +359,30 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
                         <span aria-hidden="true" style={{ ...dot, ...(on ? { borderColor: '#2563eb', background: '#2563eb', boxShadow: 'inset 0 0 0 3px var(--surface)' } : {}) }} />
                         <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
                         <span style={muted}>{p.from}</span>
+                        {/* A paper kept from the builder says its level and whether an attorney read it, before it is picked. */}
+                        {keptLines.get(p.bookDocumentId) ? (
+                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.read} style={{ ...muted, flexBasis: '100%', color: keptLines.get(p.bookDocumentId)!.read === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' }}>
+                            {keptLines.get(p.bookDocumentId)!.line}
+                          </span>
+                        ) : null}
                       </button>
                     )
                   })}
                 </div>
               )}
+              {papers && papers.length > 0 ? (
+                <p style={{ ...muted, display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {W.notHere}
+                  <button type="button" style={{ ...linkPress, alignSelf: 'center' }} disabled={busy != null} onClick={() => setLibraryOpen(true)}>
+                    {W.openLibrary}
+                  </button>
+                  {canBuild ? (
+                    <button type="button" style={{ ...linkPress, alignSelf: 'center' }} disabled={busy != null} onClick={() => setBuilderOpen(true)}>
+                      {KEPT_WINDOW_WORDS.open}
+                    </button>
+                  ) : null}
+                </p>
+              ) : null}
               <p style={step}>{W.whatHappens}</p>
               {previewFailure ? (
                 <OfflineRetryPanel failure={previewFailure} onRetry={() => setPanelAttempt((n) => n + 1)} surface="site-secrecy-reach" idempotent />
@@ -309,6 +408,7 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
                   {error}
                 </p>
               ) : null}
+              {outsideLine}
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button type="button" style={{ ...bluePress, ...(button.dead ? deadPress : {}) }} disabled={button.dead} onClick={() => void turnOn()}>
                   {button.label}
@@ -325,6 +425,29 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
         <p style={{ ...muted, color: 'var(--text-red-700)' }} role="alert">
           {error}
         </p>
+      ) : null}
+      {/* The Contract library, in place: the window People and Documents open. The panel reads again after a save and when it closes. */}
+      {canTurn && open ? (
+        <AgreementsContractLibrary
+          open={libraryOpen}
+          onClose={() => {
+            setLibraryOpen(false)
+            setPanelAttempt((n) => n + 1)
+          }}
+          onChanged={() => setPanelAttempt((n) => n + 1)}
+        />
+      ) : null}
+      {/* The builder, in a window over the panel (punch list #451): its words are kept as a paper, and the panel picks it. */}
+      {canTurn && open && builderOpen && book ? (
+        <KeptPaperBuilderWindow
+          book={book}
+          onClose={() => setBuilderOpen(false)}
+          onKept={(id) => {
+            setBuilderOpen(false)
+            setWantPick(id)
+            setPanelAttempt((n) => n + 1)
+          }}
+        />
       ) : null}
     </section>
   )

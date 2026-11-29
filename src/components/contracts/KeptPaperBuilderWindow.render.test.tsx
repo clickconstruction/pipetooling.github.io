@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+/**
+ * **Build a paper from settings** (punch list #451), over a fake of its reads and its one write: the walk is the
+ * builder's own, for a site; before the press a person reads the level and whether an attorney read that revision;
+ * a paper already kept at the level is offered first; **Keep these words as a paper** writes the builder's words as
+ * plain words and hands the new paper back. Made-up names, placeholder clauses.
+ */
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { KeptPaperIo } from '../../lib/contracts/keptPaperIo'
+import { DEMO_BUILT_ID, demoBuilt, demoBuiltRow, demoKeptRow } from '../../test/fixtures/keptPaperDemo'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { KeptPaperBuilderWindow } from './KeptPaperBuilderWindow'
+
+vi.mock('../../lib/supabase', async () => {
+  const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
+  return { supabase: makeSupabaseStub() }
+})
+vi.mock('../../hooks/useAuth', async () => {
+  const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
+  return useAuthModuleMock({ role: 'controller' })
+})
+
+function fakeIo(over: Partial<KeptPaperIo> = {}): KeptPaperIo {
+  return {
+    readBuilt: vi.fn(async () => demoBuilt()),
+    readPackets: vi.fn(async () => [{ id: 'pk1', name: 'ZZ Test papers' }, { id: 'pk2', name: 'Job papers (test only)' }]),
+    keep: vi.fn(async () => 'kept-new'),
+    ...over,
+  }
+}
+const pressNext = () => fireEvent.click(screen.getByRole('button', { name: /^Next/ }))
+/** From the basis, with the first level picked, to the review. */
+function walkToReview() {
+  pressNext() // the site
+  pressNext() // photos
+  pressNext() // the term
+  pressNext() // the review
+}
+const keepPress = () => screen.getByRole('button', { name: 'Keep these words as a paper' }) as HTMLButtonElement
+
+afterEach(() => cleanup())
+
+describe('KeptPaperBuilderWindow', () => {
+  it('walks the builder for the site, says the level and that no attorney has read it, and keeps the words as a plain paper', async () => {
+    const io = fakeIo()
+    const onKept = vi.fn()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={onKept} io={io} />)
+    expect(await screen.findByRole('dialog', { name: 'Build a paper from settings' })).toBeTruthy()
+    // One built paper is the paper: no pick is asked. The walk is the site's.
+    expect(await screen.findByText('Pick the level this site’s paper should express.')).toBeTruthy()
+    expect(io.readBuilt).toHaveBeenCalledWith(DEMO_BUILT_ID)
+    walkToReview()
+    const review = screen.getByTestId('kept-paper-review')
+    // This list has no notice, so no box was ticked and the review does not say one was.
+    expect(screen.getByRole('dialog').textContent).not.toContain('You ticked the disclaimer')
+    // The blank no choice fills holds the press, and its note goes to the blank.
+    expect(keepPress().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Type The protected party first.' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('The protected party'))
+    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    // Before the press: where the words come from, the level, and that no attorney has read this revision.
+    const line = within(review).getByTestId('kept-paper-line')
+    expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Not yet read by an attorney.')
+    expect(line.getAttribute('data-read')).toBe('unread')
+    // An unread paper is not refused.
+    expect(keepPress().disabled).toBe(false)
+    expect(screen.getByText('Nobody is asked to sign until secrecy is turned on.')).toBeTruthy()
+    // The words to be kept can be read first.
+    expect(within(review).getByTestId('kept-paper-words').textContent).toContain('Placeholder: secrecy lasts one year, for Ridgeway Sample Holdings.')
+    expect(within(review).getByTestId('kept-paper-words').textContent).toContain('Placeholder: ask before a photo.')
+    // The name it starts with can be typed over, and the packet picked.
+    const name = screen.getByLabelText('Name in the library') as HTMLInputElement
+    expect(name.value).toMatch(/^ZZ Test built paper, Standard, kept /)
+    fireEvent.change(name, { target: { value: 'ZZ Test site secrecy paper' } })
+    fireEvent.change(screen.getByLabelText('Packet'), { target: { value: 'pk2' } })
+    fireEvent.click(keepPress())
+    await waitFor(() => expect(io.keep).toHaveBeenCalledTimes(1))
+    expect(io.keep).toHaveBeenCalledWith('pk2', {
+      document_name: 'ZZ Test site secrecy paper',
+      book_body_html: ['<h2>ZZ Test built paper</h2>', '<p><strong>1.</strong> Placeholder: secrecy lasts one year, for Ridgeway Sample Holdings.</p>', '<p><strong>2.</strong> Placeholder: ask before a photo.</p>'].join('\n'),
+      book_body_format: 'html',
+      audience: 'staff',
+      tags: ['secrecy', `kept-from:${DEMO_BUILT_ID}`, 'kept-revision:3', 'kept-level:Standard'],
+    })
+    await waitFor(() => expect(onKept).toHaveBeenCalledWith('kept-new'))
+    expect(await screen.findByText('ZZ Test site secrecy paper is kept in the Contract library.')).toBeTruthy()
+  })
+
+  it('a revision an attorney read says so, in green words', async () => {
+    const io = fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 3 })) })
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(3)]} onClose={() => {}} onKept={() => {}} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    const line = screen.getByTestId('kept-paper-line')
+    expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Read by an attorney.')
+    expect(line.getAttribute('data-read')).toBe('read')
+  })
+
+  it('offers a paper already kept at this level first, the one an attorney read on top, and Use this one hands it back', async () => {
+    const io = fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 2 })) })
+    const onKept = vi.fn()
+    const book = [demoBuiltRow(2), demoKeptRow('k-new', 'Kept from revision 3', 'Standard', 3), demoKeptRow('k-read', 'Kept from revision 2', 'Standard', 2), demoKeptRow('k-strict', 'Kept at Strict', 'Strict', 2)]
+    renderWithProviders(<KeptPaperBuilderWindow book={book} onClose={() => {}} onKept={onKept} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    const already = screen.getByTestId('kept-paper-already')
+    expect(within(already).getByText('A paper is already kept at this level.')).toBeTruthy()
+    const names = Array.from(already.querySelectorAll('b')).map((b) => b.textContent)
+    expect(names).toEqual(['Kept from revision 2', 'Kept from revision 3'])
+    expect(within(already).getByText('Made from ZZ Test built paper, revision 2, at Standard. Read by an attorney.')).toBeTruthy()
+    expect(within(already).queryByText('Kept at Strict')).toBeNull()
+    fireEvent.click(within(already).getByRole('button', { name: 'Use this one: Kept from revision 2' }))
+    expect(onKept).toHaveBeenCalledWith('k-read')
+    expect(io.keep).not.toHaveBeenCalled()
+  })
+
+  it('with no packet in the library the press is held and says where one is made', async () => {
+    const io = fakeIo({ readPackets: vi.fn(async () => []) })
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    expect(keepPress().disabled).toBe(true)
+    expect(screen.getByText('No packet is made yet. Make one in the Contract library first.')).toBeTruthy()
+  })
+
+  it('a keep that fails says why and leaves the walk as it was', async () => {
+    const io = fakeIo({ keep: vi.fn(async () => Promise.reject(new Error('new row violates row-level security policy'))) })
+    const onKept = vi.fn()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={onKept} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    fireEvent.change(screen.getByLabelText('The protected party'), { target: { value: 'Ridgeway Sample Holdings' } })
+    fireEvent.click(keepPress())
+    expect((await screen.findByRole('alert')).textContent).toContain('row-level security')
+    expect(onKept).not.toHaveBeenCalled()
+    expect(keepPress().disabled).toBe(false)
+  })
+
+  it('with two built papers it asks which, and with none it says where a paper’s settings are made', async () => {
+    const io = fakeIo()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(), { ...demoBuiltRow(), id: 'b2', document_name: 'A second built paper' }]} onClose={() => {}} onKept={() => {}} io={io} />)
+    expect(await screen.findByText('Which paper is it built from?')).toBeTruthy()
+    expect(io.readBuilt).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'ZZ Test built paper' }))
+    expect(await screen.findByText('Pick the level this site’s paper should express.')).toBeTruthy()
+    cleanup()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoKeptRow('k1', 'Kept at Strict', 'Strict', 3)]} onClose={() => {}} onKept={() => {}} io={fakeIo()} />)
+    expect(await screen.findByText('No paper in the Contract library is built from settings yet.')).toBeTruthy()
+    // What one takes, the door to where it is made, in a new tab so the panel stays, and the road that works today.
+    expect(screen.getByText('A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.')).toBeTruthy()
+    expect(screen.getByText('That takes the agreement’s own wording.')).toBeTruthy()
+    const door = screen.getByRole('link', { name: 'Open Contracts and clauses' })
+    expect(door.getAttribute('href')).toBe('/settings?tab=settings-clauses')
+    expect(door.getAttribute('target')).toBe('_blank')
+    expect(screen.getByText('To turn secrecy on today, write the paper by hand. Close this window and press Open the Contract library.')).toBeTruthy()
+  })
+
+  it('a read that fails draws the retry panel, and a paper that is no longer built says so', async () => {
+    const io = fakeIo({ readBuilt: vi.fn(async () => Promise.reject(new Error('permission denied for table contract_clauses'))) })
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={io} />)
+    expect(await screen.findByText(/permission denied for table contract_clauses/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Keep these words as a paper' })).toBeNull()
+    cleanup()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={fakeIo({ readBuilt: vi.fn(async () => null) })} />)
+    expect(await screen.findByText('This paper is no longer built from settings in the Contract library.')).toBeTruthy()
+  })
+})

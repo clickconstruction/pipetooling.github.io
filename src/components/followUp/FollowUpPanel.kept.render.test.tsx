@@ -15,6 +15,7 @@ import { buildMessagesKeptQueue, messagesKeptKey, type MessagesKeptQueue } from 
 import { followUpInputFromRows, followUpNewLane, type FollowUpContactRow, type FollowUpMessageRow, type FollowUpRows } from '../../lib/followUp/followUpRows'
 import { followUpQueue, QUEUE_READ_OFFLINE_WORDS } from '../../lib/followUp/queue'
 import type { FollowUpIo } from '../../lib/followUp/followUpIo'
+import { OUR_MOVE_WHY } from '../../lib/followUp/waitChip'
 import { OFFLINE_ERROR_MESSAGE } from '../../lib/networkErrorMessage'
 import { DatabaseError } from '../../utils/errorHandling'
 import { FollowUpPanel, type FollowUpPanelProps } from './FollowUpPanel'
@@ -445,8 +446,10 @@ describe('FollowUpPanel, the kept queue (punch list #183 PR 5)', () => {
     renderPanel({ todayYmd: '2026-10-03', nowIso: '2026-10-03T13:00:00.000Z' })
     await keptUp()
     const row = rowIn('New', 'marisol')
-    expect(row.getByText(/yesterday/)).toBeTruthy()
-    expect(row.queryByText(/today at/)).toBeNull()
+    // The wait is the chip's (v2.8773): counted from her line against this morning's clock, where the evening it was
+    // kept read 4 h. The grey line under the name says the wait no more, in either day's words.
+    expect(row.getByTitle(OUR_MOVE_WHY).textContent).toBe('Our move · 1 d')
+    expect(row.queryByText(/yesterday|today at/)).toBeNull()
   })
 
   it('without keptRead (GC projects’ tab) reads nothing from the store and writes nothing', async () => {

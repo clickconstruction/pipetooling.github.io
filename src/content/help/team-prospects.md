@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, estimator
 keywords: try out, trial helper, try-out, prospects, team, hiring, candidates, rank, crew, recruiting, hire, roles, columns, board, roster, office, add to roster, onboarding
 order: 40
 ---
-The Hiring tab on Prospects is a board of people who might join the crew. When a spot opens up, you already know who to call first.
+The Hiring board is a board of people who might join the crew. It sits under **Hires** on Prospects, from **2 Decide** to **Ours**. When a spot opens up, you already know who to call first.
 
 The Prospects page has two pipelines, or lists. **Customers** are leads who might buy work. **Hiring** is people who might join the crew. The Hiring board has one column for each role you are hiring for.
 
@@ -61,11 +61,11 @@ You can delete a role column only once **every candidate in it has been deleted 
 
 ## Who can see this
 
-The Hiring tab is granted **per person**, on top of normal Prospects access. If you don't see the tab, you have not been granted it.
+The Hiring board is granted **per person**, on top of normal Prospects access. If you don't see **Hires**, you have not been granted it.
 
 A dev turns it on for someone on that person's desk. You open the desk from People → Users. Under **Access & account**, the dev ticks the **Hiring board** box on the **Extra access** row.
 
-**If a column was shared with you** instead, the Hiring tab shows just the columns shared with you. It shows them on **Screen, Interview and Try-out** only. There is no Hire or Review stage, no Sources table and no other column.
+**If a column was shared with you** instead, **Hires** shows just the columns shared with you. It shows them on **Screen, Interview and Try-out** only. There is no Hire or Review stage, no Sources table and no other column.
 
 You can add and edit candidates and mark Talked today. You can drag to re-rank, press Advance and press Try out. The office presses Hire, Pass and Keep trying. See "Sharing a column with an assistant" below for what the person sharing sees.
 
@@ -110,6 +110,14 @@ When a candidate looks promising, you press {{button:blue|Advance}} on their Scr
 - Their phone number is a **tap-to-call** button, with the last-contact stamp next to it. {{button:outline|Talked today}} updates the stamp.
 - After the call, you press {{button:outline|My review}}. You leave **your own** three ratings plus remarks. Under each rating slider is an optional comment box. You say *why* you scored Ability, Drive or Integrity the way you did, right where you set the number. Each reviewer gets exactly one review per candidate. You open it again to revise it. Everyone's reviews show on the row. The sourcing scores, the reviewer verdicts and any per-rating comments sit side by side.
 - Then you decide. You press {{button:green|Advance}} to send them to Hire. Or you press **Passed**. Or you press **Back to Screen** if they need more sourcing time.
+
+## Keep the conversation on Messages
+
+Press **Open their thread** on a card in **Interview** or on a **Try-out**. It opens the candidate's thread on Messages. A first press starts the thread from the number and email on the card.
+
+Send a text or an email from the thread, or log the call there. Each one is kept as a line on their thread.
+
+Only the people who hold the Hiring board see the press. A candidate's thread is closed to everyone else, and it does not show on Follow up. Open it from the card.
 
 ## Trying a helper out
 

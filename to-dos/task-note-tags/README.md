@@ -269,6 +269,9 @@ Then a walk as two people, on a phone, which covers #363's unwalked screens on t
 - **Has left on the note's own line.** The combined read carries `tagged_left` for the sections. The grey
   line under a note reads the tag table straight (`useJobNoteTags`), and that carries no archived mark.
   Whether the line can say *has left* depends on whether the reader may read the person's archived state.
+  **Settled 2026-11-29: leave it to the sections.** The round-6 sheet put it with that pick, since the sections
+  already say *has left*, and the person's answer to the sheet, relayed by the managing session, was "Picks
+  stand". The read is not widened and the note's own line stays as it is.
 - **Who has the task now.** `task_hand_on` swaps the day row's assignee and, for some tasks, the task's own.
   `task_note_people` reads both lists. Confirm against `task_hand_on` as it landed.
 - **A reason from *Can't do it*** answers no tag (the pick above). Revisit only if the owner asks.

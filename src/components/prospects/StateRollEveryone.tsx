@@ -4,10 +4,18 @@
  * `person=<id>`. At the foot, who is left off at their asking, each with **Put back on the list**.
  *
  * A table on a desk, two lines a person on a phone. Every value is the state's or the app's, so it is plain bold.
+ *
+ * The head is two lines (v2.8765). The tab's view pills and the search share the first: the tab hands its pills in
+ * as `viewPills`. The filters are the second, grouped by kind: the standing as a two-part switch, the ranks with
+ * Medical gas, and Has our notes. On a desk that line is the table's top edge, with the count at its right end. On
+ * a phone it slides sideways, with the count under it. A desk row is one line: a lapsed license says so beside its
+ * date, and a current one says nothing, as the Ours column does.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
+import { RollChip as Chip } from './StateRollChip'
+import { filterHeight, LIT_LINE } from './stateRollFilterLook'
 import { StateRollSheet } from './StateRollSheet'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -32,6 +40,7 @@ import {
   type EveryoneFilter,
   type EveryoneRow,
   type LeftOffRow,
+  type StatusChip,
 } from '../../lib/licenseRoll/everyone'
 import { EVERYONE_PAGE, putBackOnRoll, readEveryoneFrame, readEveryonePage, type EveryoneFrame, type LeaveOffOutcome } from '../../lib/licenseRoll/everyoneIo'
 import { countWords } from '../../lib/licenseRoll/rollPulls'
@@ -47,35 +56,67 @@ const td = { textAlign: 'left', padding: '8px', borderBottom: '1px solid var(--b
 
 const SEARCH_WAIT_MS = 300
 
-function Chip({ on, label, count, onPress }: { on: boolean; label: string; count?: number; onPress: () => void }) {
+/**
+ * The standing, as one two-part switch: **Current** and **Lapsed**, each with its count for the whole roll. One
+ * half is lit or neither, as `pickStatus` has it, so a press on the lit half shows both.
+ */
+function StandingSwitch({ status, current, lapsed, thumb, onPick }: { status: StatusChip | null; current: number; lapsed: number; thumb: boolean; onPick: (status: StatusChip) => void }) {
+  const halves: { key: StatusChip; label: string; count: number }[] = [
+    { key: 'current', label: 'Current', count: current },
+    { key: 'lapsed', label: 'Lapsed', count: lapsed },
+  ]
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onPress}
-      style={{
-        fontFamily: 'inherit',
-        minHeight: 44,
-        padding: '0 14px',
-        borderRadius: 999,
-        fontSize: '0.8125rem',
-        whiteSpace: 'nowrap',
-        cursor: 'pointer',
-        border: `1px solid ${on ? '#93b4f5' : 'var(--border)'}`,
-        background: on ? 'var(--bg-blue-tint)' : 'var(--surface)',
-        color: on ? 'var(--text-blue-700)' : 'var(--text)',
-        fontWeight: on ? 600 : 400,
-      }}
-    >
-      {label}
-      {count != null && (
-        <>
-          {' · '}
-          <WorkedOutValue>{countWords(count)}</WorkedOutValue>
-        </>
-      )}
-    </button>
+    <div role="group" aria-label="Standing" data-roll-standing style={{ display: 'inline-flex', flexShrink: 0, border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', background: 'var(--surface)' }}>
+      {halves.map((h, i) => {
+        const on = status === h.key
+        return (
+          <button
+            key={h.key}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(h.key)}
+            style={{
+              fontFamily: 'inherit',
+              minHeight: filterHeight(thumb),
+              padding: thumb ? '0 13px' : '0 10px',
+              fontSize: '0.8125rem',
+              whiteSpace: 'nowrap',
+              cursor: 'pointer',
+              border: 'none',
+              borderLeft: i > 0 ? '1px solid var(--border)' : 'none',
+              background: on ? 'var(--bg-blue-tint)' : 'transparent',
+              boxShadow: on ? `inset 0 0 0 1px ${LIT_LINE}` : 'none',
+              color: on ? 'var(--text-blue-700)' : 'var(--text)',
+              fontWeight: on ? 600 : 400,
+            }}
+          >
+            {h.label} <WorkedOutValue>{countWords(h.count)}</WorkedOutValue>
+          </button>
+        )
+      })}
+    </div>
   )
+}
+
+/** A thin upright rule between two kinds of filter. */
+function Rule() {
+  return <span aria-hidden style={{ width: 1, alignSelf: 'stretch', minHeight: 22, background: 'var(--border)', flexShrink: 0, margin: '0 2px' }} />
+}
+
+/** The desk's filter line: the table's top edge. It wraps where a desk is too narrow for one line. */
+const FILTERS_ON_TABLE: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', padding: '6px 8px', background: 'var(--bg-subtle)' }
+
+/** The phone's filter line: it slides sideways, and fades at the right edge to say there is more. */
+const FILTERS_SLIDE: CSSProperties = {
+  display: 'flex',
+  gap: 6,
+  alignItems: 'center',
+  overflowX: 'auto',
+  WebkitOverflowScrolling: 'touch',
+  scrollbarWidth: 'none',
+  paddingRight: 28,
+  maskImage: 'linear-gradient(to right, #000 calc(100% - 28px), transparent)',
+  WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 28px), transparent)',
 }
 
 function StatusPill({ row }: { row: EveryoneRow }) {
@@ -102,12 +143,12 @@ function OursCell({ row, notes, canSeeOwn }: { row: EveryoneRow; notes: number; 
   )
 }
 
-function MedGas({ row }: { row: EveryoneRow }) {
+function MedGas({ row, beside = false }: { row: EveryoneRow; beside?: boolean }) {
   if (!row.endorsements.includes('medical_gas')) return null
-  return <span style={{ display: 'inline-block', marginTop: 3, borderRadius: 999, padding: '1px 8px', fontSize: '0.75rem', fontWeight: 600, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', whiteSpace: 'nowrap' }}>Medical gas</span>
+  return <span style={{ display: 'inline-block', marginTop: beside ? 0 : 3, marginLeft: beside ? 6 : 0, borderRadius: 999, padding: '1px 8px', fontSize: '0.75rem', fontWeight: 600, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', whiteSpace: 'nowrap' }}>Medical gas</span>
 }
 
-export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolean; authUserId: string | null }) {
+export function StateRollEveryone({ canSeeOwn, authUserId, viewPills = null }: { canSeeOwn: boolean; authUserId: string | null; viewPills?: ReactNode }) {
   const { showToast, showActionToast } = useToastContext()
   const narrow = useNarrowViewport640()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -228,16 +269,26 @@ export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolea
 
   if (frameFailure && !frame) {
     return (
-      <div style={{ ...card, maxWidth: 560 }} role="alert">
-        <div style={{ color: 'var(--text-strong)', fontWeight: 700 }}>The state roll could not be read.</div>
-        <div style={{ ...quiet, margin: '4px 0 10px' }}>{frameFailure}</div>
-        <button type="button" onClick={() => void loadFrame()} style={press}>
-          Read it again
-        </button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {viewPills}
+        <div style={{ ...card, maxWidth: 560 }} role="alert">
+          <div style={{ color: 'var(--text-strong)', fontWeight: 700 }}>The state roll could not be read.</div>
+          <div style={{ ...quiet, margin: '4px 0 10px' }}>{frameFailure}</div>
+          <button type="button" onClick={() => void loadFrame()} style={press}>
+            Read it again
+          </button>
+        </div>
       </div>
     )
   }
-  if (!frame) return <div style={quiet}>Reading the state roll…</div>
+  if (!frame) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {viewPills}
+        <div style={quiet}>Reading the state roll…</div>
+      </div>
+    )
+  }
 
   const today = todayYmdInAppTz()
   const hiddenByAsk = search.trim() !== '' || !filterIsFirst(filter)
@@ -248,10 +299,40 @@ export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolea
   }
   const left = total - rows.length
   const more = Math.min(EVERYONE_PAGE, left)
+  const nobody = !reading && rows.length === 0 && !pageFailure
+
+  // The filters, grouped by kind: one standing or neither, any of the ranks with the endorsement, and what is ours.
+  const filters = (
+    <>
+      <StandingSwitch status={filter.status} current={frame.current} lapsed={frame.lapsed} thumb={narrow} onPick={(s) => changeFilter(pickStatus(filter, s))} />
+      <Rule />
+      <div role="group" aria-label="Rank" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+        {CLASS_CHIPS.map((c) => (
+          <Chip key={c.key} on={filter.classes.includes(c.key)} label={c.label} thumb={narrow} onPress={() => changeFilter(pickClass(filter, c.key))} />
+        ))}
+        <Chip on={filter.medicalGas} label="Medical gas" thumb={narrow} onPress={() => changeFilter({ ...filter, medicalGas: !filter.medicalGas })} />
+      </div>
+      <Rule />
+      <Chip on={filter.hasNotes} label="Has our notes" count={frame.withNotes} thumb={narrow} onPress={() => changeFilter({ ...filter, hasNotes: !filter.hasNotes })} />
+    </>
+  )
+  // How many are shown, of how many match. At the right end of the desk's filter line, and under the phone's.
+  const shown = (
+    <div style={narrow ? quiet : { ...quiet, marginLeft: 'auto', paddingLeft: 4, whiteSpace: 'nowrap' }} aria-live="polite">
+      {reading && rows.length === 0 ? 'Reading…' : rows.length > 0 ? <ValueSentence text={`Showing ${val('count', countWords(rows.length))} of ${val('count', countWords(total))}.`} /> : null}
+    </div>
+  )
+  const filterLine = (
+    <div role="group" aria-label="Which licenses" data-roll-filters="table" style={FILTERS_ON_TABLE}>
+      {filters}
+      {shown}
+    </div>
+  )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: narrow ? 8 : 10 }}>
+      <div data-roll-head style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
+        {viewPills}
         <label htmlFor="roll-everyone-search" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
           Search the state roll
         </label>
@@ -262,23 +343,18 @@ export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolea
           onChange={(e) => setTyped(e.target.value)}
           placeholder="Search a name or a license number"
           autoComplete="off"
-          style={{ width: '100%', maxWidth: 520, boxSizing: 'border-box', minHeight: 44, padding: '8px 12px', fontSize: '1rem', fontFamily: 'inherit', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }}
+          style={{ flex: '1 1 260px', minWidth: 0, boxSizing: 'border-box', minHeight: narrow ? 44 : 36, padding: narrow ? '8px 12px' : '4px 12px', fontSize: '1rem', fontFamily: 'inherit', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }}
         />
       </div>
 
-      <div role="group" aria-label="Which licenses" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <Chip on={filter.status === 'current'} label="Current" count={frame.current} onPress={() => changeFilter(pickStatus(filter, 'current'))} />
-        <Chip on={filter.status === 'lapsed'} label="Lapsed" count={frame.lapsed} onPress={() => changeFilter(pickStatus(filter, 'lapsed'))} />
-        {CLASS_CHIPS.map((c) => (
-          <Chip key={c.key} on={filter.classes.includes(c.key)} label={c.label} onPress={() => changeFilter(pickClass(filter, c.key))} />
-        ))}
-        <Chip on={filter.medicalGas} label="Medical gas" onPress={() => changeFilter({ ...filter, medicalGas: !filter.medicalGas })} />
-        <Chip on={filter.hasNotes} label="Has our notes" count={frame.withNotes} onPress={() => changeFilter({ ...filter, hasNotes: !filter.hasNotes })} />
-      </div>
-
-      <div style={quiet} aria-live="polite">
-        {reading && rows.length === 0 ? 'Reading…' : rows.length > 0 ? <ValueSentence text={`Showing ${val('count', countWords(rows.length))} of ${val('count', countWords(total))}.`} /> : null}
-      </div>
+      {narrow && (
+        <>
+          <div role="group" aria-label="Which licenses" data-roll-filters="slide" style={FILTERS_SLIDE}>
+            {filters}
+          </div>
+          {shown}
+        </>
+      )}
 
       {pageFailure && (
         <div role="alert" style={{ fontSize: '0.8125rem', color: 'var(--text-red-700)' }}>
@@ -289,12 +365,16 @@ export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolea
         </div>
       )}
 
-      {!reading && rows.length === 0 && !pageFailure ? (
-        hiddenByAsk ? (
-          <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'people', query: search }), { onPress: clear })} />
-        ) : (
-          <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'people on the roll', page: { label: 'Pulls', tail: 'reads the state’s files.' } }), { to: '/prospects?tab=roll&roll=pulls' })} />
-        )
+      {nobody ? (
+        <>
+          {/* The filters stay on the page when nobody matches, so a press on one can bring the rows back. */}
+          {!narrow && <div style={{ ...card, padding: 0, overflow: 'hidden' }}>{filterLine}</div>}
+          {hiddenByAsk ? (
+            <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'people', query: search }), { onPress: clear })} />
+          ) : (
+            <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'people on the roll', page: { label: 'Pulls', tail: 'reads the state’s files.' } }), { to: '/prospects?tab=roll&roll=pulls' })} />
+          )}
+        </>
       ) : narrow ? (
         <div data-roll-everyone="list" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.map((row) => (
@@ -322,50 +402,56 @@ export function StateRollEveryone({ canSeeOwn, authUserId }: { canSeeOwn: boolea
           ))}
         </div>
       ) : (
-        <div style={{ ...card, padding: 0, overflowX: 'auto' }}>
-          <table data-roll-everyone="table" style={{ borderCollapse: 'collapse', width: '100%' }}>
-            <thead>
-              <tr>
-                <th style={th}>Name</th>
-                <th style={th}>License</th>
-                <th style={th}>Since</th>
-                <th style={th}>Expires</th>
-                <th style={th}>County</th>
-                <th style={th}>Ours</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} data-roll-row={row.id} onClick={() => setPerson(row.id)} style={{ cursor: 'pointer' }}>
-                  <td style={{ ...td, overflowWrap: 'anywhere', minWidth: 140 }}>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setPerson(row.id) }} style={{ background: 'none', border: 'none', padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 700, color: 'var(--text-strong)', cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>
-                      {personName(row)}
-                    </button>
-                  </td>
-                  <td style={td}>
-                    {classWords(row.license_class)} <span style={{ ...quiet, whiteSpace: 'nowrap' }}>{row.license_number}</span>
-                    <br />
-                    <MedGas row={row} />
-                  </td>
-                  <td style={{ ...td, whiteSpace: 'nowrap' }}>
-                    <WorkedOutValue>{sinceWords(row.licensed_on, today)}</WorkedOutValue>
-                  </td>
-                  <td style={{ ...td, whiteSpace: 'nowrap' }}>
-                    <WorkedOutValue>{expiresWords(row.expires_on)}</WorkedOutValue>
-                    <div style={{ marginTop: 3 }}>
-                      <StatusPill row={row} />
-                    </div>
-                  </td>
-                  <td style={td}>
-                    <WorkedOutValue>{countyWords(row.county)}</WorkedOutValue>
-                  </td>
-                  <td style={td}>
-                    <OursCell row={row} notes={counts.get(noteKey(row.source, row.license_number)) ?? 0} canSeeOwn={canSeeOwn} />
-                  </td>
+        <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
+          <div style={{ borderBottom: '1px solid var(--border)' }}>{filterLine}</div>
+          {/* The table scrolls sideways by itself on a desk too narrow for it. The filter line stays where it is. */}
+          <div style={{ overflowX: 'auto' }}>
+            <table data-roll-everyone="table" style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead>
+                <tr>
+                  <th style={th}>Name</th>
+                  <th style={th}>License</th>
+                  <th style={th}>Since</th>
+                  <th style={th}>Expires</th>
+                  <th style={th}>County</th>
+                  <th style={th}>Ours</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} data-roll-row={row.id} onClick={() => setPerson(row.id)} style={{ cursor: 'pointer' }}>
+                    <td style={{ ...td, overflowWrap: 'anywhere', minWidth: 140 }}>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setPerson(row.id) }} style={{ background: 'none', border: 'none', padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 700, color: 'var(--text-strong)', cursor: 'pointer', textAlign: 'left', minHeight: 24 }}>
+                        {personName(row)}
+                      </button>
+                    </td>
+                    <td style={td}>
+                      {classWords(row.license_class)} <span style={{ ...quiet, whiteSpace: 'nowrap' }}>{row.license_number}</span>
+                      <MedGas row={row} beside />
+                    </td>
+                    <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                      <WorkedOutValue>{sinceWords(row.licensed_on, today)}</WorkedOutValue>
+                    </td>
+                    <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                      <WorkedOutValue>{expiresWords(row.expires_on)}</WorkedOutValue>
+                      {/* Only a lapsed license says so. A current one is the date alone, so the row stays one line. */}
+                      {row.status === 'expired' && (
+                        <span style={{ marginLeft: 6 }}>
+                          <StatusPill row={row} />
+                        </span>
+                      )}
+                    </td>
+                    <td style={td}>
+                      <WorkedOutValue>{countyWords(row.county)}</WorkedOutValue>
+                    </td>
+                    <td style={td}>
+                      <OursCell row={row} notes={counts.get(noteKey(row.source, row.license_number)) ?? 0} canSeeOwn={canSeeOwn} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

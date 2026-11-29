@@ -42,7 +42,7 @@ const charge = (id: string, description: string, amount: number) => ({ id, descr
 const formProps = { initialJob: null, billingCustomerHighlightInitial: false, fixturesSectionHighlightInitial: false, jobPicturesLinkHighlightInitial: false, alsoOpenCreateCustomerModal: false, onClose: () => {}, onSaved: null }
 
 async function openAshGrove(job: Record<string, unknown>) {
-  db.job = makeJob({ id: 'job-ash', hcp_number: '972', job_name: 'Ash Grove', status: 'working', revenue: 2_000, ...job })
+  db.job = makeJob({ id: 'job-ash', hcp_number: '9003', job_name: 'Ash Grove', status: 'working', revenue: 2_000, ...job })
   renderWithProviders(<JobFormModal mode="edit" editJobId="job-ash" {...formProps} />)
   await settle()
   await screen.findByDisplayValue('Ash Grove')

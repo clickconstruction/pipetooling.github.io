@@ -12,11 +12,8 @@ import { ScrollableTabStrip } from './ScrollableTabStrip'
 import { getDispatchNoteDisplayMeta, formatDispatchNoteTimeChicago } from '../utils/dispatchNoteDisplay'
 import type { UserRole } from '../hooks/useAuth'
 import { displayReportTemplateName } from '../lib/reportTemplateDisplayName'
-import { type ReportForView } from './ReportViewModal'
 import { allReportFieldLinesForThread } from '../lib/reportForViewFromJobLedgerRow'
-import type { JobThreadScheduleActivityItem } from '../lib/jobThreadScheduleActivity'
-import type { JobThreadClockActivityItem } from '../lib/jobThreadClockActivity'
-import { eventRenderMeta, type JobThreadEventActivityItem } from '../lib/jobActivityEvent'
+import { eventRenderMeta } from '../lib/jobActivityEvent'
 import {
   ACTIVITY_FILTERS,
   JOB_ACTIVITY_FILTERS,
@@ -50,22 +47,10 @@ import { ReportPhotoCount } from './reports/ReportPhotoCount'
 import { useReportPhotoCounts } from '../hooks/useReportPhotoCounts'
 import type { ClockTripTag } from '../lib/trips/jobTrips'
 import { TripClockTag } from './trips/TripClockTag'
+import type { JobThreadNoteRow, JobThreadActivityItem } from '../lib/jobThreadActivityItem'
 
-export type JobThreadNoteRow = {
-  id: string
-  body: string
-  created_at: string
-  author: { name: string | null } | null
-  /** Who wrote it, by account: the Job Mode card's Job updates row tells the viewer's own note from another person's by it. Absent on a row a read does not ask it of. */
-  author_user_id?: string | null
-}
-
-export type JobThreadActivityItem =
-  | { kind: 'note'; note: JobThreadNoteRow }
-  | { kind: 'report'; report: ReportForView }
-  | JobThreadScheduleActivityItem
-  | JobThreadClockActivityItem
-  | JobThreadEventActivityItem
+/** A note's row and an Activity item. The types live in `src/lib/jobThreadActivityItem.ts`, so the Activity kernels can name them without reading this panel (punch list #434). */
+export type { JobThreadNoteRow, JobThreadActivityItem }
 
 export type JobThreadStampActions = {
   onArrived: () => void

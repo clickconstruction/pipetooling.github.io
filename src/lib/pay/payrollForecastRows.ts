@@ -1,8 +1,26 @@
 /** Payroll Forecast: the pay reports with a balance still owed, one row each, oldest first. */
 
-import type { PayrollForecastUnpaidRow } from '../../components/pay/PayrollForecastModal'
 import { isPayStubFullyPaid } from '../payStubPayments'
 import { payStubBalance, type PayStubLineMaps } from './recordPayStubPayment'
+
+/**
+ * One unpaid pay-stub row surfaced into the forecast UI. The parent
+ * (People → Payroll) computes these from `payStubs` + the paid/less/
+ * additional maps so the modal stays a pure presentational component
+ * with no Supabase coupling.
+ */
+export type PayrollForecastUnpaidRow = {
+  /** `pay_stubs.id` — used as the stable key for checkbox state. */
+  stubId: string
+  personName: string
+  /** YMD (en-CA) for the date the balance "came into existence" — we
+   *  use `period_end` from the pay report since that's when the obligation
+   *  crystallizes; created_at would also be reasonable but period_end
+   *  reads more naturally as "balance from {date}". */
+  balanceCreatedYmd: string
+  /** Net pay − paid-to-date. Always > 0 here (caller filters fully-paid rows). */
+  remaining: number
+}
 
 export type ForecastStub = { id: string; person_name: string; period_end: string; gross_pay: number }
 

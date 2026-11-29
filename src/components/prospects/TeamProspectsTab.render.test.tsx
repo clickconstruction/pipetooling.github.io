@@ -5,8 +5,25 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import TeamProspectsTab from './TeamProspectsTab'
+
+// The door to a candidate's Messages thread (punch list #450): stubbed, so a press reads back as the card it was on.
+const thread = vi.hoisted(() => ({ opened: [] as string[], refuses: null as string | null }))
+vi.mock('../../lib/hiring/candidateThreadIo', () => ({
+  openCandidateThread: async (id: string) => {
+    if (thread.refuses) throw new Error(thread.refuses)
+    thread.opened.push(id)
+    return 'ct-9'
+  },
+}))
+
+/** The address as the router holds it. */
+function Where() {
+  const loc = useLocation()
+  return <span data-testid="where">{loc.pathname + loc.search}</span>
+}
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -147,5 +164,48 @@ describe('TeamProspectsTab — a column-share holder (v2.3805)', () => {
     expect(screen.queryByRole('button', { name: 'Hire' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Pass' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Keep trying' })).toBeNull()
+  })
+})
+
+describe('TeamProspectsTab: Open their thread (punch list #450)', () => {
+  it('a Try-out card opens the candidate’s Messages thread', async () => {
+    thread.opened = []
+    thread.refuses = null
+    renderWithProviders(
+      <>
+        <TeamProspectsTab authUserId="m1" isDev={false} resolveMasterId={async () => 'm1'} />
+        <Where />
+      </>,
+    )
+    await waitFor(() => expect(screen.getByText('Austin Helper')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /Try-out/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open their thread' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/messages?thread=ct-9'))
+    expect(thread.opened).toEqual(['c3'])
+  })
+
+  it('a door that refuses says why and stays on the board', async () => {
+    thread.opened = []
+    thread.refuses = 'Only the office can open a candidate’s thread.'
+    renderWithProviders(
+      <>
+        <TeamProspectsTab authUserId="m1" isDev={false} resolveMasterId={async () => 'm1'} />
+        <Where />
+      </>,
+    )
+    await waitFor(() => expect(screen.getByText('Austin Helper')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /Try-out/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open their thread' }))
+    expect(await screen.findByText('Only the office can open a candidate’s thread.')).toBeTruthy()
+    expect(screen.getByTestId('where').textContent).not.toContain('/messages')
+    expect(screen.getByRole('button', { name: 'Open their thread' })).toBeTruthy()
+  })
+
+  it('is not drawn for a shared column, whose holder may not read a candidate’s lines', async () => {
+    renderWithProviders(<TeamProspectsTab authUserId="maria" isDev={false} resolveMasterId={async () => 'm1'} shared />)
+    await waitFor(() => expect(screen.getByText('Austin Helper')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /Try-out/ }))
+    expect(screen.getByText('Bryan Trial')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open their thread' })).toBeNull()
   })
 })

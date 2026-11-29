@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { agreementDue, agreementPage, agreementPhotoView, agreementPhotoWords, agreementPhotos, agreementShot, agreementState, agreementTiles, arrivalWords, assignmentClash, daysBetween, defaultLevels, machineDayWords, machineDays, machinesOnJob, mintRentalLabel, newMachineReady, newMachineWords, placeAfterLeaving, type MachineAssignment, gaugePreset, hoursLine, isHeld, leaveState, leaveWords, levelWords, rentalWords, lineState, lineWords, nextOpen, questionsFor, templateBlanksWords, verdictOf, walkProgress, type Machine, type MachineCheck, type MachinePhoto, type MachineQuestion } from './machines'
 
-const m: Machine = { id: 'm1', unitLabel: 'E-12', make: 'Kubota', model: 'KX040', kind: 'excavator', templateId: 't-exc', code: 'E12KX040', jobId: 'j1', jobWords: '972 · Test', heldSince: null, levels: defaultLevels('excavator'), rental: null, driveLink: null }
+const m: Machine = { id: 'm1', unitLabel: 'E-12', make: 'Kubota', model: 'KX040', kind: 'excavator', templateId: 't-exc', code: 'E12KX040', jobId: 'j1', jobWords: '9003 · Test', heldSince: null, levels: defaultLevels('excavator'), rental: null, driveLink: null }
 const qs: MachineQuestion[] = [
   { id: 'a', templateId: null, machineId: null, words: 'Hoses, no leaks', holdsMachine: true, when: 'pre' },
   { id: 'b', templateId: null, machineId: null, words: 'Lights work', holdsMachine: false, when: 'pre' },
   { id: 'c', templateId: 't-drill', machineId: null, words: 'Rod box latched', holdsMachine: true, when: 'pre' },
   { id: 'd', templateId: null, machineId: 'm1', words: 'Thumb tight', holdsMachine: false, when: 'pre' },
 ]
-const base: MachineCheck = { id: 'c1', kind: 'pre', machineId: 'm1', jobId: 'j1', jobWords: '972 · Test', day: '2026-11-05', byName: 'Mateo', startedAt: '2026-11-05T13:40:00Z', signedAt: '2026-11-05T13:51:00Z', verdict: 'safe', answers: [], levels: {}, hours: 1418, photos: [], leftWhere: null, runAnyway: null, dispatchedAt: null }
+const base: MachineCheck = { id: 'c1', kind: 'pre', machineId: 'm1', jobId: 'j1', jobWords: '9003 · Test', day: '2026-11-05', byName: 'Mateo', startedAt: '2026-11-05T13:40:00Z', signedAt: '2026-11-05T13:51:00Z', verdict: 'safe', answers: [], levels: {}, hours: 1418, photos: [], leftWhere: null, runAnyway: null, dispatchedAt: null }
 
 describe('the machine’s questions', () => {
   it('are the shared list, the kind’s and the machine’s own, never another kind’s', () => {
@@ -112,7 +112,7 @@ describe('the leaving check, rentals and the Drive folder', () => {
 })
 
 describe('the plan on a job’s day and the pair per day', () => {
-  const plan: MachineAssignment = { id: 'as1', machineId: 'm1', jobId: 'j1', jobWords: '972 · Test', day: '2026-11-05', broughtBy: 'Luis', answer: null, answeredAt: null, why: '' }
+  const plan: MachineAssignment = { id: 'as1', machineId: 'm1', jobId: 'j1', jobWords: '9003 · Test', day: '2026-11-05', broughtBy: 'Luis', answer: null, answeredAt: null, why: '' }
   const yard: Machine = { ...m, id: 'm2', unitLabel: 'D-3', jobId: null, jobWords: null }
   it('shows a job the machines planned for today and the ones already on it, each once', () => {
     const on = machinesOnJob({ machines: [m, yard], assignments: [plan, { ...plan, id: 'as2', machineId: 'm2' }] }, 'j1', '2026-11-05')
@@ -122,7 +122,7 @@ describe('the plan on a job’s day and the pair per day', () => {
     expect(machinesOnJob({ machines: [yard], assignments: [] }, 'j1', '2026-11-05')).toEqual([])
   })
   it('names the other job a machine is planned on the same day', () => {
-    expect(assignmentClash([plan], 'm1', '2026-11-05', 'j9')?.jobWords).toBe('972 · Test')
+    expect(assignmentClash([plan], 'm1', '2026-11-05', 'j9')?.jobWords).toBe('9003 · Test')
     expect(assignmentClash([plan], 'm1', '2026-11-06', 'j9')).toBeNull()
     expect(assignmentClash([plan], 'm1', '2026-11-05', 'j1')).toBeNull()
   })

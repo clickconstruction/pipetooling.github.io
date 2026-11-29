@@ -1,5 +1,6 @@
 import { Fragment, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Link } from 'react-router-dom'
+import { THREAD_DOOR } from '../../lib/prospects/threadDoor'
 import { EmptyState } from '../EmptyState'
 import { ageChipStyle } from '../../lib/ageState'
 import { CALL_SCRIPT_BUTTON } from '../../lib/gc/callScript'
@@ -103,6 +104,8 @@ export type ProspectsFollowUpTabProps = {
   saveOkToText: (prospect: Prospect, value: OkToText) => void | Promise<void>
   openCallbackModal: () => void
   openEditModal: () => void
+  /** The card's door to their Messages thread (punch list #450). Null for a role Messages is closed to: no press is drawn. */
+  thread: { opening: boolean; open: () => void } | null
   handleAddComment: () => void | Promise<void>
   handleQuickNoteClick: (label: string) => void
   handleAddQuickNote: () => void | Promise<void>
@@ -198,6 +201,7 @@ export function ProspectsFollowUpTab(props: ProspectsFollowUpTabProps) {
     saveOkToText,
     openCallbackModal,
     openEditModal,
+    thread,
     handleAddComment,
     handleQuickNoteClick,
     handleAddQuickNote,
@@ -598,6 +602,14 @@ export function ProspectsFollowUpTab(props: ProspectsFollowUpTabProps) {
                   <span aria-hidden style={{ color: 'var(--text-faint)' }}>·</span>
                   <button type="button" onClick={openEditModal} disabled={saving} style={linkBtn}>Edit prospect</button>
                   <span aria-hidden style={{ color: 'var(--text-faint)' }}>·</span>
+                  {thread && (
+                    <>
+                      <button type="button" onClick={thread.open} aria-disabled={thread.opening} title={THREAD_DOOR.title} style={linkBtn}>
+                        {thread.opening ? THREAD_DOOR.opening : THREAD_DOOR.label}
+                      </button>
+                      <span aria-hidden style={{ color: 'var(--text-faint)' }}>·</span>
+                    </>
+                  )}
                   {kind === 'sub' ? (
                     // The office's priority (v2.5809) stands where warmth stood on Subs: Call first · Normal · Later.
                     <span role="group" aria-label="Priority" style={{ display: 'inline-flex', gap: '0.25rem', alignItems: 'center' }}>

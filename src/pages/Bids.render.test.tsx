@@ -215,6 +215,29 @@ describe('Bids page render smoke — the default landing', () => {
     expect(await screen.findByText('You do not have access to Bids.')).toBeTruthy()
     expect(stripButton('bid-board')).toBeNull()
   })
+
+  it('with no signal, a person whose role was not read is told there is no signal, never that they have no access (punch list #306)', async () => {
+    const onLine = Object.getOwnPropertyDescriptor(window.navigator, 'onLine')
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false })
+    try {
+      // The role read answers no role, as it does when the read fails on a site with the network cut.
+      renderBidsAt('/bids', null as unknown as string)
+      expect(await screen.findByText('There is no signal, so Bids cannot open. It opens by itself when the signal is back.')).toBeTruthy()
+      expect(screen.queryByText('You do not have access to Bids.')).toBeNull()
+      expect(stripButton('bid-board')).toBeNull()
+      // The signal comes back and the role reads: the page opens by itself, as the sentence said.
+      smoke.role = 'dev'
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true })
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(await screen.findByRole('button', { name: 'Bid Board' })).toBeTruthy()
+      expect(screen.queryByText('There is no signal, so Bids cannot open. It opens by itself when the signal is back.')).toBeNull()
+    } finally {
+      if (onLine) Object.defineProperty(window.navigator, 'onLine', onLine)
+      else Reflect.deleteProperty(window.navigator, 'onLine')
+    }
+  })
 })
 
 describe('Bids page render smoke — every ?tab= key, every role', () => {

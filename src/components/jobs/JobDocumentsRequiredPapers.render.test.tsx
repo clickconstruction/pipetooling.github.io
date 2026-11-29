@@ -157,7 +157,7 @@ describe('JobDocumentsRequiredPapers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add a paper' }))
     const blank = await screen.findByRole('button', { name: /Blank paper/ })
     expect((blank as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('No words yet. Write it in the Contract Book first.')).toBeTruthy()
+    expect(screen.getByText('No words yet. Write it in the Contract library first.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Ridgeway Builders NDA/ }))
     fireEvent.click(screen.getByRole('button', { name: /Site rules and photo policy/ }))
     expect(screen.getByText('not saved yet')).toBeTruthy()
@@ -184,7 +184,14 @@ describe('JobDocumentsRequiredPapers', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://example.test/sign/site'))
     expect(io.signingLink).toHaveBeenCalledWith('site', 'p2')
     const dana = screen.getByText('Dana Whitlock').closest('tr')!
-    expect(within(dana).getByText('No file is linked to this login. Link it on People, then they can sign.')).toBeTruthy()
+    expect(within(dana).getByText('No file is tied to this login. On their desk, press Create roster row or Link account. Then they can sign.')).toBeTruthy()
+    // The row's door is her desk on People, in a new tab, so the roster stays where it is.
+    const door = within(dana).getByRole('link', { name: 'Open their desk' })
+    expect(door.getAttribute('href')).toBe('/people?person=u:u3')
+    expect(door.getAttribute('target')).toBe('_blank')
+    // And the office is told who cannot sign yet, over the table, before anybody calls from a locked job.
+    expect(document.querySelector('[data-job-papers-cannot-sign]')?.textContent).toBe('Cannot sign yet: Dana Whitlock. Their login has no file tied to it.')
+    expect(within(luis).queryByRole('link', { name: 'Open their desk' })).toBeNull()
     const renee = screen.getByText('Renee Alvarez').closest('tr')!
     expect(within(renee).getByRole('button', { name: 'Copy 2 signing links' })).toBeTruthy()
   })
@@ -362,7 +369,7 @@ describe('JobDocumentsRequiredPapers', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add a paper' }))
     fireEvent.click(await screen.findByRole('button', { name: /Ridgeway Builders NDA/ }))
     const row = container.querySelector('[data-job-paper="pending"]') as HTMLElement
-    expect(within(row).getByText('A form from the Contract Book')).toBeTruthy()
+    expect(within(row).getByText('A form from the Contract library')).toBeTruthy()
     const tick = within(row).getByRole('checkbox') as HTMLInputElement
     expect(tick.checked).toBe(false)
     fireEvent.click(tick)
@@ -388,7 +395,7 @@ describe('JobDocumentsRequiredPapers', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Ridgeway Builders NDA: This is the GC’s own form' }))
     await waitFor(() => expect(io.setGcOwn).toHaveBeenLastCalledWith('nda', false))
     await screen.findByText('Ridgeway Builders NDA is no longer marked as the GC’s own form. Nobody signs again.')
-    await waitFor(() => expect(container.querySelector('[data-job-paper="live"] [data-job-paper-from]')?.textContent).toBe('A form from the Contract Book'))
+    await waitFor(() => expect(container.querySelector('[data-job-paper="live"] [data-job-paper-from]')?.textContent).toBe('A form from the Contract library'))
   })
 
   it('a mark that fails leaves the form required and names it, and a refused tick says why', async () => {
@@ -413,7 +420,7 @@ describe('JobDocumentsRequiredPapers', () => {
     renderWithProviders(<JobDocumentsRequiredPapers job={{ id: 'job-1' }} io={io} />)
     await screen.findByTestId('job-papers-summary')
     expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(screen.getByText('A form from the Contract Book')).toBeTruthy()
+    expect(screen.getByText('A form from the Contract library')).toBeTruthy()
   })
 
   // Punch list #443, row 10: the dev's fold of taken-off papers, under the papers. The fold's own smoke is JobPapersTakenOff.render.test.tsx.

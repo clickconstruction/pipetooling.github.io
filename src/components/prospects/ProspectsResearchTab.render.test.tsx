@@ -990,3 +990,28 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     })
   })
 })
+
+describe('the tab as a step of Prospects (punch list #450)', () => {
+  const strip = () => within(screen.getByRole('group', { name: 'Where the permits are' })).getAllByRole('button').map((b) => b.textContent?.replace(/\s*\d+$/, '') || b.getAttribute('aria-label'))
+
+  it('Identify shows the views that find a permit, and none of the places an answered one sits', async () => {
+    renderWithProviders(<ProspectsResearchTab authUserId="u1" step="identify" />)
+    await screen.findByRole('button', { name: 'Ledger' })
+    expect(strip()).toEqual(['Find a permit', 'Skim', 'Builders', 'Market', 'Ledger', 'Map'])
+  })
+
+  it('Decide opens on Investigating with the three places, writes its view to the address, and has no Find', async () => {
+    renderWithProviders(
+      <>
+        <ProspectsResearchTab authUserId="u1" step="decide" />
+        <Address />
+      </>,
+    )
+    const investigating = await screen.findByRole('button', { name: /^Investigating/ })
+    expect(investigating.getAttribute('aria-pressed')).toBe('true')
+    expect(strip()).toEqual(['Investigating', 'Pursuing', 'Closed'])
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?view=investigating'))
+    fireEvent.click(screen.getByRole('button', { name: /^Pursuing/ }))
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?view=pursuing'))
+  })
+})

@@ -2,7 +2,7 @@
 title: require papers before a job opens
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
+keywords: papers before a job opens, ask every outside company, vendor NDA, supply house, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, contract library, open the contract library, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
 order: 76
 ---
 A job can require papers. An NDA, site rules or a GC's own form are common ones. Everyone signs each paper, the office too. You set them on the job's **Documents** tab.
@@ -21,22 +21,41 @@ One place the app cannot close is Google Drive. A person the job's Drive folder 
 
 1. Open the job and go to **Documents**.
 2. Find **Papers before this job opens**.
-3. Press {{button:outline|Add a paper}}. The list shows the papers in the Contract Book.
+3. Press {{button:outline|Add a paper}}. The list shows the papers in the Contract library.
 4. Press each paper the job needs. It joins the list as *not saved yet*.
 5. Press the blue button. It names its count, such as {{button:blue|Require 2 papers}}.
 
 The line under the button counts the people who can open the job today. That is the job's crew, its subs and the office. You are one of them.
 
 :::example A paper that cannot be picked
-A paper with no words is grey in the list. Write it in the Contract Book first. A third-party PDF becomes a form in the Form Studio.
+A paper with no words is grey in the list. Write it in the Contract library first. A third-party PDF becomes a form in the Form Studio.
 :::
+
+Under the list sits *Is the paper not here?* with two presses.
+
+- **Open the Contract library** opens the library over the job. Write the paper there and close the window. The list reads the library again.
+- **Build one from settings** opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
+
+## Find a paper in a long list
+
+A list of more than six papers gets a find box and groups.
+
+- **The find box.** Type a word of the paper's name, its packet or a tag. The list keeps the papers that match.
+- **Secrecy agreements** come first. These are the papers with the tick **Secrecy agreement**.
+- **Built from settings** comes next, then **Other papers**, then **Forms**.
+- **Other papers** shows four. Press **Show more** under them for the rest.
+- **Forms** start folded. Press **Show forms** to open them.
+
+Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. The words turn green once an attorney has read them. The words are amber before that.
+
+A list of six papers or fewer stays one list by name.
 
 ## When the paper is the GC's own form
 
-A GC may hand you a form of their own. Their PDF becomes a form in the Form Studio. Once the form is in the Contract Book, it shows in the **Add a paper** list.
+A GC may hand you a form of their own. The GC's PDF becomes a form in the Form Studio. Once the form is in the Contract library, it shows in the **Add a paper** list.
 
 1. Press {{button:outline|Add a paper}}.
-2. Find the form's line.
+2. Find the form's line. In a long list the forms are folded. Press **Show forms** to open them.
 3. Tick **This is the GC's own form** beside it. The form joins the list as *not saved yet*, with its tick on.
 4. Press the blue button, such as {{button:blue|Require 1 paper}}.
 
@@ -52,7 +71,7 @@ Only a form takes the tick. A paper built from settings has none. A paper in pro
 
 Some papers are built from settings. Such a paper changes with the job. The list says *Built from settings* beside its name.
 
-1. Press the paper in the **Add a paper** list. The settings page opens.
+1. Press the paper in the **Add a paper** list. The settings page opens. **Build one from settings**, under the list, opens the same page.
 2. Read the notice and tick its box.
 3. Pick the basis. That is the level the whole paper should express.
 4. Read the note on the real site.
@@ -67,7 +86,7 @@ The button stays grey while a blank is empty. A line under it names the blank. P
 The paper joins the job at once. It does not wait for the blue count button.
 
 :::example A paper no attorney has read
-A real job takes such a paper only after an attorney has read it. The page says so at the top and holds the last press. A ZZ Test job takes any version.
+The page says so at the top, in amber. The page holds no press for it. Ask before you require such a paper on a real job.
 :::
 
 ## Change a job's settings
@@ -148,7 +167,11 @@ Your own change of the settings sets a waiting proposal aside. Taking the paper 
 
 Each paper has its own link. A new link replaces the last one for that paper.
 
-A row can say *No file is linked to this login*. That person cannot sign yet. Link their login to their file on **People**. Then come back and copy their link.
+A row can say *No file is tied to this login*. That person cannot sign yet. A line over the table names everyone in that state.
+
+1. Press **Open their desk** on the row. The desk opens in a new tab.
+2. On the desk, press {{button:amber|Create roster row}}. When a roster row already shares the email, the press reads {{button:amber|Link account}}.
+3. Come back to this tab. The table reads again, and the row offers **Copy the signing link**.
 
 ## A sub with no login
 
@@ -168,19 +191,27 @@ A paper you take off stays on file. Only the developer can delete one. The paper
 
 ## Ask for one paper across a whole site
 
-A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**.
+A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**. The block is near the foot of the page. While secrecy is on, the page's head shows the chip **Secrecy is on**. Press the chip to go to the block.
 
 1. Press **Turn on secrecy for this site**.
-2. Pick a paper under **The paper our own people sign**. The list shows the papers in the Contract Book.
+2. Pick a paper under **The paper our own people sign**. The list shows the papers marked **Secrecy agreement** in the Contract library.
 3. Read **What happens when you press**. The panel counts the jobs that shut and the people asked.
 4. Press the blue button. The button names its count, such as {{button:blue|Turn it on and ask 12 people to sign}}.
+
+The paper may not be written yet. Press **Open the Contract library** in the panel. The library opens over the page. Write the paper there and close the window. The panel reads the library again and lists the paper.
+
+A paper in the library may not be marked yet. Open the library the same way and tick **Secrecy agreement** on the paper. The steps are in [manage the contract library and packets](/help/manage-the-contract-library-and-packets#mark-a-paper-as-a-secrecy-agreement).
+
+With nothing marked, the panel says *Nothing in the Contract library is marked as a secrecy agreement yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
+
+A job at the same address may not be in the development. Such a job is not shut. The panel says how many there are, above the blue button. Press **Put the N in** there to put them in first. While secrecy is on, the block says the same of any job still outside.
 
 Every job in the development now carries the paper. Each person signs once, and that signature covers every job there. A job added to the development later takes the paper too.
 
 A sub is an outside company and is not asked this paper. The sub's row in a job's table reads *not asked*.
 
 :::example A paper that is not in the list
-A paper built from settings is left out. Its settings are set one job at a time.
+A paper with no **Secrecy agreement** tick is left out. So is a paper built from settings. Its settings are set one job at a time.
 :::
 
 On a job, the site's paper has no **Take off**. Open the development's page and press **Turn it off…** to take the paper off every job. The jobs open at once and every signature is kept. Turning secrecy on again asks only the people who never signed.
@@ -195,11 +226,58 @@ Turn it on the same way. Every job at that address takes the paper. So does a jo
 
 A job in a development shows the block only while its development has secrecy on. The block has no press there. Open the development's page to turn it off.
 
+## Ask the outside companies on the site
+
+A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.
+
+1. Open the development's page and find **Outside companies on this site**.
+2. Press **Ask every outside company on this site…**. A window lists each company on a job or a bid there.
+3. Read each row. The row says why the company is on the site and who signs for it.
+4. Untick a company you do not want to ask.
+5. Press the blue button. The button names its count, such as {{button:blue|Ask 3 companies to sign}}.
+
+Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
+
+A row can say more.
+
+- {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
+- {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
+- *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
+
+A company that fails stays in the window with its reason. The rest are still asked.
+
+A sub on your roster is asked too. The sub signs their own paper, with the site named on it.
+
+## Build the site's paper from settings
+
+A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
+
+The press is always there. With no paper built from settings in the library yet, the window says so. A controller or a dev builds one in Settings, from the agreement's own wording. Press **Open Contracts and clauses** in the window to go there. To turn secrecy on today, write the paper by hand in the Contract library.
+
+1. In the panel, press **Build one from settings**.
+2. Pick the level. Then go through the topics, one page each.
+3. On **Review**, type the words that are for this site only.
+4. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.
+5. Press **Read the words** to read the paper as it will be kept.
+6. Press {{button:blue|Keep these words as a paper}}.
+
+The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
+
+A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
+
+The same window opens from Settings. A built paper's card there has **Keep its words as a paper**. That road is in [change a contract clause](/help/change-a-contract-clause#keep-a-built-paper-s-words-for-a-site).
+
+The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
+
+:::example A paper no attorney has read
+The window does not refuse it. The line says so, in the window and in the panel's list. Ask before you turn secrecy on for a real site with it.
+:::
+
 ## Change a paper's words
 
-The job keeps the words the paper had on the day you required it. Editing the Contract Book later does not change them. To use new words, take the paper off and add it again. Everyone then signs the new words.
+The job keeps the words the paper had on the day you required it. Editing the Contract library later does not change them. To use new words, take the paper off and add it again. Everyone then signs the new words.
 
-A paper built from settings is different. Its words are read from the Contract Book each time someone opens it to sign. Each signed copy keeps the words that person signed.
+A paper built from settings is different. The paper's words are read from the Contract library each time someone opens it to sign. Each signed copy keeps the words that person signed.
 
 ## What the job's head shows
 

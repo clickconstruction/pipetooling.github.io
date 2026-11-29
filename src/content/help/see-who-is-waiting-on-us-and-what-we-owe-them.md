@@ -28,7 +28,7 @@ Press anywhere on a row to open the person's thread at their message. The button
 
 ## Needs a reply
 
-The person waiting longest is at the top. The {{chip:yellow|Our move · 2 days}} chip says how long they have waited. The row shows their last message.
+The person waiting longest is at the top. The {{chip:yellow|Our move · 2 d}} chip says how long they have waited. It counts minutes, then hours, then days. A row in **New** wears the same chip. On a phone the chip starts the line under the name. The row shows their last message.
 
 - Press {{button:blue|Reply}} to open their thread and answer. A number we do not know shows {{button:blue|Who is this?}} instead.
 - Press {{button:outline|No reply needed}} when nothing is owed. The row leaves Follow up.
@@ -50,18 +50,22 @@ Sometimes the email cannot go. The words on screen then say why. The question st
 
 ## Who has it
 
-Each row has a pill that says who has the conversation.
+Each row has a round face at its right edge. The face shows who has the conversation.
 
-- {{button:outline|Nobody has it · Take it}} means nobody has claimed it. Whoever answers first takes it.
-- {{button:outline|Robert has this}} names who holds it. When the name is yours, the team leaves it to you.
-- {{button:outline|Rosa has this}} means a teammate has it.
-- {{button:outline|Rosa has this · off until 6 AM}} means a teammate has it and their **Push me** hours are off. The office heard at once. The reply stays theirs until someone takes it.
-- {{button:outline|Nobody has it · the office is off until 6 AM}} means everyone's Push me hours are off. The reply waits on Needs a reply. Each person sees it on their Dashboard when their hours open.
+- {{button:outline|+}} in a dashed ring means nobody has claimed it. Whoever answers first takes it.
+- {{button:blue|R}} with a ring around it means you have it. The team leaves it to you.
+- {{chip:blue|Ro}} on a pale tint means a teammate has it. The letters are the start of their name.
+- A small moon on a face means that person's **Push me** hours are off. The office heard at once. The reply stays theirs until someone takes it.
+- A moon on the dashed ring means everyone's Push me hours are off. The reply waits on Needs a reply. Each person sees it on their Dashboard when their hours open.
 
-Press the pill to change who has it.
+Each person sets their own Push me hours. Read [push notifications](/help/settings-basics#push-notifications) to set yours.
 
-1. Press {{button:outline|I'll take it}} to make it yours.
-2. Or press a teammate's name to hand it to them. Each name says how many waiting rows they hold.
+Hover over a face to read it in words, like *Rosa has this · off until 6 AM*. On a phone, press the face to read the same words.
+
+Press the face to change who has it. A small window named **Who has it?** opens.
+
+1. Press {{button:blue|I'll take it}} to make it yours.
+2. Or type a name in the box, then press the teammate to hand it to them. Each name says how many waiting rows they hold. A teammate who is off says until when.
 3. Or press {{button:outline|Nobody}} to put it back for whoever answers first.
 
 The person's thread records each change and who made it.

@@ -34,6 +34,7 @@ import { useDispatchTaskModal } from '../contexts/DispatchTaskModalContext'
 import { useEstimatorTaskModal } from '../contexts/EstimatorTaskModalContext'
 import ChecklistAddModal from './ChecklistAddModal'
 import { PaintedMapHost } from './paintedMap/PaintedMapHost'
+import { DevelopmentWindowHost } from './developments/DevelopmentWindowHost'
 import DispatchTaskModal from './DispatchTaskModal'
 import EstimatorTaskModal from './EstimatorTaskModal'
 import { UserReviewModalOnDemand } from './UserReviewModalOnDemand'
@@ -125,6 +126,7 @@ import { MODE_ROW_SWITCH_LABEL, PIN_BAR_SWITCH_LABEL, TELL_THE_DEV_SWITCH_LABEL,
 import { GEAR_MODE_PRESS_CONTROL, GEAR_SECTION_LABELS, gearModesRows, gearPagesInOrder } from '../lib/gearMenuSections'
 import { GearSectionLabel } from './layout/GearSectionLabel'
 import { TellTheDevHeaderButton, TellTheDevRoot } from './tellTheDev/TellTheDevRoot'
+import { footPadWithPillReach } from '../lib/tellTheDev/pillReach'
 import { GearAnswerDot, NavRowLinkMenuRows, PeopleNavIcon, TellTheDevMenuRow } from './layout/NavRowMenuRows'
 import { useFixMode } from '../hooks/useFixMode'
 import { PartnerStatementNavLink } from './partner/PartnerStatementNavLink'
@@ -2314,7 +2316,8 @@ export default function Layout() {
           // pinned above the footer on a phone, so the card's foot never scrolls under it; 0px otherwise. The
           // card only mounts with Job Mode on, which keeps one of the two footers up, so the bar never needs
           // the plain branch — and that branch must stay unset, or it would override `.appMain`'s own padding.
-          paddingBottom: dispatchModeActive || jobModeFooterActive ? pageBottomPaddingCss() : undefined,
+          // With a foot bar up the Tell the dev pill floats above it, so its reach is added here (finding 411).
+          paddingBottom: dispatchModeActive || jobModeFooterActive ? footPadWithPillReach(pageBottomPaddingCss()) : undefined,
         }}
       >
         {/* The mode row is the way out of Task Mode for the roles it is drawn for; the estimator, who has no row, keeps the strip. */}
@@ -2603,6 +2606,8 @@ export default function Layout() {
       <ChecklistAddModal />
       {/* Painted maps (punch list #345): the one host that answers a line under an address, whatever window it sits in. */}
       <PaintedMapHost />
+      {/* The Development window: the one host that answers a bid's house line, on the Bid Board or in the Bid window. */}
+      <DevelopmentWindowHost />
       <DispatchTaskModal />
       <EstimatorTaskModal />
       <UserReviewModalOnDemand />

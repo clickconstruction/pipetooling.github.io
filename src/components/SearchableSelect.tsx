@@ -9,6 +9,13 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  isSelectableOption,
+  isSeparatorOption,
+  type SearchableSelectOption,
+  type SearchableSelectSelectableOption,
+  type SearchableSelectSeparatorOption,
+} from '../lib/searchableSelectOptions'
 
 const LIST_MAX_HEIGHT_PX = 140
 const DEFAULT_LIST_OPTION_PADDING = '0.6rem 0.75rem'
@@ -16,34 +23,12 @@ const DEFAULT_LIST_OPTION_FONT_SIZE = '0.875rem'
 const DROPDOWN_MARGIN_PX = 2
 const PORTAL_Z_INDEX = 1100
 
-/** Selectable row (value/label). */
-export type SearchableSelectSelectableOption = {
-  value: string
-  /** Plain text for search filtering and accessible name; required even when `labelContent` is set. */
-  label: string
-  /** When set, shown in the list and closed trigger instead of `label` (search still uses `label`). */
-  labelContent?: ReactNode
-  /**
-   * When set, the closed trigger shows this instead of `labelContent` (v2.3383) — for
-   * list rows too tall for the trigger (e.g. the AR billed-line two-line row).
-   */
-  triggerContent?: ReactNode
-  /** Extra styles for this option's list row; the highlighted row keeps its own background. */
-  optionStyle?: React.CSSProperties
-}
-
-/** Non-interactive divider between option groups (e.g. Schedule assignee sections). */
-export type SearchableSelectSeparatorOption = { kind: 'separator'; id: string; label?: string }
-
-export type SearchableSelectOption = SearchableSelectSelectableOption | SearchableSelectSeparatorOption
-
-export function isSelectableOption(o: SearchableSelectOption): o is SearchableSelectSelectableOption {
-  return 'value' in o && 'label' in o
-}
-
-export function isSeparatorOption(o: SearchableSelectOption): o is SearchableSelectSeparatorOption {
-  return 'kind' in o && o.kind === 'separator'
-}
+/**
+ * The option types and their two guards live in `src/lib/searchableSelectOptions.ts`, so a kernel can name them
+ * without reading this file (punch list #434). They are exported again here.
+ */
+export { isSelectableOption, isSeparatorOption }
+export type { SearchableSelectOption, SearchableSelectSelectableOption, SearchableSelectSeparatorOption }
 
 /** Shared list row for separator options (single-select portal list + multi-select). */
 export function SearchableSelectSeparatorListRow({ separator: o }: { separator: SearchableSelectSeparatorOption }) {
@@ -228,6 +213,16 @@ function filterOptionsBySearch(
     }
   }
   return out
+}
+
+/**
+ * Whether a Space in a list's search box ticks a row (finding 349, a phone walk of 2026-11-27). Only when the arrows
+ * have lit one. With none lit the Space is part of the name being typed: it used to tick the first match and type
+ * nothing, so *ZZ Test* became *ZZTest* and a first and a last name ticked whoever stood first. `litIndex` is the
+ * lit row's place among the rows that can be ticked, and under 0 when none is lit. Pure.
+ */
+export function spaceInSearchTicks(litIndex: number): boolean {
+  return litIndex >= 0
 }
 
 /** Same group-aware filtering as SearchableSelect search (for multi-pickers). */

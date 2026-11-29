@@ -30,9 +30,9 @@ describe('sendablePapers', () => {
       bookRow({ id: 'b5', document_name: 'Empty shell', book_body_html: '  ' }),
     ])
     expect(papers.map((p) => [p.paperName, p.hasWords, p.from])).toEqual([
-      ['Empty shell', false, 'No words yet. Write it in the Contract Book first.'],
-      ['Subcontractor Handbook', true, 'From the Contract Book'],
-      ['W-9', true, 'A form from the Contract Book'],
+      ['Empty shell', false, 'No words yet. Write it in the Contract library first.'],
+      ['Subcontractor Handbook', true, 'From the Contract library'],
+      ['W-9', true, 'A form from the Contract library'],
     ])
   })
 })

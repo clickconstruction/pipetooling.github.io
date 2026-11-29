@@ -10,6 +10,7 @@ import { cleanup, screen } from '@testing-library/react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
 import { stubPhoneWidth } from '../../test/phoneWidth'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { BidPreviewModal } from './BidPreviewModal'
 
 vi.mock('../../lib/supabase', async () => {
@@ -165,3 +166,37 @@ describe('BidPreviewModal · the presses in the window’s body on a phone', () 
     expect(screen.getByRole('button', { name: 'Show all fields' }).style.padding).toBe('0px')
   })
 })
+
+/**
+ * The pieces the window shares with other screens (punch list #426, the look of 2026-11-24): the note filters stood
+ * 25.5 px, **+ bid note** and **+ customer note** 21 to 25.5, **Ask the estimators** and **Ask Dispatch** 30. Each
+ * reads the screen's own floor (`phoneTall`), which is nothing at a desk and a fingertip at a phone's width, so the
+ * style is the same at both and the stylesheet decides.
+ */
+describe('BidPreviewModal · the questions and the notes take a thumb on a phone', () => {
+  it('gives the four note filters the phone floor', async () => {
+    stubPhoneWidth(true)
+    drawFull()
+    await screen.findByRole('button', { name: 'Copy for text' })
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['All', 'Bid', 'Customer', 'Reports'])
+    for (const tab of tabs) expect(tab.style.minHeight).toBe(phoneTall(0))
+  })
+
+  it('gives + bid note and + customer note the phone floor', async () => {
+    stubPhoneWidth(true)
+    drawFull()
+    const bidNote = await screen.findByRole('button', { name: '+ bid note' })
+    expect(bidNote.style.minHeight).toBe(phoneTall(0))
+    expect(screen.getByRole('button', { name: '+ customer note' }).style.minHeight).toBe(phoneTall(0))
+  })
+
+  it('gives Ask the estimators and Ask Dispatch the phone floor over their 30 px', async () => {
+    stubPhoneWidth(true)
+    drawFull()
+    const ask = await screen.findAllByRole('button', { name: 'Ask the estimators' })
+    expect(ask.length).toBeGreaterThan(0)
+    for (const b of [...ask, ...screen.getAllByRole('button', { name: 'Ask Dispatch' })]) expect(b.style.height).toBe(phoneTall(30))
+  })
+})
+

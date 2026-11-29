@@ -1,10 +1,10 @@
-import type { UserRole } from '../hooks/useAuth'
+import type { UserRole } from '../types/userRole'
 import { isAssistantLike } from './subcontractorLikeRole'
 import { canTagInJobNotes } from './jobs/noteTags'
 import { canAccessBanking } from './bankingAccess'
 import { canWorkRobotAudits } from './bids/bidAudits'
 import { canOpenGcProjects } from './gc/access'
-import { canRoleSeeArBankUnallocatedDashboardBanner } from '../hooks/useArBankUnallocatedCount'
+import { canRoleSeeArBankUnallocatedDashboardBanner } from './arBankUnallocatedRoles'
 
 /**
  * Which Needs You sources a host reads for a role (v2.5771, punch list #146).

@@ -2,7 +2,7 @@
 name: "Task Mode: the refresh and the doer's tools"
 number: 369
 group: close
-status: design picked by the owner 2026-11-16 ("I like your plan, please build the entire PR train") · all fifteen steps live on main 2026-11-17, A1 to D3 (v2.7533 to v2.7551) · both migrations pushed and checked on prod · eight small presses from the browser walk of 2026-11-21 in v2.8230 · walked in an iPhone simulator 2026-11-25: the page and its presses hold, and one fault was found, a helper's done line names nobody when a dev gave the task · that fault mended in v2.8560 · Manage's Delete, which said nothing, says what happened in v2.8572 · left: the simulator's look at the names mend, a look at the delete's line, and a walk on a real phone · both looks made in the simulator on 2026-11-25, and both hold: the done line names who hears, a task with Tell me off has no such line, and Manage's delete reads *Task deleted.* · seen on that look and not built: the New task window misbehaved twice, once each way, with no cause found in the code, and the done row gives its words a narrow column on a phone · Manage's delete seen once more on the live site the same evening, by a walker: *Task deleted.* 0.3 seconds after the press, the window closed, the row gone · 2026-11-26: the second look at the New task window is five ZZ Test sends on a quiet Mac, the simulator's, each on its own yes, and the done row's narrow words are mended with a before and after, no further call; a third search box that would not hold focus was seen in a simulator 2026-11-26, People → Users', and waits on a real phone with the other two
+status: design picked by the owner 2026-11-16 ("I like your plan, please build the entire PR train") · all fifteen steps live on main 2026-11-17, A1 to D3 (v2.7533 to v2.7551) · both migrations pushed and checked on prod · eight small presses from the browser walk of 2026-11-21 in v2.8230 · walked in an iPhone simulator 2026-11-25: the page and its presses hold, and one fault was found, a helper's done line names nobody when a dev gave the task · that fault mended in v2.8560 · Manage's Delete, which said nothing, says what happened in v2.8572 · left: the simulator's look at the names mend, a look at the delete's line, and a walk on a real phone · both looks made in the simulator on 2026-11-25, and both hold: the done line names who hears, a task with Tell me off has no such line, and Manage's delete reads *Task deleted.* · seen on that look and not built: the New task window misbehaved twice, once each way, with no cause found in the code, and the done row gives its words a narrow column on a phone · Manage's delete seen once more on the live site the same evening, by a walker: *Task deleted.* 0.3 seconds after the press, the window closed, the row gone · 2026-11-26: the second look at the New task window is five ZZ Test sends on a quiet Mac, the simulator's, each on its own yes, and the done row's narrow words are mended with a before and after, no further call; a third search box that would not hold focus was seen in a simulator 2026-11-26, People → Users', and waits on a real phone with the other two · 2026-11-27: the second look made in a simulator, five ZZ Test tasks sent and deleted (the simulator thread's sitting 6, an iPhone SE at 375 by 667 points, v2.8752): the window never opened holding the task just sent, the done row and Manage's delete read clean, and one fault was found, **＋ New task** dead after a send made with the keyboard up, 4 sends of 4 (finding 347) · that fault mended the same day in v2.8762, the client alone · left: the simulator's look at that mend, which writes
 summary: >
   The owner sent a screenshot of Task Mode and asked for a visual refresh in the family of the New task
   window, and for tools that let the person doing tasks act without waiting on someone. Checklist → Today
@@ -11,10 +11,10 @@ summary: >
   card: move a task to another day, say you cannot do it, say it no longer applies, go through the old
   ones, add proof as you finish, add your own task or a follow-up, hand a task on, and draw a map or leave
   a point on one.
-next: A second look at the New task window on a quiet day, each send on its own yes: five sends in a row from Manage, each followed by ＋ New task at once, to see whether it ever fails to open or opens holding the task just sent. Look at the done row on a phone: since v2.8643 its presses sit under the words, which get the row's width. The walk on a real phone was taken off on 2026-11-27.
-size: L as a train of fifteen (M · S · S · S · S · M · S · S · M · S · M · M · S · S · S), built; left: a look at the names mend (XS), a look at the delete's line (XS) and a walk on a phone (XS)
+next: The simulator's look at v2.8762, then this card is retired. It writes, so it takes the person's own typed line and the live-write slot: a ZZ Test task sent from Manage with the keyboard up, then **＋ New task** at once, five times, each task deleted after. It passes when the window opens every time. The second look of 2026-11-27 is made and written under *The second look*: the window never opened holding the task just sent, and the done row of v2.8643 read clean. The walk on a real phone was taken off on 2026-11-27.
+size: L as a train of fifteen (M · S · S · S · S · M · S · S · M · S · M · M · S · S · S), built; left: the simulator's look at v2.8762 (XS)
 blocker: none for the looks a session can make. The walk on a real phone was taken off on Taunya's words of 2026-11-27 (*looks that only a real phone can give, we can skip them*).
-ver: v2.7533 · v2.7536 · v2.7537 · v2.7539 · v2.7541 · v2.7542 · v2.7543 · v2.7544 · v2.7545 · v2.7546 · v2.7547 · v2.7548 · v2.7549 · v2.7550 · v2.7551 · v2.8560 · v2.8572 · v2.8643
+ver: v2.7533 · v2.7536 · v2.7537 · v2.7539 · v2.7541 · v2.7542 · v2.7543 · v2.7544 · v2.7545 · v2.7546 · v2.7547 · v2.7548 · v2.7549 · v2.7550 · v2.7551 · v2.8560 · v2.8572 · v2.8643 · v2.8762
 opinion: build — the refresh changes no data, each tool is one small press on the card, and the one migration is additive
 ---
 
@@ -190,3 +190,18 @@ before and after in the PR?*, the person's answer was the pick, *Yes, build and 
 Built as v2.8643 (PR #9946, merged 2026-11-26), client only: on a phone a task's row takes the **Next** card's shape, with
 its presses in a row of their own under the words. At a desk a row is as it was. The drawn before and after is
 `done-row-before-after.html` in this folder. Not seen on a phone or in a simulator yet.
+
+## The second look (2026-11-27)
+
+Made by the simulator thread in its sixth sitting of that day, on the person's own typed line and the live-write slot: an iPhone SE in a simulator, 375 by 667 points, Safari, v2.8752. Five ZZ Test tasks were sent from Manage, each for the ZZ Test helper alone with **Tell me** off. One was marked done through View as. All five were deleted from Manage and read back gone through the dev seat. One line stays in the View as log, which nothing deletes.
+
+- **The window that reopened holding the task just sent: not seen.** It opened empty every time it opened, 5 of 5.
+- **The done row of v2.8643: clean.** The words have the row's width, and the presses sit under them: **+ Note**, **Photo** and **Map** on one line and **Follow-up** on its own.
+- **Manage's delete of v2.8572: clean.** A green toast read *Task deleted.* and the row left the list.
+- **One fault, finding 347: ＋ New task was dead after a send made with the keyboard up, 4 sends of 4.** A reload brought the press back. With the keyboard put away before the send it opened, 1 of 1.
+
+**Mended in v2.8762** the same day, the client alone. The window no longer waits on its own read of the role, and a read that fails keeps the role it had. Its fragment says what was shown and what was not: the test proves the fault in the code, and nobody has shown that this read is what failed on the device.
+
+**What is left is the look at that mend.** It is the simulator's and it writes: a ZZ Test task sent with the keyboard up, then **＋ New task** at once, five times, each task deleted after. The card is retired when the window opens every time. Not made as of 2026-11-29.
+
+The three search boxes that would not hold focus were not tried again in that sitting. They wait as the lines above leave them.

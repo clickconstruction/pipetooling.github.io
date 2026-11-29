@@ -206,8 +206,9 @@ rail drew on both, one from the job's percent and one from the crew's own stage 
 - **A stage reported done below one that is not.** One project has its second stage at 100% and its first with
   no report. The rail marks the first as the stage in hand, above a ticked one. That is what the reports say,
   so the rail is right, but it reads oddly.
-- **A reason with no full stop ends the line without one.** *You said Mon, Nov 23. Test walk: waiting on the
-  inspector* is what he typed. Small.
+- ~~**A reason with no full stop ends the line without one.** *You said Mon, Nov 23. Test walk: waiting on the
+  inspector* is what he typed. Small.~~ Mended in v2.8823: a typed reason ends as a sentence on his own *You
+  said* row and on the Projects board's line. What he typed is kept as typed in the table.
 - **Ask a master on a job he cannot open** says the people on the job could not be read. This showed only
   because the sample account is on no real crew. A superintendent scheduled on his own job reads its people.
 

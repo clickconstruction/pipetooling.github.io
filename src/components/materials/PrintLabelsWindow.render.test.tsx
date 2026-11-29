@@ -24,7 +24,7 @@ vi.mock('../../hooks/useAuth', async () => {
 })
 
 const box = (id: string, jobId: string, label: string, over: Partial<Container> = {}): Container => ({ id, jobId, label, kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-11-01T00:00:00Z', ...over })
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const A2 = '4f2a9c18-0000-4000-8000-000000000003'
 const A3 = '5a5a5a5a-0000-4000-8000-000000000004'
 const oak: OnSiteFindJob = {
@@ -192,7 +192,7 @@ describe('PrintLabelsWindow', () => {
   })
 
   it('is wide enough for a long job name, and no name can widen it into a sideways scroll', () => {
-    const long: OnSiteFindJob = { ...mill, jobId: 'j9', label: 'JP1091 · ZZ Test lift stations and site visit with a name long enough to pass the window', number: 'JP1091', name: 'ZZ Test lift stations and site visit with a name long enough to pass the window' }
+    const long: OnSiteFindJob = { ...mill, jobId: 'j9', label: 'JP9002 · ZZ Test lift stations and site visit with a name long enough to pass the window', number: 'JP9002', name: 'ZZ Test lift stations and site visit with a name long enough to pass the window' }
     renderWithProviders(<PrintLabelsWindow jobs={[oak, long]} loading={false} failure={quiet} reads={reads()} onClose={() => {}} />)
     const dialog = screen.getByRole('dialog', { name: 'Print labels' })
     expect(PRINT_LABELS_WINDOW_WIDTH).toBeGreaterThanOrEqual(600)
@@ -205,7 +205,7 @@ describe('PrintLabelsWindow', () => {
     expect(cards[1]!.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
     // The whole name reads, on as many lines as it needs; the count beside it stays on one.
     const name = within(cards[1]!).getByTestId('print-labels-job-name')
-    expect(name.textContent).toBe(`JP1091${long.name}`)
+    expect(name.textContent).toBe(`JP9002${long.name}`)
     expect(name.style.whiteSpace).toBe('')
     expect(name.style.overflowWrap).toBe('anywhere')
     expect(within(cards[1]!).getByTestId('print-labels-job-count').style.whiteSpace).toBe('nowrap')

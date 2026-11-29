@@ -8,7 +8,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { Container, ContainerLine, ContainerMove, Movement, Place } from '../../lib/materials/onSite'
 
-const C1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const C1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const moves: ContainerMove[] = [{ id: 'm1', jobId: 'j1', containerId: C1, fromLocationId: 'p1', toLocationId: 'p2', byName: 'Priya', at: '2026-11-05T12:00:00Z' }]
 const row = (id: string, reason: Movement['reason'], quantity: number, at: string): Movement => ({ id, jobId: 'j1', partId: null, partName: 'Pex rolls', manufacturer: null, quantity, reason, fromContainerId: reason === 'delivered' ? null : C1, toContainerId: reason === 'delivered' ? C1 : null, note: '', byUserId: null, byName: 'Marcus', at, source: null, itemId: null })
 const ledger = [row('a', 'delivered', 16, '2026-11-01T10:00:00Z'), row('b', 'counted', 16, '2026-11-01T10:01:00Z'), row('c', 'used', 6, '2026-11-06T08:00:00Z')]
@@ -47,7 +47,7 @@ describe('BoxTabs', () => {
     renderWithProviders(<BoxTabs {...props} />)
     expect(screen.getByRole('tab', { name: 'Cage' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByTestId('edit-box-form')).toBeTruthy()
-    expect(screen.getByTestId('box-tabs-code').textContent).toBe('7D75-9246')
+    expect(screen.getByTestId('box-tabs-code').textContent).toBe('1A2B-3C4D')
     const history = screen.getByTestId('box-tabs-history')
     expect(history.textContent).toContain('Moved from Arena to Yard')
     await waitFor(() => expect(history.textContent).toContain('Renamed from R70 NO CONTAINER to R70'))

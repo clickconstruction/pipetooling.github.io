@@ -10,7 +10,7 @@
  *
  * Pure: no React, no supabase, no clock.
  */
-import { formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
+import { dayWithItsYear } from '../dayWithItsYear'
 import type { BuilderChip } from './builders'
 import { asksOutdated } from './sheet'
 
@@ -81,14 +81,14 @@ export function certificateStanding(rows: ReadonlyArray<CertRow>, companyId: str
 
 const things = (n: number): string => `${n} ${n === 1 ? 'thing' : 'things'} missing`
 
-/** The chip on a trade's row. */
-export function certificateChip(s: CertStanding): BuilderChip {
+/** The chip on a trade's row. A day outside this year says its year, so a certificate good into next year is not read a year short. */
+export function certificateChip(s: CertStanding, today: string): BuilderChip {
   if (s.kind === 'none') return { tone: 'wait', words: 'No certificate yet' }
-  if (s.kind === 'came') return { tone: 'warn', words: s.cameOn ? `Certificate came in ${formatWorkDateYmdMonthDayShort(s.cameOn)}` : 'Certificate came in' }
-  if (s.kind === 'good') return { tone: 'ok', words: s.goodUntil ? `Certificate good to ${formatWorkDateYmdMonthDayShort(s.goodUntil)}` : 'Certificate good' }
+  if (s.kind === 'came') return { tone: 'warn', words: s.cameOn ? `Certificate came in ${dayWithItsYear(s.cameOn, today)}` : 'Certificate came in' }
+  if (s.kind === 'good') return { tone: 'ok', words: s.goodUntil ? `Certificate good to ${dayWithItsYear(s.goodUntil, today)}` : 'Certificate good' }
   if (s.kind === 'outdated') return { tone: 'warn', words: 'The sheet changed since their certificate' }
-  if (s.kind === 'ranOut') return { tone: 'warn', words: `Their certificate ran out ${formatWorkDateYmdMonthDayShort(s.on)}` }
-  return { tone: 'wait', words: s.on ? `Sent back ${formatWorkDateYmdMonthDayShort(s.on)}, ${things(s.missing)}` : `Sent back, ${things(s.missing)}` }
+  if (s.kind === 'ranOut') return { tone: 'warn', words: `Their certificate ran out ${dayWithItsYear(s.on, today)}` }
+  return { tone: 'wait', words: s.on ? `Sent back ${dayWithItsYear(s.on, today)}, ${things(s.missing)}` : `Sent back, ${things(s.missing)}` }
 }
 
 /** The press on a trade's row, and the certificate it opens. Null: nothing to check, the next move is theirs. */
@@ -147,4 +147,25 @@ export function certificateBackEmail(job: string, missing: ReadonlyArray<string>
     subject: `Your certificate of insurance for ${job} needs a change`,
     lines: [`We checked your certificate of insurance against what ${job} asks.`, { title: 'It did not show:', items: [...missing] }, 'Please ask your insurance agent for a certificate that shows these. Then send it from your page.'],
   }
+}
+
+/**
+ * A send-back whose email did not go (punch list #416, walk 1j): the record stands, the card says why the email did
+ * not go, and a press sends the email alone again. `reason` is the email's own refusal, with the mail service's
+ * words when it gave any. A reason that already says the email did not go is not said twice.
+ */
+export function certificateBackUnsentWords(reason: string, turn: 'first' | 'again'): string {
+  const record = turn === 'first' ? 'It is marked as sent back.' : 'It is still marked as sent back.'
+  const why = reason.trim()
+  return /^The email did not go\b/.test(why) ? `${record} ${why}` : `${record} The email to them did not go. ${why}`.trim()
+}
+
+/** The press that sends the email alone again. It names the company, so it says who it reaches. */
+export function certificateEmailAgainLabel(company: string): string {
+  return `Email ${company} again`
+}
+
+/** The line once the email went on a later try. */
+export function certificateEmailWentWords(company: string): string {
+  return `The email went to ${company}.`
 }

@@ -5,7 +5,8 @@
  *
  * The one press acts on whoever has a page that is on, lists who it held with the reason, and keeps going past one
  * that fails. Above it, a line a ready party says who its email goes to. A reason that holds many reads as one line with its count, and their names fold under it. A send to one party alone makes a page for someone who never had one. A send never turns a page back
- * on: that is its own press. A revision nobody has read goes only once the box *Send it anyway* is ticked.
+ * on: that is its own press, in the send box and on a sent row whose page is off. A revision nobody has read goes only once the box *Send it anyway* is ticked. A second
+ * press that cannot go says why right under itself.
  *
  * Every rule is `lib/documentBuilder/send.ts`. This file draws, and hands each press to its caller.
  */
@@ -14,7 +15,7 @@ import type { BatchNoun } from '../../lib/batchWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { BuilderChip, BuilderChipTone } from '../../lib/documentBuilder/builders'
 import type { Landed } from '../../lib/documentBuilder/documentBuildersIo'
-import { ABOUT_ALL_JOBS, aboutChoices, aboutJobId, batchGoesTo, heldLines, resendPress, resendTo, sendBatch, sendBatchOutcome, sendBox, sendChips, shownParties, unreadGateWords, type PartyContact, type ResendWhy, type SendParty } from '../../lib/documentBuilder/send'
+import { ABOUT_ALL_JOBS, aboutChoices, aboutJobId, batchGoesTo, heldLines, resendHold, resendPress, resendTo, sendBatch, sendBatchOutcome, sendBox, sendChips, shownParties, unreadGateWords, type PartyContact, type ResendWhy, type SendParty } from '../../lib/documentBuilder/send'
 import { EmptyState } from '../EmptyState'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
@@ -158,8 +159,11 @@ export function BuilderSendList({ title, lead, parties, revision, published, unp
           const again = party.send ? resendPress(party.send, revision) : null
           /** Who the second press goes to: the person the send went to, by the address on the send's own row. */
           const goesTo = resendTo(party)
-          /** The second press on a sent row cannot go: nothing published, their page off, the person it went to gone from the record, or an unread revision not waved through. */
-          const againDead = !published || party.page.state === 'off' || !goesTo?.to || (unread !== '' && !anyway)
+          /** What holds the second press on a sent row, with the words that sit right under it (`resendHold`). */
+          const hold = resendHold(party, goesTo, gate)
+          const againDead = hold != null
+          /** The lines that speak for the second press: why it is held, and who it goes to. */
+          const saidBy = [hold?.words ? `why-held-${party.id}` : null, goesTo ? `goes-to-${party.id}` : null].filter(Boolean).join(' ')
           return (
             <div key={party.id} data-send-party={party.id} style={{ display: 'grid', gap: 6, padding: i === 0 ? '0 0 10px' : '10px 0', borderTop: i === 0 ? 0 : '1px solid var(--border)' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', alignItems: 'baseline', justifyContent: 'space-between', fontSize: '0.84rem' }}>
@@ -174,7 +178,7 @@ export function BuilderSendList({ title, lead, parties, revision, published, unp
                       type="button"
                       disabled={busy || againDead}
                       aria-label={`${again.label}, ${party.name}`}
-                      aria-describedby={goesTo ? `goes-to-${party.id}` : undefined}
+                      aria-describedby={saidBy || undefined}
                       style={smallPress(busy || againDead)}
                       onClick={() => {
                         const person = goesTo?.to
@@ -193,6 +197,19 @@ export function BuilderSendList({ title, lead, parties, revision, published, unp
                   </button>
                 ) : null}
               </div>
+              {party.send && again && hold?.words ? (
+                <p id={`why-held-${party.id}`} data-resend-hold={hold.reason} style={{ ...WARN, margin: 0 }}>
+                  {hold.words}
+                  {hold.turnOn ? (
+                    <>
+                      {' '}
+                      <button type="button" disabled={busy} aria-label={`Turn on the page of ${party.name}`} style={smallPress(busy)} onClick={() => void run(party.id, () => onTurnPageOn(party))}>
+                        Turn their page on
+                      </button>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
               {party.send && goesTo ? (
                 <p id={`goes-to-${party.id}`} data-goes-to={goesTo.to ? 'someone' : 'nobody'} style={goesTo.to ? FINE : { ...WARN, margin: 0 }}>
                   <ValueSentence text={goesTo.words} />

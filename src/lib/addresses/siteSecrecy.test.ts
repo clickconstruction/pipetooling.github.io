@@ -15,6 +15,7 @@ import {
   liveSecrecy,
   onCountSentences,
   onSinceSentence,
+  outsideSentence,
   parseSecrecyPreview,
   previewValues,
   secrecyLead,
@@ -112,16 +113,30 @@ describe('what the press would reach', () => {
 
 describe('the papers the panel offers', () => {
   const book: BookPaperRow[] = [
-    { id: 'book-sec', document_name: 'ZZ Test site secrecy paper', book_body_html: '<p>Say nothing.</p>', book_body_format: 'html', audience: 'staff' },
-    { id: 'book-form', document_name: 'ZZ Test form', book_body_html: null, book_body_format: 'html', form_template_id: 'form-1', audience: 'staff' },
-    { id: 'book-blank', document_name: 'Blank paper', book_body_html: '', book_body_format: 'html', audience: 'staff' },
-    { id: 'book-set', document_name: 'Sample secrecy paper', book_body_html: null, book_body_format: 'html', audience: 'sub', settings_def: { settings: [], fields: [], levels: [] } },
-    { id: 'book-cust', document_name: 'Customer contract', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'customer' },
+    { id: 'book-sec', document_name: 'ZZ Test site secrecy paper', book_body_html: '<p>Say nothing.</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] },
+    { id: 'book-form', document_name: 'ZZ Test form', book_body_html: null, book_body_format: 'html', form_template_id: 'form-1', audience: 'staff', tags: ['secrecy'] },
+    { id: 'book-blank', document_name: 'Blank paper', book_body_html: '', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] },
+    { id: 'book-set', document_name: 'Sample secrecy paper', book_body_html: null, book_body_format: 'html', audience: 'sub', settings_def: { settings: [], fields: [], levels: [] }, tags: ['secrecy'] },
+    { id: 'book-cust', document_name: 'Customer contract', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'customer', tags: ['secrecy'] },
+    { id: 'book-waiver', document_name: 'ZZ Test lien waiver', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'staff' },
+    { id: 'book-w9', document_name: 'ZZ Test tax form', book_body_html: null, book_body_format: 'html', form_template_id: 'form-2', audience: 'staff', tags: ['tax'] },
+    { id: 'book-kept', document_name: 'ZZ Test kept paper', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy', 'kept-from:3f0c2a44-1111-4222-8333-444455556666', 'kept-revision:3', 'kept-level:Strict'] },
   ]
   it('leaves out a paper built from settings and the customer’s papers, and keeps one with no words, dead', () => {
     const offered = secrecyPapers(book)
-    expect(offered.map((p) => p.paperName).sort()).toEqual(['Blank paper', 'ZZ Test form', 'ZZ Test site secrecy paper'])
+    expect(offered.map((p) => p.paperName).sort()).toEqual(['Blank paper', 'ZZ Test form', 'ZZ Test kept paper', 'ZZ Test site secrecy paper'])
     expect(offered.find((p) => p.paperName === 'Blank paper')?.hasWords).toBe(false)
+  })
+  it('lists only the papers ticked Secrecy agreement: a lien waiver and a tax form are not a site’s paper', () => {
+    const names = secrecyPapers(book).map((p) => p.paperName)
+    expect(names).not.toContain('ZZ Test lien waiver')
+    expect(names).not.toContain('ZZ Test tax form')
+    // A paper kept from the builder's window carries the tick by itself.
+    expect(names).toContain('ZZ Test kept paper')
+  })
+  it('with no paper ticked the list is empty, however many papers the library holds', () => {
+    expect(secrecyPapers(book.map((d) => ({ ...d, tags: [] })))).toEqual([])
+    expect(secrecyPapers(book.map(({ tags: _tags, ...d }) => d))).toEqual([])
   })
 })
 
@@ -157,11 +172,46 @@ describe('the on state', () => {
   })
 })
 
+describe('the place a paper is written', () => {
+  it('is named as its own button names it, the Contract library, and never by its old name', () => {
+    const W = SITE_SECRECY_WORDS
+    expect(W.openLibrary).toBe('Open the Contract library')
+    expect(W.noPapers).toBe('Nothing in the Contract library is marked as a secrecy agreement yet.')
+    expect(W.pickPaperHint).toContain('Only papers marked Secrecy agreement')
+    expect(W.pickPaperHint).toContain('Contract library')
+    for (const words of Object.values(W)) if (typeof words === 'string') expect(words).not.toContain('Contract Book')
+    // The list's own small words say the same place: a job's Add a paper and the site's panel read one kernel.
+    for (const p of secrecyPapers([{ id: 'b1', document_name: 'Blank paper', book_body_html: '', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] }, { id: 'b2', document_name: 'ZZ Test paper', book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] }] as BookPaperRow[])) {
+      expect(p.from).toContain('Contract library')
+      expect(p.from).not.toContain('Contract Book')
+    }
+  })
+})
+
+describe('the jobs at the address that are outside the development', () => {
+  it('are counted and placed, and before the press they would stay open', () => {
+    expect(plainSentence(outsideSentence({ jobs: 2, address: '118 Old Quarry Trl, Sampleton, TX' }, false)!)).toBe('2 jobs at 118 Old Quarry Trl, Sampleton, TX are not in this development. They would stay open.')
+    expect(plainSentence(outsideSentence({ jobs: 1, address: '118 Old Quarry Trl, Sampleton, TX' }, false)!)).toBe('1 job at 118 Old Quarry Trl, Sampleton, TX is not in this development. It would stay open.')
+  })
+  it('while secrecy is on they are open, and the line says so', () => {
+    expect(plainSentence(outsideSentence({ jobs: 3, address: null }, true)!)).toBe('3 jobs at this address are not in this development. They are open to everyone.')
+    expect(plainSentence(outsideSentence({ jobs: 1, address: '  ' }, true)!)).toBe('1 job at this address is not in this development. It is open to everyone.')
+  })
+  it('say nothing when every job at the address is in, or when nothing was handed', () => {
+    expect(outsideSentence({ jobs: 0, address: '118 Old Quarry Trl' }, false)).toBeNull()
+    expect(outsideSentence(null, false)).toBeNull()
+    expect(outsideSentence(undefined, true)).toBeNull()
+  })
+  it('pass the plain-words rules', () => {
+    for (const on of [false, true]) for (const jobs of [1, 4]) expect(plainWordsFailures(plainSentence(outsideSentence({ jobs, address: null }, on)!))).toEqual([])
+  })
+})
+
 describe('plain words', () => {
   it('every sentence a first-timer reads passes the rules', () => {
     const W = SITE_SECRECY_WORDS
     const said = [
-      W.lead, W.pickPaperHint, W.noPapers, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
+      W.lead, W.pickPaperHint, W.noPapers, `${W.noPapers} ${W.openLibrary} ${W.noPapersTail}`, W.notHere, W.once, W.subs, W.later, W.undo, W.estimator, TURNED_OFF_TOAST,
       turnOffConfirm(row(), { jobs: 3, signed: 5 }).message,
       turnOffConfirm(row(), null).message,
       turnedOnToast(3),

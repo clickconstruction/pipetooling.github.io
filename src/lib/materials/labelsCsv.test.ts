@@ -6,7 +6,7 @@ const box = (id: string, label: string, kind: Container['kind'], extra: Partial<
 
 describe('the labels as a CSV (v2.6800)', () => {
   const containers = [
-    box('7d759246-8476-4a37-884f-ed1562d5663f', 'B3', 'cage', { locationId: 'p1', where: 'by the north stair' }),
+    box('1a2b3c4d-0000-4000-8000-000000009003', 'B3', 'cage', { locationId: 'p1', where: 'by the north stair' }),
     box('aaaa1111-0000-4000-8000-000000000000', 'A10', 'box'),
     box('bbbb2222-0000-4000-8000-000000000000', 'A2', 'cage', { where: 'has a "lid"' }),
     box('cccc3333-0000-4000-8000-000000000000', 'Unsorted', 'unsorted'),
@@ -17,7 +17,7 @@ describe('the labels as a CSV (v2.6800)', () => {
   it('lists every live cage and box in stencil order with the dashed code, the typed address and the QR with its scheme', () => {
     const rows = labelsCsvRows(containers, places)
     expect(rows.map((r) => r.stencil)).toEqual(['A2', 'A10', 'B3'])
-    expect(rows[2]).toEqual({ stencil: 'B3', kind: 'cage', place: 'Level 2', where: 'by the north stair', code: '7D75-9246', address: 'prts.co/b/7D75-9246', qr: 'HTTPS://PRTS.CO/B/7D759246' })
+    expect(rows[2]).toEqual({ stencil: 'B3', kind: 'cage', place: 'Level 2', where: 'by the north stair', code: '1A2B-3C4D', address: 'prts.co/b/1A2B-3C4D', qr: 'HTTPS://PRTS.CO/B/1A2B3C4D' })
   })
 
   it('writes a header and escapes a cell with quotes, CRLF line ends', () => {

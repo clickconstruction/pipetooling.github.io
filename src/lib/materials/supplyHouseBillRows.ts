@@ -6,8 +6,6 @@
  * repeat. Lifted as they stood (SupplyHousesTab map, extraction step 1), so the card, the phone screen, Record a
  * payment and a payment's own window read one rule each.
  */
-import type { SupplyBillCardRow } from '../../components/materials/SupplyHouseBillsCard'
-import type { RecordSupplyPaymentBill } from '../../components/materials/RecordSupplyPaymentModal'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
 import { parsePoGeneratorCodeFromPurchaseOrderName } from '../parsePoGeneratorCodeFromPurchaseOrderName'
@@ -16,6 +14,63 @@ import { interestTitle } from './payments/supplyInterest'
 import { billPaidBy, houseOnAccount, paidByBill, partPaidWords, supplyBillOpen, type SupplyPayment, type SupplyPaymentLine } from './payments/supplyPayment'
 import { billMoveTrace, type MoveBill, type SupplyPaymentEvent } from './payments/supplyPaymentMove'
 import { creditPairingLine } from './supplyHouseInvoiceForm'
+
+/**
+ * A bill as a supply house's card draws it. Its home is here, beside the kernel that builds the rows
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/materials/SupplyHouseBillsCard.tsx` exports it again.
+ */
+export type SupplyBillCardRow = {
+  id: string
+  invoice_number: string
+  purchase_order_number: string | null
+  invoice_date: string
+  due_date: string | null
+  amount: number
+  is_paid: boolean
+  /** The day it was paid, company time, as `YYYY-MM-DD`; null while unpaid. */
+  paidYmd: string | null
+  /** What paid it, after the paid day: `ACH 88213 · one of 4 bills on $5,000.00`. Empty for a bill paid before payments were rows. */
+  paidBy?: string
+  /** On an unpaid bill a payment has taken part of: `$300.00 paid · $512.40 left of $812.40`. `amount` is then what is left. */
+  partPaid?: string
+  /** The payment that paid it has no method yet: the row offers Finish…. */
+  needsHow?: boolean
+  /** Interest or a late fee: the row's title, `Interest on S4398120` or `Interest or a late fee`. It is not a job cost. */
+  interest?: string | null
+  /** A typed payment stands behind this paid bill: the press opens that payment, since Mark unpaid would not unmake it. */
+  seePayment?: boolean
+  link: string | null
+  payment_link: string | null
+  on_job_account: boolean | null
+  /** The jobs the bill is put to, as the card names them. */
+  jobs: ReadonlyArray<{ label: string; pct: number }>
+  /** The PO number is a PO Generator code with no ledger entry for this house. */
+  poMismatch: boolean
+  /** "Credits S-123", or the like, when a credit and a bill name each other. */
+  pairLine: string | null
+  /** Where a payment's money moved to or from this bill: `$1,000.00 moved to S4398120 · Dana · the house applied it differently`. */
+  trace?: ReadonlyArray<string>
+  /** The lines check: its words, its tone, and whether there is a paper to look at. */
+  lines: { words: string; tone: 'ok' | 'accepted' | 'off' | 'none'; look: boolean }
+}
+
+/**
+ * A bill as the Record a payment window lists it. Its home is here, beside `recordPaymentBills`
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/materials/RecordSupplyPaymentModal.tsx` exports it again.
+ */
+export type RecordSupplyPaymentBill = {
+  id: string
+  invoice_number: string
+  due_date: string | null
+  amount: number
+  is_paid: boolean
+  /** What the bill is for, as the card names it: the job, or the PO's words. */
+  title: string
+  /** It is interest or a late fee itself, so it is never the bill that ran late. */
+  is_interest?: boolean | null
+}
 
 /** The jobs a house's bills are put to, by job id, as the tab reads them from `get_jobs_ledger_by_ids`. */
 export type SupplyBillJobNames = Readonly<Record<string, { hcp_number: string; click_number?: string; job_name: string } | undefined>>

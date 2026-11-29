@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react'
 import { LIEN_MAIL_PROOF_WORDS, type LienMailProof, type LienMailProofCopy, type LienMailProofEnvelope } from '../../lib/jobs/lienMailProof'
 import { LIEN_MAILED_COPY_ACCEPT } from '../../lib/jobs/lienMailedCopies'
 import { LienReceiptPhotoPress } from './LienReceiptPhotoPress'
+import type { LienMailProofDoorPress } from '../../lib/jobs/lienMailProofDoor'
 
 /**
  * What went out, on a recorded lien paper (`lienMailProof.ts`): the files that went in the envelope, each a link,
@@ -31,8 +32,8 @@ export type LienMailProofFiles = {
   adding: boolean
 }
 
-/** One copy's press on a block that only reads: its words and what it opens. */
-export type LienMailProofDoorPress = { label: string; onPress: () => void }
+/** A copy's press type lives in `src/lib/jobs/lienMailProofDoor.ts`, beside the kernel that builds the press (punch list #434). */
+export type { LienMailProofDoorPress }
 
 const lab: CSSProperties = { fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 

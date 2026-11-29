@@ -118,6 +118,54 @@ describe('BuilderSendList', () => {
     expect(await screen.findByText('Sent to 2 trades. Held 2.')).toBeTruthy()
   })
 
+  it('says why a second press cannot go right under it, and names that line for a reader of the screen (punch list #416)', () => {
+    const offParty = party('tollgate', 'Tollgate Mechanical', { page: { state: 'off', offOn: '2026-10-03' }, contacts: [{ name: 'Pat Lindqvist', email: 'pat@tollgate.test' }], send: sent({ contactName: 'Pat Lindqvist', contactEmail: 'pat@tollgate.test' }) })
+    draw({ parties: [PARTIES[0]!, offParty], unread: 'Your insurance agent has not checked your usual sheet.' })
+    const why = (id: string) => row(id).querySelector('[data-resend-hold]') as HTMLElement | null
+    const again = (name: string) => screen.getByRole('button', { name: `Send it again, ${name}` }) as HTMLButtonElement
+    // A page that is off: the reason sits in the row, not only on its chip.
+    expect(why('tollgate')?.getAttribute('data-resend-hold')).toBe('page-off')
+    // The words, then the press that turns the page on.
+    expect(why('tollgate')?.textContent).toBe('Their page was turned off on Oct 3. A send never turns a page back on. Turn their page on')
+    expect(again('Tollgate Mechanical').getAttribute('aria-describedby')?.split(' ')).toContain(why('tollgate')?.id)
+    // An unread revision: the row names the tick that sits at the foot of the card.
+    expect(why('cedarfork')?.textContent).toBe('Your insurance agent has not checked your usual sheet. Tick Send it anyway first.')
+    expect(again('Cedar Fork Drain').getAttribute('aria-describedby')?.split(' ')).toContain(why('cedarfork')?.id)
+    // Ticked: the reason goes with the hold, and the page that is off still says its own.
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(why('cedarfork')).toBeNull()
+    expect(again('Cedar Fork Drain').disabled).toBe(false)
+    expect(why('tollgate')?.getAttribute('data-resend-hold')).toBe('page-off')
+  })
+
+  it('turns a sent trade\'s page back on from its own row (punch list #416, walk 1d)', async () => {
+    const offParty = party('tollgate', 'Tollgate Mechanical', { page: { state: 'off', offOn: '2026-10-03' }, contacts: [{ name: 'Pat Lindqvist', email: 'pat@tollgate.test' }], send: sent({ contactName: 'Pat Lindqvist', contactEmail: 'pat@tollgate.test' }) })
+    const props = draw({ parties: [PARTIES[0]!, offParty] })
+    // The press sits in the line that says why the send is dead, on the row whose page is off and on no other.
+    const turnOn = within(row('tollgate').querySelector('[data-resend-hold="page-off"]') as HTMLElement).getByRole('button', { name: 'Turn on the page of Tollgate Mechanical' })
+    expect(turnOn.textContent).toBe('Turn their page on')
+    expect(within(row('cedarfork')).queryByRole('button', { name: /^Turn on the page/ })).toBeNull()
+    fireEvent.click(turnOn)
+    await waitFor(() => expect(props.onTurnPageOn).toHaveBeenCalledWith(offParty))
+    // It sends nothing by itself.
+    expect(props.onSend).not.toHaveBeenCalled()
+  })
+
+  it('says why on the row when the page could not be turned on', async () => {
+    const offParty = party('tollgate', 'Tollgate Mechanical', { page: { state: 'off', offOn: '2026-10-03' }, send: sent({ contactName: 'Tollgate Mechanical Owner', contactEmail: 'owner@tollgate.test' }) })
+    draw({ parties: [offParty], onTurnPageOn: vi.fn(async () => ({ ok: false as const, error: 'Only a dev can turn a page on.' })) })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on the page of Tollgate Mechanical' }))
+    expect((await within(row('tollgate')).findByRole('alert')).textContent).toBe('Only a dev can turn a page on.')
+  })
+
+  it('says to publish first beside a second press while nothing is published, and nothing beside a press that can go', () => {
+    draw({ published: false })
+    expect((row('cedarfork').querySelector('[data-resend-hold]') as HTMLElement).textContent).toBe("Publish this job's sheet first.")
+    cleanup()
+    draw()
+    expect(row('cedarfork').querySelector('[data-resend-hold]')).toBeNull()
+  })
+
   it('draws a second press that cannot go as dead, and as live once it can', () => {
     draw({ unread: 'Your insurance agent has not checked your usual sheet.' })
     const again = () => within(row('cedarfork')).getByRole('button', { name: /^(Send it again|Tell them it changed), Cedar Fork/ }) as HTMLButtonElement
@@ -280,7 +328,8 @@ describe('BuilderSendList', () => {
   it('is dead until the sheet is published, and says what to do first', () => {
     draw({ published: false })
     expect((screen.getByRole('button', { name: 'Send to 2 trades who are ready' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText("Publish this job's sheet first.")).toBeTruthy()
+    // Under the one press, and under the sent row's own dead press (punch list #416).
+    expect(screen.getAllByText("Publish this job's sheet first.").map((el) => el.hasAttribute('data-resend-hold'))).toEqual([true, false])
   })
 
   it('says so with nobody on the job', () => {

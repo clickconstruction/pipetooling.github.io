@@ -1,6 +1,7 @@
 import { countedLabel, pluralNoun } from '../batchWords'
 import { type BookPaperRow, type PickablePaper, pickablePapers, shortDay } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
+import { isSecrecyPaper } from '../contracts/secrecyTag'
 
 /**
  * Secrecy on a site (punch list #439, piece 4): the words and the rules of the block **Secrecy on this site**. Pure.
@@ -78,12 +79,15 @@ export function secrecyNotThereYet(error: unknown): boolean {
 }
 
 /**
- * The papers the Turn on panel offers: the Contract Book's, as a job's Add a paper lists them. A paper built from
- * settings takes its settings a job at a time, so a site cannot take one and it is left out. A paper with no words
- * stays in the list, dead, with its reason.
+ * The papers the Turn on panel offers: the Contract library's papers ticked **Secrecy agreement**, as a job's Add a
+ * paper would list them. The panel once listed every paper with words, a lien waiver and a tax form among them, and
+ * any could be picked as a site's paper (the person's call, 2026-11-28, `secrecyTag.ts`). There is no way to the rest
+ * from here: the library opens in place, and the tick is there. A paper built from settings takes its settings a job
+ * at a time, so a site cannot take one and it is left out. A paper with no words stays in the list, dead, with its
+ * reason. A job's own Add a paper and Send a paper keep every paper: they read `pickablePapers`, not this.
  */
 export function secrecyPapers(book: ReadonlyArray<BookPaperRow>): PickablePaper[] {
-  return pickablePapers(book, []).filter((p) => !p.built)
+  return pickablePapers(book.filter((d) => isSecrecyPaper(d.tags)), []).filter((p) => !p.built)
 }
 
 const JOB = ['job', 'jobs'] as const
@@ -94,6 +98,9 @@ export const countWords = (n: number, noun: readonly [string, string]): string =
 
 export const SITE_SECRECY_WORDS = {
   heading: 'Secrecy on this site',
+  /** The chip in a development page's head while secrecy is on. A press on it goes to the block (finding 20). */
+  chip: 'Secrecy is on',
+  chipTitle: 'Go to Secrecy on this site, further down this page',
   off: 'Off',
   on: 'On',
   /** Under the off state on a development's page: what turning it on does, in two short sentences. */
@@ -106,8 +113,14 @@ export const SITE_SECRECY_WORDS = {
   turnOff: 'Turn it off…',
   panelTitle: 'Turn on secrecy for this site',
   pickPaper: 'The paper our own people sign',
-  pickPaperHint: 'From the Contract Book. It need not be the paper a vendor signs.',
-  noPapers: 'Nothing in the Contract Book can be picked yet. Write the paper there first.',
+  pickPaperHint: 'Only papers marked Secrecy agreement in the Contract library are listed. It need not be the paper a vendor signs.',
+  /** The panel's empty list: what is missing, the press that opens the library in place, and the words after it. */
+  noPapers: 'Nothing in the Contract library is marked as a secrecy agreement yet.',
+  noPapersTail: 'to tick a paper there.',
+  /** The press to the Contract library, by the name its own button carries on People and on Documents. */
+  openLibrary: 'Open the Contract library',
+  /** Before the press, under a list that has papers: the paper wanted may not be written yet. */
+  notHere: 'Is the paper not here?',
   whatHappens: 'What happens when you press',
   once: 'Each person signs once, and that covers every job here.',
   subs: 'A sub is an outside company and is not asked this paper.',
@@ -136,6 +149,38 @@ export function jobSecrecyDoor(job: { development_id?: string | null; job_addres
   if (job.development_id) return { site: { developmentId: job.development_id }, mode: 'reads' }
   const address = (job.job_address ?? '').trim()
   return address ? { site: { address }, mode: 'door' } : null
+}
+
+/**
+ * The jobs at the site's address that are outside the development (punch list #439). A development's secrecy shuts
+ * the jobs that are in the development: the address is not read. So a job at the same address that nobody put in the
+ * development stays open, and the panel's count leaves it out. The development's page already counts those jobs at
+ * its head (*N not in* the development) and has the press that puts them in. The block is handed both.
+ */
+export interface SecrecyOutside {
+  /** How many jobs at the address are outside the development. Bids are left out: a bid is never shut. */
+  jobs: number
+  /** The address as the page's head prints it, or null when it prints none. */
+  address: string | null
+  /** The page's own press, by its own name: `Put the 3 in Harlow Ranch`. It opens a window that shows what changes. */
+  putInLabel: string
+  onPutIn: () => void
+  /** True while the page is busy with a write of its own. */
+  busy?: boolean
+}
+
+/**
+ * What the block says of the jobs outside the development, with its count and the address as values, or null when
+ * there is none. Before the press the jobs would stay open. While secrecy is on they are open.
+ */
+export function outsideSentence(outside: Pick<SecrecyOutside, 'jobs' | 'address'> | null | undefined, on: boolean): string | null {
+  const n = count(outside?.jobs)
+  if (n === 0) return null
+  const where = (outside?.address ?? '').trim()
+  const at = where ? `at ${val('address', where)}` : 'at this address'
+  const head = `${val('count', countWords(n, JOB))} ${at} ${n === 1 ? 'is' : 'are'} not in this development.`
+  if (on) return `${head} ${n === 1 ? 'It is' : 'They are'} open to everyone.`
+  return `${head} ${n === 1 ? 'It' : 'They'} would stay open.`
 }
 
 /** The last press of the Turn on panel: it names the act and how many people it asks. Dead until a paper is picked. */
@@ -186,3 +231,6 @@ export function turnedOnToast(jobs: number): string {
 }
 
 export const TURNED_OFF_TOAST = 'Secrecy is off. The jobs here are open and every signature is kept.'
+
+/** The block's own place on a page, for the chip that jumps to it. */
+export const SITE_SECRECY_ANCHOR = 'site-secrecy-block'

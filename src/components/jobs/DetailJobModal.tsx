@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { useQuickEstimateDoor } from '../../hooks/useQuickEstimateDoor'
 import { QuickEstimateWizard } from '../estimates/QuickEstimateWizard'
 import { WriteUpChangeGlyph } from '../dashboard/dashboardJobRowShared'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { canSeeWhatCustomersSee } from '../../lib/settingsGroups'
 import { isOfficeRole } from '../../lib/doorRoles'
 import { PersonJourneyStrips } from '../journeys/PersonJourneyStrips'
@@ -134,6 +134,8 @@ import CustomerPortalGlobeButton from '../customers/CustomerPortalGlobeButton'
 import { MessagesButton } from '../messages/MessagesButton'
 import GcHardHatIcon from '../icons/GcHardHatIcon'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
+import { DEVELOPMENT_LINE_NAV, developmentLineTitle } from '../../lib/developments/developmentWindow'
+import { openDevelopmentFromWindow } from '../../lib/developments/developmentWindowDoor'
 import { scheduleDispatchWeekUrl } from '../../lib/scheduleDispatchDayLink'
 import { recordViewerNavClick } from '../../lib/navClickViewer'
 import { EmptyState } from '../EmptyState'
@@ -399,7 +401,7 @@ export function DetailJobModalCustomerPanel({
   customerEmail: string | null | undefined
   gcCustomerName?: string | null
   developmentName?: string | null
-  /** With the id the house line is a door to the Development page (punch list #208 PR 2). */
+  /** With the id the house line is a door to the development (punch list #208 PR 2): its window since v2.8782, its page before. */
   developmentId?: string | null
   /** The customer's portal globe (v2.3262) renders beside the name when set — office roles only (the button gates itself). */
   customerId?: string | null
@@ -424,6 +426,7 @@ export function DetailJobModalCustomerPanel({
   const gcName = gcNameRaw.toLowerCase() === name.toLowerCase() ? '' : gcNameRaw
   const devName = developmentName?.trim() ?? ''
   const navigateToDevelopment = useNavigate()
+  const { pathname } = useLocation()
 
   const openTel = () => {
     if (phone) openInExternalBrowser(`tel:${phone}`)
@@ -510,12 +513,14 @@ export function DetailJobModalCustomerPanel({
       {devName && developmentId ? (
         <button
           type="button"
-          title={`Open ${devName}: every bid and job on the site, what changed, the plans and the questions`}
+          title={developmentLineTitle(devName)}
           data-testid="job-detail-development-door"
+          data-nav={DEVELOPMENT_LINE_NAV}
           onClick={(e) => {
             e.stopPropagation()
+            // The same door as a bid's house line (v2.8782): this window closes and the Development window opens, with its press on to the page.
             onLeave?.()
-            navigateToDevelopment(`/developments/${developmentId}`)
+            openDevelopmentFromWindow({ id: developmentId, name: devName }, pathname, navigateToDevelopment)
           }}
           style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: 2, padding: 0, border: 'none', background: 'none', font: 'inherit', fontSize: '0.8125rem', color: 'var(--text-link)', cursor: 'pointer', maxWidth: '100%' }}
         >
@@ -1589,6 +1594,7 @@ export default function DetailJobModal({
   )
 
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   // The customer's door (v2.5629): the header's bubble opens the customer's sheet over the window; Open their thread closes the window first, as the bubble's own press did.
   const [customerDoorOpen, setCustomerDoorOpen] = useState(false)
   /** The kind the sheet opens on (#125 PR 7): Email from the ✉️ chip; the bubble leaves it to the sheet. */
@@ -2636,8 +2642,10 @@ export default function DetailJobModal({
                   onOpenDevelopment={
                     detailJob.development_id
                       ? () => {
+                          const id = detailJob.development_id
+                          if (!id) return
                           onClose()
-                          navigate(`/developments/${detailJob.development_id}`)
+                          openDevelopmentFromWindow({ id, name: (('development_name' in detailJob ? detailJob.development_name : (detailJob.development?.name ?? null))?.trim() ?? '') || '—' }, pathname, navigate)
                         }
                       : undefined
                   }

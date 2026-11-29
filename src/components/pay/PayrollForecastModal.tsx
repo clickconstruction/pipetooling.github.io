@@ -3,25 +3,10 @@ import { formatCurrency } from '../../lib/format'
 import { EmptyState } from '../EmptyState'
 import { FORECAST_UNPAID_EMPTY, forecastBarsEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { Money } from '../Money'
+import type { PayrollForecastUnpaidRow } from '../../lib/pay/payrollForecastRows'
 
-/**
- * One unpaid pay-stub row surfaced into the forecast UI. The parent
- * (People → Payroll) computes these from `payStubs` + the paid/less/
- * additional maps so the modal stays a pure presentational component
- * with no Supabase coupling.
- */
-export type PayrollForecastUnpaidRow = {
-  /** `pay_stubs.id` — used as the stable key for checkbox state. */
-  stubId: string
-  personName: string
-  /** YMD (en-CA) for the date the balance "came into existence" — we
-   *  use `period_end` from the pay report since that's when the obligation
-   *  crystallizes; created_at would also be reasonable but period_end
-   *  reads more naturally as "balance from {date}". */
-  balanceCreatedYmd: string
-  /** Net pay − paid-to-date. Always > 0 here (caller filters fully-paid rows). */
-  remaining: number
-}
+/** An unpaid row's type lives in `src/lib/pay/payrollForecastRows.ts`, beside the kernel that builds the rows (punch list #434). */
+export type { PayrollForecastUnpaidRow }
 
 /** A forecast "bar" — i.e. an upcoming allowance the user has set aside
  *  for a deadline. Bars are local to the modal session (not persisted)

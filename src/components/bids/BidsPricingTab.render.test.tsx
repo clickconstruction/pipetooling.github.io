@@ -418,6 +418,142 @@ describe('BidsPricingTab render smoke', () => {
     expect(gridRowCount()).toBe(3)
   })
 
+  // The split's child rows (punch list #46 row 1, the second medium cut). Pinned on the tab as it stood, before
+  // the rows moved to `PricingSplitRows`: every cell of every line, in each shape the split takes.
+  const splitLines = () =>
+    [...grid().querySelectorAll('tbody tr')]
+      .filter((tr) => !tr.id.startsWith('wb-row-'))
+      .map((tr) => (tr.id ? `#${tr.id} ` : '') + [...tr.querySelectorAll('td')].map((td) => (td.textContent ?? '').trim() + [...td.querySelectorAll('input')].map((x) => `[${(x as HTMLInputElement).value}]`).join('')).join(' ¦ '))
+
+  it('the split’s lines carry their own dollars: cost, price, revenue, profit and margin a part', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(button(/Expand all/))
+    await settle()
+    expect(splitLines()).toEqual([
+      // Six water closets at $800. Material is the takeoff's $200 a unit plus 50%, tax is 8.25% of that, labor is what is left.
+      '#wb-split-cr-wc  ¦ ├Materialthe takeoff +%[50] ¦ 6 ¦ $200.00 ¦  ¦ [300.00] ¦ $1,800.00 ¦ $600.00 ¦ 33% ¦ ',
+      ' ¦ ├Sales tax8.25% on material ¦ 6 ¦ $16.50 ¦  ¦ $24.75 ¦ $148.50 ¦ $49.50 ¦ 33% ¦ ',
+      ' ¦ └Laborwhat is left ¦ 6 ¦ $100.00 ¦  ¦ $475.25 ¦ $2,851.50 ¦ $2,251.50 ¦ 79% ¦ ',
+      '#wb-split-cr-lav  ¦ ├Materialthe takeoff +%[50] ¦ 4 ¦ $100.00 ¦  ¦ [150.00] ¦ $600.00 ¦ $200.00 ¦ 33% ¦ ',
+      ' ¦ ├Sales tax8.25% on material ¦ 4 ¦ $8.25 ¦  ¦ $12.38 ¦ $49.50 ¦ $16.50 ¦ 33% ¦ ',
+      // Labor is what is left to the cent (finding 346, v2.8759): $500.00 less $150.00 and $12.38, where it read $337.63 and the three added to $500.01.
+      ' ¦ └Laborwhat is left ¦ 4 ¦ $100.00 ¦  ¦ $337.62 ¦ $1,350.50 ¦ $950.50 ¦ 70% ¦ ',
+      '#wb-split-cr-fd  ¦ └No price on this row yet, so nothing to split.',
+    ])
+    const material = screen.getByLabelText('Material per unit in the price of Water closet') as HTMLInputElement
+    expect(material.title).toBe('The rule: the takeoff +50%. Type over it for this row.')
+    expect((screen.getByLabelText('The material markup, percent, on Water closet') as HTMLInputElement).title).toBe("The bid's markup. Type one for this row alone.")
+    const taxed = screen.getAllByTitle('Taxed — press to make this row tax-free')
+    expect(taxed.map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['8.25% on material', 'true'], ['8.25% on material', 'true']])
+    // A part's margin wears the grid's own colours: 33% is amber, labor's 79% is green.
+    const marginColour = (tr: Element) => ([...tr.querySelectorAll('td')][8] as HTMLElement).style.color
+    const wc = [...grid().querySelectorAll('tbody tr')].slice(1, 4)
+    expect(wc.map(marginColour)).toEqual(['var(--text-amber-700)', 'var(--text-amber-700)', 'var(--text-green-600)'])
+    // The material box is the grid's quiet cell at the price column's width, dashed while the rule prices it.
+    expect([material.style.width, material.style.textAlign, material.style.borderBottomStyle]).toEqual(['6rem', 'right', 'dashed'])
+  })
+
+  it('the Sales tax line’s press makes a row tax-free, writes it on the row, and labor takes what is left', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(screen.getByLabelText('Open the split of Water closet: material, tax, labor'))
+    fireEvent.click(screen.getByTitle('Taxed — press to make this row tax-free'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'bids_count_rows', op: 'update', payload: { kind: 'fixture', tags: ['restrooms'], split_material_cents: null, split_markup_pct: null, split_taxable: false } }])
+    expect(splitLines()).toEqual([
+      '#wb-split-cr-wc  ¦ ├Materialthe takeoff +%[50] ¦ 6 ¦ $200.00 ¦  ¦ [300.00] ¦ $1,800.00 ¦ $600.00 ¦ 33% ¦ ',
+      // The tax we still pay on the material shows as a loss on its own line: no tax is charged, $99 is owed.
+      ' ¦ ├Sales taxtax-free ¦ 6 ¦ $16.50 ¦  ¦ $0.00 ¦ $0.00 ¦ −$99.00 ¦  ¦ ',
+      ' ¦ └Laborwhat is left ¦ 6 ¦ $100.00 ¦  ¦ $500.00 ¦ $3,000.00 ¦ $2,400.00 ¦ 80% ¦ ',
+    ])
+    const free = screen.getByTitle('Tax-free — press to tax its material')
+    expect(free.getAttribute('aria-pressed')).toBe('false')
+    // The struck-through price says the tax is off, where a taxed line's is plain.
+    const taxLine = [...grid().querySelectorAll('tbody tr')][2] as HTMLElement
+    expect([...taxLine.querySelectorAll('span')].some((x) => x.style.textDecoration === 'line-through')).toBe(true)
+  })
+
+  it('a material price typed on a split line is kept on the row, and clearing it with Enter goes back to the rule', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(screen.getByLabelText('Open the split of Water closet: material, tax, labor'))
+    const box = () => screen.getByLabelText('Material per unit in the price of Water closet') as HTMLInputElement
+    fireEvent.change(box(), { target: { value: '250' } })
+    fireEvent.blur(box())
+    await settle()
+    // $250 a unit for six: $1,500, kept in cents.
+    expect(db.writes).toEqual([{ table: 'bids_count_rows', op: 'update', payload: { kind: 'fixture', tags: ['restrooms'], split_material_cents: 150000, split_markup_pct: null, split_taxable: null } }])
+    expect(splitLines()).toEqual([
+      '#wb-split-cr-wc  ¦ ├Materialtyped ¦ 6 ¦ $200.00 ¦  ¦ [250.00] ¦ $1,500.00 ¦ $300.00 ¦ 20% ¦ ',
+      ' ¦ ├Sales tax8.25% on material ¦ 6 ¦ $16.50 ¦  ¦ $20.63 ¦ $123.75 ¦ $24.75 ¦ 20% ¦ ',
+      // $800.00 less $250.00 and $20.63: $529.37 to the cent, where it read $529.38 (finding 346).
+      ' ¦ └Laborwhat is left ¦ 6 ¦ $100.00 ¦  ¦ $529.37 ¦ $3,176.25 ¦ $2,576.25 ¦ 81% ¦ ',
+    ])
+    expect(box().title).toBe('Typed for this row — clear it to go back to the rule')
+    // A typed price is underlined solid, in the cell's own width.
+    expect([box().style.width, box().style.borderBottomStyle]).toEqual(['6rem', 'solid'])
+    // A typed material has no markup box: the rule is not what prices it.
+    expect(screen.queryByLabelText('The material markup, percent, on Water closet')).toBeNull()
+    db.writes = []
+    box().focus()
+    fireEvent.change(box(), { target: { value: '' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    await settle()
+    expect(db.writes).toEqual([{ table: 'bids_count_rows', op: 'update', payload: { kind: 'fixture', tags: ['restrooms'], split_material_cents: null, split_markup_pct: null, split_taxable: null } }])
+    expect(splitLines()[0]).toBe('#wb-split-cr-wc  ¦ ├Materialthe takeoff +%[50] ¦ 6 ¦ $200.00 ¦  ¦ [300.00] ¦ $1,800.00 ¦ $600.00 ¦ 33% ¦ ')
+  })
+
+  it('a markup typed on a split line moves the line as it is typed, and is kept on the row when the box is left', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(screen.getByLabelText('Open the split of Water closet: material, tax, labor'))
+    const box = () => screen.getByLabelText('The material markup, percent, on Water closet') as HTMLInputElement
+    fireEvent.focus(box())
+    // The box shows what is being typed, as typed, and not the number it works out to.
+    fireEvent.change(box(), { target: { value: '040' } })
+    expect(box().value).toBe('040')
+    fireEvent.change(box(), { target: { value: '40' } })
+    expect(box().value).toBe('40')
+    const at40 = [
+      '#wb-split-cr-wc  ¦ ├Materialthe takeoff +%[40] ¦ 6 ¦ $200.00 ¦  ¦ [280.00] ¦ $1,680.00 ¦ $480.00 ¦ 29% ¦ ',
+      ' ¦ ├Sales tax8.25% on material ¦ 6 ¦ $16.50 ¦  ¦ $23.10 ¦ $138.60 ¦ $39.60 ¦ 29% ¦ ',
+      ' ¦ └Laborwhat is left ¦ 6 ¦ $100.00 ¦  ¦ $496.90 ¦ $2,981.40 ¦ $2,381.40 ¦ 80% ¦ ',
+    ]
+    // Before anything is saved: the three lines already read at 40%.
+    expect(splitLines()).toEqual(at40)
+    expect(db.writes).toEqual([])
+    fireEvent.blur(box())
+    await settle()
+    expect(db.writes).toEqual([{ table: 'bids_count_rows', op: 'update', payload: { kind: 'fixture', tags: ['restrooms'], split_material_cents: null, split_markup_pct: 40, split_taxable: null } }])
+    expect(splitLines()).toEqual(at40)
+    expect(box().title).toBe("This row's own markup; the bid's is 50%. Clear it to go back.")
+    expect((screen.getByLabelText('Material per unit in the price of Water closet') as HTMLInputElement).title).toBe('The rule: the takeoff +40%. Type over it for this row.')
+  })
+
+  it('an equipment row splits to one line with no cost, and a labor line that goes under reads red with no margin', async () => {
+    // The water closet's material is typed at $5,000, over its $4,800 price. The lavatory is an Equipment row.
+    const base = COUNT_ROWS as unknown as Array<Record<string, unknown>>
+    const rows = [{ ...base[0], split_material_cents: 500000 }, { ...base[1], kind: 'equipment' }, base[2]] as unknown as Props['pricingCountRows']
+    renderWithProviders(<BidsPricingTab {...pricedProps({ pricingCountRows: rows, pricingRowsForGrid: gridRows({ countRows: rows }) })} />)
+    await settle()
+    fireEvent.click(button(/Expand all/))
+    await settle()
+    expect(splitLines()).toEqual([
+      '#wb-split-cr-wc  ¦ ├Materialtyped ¦ 6 ¦ $200.00 ¦  ¦ [833.33] ¦ $5,000.00 ¦ $3,800.00 ¦ 76% ¦ ',
+      ' ¦ ├Sales tax8.25% on material ¦ 6 ¦ $16.50 ¦  ¦ $68.75 ¦ $412.50 ¦ $313.50 ¦ 76% ¦ ',
+      ' ¦ └Laborwhat is left ¦ 6 ¦ $100.00 ¦  ¦ −$102.08 ¦ −$612.50 ¦ −$1,212.50 ¦  ¦ ',
+      "#wb-split-cr-lav  ¦ └Equipmentan item of its own; its cost is on the Labor tab's rentals ¦ 4 ¦ — ¦  ¦ $500.00 ¦ $2,000.00 ¦ — ¦  ¦ ",
+      '#wb-split-cr-fd  ¦ └No price on this row yet, so nothing to split.',
+    ])
+    const labor = [...grid().querySelectorAll('tbody tr')][3] as HTMLElement
+    expect([...labor.querySelectorAll('span')].filter((x) => x.style.color === 'var(--text-red-700)').length).toBeGreaterThanOrEqual(2)
+    // An equipment line has no box to type in and no tax press.
+    const equipment = document.getElementById('wb-split-cr-lav') as HTMLElement
+    expect(equipment.querySelector('input')).toBeNull()
+    expect(equipment.querySelector('button')).toBeNull()
+  })
+
   it('the Markup and Tax tools open with their scopes and close', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
@@ -739,6 +875,211 @@ describe('BidsPricingTab render smoke', () => {
     expect(within(win).queryByLabelText('Name')).toBeNull()
     fireEvent.change(within(win).getByLabelText('Row'), { target: { value: 'cr-fd' } })
     expect(within(win).getByRole('button', { name: 'Set Floor drain to $900.00' })).toBeTruthy()
+  })
+
+  // The three price-book forms (punch list #46 row 1, the third medium cut): the version form, the delete window and
+  // the entry form. Pinned on the tab as it stood, before their state and their open and close handlers moved to
+  // `usePriceBookForms`. Every name here is made up.
+  const BOOKS = [
+    { id: 'tpl-1', name: 'ZZ Standard book', bid_id: null, bid_version_id: null, sort_order: 0, source_template_id: null, is_offered: false },
+    { id: 'tpl-2', name: 'ZZ Second book', bid_id: null, bid_version_id: null, sort_order: 1, source_template_id: null, is_offered: false },
+  ] as unknown as Props['templatePriceBookVersions']
+  const BOOK_ENTRIES = [{ id: 'e-wc', version_id: 'tpl-1', fixture_type_id: 'ft-wc', rough_in_price: 100, top_out_price: 50, trim_set_price: 25, total_price: 175, sequence_order: 0, fixture_types: { name: 'Water closet' } }]
+  /** Each form on screen: its title, what its boxes hold, and its presses with the dead ones marked. */
+  const formsOpen = () =>
+    [...document.querySelectorAll('[role="dialog"]')]
+      .filter((d) => d.getAttribute('aria-label') !== 'Price book' && d.querySelector('h3'))
+      .map((d) => `${d.querySelector('h3')?.textContent ?? ''} ${[...d.querySelectorAll('input')].map((x) => `[${(x as HTMLInputElement).value}]`).join('')} ${[...d.querySelectorAll('button')].map((b) => (b.textContent ?? '') + ((b as HTMLButtonElement).disabled ? '(dead)' : '')).join('|')}`)
+  const bookDrawer = () => screen.getByRole('dialog', { name: 'Price book' })
+  const formNamed = (title: string) => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.querySelector('h3')?.textContent === title) as HTMLElement
+  const stageBoxes = () => [...document.querySelectorAll('[role="dialog"] input[type="number"]')] as HTMLInputElement[]
+  async function openBook(over: Partial<Props> = {}) {
+    db.tables = { price_book_entries: BOOK_ENTRIES as unknown as Array<Record<string, unknown>> }
+    const view = renderWithProviders(<BidsPricingTab {...pricedProps({ templatePriceBookVersions: BOOKS, defaultPriceBookTemplateId: 'tpl-1', ...over })} />)
+    await settle()
+    fireEvent.click(button(/Base price · 0 entries/))
+    await settle()
+    db.writes = []
+    return view
+  }
+
+  it('Add book opens the version form empty, Cancel clears what was typed, and Save writes a new book', async () => {
+    await openBook()
+    fireEvent.click(within(bookDrawer()).getByTitle('Show all price books'))
+    fireEvent.click(within(bookDrawer()).getByText('Add book'))
+    expect(formsOpen()).toEqual(['New template [] Cancel|Save'])
+    fireEvent.change(screen.getByPlaceholderText('e.g. 2025 Standard'), { target: { value: 'ZZ New book' } })
+    expect(formsOpen()).toEqual(['New template [ZZ New book] Cancel|Save'])
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(formsOpen()).toEqual([])
+    // Opened again it is empty: the name typed before is gone.
+    fireEvent.click(within(bookDrawer()).getByText('Add book'))
+    expect(formsOpen()).toEqual(['New template [] Cancel|Save'])
+    fireEvent.change(screen.getByPlaceholderText('e.g. 2025 Standard'), { target: { value: 'ZZ New book' } })
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_versions', op: 'insert', payload: { name: 'ZZ New book', service_type_id: 'st-1', bid_id: null } }])
+    expect(formsOpen()).toEqual([])
+  })
+
+  it('the pencil on a book opens the version form on its name, and Save renames it', async () => {
+    await openBook()
+    fireEvent.click(within(bookDrawer()).getByTitle('Show all price books'))
+    fireEvent.click(within(bookDrawer()).getByTitle('Rename this book'))
+    expect(formsOpen()).toEqual(['Edit template name [ZZ Standard book] Delete version|Cancel|Save'])
+    fireEvent.change(screen.getByPlaceholderText('e.g. 2025 Standard'), { target: { value: 'ZZ Renamed' } })
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_versions', op: 'update', payload: { name: 'ZZ Renamed' } }])
+    expect(formsOpen()).toEqual([])
+    // Opened again it starts from the book's name, not from what was typed.
+    fireEvent.click(within(bookDrawer()).getByTitle('Rename this book'))
+    expect(formsOpen()).toEqual(['Edit template name [ZZ Standard book] Delete version|Cancel|Save'])
+  })
+
+  it('Delete version asks for the name: a wrong one is refused in words, Cancel forgets it, and the right one deletes', async () => {
+    await openBook()
+    fireEvent.click(within(bookDrawer()).getByTitle('Show all price books'))
+    fireEvent.click(within(bookDrawer()).getByTitle('Rename this book'))
+    fireEvent.click(screen.getByText('Delete version'))
+    expect(formsOpen()).toEqual(['Edit template name [ZZ Standard book] Delete version|Cancel|Save', 'Delete price option [] Cancel|Delete(dead)'])
+    fireEvent.change(screen.getByPlaceholderText('ZZ Standard book'), { target: { value: 'wrong' } })
+    fireEvent.click(within(formNamed('Delete price option')).getByText('Delete'))
+    await settle()
+    expect(db.writes).toEqual([])
+    expect(formNamed('Delete price option').textContent).toContain('Name does not match. Type the scenario name exactly to confirm.')
+    // Typing again takes the refusal away.
+    fireEvent.change(screen.getByPlaceholderText('ZZ Standard book'), { target: { value: 'wrongx' } })
+    expect(formNamed('Delete price option').textContent).not.toContain('Name does not match.')
+    fireEvent.click(within(formNamed('Delete price option')).getByText('Cancel'))
+    expect(formsOpen()).toEqual(['Edit template name [ZZ Standard book] Delete version|Cancel|Save'])
+    // Opened again the box is empty and the press is dead.
+    fireEvent.click(screen.getByText('Delete version'))
+    expect(formsOpen()[1]).toBe('Delete price option [] Cancel|Delete(dead)')
+    fireEvent.change(screen.getByPlaceholderText('ZZ Standard book'), { target: { value: 'ZZ Standard book' } })
+    fireEvent.click(within(formNamed('Delete price option')).getByText('Delete'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_versions', op: 'delete' }])
+    expect(formNamed('Delete price option')).toBeUndefined()
+  })
+
+  it('Add entry in Stage price adds the three stages up as they are typed, and Save writes them to the book being browsed', async () => {
+    await openBook()
+    fireEvent.click(within(bookDrawer()).getByText('Stage price'))
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    expect(formsOpen()).toEqual(['New entry [][][][][] Cancel|Save'])
+    fireEvent.change(stageBoxes()[0]!, { target: { value: '100' } })
+    fireEvent.change(stageBoxes()[1]!, { target: { value: '40.5' } })
+    fireEvent.change(stageBoxes()[2]!, { target: { value: '10' } })
+    await settle()
+    expect(formsOpen()).toEqual(['New entry [][100][40.5][10][150.50] Cancel|Save'])
+    fireEvent.change(screen.getByPlaceholderText('Type or select fixture type...'), { target: { value: 'ZZ Test sink' } })
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_entries', op: 'insert', payload: { version_id: 'tpl-1', fixture_type_id: 'ft-1', rough_in_price: 100, top_out_price: 40.5, trim_set_price: 10, total_price: 150.5, sequence_order: 1 } }])
+    expect(formsOpen()).toEqual([])
+    // Opened again every box is empty.
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    expect(formsOpen()).toEqual(['New entry [][][][][] Cancel|Save'])
+    fireEvent.click(screen.getByText('Cancel'))
+    // The pencil on an entry opens the form on each stage's own price.
+    fireEvent.click(within(bookDrawer()).getByTitle('Edit'))
+    expect(formsOpen()).toEqual(['Edit entry [Water closet][100][50][25][175] Delete|Cancel|Save'])
+  })
+
+  it('every door that opens a form clears the tab’s error line, and so does closing the entry form', async () => {
+    const setError = vi.fn()
+    await openBook({ setError })
+    const cleared = () => {
+      const n = setError.mock.calls.filter((c) => c[0] === null).length
+      setError.mockClear()
+      return n
+    }
+    cleared()
+    fireEvent.click(within(bookDrawer()).getByTitle('Show all price books'))
+    fireEvent.click(within(bookDrawer()).getByText('Add book'))
+    expect(cleared()).toBe(1)
+    fireEvent.click(screen.getByText('Cancel'))
+    // Closing the version form leaves the line alone, and so does the pencil on a book.
+    expect(cleared()).toBe(0)
+    fireEvent.click(within(bookDrawer()).getByTitle('Rename this book'))
+    expect(cleared()).toBe(0)
+    fireEvent.click(screen.getByText('Cancel'))
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    expect(cleared()).toBe(1)
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(cleared()).toBe(1)
+    fireEvent.click(within(bookDrawer()).getByTitle('Edit'))
+    expect(cleared()).toBe(1)
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(cleared()).toBe(1)
+  })
+
+  it('in Combined price a new entry lands in Rough In, and an edited one moves Rough In by the difference', async () => {
+    await openBook()
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    expect(formsOpen()).toEqual(['New entry [][] Cancel|Save'])
+    fireEvent.change(screen.getByPlaceholderText('Type or select fixture type...'), { target: { value: 'ZZ Test sink' } })
+    fireEvent.change(stageBoxes()[0]!, { target: { value: '21' } })
+    expect(formsOpen()).toEqual(['New entry [ZZ Test sink][21] Cancel|Save'])
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_entries', op: 'insert', payload: { version_id: 'tpl-1', fixture_type_id: 'ft-1', rough_in_price: 21, top_out_price: 0, trim_set_price: 0, total_price: 21, sequence_order: 1 } }])
+    // The pencil on an entry opens the form on that entry's name and price, with Delete.
+    fireEvent.click(within(bookDrawer()).getByTitle('Edit'))
+    expect(formsOpen()).toEqual(['Edit entry [Water closet][175] Delete|Cancel|Save'])
+    // $175 was 100 + 50 + 25. At $200 the other two stages keep theirs and Rough In takes the rest.
+    fireEvent.change(stageBoxes()[0]!, { target: { value: '200' } })
+    db.writes = []
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'price_book_entries', op: 'update', payload: { fixture_type_id: 'ft-1', rough_in_price: 125, top_out_price: 50, trim_set_price: 25, total_price: 200 } }])
+    expect(formsOpen()).toEqual([])
+    // Cancel on an edit forgets it: the next Add entry is empty.
+    fireEvent.click(within(bookDrawer()).getByTitle('Edit'))
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(formsOpen()).toEqual([])
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    expect(formsOpen()).toEqual(['New entry [][] Cancel|Save'])
+  })
+
+  it('the assign search’s Add opens the entry form on the term, closes the search, and saves to the bid’s own price', async () => {
+    await openBook()
+    fireEvent.click(screen.getAllByTitle("Assign a price-book entry — the book's price fills the row")[0]!)
+    await settle()
+    fireEvent.change(screen.getByPlaceholderText('Search the book…'), { target: { value: ' ZZ urinal ' } })
+    await settle()
+    fireEvent.click(screen.getByText(/Add "ZZ urinal" to the book/))
+    await settle()
+    expect(formsOpen()).toEqual(['New entry [ZZ urinal][] Cancel|Save'])
+    expect(screen.queryByPlaceholderText('Search the book…')).toBeNull()
+    fireEvent.change(stageBoxes()[0]!, { target: { value: '90' } })
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    // The bid's own price, not the book being browsed: this is the set the assign search reads.
+    expect(db.writes).toEqual([{ table: 'price_book_entries', op: 'insert', payload: { version_id: 'price-base', fixture_type_id: 'ft-1', rough_in_price: 90, top_out_price: 0, trim_set_price: 0, total_price: 90, sequence_order: 1 } }])
+    // The next Add entry from the drawer goes to the book again.
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    fireEvent.change(screen.getByPlaceholderText('Type or select fixture type...'), { target: { value: 'ZZ Test sink' } })
+    fireEvent.change(stageBoxes()[0]!, { target: { value: '5' } })
+    db.writes = []
+    fireEvent.click(screen.getByText('Save'))
+    await settle()
+    expect((db.writes[0]!.payload as { version_id: string }).version_id).toBe('tpl-1')
+  })
+
+  it('a change of service type closes all three forms and forgets what they held', async () => {
+    const view = await openBook()
+    fireEvent.click(within(bookDrawer()).getByTitle('Show all price books'))
+    fireEvent.click(within(bookDrawer()).getByTitle('Rename this book'))
+    fireEvent.click(screen.getByText('Delete version'))
+    fireEvent.change(screen.getByPlaceholderText('ZZ Standard book'), { target: { value: 'ZZ' } })
+    fireEvent.click(within(bookDrawer()).getByText('Add entry'))
+    fireEvent.change(screen.getByPlaceholderText('Type or select fixture type...'), { target: { value: 'ZZ Test sink' } })
+    expect(formsOpen()).toHaveLength(3)
+    view.rerender(<BidsPricingTab {...pricedProps({ templatePriceBookVersions: BOOKS, defaultPriceBookTemplateId: 'tpl-1', selectedServiceTypeId: 'st-2' })} />)
+    await settle()
+    expect(formsOpen()).toEqual([])
   })
 
   it('a sent bid refuses ＋ Percent row with the lock\'s words', async () => {

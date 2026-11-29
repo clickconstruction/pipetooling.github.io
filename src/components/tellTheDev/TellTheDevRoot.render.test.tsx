@@ -17,6 +17,7 @@ vi.mock('../../lib/navClickTelemetry', () => ({ recordNavClick }))
 vi.mock('../../lib/appVersion', () => ({ APP_VERSION: 'v2.0001' }))
 
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import { PILL_REACH_PX, PILL_REACH_VAR } from '../../lib/tellTheDev/pillReach'
 import { troubleMemory } from '../../lib/tellTheDev/trouble'
 import { TellTheDevHeaderButton, TellTheDevRoot } from './TellTheDevRoot'
 
@@ -32,6 +33,26 @@ beforeEach(() => {
 const ROUTE = '/jobs?tab=stages&t=secret'
 
 describe('TellTheDevRoot', () => {
+  it('while the pill floats the root carries its reach for the page’s foot pad, and drops it on a phone, with the switch off and when the shell goes (finding 411)', async () => {
+    const reach = () => document.documentElement.style.getPropertyValue(PILL_REACH_VAR)
+    const desk = renderWithProviders(<TellTheDevRoot isMobile={false} modes={[]} fixMode />, { route: ROUTE })
+    expect(reach()).toBe(`${PILL_REACH_PX}px`)
+    // The pill stands where the reach says: 14 px in, 44 tall.
+    const wrench = screen.getByRole('button', { name: 'Tell the dev' })
+    expect(wrench.style.left).toBe('14px')
+    expect(wrench.style.height).toBe('44px')
+    desk.unmount()
+    expect(reach()).toBe('')
+
+    const phone = renderWithProviders(<TellTheDevRoot isMobile modes={[]} fixMode />, { route: ROUTE })
+    expect(reach()).toBe('')
+    phone.unmount()
+
+    const off = renderWithProviders(<TellTheDevRoot isMobile={false} modes={[]} fixMode={false} />, { route: ROUTE })
+    expect(reach()).toBe('')
+    off.unmount()
+  })
+
   it('draws nothing with the switch off, and hears no door', async () => {
     renderWithProviders(
       <>

@@ -12,7 +12,7 @@ import { GC_MONEY_TEAM, canApproveClause, canOpenGcProjects, canOpenOwnerContrac
 import { pageGate } from '../lib/roleGate'
 import { inviteEmailRequest, type NewAsk } from '../lib/gc/askEmail'
 import { packageHasTab } from '../lib/gc/bids'
-import { GC_GAPS_GUIDE_SLUG, GC_NEW_HERE_CONTROL, GC_NEW_HERE_GUIDE, GC_NEW_HERE_SEEN_KEY, GC_NEW_HERE_STEPS, gcNewHereTarget } from '../lib/gc/tour'
+import { GC_GAPS_GUIDE_SLUG, GC_NEW_HERE_CONTROL, GC_NEW_HERE_GUIDE, GC_NEW_HERE_SEEN_KEY, GC_NEW_HERE_STEPS, gcNewHereOpensItself, gcNewHereTarget } from '../lib/gc/tour'
 import { recordNavClick } from '../lib/navClickTelemetry'
 import { SpotlightTour, spotlightTourStepsPresent, type SpotlightTourStep } from '../components/SpotlightTour'
 import { LegendButton } from '../components/help/LegendButton'
@@ -319,10 +319,13 @@ const FOLLOW_UP_IO = supabaseFollowUpIo()
 
 export default function GcProjects() {
   const { user, role, profileName, loading: authLoading } = useAuth()
-  // New here? opens itself on a first visit, once per browser; a blocked storage means no auto open.
+  // New here? opens itself on a first visit, once per browser; a blocked storage means no auto open. Only where the
+  // page stands on its first view: over a link to one view, one thread or one card it stays shut and the seen mark
+  // is not set, so it opens on the next plain visit (finding 423, `gcNewHereOpensItself`).
+  const cameIn = useLocation()
   const [tourOpen, setTourOpen] = useState<null | 'first-visit' | 'button'>(() => {
     try {
-      return window.localStorage.getItem(GC_NEW_HERE_SEEN_KEY) ? null : 'first-visit'
+      return gcNewHereOpensItself({ seen: Boolean(window.localStorage.getItem(GC_NEW_HERE_SEEN_KEY)), search: cameIn.search, hash: cameIn.hash }) ? 'first-visit' : null
     } catch {
       return null
     }

@@ -70,7 +70,7 @@ import TallyOnSiteTab from './TallyOnSiteTab'
 
 const box = { id: 'a2', jobId: 'j1', label: 'A2', kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-10-01T00:00:00Z' }
 const mv = (over: Record<string, unknown>) => ({ id: String(Math.random()), jobId: 'j1', partId: null, partName: 'ZZ test elbow', manufacturer: null, fromContainerId: null, toContainerId: null, note: '', byUserId: null, byName: 'Mateo', source: null, itemId: null, ...over })
-const jobs = [{ id: 'j1', hcp_number: '972', job_name: 'ZZ Test', job_address: '1 Test St' }]
+const jobs = [{ id: 'j1', hcp_number: '9003', job_name: 'ZZ Test', job_address: '1 Test St' }]
 const onePart = [mv({ reason: 'delivered', quantity: 8, at: '2026-11-01T10:00:00Z', toContainerId: 'a2' })]
 const twoParts = [...onePart, mv({ reason: 'delivered', quantity: 3, at: '2026-11-01T10:01:00Z', toContainerId: 'a2', partName: 'ZZ test tee' })]
 

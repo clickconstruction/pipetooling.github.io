@@ -5,7 +5,13 @@
  * zero rows kept (they carry the doors — "+ Add other charge" lives under
  * Other). Each row names the accordion it opens.
  */
-import type { MaterialsAccordionKey } from '../../components/jobs/useJobCostSnapshot'
+
+/**
+ * The four folds of a job's Materials. Its home is here, beside the kernel that names which one a row opens
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/jobs/useJobCostSnapshot.ts` exports it again.
+ */
+export type MaterialsAccordionKey = 'supply' | 'mercury' | 'tally' | 'billed'
 
 /** `tag:<id>` is a cost-line slice of the card charges (⛽ Fuel & gas, punch list #52). */
 export type MoneyRowKey = 'supply' | 'team' | 'card' | 'sub' | 'tally' | 'other' | 'inkind' | 'total' | `tag:${string}`

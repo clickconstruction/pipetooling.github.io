@@ -30,6 +30,11 @@ export type EveryoneRow = {
   endorsements: string[]
   company: string
   insurance_ends_on: string | null
+  /** What the board's file lists for a responsible master's company. Empty on every other row. */
+  business_address: string
+  business_city: string
+  business_state: string
+  business_phone: string
   ours: boolean
   first_seen_on: string
   gone_on: string | null
@@ -37,7 +42,7 @@ export type EveryoneRow = {
 
 /** The columns the view and the sheet select, in one place so the two never drift. */
 export const EVERYONE_COLUMNS =
-  'id, source, license_class, license_number, status, licensed_on, expires_on, last_name, first_name, middle_name, suffix, name_key, zip, county, endorsements, company, insurance_ends_on, ours, first_seen_on, gone_on'
+  'id, source, license_class, license_number, status, licensed_on, expires_on, last_name, first_name, middle_name, suffix, name_key, zip, county, endorsements, company, insurance_ends_on, business_address, business_city, business_state, business_phone, ours, first_seen_on, gone_on'
 
 /** A row of `license_roll_changes`. */
 export type ChangeRow = { id: string; seen_on: string; kind: string; was: Record<string, unknown>; now_is: Record<string, unknown> }
@@ -243,6 +248,30 @@ export function noteCounts(notes: readonly Pick<NoteRow, 'source' | 'license_num
 /** The license numbers that carry a note, for the Has our notes chip. */
 export const notedNumbers = (notes: readonly Pick<NoteRow, 'license_number'>[]): string[] => [...new Set(notes.map((n) => n.license_number))].sort()
 
+/** A kept phone as a person reads it: `(830) 555-0100` for ten digits, else the state's own words. Empty when blank. */
+export function phoneWords(kept: string): string {
+  const text = kept.trim()
+  return /^\d{10}$/.test(text) ? `(${text.slice(0, 3)}) ${text.slice(3, 6)}-${text.slice(6)}` : text
+}
+
+/**
+ * The address the board's file lists for a responsible master's company, on one line: `12 Sample Rd, Seguin, TX
+ * 78155`. The street and city are set in a person's capitals; a PO box keeps its letters. Empty when the file gave
+ * no street and no city: a ZIP alone is where the row is, not an address.
+ */
+export function businessAddressWords(row: Pick<EveryoneRow, 'business_address' | 'business_city' | 'business_state' | 'zip'>): string {
+  const street = row.business_address.trim()
+  const city = row.business_city.trim()
+  if (!street && !city) return ''
+  const stateZip = [row.business_state.trim().toUpperCase(), row.zip.trim()].filter(Boolean).join(' ')
+  return [street ? streetWords(street) : '', city ? companyWords(city) : '', stateZip].filter(Boolean).join(', ')
+}
+
+/** A street line out of the state's capitals: `P O BOX 12` stays, `12 SAMPLE RD` reads `12 Sample Rd`. */
+function streetWords(street: string): string {
+  return companyWords(street).replace(/\bP\.? ?O\.? Box\b/gi, 'PO Box')
+}
+
 // ── The sheet ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The state's facts, one a line, each a value. */
@@ -258,6 +287,10 @@ export function sheetFacts(row: EveryoneRow, today: string): { label: string; te
     { label: 'Endorsements', text: row.endorsements.length > 0 ? row.endorsements.map((e) => val('endorsement', endorsementWords(e))).join(', ') : 'None' },
   ]
   if (row.company.trim()) lines.push({ label: 'Company', text: val('company', companyWords(row.company)) })
+  const phone = phoneWords(row.business_phone)
+  if (phone) lines.push({ label: 'Company phone', text: `${val('phone', phone)}, as the state lists it` })
+  const address = businessAddressWords(row)
+  if (address) lines.push({ label: 'Company address', text: `${val('address', address)}, as the state lists it. It may be a home.` })
   if (row.insurance_ends_on) {
     const past = row.insurance_ends_on < today
     lines.push({ label: 'Insurance', text: `On file with the board ${past ? 'ended' : 'until'} ${val('day', formatWorkDateYmdFriendly(row.insurance_ends_on))}` })

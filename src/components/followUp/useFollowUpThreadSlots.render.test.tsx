@@ -232,7 +232,7 @@ describe('Follow up in the thread window', () => {
     fireEvent.click(await header().findByRole('button', { name: 'Rosa has this' }))
     // Rosa holds two open conversations.
     expect(screen.getByRole('menuitemradio', { name: /^Rosa/ }).textContent).toContain('holds 2 waiting')
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /^I'll take it/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^I'll take it/ }))
     expect(await screen.findByText('You have Greg Paulk.')).toBeTruthy()
     expect(io.takeIt).toHaveBeenCalledWith('greg')
     expect(reread).toHaveBeenCalledTimes(1)
@@ -799,18 +799,18 @@ describe('useFollowUpThreadSlots: the pill in a folded header (punch list #348)'
   it('a folded header gets the face alone, with the words as its name', async () => {
     renderLook(true)
     const face = await header().findByRole('button', { name: 'Rosa has this' })
-    expect(face.textContent).toBe('R')
+    expect(face.textContent).toBe('Ros') // Robert is on the team too, so each face takes the letters that part them
     expect(face.hasAttribute('data-who-face')).toBe(true)
   })
 
   it('a wide header, and a window that hands no look, get the whole pill', async () => {
     renderLook(false)
     const wide = await header().findByRole('button', { name: 'Rosa has this' })
-    expect(wide.textContent).toBe('RRosa has this')
+    expect(wide.textContent).toBe('RosRosa has this')
     expect(wide.hasAttribute('data-who-face')).toBe(false)
     cleanup()
     renderThread(fakeIo())
-    expect((await header().findByRole('button', { name: 'Rosa has this' })).textContent).toBe('RRosa has this')
+    expect((await header().findByRole('button', { name: 'Rosa has this' })).textContent).toBe('RosRosa has this')
   })
 })
 

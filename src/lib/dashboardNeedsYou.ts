@@ -1,4 +1,4 @@
-import type { UserRole } from '../hooks/useAuth'
+import type { UserRole } from '../types/userRole'
 import type { SubmittalNudge } from './submittals/submittalNeedsYou'
 import type { InKindCreditsDue } from './inKind/inKindCreditsDue'
 import { needsYouInKindWords } from './inKind/inKindWords'
@@ -13,7 +13,6 @@ import { jobFollowupBreakdownPhrase, type JobFollowupStage } from './jobs/jobFol
 import type { RoadmapNudge } from './dashboardRoadmapNudge'
 import { gcReviewGcsToDo, type GcReviewNudgeState } from './jobs/gcReviewCertification'
 import type { GcReviewWeekStatus } from './gcReviewCertifications'
-import type { BulkDeleteAlert } from '../hooks/useBulkDeleteAlerts'
 import { bulkHoursAlertDetail, bulkHoursAlertTitle, bulkHoursAlertsSummary, type BulkHoursAlert } from './clock/bulkHoursAlert'
 import { formatDispatchNoteDaysAgoShortPhrase } from '../utils/dispatchNoteDisplay'
 import type { RobotLockedShadow } from './bids/robotLockedShadows'
@@ -60,6 +59,36 @@ import { lookAlikeNudgeWords } from './research/lookAlikeWorklist'
 import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone } from './needsYou/stagesDone'
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
 import { START_OWED_ACTION, startOwedDetail, startOwedTitle, type StartAnswersOwed } from './needsYou/startAnswersOwed'
+
+/**
+ * The Dashboard's "N test reports ready to send" (v2.3301, dial A): every
+ * draft `job_test_reports` row the caller can read, split into complete
+ * (nothing but the recipient missing) and incomplete (a verdict or findings
+ * still owed). RLS scopes the rows; the office roles are the callers.
+ */
+export type TestReportsReady = {
+  ready: number
+  incomplete: number
+  /** Newest complete draft first, else the newest incomplete one — the card opens it. */
+  first: { reportId: string; jobId: string; jobLabel: string; reportLabel: string } | null
+  /** Up to three job labels for the detail line. */
+  jobLabels: string[]
+}
+
+/**
+ * One burst of deletions, as `list_bulk_deletion_alerts` answers it. Its home is here, beside the notice it becomes
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/hooks/useBulkDeleteAlerts.ts` exports it again.
+ */
+export type BulkDeleteAlert = {
+  actor_id: string
+  actor_name: string
+  bundles: number
+  row_count: number
+  window_start: string
+  window_end: string
+  tables: string[]
+}
 
 /**
  * Residential build, R8 · 14: the Customers line, built, counted and wired. On since R2 PR 3b (v2.5451), with the
@@ -898,7 +927,7 @@ export type NeedsYouInputs = {
   legalFirmActivity?: import('./legal/legalMatters').LegalFirmActivity | null
   /** Test reports drafted on jobs and not yet sent (v2.3301) — office roles; null while loading. */
   testReportsEnabled?: boolean
-  testReportsReady?: import('../hooks/useTestReportsReadyNudge').TestReportsReady | null
+  testReportsReady?: TestReportsReady | null
 }
 
 export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
