@@ -150,7 +150,10 @@ recipe expected.
    at 430 px the same day, not on a phone. That look found the window's *Open in Bids* tabs at 26.5 px,
    **Show all fields** at 18.7, the GC's name at 22.8 and **Map** at 16. Since v2.8496 those, the *Files &
    links* chips and the development's line take a thumb at a phone's width too. The window's questions and
-   notes, pieces it shares with other screens, still have presses of 21 to 30 px.
+   notes, pieces it shares with other screens, had presses of 21 to 30 px. Since v2.8825 **Ask the
+   estimators**, **Ask Dispatch**, **+ bid note**, **+ customer note** and the four note filters stand 44 px
+   tall at a phone's width, measured at 430 px on a scratch page, and keep 30 and 25.5 px at a desk. Not
+   seen in the window itself on the live site.
 5. **A desk has no strip to drag**, as said above. The recipe asked for the drag at both widths.
 6. **The bundle check from inside the page can pass on an old build.** `fetch('/index.html', { cache:
    'no-store' })` was answered with the worker's saved copy, which named the page's own old bundle, while `curl`
