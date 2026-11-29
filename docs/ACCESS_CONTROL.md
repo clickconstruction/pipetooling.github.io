@@ -1480,6 +1480,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   the office alone, never a twin) copies a job item's words and photo ask to a new company row with `promoted_from`, retires the job's row and moves the job's answer to the copy, under the office's own policies.
 - **`stage_checklist_skips`** (v2.6347): a company question left off one job's stage with who and why.
   **Read** by whoever may stamp the job's stages, `can_report_stage_progress(job_id)`;
+  since v2.8881 (punch list #400, `20261129054642_primary_scope_stage_checklist.sql`) the restrictive `primary_scope_stage_checklist_skips` holds a primary to a job whose reports they read, a job they are on the crew or schedule of, or a skip of their own, and the field report's chips ask `report_checklist_skipped(job)` (`SECURITY DEFINER`, behind the same gate), which answers the skipped stage and question pairs alone;
   **insert** by whoever authors on the job, in their own name, `skipped_by = auth.uid() AND stage_checklist_may_author(job_id)`;
   **update** only to put back, on a live row, in the presser's own name, by whoever authors on the job, with `authenticated` granted `UPDATE` on `put_back_at` and `put_back_by` alone;
   **delete** dev only, and the app never deletes: the row closes and stays.
@@ -1490,12 +1491,15 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A row's `job_id` is always its stage line's (`stage_checklist_answers_on_stage_job`, v2.6350), so the gate asks about the job the stage is on, whatever job the writer names.
   Since v2.6563 (punch list #237 PR 2, `docs/migrations/20261106040000_stage_checklist_signature.md`) the trigger `stage_checklist_answers_signed_row_locks` holds a signature whole and the signer's own (`signed_by = auth.uid()`, with the printed name, the mode, a drawn mark's path and `signed_answer_hash`, or the write is refused), a take-back the presser's own with its reason (`voided_by = auth.uid()`, `void_why`), and a signed or voided row's pick, note, stamp and signature frozen;
   one live row per stage and question (`stage_checklist_answers_live_idx` where `voided_at` is null).
+  Since v2.8881 (punch list #400) the restrictive `primary_scope_stage_checklist_answers` holds a primary to a job whose reports they read (`primary_can_read_job_reports`), a job they are on the crew or schedule of (`helper_on_job`), or a row they answered themself, and the field report writes its photo answer through `report_photo_answers_question` (`SECURITY DEFINER`, behind `can_report_stage_progress`, never a training account, a digital twin or an archived one), so a primary still answers on any job.
   **`stage_checklist_records`** (v2.6571, PR 3, `docs/migrations/20261106050000_stage_checklist_records.md`) are **read** under the same gate, `can_report_stage_progress(job_id)`;
   no policy lets anyone insert or update them — `stage_checklist_record_settle(fixture)` (`SECURITY DEFINER`, called by the settle triggers on the answers, the templates and the skips) files a version and marks a filed one amended, and `amend_stage_checklist_record(record, why)` (`SECURITY DEFINER`;
   EXECUTE `authenticated`) does the same by hand for whoever authors on the job, `stage_checklist_may_author(job_id)`;
+  since v2.8881 the restrictive `primary_scope_stage_checklist_records` holds a primary to the same jobs, or a record they filed themself;
   **delete** dev only.
   The private bucket **`stage-checklist-photos`** (2 MB a file, images only) holds a question's photo as `<job_id>/<answer_id>.jpg` until the photo sweep files it in Drive and deletes it, and since v2.6563 a drawn signature's trimmed PNG under `<job_id>/sig/`, read under the same job-folder policy and never swept (the sweep reads `photo_storage_path` alone);
   its insert and select policies read the job from the path through the same gate.
+  Since v2.8881 the select policy also holds a primary to the jobs whose reports they read, the jobs they are on the crew or schedule of, and their own uploads.
   Training mode's blocks and the digital-twin fence apply (no `bid_id`, so a twin writes nothing here).
 - **A stage check sent to Dispatch** (v2.6360, punch list #245 PR 1, `docs/migrations/20261102113000_stage_check_dispatch.md`): a `dispatch_requests` row with `pending_action = 'stage_check'`, `fixture_id` and `checklist_question_id`, under the table's own policies and nothing new: **insert** by anyone signed in, in their own name (`from_user_id = auth.uid()`), so every role that fills a sheet may send;
   **read** the sender's own rows (the phone's *With Dispatch* chip), a dev and the dispatch group;
