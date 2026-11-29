@@ -20,7 +20,7 @@ import JobsSubLaborFormModal, {
 import { makeJob, makeLaborJob, renderWithProviders } from '../../test/renderSmokeMocks'
 import { DISPATCH_MODE_FOOTER_Z_INDEX } from '../dispatchMode/DispatchModeFooter'
 import type { LaborJob } from '../../types/laborJob'
-import type { Person, UserRow } from '../../pages/Jobs'
+import type { Person, UserRow } from '../../lib/jobs/jobsPageRows'
 
 const users: UserRow[] = [
   { id: 'u-1', name: 'Tech One', email: 'tech1@example.com', role: 'master_technician', notes: null },

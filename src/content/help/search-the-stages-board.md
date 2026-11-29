@@ -23,7 +23,7 @@ The **#** chip inside the search bar is a faster path when you already know the 
 
 ## When a filter hides a match
 
-The search works inside whatever your filters leave on the board. Filters are **Hide groups…** and the GC, development, Account Man, contract and job kind filters in the {{button:outline|⋯}} tools menu.
+The search works inside whatever your filters leave on the board. Filters are **Hide groups…** and the GC, Account Man, contract and job kind filters in the {{button:outline|⋯}} tools menu. The development filter is the grey house in the search bar.
 
 When a filter hides a match, a line above the board says so. The line reads like *2 matches are hidden by your filters.*
 

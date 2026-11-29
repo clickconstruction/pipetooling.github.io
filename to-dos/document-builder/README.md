@@ -366,7 +366,7 @@ then built once where it is used most.
 | 7 | Edit on the GC's view, and Publish | Press the words and type. The map shows what changed, with the way back. *Publish* makes a revision, and the attorney's read is marked on it. | M | 2 |
 | 8 | The link | Switch it on, copy it, make a new one. Anyone with it walks the published builder. Look only. | S | 4 and 7 |
 | 9 | Send it to a GC | Step 5's send, pointed at GCs, with the job it is about. It is on their page, under that job. | S | 5 and 8 |
-| 10 | Send their picks | A GC's last step reads *Send these picks*. They land under *Picks sent to you*, and in **Needs you**. | S to M | 9, and the owner's call |
+| 10 | Send their picks | A GC's last step reads *Send these picks*. They land under *Picks sent to you*, and in **Needs you**. | S to M | 9. The owner's call was answered 2026-11-24: build it |
 
 Later, and not part of this train: a row for each job (its sheet, its secrecy paper, each trade's
 standing), and #389's own train.

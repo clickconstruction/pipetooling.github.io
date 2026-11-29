@@ -16,12 +16,14 @@ summary: >
   from a teammate's own mailbox.
 next: BUILT. PR 3 (v2.6731) merged 2026-11-08; the lead deploys `gmail-sync --no-verify-jwt`. The press (v2.6745) merged as #7376 and its migration `20261108224500_answered_from_own_mailbox.sql` is on prod (read 2026-11-09). Then Wendi's live checks: one bid request answered from bids@ in Apple Mail, read on the thread a minute later; one answered from wendi@, then **Find my sent mail** → **Tag it** on the thread. `messages-email` was redeployed after PR 2 (`check:edge-drift` on 2026-11-08 named it current).
 size: M (four PRs, S to M; one small migration for the signature's two lines; a second migration only if call 1 picks reading each estimator's own Sent)
-blocker: The owner's calls. Nothing else. Finding 5 is already its own PR.
+blocker: None in the build. The owner answered calls 1, 5 and 6 on 2026-11-08, calls 3 and 4 were built at their recommendation, and all four PRs are built. The live checks in `next` are what is left. Finding 5 is already its own PR.
 ver: v2.5496 · 5504 · 5541 · 5686 · 5699 · 5707 · 5722 · 5739 · 6038 · 6702 · 6731 · 6745
 opinion: build — every door it needs exists (the Gmail send the walk kit uses, the boxes' tokens, the signature columns, the Message-ID fence); what is missing is the decision on the sender and the shape, and the reader looking one label further
 ---
 
 # Messages and the estimator's own mailbox (#207)
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, what *took* means for the clock: nothing changes. *Took* says who, and the clock says since when. Each pick can still be changed.
 
 ## For the owner
 

@@ -119,6 +119,17 @@ describe('the Secrecy agreement tick in the Contract library', () => {
     expect(save.previousElementSibling?.textContent?.trim()).toBe('Cancel')
   })
 
+  it('a paper drawn once a packet says its packet in each press’s name, and a paper drawn once does not (finding 461)', () => {
+    const packets = [{ id: 't1', name: 'ZZ Test papers', sequence_order: 1 } as never, { id: 't2', name: 'ZZ Test onboarding', sequence_order: 2 } as never]
+    const docs = [doc({ id: 'd1' }), doc({ id: 'd2', template_id: 't2' }), doc({ id: 'd3', document_name: 'ZZ Test handbook', sequence_order: 2 })]
+    renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={packets} templateDocuments={docs} onSaved={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Edit ZZ Test site rules, in ZZ Test papers' }).textContent?.trim()).toBe('Edit')
+    expect(screen.getByRole('button', { name: 'Edit ZZ Test site rules, in ZZ Test onboarding' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'View ZZ Test site rules, in ZZ Test onboarding' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Edit ZZ Test site rules' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Edit ZZ Test handbook' })).toBeTruthy()
+  })
+
   it('Edit opens with the tick as the paper has it and the Tags box without the tag, and unticking saves it off', async () => {
     open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'NDA'] })])
     fireEvent.click(screen.getByRole('button', { name: /^Edit / }))

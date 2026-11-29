@@ -83,10 +83,19 @@ export type UpdatePillStand = 'bottom' | 'top' | 'wait'
  * Pure: where the pill stands, or that it waits. A window that fills a phone wins over a sheet opened on it, since
  * the window still holds the top. `held` is a pill the person is in the middle of answering, the warning over typed
  * words or *Updating…*: that one never goes from under their hand, and stands where it would with no such window.
+ *
+ * `pageHeld` is a phone whose page is held still, which is while any window is open (`bodyScrollLock.ts`). Only three
+ * windows mark themselves above, and some 670 files draw one by hand: a tall one stands its last press where the pill
+ * is (the Contract library's list, a signed paper's **Open the PDF**, findings 408 and 440). So on a phone the pill
+ * waits for any window to close (picked on the default, run 10). A sheet keeps its own rule, since it leaves the top
+ * free. The cost is the one a thread already has: with a window open on a phone, a new version is not told until it
+ * closes.
  */
-export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; held?: boolean }): UpdatePillStand {
+export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; pageHeld?: boolean; held?: boolean }): UpdatePillStand {
   if (input.windowOpen && !input.held) return 'wait'
-  return input.sheetOpen ? 'top' : 'bottom'
+  if (input.sheetOpen) return 'top'
+  if (input.pageHeld && !input.held) return 'wait'
+  return 'bottom'
 }
 
 /** Test seam: the store is module state. */
