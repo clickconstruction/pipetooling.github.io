@@ -1,7 +1,7 @@
 ---
 name: "Punch list: what is still to answer and what it looks like, on every card"
 number: 438
-group: ready
+group: close
 status: asked 2026-11-24 by Diane · the same day fifteen built cards that waited on a person were drawn in the lens frame with invented data, and each got a pictures page beside it with what it waits on and what to say · the kit that drew them moved to scripts/todos/pictures-kit on 2026-11-25, so the pictures command outlives this card · the board's own view drawn the same day on Diane's word, as a canvas of seven frames with a refined cut D and a static copy here · her word on it the same day, *Build D*, on the seven picks · PR 1 built as v2.8519, the question on the card, its migration pushed · PR 2 built as v2.8521, Waiting on me · PR 3 built as v2.8528, a row says when its pictures are old and one command draws a card again · the three questions the build left were answered the same day, *Keep the old picks on #438* · seen on the live site as a dev the same day, read only · PR 3's line on an old picture seen live 2026-11-25, on #426's row alone, and at a phone's width · a card's pictures page stopped counting as its mock-up on 2026-11-25 (v2.8592), on the person's answer of that day · left: the owner's look
 summary: >
   Diane wants the Punch list page to make two things easy for a person. First, the questions that

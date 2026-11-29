@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signer Fields Mock-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Drawn 2026-11-29 for punch list #452, at the owner's ask: a paper's builder places fields, and an
+     outside signer with no account fills them in. Nothing here is built. Every name, address, number
+     and clause is made up. One state object (S) drives the signer's phone and desk, so a press on one
+     shows on the other. Layout: a column of drawn screens in the order a paper travels, build, send,
+     sign, kept. The app's screens follow the theme. A paper and a signer's page stay light, as in the app. */
+  :root {
+    --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text-base: #1a1a1a; --text-700: #374151; --text-muted: #6b7280; --text-link: #2563eb;
+    --green: #15803d; --green-tint: #f0fdf4; --green-line: #bbf7d0;
+    --amber: #92400e; --amber-tint: #fffbeb; --amber-line: #fcd34d;
+    --them: #c2410c; --them-tint: #fff7ed; --them-line: #fdba74;
+    --us: #1d4ed8; --us-tint: #eff6ff; --us-line: #bfdbfe;
+    --second: #6d28d9; --second-tint: #f5f3ff; --second-line: #c4b5fd;
+    --lit: #fef9c3; --lit-line: #ca8a04;
+    --press: #2563eb; --press-ink: #ffffff; --dead: #e5e7eb; --dead-ink: #374151;
+    --frame: #1f2937;
+    --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --script: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg-page: #111827; --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151;
+      --border: #374151; --border-strong: #4b5563;
+      --text-strong: #f9fafb; --text-base: #f3f4f6; --text-700: #d1d5db; --text-muted: #9ca3af; --text-link: #60a5fa;
+      --green: #4ade80; --green-tint: #12301f; --green-line: #1f5a37;
+      --amber: #fcd34d; --amber-tint: #3a2f11; --amber-line: #7a5d14;
+      --them: #fdba74; --them-tint: #3b2412; --them-line: #9a4a12;
+      --us: #93c5fd; --us-tint: #1e3358; --us-line: #2f4f8a;
+      --second: #c4b5fd; --second-tint: #2c2350; --second-line: #5b4bb0;
+      --lit: #4a3f0c; --lit-line: #eab308;
+      --press: #2563eb; --press-ink: #ffffff; --dead: #4b5563; --dead-ink: #d1d5db;
+      --frame: #030712;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-page: #111827; --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151;
+    --border: #374151; --border-strong: #4b5563;
+    --text-strong: #f9fafb; --text-base: #f3f4f6; --text-700: #d1d5db; --text-muted: #9ca3af; --text-link: #60a5fa;
+    --green: #4ade80; --green-tint: #12301f; --green-line: #1f5a37;
+    --amber: #fcd34d; --amber-tint: #3a2f11; --amber-line: #7a5d14;
+    --them: #fdba74; --them-tint: #3b2412; --them-line: #9a4a12;
+    --us: #93c5fd; --us-tint: #1e3358; --us-line: #2f4f8a;
+    --second: #c4b5fd; --second-tint: #2c2350; --second-line: #5b4bb0;
+    --lit: #4a3f0c; --lit-line: #eab308;
+    --press: #2563eb; --press-ink: #ffffff; --dead: #4b5563; --dead-ink: #d1d5db;
+    --frame: #030712;
+  }
+  /* A paper and a signer's page stay light in the app, so this wrapper pins the light values. */
+  :root .light {
+    color-scheme: light; color: #1a1a1a;
+    --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text-base: #1a1a1a; --text-700: #374151; --text-muted: #6b7280; --text-link: #2563eb;
+    --green: #15803d; --green-tint: #f0fdf4; --green-line: #bbf7d0;
+    --amber: #92400e; --amber-tint: #fffbeb; --amber-line: #fcd34d;
+    --them: #c2410c; --them-tint: #fff7ed; --them-line: #fdba74;
+    --us: #1d4ed8; --us-tint: #eff6ff; --us-line: #bfdbfe;
+    --second: #6d28d9; --second-tint: #f5f3ff; --second-line: #c4b5fd;
+    --lit: #fef9c3; --lit-line: #ca8a04; --dead: #e5e7eb; --dead-ink: #374151;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg-page); color: var(--text-base); font: 14px/1.5 var(--font);
+    padding-block: 0 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 34px; }
+  .wrap > * { min-width: 0; }
+  p { margin: 0; } b { color: var(--text-strong); }
+  h1 { margin: 0; font: 700 28px/1.15 var(--font); color: var(--text-strong); text-wrap: balance; }
+  h2 { margin: 0; font: 700 19px/1.25 var(--font); color: var(--text-strong); text-wrap: balance; }
+  h3 { margin: 0; font: 700 14px/1.3 var(--font); color: var(--text-strong); }
+  a { color: var(--text-link); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--text-link); outline-offset: 2px; }
+  header.top { padding: 26px 0 14px; border-bottom: 2px solid var(--text-strong); display: grid; gap: 10px; }
+  .eyebrow, .cap { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 0; }
+  .lead { max-width: 68ch; color: var(--text-700); font-size: 15px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .jump { font-size: 13px; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; font-size: 13px; color: var(--text-700); min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--text-strong); color: var(--surface); font-weight: 600; }
+  .sect { display: grid; gap: 12px; }
+  .sect > * { min-width: 0; }
+  .note { max-width: 72ch; color: var(--text-700); }
+  .note + .note { margin-top: -4px; }
+
+  /* The road */
+  .road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: road; padding: 0; margin: 0; list-style: none; }
+  .road li { counter-increment: road; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+  .road li::before { content: counter(road); font: 700 12px var(--font); color: var(--text-muted); }
+  .road b { font-size: 15px; }
+  .road span { color: var(--text-700); font-size: 13px; }
+  @media (max-width: 760px) { .road { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* A drawn app window */
+  .screen { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
+  .bar .ttl { font-weight: 700; color: var(--text-strong); font-size: 15px; margin-right: auto; }
+  .btn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-strong); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; min-height: 34px; }
+  .btn.primary { background: var(--press); border-color: var(--press); color: var(--press-ink); }
+  .btn.dead { background: var(--dead); border-color: var(--dead); color: var(--dead-ink); cursor: default; }
+  .btn.big { min-height: 44px; padding: 10px 16px; font-size: 15px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); color: var(--text-700); background: var(--bg-subtle); white-space: nowrap; }
+  .chip.them { color: var(--them); background: var(--them-tint); border-color: var(--them-line); }
+  .chip.us { color: var(--us); background: var(--us-tint); border-color: var(--us-line); }
+  .chip.second { color: var(--second); background: var(--second-tint); border-color: var(--second-line); }
+  .chip.green { color: var(--green); background: var(--green-tint); border-color: var(--green-line); }
+  .chip.amber { color: var(--amber); background: var(--amber-tint); border-color: var(--amber-line); }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .dot.them { background: var(--them); } .dot.us { background: var(--us); } .dot.second { background: var(--second); }
+
+  /* (a) The builder */
+  .builder { display: grid; grid-template-columns: 210px minmax(0, 1fr) 270px; }
+  .builder > * { min-width: 0; }
+  .rail { padding: 14px; display: grid; gap: 14px; align-content: start; background: var(--bg-subtle); }
+  .rail.left { border-right: 1px solid var(--border); } .rail.right { border-left: 1px solid var(--border); }
+  .grp { display: grid; gap: 6px; }
+  .kinds { display: grid; gap: 5px; }
+  .kind { display: flex; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 6px 9px; font-size: 13px; color: var(--text-strong); min-height: 34px; }
+  .kind i { font-style: normal; width: 18px; text-align: center; color: var(--text-muted); font-weight: 700; flex: none; }
+  .kind small { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+  .kind[aria-pressed="true"] { border-color: var(--them); box-shadow: inset 0 0 0 1px var(--them); }
+  .who { display: grid; gap: 5px; }
+  .who button { display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 6px 9px; font-size: 13px; min-height: 34px; color: var(--text-strong); }
+  .who button[aria-pressed="true"] { border-color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--text-strong); }
+  .who small { margin-left: auto; color: var(--text-muted); }
+  .desk { padding: 18px; background: var(--bg-muted); display: grid; gap: 10px; align-content: start; }
+  .armed { background: var(--them-tint); border: 1px solid var(--them-line); color: var(--them); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 600; }
+  .paper { background: #ffffff; color: #1a1a1a; border: 1px solid #cfd4db; border-radius: 4px; padding: 26px 28px; font: 15px/1.75 var(--serif); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); display: grid; gap: 12px; }
+  .paper h4 { margin: 0; font: 700 18px/1.3 var(--serif); text-align: center; }
+  .paper .ph { color: #6b7280; }
+  .f { display: inline-flex; align-items: center; gap: 5px; vertical-align: baseline; font: 600 12px/1.5 var(--font); padding: 1px 8px; border-radius: 5px; border: 1.5px solid var(--them-line); background: var(--them-tint); color: var(--them); cursor: pointer; margin: 0 1px; white-space: nowrap; }
+  .f.us { border-color: var(--us-line); background: var(--us-tint); color: var(--us); }
+  .f.second { border-color: var(--second-line); background: var(--second-tint); color: var(--second); }
+  .f.sel { outline: 2px solid currentColor; outline-offset: 1px; }
+  .f .req { font-weight: 800; }
+  .f.box { display: flex; min-height: 44px; border-style: dashed; white-space: normal; }
+  .spot { display: inline-block; border: 1.5px dashed var(--them); color: var(--them); background: #ffffff; border-radius: 5px; font: 600 12px/1.5 var(--font); padding: 1px 8px; margin: 0 2px; cursor: pointer; }
+  .sigblock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 6px; }
+  .sigblock > div { display: grid; gap: 6px; align-content: start; font: 13px/1.5 var(--font); }
+  .sigblock .lbl { color: #6b7280; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+  @media (max-width: 560px) { .sigblock { grid-template-columns: 1fr; } .paper { padding: 18px 16px; } }
+  .set { display: grid; gap: 4px; font-size: 13px; }
+  .set > span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .set input[type="text"], .set select { border: 1px solid var(--border-strong); border-radius: 7px; padding: 7px 9px; background: var(--surface); min-height: 36px; width: 100%; }
+  .tick { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+  .tick input { margin-top: 3px; }
+  .hint { font-size: 12px; color: var(--text-muted); }
+  @media (max-width: 980px) {
+    .builder { grid-template-columns: 1fr; }
+    .rail.left, .rail.right { border: 0; border-bottom: 1px solid var(--border); }
+    .rail.right { border-bottom: 0; border-top: 1px solid var(--border); }
+    .kinds, .who { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+  /* The PDF variant */
+  .pdfpage { background: #ffffff; border: 1px solid #cfd4db; position: relative; aspect-ratio: 8.5 / 6.2; max-width: 100%; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); overflow: hidden; }
+  .pdfpage .ln { position: absolute; left: 7%; height: 1.6%; background: #d1d5db; border-radius: 2px; }
+  .pdfpage .bx { position: absolute; border: 1.5px solid var(--them-line); background: color-mix(in srgb, var(--them-tint) 85%, transparent); color: var(--them); font: 600 11px/1.2 var(--font); display: flex; align-items: center; padding: 0 5px; border-radius: 3px; overflow: hidden; white-space: nowrap; }
+  .pdfpage .bx.us { border-color: var(--us-line); background: color-mix(in srgb, var(--us-tint) 85%, transparent); color: var(--us); }
+  .pdfpage .bx.sel { outline: 2px solid var(--them); }
+  .pdfpage .bx.sel::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 8px; height: 8px; background: var(--them); border-radius: 2px; }
+
+  /* (b) Who fills it, (c) send, (f) after: value lines */
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+  .cols > * { min-width: 0; }
+  .body { padding: 14px; display: grid; gap: 12px; }
+  .party { border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; display: grid; gap: 4px; border-left: 5px solid var(--them); }
+  .party.us { border-left-color: var(--us); } .party.second { border-left-color: var(--second); border-style: dashed; border-left-style: solid; }
+  .party .n { font-weight: 700; color: var(--text-strong); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .party p { color: var(--text-700); font-size: 13px; }
+  .lines { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 7px 14px; font-size: 13px; align-items: baseline; }
+  .lines dt { color: var(--text-muted); margin: 0; } .lines dd { margin: 0; color: var(--text-strong); overflow-wrap: anywhere; }
+  .v { font-weight: 700; color: var(--text-strong); }
+  .cv { font-weight: 600; color: var(--text-link); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  .says { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 9px 11px; background: var(--bg-subtle); font-size: 13px; }
+  table.asks { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.asks th { text-align: left; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--border); }
+  table.asks td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+  table.asks tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; }
+  .foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 14px; border-top: 1px solid var(--border); background: var(--bg-subtle); }
+  .held { font-size: 12px; color: var(--amber); background: var(--amber-tint); border: 1px solid var(--amber-line); border-radius: 8px; padding: 7px 10px; }
+
+  /* (d) (e) The signer */
+  .signer { display: grid; grid-template-columns: minmax(0, 375px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .signer > * { min-width: 0; }
+  @media (max-width: 900px) { .signer { grid-template-columns: 1fr; justify-items: center; } .signer > .deskwrap { justify-self: stretch; } }
+  .phone { width: min(375px, 100%); border: 9px solid var(--frame); border-radius: 34px; background: #f0f2f5; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 720px; }
+  .ptop { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .ptop b { margin-right: auto; }
+  .lang { font-size: 12px; color: var(--text-muted); }
+  .pscroll { overflow-y: auto; padding: 12px; }
+  .pscroll .paper { font-size: 14px; padding: 16px 14px; }
+  .blank { border-bottom: 1.5px dotted #9ca3af; color: #6b7280; font: 600 12.5px/1.5 var(--font); padding: 0 3px; cursor: pointer; }
+  .blank.done { border-bottom: 1.5px solid #9ca3af; color: #111827; font: inherit; font-weight: 700; }
+  .blank.now { background: var(--lit); outline: 2px solid var(--lit-line); border-radius: 3px; border-bottom-color: transparent; }
+  .blank.sigdone { font: 24px/1.2 var(--script); font-weight: 400; }
+  .card { background: #ffffff; border-top: 1px solid var(--border-strong); padding: 12px 14px 14px; display: grid; gap: 9px; box-shadow: 0 -4px 14px rgba(0, 0, 0, .08); }
+  .count { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--text-700); font-variant-numeric: tabular-nums; }
+  .meter { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-muted); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--press); border-radius: 3px; }
+  .card label.q { font-weight: 700; font-size: 16px; color: var(--text-strong); display: block; }
+  .card .help { font-size: 13px; color: var(--text-700); }
+  .card input[type="text"], .card input[type="tel"], .card input[type="email"] { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 11px; font-size: 16px; min-height: 44px; background: #ffffff; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .three { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
+  .lab { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: .04em; text-transform: uppercase; display: grid; gap: 3px; }
+  .ahead { font-size: 12px; color: var(--us); background: var(--us-tint); border: 1px solid var(--us-line); border-radius: 7px; padding: 5px 8px; }
+  .nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .sigprev { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: 28px/1.3 var(--script); min-height: 50px; color: #111827; background: var(--bg-subtle); overflow: hidden; }
+  .rev { display: grid; gap: 0; font-size: 13px; }
+  .rev div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .rev small { color: var(--text-muted); grid-column: 1; }
+  .rev span { grid-column: 1; color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+  .rev button { grid-column: 2; grid-row: 1 / span 2; align-self: center; border: 0; background: transparent; color: var(--text-link); font-weight: 600; min-height: 36px; }
+  .deskwrap .screen { border-color: var(--border-strong); }
+  .dsign { display: grid; grid-template-columns: minmax(0, 1fr) 300px; background: #f0f2f5; }
+  .dsign > * { min-width: 0; }
+  .dsign .dpaper { padding: 18px; }
+  .dsign .dside { background: #ffffff; border-left: 1px solid var(--border); display: grid; align-content: start; }
+  .dlist { list-style: none; margin: 0; padding: 10px 12px; display: grid; gap: 2px; border-bottom: 1px solid var(--border); }
+  .dlist button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; font-size: 13px; color: var(--text-700); min-height: 30px; }
+  .dlist button[aria-current="true"] { background: var(--lit); color: #111827; font-weight: 700; }
+  .dlist .ok { color: var(--green); font-weight: 800; width: 14px; flex: none; } .dlist .no { color: var(--text-muted); width: 14px; flex: none; }
+  .dside .card { border-top: 0; box-shadow: none; }
+  @media (max-width: 760px) { .dsign { grid-template-columns: 1fr; } .dsign .dside { border-left: 0; border-top: 1px solid var(--border); } }
+  .longform { display: grid; gap: 7px; }
+  .longform .ff { height: 30px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); display: flex; align-items: center; padding: 0 8px; font-size: 12px; color: var(--text-muted); }
+
+  /* Options and calls */
+  .opt { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 9px; align-content: start; }
+  .opt.pick { border: 2px solid var(--green); }
+  .opt ul, .calls { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--text-700); font-size: 13px; }
+  .calls { font-size: 14px; gap: 9px; max-width: 78ch; }
+  .mini { border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: #ffffff; color: #1a1a1a; font: 12px/1.7 var(--serif); }
+  .crit { border-left: 4px solid var(--amber-line); padding: 4px 0 4px 12px; color: var(--text-700); max-width: 74ch; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Mock-up · punch list #452 · nothing here is built · every name is made up</p>
+  <h1>Fields a signer fills in</h1>
+  <p class="lead">A paper's builder places fields on the paper. Some are ours. Most belong to the outside signer, who has no account. They fill them in on a phone, one at a time, and sign. Their answers land on the signed copy and are offered to our records.</p>
+  <div class="row">
+    <span class="jump row"><a href="#build">Build</a><a href="#parties">Who fills it</a><a href="#send">Send</a><a href="#sign">Sign</a><a href="#kept">Kept</a><a href="#options">Options</a><a href="#calls">Your calls</a></span>
+    <span class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="" aria-pressed="true">System</button>
+      <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </span>
+  </div>
+</header>
+
+<section class="sect" aria-label="The road">
+  <ol class="road">
+    <li><b>Build</b><span>The office writes the paper and places fields on it. Each field belongs to one party.</span></li>
+    <li><b>Send</b><span>The office names the signer. What we already know is filled in ahead.</span></li>
+    <li><b>Sign</b><span>The signer opens a link. No account is asked. They fill each field, check it and sign.</span></li>
+    <li><b>Kept</b><span>The signed copy holds every answer. Their details are offered to our records.</span></li>
+  </ol>
+</section>
+
+<!-- ───────────────────────── (a) The builder ───────────────────────── -->
+<section class="sect" id="build">
+  <p class="cap">Screen A · the office · Contract library → a paper → Fields</p>
+  <h2>The builder: the paper in the middle, field kinds beside it</h2>
+  <p class="note">Press a kind, then press a spot in the paper. A field takes the colour of the party it belongs to. Press a field to see its settings. Try it: the kinds, the spots and the settings all work on this page.</p>
+
+  <div class="screen">
+    <div class="bar">
+      <span class="ttl">Secrecy agreement (sample)</span>
+      <span class="chip them" id="countThem">7 for the outside signer</span>
+      <span class="chip us">1 filled by us</span>
+      <button type="button" class="btn">See what the signer sees</button>
+      <button type="button" class="btn primary">Save</button>
+    </div>
+    <div class="builder">
+      <div class="rail left">
+        <div class="grp">
+          <p class="cap">Placing for</p>
+          <div class="who" id="whoPick">
+            <button type="button" data-who="them" aria-pressed="true"><span class="dot them"></span>Outside signer</button>
+            <button type="button" data-who="us" aria-pressed="false"><span class="dot us"></span>Us</button>
+          </div>
+        </div>
+        <div class="grp">
+          <p class="cap">Signing</p>
+          <div class="kinds">
+            <button type="button" class="kind" data-kind="Signature" aria-pressed="false"><i>✍</i>Signature</button>
+            <button type="button" class="kind" data-kind="Initials" aria-pressed="false"><i style="font-size: 10px">DW</i>Initials</button>
+            <button type="button" class="kind" data-kind="Date signed" aria-pressed="false"><i>▦</i>Date signed<small>fills itself</small></button>
+          </div>
+        </div>
+        <div class="grp">
+          <p class="cap">About the signer</p>
+          <div class="kinds">
+            <button type="button" class="kind" data-kind="Legal name" aria-pressed="false"><i>§</i>Legal name</button>
+            <button type="button" class="kind" data-kind="Company" aria-pressed="false"><i>▣</i>Company</button>
+            <button type="button" class="kind" data-kind="Title" aria-pressed="false"><i>T</i>Title</button>
+            <button type="button" class="kind" data-kind="Mailing address" aria-pressed="false"><i>⌂</i>Mailing address<small>one block</small></button>
+            <button type="button" class="kind" data-kind="Phone" aria-pressed="false"><i>☏</i>Phone</button>
+            <button type="button" class="kind" data-kind="Email" aria-pressed="false"><i>@</i>Email</button>
+            <button type="button" class="kind" data-kind="Number" aria-pressed="false"><i>#</i>Number<small>kept hidden</small></button>
+          </div>
+        </div>
+        <div class="grp">
+          <p class="cap">Anything else</p>
+          <div class="kinds">
+            <button type="button" class="kind" data-kind="Text" aria-pressed="false"><i>Aa</i>Text</button>
+            <button type="button" class="kind" data-kind="Tick box" aria-pressed="false"><i>☑</i>Tick box</button>
+          </div>
+        </div>
+        <div class="grp">
+          <p class="cap">In one press</p>
+          <div class="kinds">
+            <button type="button" class="kind" data-kind="Signer's block" aria-pressed="false"><i>▤</i>Signer's block</button>
+          </div>
+          <p class="hint">A signature, a name, a title and the date, set at the foot of the paper.</p>
+        </div>
+      </div>
+
+      <div class="desk">
+        <p class="armed" id="armed" hidden></p>
+        <div class="paper light" id="bPaper">
+          <h4>Secrecy agreement (sample)</h4>
+          <p>This agreement is between <span class="f us" data-f="ours">Our name</span> and <span class="f them" data-f="legal">Legal name of the company <span class="req">*</span></span>, whose mailing address is <span class="f them sel" data-f="addr">Mailing address <span class="req">*</span></span>.<span class="spot" data-spot="1" hidden>+ here</span></p>
+          <p><b>1. What is kept secret.</b> <span class="ph">Placeholder words for this clause. No attorney has read this paper.</span><span class="spot" data-spot="2" hidden>+ here</span></p>
+          <p><b>2. How long it lasts.</b> <span class="ph">Placeholder words for this clause.</span></p>
+          <p><b>3. Notices.</b> A notice goes by email to <span class="f them" data-f="email">Email for notices <span class="req">*</span></span> or by mail to the address above.<span class="spot" data-spot="3" hidden>+ here</span></p>
+          <p><span class="f them" data-f="may">☐ I may sign for this company <span class="req">*</span></span></p>
+          <div class="sigblock">
+            <div>
+              <span class="lbl">For the company named above</span>
+              <span class="f them box" data-f="sig">✍ Signature <span class="req">*</span></span>
+              <span><span class="f them" data-f="name">Your name <span class="req">*</span></span></span>
+              <span><span class="f them" data-f="title">Your title <span class="req">*</span></span> <span class="f them" data-f="phone">Phone</span></span>
+              <span><span class="f them" data-f="date">Date signed · fills itself</span></span>
+            </div>
+            <div>
+              <span class="lbl">For us</span>
+              <span class="ph" style="font: 13px/1.5 var(--font)">Our own signature is not built yet. Card #412 holds it.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail right" id="settings">
+        <div class="grp">
+          <p class="cap">The field you pressed</p>
+          <h3 id="sKind">Mailing address</h3>
+          <p class="hint" id="sKindHint">One block: street, suite, city, state, ZIP and country.</p>
+        </div>
+        <label class="set"><span>Whose it is</span>
+          <select id="sWho"><option value="them">Outside signer</option><option value="us">Us</option></select>
+        </label>
+        <label class="set"><span>What the signer reads</span>
+          <input type="text" id="sLabel" value="Mailing address">
+        </label>
+        <label class="set"><span>Help line</span>
+          <input type="text" id="sHelp" value="Where a notice by mail should go.">
+        </label>
+        <label class="tick"><input type="checkbox" id="sReq" checked><span><b>They must fill it in</b><br><span class="hint">Off means they can skip it.</span></span></label>
+        <label class="set"><span>Fill in ahead</span>
+          <select id="sPre">
+            <option>The address on their record, when we have one</option>
+            <option>Words the office types at send</option>
+            <option>Nothing. They type it.</option>
+          </select>
+        </label>
+        <p class="hint">The signer can always change what we filled in. The signed record says when they did.</p>
+        <label class="tick"><input type="checkbox" id="sOffer" checked><span><b>Offer the answer to our records</b><br><span class="hint">After they sign. Nothing is saved until the office says so.</span></span></label>
+        <button type="button" class="btn" id="sRemove">Take this field off</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="sect">
+      <p class="cap">The same rail over an uploaded PDF</p>
+      <div class="screen">
+        <div class="bar"><span class="ttl">Vendor form (sample PDF) · page 1 of 2</span><span class="chip">Placed by position</span></div>
+        <div class="desk">
+          <div class="pdfpage light" role="img" aria-label="A PDF page with five boxes drawn over it">
+            <span class="ln" style="top: 9%; width: 46%"></span><span class="ln" style="top: 17%; width: 80%"></span><span class="ln" style="top: 22%; width: 74%"></span>
+            <span class="ln" style="top: 34%; width: 22%"></span><span class="bx sel" style="left: 31%; top: 31.5%; width: 52%; height: 7%">Legal name *</span>
+            <span class="ln" style="top: 46%; width: 22%"></span><span class="bx" style="left: 31%; top: 43.5%; width: 52%; height: 13%">Mailing address *</span>
+            <span class="ln" style="top: 64%; width: 22%"></span><span class="bx" style="left: 31%; top: 61.5%; width: 24%; height: 7%">Number ••••</span>
+            <span class="ln" style="top: 82%; width: 14%"></span><span class="bx" style="left: 23%; top: 77%; width: 34%; height: 11%">✍ Signature *</span>
+            <span class="bx" style="left: 62%; top: 80%; width: 18%; height: 7%">Date signed</span>
+            <span class="bx us" style="left: 7%; top: 91%; width: 30%; height: 6%">Our name</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sect">
+      <p class="cap">Why two ways to place</p>
+      <p class="note">A paper of words has no fixed page. Its fields sit in the sentences and move with them when a clause changes. An uploaded PDF has fixed pages, so its fields are boxes drawn at a spot.</p>
+      <p class="note">The Form Studio already draws boxes on a PDF, for a dev and the controller. This design gives it the same kinds and colours. The kinds, the settings and the signer's walk are one thing in both.</p>
+      <p class="note">On a phone the builder lists the fields and changes their settings. Drawing a box on a PDF page stays a desk job.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── (b) Who fills it ───────────────────────── -->
+<section class="sect" id="parties">
+  <p class="cap">Screen B · the office · the builder's Who fills it</p>
+  <h2>Who fills it: us, and an outside signer with no account</h2>
+  <div class="cols">
+    <div class="screen">
+      <div class="bar"><span class="ttl">Who fills this paper</span></div>
+      <div class="body">
+        <div class="party us">
+          <div class="n"><span class="dot us"></span>Us <span class="chip us">1 field</span></div>
+          <p>Tall Pine Plumbing (sample). Our fields are filled before the paper goes. The signer reads them and cannot change them.</p>
+        </div>
+        <div class="party">
+          <div class="n"><span class="dot them"></span>Outside signer <span class="chip them">7 fields · 6 they must fill</span></div>
+          <p>No account. They sign from a link in an email or a text. The send window names them.</p>
+        </div>
+        <div class="party second">
+          <div class="n"><span class="dot second"></span>A second signer <span class="chip">Not in the first build</span></div>
+          <p>Someone else at their company, asked after the first has signed. Each gets a link of their own.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sect">
+      <p class="note"><b>Outside signer</b> is my reading of your words <i>a foreign entity that does not have an account</i>: a company or a person outside ours, in any country. If you meant a company in another country, two things already allow for it. The address block has a Country line. The Number field has no fixed shape.</p>
+      <p class="note">A field always belongs to one party. A party that owns no field is not asked anything.</p>
+      <p class="note">When our own people sign a paper for a job, their name and email are known. The walk asks them only what is still empty.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── (c) Send ───────────────────────── -->
+<section class="sect" id="send">
+  <p class="cap">Screen C · the office · Documents → Agreements → Send a paper</p>
+  <h2>The send window: what they will be asked, and what we fill in ahead</h2>
+  <div class="cols">
+    <div class="screen">
+      <div class="bar"><span class="ttl">Send for signature</span><span class="chip them">Supply house</span></div>
+      <div class="body">
+        <dl class="lines">
+          <dt>Paper</dt><dd><span class="v">Secrecy agreement (sample)</span></dd>
+          <dt>With</dt><dd><span class="v">Harbor Line Supply</span></dd>
+          <dt>Who signs</dt><dd><span class="cv">Dana Whitlow</span></dd>
+          <dt>Title</dt><dd><span class="cv">Branch manager</span></dd>
+          <dt>Email</dt><dd><span class="cv">dana@harborline.example</span></dd>
+          <dt>Site</dt><dd><span class="cv">Juniper</span> <span class="hint">A code name. The address is not printed.</span></dd>
+        </dl>
+        <div class="says">The paper will say: <b>Dana Whitlow, Branch manager, signing for Harbor Line Supply.</b></div>
+        <div class="grp">
+          <p class="cap">What they will be asked · 7</p>
+          <div class="scroll">
+            <table class="asks">
+              <thead><tr><th>Field</th><th>Filled in ahead</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>Legal name of the company</td><td><span class="cv">Harbor Line Supply</span></td><td><span class="chip">must</span></td></tr>
+                <tr><td>Your title</td><td><span class="cv">Branch manager</span></td><td><span class="chip">must</span></td></tr>
+                <tr><td>Mailing address</td><td><span class="hint">Nothing on their record. They type it.</span></td><td><span class="chip">must</span></td></tr>
+                <tr><td>Phone</td><td><span class="cv">(512) 555-0100</span></td><td><span class="chip">can skip</span></td></tr>
+                <tr><td>Email for notices</td><td><span class="cv">dana@harborline.example</span></td><td><span class="chip">must</span></td></tr>
+                <tr><td>I may sign for this company</td><td><span class="hint">They tick it.</span></td><td><span class="chip">must</span></td></tr>
+                <tr><td>Signature</td><td><span class="hint">They type or draw it.</span></td><td><span class="chip">must</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint">Filled in ahead: <b>4</b> of <b>7</b>. They can change each one. An underlined value is yours to change here before it goes.</p>
+        </div>
+      </div>
+      <div class="foot">
+        <button type="button" class="btn">See what the signer sees</button>
+        <button type="button" class="btn">Copy the signing link</button>
+        <button type="button" class="btn primary">Send email</button>
+      </div>
+    </div>
+    <div class="sect">
+      <p class="note">This is the window the app has today, with one new block: <b>What they will be asked</b>. The office sees the whole ask before it goes.</p>
+      <p class="note">A value comes from the record the paper is with, or from what the office typed in this window. The signer's page marks each one as filled in by us.</p>
+      <p class="note">A <b>Number</b> field is never filled in ahead. We do not keep the number, so there is nothing to fill.</p>
+      <p class="note">On a secret site the paper is asked under the site's code name. No field is filled from the site, so a link that goes astray tells nothing about the place.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── (d) (e) Sign ───────────────────────── -->
+<section class="sect" id="sign">
+  <p class="cap">Screens D and E · the signer · no account · a link from the email</p>
+  <h2>The signer's page: one field at a time, then check and sign</h2>
+  <p class="note">Both pictures run from one state. Press <b>Next</b> on the phone and the desk follows. The page opens at field 3 of 7, the address block. Go on to the end to see the check and the signature.</p>
+  <div class="signer">
+    <div class="phone light" id="phone" aria-label="The signer's page on a phone"></div>
+    <div class="deskwrap sect">
+      <p class="cap">The same page at a desk</p>
+      <div class="screen light" id="deskSign" aria-label="The signer's page at a desk"></div>
+      <p class="note">At a desk the paper stays whole on the left and the list of fields sits on the right. A press on any blank in the paper jumps to it, so nobody is held to the order.</p>
+      <p class="note">A paper that asks three things or fewer shows them on one card with the signature. A walk of two steps would only add presses.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── (f) Kept ───────────────────────── -->
+<section class="sect" id="kept">
+  <p class="cap">Screen F · the office · the signed record</p>
+  <h2>After: the signed copy, and their details offered to our records</h2>
+  <div class="cols">
+    <div class="screen">
+      <div class="bar"><span class="ttl">Signed contract</span><span class="chip green">Signed</span><button type="button" class="btn">Open the PDF</button></div>
+      <div class="body">
+        <dl class="lines">
+          <dt>Paper</dt><dd><span class="v">Secrecy agreement (sample)</span></dd>
+          <dt>Signed as</dt><dd><span class="v">Dana Whitlow</span>, <span class="v">Branch manager</span></dd>
+          <dt>Signing for</dt><dd><span class="v">Harbor Line Supply Company, LLC</span></dd>
+          <dt>Signed</dt><dd><span class="v">Mon, Nov 30, 2026</span> at <span class="v">9:42 AM</span></dd>
+          <dt>How</dt><dd><span class="v">Typed</span> on the signing page</dd>
+          <dt>From</dt><dd><span class="v">203.0.113.24</span> · Safari on an iPhone</dd>
+          <dt>Agreed to</dt><dd>Signing electronically, in the words the page showed that day</dd>
+        </dl>
+        <div style="font: 30px/1.2 var(--script); border-bottom: 1px solid var(--border); padding: 2px 4px; color: var(--text-strong)">Dana Whitlow</div>
+        <div class="grp">
+          <p class="cap">Their answers · 7</p>
+          <div class="scroll">
+            <table class="asks">
+              <tbody>
+                <tr><td>Legal name of the company</td><td><b>Harbor Line Supply Company, LLC</b></td><td><span class="chip amber">they changed it</span></td></tr>
+                <tr><td>Your title</td><td><b>Branch manager</b></td><td><span class="chip">as we sent it</span></td></tr>
+                <tr><td>Mailing address</td><td><b>410 Quarry Road, Suite 2<br>Cedar Bend, TX 70012<br>United States</b></td><td><span class="chip">they typed it</span></td></tr>
+                <tr><td>Phone</td><td><b>(512) 555-0142</b></td><td><span class="chip amber">they changed it</span></td></tr>
+                <tr><td>Email for notices</td><td><b>dana@harborline.example</b></td><td><span class="chip">as we sent it</span></td></tr>
+                <tr><td>I may sign for this company</td><td><b>Ticked</b></td><td><span class="chip">they ticked it</span></td></tr>
+                <tr><td>Signature</td><td><b>Typed</b></td><td><span class="chip">on the page</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen">
+      <div class="bar"><span class="ttl">Their details and our records</span><span class="chip them">Supply house</span></div>
+      <div class="body">
+        <p class="says">This paper was sent to <b>Harbor Line Supply</b>, so that is the record. Nothing below is saved until you press.</p>
+        <div class="scroll">
+          <table class="asks">
+            <thead><tr><th>Detail</th><th>They wrote</th><th>We have</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Mailing address</td><td><b>410 Quarry Road, Suite 2, Cedar Bend, TX 70012</b></td><td class="hint">Nothing</td><td><span class="chip green">new</span></td></tr>
+              <tr><td>Title of Dana Whitlow</td><td><b>Branch manager</b></td><td class="hint">Nothing</td><td><span class="chip green">new</span></td></tr>
+              <tr><td>Phone</td><td><b>(512) 555-0142</b></td><td>(512) 555-0100</td><td><span class="chip amber">differs</span></td></tr>
+              <tr><td>Email of Dana Whitlow</td><td>dana@harborline.example</td><td>dana@harborline.example</td><td><span class="chip">same</span></td></tr>
+              <tr><td>Legal name</td><td><b>Harbor Line Supply Company, LLC</b></td><td>Harbor Line Supply</td><td><span class="chip">stays on the paper</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="held"><b>Held: 1.</b> The phone differs from ours. Pick one: <button type="button" class="btn" style="min-height: 30px; padding: 3px 9px">Keep ours</button> <button type="button" class="btn" style="min-height: 30px; padding: 3px 9px">Use theirs</button></div>
+        <p class="hint">Our name for them does not change. Their legal name stays on the paper and on its line.</p>
+      </div>
+      <div class="foot">
+        <button type="button" class="btn">Not now</button>
+        <button type="button" class="btn primary">Add 2 new details</button>
+      </div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="sect">
+      <p class="cap">How a record is matched</p>
+      <p class="note">A paper is sent to a record, so most of the time there is no guess. For <b>Someone not in any list</b> the app looks for the signer's email, then their phone. A match by email or phone is named and waits for a yes. A company name that only looks alike is shown as a maybe and never picked for you.</p>
+      <p class="note">With no match the card offers <b>Add to a list</b>, the press the app has today. Their details come with them into the new record.</p>
+    </div>
+    <div class="sect">
+      <p class="cap">The rule for each detail</p>
+      <p class="note"><b>New</b> means we had nothing. It is ready to add. <b>Same</b> means nothing to do. <b>Differs</b> is held until someone picks. The press says its count and acts on what is ready.</p>
+      <p class="note">A <b>Number</b> marked kept hidden never reaches a record. It lives in the signed PDF alone. The record shows its last four.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── Options ───────────────────────── -->
+<section class="sect" id="options">
+  <p class="cap">Where a real choice exists</p>
+  <h2>The options, and my pick of each</h2>
+
+  <h3>1. Where a field sits on a paper of words</h3>
+  <div class="cols">
+    <div class="opt pick">
+      <div class="row"><b>In the words</b><span class="chip green">My pick</span></div>
+      <div class="mini light">…between Tall Pine Plumbing and <span class="f them">Legal name</span>, whose mailing address is <span class="f them">Mailing address</span>.</div>
+      <ul>
+        <li>A changed clause moves the field with it.</li>
+        <li>It reads right on a phone, in print and in Spanish.</li>
+        <li>The signed copy reads as one sentence with their answer in it.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <div class="row"><b>On a picture of the page</b></div>
+      <div class="pdfpage light" style="aspect-ratio: 8.5 / 3">
+        <span class="ln" style="top: 18%; width: 80%; height: 4%"></span><span class="ln" style="top: 34%; width: 60%; height: 4%"></span>
+        <span class="bx" style="left: 40%; top: 50%; width: 40%; height: 18%">Legal name</span><span class="bx" style="left: 10%; top: 74%; width: 50%; height: 18%">Mailing address</span>
+      </div>
+      <ul>
+        <li>It feels most like the tool you like.</li>
+        <li>Edit one clause and every box below it sits on the wrong line.</li>
+        <li>A phone must zoom, and a Spanish copy needs its boxes placed again.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">An uploaded PDF keeps its boxes by position, because a PDF's pages do not move. That part exists today.</p>
+
+  <h3>2. How the signer fills it in</h3>
+  <div class="cols">
+    <div class="opt pick">
+      <div class="row"><b>One field at a time</b><span class="chip green">My pick</span></div>
+      <div class="count"><span>3 of 7</span><span class="meter"><i style="width: 43%"></i></span></div>
+      <ul>
+        <li>One question fits a phone with the keyboard up.</li>
+        <li>The count says how much is left.</li>
+        <li>The paper stays in view with the blank lit, so they see where the answer goes.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <div class="row"><b>One long form</b></div>
+      <div class="longform"><div class="ff">Legal name</div><div class="ff">Title</div><div class="ff">Street</div><div class="ff">City</div></div>
+      <ul>
+        <li>It is quick at a desk for someone who fills forms all day.</li>
+        <li>On a phone it is a long scroll, and a missed field shows only at the end.</li>
+        <li>The paper is out of sight while they type.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">At a desk the pick gives both: the walk, and a press on any blank.</p>
+
+  <h3>3. What happens to their answers</h3>
+  <div class="cols">
+    <div class="opt pick">
+      <div class="row"><b>Offered, and the office says yes</b><span class="chip green">My pick</span></div>
+      <ul>
+        <li>A stranger's typing never changes a real record by itself.</li>
+        <li>A detail that differs from ours is held, and both are shown.</li>
+        <li>It costs the office one press a paper.</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <div class="row"><b>Saved by itself when they sign</b></div>
+      <ul>
+        <li>Nothing for the office to do.</li>
+        <li>A wrong or joke answer lands on a customer's record.</li>
+        <li>Anyone with the link could change where our mail to them goes.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>What I would question in my own design</h3>
+  <div class="crit">
+    <p>Two ways to place is one more thing to learn. I kept it because one way alone fails either the worded paper or the PDF.</p>
+    <p>A blank inside a clause makes each signer's paper read a little differently. The signed copy must freeze the words with the answers in them, and an attorney should read where blanks may sit.</p>
+    <p>The walk adds presses on a short paper, so three fields or fewer skip it.</p>
+    <p>Nothing here proves the signer may sign for the company. The tick box records that they said so, and no more.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────── Calls ───────────────────────── -->
+<section class="sect" id="calls">
+  <p class="cap">Yours to decide</p>
+  <h2>Your calls, each with my pick</h2>
+  <ol class="calls">
+    <li><b>Does <i>foreign entity</i> mean any outside company, or one in another country?</b> My pick: any outside company or person. The address block takes a country either way.</li>
+    <li><b>May a contract ask for a tax number at all?</b> My pick: no. A W-9 already asks for it and keeps it out of our records. The Number field stays for a licence or a registration number.</li>
+    <li><b>Do their answers reach a record by themselves, or after the office says yes?</b> My pick: after the office says yes, one press for all that is new.</li>
+    <li><b>Which builder gets fields first?</b> My pick: a paper of words in the Contract library, since that is where your NDA is written. The PDF road gets the new kinds in the same train.</li>
+    <li><b>Do we keep a legal name beside our own name for a company?</b> My pick: not yet. It stays on the paper. A column for it is a small step later.</li>
+    <li><b>Who may place fields?</b> My pick: whoever writes a paper in the Contract library today. No new role.</li>
+    <li><b>A second outside signer, and our own signature?</b> My pick: after this train. Our signature is card #412, and a second signer rides on what it builds.</li>
+  </ol>
+</section>
+
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ── Theme ──
+  $$('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-theme-set');
+      if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+      $$('[data-theme-set]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+
+  // ── (a) The builder ──
+  var B = {
+    who: 'them', armed: null, sel: 'addr', n: 0,
+    f: {
+      ours:  { kind: 'Text', hint: 'Words we fill in before the paper goes.', who: 'us', label: 'Our name', help: '', req: false, pre: 1, offer: false },
+      legal: { kind: 'Legal name', hint: 'The name on their tax papers.', who: 'them', label: 'Legal name of the company', help: 'The name on your tax papers.', req: true, pre: 0, offer: true },
+      addr:  { kind: 'Mailing address', hint: 'One block: street, suite, city, state, ZIP and country.', who: 'them', label: 'Mailing address', help: 'Where a notice by mail should go.', req: true, pre: 0, offer: true },
+      email: { kind: 'Email', hint: 'Checked for the shape of an address.', who: 'them', label: 'Email for notices', help: '', req: true, pre: 0, offer: true },
+      may:   { kind: 'Tick box', hint: 'A box they tick.', who: 'them', label: 'I may sign for this company', help: '', req: true, pre: 2, offer: false },
+      sig:   { kind: 'Signature', hint: 'Typed or drawn. Always the last step.', who: 'them', label: 'Signature', help: '', req: true, pre: 2, offer: false },
+      name:  { kind: 'Legal name', hint: 'The signer\'s own name.', who: 'them', label: 'Your name', help: '', req: true, pre: 1, offer: true },
+      title: { kind: 'Title', hint: 'Their job at the company.', who: 'them', label: 'Your title', help: '', req: true, pre: 1, offer: true },
+      phone: { kind: 'Phone', hint: 'Digits, set out as a phone number.', who: 'them', label: 'Phone', help: '', req: false, pre: 0, offer: true },
+      date:  { kind: 'Date signed', hint: 'The day they sign. The app fills it.', who: 'them', label: 'Date signed · fills itself', help: '', req: false, pre: 2, offer: false }
+    }
+  };
+  var KIND_HINT = { 'Number': 'Shown as dots once typed. Kept in the signed PDF alone.', 'Initials': 'Two or three letters beside a clause.', 'Company': 'The name they trade under.', 'Text': 'One line of words.', "Signer's block": 'A signature, a name, a title and the date.' };
+  function chipText(k) { var d = B.f[k]; var pre = d.kind === 'Tick box' ? '☐ ' : d.kind === 'Signature' ? '✍ ' : ''; return pre + esc(d.label) + (d.req ? ' <span class="req">*</span>' : ''); }
+  function paintBuilder() {
+    $$('#bPaper .f').forEach(function (el) {
+      var k = el.getAttribute('data-f'), d = B.f[k]; if (!d) return;
+      el.className = 'f ' + d.who + (el.classList.contains('box') ? ' box' : '') + (k === B.sel ? ' sel' : '');
+      el.innerHTML = chipText(k);
+    });
+    var asked = Object.keys(B.f).filter(function (k) { var d = B.f[k]; return d.who === 'them' && d.kind !== 'Date signed' && k !== 'name'; }).length;
+    $('#countThem').textContent = asked + ' for the outside signer';
+    $$('.kind').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-kind') === B.armed)); });
+    $$('#whoPick button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-who') === B.who)); });
+    var a = $('#armed'); a.hidden = !B.armed;
+    if (B.armed) a.textContent = B.armed + ' is ready. Press a spot in the paper marked + here.';
+    $$('#bPaper .spot').forEach(function (s) { s.hidden = !B.armed; });
+    var d = B.f[B.sel], box = $('#settings');
+    $$('input, select, button', box).forEach(function (c) { c.disabled = !d; });
+    if (!d) { $('#sKind').textContent = 'No field picked'; $('#sKindHint').textContent = 'Press a field in the paper.'; return; }
+    $('#sKind').textContent = d.kind; $('#sKindHint').textContent = d.hint;
+    $('#sWho').value = d.who; $('#sLabel').value = d.label; $('#sHelp').value = d.help; $('#sReq').checked = d.req;
+    $('#sPre').selectedIndex = d.pre; $('#sOffer').checked = d.offer;
+  }
+  $('#bPaper').addEventListener('click', function (e) {
+    var spot = e.target.closest('.spot');
+    if (spot && B.armed) {
+      var key = 'new' + (++B.n);
+      B.f[key] = { kind: B.armed, hint: KIND_HINT[B.armed] || (B.f[Object.keys(B.f).filter(function (k) { return B.f[k].kind === B.armed; })[0]] || {}).hint || '', who: B.who, label: B.armed, help: '', req: B.armed !== 'Date signed', pre: 2, offer: false };
+      var el = document.createElement('span'); el.className = 'f'; el.setAttribute('data-f', key);
+      spot.parentNode.insertBefore(document.createTextNode(' '), spot); spot.parentNode.insertBefore(el, spot);
+      B.sel = key; B.armed = null; paintBuilder(); return;
+    }
+    var f = e.target.closest('.f'); if (f) { B.sel = f.getAttribute('data-f'); paintBuilder(); }
+  });
+  $$('.kind').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-kind'); B.armed = B.armed === k ? null : k; paintBuilder(); }); });
+  $$('#whoPick button').forEach(function (b) { b.addEventListener('click', function () { B.who = b.getAttribute('data-who'); paintBuilder(); }); });
+  function setSel(fn) { var d = B.f[B.sel]; if (d) { fn(d); paintBuilder(); } }
+  $('#sWho').addEventListener('change', function (e) { setSel(function (d) { d.who = e.target.value; }); });
+  $('#sLabel').addEventListener('input', function (e) { var d = B.f[B.sel]; if (!d) return; d.label = e.target.value; var el = $('#bPaper .f[data-f="' + B.sel + '"]'); if (el) el.innerHTML = chipText(B.sel); });
+  $('#sHelp').addEventListener('input', function (e) { var d = B.f[B.sel]; if (d) d.help = e.target.value; });
+  $('#sReq').addEventListener('change', function (e) { setSel(function (d) { d.req = e.target.checked; }); });
+  $('#sPre').addEventListener('change', function (e) { var d = B.f[B.sel]; if (d) d.pre = e.target.selectedIndex; });
+  $('#sOffer').addEventListener('change', function (e) { var d = B.f[B.sel]; if (d) d.offer = e.target.checked; });
+  $('#sRemove').addEventListener('click', function () { var el = $('#bPaper .f[data-f="' + B.sel + '"]'); if (el) el.remove(); delete B.f[B.sel]; B.sel = null; paintBuilder(); });
+  paintBuilder();
+
+  // ── (d) (e) The signer: one state, two pictures ──
+  var STEPS = [
+    { k: 'legal', q: 'Legal name of the company', help: 'The name on your tax papers.', must: true, ahead: true },
+    { k: 'title', q: 'Your title', help: '', must: true, ahead: true },
+    { k: 'addr', q: 'Mailing address', help: 'Where a notice by mail should go.', must: true, ahead: false },
+    { k: 'phone', q: 'Phone', help: 'You can skip this one.', must: false, ahead: true },
+    { k: 'email', q: 'Email for notices', help: '', must: true, ahead: true },
+    { k: 'may', q: 'I may sign for this company', help: 'Tick the box if that is true.', must: true, ahead: false },
+    { k: 'sig', q: 'Your signature', help: 'Type your name as you sign it.', must: true, ahead: false }
+  ];
+  var S = {
+    at: 2, // 0..6 a field, 7 the check, 8 signed
+    v: { legal: 'Harbor Line Supply Company, LLC', title: 'Branch manager', street: '410 Quarry Road', suite: 'Suite 2', city: 'Cedar Bend', state: 'TX', zip: '', country: 'United States', phone: '(512) 555-0100', email: 'dana@harborline.example', may: false, sig: '' },
+    c1: false, c2: false
+  };
+  function addr() { var v = S.v; var l1 = [v.street, v.suite].filter(Boolean).join(', '); var l2 = [v.city, [v.state, v.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '); return [l1, l2, v.country].filter(Boolean).join(' · '); }
+  function has(k) { var v = S.v; if (k === 'addr') return !!(v.street && v.city && v.state && v.zip); if (k === 'may') return v.may; return !!String(v[k] || '').trim(); }
+  function show(k) { if (k === 'addr') return addr(); if (k === 'may') return S.v.may ? 'Ticked' : ''; return S.v[k]; }
+  function blank(k, label) {
+    var i = STEPS.map(function (s) { return s.k; }).indexOf(k), now = S.at === i, done = has(k);
+    var cls = 'blank' + (done ? ' done' : '') + (now ? ' now' : '') + (k === 'sig' && done ? ' sigdone' : '');
+    var text = k === 'may' ? (S.v.may ? '☑ ' : '☐ ') + label : done ? show(k) : label;
+    return '<span class="' + cls + '" data-go="' + i + '">' + esc(text) + '</span>';
+  }
+  function paperHTML() {
+    return '<div class="paper">' +
+      '<h4>Secrecy agreement (sample)</h4>' +
+      '<p>This agreement is between <b>Tall Pine Plumbing (sample)</b> and ' + blank('legal', 'Legal name of the company') + ', whose mailing address is ' + blank('addr', 'Mailing address') + '.</p>' +
+      '<p><b>1. What is kept secret.</b> <span class="ph">Placeholder words for this clause.</span></p>' +
+      '<p><b>2. How long it lasts.</b> <span class="ph">Placeholder words for this clause.</span></p>' +
+      '<p><b>3. Notices.</b> A notice goes by email to ' + blank('email', 'Email for notices') + ' or by mail to the address above.</p>' +
+      '<p>' + blank('may', 'I may sign for this company') + '</p>' +
+      '<p>Signed: ' + blank('sig', 'Your signature') + '<br>Dana Whitlow, ' + blank('title', 'Your title') + '<br>Phone: ' + blank('phone', 'Phone') + '<br><span class="ph">Date: Nov 30, 2026. The page fills this in.</span></p>' +
+      '</div>';
+  }
+  function inp(id, label, type, extra) { return '<label class="lab">' + label + '<input type="' + (type || 'text') + '" data-v="' + id + '" value="' + esc(S.v[id]) + '"' + (extra || '') + '></label>'; }
+  function cardHTML(where) {
+    if (S.at === 8) return '<div class="card"><label class="q">Thank you. It is signed.</label><p class="help">A copy is on its way to <b>' + esc(S.v.email) + '</b> as a PDF.</p><button type="button" class="btn" data-act="again">Start this page again</button></div>';
+    if (S.at === 7) {
+      var rows = STEPS.map(function (s, i) { return '<div><small>' + esc(s.q) + '</small><span>' + (has(s.k) ? esc(show(s.k)) : 'Left empty') + '</span><button type="button" data-go="' + i + '">Change</button></div>'; }).join('');
+      var missing = STEPS.filter(function (s) { return s.must && !has(s.k); }).length;
+      var ready = !missing && S.c1 && S.c2;
+      return '<div class="card"><div class="count"><span>Check and sign</span></div>' +
+        '<div class="rev">' + rows + '</div>' +
+        '<label class="tick"><input type="checkbox" data-c="c1"' + (S.c1 ? ' checked' : '') + '><span>I agree to sign electronically.</span></label>' +
+        '<label class="tick"><input type="checkbox" data-c="c2"' + (S.c2 ? ' checked' : '') + '><span>I have read and agree to this contract.</span></label>' +
+        (missing ? '<p class="held">' + missing + (missing === 1 ? ' field is' : ' fields are') + ' still empty. Press Change beside it.</p>' : '') +
+        '<button type="button" class="btn big ' + (ready ? 'primary' : 'dead') + '" data-act="sign"' + (ready ? '' : ' disabled') + '>Sign and send</button></div>';
+    }
+    var s = STEPS[S.at], body = '';
+    if (s.k === 'addr') body = inp('street', 'Street') + '<div class="two">' + inp('suite', 'Suite or unit') + inp('country', 'Country') + '</div><div class="three">' + inp('city', 'City') + inp('state', 'State') + inp('zip', 'ZIP', 'text', ' inputmode="numeric" placeholder="5 digits"') + '</div>';
+    else if (s.k === 'may') body = '<label class="tick" style="font-size: 16px"><input type="checkbox" data-v="may"' + (S.v.may ? ' checked' : '') + ' style="width: 22px; height: 22px"><span>Yes. I may sign for ' + esc(S.v.legal || 'this company') + '.</span></label>';
+    else if (s.k === 'sig') body = '<div class="row"><span class="seg"><button type="button" aria-pressed="true">Type</button><button type="button" aria-pressed="false">Draw</button></span></div><input type="text" data-v="sig" value="' + esc(S.v.sig) + '" placeholder="Dana Whitlow" aria-label="Your name"><div class="sigprev" data-sigprev>' + esc(S.v.sig) + '</div>';
+    else body = '<input type="' + (s.k === 'phone' ? 'tel' : s.k === 'email' ? 'email' : 'text') + '" data-v="' + s.k + '" value="' + esc(S.v[s.k]) + '" aria-label="' + esc(s.q) + '">';
+    var next = S.at === 6 ? 'Check my answers' : (!s.must && !has(s.k)) ? 'Skip' : 'Next';
+    return '<div class="card">' +
+      '<div class="count"><span>' + (S.at + 1) + ' of 7</span><span class="meter"><i style="width: ' + Math.round(((S.at + 1) / 7) * 100) + '%"></i></span></div>' +
+      '<label class="q">' + esc(s.q) + (s.must ? '' : ' <span class="chip">can skip</span>') + '</label>' +
+      (s.help ? '<p class="help">' + esc(s.help) + '</p>' : '') +
+      (s.ahead ? '<p class="ahead">We filled this in. Change it if it is wrong.</p>' : '') +
+      body +
+      '<div class="nav"><button type="button" class="btn big" data-act="back"' + (S.at === 0 ? ' disabled' : '') + '>Back</button><button type="button" class="btn big primary" data-act="next" data-next>' + next + '</button></div>' +
+      '</div>';
+  }
+  function paintSigner(skip) {
+    var ph = $('#phone'), dk = $('#deskSign');
+    if (skip !== 'phone') {
+      ph.innerHTML = '<div class="ptop"><b>Tall Pine Plumbing (sample)</b><span class="lang"><b>English</b> · Español</span></div><div class="pscroll">' + paperHTML() + '</div>' + cardHTML('phone');
+      var now = $('.blank.now', ph), sc = $('.pscroll', ph);
+      if (now && sc) sc.scrollTop = Math.max(0, now.offsetTop - sc.offsetTop - 60);
+    }
+    if (skip !== 'desk') {
+      var list = STEPS.map(function (s, i) { return '<li><button type="button" data-go="' + i + '"' + (S.at === i ? ' aria-current="true"' : '') + '><span class="' + (has(s.k) ? 'ok">✓' : 'no">○') + '</span>' + esc(s.q) + '</button></li>'; }).join('');
+      dk.innerHTML = '<div class="bar"><span class="ttl">Tall Pine Plumbing (sample) asks you to sign</span><span class="lang"><b>English</b> · Español</span></div><div class="dsign"><div class="dpaper">' + paperHTML() + '</div><div class="dside"><ul class="dlist">' + list + '</ul>' + cardHTML('desk') + '</div></div>';
+    }
+  }
+  function onClick(e) {
+    var go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');
+    if (go && S.at !== 8) { S.at = +go.getAttribute('data-go'); paintSigner(); return; }
+    if (!act || act.disabled) return;
+    var a = act.getAttribute('data-act');
+    if (a === 'back') S.at = Math.max(0, S.at - 1);
+    else if (a === 'next') S.at = Math.min(7, S.at + 1);
+    else if (a === 'sign') S.at = 8;
+    else if (a === 'again') { S.at = 2; S.v.zip = ''; S.v.may = false; S.v.sig = ''; S.c1 = S.c2 = false; }
+    paintSigner();
+  }
+  function onInput(e, from) {
+    var t = e.target, k = t.getAttribute('data-v'), c = t.getAttribute('data-c');
+    if (c) { S[c] = t.checked; paintSigner(); return; }
+    if (!k) return;
+    S.v[k] = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.type === 'checkbox') { paintSigner(); return; }
+    // Keep the caret: repaint the other picture, and only the paper and the Next word in this one.
+    var root = from === 'phone' ? $('#phone') : $('#deskSign');
+    var paper = $('.paper', root); if (paper) paper.outerHTML = paperHTML();
+    var prev = $('[data-sigprev]', root); if (prev) prev.textContent = S.v.sig;
+    var nx = $('[data-next]', root), s = STEPS[S.at]; if (nx && s && S.at < 6) nx.textContent = (!s.must && !has(s.k)) ? 'Skip' : 'Next';
+    paintSigner(from);
+  }
+  $('#phone').addEventListener('click', onClick); $('#deskSign').addEventListener('click', onClick);
+  $('#phone').addEventListener('input', function (e) { onInput(e, 'phone'); });
+  $('#deskSign').addEventListener('input', function (e) { onInput(e, 'desk'); });
+  paintSigner();
+})();
+</script>
+</body>
+</html>

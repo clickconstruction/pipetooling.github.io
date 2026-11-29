@@ -11,7 +11,8 @@ type BankingLedgerAdvancedMenuProps = {
   onMenuOpenChange: (open: boolean) => void
   syncing: boolean
   loading: boolean
-  onRefreshFromMercury: () => void
+  /** A dev's alone, as the bank sync is; when undefined, the Refresh menu item is hidden (finding 471). */
+  onRefreshFromMercury?: () => void
   onReloadTable: () => void
   /** Dev-only; when undefined, the Backfill menu item is hidden. */
   onBackfillFromMercury?: () => void
@@ -105,24 +106,26 @@ export function BankingLedgerAdvancedMenu({
             overflow: 'hidden',
           }}
         >
-          <button
-            type="button"
-            role="menuitem"
-            disabled={syncing}
-            onClick={() => {
-              onMenuOpenChange(false)
-              onRefreshFromMercury()
-            }}
-            style={{
-              ...itemStyle,
-              background: syncing ? 'var(--bg-muted)' : '#2563eb',
-              color: syncing ? 'var(--text-faint)' : 'white',
-              fontWeight: 600,
-              cursor: syncing ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {syncing ? 'Syncing from Mercury…' : 'Refresh from Mercury'}
-          </button>
+          {onRefreshFromMercury ? (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={syncing}
+              onClick={() => {
+                onMenuOpenChange(false)
+                onRefreshFromMercury()
+              }}
+              style={{
+                ...itemStyle,
+                background: syncing ? 'var(--bg-muted)' : '#2563eb',
+                color: syncing ? 'var(--text-faint)' : 'white',
+                fontWeight: 600,
+                cursor: syncing ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {syncing ? 'Syncing from Mercury…' : 'Refresh from Mercury'}
+            </button>
+          ) : null}
           {onBackfillFromMercury ? (
             <button
               type="button"

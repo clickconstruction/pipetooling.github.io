@@ -86,6 +86,13 @@ type Props = {
   /** The window is saving: the photo press waits. */
   busy: boolean
   users: Person[]
+  /**
+   * The people are not there to draw (finding 479), and this stands in for them. A window hands it in while its read
+   * of the people has not answered, or after one that failed with nobody read. `row` shows under the faces with no
+   * press on **Someone else**. `list` shows in the full list. Either way the list's search box is left out, so a list
+   * that was never read does not say *No matches*. Left out, the rows draw `users` as read.
+   */
+  peopleNote?: { place: 'row' | 'list'; node: ReactNode } | null
   meId: string | null
   /** The people given to last, from `recentAssigneeIds`. */
   recentIds: readonly string[]
@@ -212,6 +219,11 @@ export function TaskFormRows(props: Props) {
           onList={() => setListOpen((o) => !o)}
           phone={phone}
         />
+        {props.peopleNote?.place === 'row' ? (
+          <div data-testid="new-task-people-note" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+            {props.peopleNote.node}
+          </div>
+        ) : null}
         {/* The full list, in place. It stays mounted while closed, since the crew row inside it loads the crews the faces draw. */}
         <div
           hidden={!listOpen}
@@ -226,6 +238,9 @@ export function TaskFormRows(props: Props) {
             props.onSearchTab(e.shiftKey)
           }}
         >
+          {props.peopleNote ? (
+            props.peopleNote.place === 'list' ? props.peopleNote.node : null
+          ) : (
           <SearchableMultiSelect
             id={props.searchId.replace(/-search$/, '')}
             searchPlaceholder="Search people…"
@@ -240,6 +255,7 @@ export function TaskFormRows(props: Props) {
             pinSelectedToTop
             keyboardSelect
           />
+          )}
           <div style={{ marginTop: 8 }}>
             {/* Crew chips (People → Teams): one tap staffs the whole crew, and New crew and Edit live here. */}
             <ChecklistCrewTagsRow users={users} assignees={assigneeMap} currentUserId={meId} onStaffCrew={staffCrew} onCrewsLoaded={setCrews} />

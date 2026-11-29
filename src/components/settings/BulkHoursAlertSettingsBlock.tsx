@@ -34,7 +34,7 @@ const FIELDS = [
 ] as const
 
 /**
- * Settings → People & teams (dev): thresholds for the "Hours added in bulk" Needs You item
+ * Settings → People & teams (the owner’s with a dev since v2.6755): thresholds for the "Hours added in bulk" Needs You item
  * (v2.4281). Self-contained (loads/saves its own app_settings rows) like BulkDeleteAlertSettingsBlock,
  * whose shape it copies. The same keys are read server-side by list_bulk_hours_alerts(), so the card
  * and these numbers can never disagree. Blank = the built-in default (the RPC COALESCEs to the same).
@@ -121,7 +121,7 @@ export default function BulkHoursAlertSettingsBlock() {
         }}
       >
         <span style={{ fontSize: '0.75rem' }}>{open ? '▼' : '▶'}</span>
-        Bulk hours alert (dev)
+        Bulk hours alert
       </button>
       {open && (
         <div style={{ padding: '0 1rem 1rem 1rem', borderTop: '1px solid var(--border)' }}>
