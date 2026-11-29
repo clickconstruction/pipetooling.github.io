@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { emitWorkOrderChanged } from '../../hooks/useJobWorkOrderCoverage'
+import { emitWorkOrderChanged } from '../subWorkOrders/workOrderChangedEvent'
 import { bidSubLaborTotals } from '../subWorkOrders/workOrderDocument'
 import { jobAccountFillInIo } from './fillInJobAccountsIo'
 import type { WorkOrderBidHint, WorkOrderDraftSource, WorkOrderSources, WorkOrderWrites } from './fillInWorkOrders'

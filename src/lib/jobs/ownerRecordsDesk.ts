@@ -1,4 +1,4 @@
-import type { LienDeskData } from '../../hooks/useLienDeskData'
+import type { LienDeskData } from './lienDeskData'
 import { parseLienDeskDraftFields } from './lienNoticeDraft'
 import { lienSameProperty } from './lienCalendarBuckets'
 import { ownerRecordsProperties, type OwnerRecordsPropertyRow } from './ownerRecords'

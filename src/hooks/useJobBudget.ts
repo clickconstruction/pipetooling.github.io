@@ -4,9 +4,10 @@ import type { Database } from '../types/database'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { bidRateNeeded, type AwardBaselineRpcArgs } from '../lib/jobs/awardBaseline'
 import { saveBidLaborRate } from '../lib/jobs/bidLaborRateIo'
+import { JOB_BUDGET_CHANGED_EVENT } from '../lib/jobs/awardBaselineIo'
 
-/** A baseline landed on some job (punch list #234 PR 1a): the Needs you line's count reads again. */
-export const JOB_BUDGET_CHANGED_EVENT = 'job-budget-changed'
+/** The event a landed baseline raises. Its name lives in `src/lib/jobs/awardBaselineIo.ts`, beside the write that raises it (punch list #434). */
+export { JOB_BUDGET_CHANGED_EVENT }
 
 /**
  * One job's budget (Burn against the bid, PR 2 — v2.3299): the `job_budgets`

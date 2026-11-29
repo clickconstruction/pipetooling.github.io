@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadJobChargesTimelineInputs, type JobChargesTimelineInputs, type JobChargesTimelineJob } from './useJobChargesTimelineInputs'
+import { BID_VS_ACTUAL_BURN_CONCURRENCY } from '../lib/jobs/jobChargesTimelineInputsIo'
 
-/** How many linked jobs load at once: each is the Costs tab's own few reads. */
-export const BID_VS_ACTUAL_BURN_CONCURRENCY = 4
+/** How many linked jobs load at once. The number lives in `src/lib/jobs/jobChargesTimelineInputsIo.ts`, beside the read it paces (punch list #434). */
+export { BID_VS_ACTUAL_BURN_CONCURRENCY }
 
 export type BidVsActualBurnInputsState = {
   loading: boolean

@@ -1,4 +1,4 @@
-import type { LienDeskData } from '../../hooks/useLienDeskData'
+import type { LienDeskData } from './lienDeskData'
 import type { PhysicalInvoiceIssuer } from '../physicalInvoiceIssuer'
 import { buildLienAffidavitBlocks, buildLienNoticeBlocks, buildLienRetainageNoticeBlocks, buildReleaseOfRecordBlocks, filingDocHtml, filingLetterheadFromIssuer, type FilingDocBlock, type FilingDocExtras, type LienAffidavitFields, type LienNoticeFields, type ReleaseOfRecordFields } from '../jobsDocuments/lienFilingDocuments'
 import type { JobLienFilingRow } from './lienDeadlines'

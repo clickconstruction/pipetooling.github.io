@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
-import { legalRpcData } from '../../hooks/useLegalMatters'
+import { legalRpcData } from '../legal/legalRpc'
 import { listLegalMatterDocuments, type LegalMatterDocumentRow } from '../legal/legalMatterDocumentsIo'
 import type { LegalEntryRow, LegalMatterRow } from '../legal/legalMatters'
 
