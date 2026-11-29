@@ -945,6 +945,7 @@ Its tables are a dev's too (v2.7988, `20261120032253_document_builders.sql` and 
 A dev writes `document_builders` and `document_builder_sheets` directly, under triggers that stamp the caller and keep a revision number to one set of words.
 `document_builder_links` takes no signed-in write at all, and on `document_builder_sends` a dev may only take a live send off a page, once: the edge functions write both with the service role.
 Since v2.8187 taking a sheet off the last trade's page also ends that sheet's link, through the definer trigger `document_builder_sends_close_link`: the one change a signed-in press makes to a link, and only to end it.
+Since v2.8884 an open by someone outside also keeps `visitor`, a mark the link's page leaves in that browser, and a try at a link that is off is kept as a row with `tried_closed` (punch list #416, `20261129054500_document_builder_link_visitor.sql`): both written by `document-builder-link` alone, and no mark is ever handed to the tab.
 `document_builder_link_opens` (v2.8187, `20261121190000_document_builder_link_opens.sql`) is one row an open of a link, read by `is_dev()` alone and written only by `document-builder-link` with the service role: an account by its id, someone with no account by the address, the browser and the device the open carried.
 Since v2.8194 the function writes one on every open and hands the newest twenty back to the builder's link card (`opens`).
 Since v2.8005 the tab reads `document_builders` and writes a builder's first draft.
