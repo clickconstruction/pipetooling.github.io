@@ -7,9 +7,12 @@
  * sheet. Every door asks through `requestTellTheDev`, and the page is read inside that press,
  * before a menu or a window can close under it.
  *
+ * While the wrench floats the root carries its reach, and the page's foot pad is at least that
+ * tall, so a page's last line scrolls clear of it (finding 411, `pillReach.ts`).
+ *
  * The gear menu's switch off draws nothing and hears nothing.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Wrench } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
@@ -22,6 +25,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { buildNoteContext, noteContextLines, notePagePath, type NoteContext, type NoteDoor } from '../../lib/tellTheDev/noteContext'
 import { readWrenchOpened, writeWrenchOpened } from '../../lib/tellTheDev/fixMode'
+import { PILL_HEIGHT_PX, PILL_INSET_PX, PILL_REACH_VAR, pillFloats, pillReachCss } from '../../lib/tellTheDev/pillReach'
 import { TELL_THE_DEV_OPEN_CONTROL, TELL_THE_DEV_OPEN_EVENT, TELL_THE_DEV_SENT_CONTROL, requestTellTheDev, setTellTheDevListening, type TellTheDevOpenRequest } from '../../lib/tellTheDev/openBox'
 import { TELL_THE_DEV_MARK, openWindowTitle } from '../../lib/tellTheDev/readPage'
 import { sendDevNote } from '../../lib/tellTheDev/sendNote'
@@ -190,6 +194,17 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
 
   const noteLines = useMemo(() => myNotes.map((n) => myNoteLine(n, notesSeenAt)), [myNotes, notesSeenAt])
 
+  // Before paint, so the page never draws once with its last line under the wrench.
+  const reach = pillReachCss(pillFloats({ fixMode, signedIn: !!userId, isMobile }))
+  useLayoutEffect(() => {
+    if (!reach) return
+    const root = document.documentElement
+    root.style.setProperty(PILL_REACH_VAR, reach)
+    return () => {
+      root.style.removeProperty(PILL_REACH_VAR)
+    }
+  }, [reach])
+
   if (!fixMode || !userId) return null
 
   const box = (
@@ -226,14 +241,14 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
           onClick={() => (boxOpen ? close() : requestTellTheDev({ door: 'wrench' }))}
           style={{
             position: 'fixed',
-            left: 14,
-            bottom: 'calc(var(--app-bottom-chrome, 0px) + 14px)',
+            left: PILL_INSET_PX,
+            bottom: `calc(var(--app-bottom-chrome, 0px) + ${PILL_INSET_PX}px)`,
             zIndex: WRENCH_Z,
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
-            height: 44,
-            minWidth: 44,
+            height: PILL_HEIGHT_PX,
+            minWidth: PILL_HEIGHT_PX,
             justifyContent: 'center',
             padding: openedOnce ? 0 : '0 16px 0 12px',
             borderRadius: 999,
