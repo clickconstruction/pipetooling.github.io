@@ -3,7 +3,8 @@
  * and what the app says once the send comes back. Every name and address here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
+import { plainWordsFailures } from '../plainWords'
 
 const people = [
   { id: 'p1', name: 'Priya Nair', email: ' priya@example.com ' },
@@ -61,11 +62,38 @@ describe('sentToastWords', () => {
   it('says the email went', () => {
     expect(sentToastWords({ acceptUrl: 'https://x/contract/accept?t=1', emailed: true, emailNote: null })).toEqual({ words: 'Signing link emailed.', tone: 'success' })
   })
-  it('hands the link over when the mail did not go', () => {
-    expect(sentToastWords({ acceptUrl: 'https://x/contract/accept?t=1', emailed: false, emailNote: 'Resend 500' })).toEqual({ words: 'Link ready — https://x/contract/accept?t=1', tone: 'info' })
+  it('says the mail did not go, in red, and carries no link in a toast that is gone in seconds', () => {
+    const toast = sentToastWords({ acceptUrl: 'https://x/contract/accept?t=1', emailed: false, emailNote: 'Resend 500' })
+    expect(toast).toEqual({ words: 'The email did not go. The paper is made and its link works.', tone: 'error' })
+    expect(toast.words).not.toContain('https://')
   })
   it('says a link was made when nothing else is known', () => {
     expect(sentToastWords({ acceptUrl: null, emailed: false, emailNote: null })).toEqual({ words: 'Signing link created.', tone: 'info' })
+  })
+})
+
+describe('an email that did not go (punch list #439)', () => {
+  it('is a send that made the link and was told why no mail went', () => {
+    expect(emailDidNotGo({ acceptUrl: 'https://x/contract/accept?t=1', emailed: false, emailNote: 'Resend 422' })).toBe(true)
+    expect(emailDidNotGo({ acceptUrl: 'https://x/contract/accept?t=1', emailed: true, emailNote: null })).toBe(false)
+    // Copy the signing link asks for no email: a link with no reason is not a mail that failed.
+    expect(emailDidNotGo({ acceptUrl: 'https://x/contract/accept?t=1', emailed: false, emailNote: null })).toBe(false)
+    expect(emailDidNotGo({ acceptUrl: null, emailed: false, emailNote: '  ' })).toBe(false)
+  })
+
+  it('names who was not written to, the mail service’s own reason, and both ways on', () => {
+    expect(emailDidNotGoWords(' lena@tallgrass.example ', 'Invalid `to` field')).toEqual({
+      head: 'The email to lena@tallgrass.example did not go.',
+      reason: 'The mail service answered: Invalid `to` field.',
+      next: 'The paper is made and its link works. Fix the address and press Send email again. Or copy the link and send it yourself.',
+    })
+    expect(emailDidNotGoWords('', null)).toMatchObject({ head: 'The email did not go.', reason: '' })
+    expect(emailDidNotGoWords('a@example.com', 'It bounced.').reason).toBe('The mail service answered: It bounced.')
+  })
+
+  it('its own words pass the plain-words rules', () => {
+    const words = emailDidNotGoWords('lena@tallgrass.example', null)
+    for (const line of [words.head, words.next, EMAIL_DID_NOT_GO_PRESSES.copied, EMAIL_DID_NOT_GO_PRESSES.byHand, sentToastWords({ acceptUrl: null, emailed: false, emailNote: 'x' }).words]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })
 

@@ -40,6 +40,16 @@ export function clockSessionNamed(s: ClockSessionToName): string {
   return `${whose} of ${formatWorkDateYmdWeekdayShortFriendly(s.work_date)}, ${clockSessionHoursWords(s)}`
 }
 
+/**
+ * A list row's press, named with its session for a screen reader (finding 493, card #448's walk): *Reject Dana
+ * Whitfield's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM*. The press shows its act alone and the row beside it
+ * says whose and when, so six pending rows read *Reject* six times with nothing to tell them apart. Finding 345's
+ * rule: the name begins with the words on the press, so saying what is seen still finds it.
+ */
+export function sessionPressName(press: string, s: ClockSessionToName): string {
+  return `${press} ${clockSessionNamed(s)}`
+}
+
 /** The Reject press's confirm window. A rejected session can be returned to pending, so the words promise nothing more. */
 export function rejectSessionConfirm(s: ClockSessionToName): { message: string; confirmLabel: string } {
   const named = clockSessionNamed(s)

@@ -14,6 +14,7 @@
 import { Link } from 'react-router-dom'
 import { AR_CLOSE_REASONS, arCloseOutReady, type ArCloseOutOffer as ArCloseOutModel } from '../../../lib/jobs/arCloseOut'
 import { AR_BOOK_LEAVE, type ArBookingLabel, type ArCloseBookingView } from '../../../lib/jobs/arCloseBooking'
+import { PICK_BOX_THUMB } from '../../../lib/phonePress'
 
 const fieldStyle = {
   fontFamily: 'inherit',
@@ -216,7 +217,7 @@ export function ArCloseOut({
                   value={selectedLabelValue}
                   disabled={busy}
                   onChange={(e) => onChooseLabel(e.target.value)}
-                  style={{ ...fieldStyle, maxWidth: 260 }}
+                  style={{ ...fieldStyle, ...PICK_BOX_THUMB, maxWidth: 260 }}
                 >
                   {booking.pickerCanLeave ? <option value={AR_BOOK_LEAVE}>Leave it for Banking</option> : null}
                   {labels.map((l) => (

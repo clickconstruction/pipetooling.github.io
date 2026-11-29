@@ -14,7 +14,7 @@ const press: CSSProperties = { justifySelf: 'start', fontFamily: 'inherit', font
  * four roles press it: they are who sends a paper. An estimator reads the site's papers and sends none, so the door
  * is not drawn for one.
  */
-export function SiteAskPress({ role, site, reach, onAsked, io }: { role: string | null | undefined; site: PaperSite; reach: SiteReach; onAsked?: () => void; io?: SiteAskIo }) {
+export function SiteAskPress({ role, site, addresses, reach, onAsked, io }: { role: string | null | undefined; site: PaperSite; /** The site's jobs' and bids' addresses: a paper that names one is the site's paper too. */ addresses?: ReadonlyArray<string | null | undefined>; reach: SiteReach; onAsked?: () => void; io?: SiteAskIo }) {
   const [open, setOpen] = useState(false)
   if (!canTurnSecrecy(role)) return null
   return (
@@ -28,6 +28,7 @@ export function SiteAskPress({ role, site, reach, onAsked, io }: { role: string 
         <SiteAskWindow
           site={site}
           siteLabel={site.kind === 'development' ? site.name : site.address}
+          {...(addresses ? { addresses } : {})}
           reach={reach}
           {...(io ? { io } : {})}
           onClose={() => {

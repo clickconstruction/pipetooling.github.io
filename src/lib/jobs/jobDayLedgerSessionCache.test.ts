@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildJobDayLedger, type JobDayLedger } from './jobDayLedger'
-import { JOB_DAY_LEDGER_CACHE_TTL_MS, jobDayLedgerCacheKey, loadJobDayLedgerCached, readCachedJobDayLedger, writeCachedJobDayLedger, type JobDayLedgerCacheStorage } from './jobDayLedgerSessionCache'
+import { JOB_DAY_LEDGER_CACHE_TTL_MS, jobDayLedgerCacheKey, loadJobDayLedgerCached, readCachedJobDayLedger, readJobDayLedgerKeptThenFresh, writeCachedJobDayLedger, type JobDayLedgerCacheStorage } from './jobDayLedgerSessionCache'
 import { ymdAddDays } from '../../utils/dateUtils'
 
 function fakeStorage(): JobDayLedgerCacheStorage & { map: Map<string, string> } {
@@ -8,12 +8,12 @@ function fakeStorage(): JobDayLedgerCacheStorage & { map: Map<string, string> } 
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) }
 }
 
-function ledger(startYmd = '2026-06-01', endYmd = '2026-06-03'): JobDayLedger {
+function ledger(startYmd = '2026-06-01', endYmd = '2026-06-03', hours = 4): JobDayLedger {
   return buildJobDayLedger({
     startYmd,
     endYmd,
     officeJobLedgerId: 'office',
-    fieldDetailByDay: new Map([[startYmd, [{ sessionId: 's1', workDate: startYmd, userName: 'A', hours: 4, laborUsd: 100, missingWage: false, jobLedgerId: 'j1', notes: null }]]]),
+    fieldDetailByDay: new Map([[startYmd, [{ sessionId: 's1', workDate: startYmd, userName: 'A', hours, laborUsd: 100, missingWage: false, jobLedgerId: 'j1', notes: null }]]]),
     poolUsdByDay: new Map([[startYmd, 80]]),
     addDays: ymdAddDays,
   })
@@ -74,5 +74,63 @@ describe('jobDayLedgerSessionCache (v2.3289)', () => {
     await expect(loadJobDayLedgerCached({ ...args, load: () => Promise.reject(new Error('boom')) })).rejects.toThrow('boom')
     const ok = await loadJobDayLedgerCached({ ...args, load: () => Promise.resolve(ledger()) })
     expect(ok?.totals.poolUsd).toBe(80)
+  })
+})
+
+describe('readJobDayLedgerKeptThenFresh (finding 491)', () => {
+  const win = { userId: 'u3', startYmd: '2026-06-01', endYmd: '2026-06-03' }
+  const key = jobDayLedgerCacheKey(win.userId, win.startYmd, win.endYmd)
+  const hoursOf = (l: JobDayLedger | null | undefined) => l?.jobs.get('j1')?.hours
+
+  it('hands the kept ledger over at once, then reads again and keeps the fresh one in its place', async () => {
+    const storage = fakeStorage()
+    // Kept a while ago with ten hours on the job; the session has since been cut to eight.
+    writeCachedJobDayLedger(key, ledger(win.startYmd, win.endYmd, 10), { storage, nowMs: 1000 })
+    const seen: Array<number | undefined> = []
+    let loads = 0
+    const read = readJobDayLedgerKeptThenFresh({
+      ...win,
+      storage,
+      nowMs: 2000,
+      onKept: (l) => seen.push(hoursOf(l)),
+      load: () => {
+        loads += 1
+        return Promise.resolve(ledger(win.startYmd, win.endYmd, 8))
+      },
+    })
+    // The kept one is on the screen before the fresh read answers, and the fresh read was asked for all the same.
+    expect(read.kept).toBe(true)
+    expect(seen).toEqual([10])
+    expect(loads).toBe(1)
+    expect(hoursOf(await read.fresh)).toBe(8)
+    expect(hoursOf(readCachedJobDayLedger(key, { storage, nowMs: 2000 }))).toBe(8)
+  })
+
+  it('with nothing kept it says so and reads', async () => {
+    const storage = fakeStorage()
+    const seen: unknown[] = []
+    const read = readJobDayLedgerKeptThenFresh({ ...win, userId: 'u4', storage, onKept: (l) => seen.push(l), load: () => Promise.resolve(ledger(win.startYmd, win.endYmd, 8)) })
+    expect(read.kept).toBe(false)
+    expect(seen).toEqual([])
+    expect(hoursOf(await read.fresh)).toBe(8)
+  })
+
+  it('a forced reload hands nothing kept over', async () => {
+    const storage = fakeStorage()
+    writeCachedJobDayLedger(key, ledger(win.startYmd, win.endYmd, 10), { storage, nowMs: 1000 })
+    const seen: unknown[] = []
+    const read = readJobDayLedgerKeptThenFresh({ ...win, storage, nowMs: 2000, skipKept: true, onKept: (l) => seen.push(l), load: () => Promise.resolve(ledger(win.startYmd, win.endYmd, 8)) })
+    expect(read.kept).toBe(false)
+    expect(seen).toEqual([])
+    expect(hoursOf(await read.fresh)).toBe(8)
+  })
+
+  it('a fresh read that fails rejects, and the kept ledger stays kept', async () => {
+    const storage = fakeStorage()
+    writeCachedJobDayLedger(key, ledger(win.startYmd, win.endYmd, 10), { storage, nowMs: 1000 })
+    const read = readJobDayLedgerKeptThenFresh({ ...win, storage, nowMs: 2000, onKept: () => {}, load: () => Promise.reject(new Error('boom')) })
+    expect(read.kept).toBe(true)
+    await expect(read.fresh).rejects.toThrow('boom')
+    expect(hoursOf(readCachedJobDayLedger(key, { storage, nowMs: 2000 }))).toBe(10)
   })
 })

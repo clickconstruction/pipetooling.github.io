@@ -22,8 +22,14 @@ import { quickSendPlan, quickSendReusablePersonRow, resolveQuickSendSource, type
 export const SITE_KEY_MAX = 300
 export const SITE_ADDRESS_MAX = 500
 
-/** A site as the send holds it. `address` is the spelling on file, for the row's label and for a print. */
-export type PaperSite = { kind: 'address'; key: string; address: string } | { kind: 'development'; developmentId: string; name: string }
+/**
+ * A site as the send holds it. `address` is the spelling on file, for the row's label and for a print.
+ *
+ * A development has no address of its own. `addressKeys` are the cleaned keys of its jobs' and bids' addresses, with
+ * every spelling answered Same place: handed in, a paper that names one of them is the development's paper too, as it
+ * is on the development's own list (`developmentSiteScope`). Left out, only a paper that names the development is.
+ */
+export type PaperSite = { kind: 'address'; key: string; address: string } | { kind: 'development'; developmentId: string; name: string; addressKeys?: ReadonlySet<string> }
 
 /** The two columns of a paper's row that say which site it is for. */
 export type PaperSiteRow = { site_development_id?: string | null; site_address_key?: string | null }
@@ -61,11 +67,16 @@ export function rowNamesNoSite(row: PaperSiteRow): boolean {
 
 /**
  * True when a paper's row is for `site`. No site matches only a row that names none. An address matches a row whose
- * key is the same place by the answers kept. A development matches a row that names it.
+ * key is the same place by the answers kept. A development matches a row that names it, and a row that names one of
+ * the address keys the site was handed (`addressKeys`): Send a paper names a site by its address, so a company that
+ * signed that way has signed for the development.
  */
 export function rowIsForSite(row: PaperSiteRow, site: PaperSite | null, answers: ReadonlyArray<PlaceAnswer> = []): boolean {
   if (!site) return rowNamesNoSite(row)
-  if (site.kind === 'development') return row.site_development_id === site.developmentId
+  if (site.kind === 'development') {
+    if (row.site_development_id === site.developmentId) return true
+    return !!row.site_address_key && !row.site_development_id && (site.addressKeys?.has(row.site_address_key) ?? false)
+  }
   const key = row.site_address_key
   return !!key && !row.site_development_id && samePlaceKeys(site.key, answers).has(key)
 }

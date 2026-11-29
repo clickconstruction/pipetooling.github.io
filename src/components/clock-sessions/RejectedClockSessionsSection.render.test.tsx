@@ -63,12 +63,31 @@ afterEach(() => {
   db.deletes = []
 })
 
+// Finding 493: the press carries its session in its name. The words on it are still Delete.
+const DELETE_PRESS = "Delete ZZ Test Learner's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM"
+
+describe('RejectedClockSessionsSection · each row’s presses say their session (finding 493)', () => {
+  it('two rows read two names for each press, and the words on the press do not change', async () => {
+    const other = { ...session, id: 's-zz-2', user_id: 'u-zz-2', users: { name: 'ZZ Test Hand' } } as unknown as ClockSessionRow
+    renderWithProviders(<RejectedClockSessionsSection sessions={[session, other]} onDeleted={vi.fn()} onEdit={vi.fn()} open onToggle={() => {}} canDeleteRejectedSessions />)
+    await settle()
+    for (const press of ['Return to pending', 'Edit', 'Delete']) {
+      const learner = screen.getByRole('button', { name: `${press} ZZ Test Learner's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM` })
+      const hand = screen.getByRole('button', { name: `${press} ZZ Test Hand's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM` })
+      expect(learner).not.toBe(hand)
+      expect(learner.textContent).toBe(press)
+      // No press is left with the act alone for its name.
+      expect(screen.queryByRole('button', { name: press })).toBeNull()
+    }
+  })
+})
+
 describe('RejectedClockSessionsSection · Delete names the session', () => {
   it('asks about that person’s session of that day, and Cancel deletes nothing', async () => {
     const onDeleted = vi.fn()
     renderWithProviders(<RejectedClockSessionsSection sessions={[session]} onDeleted={onDeleted} open onToggle={() => {}} canDeleteRejectedSessions />)
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: DELETE_PRESS }))
     const ask = await screen.findByRole('alertdialog')
     expect(ask.textContent).toContain("Delete ZZ Test Learner's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM? A dev can bring it back from Recently deleted for 90 days.")
     expect(within(ask).getByRole('button', { name: 'Delete the session' })).toBeTruthy()
@@ -82,7 +101,7 @@ describe('RejectedClockSessionsSection · Delete names the session', () => {
     const onDeleted = vi.fn()
     renderWithProviders(<RejectedClockSessionsSection sessions={[session]} onDeleted={onDeleted} open onToggle={() => {}} canDeleteRejectedSessions />)
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: DELETE_PRESS }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete the session' }))
     await settle()
     expect(db.deletes).toEqual(['clock_sessions:s-zz-1'])

@@ -18,6 +18,21 @@ export const SEND_AGAIN_LABEL = 'Send again'
 export const SEND_LABEL = 'Send'
 export const COPY_SIGNING_LINK_LABEL = 'Copy the signing link'
 
+/**
+ * A line's press, named with its paper and who it is with (finding 529, the NDA road's walk): *Copy the signing
+ * link, Vendor NDA with Tallgrass Supply Co.* The press shows its act alone and the line beside it says the rest, so
+ * three papers that waited read *Copy the signing link* three times with nothing to tell them apart. Finding 345's
+ * rule: the name begins with the words on the press, so saying what is seen still finds it. Who it is with is in the
+ * name because one paper goes to many people. A line with neither keeps the act alone.
+ */
+export function agreementPressName(press: string, paperName: string | null | undefined, withName: string | null | undefined): string {
+  const paper = (paperName ?? '').trim()
+  const who = (withName ?? '').trim()
+  if (!paper && !who) return press
+  if (!paper) return `${press}, with ${who}`
+  return who ? `${press}, ${paper} with ${who}` : `${press}, ${paper}`
+}
+
 function factOf(row: Pick<AgreementRow, 'facts'>, key: string): unknown {
   return row.facts && typeof row.facts === 'object' ? row.facts[key] : undefined
 }

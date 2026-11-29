@@ -63,6 +63,22 @@ Every purchase is also a row under the chart, with its bill, its quantity and it
 
 A return is not a price paid. Price over time leaves returns out.
 
+## Use a bill's price in the Parts Book
+
+The card **The book** shows the book's price at one house. A bill from that house may be newer than that price. The card then offers the bill's price.
+
+1. Open **Price over time** on a part.
+2. Find the card **The book**, beside **Last paid**.
+3. Press {{button:outline|Use $3.84}}. The amount is the last price paid at that house.
+
+The book's price at that house changes. A note at the foot of the screen says so, with **Undo** beside it. Press **Undo** to put the old price back.
+
+A bill never changes the book by itself. The book's prices feed bid pricing, so a person presses.
+
+A big move asks first. A price that moved by more than a quarter is often a unit, like a stick against a foot. Check the bill, then press **Use** again in the window, or press **Leave the book**.
+
+The office has this press. An estimator reads the card without it.
+
 ## See what to stock
 
 Press {{button:outline|What to stock}} at the top. The list shows the parts bought on three or more separate days. The part with the most trips is first.

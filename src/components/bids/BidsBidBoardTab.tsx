@@ -32,7 +32,7 @@ import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { formatAddressWithoutZip } from '../../lib/bids/bidContactInfo'
 import { bidDisplayName, formatBidValueShort, formatCompactCurrency } from '../../lib/bids/bidFormatting'
 import { photosSlot } from '../../lib/bids/bidPhotoWindow'
-import { BOARD_LINK_ORDER, boardLinkSlotCount, boardLinkSlots, type BoardLinkKind } from '../../lib/bids/bidBoardLinkSlots'
+import { BOARD_LINK_ORDER, boardLinkSlotCount, boardLinkSlots, boardLinksClusterStyle, boardSlotBoxStyle, boardSlotRowStyle, type BoardLinkKind } from '../../lib/bids/bidBoardLinkSlots'
 import { BOARD_LINK_MISSING_TITLE, bidFileRows, type BidFileKind } from '../../lib/bids/bidFilesWindow'
 import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
 import { CameraGlyph } from '../materials/PhotoPress'
@@ -1005,7 +1005,7 @@ export function BidsBidBoardTab({
     const photos = drawPhotosIcon ? photosSlot(photoCountsByBid == null ? null : (photoCountsByBid.get(bid.id) ?? 0)) : null
     const chipBase: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.1rem 0.45rem', borderRadius: 9999, fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap', lineHeight: 1.3, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)' }
     const { slots, extra } = boardLinkSlots(links)
-    const slotBox: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', width: touch ? 44 : 28, minHeight: touch ? 40 : 24 }
+    const slotBox = boardSlotBoxStyle(touch)
     /** An icon wearing its pair's letter at its corner, in the icon's own colour: B the bid's, J the job's. */
     const lettered = (letter: string, icon: React.ReactNode) =>
       drawJobPair ? (
@@ -1051,7 +1051,7 @@ export function BidsBidBoardTab({
           )
     const hasChips = Boolean(budgetChip || job)
     return (
-      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: touch ? 'flex-start' : 'center', gap: '0.25rem' }}>
+      <span style={boardLinksClusterStyle(touch)}>
         {hasChips ? (
           <span style={{ display: 'inline-flex', gap: '0.45rem', alignItems: 'center', justifyContent: touch ? 'flex-start' : 'center', flexWrap: 'wrap' }}>
         {budgetChip && !job && budgetChip.valueMatch ? (
@@ -1112,7 +1112,7 @@ export function BidsBidBoardTab({
         ) : null}
           </span>
         ) : null}
-        <span data-bid-board-link-slots="" style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', width: (boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0)) * (touch ? 44 : 28) }}>
+        <span data-bid-board-link-slots="" style={boardSlotRowStyle(boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0), touch)}>
           {photos ? (
             <span style={slotBox}>
           <button

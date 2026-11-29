@@ -175,9 +175,11 @@ describe('the words of a run', () => {
 })
 
 describe('the wiring', () => {
-  it('has the list where the kernel says, every row a ruled file reading a file above it, sorted, each once', () => {
+  it('has the list where the kernel says, and it is empty: no import reaches up a layer (2026-11-29)', () => {
     const rows = k.parseAllowed(read(k.ALLOWED_FILE))
-    expect(rows.length).toBeGreaterThan(0)
+    // 232 rows on 2026-11-27, none since the hooks' last rows were mended. The list only shrinks, so it stays
+    // empty: an import that reaches up is mended, never listed. What a row would have to be is still held below.
+    expect(rows).toEqual([])
     expect([...rows].sort()).toEqual(rows)
     expect(new Set(rows).size).toBe(rows.length)
     for (const row of rows) {

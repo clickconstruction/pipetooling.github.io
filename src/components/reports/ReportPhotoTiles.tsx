@@ -6,6 +6,7 @@ import { REPORT_PHOTO_WORDS, type ReportPhotoTile } from '../../lib/photos/repor
 import { CHECKLIST_PHOTO_WORDS, tileAsk, type ChecklistPhotoChip } from '../../lib/photos/reportPhotoChecklist'
 import { shrinkWords } from '../../lib/photos/shrink'
 import { STAGE_QUICK_PICK_MIN_HEIGHT } from '../../lib/reports/stagePct'
+import type { ReportPhotoStage } from '../../lib/reports/reportPhotoStage'
 
 const TILE = 96
 
@@ -47,8 +48,7 @@ const quiet: CSSProperties = {
   textAlign: 'left',
 }
 
-/** A stage to put a photo on: the job's priced lines, as the report's rows name them. */
-export type ReportPhotoStage = { fixtureId: string; name: string }
+export type { ReportPhotoStage }
 
 const chipStyle: CSSProperties = { minHeight: STAGE_QUICK_PICK_MIN_HEIGHT, padding: '0 0.9rem', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer', fontFamily: 'inherit' }
 /** A question chip carries a sentence: it wraps inside the row rather than running off a phone. */

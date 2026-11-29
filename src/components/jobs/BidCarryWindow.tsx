@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import type { BidSchedule } from '../../lib/aiaBidSchedule'
 import { bidImportLabel, bidImportWhoseFigure } from '../../lib/bids/jobImportFromBid'
-import { BID_CARRY_WORDS, bidStageHoursWhy, bidStageLines, bidStageSplits, defaultBidStageSplitKey, type BidStageLine, type BidStageSplitKey } from '../../lib/bids/jobStagesFromBid'
-import type { AwardBidBreakdown } from '../../lib/jobs/awardBaseline'
-import type { LineBudgetSettings } from '../../lib/jobs/lineBudgets'
+import { BID_CARRY_WORDS, bidStageHoursWhy, bidStageLines, bidStageSplits, defaultBidStageSplitKey, type BidStageSplitKey } from '../../lib/bids/jobStagesFromBid'
 import { Money } from '../Money'
+import type { BidCarryAnswer, BidCarryAsk } from '../../lib/jobs/bidCarryAsk'
 
 /**
  * How a won bid's price comes onto its job (punch list #397, PR 3).
@@ -21,30 +19,7 @@ import { Money } from '../Money'
  * and every word come from `jobStagesFromBid.ts`.
  */
 
-export type BidCarryAnswer = { choice: 'stages'; lines: BidStageLine[] } | { choice: 'one' } | { choice: 'zero' } | { choice: 'cancel' }
-
-export type BidCarryAsk = {
-  carryValue: number
-  /** The bid's agreed value as a number; null when the figure is what the GC was sent. */
-  agreedValue: number | null
-  bid: { bid_number: string | null; project_name: string | null }
-  /** The chosen GC's name, else the bid's. */
-  gcName: string | null
-  /** The bid's own schedule of values as lines, when it has one. */
-  schedule: BidSchedule | null
-  /** The bid's breakdown, for each stage's hours. */
-  breakdown: AwardBidBreakdown | null
-  /** The customer's kind, which picks the chip that starts lit. */
-  customerType: string | null
-  settings: LineBudgetSettings
-  /**
-   * `split` = a job that already exists on one line (PR 4): the stages take that line's place, so
-   * the window offers the stages or nothing, and says the job saves with them.
-   */
-  mode?: 'new' | 'split'
-  /** In `split` mode: the name of the line the stages take the place of. */
-  lineName?: string
-}
+export type { BidCarryAnswer, BidCarryAsk }
 
 type Choice = 'stages' | 'one' | 'zero'
 

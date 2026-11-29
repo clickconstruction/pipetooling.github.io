@@ -28,7 +28,7 @@ import type { JobTile } from '../../../lib/messages/jobTiles'
 import type { MyMailJobChip, MyMailJobRef, MyMailListOk, MyMailRefusal, MyMailRow, MyMailView } from '../../../lib/myMail/contract'
 import { MY_MAIL_REFUSAL_WORDS } from '../../../lib/myMail/contract'
 import { emptyPageWords, FIRST_PAGE, MY_MAIL_LIST_WORDS, newerPage, notTaggedWords, olderPage, pageToken, tagActWords, untaggedWords, type MyMailPages, type MyMailTagAct } from '../../../lib/myMail/list'
-import { supabaseMyMailIo, type MyMailIo } from '../../../lib/myMail/myMailIo'
+import { myMailRefusalDrawn, supabaseMyMailIo, type MyMailIo } from '../../../lib/myMail/myMailIo'
 import { pickedJob } from '../../../lib/myMail/picker'
 import { AFTER_TAG_WORDS, afterTag, MY_MAIL_READER_WORDS, unknownSenderContact, type AfterTagPress, type MyMailDone } from '../../../lib/myMail/reader'
 import { MY_MAIL_GUIDE, MY_MAIL_GUIDE_READS, MY_MAIL_SETTINGS_HREF, MY_MAIL_VIEWS } from '../../../lib/myMail/tab'
@@ -135,6 +135,8 @@ export function MyMailTab({ io: ioProp, view, onView, q, onQ, on, phone, jobs, w
         if (!live) return
         setFailure(null)
         setAnswer(a.ok ? { kind: 'page', page: a } : { kind: 'refused', refusal: a })
+        // The refusal's own words are drawn under the chips, so it is not trouble for Tell the dev (finding 511).
+        if (!a.ok) myMailRefusalDrawn(a)
       })
       .catch((e: unknown) => {
         if (live) setFailure(recoveryFailureFromError(e, W.notRead))

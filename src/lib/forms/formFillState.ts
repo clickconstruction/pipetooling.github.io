@@ -154,6 +154,9 @@ export function fillErrors(schema: FormSchema, values: FormValues, lang: FillLan
   return { ...detailProblems(schema, values, lang), ...errorsByBox(schema, values) }
 }
 
+/** How many boxes the hold's line names before it says how many more there are. */
+export const HOLD_LINE_NAMES = 3
+
 export function isRequiredBox(schema: FormSchema, box: FormBox): boolean {
   if (box.required) return true
   if (box.group) return schema.groups.find((g) => g.key === box.group)?.required ?? false
@@ -204,6 +207,14 @@ export function reviewRows(schema: FormSchema, values: FormValues, lang: FillLan
   return rows
 }
 
+/**
+ * The page read larger on a phone (punch list #453): twice the size that fits the screen, so a letter page's print is
+ * about its size on paper, and never past the 1.6 px/pt the fit itself stops at. The page then pans inside its frame.
+ */
+export function largePageScale(fit: number): number {
+  return Math.min(1.6, Math.max(fit, fit * 2))
+}
+
 /** Fit a page to a container width; never upscale past 1.6 px/pt. */
 export function fitScale(containerWidth: number, pageWidth: number): number {
   if (!(containerWidth > 0) || !(pageWidth > 0)) return 1
@@ -232,6 +243,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     disclosure: 'By signing, you certify the information on this form.',
     submit: 'Sign and submit',
     fixFirst: 'Please complete the highlighted boxes first.',
+    fixFirstNamed: 'Please complete these first: {boxes}.',
+    andMore: 'and {n} more',
+    onThePage: 'on the page',
     language: 'Español',
     pinch: 'Pinch to zoom the page.',
     signatureHere: 'Your signature will appear here',
@@ -254,6 +268,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     country: 'Country',
     addressTap: 'Press to fill in the address',
     readWords: 'Read the words',
+    readLarger: 'Read the page larger',
+    wholePage: 'Back to the whole page',
+    largerNote: 'Drag to move across the page.',
     hideWords: 'Hide the words',
     wordsNote: 'The same words as the page below, in type a phone can read.',
   },
@@ -278,6 +295,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     disclosure: 'Al firmar, usted certifica la información de este formulario.',
     submit: 'Firmar y enviar',
     fixFirst: 'Primero complete las casillas marcadas.',
+    fixFirstNamed: 'Primero complete: {boxes}.',
+    andMore: 'y {n} más',
+    onThePage: 'en la página',
     language: 'English',
     pinch: 'Pellizque para ampliar la página.',
     signatureHere: 'Su firma aparecerá aquí',
@@ -300,6 +320,9 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     country: 'País',
     addressTap: 'Oprima para llenar la dirección',
     readWords: 'Leer el texto',
+    readLarger: 'Ver la página más grande',
+    wholePage: 'Volver a la página completa',
+    largerNote: 'Arrastre para moverse por la página.',
     hideWords: 'Ocultar el texto',
     wordsNote: 'El mismo texto de la página de abajo, en letra que se lee en un teléfono.',
   },
@@ -309,4 +332,23 @@ export function fillString(lang: FillLang, key: string, vars?: Record<string, st
   let s = STRINGS[lang][key] ?? STRINGS.en[key] ?? key
   for (const [k, v] of Object.entries(vars ?? {})) s = s.replace(`{${k}}`, String(v))
   return s
+}
+
+/**
+ * The line that holds a signing, naming the boxes it waits on (finding 528). It read *Please complete the highlighted
+ * boxes first*, and on a phone the page is small: the boxes are marked on a page the signer has to pinch to read.
+ * The line now says which, in the order **Check your answers** lists them: a box still needed, or one whose answer
+ * has the wrong shape. Three are named and the rest are counted. With none to name it says what it said before.
+ */
+export function holdLineWords(schema: FormSchema, values: FormValues, lang: FillLang): string {
+  const marked = fillErrors(schema, values, lang)
+  const names: string[] = []
+  for (const row of reviewRows(schema, values, lang)) {
+    if ((row.missing || marked[row.key]) && !names.includes(row.label)) names.push(row.label)
+  }
+  if (names.length === 0) return fillString(lang, 'fixFirst')
+  const shown = names.slice(0, HOLD_LINE_NAMES)
+  const more = names.length - shown.length
+  const boxes = more > 0 ? `${shown.join(', ')}, ${fillString(lang, 'andMore', { n: more })}` : shown.join(', ')
+  return fillString(lang, 'fixFirstNamed', { boxes })
 }

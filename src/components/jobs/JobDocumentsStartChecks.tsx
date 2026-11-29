@@ -6,6 +6,10 @@
  * hand tick, or the order log, Trips or the city's permits (PR 8). A person who is not on the job's desk sees no
  * section. A desk check that fails draws the heading with the reason and Retry. Nothing here reaches the GC, and
  * nothing blocks a stage.
+ *
+ * `seat="jobMode"` (finding 473, v2.8918): the same section in Job Mode's job details, for the job's superintendent,
+ * who may press Go or Hold and had no screen that reached it. There it draws the stages ahead alone, and nothing at
+ * all on a job with none: a finished stage is the office's to read, and no tab of his adds a stage line.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useAuth } from '../../hooks/useAuth'
@@ -50,7 +54,7 @@ export type JobDocumentsStartChecksJob = {
   askCustomerId?: string | null
 }
 
-export function JobDocumentsStartChecks({ job, io, readers, onRequestTab, todayYmd }: { job: JobDocumentsStartChecksJob; io?: StartChecksIo; readers?: StartReadersIo | null; onRequestTab?: (tab: JobWindowTabKey) => void; todayYmd?: string }) {
+export function JobDocumentsStartChecks({ job, io, readers, onRequestTab, todayYmd, seat = 'window' }: { job: JobDocumentsStartChecksJob; io?: StartChecksIo; readers?: StartReadersIo | null; onRequestTab?: (tab: JobWindowTabKey) => void; todayYmd?: string; /** Where the section is drawn: the job window's Documents tab, or Job Mode's job details. */ seat?: 'window' | 'jobMode' }) {
   const { role, user, profileName } = useAuth()
   const today = todayYmd ?? todayYmdInAppTz()
   // The site's distance is read only when the default notice needs it: for a person on the desk, on a job with a
@@ -88,6 +92,14 @@ export function JobDocumentsStartChecks({ job, io, readers, onRequestTab, todayY
       </section>
     )
   }
+
+  // In Job Mode the section is the stages ahead. With none it draws nothing, and it waits for its first read in silence.
+  const inJobMode = seat === 'jobMode'
+  const shown = read.stages.flatMap((stage, i) => {
+    const line = read.lines[i]
+    return line && !(inJobMode && stage.finished) ? [{ stage, line }] : []
+  })
+  if (inJobMode && !read.failure && shown.length === 0) return null
 
   const office = isOfficeRole(role)
   // Go and Hold are the office's and the job's superintendent's (the owner's call 3, on its default). The database decides.
@@ -131,9 +143,7 @@ export function JobDocumentsStartChecks({ job, io, readers, onRequestTab, todayY
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {read.stages.map((stage, i) => {
-            const line = read.lines[i]
-            if (!line) return null
+          {shown.map(({ stage, line }) => {
             const standing = stageStanding(stage, read.site, today)
             const ready = readiness(stage.bullets)
             const isOpen = open[stage.id] ?? false

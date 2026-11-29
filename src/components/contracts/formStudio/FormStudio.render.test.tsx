@@ -64,10 +64,25 @@ describe('FormStudio · Delete', () => {
     return { onSaved, ...view }
   }
 
+  it('each row’s Open and Delete say their form, so two rows read apart (finding 504)', async () => {
+    await draw()
+    // Eight forms read Open eight times and Delete eight times. The words on the press are as they were.
+    const openHeld = screen.getByRole('button', { name: 'Open Site secrecy form' })
+    const openFree = screen.getByRole('button', { name: 'Open Old W-9 layout' })
+    expect(openHeld).not.toBe(openFree)
+    expect(openHeld.textContent).toBe('Open')
+    const deleteHeld = screen.getByRole('button', { name: 'Delete Site secrecy form…' })
+    const deleteFree = screen.getByRole('button', { name: 'Delete Old W-9 layout…' })
+    expect(deleteHeld).not.toBe(deleteFree)
+    expect(deleteFree.textContent).toBe('Delete')
+    expect(screen.queryByRole('button', { name: 'Open' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+  })
+
   it('a form two jobs hold draws a dead Delete with the reason beside it, and the press opens no confirm', async () => {
     const { container } = await draw()
     expect(repo.readFormHolds).toHaveBeenCalledWith(['f-held', 'f-free'])
-    const deletes = screen.getAllByRole('button', { name: 'Delete' }) as HTMLButtonElement[]
+    const deletes = screen.getAllByRole('button', { name: /^Delete /}) as HTMLButtonElement[]
     expect(deletes).toHaveLength(2)
     const heldPress = deletes[0]!
     expect(heldPress.disabled).toBe(true)
@@ -87,7 +102,7 @@ describe('FormStudio · Delete', () => {
 
   it('a free form confirms and is deleted, as before', async () => {
     const { onSaved } = await draw()
-    const freePress = screen.getAllByRole('button', { name: 'Delete' })[1]!
+    const freePress = screen.getAllByRole('button', { name: /^Delete /})[1]!
     fireEvent.click(freePress)
     await screen.findByText('Delete "Old W-9 layout"?')
     expect(screen.getByText('The uploaded PDF and its boxes are removed. This cannot be undone.')).toBeTruthy()
@@ -105,11 +120,11 @@ describe('FormStudio · Delete', () => {
     })
     repo.readFormHolds.mockResolvedValueOnce(new Map([['f-held', 2]])).mockResolvedValueOnce(new Map([['f-held', 2], ['f-free', 1]]))
     const { container } = await draw()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[1]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Delete /})[1]!)
     fireEvent.click(await screen.findByRole('button', { name: 'Delete form' }))
     await screen.findByText('The form stays. A job requires it or once required it, and that record keeps it.')
     expect(screen.queryByText(/violates foreign key constraint/)).toBeNull()
-    await waitFor(() => expect((screen.getAllByRole('button', { name: 'Delete' })[1] as HTMLButtonElement).disabled).toBe(true))
+    await waitFor(() => expect((screen.getAllByRole('button', { name: /^Delete /})[1] as HTMLButtonElement).disabled).toBe(true))
     expect(container.querySelectorAll('[data-form-hold]')).toHaveLength(2)
     expect(screen.getByText('Old W-9 layout')).toBeTruthy()
   })
@@ -117,7 +132,7 @@ describe('FormStudio · Delete', () => {
   it('when the holds cannot be read, every Delete stays live and the list still draws', async () => {
     repo.readFormHolds.mockRejectedValueOnce(new Error('refused'))
     const { container } = await draw()
-    const deletes = screen.getAllByRole('button', { name: 'Delete' }) as HTMLButtonElement[]
+    const deletes = screen.getAllByRole('button', { name: /^Delete /}) as HTMLButtonElement[]
     expect(deletes.every((b) => !b.disabled)).toBe(true)
     expect(container.querySelector('[data-form-hold]')).toBeNull()
   })

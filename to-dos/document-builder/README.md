@@ -12,7 +12,7 @@ summary: >
   it on the page they already open, or opens it by link. The office sees the day it went and the day it
   was opened. When a trade's certificate comes in, the sheet's own lines are the check list. No attorney
   has read the Sub NDA's words and no insurance agent has set the sheet's amounts: every word is a placeholder.
-next: All ten steps are built. Step 10 (the table's migration `20261129052000` in its own PR, and v2.8860 the function and the screens) is on prod only once its migration is pushed and `customer-portal` and `submit-portal-request` are deployed, and it has not been walked. Its line in Needs you is not built. What is left, and every walk owed, is on #416.
+next: All ten steps are built. Step 10 (the table's migration `20261129052000` in its own PR, and v2.8860 the function and the screens) is on prod only once its migration is pushed and `customer-portal` and `submit-portal-request` are deployed, and it has not been walked. Its line in Needs you is built (v2.8948). What is left, and every walk owed, is on #416.
 size: L as a train of ten (S · M · M · S · M · M · M · S · S · M)
 blocker: None for the build. An attorney's read of the Sub NDA's words and an insurance agent's read of the sheet come before either is sent to a real GC or a real trade.
 ---

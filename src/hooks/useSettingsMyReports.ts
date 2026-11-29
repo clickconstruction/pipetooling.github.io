@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { ReportForMyReports } from '../components/MyReportsModal'
+import type { ReportForMyReports } from '../lib/reportForMyReports'
 
 /**
  * Settings → Dashboard & alerts → My Reports engine: `list_my_reports` RPC

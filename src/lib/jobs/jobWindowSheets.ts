@@ -19,6 +19,17 @@ export function jobWindowBarStandsDown(open: JobWindowSheetsOpen): boolean {
 }
 
 /**
+ * Where the tabbed window stands once the bar's Note sheet has shut (finding 537). The Note press moves the window to
+ * its Job tab, so a saved note shows in the activity behind the sheet. A sheet shut with no note saved has nothing to
+ * show there, and it left the person on a tab they did not pick: the window goes back to the tab it stood on. A Save
+ * stays on the Job tab. `savesAtOpen` and `savesNow` count the notes the sheet has saved. Null: stay where it is.
+ */
+export function tabAfterNoteSheet<T extends string>(from: { tab: T; savesAtOpen: number } | null, savesNow: number): T | null {
+  if (!from) return null
+  return savesNow > from.savesAtOpen ? null : from.tab
+}
+
+/**
  * How a job window's body scrolls on a phone. No `-webkit-overflow-scrolling: touch`: an iPhone has scrolled every
  * box that way by itself since iOS 13, and all the property still does there is make the box a layer of its own.
  * A window pinned to the screen from inside such a box (the Note sheet was one) is then cut to the box's edge, which

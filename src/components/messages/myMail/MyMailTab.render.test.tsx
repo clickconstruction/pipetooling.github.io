@@ -18,6 +18,7 @@ import type { MyMailView } from '../../../lib/myMail/contract'
 import { renderSettled } from '../../../test/renderSmokeMocks'
 import { CEDAR, ELM, fakeMyMailIo, HARBOR, mailRow, MY_MAIL_NOW, MY_MAIL_PAGE, MY_MAIL_ROWS, openedMail, TAG_OK, type FakeMyMailIo } from '../../../test/myMailRows'
 import { MyMailTab, type MyMailTabProps } from './MyMailTab'
+import { troubleMemory } from '../../../lib/tellTheDev/trouble'
 
 vi.mock('../../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../../test/renderSmokeMocks')
@@ -303,6 +304,22 @@ describe('MyMailTab', () => {
     await tab(fakeMyMailIo({ list: async () => ({ ok: false, error: 'offWorkspace', words: 'Google will not read this address for the app: it is not on the company Workspace. Google said: unauthorized_client.' }) }))
     const away = await screen.findByText(/Google said: unauthorized_client/)
     expect(within(away).queryByRole('link')).toBeNull()
+  })
+
+  it('a refusal the tab drew is not kept as trouble for Tell the dev (finding 511)', async () => {
+    // The app's fetch watcher keeps the 403 as it arrives, before the tab has read it.
+    troubleMemory.clear()
+    troubleMemory.noteRefusedCall({ method: 'POST', url: 'https://x.supabase.co/functions/v1/gmail-mine', status: 403 })
+    await tab(fakeMyMailIo({ list: async () => ({ ok: false, error: 'offWorkspace', words: 'Google will not read this address for the app: it is not on the company Workspace. Google said: unauthorized_client.' }) }))
+    await screen.findByText(/Google said: unauthorized_client/)
+    await waitFor(() => expect(troubleMemory.recent().refused).toEqual([]))
+    // A failure of Google's is a fault: drawn, and still kept.
+    cleanup()
+    troubleMemory.noteRefusedCall({ method: 'POST', url: 'https://x.supabase.co/functions/v1/gmail-mine', status: 502 })
+    await tab(fakeMyMailIo({ list: async () => ({ ok: false, error: 'google', words: 'Google did not answer. Try again in a minute.' }) }))
+    await screen.findByText(/Google did not answer/)
+    expect(troubleMemory.recent().refused.map((r) => r.status)).toEqual([502])
+    troubleMemory.clear()
   })
 
   it('draws a lost signal on the retry panel, and reads again on Retry', async () => {

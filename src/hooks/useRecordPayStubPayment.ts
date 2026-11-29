@@ -2,11 +2,10 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
 import { todayYmdInAppTz } from '../utils/dateUtils'
-import type { PayStubRow } from '../components/people/PeoplePayStubsTab'
-import type { PersonOffsetInitialDraft } from '../components/pay/PersonOffsetFormModal'
+import type { PayStubRow, PayStubsLoadSnapshot } from '../lib/pay/payStubsData'
+import type { PersonOffsetInitialDraft } from '../lib/pay/personOffsetDraft'
 import { isPaySourceDuplicateError, PAY_SOURCE_DUPLICATE_MESSAGE, paySourceWrite, type PaySourceKind } from '../lib/people/paySources'
 import { employeeCreditDraftFromPayment, payStubBalance, payStubPaymentAmountDefault, planPayStubPayment, type PayStubLineMaps } from '../lib/pay/recordPayStubPayment'
-import type { PayStubsLoadSnapshot } from '../lib/pay/payStubsData'
 
 function paidAtIsoFromYyyyMmDd(ymd: string): string {
   return new Date(`${ymd}T12:00:00`).toISOString()

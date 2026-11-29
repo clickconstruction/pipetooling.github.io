@@ -44,6 +44,7 @@ import { useInKindCreditsDue } from './useInKindCreditsDue'
 import { useBaselineGaps } from './useBaselineGaps'
 import { useStagesDone } from './useStagesDone'
 import { usePaperProposalsWaiting } from './usePaperProposalsWaiting'
+import { useGcPicksUnread } from './useGcPicksUnread'
 import { useStartAnswersOwed } from './useStartAnswersOwed'
 import { useReceiptChases } from './useReceiptChases'
 import { receiptChaseDetail } from '../lib/needsYou/fillInReceipts'
@@ -287,6 +288,9 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   // A GC's proposal of stricter settings for a job's paper that waits on the office (punch list #389, step 6).
   const jobPaperProposalsEnabled = on('jobPaperProposals')
   const { waiting: jobPaperProposals } = usePaperProposalsWaiting(jobPaperProposalsEnabled)
+  // The picks a GC sent from a walked builder that nobody has read (punch list #404, step 10).
+  const gcPicksUnreadEnabled = on('gcPicksUnread')
+  const { unread: gcPicksUnread } = useGcPicksUnread(gcPicksUnreadEnabled)
   // The day back (punch list #256 PR 9): an Away note's countdown has ended and the office asked to be told.
   const awayBackDayEnabled = on('awayBackDay')
   const awayBackDay = useAwayBackDay(awayBackDayEnabled)
@@ -407,6 +411,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     jobPapers,
     jobPaperProposalsEnabled,
     jobPaperProposals,
+    gcPicksUnreadEnabled,
+    gcPicksUnread,
     awayBackDayEnabled,
     awayBackDay: awayBackDay.need,
     lowRatingsEnabled,
@@ -500,6 +506,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     awayBackFirstUserId: awayBackDay.need?.first.userId ?? null,
     stagesDoneFirstJobId: stagesDone?.rows[0]?.jobId ?? null,
     paperProposalFirstJobId: jobPaperProposals?.rows[0]?.jobId ?? null,
+    gcPicksFirstBuilderId: gcPicksUnread?.rows[0]?.builderId || null,
     startOwedFirst: startAnswersOwed?.sites[0] ? { developmentId: startAnswersOwed.sites[0].developmentId, jobId: startAnswersOwed.sites[0].jobId } : null,
     materialsStaleJobId: materialsOnSite?.staleJobId ?? null,
     materialsMissingJobId: materialsOnSite?.missingJobId ?? null,

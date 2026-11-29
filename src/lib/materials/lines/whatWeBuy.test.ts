@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSpan, dollarsWords, lineIdentity, indexTeaches, monthsOfSpan, monthWords, priceEach, priceWords, quantityWords, timesWords, WHAT_WE_BUY_FOOT, WHAT_WE_BUY_TWIN_WORDS, whatWeBuy, whatWeBuyFoot, type BuyFilters, type CodeTeach, type PurchaseLine } from './whatWeBuy'
+import { bookPriceEach, defaultSpan, dollarsWords, lineIdentity, indexTeaches, monthsOfSpan, monthWords, priceEach, priceWords, quantityWords, timesWords, WHAT_WE_BUY_FOOT, WHAT_WE_BUY_TWIN_WORDS, whatWeBuy, whatWeBuyFoot, type BuyFilters, type CodeTeach, type PurchaseLine } from './whatWeBuy'
 
 // Made-up purchases: invented houses, codes, parts and prices.
 const line = (over: Partial<PurchaseLine> & { id: string }): PurchaseLine => ({ invoiceId: 'b1', houseId: 'h1', datedOn: '2026-10-22', lineKind: 'part', houseCode: '', description: '', unit: 'EA', pricingUnit: 'each', unitPrice: null, partId: null, quantity: null, extendedCents: null, ...over })
@@ -166,5 +166,39 @@ describe('whatWeBuyFoot', () => {
 
   it('tells a digital twin in two short sentences that the bills are not theirs', () => {
     expect(WHAT_WE_BUY_TWIN_WORDS).toBe('A digital twin does not read the supply house bills. A person who estimates does.')
+  })
+})
+
+describe('bookPriceEach, a line through the house’s factor for its number (finding 533)', () => {
+  // A number filed from a price sheet row priced by the hundred carries 100: the house's number remembers its unit.
+  it('a line priced by the hundred on a number filed by the hundred is divided once', () => {
+    const each = bookPriceEach(line({ id: 'x', unitPrice: 79.31, pricingUnit: 'per_hundred', quantity: 300, extendedCents: 23793 }), 100)
+    expect(each).toBeCloseTo(0.7931)
+    // Divided twice it read a hundredth of that, which is what Price over time drew.
+    expect(each).not.toBeCloseTo(0.007931)
+  })
+
+  it('a line that prints no unit on such a number takes the number’s: the same price for one', () => {
+    expect(bookPriceEach(line({ id: 'x', unitPrice: 79.31, pricingUnit: 'each', quantity: 300, extendedCents: 23793 }), 100)).toBeCloseTo(0.7931)
+  })
+
+  it('a factor of 1 says nothing of units, so the line’s own pricing unit stands', () => {
+    expect(bookPriceEach(line({ id: 'x', unitPrice: 79.31, pricingUnit: 'per_hundred', quantity: 300, extendedCents: 23793 }), 1)).toBeCloseTo(0.7931)
+    expect(bookPriceEach(line({ id: 'x', unitPrice: 3.84, pricingUnit: 'each', quantity: 80, extendedCents: 30720 }), 1)).toBe(3.84)
+    // No factor on file, or one that is not a number a price can be divided by, reads as 1.
+    for (const none of [undefined, null, 0, -5]) expect(bookPriceEach(line({ id: 'x', unitPrice: 3.84, quantity: 80 }), none)).toBe(3.84)
+  })
+
+  it('a stick sold as ten of the book’s feet still lands on the foot', () => {
+    expect(bookPriceEach(line({ id: 'x', unitPrice: 37.1, pricingUnit: 'each', quantity: 12, extendedCents: 44520 }), 10)).toBeCloseTo(3.71)
+  })
+
+  it('a line with no printed price is the extension over the quantity, through the factor as before', () => {
+    // The stick again, with no price printed: 12 sticks for $445.20 is $37.10 a stick, $3.71 a foot.
+    expect(bookPriceEach(line({ id: 'x', unitPrice: null, quantity: 12, extendedCents: 44520 }), 10)).toBeCloseTo(3.71)
+    // The one case a single number cannot settle (a factor that is a pricing unit, on a line that prints no price):
+    // it reads as it did before. Telling a pricing unit from a pack size wants a second column.
+    expect(bookPriceEach(line({ id: 'x', unitPrice: null, quantity: 300, extendedCents: 23793 }), 100)).toBeCloseTo(0.007931)
+    expect(bookPriceEach(line({ id: 'x', unitPrice: null, quantity: null, extendedCents: 24400 }), 100)).toBeNull()
   })
 })

@@ -1,4 +1,5 @@
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter'
+import { ANSWERS_ANNOTATION } from './smokeAnswers'
 import { quietSmokeError } from './smokeQuietErrors'
 
 /**
@@ -6,6 +7,8 @@ import { quietSmokeError } from './smokeQuietErrors'
  * is public, and the list printed each failed wait's *Received string* and call log, which is what the live page said.
  * Each test prints its line as it ends, a failure prints only what `quietSmokeError` keeps, and the end gives the
  * counts with the failed and flaky tests by name. A test's own output is not printed. The HTML report is unchanged.
+ * A failed test also prints how its requests ended (finding 483, `smokeAnswers.ts`): kinds, statuses and counts,
+ * which the fixture wrote and no page did.
  *
  * It lives here and not in `e2e/`, where every file must be a spec that takes `test` from the fixture.
  */
@@ -32,6 +35,7 @@ export default class QuietListReporter implements Reporter {
     console.log(`  ${mark} ${name(test)}${retry} (${(result.duration / 1000).toFixed(1)}s)`)
     if (result.status === 'passed' || result.status === 'skipped') return
     for (const error of result.errors) console.log(indent(quietSmokeError(error.message ?? error.value ?? ''), '      '))
+    for (const note of result.annotations.filter((a) => a.type === ANSWERS_ANNOTATION)) console.log(`      ${note.type}: ${note.description ?? ''}`)
   }
 
   onEnd(result: FullResult): void {

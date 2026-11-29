@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
@@ -12,6 +13,7 @@ import {
   gatherSiteCompanies,
   runSiteAsk,
   siteAskButton,
+  siteAskConfirm,
   siteAskOutcomeWords,
   siteAskRows,
   siteAskSummary,
@@ -23,6 +25,7 @@ import {
   type SiteCompanySeen,
 } from '../../lib/addresses/siteCompanies'
 import type { SiteReach } from '../../lib/addresses/siteCompaniesIo'
+import { siteWithItsAddresses } from '../../lib/addresses/sitePapers'
 import { isSecrecyPaper } from '../../lib/contracts/secrecyTag'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
@@ -34,6 +37,7 @@ import ResponsiveModalShell from '../ResponsiveModalShell'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 const NO_REACH: SiteReach = { jobs: [], bidIds: [] }
+const NO_ADDRESSES: ReadonlyArray<string | null | undefined> = []
 
 type Loaded = { book: AgreementsSendBook; companies: SiteCompany[]; names: Map<string, string[]>; answers: PlaceAnswer[] }
 type Read = { kind: 'reading' } | { kind: 'failed'; failure: OfflineRecoveryLastError } | { kind: 'ready'; data: Loaded }
@@ -50,11 +54,18 @@ const quietPress: CSSProperties = { fontFamily: 'inherit', fontWeight: 600, font
  * its own email with its own link, by the road Send a paper takes for one company.
  *
  * It acts on what is ready and lists what it held with the reason and its door. A company that fails is named with
- * its reason, and the run goes on. Nothing is sent until the press, and the press says its count.
+ * its reason, and the run goes on. Nothing is sent until the press, and the press says its count. The press then
+ * opens a confirm that names every company it would email, with who signs and the address, and nothing goes until
+ * that confirm's own press (finding 530).
+ *
+ * A development's papers are read as its own list reads them: a paper that names the development, and a paper that
+ * names the address of one of its jobs or bids (`addresses`). **Send a paper** names a site by its address, so a
+ * company that signed that way reads as signed here and is not asked a second time.
  */
 export function SiteAskWindow({
   site,
   siteLabel,
+  addresses = NO_ADDRESSES,
   reach = NO_REACH,
   only,
   onClose,
@@ -64,6 +75,8 @@ export function SiteAskWindow({
 }: {
   site: PaperSite
   siteLabel: string
+  /** A development's jobs' and bids' addresses, as written: a paper that names one of them is the site's paper too. */
+  addresses?: ReadonlyArray<string | null | undefined>
   /** The site's jobs and bids, whose outside companies are read. Left out when `only` is handed in. */
   reach?: SiteReach
   /** The companies to list, in place of the site's own (punch list #439, the hold's first cut): the ones a send found unsigned. */
@@ -74,6 +87,7 @@ export function SiteAskWindow({
   zIndex?: number
 }) {
   const { showToast } = useToastContext()
+  const confirmDialog = useConfirmDialog()
   const [read, setRead] = useState<Read>({ kind: 'reading' })
   const [attempt, setAttempt] = useState(0)
   const [paper, setPaper] = useState<string | null>(null)
@@ -105,19 +119,25 @@ export function SiteAskWindow({
   // The papers the office ticked Secrecy agreement, that have words to send. A paper built from settings goes from a job.
   const papers = useMemo(() => (data ? sendablePapers(data.book.book.filter((d) => isSecrecyPaper(d.tags))).filter((p) => p.hasWords && !p.built) : []), [data])
   const documentName = paper ?? papers[0]?.paperName ?? null
+  // The site with the address keys that are its place, once the answers are read: both the list and the send go by it.
+  const here = useMemo(() => siteWithItsAddresses(site, addresses, data?.answers ?? []), [site, addresses, data])
   const rows = useMemo(() => {
     if (!data || !documentName) return []
-    return siteAskRows(data.companies, sitePaperStates(data.companies, data.names, rowsForSite(data.book.personDocuments, site, data.answers), documentName))
-  }, [data, documentName, site])
+    return siteAskRows(data.companies, sitePaperStates(data.companies, data.names, rowsForSite(data.book.personDocuments, here, data.answers), documentName))
+  }, [data, documentName, here])
   const ticked = useMemo(() => new Set(siteAskable(rows).filter((k) => !unticked.has(k))), [rows, unticked])
   const button = siteAskButton(ticked.size)
   const summary = siteAskSummary(rows, ticked)
 
   const run = useCallback(async () => {
     if (busy || !data || !documentName || ticked.size === 0) return
+    // Before any email goes, the press says who it is about to write to, each company with who signs and the address
+    // (finding 530). Cancel sends nothing.
+    const ask = siteAskConfirm(rows, ticked, documentName, siteLabel)
+    if (!ask || !(await confirmDialog(ask))) return
     setBusy(true)
     setOutcome(null)
-    const out = await runSiteAsk(rows, ticked, (row) => io.ask({ company: row, documentName, site, book: data.book, answers: data.answers }))
+    const out = await runSiteAsk(rows, ticked, (row) => io.ask({ company: row, documentName, site: here, book: data.book, answers: data.answers }))
     const words = siteAskOutcomeWords(out.done.length, out.failed.length)
     showToast(words.line, words.tone)
     setOutcome(out)
@@ -126,7 +146,7 @@ export function SiteAskWindow({
     setBusy(false)
     // What went is read again, so each company asked shows its paper as out.
     if (out.done.length > 0) setAttempt((n) => n + 1)
-  }, [busy, data, documentName, ticked, rows, io, site, showToast])
+  }, [busy, data, documentName, ticked, rows, io, here, showToast, confirmDialog, siteLabel])
 
   let body
   if (read.kind === 'failed') body = <OfflineRetryPanel failure={read.failure} onRetry={() => setAttempt((n) => n + 1)} surface="site-ask" idempotent />

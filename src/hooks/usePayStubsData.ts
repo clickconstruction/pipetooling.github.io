@@ -1,10 +1,9 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
-import type { PayStubRow } from '../components/people/PeoplePayStubsTab'
 import type { PayStubAdditionalLineRow, PayStubDeductionRow } from '../lib/payStubDeductions'
 import type { PayStubPaymentRow } from '../lib/payStubPayments'
 import type { PayStubLineMaps } from '../lib/pay/recordPayStubPayment'
-import { fetchPayStubLineMaps, fetchPayStubRows, withoutPayStub, type PayStubsLoadSnapshot } from '../lib/pay/payStubsData'
+import { fetchPayStubLineMaps, fetchPayStubRows, withoutPayStub, type PayStubRow, type PayStubsLoadSnapshot } from '../lib/pay/payStubsData'
 import { formatErrorMessage } from '../utils/errorHandling'
 
 export type PayStubsDataApi = {

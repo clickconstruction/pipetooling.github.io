@@ -26,12 +26,9 @@ import type { ContractStage } from '../../lib/jobs/jobContractNudge'
 import type { LienDeskMoneyCard } from '../../lib/jobs/lienDeskMoneyCard'
 import type { LienDeskPile } from '../../lib/jobs/lienDesk'
 import { ORANGE_UNDER_WORDS, WORDS_ON_ORANGE } from '../../lib/orangeUnderWords'
+import type { PipelineGcRoundCards } from '../../lib/jobs/pipelineGcRoundCards'
 
-export type PipelineGcRoundCards = {
-  held: { count: number; total: number } | null
-  /** `late` = how many of them broke a pay-by promise. */
-  ready: { count: number; total: number; late?: number } | null
-} | null
+export type { PipelineGcRoundCards }
 
 export type PipelineMoneyOpportunitiesProps = {
   moves: PipelineMove[]

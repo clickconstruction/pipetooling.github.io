@@ -16,6 +16,8 @@ const io = vi.hoisted(() => ({
   sends: [] as Array<Record<string, unknown>>,
   writes: [] as Array<Record<string, unknown>>,
   fail: null as null | Error,
+  /** What the mail service said, when the link was made and the mail did not go. */
+  notEmailed: null as null | string,
   kept: { name: '', title: '', email: '' },
   keptReads: [] as string[],
   keptFails: false,
@@ -36,6 +38,7 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
   sendPersonPaperForSignature: async (input: Record<string, unknown>) => {
     io.sends.push(input)
     if (io.fail) throw io.fail
+    if (io.notEmailed) return { acceptUrl: 'https://x/contract/accept?t=1', emailed: false, emailNote: io.notEmailed }
     return { acceptUrl: 'https://x/contract/accept?t=1', emailed: true, emailNote: null }
   },
   materializeQuickSendRow: async (pending: Record<string, unknown>) => {
@@ -58,6 +61,7 @@ beforeEach(() => {
   io.sends = []
   io.writes = []
   io.fail = null
+  io.notEmailed = null
   io.kept = { name: '', title: '', email: '' }
   io.keptReads = []
   io.keptFails = false
@@ -382,6 +386,76 @@ describe('ContractSendWindow', () => {
     expect(io.sends[0]).toMatchObject({ documentId: 'p1', signingFor: 'Tallgrass Supply Co.' })
     expect(io.lookedUp).toEqual([])
     expect(io.writes).toEqual([])
+  })
+})
+
+describe('ContractSendWindow · an email that did not go (punch list #439)', () => {
+  const quick = { ...base, docId: null, quickSendPlan: { kind: 'insert' as const, source: { kind: 'book' as const, appliedTemplateDocumentId: 'b1', signingBodyHtml: '<p>Rules</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } } }
+
+  it('stays open and says who was not written to, why, and what to do, with the link to copy', async () => {
+    io.notEmailed = 'Invalid `to` field'
+    const onSent = vi.fn()
+    const onClose = vi.fn()
+    renderWithProviders(<ContractSendWindow {...base} onClose={onClose} onSent={onSent} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    const block = await screen.findByTestId('contract-send-not-emailed')
+    expect(block.getAttribute('role')).toBe('alert')
+    expect(block.textContent).toContain('The email to priya@example.com did not go.')
+    expect(block.textContent).toContain('The mail service answered: Invalid `to` field.')
+    expect(block.textContent).toContain('Fix the address and press Send email again. Or copy the link and send it yourself.')
+    expect((screen.getByLabelText('The signing link') as HTMLInputElement).value).toBe('https://x/contract/accept?t=1')
+    // Nothing told the page the paper was sent, and the window did not close.
+    expect(onSent).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Send for signature' })).toBeTruthy()
+  })
+
+  it('Copy the signing link copies the link that was made, and says so; a closed clipboard says to copy by hand', async () => {
+    io.notEmailed = 'Resend 500'
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy the signing link' }))
+    expect((await screen.findByTestId('contract-send-link-note')).textContent).toBe('Signing link copied. It works for 14 days.')
+    expect(writeText).toHaveBeenCalledWith('https://x/contract/accept?t=1')
+    // One send was made: copying asks for no new link, so the link in hand still works.
+    expect(io.sends).toHaveLength(1)
+    writeText.mockRejectedValueOnce(new Error('denied'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
+    await waitFor(() => expect(screen.getByTestId('contract-send-link-note').textContent).toBe('The link is in the box. Select it and copy it by hand.'))
+  })
+
+  it('a second press sends the same paper again, and a mail that goes closes the window as sent', async () => {
+    io.notEmailed = 'Resend 500'
+    const onSent = vi.fn()
+    renderWithProviders(<ContractSendWindow {...quick} onClose={() => {}} onSent={onSent} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    await screen.findByTestId('contract-send-not-emailed')
+    expect(io.writes).toHaveLength(1)
+    io.notEmailed = null
+    fireEvent.change(screen.getByLabelText(/Signer email/), { target: { value: 'priya.nair@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith({ docId: 'new-row', emailed: true, planKind: 'insert' }))
+    // The row was written once, and the second send went to the new address on that row.
+    expect(io.writes).toHaveLength(1)
+    expect(io.sends.map((s) => [s.documentId, s.signerEmail])).toEqual([
+      ['new-row', 'priya@example.com'],
+      ['new-row', 'priya.nair@example.com'],
+    ])
+  })
+
+  it('Close hands the paper to the page as made and not emailed, so the list reads again', async () => {
+    io.notEmailed = 'Resend 500'
+    const onSent = vi.fn()
+    const onClose = vi.fn()
+    renderWithProviders(<ContractSendWindow {...base} onClose={onClose} onSent={onSent} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    await screen.findByTestId('contract-send-not-emailed')
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onSent).toHaveBeenCalledWith({ docId: 'd1', emailed: false, planKind: null })
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMessagesLive } from '../components/gc/messages/useMessagesLive'
+import { useMessagesLive } from './useMessagesLive'
 import type { JobActivityMessage } from '../lib/jobs/jobActivityMessages'
 import { loadJobMessages } from '../lib/messages/messagesIo'
 
