@@ -230,6 +230,8 @@ A site's secrecy asks our own people. A supply house, a sub or a GC on the site 
 
 Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
 
+With no paper marked **Secrecy agreement**, the window says so and asks nobody. Press **Open the Contract library** in that line to tick one. Then come back and press the door again.
+
 A row can say more.
 
 - {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
