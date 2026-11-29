@@ -1,6 +1,6 @@
 /**
  * The firm's portal address from its key (v2.4750). A key minted since v2.4750 is a slug —
- * the firm's name and a random tail, `snell-law-firm-pllc-k4tp9x2mq7zr` — and reads as a
+ * the firm's name and a random tail, `sedge-law-firm-pllc-k4tp9x2mq7zr` — and reads as a
  * short address on the customer-facing domain, like a GC's: my.clickplumbing.com/<key>.
  * The Worker there bounces to /p/<key>, the customer page finds no customer, probes the
  * legal portal and lands on /legal?t=<key>. A key minted before (64 hex characters) is not
