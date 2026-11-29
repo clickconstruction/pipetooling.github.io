@@ -19,6 +19,8 @@ opinion: build — the owner used it and said he likes all of it; the windows, t
 
 # Before we start (#382)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The nine calls under *Calls still open, each with its default* stand on their defaults, and so do PR 10's four. Call 5 stays off until the owner writes his own sentence about a wasted trip. Whether the dev seat's verb is built at all is with the managing session. Each pick can still be changed.
+
 **The mock-up is the spike itself.** [mockup.html](mockup.html) is the working page the owner approved,
 built into one file with nothing to run. Open it and press things: three seats over one store kept in
 the browser (the office, the GC's page, the crew's phone), a *Today is* stepper to watch a deadline

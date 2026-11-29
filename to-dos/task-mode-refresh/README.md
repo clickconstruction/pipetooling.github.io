@@ -20,6 +20,8 @@ opinion: build — the refresh changes no data, each tool is one small press on 
 
 # Task Mode: the refresh and the doer's tools (#369)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 9: no dot is built for a task with a map and no place. Each pick can still be changed.
+
 ## The ask, in the owner's words
 
 2026-11-16, with a screenshot of Task Mode at a desk:

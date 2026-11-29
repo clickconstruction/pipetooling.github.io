@@ -17,12 +17,14 @@ summary: >
 next: Add a part on a small phone is seen clean in the simulator (2026-11-27, v2.8738, 375 by 667): with the number pad up and no scroll the number, the three chips and the blue Add press are whole. Not read at 402 wide after that mend. v2.8583's four mends are all looked at, and **Back** from a box lands with its row on screen, about a fifth of the screen lower than it was left. v2.8597 is seen live. Of v2.8612, whose migration is applied, two of the four places are seen: the tally's list and the box's own Count tile. The walker reads the other two on box ZZ4 with no press: the Job Mode card's line under **Materials on site**, and the office's chip on Jobs → Materials. Draw the mock-up the tiles call asked for before it can be made: the screen as it is beside each way to make the four tiles fit, at 125% text too. Then the owner sees the screen on a phone, with a crew member's own screen and the camera, which no walk has made. Box ZZ4 on the test job holds five kinds of part for that look.
 size: M as two client-only PRs (S · M), built as one; the small faults and the lane with the migration are built (v2.8583, v2.8597, v2.8612, v2.8635, v2.8656, v2.8738); left: two of v2.8612's four places, a mock-up for the tiles call, and the owner's look on a phone (XS)
 ver: v2.7873 · v2.8583 · v2.8597 · v2.8612 · v2.8635 · v2.8656 · v2.8738
-ask: owner · decide · With five kinds of part the four tiles do not fit above the Take bar on a phone. Which gives way, once the mock-up of each option is drawn?
-blocker: The tiles call waits on a mock-up of the screen as it is and of each option, which is not drawn. The lane with the migration, PR #9896, is merged and its migration is applied; two of its four places are not read yet.
+ask: owner · look · Look at a box's own screen on a real phone, as a crew member sees it.
+blocker: Nothing for the build. The tiles call is picked on the default in run 10, the Take bar's caption comes off, and the drawing of the screen as it is and of each choice is beside the card (`tiles-call.html`). The lane with the migration, PR #9896, is merged and its migration is applied; two of its four places are not read yet.
 opinion: build — the owner said build it all; the size of each press now follows how often the crews use it
 ---
 
 # A box's own screen (#398)
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The tiles call: the Take bar's caption comes off, the card's pick, and the screen is measured again (XS, client only). The drawing the owner asked for on 2026-11-25 is beside this card, [`tiles-call.html`](tiles-call.html): the screen as it is and the two other choices, on made-up data, sized from the source's own heights and this card's measured reading. It shows the caption gains about 20 points, so the second pair of tiles still wants a short scroll. Each pick can still be changed.
 
 ## The ask
 

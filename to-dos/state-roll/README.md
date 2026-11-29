@@ -22,6 +22,8 @@ opinion: build — start with the pull and Our own, which are worth having with 
 
 # State roll: who holds a license near us
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Apprentices stay off, and the list stays at the five counties the permits cover. Whether **Use the state's date** is pressed on the real license cards is not picked: it is the office's alone. Each pick can still be changed.
+
 Mock-up: [`mockup.html`](./mockup.html). Every person, license number, company, phone and day on it is made up.
 
 ## The ask
