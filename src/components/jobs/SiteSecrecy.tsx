@@ -76,6 +76,11 @@ export interface SiteSecrecyProps {
   /** Told after secrecy was turned on or off, so a neighbour that lists the job's papers reads again. */
   onChanged?: () => void
   /**
+   * True when the job this block is drawn for already carries another site's paper (finding 45). While this site is
+   * off the block then says so and offers no Turn on press, so one place never holds two sites.
+   */
+  heldElsewhere?: boolean
+  /**
    * The jobs at the site's address that are outside the development, from the page that draws the block. They are
    * not shut, so the block says so before the blue press, with the page's own press that puts them in.
    */
@@ -87,7 +92,7 @@ export interface SiteSecrecyProps {
   onOn?: (on: boolean) => void
 }
 
-export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy', onOn }: SiteSecrecyProps) {
+export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged, heldElsewhere = false, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy', onOn }: SiteSecrecyProps) {
   const headingId = useId()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -326,7 +331,12 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
             </ValueLine>
           </ValueLines>
           <p style={muted}>{secrecyLead(site)}</p>
-          {!canTurn ? (
+          {heldElsewhere && !open ? (
+            <div data-testid={`${testId}-held-elsewhere`} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <p style={muted}>{W.heldElsewhere}</p>
+              <p style={muted}>{W.heldElsewhereNext}</p>
+            </div>
+          ) : !canTurn ? (
             <p style={muted}>{W.estimator}</p>
           ) : !open ? (
             <button type="button" style={linkPress} onClick={() => setOpen(true)}>

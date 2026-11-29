@@ -121,6 +121,12 @@ export const SITE_SECRECY_WORDS = {
   noPapersTailOr: 'to tick a paper there,',
   /** The press to the Contract library, by the name its own button carries on People and on Documents. */
   openLibrary: 'Open the Contract library',
+  /**
+   * A lone job's tab when the job already carries another site's paper (finding 45): a development that takes this
+   * address has it. A second site for one place would ask for two papers, so the tab offers no Turn on press.
+   */
+  heldElsewhere: 'This job already carries the paper of another site that holds this address.',
+  heldElsewhereNext: 'Its paper is listed above. That site turns it on and off on its own page.',
   /** Before the press, under a list that has papers: the paper wanted may not be written yet. */
   notHere: 'Is the paper not here?',
   whatHappens: 'What happens when you press',

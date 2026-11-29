@@ -810,6 +810,20 @@ describe('Secrecy on this site on the Documents tab (punch list #439, piece 4c)'
     expect(within(block).getByRole('button', { name: 'Turn on secrecy for this site' })).toBeTruthy()
   })
 
+  it('a lone job that already carries another site’s paper is offered no second site for the same place (finding 45)', async () => {
+    secrecyLive = null
+    papers = parseJobPapersRoster({
+      job_number: 'J2391',
+      papers: [{ id: 'site-paper', paper_name: 'ZZ Test site secrecy paper', is_form: false, book_document_id: 'book-sec', site_secrecy_id: 'site-of-a-development' }],
+      people: [],
+    })
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    const held = await screen.findByTestId('job-site-secrecy-held-elsewhere')
+    expect(held.textContent).toContain('This job already carries the paper of another site that holds this address.')
+    expect(held.textContent).toContain('Its paper is listed above. That site turns it on and off on its own page.')
+    expect(within(screen.getByTestId('job-site-secrecy')).queryByRole('button', { name: 'Turn on secrecy for this site' })).toBeNull()
+  })
+
   it('a job in a development reads the development’s secrecy and has no press', async () => {
     secrecyLive = ON
     renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: 'dev-1', job_address: '12 Sample St' })} />)

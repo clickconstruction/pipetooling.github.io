@@ -8,7 +8,7 @@
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { readAnswers } from '../../hooks/useAddressLookAlikes'
+import { readAnswers } from './placeAnswersIo'
 import type { PlaceAnswer } from './lookAlikes'
 import { siteKeysToRead } from './sitePapers'
 import type { BookPaperRow } from '../jobs/jobPapers'
