@@ -570,10 +570,12 @@ What it did not fix, and is the owner's:
 
 ## Found in passing, not fixed
 
-- **The Bids page with no signal says *You do not have access to Bids.*** Seen in PR 8's live walk, 2026-11-13: a tab
+- ~~**The Bids page with no signal says *You do not have access to Bids.*** Seen in PR 8's live walk, 2026-11-13: a tab
   opened on `/bids` with the network cut draws the No signal strip, then that sentence, since the page's gate cannot
   read the role offline. A crew member on a site walk would read it as a refusal. The words or the gate are a later
-  change, not built here.
+  change, not built here.~~ Mended in v2.8829, on the person's answer of 2026-11-29 to *the words, or the gate?*, with
+  the pick *the words*: "Picks stand". A role that was not read is told there is no signal, and the page reads the
+  role again when the signal is back. Held by its tests. Not seen with a real network cut.
 
 - **A superintendent and the Bid Board.** `canOpenBids` lets the role open the page, and no policy
   on `bids` names it. What the board shows them was not walked live.
