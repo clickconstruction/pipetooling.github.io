@@ -3084,7 +3084,7 @@ No separate **Notes** table column (`RECENT_FEATURES.md` → **v2.480**–**v2.4
 
 ### Mercury sync (Banking)
 Mercury transactions are pulled from the Mercury REST API (`/api/v1/transactions`) into **`mercury_transactions`** by Edge function **[`sync-mercury-transactions`](../supabase/functions/sync-mercury-transactions/index.ts)** — paginated 500/page × **`MAX_PAGES = 120`** = up to **60,000 tx** per invocation, upserted on **`mercury_id`** so re-running over an overlapping range is idempotent.
-Two trigger paths from **Banking** → **Mercury**: **(1) Refresh from Mercury** — top-of-page button + **Advanced** menu item, all eligible roles (dev / master_technician / assistant), hardcoded to **`{ lookback_days: 90 }`** in **`handleSync`** so daily refreshes stay fast (~10s).
+Two trigger paths from **Banking** → **Mercury**: **(1) Refresh from Mercury** — top-of-page button + **Advanced** menu item, a dev's alone since v2.8894 as the function is (`canRefreshFromMercury`), hardcoded to **`{ lookback_days: 90 }`** in **`handleSync`** so daily refreshes stay fast (~10s).
 **(2) Backfill from Mercury…** (**v2.575**) — **dev only**, lives in the **Advanced** menu between **Refresh from Mercury** and **Reload table**;
 opens **[`MercuryBackfillModal.tsx`](../src/components/banking/MercuryBackfillModal.tsx)** with a custom **`{ start, end }`** picker (default **`[today − 365, today]`** in **`APP_CALENDAR_TZ`**, range capped at **3650** days client-side, future / reverse ranges blocked).
 Submit posts **`{ start, end }`** to the same Edge function (already supported, no Edge change), then runs **`Promise.all([loadRows(), loadNicknames(), loadDebitCardNicknames()])`** so the table reflects new rows immediately.
