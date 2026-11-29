@@ -2,6 +2,8 @@
 
 A paper no attorney has read is warned about, never refused (punch lists #389 and #439). One function restated, no table, no fence call.
 
+**Applied** to prod on 2026-11-29 at 09:58 UTC with `bash scripts/db-push.sh`, after #10219 merged, in one push with `20261129052000` and `20261129054500`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 **Whose word.** Asked on 2026-11-29 *Should we lift the single-job rule too?*, the owner said: "yes lift it, replace with a warning". The warning is the client's, v2.8842, and is on `main` before this is pushed.
 
 ## What it does
