@@ -309,6 +309,19 @@ export default function PeopleHrTab() {
         </span>
       </div>
 
+      {/* Finding 538: the line for a link that names no one stands above the queue. Under it, in the file's column,
+          the queue's rows drew over it a moment after the page scrolled to it, and it stood below the screen's foot. */}
+      {linkMissed && !selectedPerson ? (
+        <div
+          role="status"
+          ref={(el) => { landingRef.current = el }}
+          tabIndex={-1}
+          style={{ color: 'var(--text-amber-800)', fontSize: '0.9rem', marginBottom: '0.75rem', scrollMarginTop: LANDING_MARGIN }}
+        >
+          {HR_LINK_UNKNOWN_WORDS}
+        </div>
+      ) : null}
+
       <HrPendingReportsSection
         nameForPerson={(id) => people.find((p) => p.id === id)?.name ?? 'this person'}
         onOpenPerson={(id) => openPerson(id, 'timeline')}
@@ -362,16 +375,6 @@ export default function PeopleHrTab() {
         <section style={{ flex: '1 1 480px', minWidth: 0 }}>
           {!selectedPerson ? (
             <>
-            {linkMissed ? (
-              <div
-                role="status"
-                ref={(el) => { landingRef.current = el }}
-                tabIndex={-1}
-                style={{ color: 'var(--text-amber-800)', fontSize: '0.9rem', paddingTop: '0.5rem', scrollMarginTop: LANDING_MARGIN }}
-              >
-                {HR_LINK_UNKNOWN_WORDS}
-              </div>
-            ) : null}
             <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', paddingTop: '0.5rem' }}>
               Pick a person to open their file. Dots: <span style={{ color: 'var(--text-green-600)' }}>●</span> summary current · <span style={{ color: 'var(--text-amber-700)' }}>●</span> entries newer than the summary · <span style={{ color: 'var(--text-faint)' }}>●</span> no file yet.
             </div>

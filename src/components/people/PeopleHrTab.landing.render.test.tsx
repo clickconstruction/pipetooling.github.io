@@ -143,6 +143,16 @@ describe('People → HR, a link that names no one, or a login (finding 503)', ()
     expect(screen.getByTestId('queue').textContent).toBe('open')
   })
 
+  it('the line stands above the queue, so the queue drawing in cannot push it off the screen (finding 538)', async () => {
+    // Read live on v2.8904: the line was focused, and stood 946 px down an 800 px screen under the open queue.
+    open('/people?tab=hr&person=p-nobody')
+    const line = await screen.findByText(LINE)
+    const queue = screen.getByTestId('queue')
+    expect(line.compareDocumentPosition(queue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // And above the pick line and the list, which follow the queue.
+    expect(queue.compareDocumentPosition(screen.getByText(/Pick a person to open their file/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('the line is still there when the tab draws again at the address it left', async () => {
     open('/people?tab=hr&person=p-nobody')
     await screen.findByText(LINE)
