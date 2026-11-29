@@ -273,12 +273,14 @@ The press is always there. With no paper built from settings in the library yet,
 
 1. In the panel, press **Build one from settings**.
 2. Pick the level. Then go through the topics, one page each.
-3. On **Review**, read **The paper as they will read it**. The whole paper is there, as it will be kept.
+3. On **Fill in and read**, read **The paper as they will read it**. The whole paper is there, as it will be kept.
 4. Under **For this site**, type each word that is for this site only. Press Enter to keep it. The word then sits in the paper.
 5. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.
 6. Press {{button:blue|Keep these words as a paper}}.
 
 An underlined value in the paper is yours to set. Press it to change it where it sits. Press **Keep** or Enter to keep the change, and **Cancel** or Escape to leave it. A bold value is filled in by the level you picked. An amber *Type …* marks a word that is still missing.
+
+You can also make a final pass of a clause. Press **Change the words** under the clause. Type the words as you want them, then press **Keep**. The clause is marked *Changed by hand*. The line under the paper then says how many clauses were changed, and ends *Not yet read by an attorney*. An attorney read the built words, not yours. Nothing stops the keep. Press **Put the built words back** to undo the change.
 
 The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
 

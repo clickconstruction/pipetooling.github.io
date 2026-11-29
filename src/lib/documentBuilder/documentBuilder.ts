@@ -79,6 +79,8 @@ export type PaperDef = {
     siteFact: string
     levelsTitle: string
     reviewTitle: string
+    /** The last step's own name, where a walk has one: the kept paper's is *Fill in and read*. Left out, *Review*. */
+    reviewStep?: string
     confirmPress: string
     nothingPress: string
     beforeConfirm: string
@@ -375,7 +377,7 @@ export function flowSteps(def: PaperDef): PaperStep[] {
     { key: 'basis', kind: 'basis', name: 'The basis' },
     { key: 'site', kind: 'site', name: 'Match the paper to the site' },
     ...def.topics.map((t): PaperStep => ({ key: t.key, kind: 'topic', name: t.label })),
-    { key: 'review', kind: 'review', name: 'Review' },
+    { key: 'review', kind: 'review', name: def.words.reviewStep?.trim() || 'Review' },
   ]
 }
 

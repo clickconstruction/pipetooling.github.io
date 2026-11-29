@@ -124,6 +124,58 @@ describe('KeptPaperBuilderWindow', () => {
     expect(vi.mocked(io.keep).mock.calls[0]![1].book_body_html).toContain('secrecy lasts one year, for Larkspur Sample Owner LLC.')
   })
 
+  it('the final pass: a clause’s words are changed in place, marked, said on the line, and kept as written', async () => {
+    const io = fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 3 })) })
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(3)]} onClose={() => {}} onKept={() => {}} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    // The walk's last step is named for what it is.
+    expect(screen.getByRole('dialog').textContent).toContain('Fill in and read')
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    const line = () => screen.getByTestId('kept-paper-line')
+    expect(line().textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Read by an attorney.')
+    const words = screen.getByTestId('kept-paper-words')
+    fireEvent.click(within(words).getByRole('button', { name: 'Change the words, clause 2' }))
+    const box = within(words).getByLabelText('The words of clause 2') as HTMLTextAreaElement
+    expect(box.value).toBe('Placeholder: ask before a photo.')
+    // Escape leaves the words as they were, and the window stays.
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(within(words).queryByLabelText('The words of clause 2')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Build a paper from settings' })).toBeTruthy()
+    expect(words.querySelector('[data-read-changed]')).toBeNull()
+    // Changed and kept: the clause is marked, and the line says a clause was changed and that no attorney read it.
+    fireEvent.click(within(words).getByRole('button', { name: 'Change the words, clause 2' }))
+    fireEvent.change(within(words).getByLabelText('The words of clause 2'), { target: { value: 'Placeholder: ask the office before a photo.' } })
+    fireEvent.click(within(words).getByRole('button', { name: 'Keep' }))
+    expect(words.querySelector('[data-read-changed="true"]')?.textContent).toContain('Placeholder: ask the office before a photo.')
+    expect(within(words).getByText('Changed by hand')).toBeTruthy()
+    expect(line().textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand. Not yet read by an attorney.')
+    expect(line().getAttribute('data-read')).toBe('unread')
+    // Nothing is held for it.
+    expect(keepPress().disabled).toBe(false)
+    fireEvent.click(keepPress())
+    await waitFor(() => expect(io.keep).toHaveBeenCalledTimes(1))
+    const kept = vi.mocked(io.keep).mock.calls[0]![1]
+    expect(kept.book_body_html).toContain('<p><strong>2.</strong> Placeholder: ask the office before a photo.</p>')
+    expect(kept.tags).toContain('kept-changed:1')
+  })
+
+  it('Put the built words back takes the change off, and the paper reads as read again', async () => {
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(3)]} onClose={() => {}} onKept={() => {}} io={fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 3 })) })} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    const words = screen.getByTestId('kept-paper-words')
+    fireEvent.click(within(words).getByRole('button', { name: 'Change the words, clause 2' }))
+    fireEvent.change(within(words).getByLabelText('The words of clause 2'), { target: { value: 'Placeholder: changed.' } })
+    fireEvent.click(within(words).getByRole('button', { name: 'Keep' }))
+    expect(screen.getByTestId('kept-paper-line').textContent).toContain('1 clause was changed by hand.')
+    fireEvent.click(within(words).getByRole('button', { name: 'Put the built words back, clause 2' }))
+    expect(words.querySelector('[data-read-changed]')).toBeNull()
+    expect(screen.getByTestId('kept-paper-line').textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Read by an attorney.')
+    expect(words.textContent).toContain('Placeholder: ask before a photo.')
+  })
+
   it('a revision an attorney read says so, in green words', async () => {
     const io = fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 3 })) })
     renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(3)]} onClose={() => {}} onKept={() => {}} io={io} />)

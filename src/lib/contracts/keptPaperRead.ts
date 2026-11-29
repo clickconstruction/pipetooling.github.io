@@ -29,6 +29,10 @@ export interface ReadClause {
   id: string
   n: number
   pieces: ReadPiece[]
+  /** The clause's words as they stand, in plain text: what **Change the words** opens on. */
+  words: string
+  /** Its words were changed by hand in the final pass: they are drawn as written, with no value to press. */
+  changed: boolean
 }
 
 /** The paper as it will be read: its heading and its clauses in order, the exhibit's after the base. */
@@ -46,6 +50,13 @@ export const FILL_IN_AND_READ_WORDS = {
   empty: (label: string): string => `Type ${label}`,
   /** A filled blank's title, for a pointer and a screen reader. */
   fromLevel: 'Filled in by the level picked',
+  /** The final pass (part 2): the press on a clause, its field's name, the mark on a changed clause, and the way back. */
+  change: 'Change the words',
+  clauseField: (n: number): string => `The words of clause ${n}`,
+  changedMark: 'Changed by hand',
+  back: 'Put the built words back',
+  /** Under the lead, once a clause was changed: what a change does to the attorney's read. */
+  changedNote: 'An attorney read the built words. A clause you change is kept as you wrote it, and the paper says so.',
 } as const
 
 // A blank is marked while the words are put together, then cut back out. No clause is written with these marks.
@@ -57,7 +68,7 @@ const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * The paper for these picks, each clause cut into its pieces. Null for a paper that is not built from settings, and
  * while no level is picked: there is nothing to read yet.
  */
-export function paperToRead(args: { paper: ContractPaper; clauses: ReadonlyArray<Clause>; picks: PaperPicks | null; typed?: Record<string, string> | null; lang?: 'en' | 'es' }): PaperToRead | null {
+export function paperToRead(args: { paper: ContractPaper; clauses: ReadonlyArray<Clause>; picks: PaperPicks | null; typed?: Record<string, string> | null; lang?: 'en' | 'es'; /** A clause's words as changed by hand, by its id. */ changed?: Readonly<Record<string, string>> | null }): PaperToRead | null {
   const def = args.paper.settingsDef ?? null
   if (!def || !args.picks) return null
   const lang = args.lang ?? 'en'
@@ -88,9 +99,17 @@ export function paperToRead(args: { paper: ContractPaper; clauses: ReadonlyArray
     if (at < text.length) out.push({ kind: 'words', text: text.slice(at) })
     return out
   }
+  const plain = (pieces: ReadPiece[]): string => pieces.map((p) => (p.kind === 'words' ? p.text : p.kind === 'empty' ? `{${p.key}}` : p.value)).join('')
   return {
     title: assembled.title.trim(),
-    clauses: [...assembled.clauses, ...assembled.exhibit].map((c) => ({ id: c.id, n: c.n, pieces: piecesOf(c.text.trim()) })),
+    clauses: [...assembled.clauses, ...assembled.exhibit].map((c) => {
+      const pieces = piecesOf(c.text.trim())
+      const built = plain(pieces)
+      const by = (args.changed?.[c.id] ?? '').trim()
+      // Words that read as built are no change: the built words stand, with their values to press.
+      if (!by || by === built.trim()) return { id: c.id, n: c.n, pieces, words: built, changed: false }
+      return { id: c.id, n: c.n, pieces: [{ kind: 'words', text: by }], words: by, changed: true }
+    }),
   }
 }
 

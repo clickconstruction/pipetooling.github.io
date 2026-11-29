@@ -26,12 +26,14 @@ export interface KeptFrom {
   /** The level's name as the builder showed it, or *A mix of its own*. */
   level: string
   lang: 'en' | 'es'
+  /** How many clauses were changed by hand before the keep (the final pass, punch list #451). Absent or 0: none. */
+  changed?: number
 }
 
 /** Whether the revision a paper was kept from carries the attorney's read mark. `gone`: the built paper left the library. */
 export type KeptRead = 'read' | 'unread' | 'gone'
 
-const TAG = { from: 'kept-from:', revision: 'kept-revision:', level: 'kept-level:', lang: 'kept-lang:' } as const
+const TAG = { from: 'kept-from:', revision: 'kept-revision:', level: 'kept-level:', lang: 'kept-lang:', changed: 'kept-changed:' } as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A tag's value holds no comma: the library's own form writes tags as one line, a comma between two. */
@@ -42,6 +44,8 @@ export function keptTags(from: KeptFrom): string[] {
   // A kept paper is a secrecy agreement by itself: it carries the tick's own tag, so a site's panel lists it (#439).
   const tags = [SECRECY_TAG, `${TAG.from}${from.sourceId}`, `${TAG.revision}${from.revision}`, `${TAG.level}${tagValue(from.level)}`]
   if (from.lang === 'es') tags.push(`${TAG.lang}es`)
+  // A clause changed by hand is said on the paper itself, so every screen that reads it can say so.
+  if ((from.changed ?? 0) > 0) tags.push(`${TAG.changed}${from.changed}`)
   return tags
 }
 
@@ -80,7 +84,8 @@ export function keptFromTags(tags: ReadonlyArray<string> | null | undefined): Ke
   const revision = Number(value(TAG.revision))
   const level = value(TAG.level)
   if (!sourceId || !UUID_RE.test(sourceId) || !Number.isInteger(revision) || revision < 1 || !level) return null
-  return { sourceId: sourceId.toLowerCase(), revision, level, lang: value(TAG.lang) === 'es' ? 'es' : 'en' }
+  const changed = Number(value(TAG.changed))
+  return { sourceId: sourceId.toLowerCase(), revision, level, lang: value(TAG.lang) === 'es' ? 'es' : 'en', ...(Number.isInteger(changed) && changed > 0 ? { changed } : {}) }
 }
 
 /** The built paper as the read mark is asked of it. */
@@ -92,10 +97,21 @@ export interface KeptSource {
   readRevision: number | null
 }
 
-/** Read, when the built paper's read mark is on the very revision the words were kept from. */
-export function keptReadState(from: Pick<KeptFrom, 'revision'>, source: Pick<KeptSource, 'readRevision'> | null | undefined): KeptRead {
+/**
+ * Read, when the built paper's read mark is on the very revision the words were kept from, and no clause was changed
+ * by hand after: an attorney read the built words, and never the changed ones.
+ */
+export function keptReadState(from: Pick<KeptFrom, 'revision' | 'changed'>, source: Pick<KeptSource, 'readRevision'> | null | undefined): KeptRead {
   if (!source) return 'gone'
+  if ((from.changed ?? 0) > 0) return 'unread'
   return source.readRevision != null && source.readRevision === from.revision ? 'read' : 'unread'
+}
+
+/** `1 clause was changed by hand.` / `3 clauses were changed by hand.` '' with none. */
+export function keptChangedWords(changed: number | null | undefined): string {
+  const n = changed ?? 0
+  if (n <= 0) return ''
+  return n === 1 ? '1 clause was changed by hand.' : `${n} clauses were changed by hand.`
 }
 
 export const KEPT_WORDS = {
@@ -113,7 +129,7 @@ export const KEPT_WORDS = {
  * built paper gone from the library it still says the revision and the level, and that the paper is gone.
  */
 export function keptLine(from: KeptFrom, sourceName: string | null | undefined, read: KeptRead): string {
-  return `${keptMadeFrom(from, sourceName)} ${KEPT_WORDS[read]}`
+  return [keptMadeFrom(from, sourceName), keptChangedWords(from.changed), KEPT_WORDS[read]].filter(Boolean).join(' ')
 }
 
 /** The first sentence of that line: `Made from Job Secrecy Agreement, revision 3, at Elevated.` */
@@ -199,15 +215,21 @@ export function keepPlan(args: {
   /** The names the library already holds, so a new one is told apart. */
   taken?: ReadonlyArray<string>
   lang?: 'en' | 'es'
+  /** A clause's words as changed by hand in the final pass, by the clause's id. One that reads as built is no change. */
+  changed?: Readonly<Record<string, string>> | null
 }): KeepPlan {
   const lang = args.lang ?? 'en'
   const def = args.paper.settingsDef ?? null
   const words = def && args.picks ? levelWords(def, args.picks, lang) : { name: '', aligned: '' }
   const from: KeptFrom = { sourceId: args.paper.id, revision: args.paper.revision, level: words.name, lang }
+  if (!def) return { entry: null, level: '', aligned: '', read: keptReadState(from, { readRevision: args.readRevision }), line: '', clauses: 0, problem: `${args.paper.title} is not built from settings. It is a paper of plain words already.` }
+  const built = assemblePaper(args.paper, args.clauses, { company: '', trades: [], job: null, lang, picks: args.picks, fields: args.fields ?? null })
+  // The final pass: a clause whose words were changed by hand is kept as changed, and counted.
+  const pass = withChangedClauses(built, args.changed)
+  const assembled = pass.paper
+  if (pass.changed > 0) from.changed = pass.changed
   const read = keptReadState(from, { readRevision: args.readRevision })
   const line = words.name ? keptLine(from, args.paper.title, read) : ''
-  if (!def) return { entry: null, level: '', aligned: '', read, line: '', clauses: 0, problem: `${args.paper.title} is not built from settings. It is a paper of plain words already.` }
-  const assembled = assemblePaper(args.paper, args.clauses, { company: '', trades: [], job: null, lang, picks: args.picks, fields: args.fields ?? null })
   const count = assembled.clauses.length + assembled.exhibit.length
   const problem = assembled.problem ?? (count === 0 ? `${args.paper.title} has no clause for these settings.` : null)
   if (problem) return { entry: null, level: words.name, aligned: words.aligned, read, line, clauses: count, problem }
@@ -222,6 +244,24 @@ export function keepPlan(args: {
     clauses: count,
     problem: null,
   }
+}
+
+/**
+ * A paper with the clauses changed by hand put in place of the built ones, and how many truly differ. Words that are
+ * empty, or the same as the built words once the space around them is cut, are no change: the built words stand.
+ */
+export function withChangedClauses<T extends Pick<AssembledPaper, 'clauses' | 'exhibit'>>(paper: T, changed: Readonly<Record<string, string>> | null | undefined): { paper: T; changed: number } {
+  let n = 0
+  const put = (list: AssembledPaper['clauses']): AssembledPaper['clauses'] =>
+    list.map((c) => {
+      const words = (changed?.[c.id] ?? '').trim()
+      if (!words || words === c.text.trim()) return c
+      n += 1
+      return { ...c, text: words }
+    })
+  const clauses = put(paper.clauses)
+  const exhibit = put(paper.exhibit)
+  return { paper: n > 0 ? { ...paper, clauses, exhibit } : paper, changed: n }
 }
 
 /** A library row as the kept-paper reads look at it. */
@@ -273,6 +313,6 @@ export function keptRowWords(row: Pick<KeptBookRow, 'tags'>, book: ReadonlyArray
   const from = keptFromTags(row.tags)
   if (!from) return null
   const source = book.find((b) => b.id.toLowerCase() === from.sourceId) ?? null
-  const made = keptMadeFrom(from, source?.document_name ?? null)
-  return source ? made : `${made} ${KEPT_WORDS.gone}`
+  // A clause changed by hand in the final pass is part of where the words came from, so the row says it too.
+  return [keptMadeFrom(from, source?.document_name ?? null), keptChangedWords(from.changed), source ? '' : KEPT_WORDS.gone].filter(Boolean).join(' ')
 }

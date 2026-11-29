@@ -62,6 +62,9 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
   const [attempt, setAttempt] = useState(0)
   const [answer, setAnswer] = useState<{ settings: PaperSettings; ackAt: string | null } | null>(null)
   const [typed, setTyped] = useState<Record<string, string>>({})
+  /** The final pass: a clause's words as changed by hand, by the clause's id, and the clause being changed now. */
+  const [changed, setChanged] = useState<Record<string, string>>({})
+  const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null)
   const [name, setName] = useState<string | null>(null)
   const [packetId, setPacketId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,14 +93,33 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
   const picks = builtPaper && answer ? picksFromFlow(builtPaper.def, answer.settings) : null
   const taken = useMemo(() => book.map((b) => b.document_name), [book])
   const plan = useMemo(
-    () => (builtPaper ? keepPlan({ paper: builtPaper.paper, clauses: builtPaper.clauses, picks, fields: typed, readRevision: builtPaper.readRevision, name, todayYmd: todayYmdInAppTz(), taken }) : null),
-    [builtPaper, picks, typed, name, taken],
+    () => (builtPaper ? keepPlan({ paper: builtPaper.paper, clauses: builtPaper.clauses, picks, fields: typed, readRevision: builtPaper.readRevision, name, todayYmd: todayYmdInAppTz(), taken, changed }) : null),
+    [builtPaper, picks, typed, name, taken, changed],
   )
   const already = useMemo(() => (builtPaper && plan?.level ? keptPapersAtLevel(book, builtPaper.paper.id, plan.level) : []), [book, builtPaper, plan?.level])
   const missing = builtPaper ? blanksMissing(builtPaper.def, picks, typed) : []
   // The paper as it will be read, cut into words and values. It is there before every blank is typed.
-  const toRead = useMemo(() => (builtPaper ? paperToRead({ paper: builtPaper.paper, clauses: builtPaper.clauses, picks, typed }) : null), [builtPaper, picks, typed])
+  const toRead = useMemo(() => (builtPaper ? paperToRead({ paper: builtPaper.paper, clauses: builtPaper.clauses, picks, typed, changed }) : null), [builtPaper, picks, typed, changed])
   const keepTyped = (key: string, value: string) => setTyped((was) => ({ ...was, [key]: value }))
+  /** Keep the clause's words as typed. Words that are empty, or the built words again, put the built words back. */
+  const keepClause = () => {
+    if (!editing) return
+    const words = editing.draft.trim()
+    const built = paperToRead({ paper: builtPaper!.paper, clauses: builtPaper!.clauses, picks, typed })?.clauses.find((c) => c.id === editing.id)?.words.trim() ?? ''
+    setChanged((was) => {
+      const next = { ...was }
+      if (!words || words === built) delete next[editing.id]
+      else next[editing.id] = words
+      return next
+    })
+    setEditing(null)
+  }
+  const backToBuilt = (id: string) =>
+    setChanged((was) => {
+      const next = { ...was }
+      delete next[id]
+      return next
+    })
   const packets = read.kind === 'read' ? read.packets : []
 
   const keep = useCallback(async () => {
@@ -183,8 +205,36 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                   <p style={muted}>{R.lead}</p>
                   <div data-testid="kept-paper-words" data-theme="light" style={{ maxHeight: 'min(46vh, 380px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem 0.85rem', background: 'var(--surface)', color: 'var(--text)', display: 'grid', gap: '0.55rem', fontSize: '0.875rem', lineHeight: 1.55 }}>
                     <b style={{ fontSize: '1rem', color: 'var(--text-strong)' }}>{toRead.title}</b>
-                    {toRead.clauses.map((c) => (
-                      <p key={c.id} style={{ margin: 0, overflowWrap: 'anywhere' }} data-read-clause={c.n}>
+                    {toRead.clauses.map((c) =>
+                      editing?.id === c.id ? (
+                        // The final pass: the clause's own words in a box, kept or left as they were.
+                        <div key={c.id} data-read-clause={c.n} style={{ display: 'grid', gap: '0.35rem' }}>
+                          <b>{c.n}.</b>
+                          <textarea
+                            autoFocus
+                            aria-label={R.clauseField(c.n)}
+                            value={editing.draft}
+                            onChange={(e) => setEditing({ id: c.id, draft: e.target.value })}
+                            onKeyDown={(e) => {
+                              // Escape leaves the words as they were, and the window keeps its own Escape for the next press.
+                              if (e.key !== 'Escape') return
+                              e.preventDefault()
+                              e.stopPropagation()
+                              setEditing(null)
+                            }}
+                            style={{ ...field, minHeight: 96, resize: 'vertical', lineHeight: 1.5 }}
+                          />
+                          <span style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <button type="button" onClick={keepClause} style={{ minHeight: 44, padding: '0 0.9rem', borderRadius: 6, border: '1px solid #2563eb', background: '#2563eb', color: '#fff', fontFamily: 'inherit', fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer' }}>
+                              Keep
+                            </button>
+                            <button type="button" onClick={() => setEditing(null)} style={{ minHeight: 44, padding: '0 0.9rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+                              Cancel
+                            </button>
+                          </span>
+                        </div>
+                      ) : (
+                      <p key={c.id} style={{ margin: 0, overflowWrap: 'anywhere', ...(c.changed ? { background: 'var(--bg-amber-tint)', borderRadius: 6, padding: '0.3rem 0.45rem' } : {}) }} data-read-clause={c.n} data-read-changed={c.changed ? 'true' : undefined}>
                         <b>{c.n}.</b>{' '}
                         {c.pieces.map((p, i) =>
                           p.kind === 'words' ? (
@@ -203,9 +253,22 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                             </span>
                           ),
                         )}
+                        <span style={{ display: 'flex', gap: '0 0.9rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                          {c.changed ? <b style={{ fontSize: '0.75rem', color: 'var(--text-amber-800)' }}>{R.changedMark}</b> : null}
+                          <button type="button" style={linkPress} onClick={() => setEditing({ id: c.id, draft: c.words })} aria-label={`${R.change}, clause ${c.n}`}>
+                            {R.change}
+                          </button>
+                          {c.changed ? (
+                            <button type="button" style={linkPress} onClick={() => backToBuilt(c.id)} aria-label={`${R.back}, clause ${c.n}`}>
+                              {R.back}
+                            </button>
+                          ) : null}
+                        </span>
                       </p>
-                    ))}
+                      ),
+                    )}
                   </div>
+                  {toRead.clauses.some((c) => c.changed) ? <p style={{ ...muted, color: 'var(--text-amber-800)' }}>{R.changedNote}</p> : null}
                 </div>
               ) : null}
               {blanks.length > 0 ? (

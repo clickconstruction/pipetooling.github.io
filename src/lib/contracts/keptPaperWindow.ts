@@ -65,6 +65,7 @@ export function siteFlowDef(def: PaperDef): PaperDef {
       offNote: 'There is nothing to keep while the paper is off.',
       basisAsk: 'Pick the level this site’s paper should express.',
       reviewTitle: 'This site’s paper',
+      reviewStep: 'Fill in and read',
       confirmPress: KEPT_WORDS.keep,
       nothingPress: 'Nothing to keep',
       beforeConfirm: KEPT_WINDOW_WORDS.beforeKeep,
