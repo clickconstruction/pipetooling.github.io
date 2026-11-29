@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SendWindowSigner } from '../contracts/ContractSendWindow'
 import { PaperAskList } from '../contracts/PaperAskList'
-import { askLines, askValues, formHasAsk } from '../../lib/forms/formAsk'
+import { askCovers, askLines, askValues, formHasAsk } from '../../lib/forms/formAsk'
 import { readFormSchema, readPartyRecordFacts, writeSeedValues, type PartyRecordFacts } from '../../lib/forms/formSeedIo'
 import type { FormSchema } from '../../lib/forms/formSchema'
 import type { PartyFacts } from '../../lib/forms/formDetails'
@@ -80,7 +80,7 @@ export function usePaperAsk(input: {
     return {
       askSlot: (signer) => <PaperAskList lines={askLines(schema, askValues(schema, factsFor(signer), typed))} onType={(key, value) => setTyped((t) => ({ ...t, [key]: value }))} />,
       seedRow: async (docId, signer) => {
-        await writeSeedValues(docId, askValues(schema, factsFor(signer), typed))
+        await writeSeedValues(docId, askValues(schema, factsFor(signer), typed), askCovers(schema))
       },
     }
   }, [schema, factsFor, typed])
