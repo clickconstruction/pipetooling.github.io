@@ -6,7 +6,7 @@
  * the read fails. Every name and address here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { JobDocumentsSitePapers } from './JobDocumentsSitePapers'
 
@@ -16,6 +16,7 @@ const KEY_BARN = '118 old quarry trail barn sampleton tx'
 
 const io = vi.hoisted(() => ({
   role: 'assistant' as string,
+  readOnly: false,
   byKey: [] as unknown[],
   byDevelopment: [] as unknown[],
   fail: null as unknown,
@@ -25,10 +26,21 @@ const io = vi.hoisted(() => ({
   asked: [] as string[],
 }))
 vi.mock('../../hooks/useAuth', () => {
-  const auth = () => ({ role: io.role, readOnly: false, user: { id: 'u1' } })
+  const auth = () => ({ role: io.role, readOnly: io.readOnly, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }
 })
 vi.mock('../../hooks/useAddressLookAlikes', () => ({ readAnswers: async () => io.answers }))
+// The signed record's own window is another file's: here it only says which paper it was opened on.
+vi.mock('../contracts/PersonContractSignedRecordModal', () => ({
+  PersonContractSignedRecordModal: ({ documentId, onClose }: { documentId: string; onClose: () => void }) => (
+    <div role="dialog" aria-label="Signed record">
+      {`record ${documentId}`}
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  ),
+}))
 vi.mock('../../lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
@@ -89,6 +101,7 @@ const JOB = { job_address: QUARRY, development_id: 'd1' }
 
 beforeEach(() => {
   io.role = 'assistant'
+  io.readOnly = false
   io.byKey = []
   io.byDevelopment = []
   io.fail = null
@@ -115,6 +128,33 @@ describe('Job Documents · Papers for this site', () => {
       'person_contract_documents eq site_development_id d1',
       `person_contract_documents in site_address_key [${KEY_QUARRY}]`,
     ])
+  })
+
+  it('a signed paper’s name opens its signed record, and a paper still out is plain words', async () => {
+    io.byKey = [paper('signed', { status: 'signed', signed_at: '2026-11-12', party_name: 'Sample Well Drilling', signer_name: 'Rae Sample', signer_title: null }), paper('waiting')]
+    renderWithProviders(<JobDocumentsSitePapers job={JOB} />)
+    await screen.findAllByTestId('job-site-paper-row')
+    // One press on the whole list: the signed paper's. The one that is out has none.
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Open the signed copy of Vendor NDA, Sample Well Drilling'])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open the signed copy of Vendor NDA, Sample Well Drilling' }))
+    expect((await screen.findByRole('dialog', { name: 'Signed record' })).textContent).toContain('record signed')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('an estimator opens it too, and an estimator in training reads the line with no press', async () => {
+    io.byKey = [paper('signed', { status: 'signed', signed_at: '2026-11-12' })]
+    io.role = 'estimator'
+    renderWithProviders(<JobDocumentsSitePapers job={JOB} />)
+    await screen.findAllByTestId('job-site-paper-row')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    cleanup()
+    io.readOnly = true
+    renderWithProviders(<JobDocumentsSitePapers job={JOB} />)
+    const rows = await screen.findAllByTestId('job-site-paper-row')
+    expect(rows[0]!.textContent).toContain('Vendor NDA')
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('reads a spelling answered Same place as the same site', async () => {

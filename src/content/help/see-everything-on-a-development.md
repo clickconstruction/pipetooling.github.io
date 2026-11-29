@@ -301,6 +301,8 @@ Each line leads with the company. The paper and who signs sit under the company'
 
 The papers still to sign come first. One line over the list counts the signed ones.
 
+A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
+
 The section is there only when the site has a paper. The office and an estimator see the section. Nothing is sent from the list.
 
 To name a site on a paper, see [name the site a paper is for](/help/find-an-agreement-we-sent-or-signed#name-the-site-a-paper-is-for).
