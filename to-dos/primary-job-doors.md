@@ -312,10 +312,23 @@ The size of each, M, is this note's estimate and not the card's.
 3. **A workflow stage assigned to them.** Does a stage on the job's project open the job's photos? *Proposed:
    not yet.* They see the stage on their Dashboard. No predicate here covers it, and none is written until a
    real case asks.
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:** not yet.
 4. **The doors that stay open**, family 8: the two pickers, the percent, the trips office. *Proposed: leave
    all of them.*
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:** they stay open.
 5. **The papers lock.** A primary on a crew who owes a paper stays unlocked. *Proposed: leave it, the owner's
    call 8 named the role.*
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:** it is left.
+
+## The stage checklist fence, as built
+
+`20261129054642_primary_scope_stage_checklist.sql`, v2.8881, built 2026-11-29 and **not on prod**. Its page is `docs/migrations/20261129054642_primary_scope_stage_checklist.md`. The card's head lines still name the fence as left: they are amended by the rule over payers' own PR, and take one more line once both have landed.
+
+- **The report's two doors.** `report_checklist_skipped(job)` answers which stage and question pairs are skipped, for the photo chips. `report_photo_answers_question(...)` finds or makes the live answer row and sets the report photo on it. Both stand behind `can_report_stage_progress`, so a primary still reports on any job.
+- **The fences.** `stage_checklist_answers`, `stage_checklist_skips` and `stage_checklist_records` each take family 4's clause, with the primary's own row beside it.
+- **The bucket.** Read for the build, as asked above: `stage-checklist-photos` was read through the same open gate, so its read policy takes the clause too, as PR 3 did for the photo notes' bucket.
+- **The client** asks each door first and falls back to its old statements while the function is missing, so it is safe on either side of the push.
+- **Not proved where it was written.** No bed was run locally. The PR's SQL beds leg is the bed's first run. A live look at a primary's report on a job that is not theirs waits for the push.
 
 ## The plan
 
