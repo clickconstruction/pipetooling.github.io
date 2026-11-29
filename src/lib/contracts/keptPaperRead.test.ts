@@ -66,12 +66,26 @@ describe('the paper as they will read it', () => {
     expect(readPaperPlain(read)).toEqual(keptLines)
   })
 
+  it('a clause changed by hand reads as written, with no value to press, and one changed back reads as built', () => {
+    const typed = { party: 'Ridgeway Sample Holdings', contact: 'Marisol Vega' }
+    const read = paperToRead({ paper, clauses, picks: STD, typed, changed: { c2: ' Placeholder words, changed by hand. ' } })!
+    expect(read.clauses[1]).toEqual({ id: 'c2', n: 2, pieces: [{ kind: 'words', text: 'Placeholder words, changed by hand.' }], words: 'Placeholder words, changed by hand.', changed: true })
+    // The clause beside it is as built, and says the words a final pass would open on.
+    expect(read.clauses[0]?.changed).toBe(false)
+    expect(read.clauses[0]?.words).toBe('Placeholder words for Ridgeway Sample Holdings. Questions go to Marisol Vega.')
+    // The built words typed again are no change.
+    expect(paperToRead({ paper, clauses, picks: STD, typed, changed: { c2: 'Placeholder words. It lasts 2 years after the work ends.' } })!.clauses[1]?.changed).toBe(false)
+    // And what is read is still what is kept.
+    const kept = keepPlan({ paper, clauses, picks: STD, fields: typed, readRevision: null, changed: { c2: 'Placeholder words, changed by hand.' } })
+    expect(readPaperPlain(read)).toEqual((kept.entry?.book_body_html ?? '').split('\n').slice(1).map((l) => l.replace(/<[^>]+>/g, '').trim()))
+  })
+
   it('is nothing for a paper of plain words, and while no level is picked', () => {
     expect(paperToRead({ paper: { ...paper, settingsDef: null }, clauses, picks: STD })).toBeNull()
     expect(paperToRead({ paper, clauses, picks: null })).toBeNull()
   })
 
   it('its words pass the plain-words rules', () => {
-    for (const line of [FILL_IN_AND_READ_WORDS.heading, FILL_IN_AND_READ_WORDS.lead, FILL_IN_AND_READ_WORDS.empty('The protected party'), FILL_IN_AND_READ_WORDS.fromLevel]) expect(plainWordsFailures(line), line).toEqual([])
+    for (const line of [FILL_IN_AND_READ_WORDS.heading, FILL_IN_AND_READ_WORDS.lead, FILL_IN_AND_READ_WORDS.empty('The protected party'), FILL_IN_AND_READ_WORDS.fromLevel, FILL_IN_AND_READ_WORDS.change, FILL_IN_AND_READ_WORDS.clauseField(2), FILL_IN_AND_READ_WORDS.changedMark, FILL_IN_AND_READ_WORDS.back, FILL_IN_AND_READ_WORDS.changedNote]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })

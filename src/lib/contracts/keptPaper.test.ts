@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { Clause, ContractPaper } from './assemble'
-import { KEPT_WORDS, keepPlan, keptBodyHtml, keptFromTags, keptLine, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptTags, type KeptBookRow } from './keptPaper'
+import { KEPT_WORDS, keepPlan, keptBodyHtml, keptChangedWords, keptFromTags, keptLine, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptTags, withChangedClauses, type KeptBookRow } from './keptPaper'
 import { isSecrecyPaper } from './secrecyTag'
 import { settingsDefProblems, type SettingsDef } from './paperSettings'
 
@@ -51,6 +51,54 @@ describe('where a kept paper came from', () => {
     expect(keptFromTags([`kept-from:not-an-id`, 'kept-revision:3', 'kept-level:Strict'])).toBeNull()
     expect(keptFromTags([`kept-from:${SOURCE}`, 'kept-revision:0', 'kept-level:Strict'])).toBeNull()
     expect(keptFromTags([`kept-from:${SOURCE}`, 'kept-revision:3'])).toBeNull()
+  })
+})
+
+describe('the final pass: a clause changed by hand (punch list #451)', () => {
+  const STD = { photos: 'ask' }
+  const typed = { party: 'Sample Owner LLC' }
+
+  it('keeps the changed words in place of the built ones, counts them, and says so in the tags and the line', () => {
+    const plan = keepPlan({ paper, clauses, picks: STD, fields: typed, readRevision: 3, changed: { c2: '  Placeholder words, changed by hand.  ' } })
+    expect(plan.entry?.book_body_html).toContain('<p><strong>2.</strong> Placeholder words, changed by hand.</p>')
+    expect(plan.entry?.book_body_html).toContain('<p><strong>1.</strong> Placeholder words about Sample Owner LLC.</p>')
+    expect(plan.entry?.tags).toEqual(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard', 'kept-changed:1'])
+    // An attorney read revision 3 as built. The changed words were never read, and the line says both.
+    expect(plan.read).toBe('unread')
+    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand. Not yet read by an attorney.')
+  })
+
+  it('words that are empty, or the built words again, are no change: the paper reads as read', () => {
+    for (const changed of [null, {}, { c2: '   ' }, { c2: ' Placeholder words: ask before a photo. ' }, { 'not-a-clause': 'x' }]) {
+      const plan = keepPlan({ paper, clauses, picks: STD, fields: typed, readRevision: 3, changed })
+      expect(plan.read).toBe('read')
+      expect(plan.entry?.tags).not.toContain('kept-changed:1')
+      expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Standard. Read by an attorney.')
+    }
+  })
+
+  it('reads the count back from a kept paper’s tags, so its row can say it', () => {
+    const from = keptFromTags(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard', 'kept-changed:2'])
+    expect(from?.changed).toBe(2)
+    expect(keptReadState(from!, { readRevision: 3 })).toBe('unread')
+    expect(keptLine(from!, 'ZZ Test built paper', 'unread')).toBe('Made from ZZ Test built paper, revision 3, at Standard. 2 clauses were changed by hand. Not yet read by an attorney.')
+    // A count that does not read is no count.
+    expect(keptFromTags(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard', 'kept-changed:x'])?.changed).toBeUndefined()
+    expect(keptFromTags(keptTags({ sourceId: SOURCE, revision: 3, level: 'Standard', lang: 'en' }))?.changed).toBeUndefined()
+  })
+
+  it('says how many, and its words pass the plain-words rules', () => {
+    expect(keptChangedWords(0)).toBe('')
+    expect(keptChangedWords(null)).toBe('')
+    expect(keptChangedWords(1)).toBe('1 clause was changed by hand.')
+    expect(keptChangedWords(3)).toBe('3 clauses were changed by hand.')
+    for (const line of [keptChangedWords(1), keptChangedWords(3)]) expect(plainWordsFailures(line), line).toEqual([])
+  })
+
+  it('counts only a clause that truly differs, in the base and in the exhibit', () => {
+    const p = { clauses: [{ id: 'a', v: 1, n: 1, text: 'One.' }], exhibit: [{ id: 'b', v: 1, n: 2, text: 'Two.' }] }
+    expect(withChangedClauses(p, { a: 'One.', b: 'Two, changed.' })).toEqual({ paper: { clauses: p.clauses, exhibit: [{ id: 'b', v: 1, n: 2, text: 'Two, changed.' }] }, changed: 1 })
+    expect(withChangedClauses(p, null)).toEqual({ paper: p, changed: 0 })
   })
 })
 
