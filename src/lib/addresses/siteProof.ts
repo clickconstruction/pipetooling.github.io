@@ -19,7 +19,7 @@ import { replacedPaperIds, type PartyPaperRow } from '../contracts/partyPapers'
 import { shortDay } from '../jobs/jobPapers'
 import { plainSentence, val } from '../valuesInPlace'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
-import { rowIsInSiteScope, type SiteScope } from './sitePapers'
+import { rowIsInSiteScope, type SiteScope, siteOutsidePaper, sitePaperCompany } from './sitePapers'
 
 /** One company's paper on the packet. */
 export type ProofLine = {
@@ -47,18 +47,19 @@ const signerWords = (row: PartyPaperRow): string => {
  * The packet's list for a site. A paper a newer one replaced is left out, and so is one that was made and never
  * sent: nobody was asked. A paper filed as received counts as signed.
  */
-export function siteProof(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope): SiteProof {
+export function siteProof(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope, subNames: ReadonlySet<string> = new Set()): SiteProof {
   const replaced = replacedPaperIds(rows)
   const seen = new Set<string>()
   const signed: Array<ProofLine & { at: string }> = []
   const asked: Array<ProofLine & { at: string }> = []
   for (const row of rows) {
     if (!row.id || seen.has(row.id) || replaced.has(row.id)) continue
-    if (row.party_contact_id == null || !rowIsInSiteScope(row, scope)) continue
+    // A roster sub's own paper for the site is an outside company's (punch list #439). A teammate's never is.
+    if (!siteOutsidePaper(row, subNames) || !rowIsInSiteScope(row, scope)) continue
     seen.add(row.id)
     const base = {
       id: row.id,
-      company: (row.party_name ?? '').trim() || (row.signing_for ?? '').trim() || 'A company',
+      company: sitePaperCompany(row),
       paper: (row.document_name ?? '').trim() || 'A paper',
       signer: signerWords(row),
     }
