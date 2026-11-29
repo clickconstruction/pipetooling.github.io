@@ -13,6 +13,7 @@ import * as kernel from '../../scripts/lib/lowestKernels.mjs'
 type Result = { files: string[]; next: string; behind: boolean; added: string[]; gone: string[] }
 const k = kernel as {
   KERNEL_LIST: string
+  READER_CONFIGS: string[]
   readLowestKernels: (root: string) => Result
   writeLowestKernels: (root: string) => Result
   kernelListWords: (o: { who: string; behind: boolean; added: number; gone: number }) => string | null
@@ -64,6 +65,78 @@ describe('lowestKernels: the list as it should be', () => {
     expect(list()).toBe(asList('../supabase/functions/_shared/gone.ts'))
   })
 
+  it('names the kernels a project above imports too, where there is one, and never that project’s own files or its tests’', () => {
+    expect(k.READER_CONFIGS).toEqual(['tsconfig.middle.json'])
+    // No project above in this tree yet: the list is the lowest folders' alone.
+    expect(k.readLowestKernels(root).files).toEqual(['supabase/functions/_shared/j.ts', 'supabase/functions/_shared/k.ts'])
+    put(
+      'tsconfig.middle.json',
+      JSON.stringify({
+        extends: './tsconfig.json',
+        compilerOptions: { composite: true, noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: '.cache/middle' },
+        include: ['src/components'],
+        exclude: ['src/**/*.test.ts'],
+        references: [{ path: './tsconfig.lowest.json' }],
+      }),
+    )
+    put('src/components/c.ts', "import { a } from '../lib/a'\nimport { m } from '../../supabase/functions/_shared/onlyMiddle'\nexport const c = [a, m]\n")
+    put('src/components/c.test.ts', "import { other } from '../../supabase/functions/_shared/onlyTests'\nexport const t = other\n")
+    put('supabase/functions/_shared/onlyMiddle.ts', "import { deep } from './deep'\nexport const m = deep\n")
+    put('supabase/functions/_shared/deep.ts', 'export const deep = 4\n')
+    const result = k.readLowestKernels(root)
+    expect(result.files).toEqual([
+      'supabase/functions/_shared/deep.ts',
+      'supabase/functions/_shared/j.ts',
+      'supabase/functions/_shared/k.ts',
+      'supabase/functions/_shared/onlyMiddle.ts',
+    ])
+    // A project above that cannot be read is said, not skipped: its kernels would go missing from the list.
+    put('tsconfig.middle.json', '{ not json')
+    expect(() => k.readLowestKernels(root)).toThrow(/tsconfig\.middle\.json/)
+  })
+
+  it('follows every way a file reads another, one file at a time, and nothing a string only mentions', () => {
+    put(
+      'tsconfig.json',
+      JSON.stringify({
+        compilerOptions: { target: 'ES2020', module: 'ESNext', moduleResolution: 'bundler', jsx: 'react-jsx', strict: true, noEmit: true, skipLibCheck: true, baseUrl: '.', paths: { '@/*': ['src/*'] } },
+      }),
+    )
+    put(
+      'src/lib/ways.tsx',
+      [
+        '/// <reference path="../../supabase/functions/_shared/byReference.d.ts" />',
+        "export { again } from '../../supabase/functions/_shared/byExport'",
+        "import aliased from '@/lib/aliased'",
+        "import pkg from 'some-package'",
+        "export type T = import('../../supabase/functions/_shared/byType').T",
+        "export const later = () => import('../../supabase/functions/_shared/byCall')",
+        "export const words = \"import('../../supabase/functions/_shared/onlyWords')\"",
+        "export const drawn = <p>import x from '../../supabase/functions/_shared/onlyWords'</p>",
+        'export const all = [aliased, pkg]',
+        '',
+      ].join('\n'),
+    )
+    put('src/lib/aliased.ts', "import { viaAlias } from '../../supabase/functions/_shared/viaAlias'\nexport default viaAlias\n")
+    put('src/lib/adds.ts', "import './a'\ndeclare module '../../supabase/functions/_shared/addedTo' {\n  interface Added {\n    more: 1\n  }\n}\n")
+    put('node_modules/some-package/package.json', JSON.stringify({ name: 'some-package', version: '1.0.0', types: 'index.d.ts' }))
+    put('node_modules/some-package/index.d.ts', "import { inside } from '../../supabase/functions/_shared/onlyAPackage'\ndeclare const pkg: typeof inside\nexport default pkg\n")
+    for (const name of ['byExport', 'byType', 'byCall', 'viaAlias', 'addedTo', 'onlyWords', 'onlyAPackage']) {
+      put(`supabase/functions/_shared/${name}.ts`, 'export const again = 1\nexport type T = 1\nexport const viaAlias = 1\nexport const inside = 1\nexport interface Added {}\n')
+    }
+    put('supabase/functions/_shared/byReference.d.ts', 'declare const byReference: number\n')
+    expect(k.readLowestKernels(root).files).toEqual([
+      'supabase/functions/_shared/addedTo.ts',
+      'supabase/functions/_shared/byCall.ts',
+      'supabase/functions/_shared/byExport.ts',
+      'supabase/functions/_shared/byReference.d.ts',
+      'supabase/functions/_shared/byType.ts',
+      'supabase/functions/_shared/j.ts',
+      'supabase/functions/_shared/k.ts',
+      'supabase/functions/_shared/viaAlias.ts',
+    ])
+  })
+
   it('writes the list when it is behind, and then reads it as current', () => {
     k.writeLowestKernels(root)
     expect(list()).toBe(asList('../supabase/functions/_shared/j.ts', '../supabase/functions/_shared/k.ts'))
@@ -97,7 +170,7 @@ describe('lowestKernels: what a run says', () => {
   it('says nothing when the list is current, and counts what moved when it is not', () => {
     expect(k.kernelListWords({ who: 'typecheck', behind: false, added: 0, gone: 0 })).toBeNull()
     const lead =
-      'typecheck: scripts/lowest-kernels.json was behind what src/lib, src/utils, src/types and src/constants import, so it is written again before tsc reads it'
+      'typecheck: scripts/lowest-kernels.json was behind what the lowest project’s folders and the middle project’s import, so it is written again before tsc reads it'
     expect(k.kernelListWords({ who: 'typecheck', behind: true, added: 1, gone: 0 })).toBe(`${lead}: 1 kernel added, 0 kernels taken off. Commit it with your change.`)
     expect(k.kernelListWords({ who: 'typecheck', behind: true, added: 2, gone: 1 })).toBe(`${lead}: 2 kernels added, 1 kernel taken off. Commit it with your change.`)
     expect(k.kernelListWords({ who: 'typecheck', behind: true, added: 0, gone: 0 })).toBe(
@@ -110,7 +183,7 @@ describe('lowestKernels: what a run says', () => {
     const result = k.keepKernelListCurrent({ root, who: 'build', log: (line) => lines.push(line) })
     expect(result?.behind).toBe(true)
     expect(lines).toEqual([
-      'build: scripts/lowest-kernels.json was behind what src/lib, src/utils, src/types and src/constants import, so it is written again before tsc reads it: 2 kernels added, 1 kernel taken off. Commit it with your change.',
+      'build: scripts/lowest-kernels.json was behind what the lowest project’s folders and the middle project’s import, so it is written again before tsc reads it: 2 kernels added, 1 kernel taken off. Commit it with your change.',
     ])
     lines.length = 0
     k.keepKernelListCurrent({ root, who: 'build', log: (line) => lines.push(line) })
