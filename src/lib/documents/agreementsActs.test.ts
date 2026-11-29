@@ -3,7 +3,7 @@
  * which job papers open the Contract window, and the words around a new link. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { SEND_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, copySigningLinkConfirm, signingLinkByHandPrompt, signingLinkCopiedWords } from './agreementsActs'
+import { COPY_SIGNING_LINK_LABEL, SEND_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, agreementPressName, copySigningLinkConfirm, signingLinkByHandPrompt, signingLinkCopiedWords } from './agreementsActs'
 
 describe('agreementCanBeSentAgain', () => {
   it('is a staff, sub or partner paper that is out and not signed', () => {
@@ -98,5 +98,20 @@ describe('the words around a new link', () => {
       defaultValue: 'https://x/contract/accept?t=1',
       confirmLabel: 'I copied it',
     })
+  })
+})
+
+describe('agreementPressName (finding 529)', () => {
+  it('says the paper and who it is with, after the words on the press', () => {
+    expect(agreementPressName(COPY_SIGNING_LINK_LABEL, 'Vendor NDA', 'Tallgrass Supply Co.')).toBe('Copy the signing link, Vendor NDA with Tallgrass Supply Co.')
+    expect(agreementPressName('Send again', ' Vendor NDA ', ' Priya Nair ')).toBe('Send again, Vendor NDA with Priya Nair')
+  })
+  it('one paper sent to two people reads two names', () => {
+    expect(agreementPressName('Take back', 'Vendor NDA', 'Priya Nair')).not.toBe(agreementPressName('Take back', 'Vendor NDA', 'Bryce Tolland'))
+  })
+  it('says what it has: a line with no name on file, a paper with no name, and neither', () => {
+    expect(agreementPressName('Send', 'Vendor NDA', '')).toBe('Send, Vendor NDA')
+    expect(agreementPressName('Send', null, 'Priya Nair')).toBe('Send, with Priya Nair')
+    expect(agreementPressName('Send', '  ', undefined)).toBe('Send')
   })
 })

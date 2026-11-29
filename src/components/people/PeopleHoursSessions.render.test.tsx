@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { PeopleHoursSessions, type PeopleHoursSessionsProps } from './PeopleHoursSessions'
@@ -156,5 +156,42 @@ describe('PeopleHoursSessions — the search and its four filtered lists', () =>
     rerender(<Page initial="ana" />)
     expect(searchBox().value).toBe('ana')
     expect(screen.getByText('Pending sessions (1 of 2 matching)')).toBeTruthy()
+  })
+})
+
+describe('PeopleHoursSessions — each row’s presses say their session (finding 493)', () => {
+  // Card #448's walk read six Reject presses under Pending sessions and two Delete presses under Rejected, each
+  // named by its act alone. The words on a press do not change: its name begins with them and goes on to the row.
+  const acts = ['Edit', 'Force clock out', 'Approve', 'Reject', 'Revoke', 'Return to pending', 'Delete']
+
+  /** The Pending list is folded until its head is pressed. */
+  const openPending = () => fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+
+  it('two pending rows read two names for Reject, Approve and Edit', () => {
+    renderWithProviders(<Page />)
+    openPending()
+    // The Pending list's own table: a rejected row of the same person and day has an Edit of its own.
+    const pending = within(screen.getByRole('button', { name: /^Reject Ana Worker/ }).closest('table') as HTMLElement)
+    for (const press of ['Approve', 'Reject', 'Edit']) {
+      const ana = pending.getByRole('button', { name: new RegExp(`^${press} Ana Worker's clock session of Tue, Oct 6, .* to `) })
+      const ben = pending.getByRole('button', { name: new RegExp(`^${press} Ben Other's clock session of Tue, Oct 6, `) })
+      expect(ana).not.toBe(ben)
+      expect(ana.textContent).toBe(press)
+      expect(ben.textContent).toBe(press)
+    }
+  })
+
+  it('no row press of the four lists is named by its act alone', () => {
+    renderWithProviders(<Page />)
+    openPending()
+    const presses = screen.getAllByRole('button').filter((b) => acts.includes((b.textContent ?? '').trim()))
+    // The active row's two, the two pending rows' three each, and the rejected row's three. Approved is folded.
+    expect(presses.length).toBe(11)
+    for (const b of presses) {
+      const words = (b.textContent ?? '').trim()
+      expect(b.getAttribute('aria-label') ?? '', words).toMatch(new RegExp(`^${words} (Ana Worker|Ben Other)'s clock session of Tue, Oct 6, `))
+    }
+    expect(screen.getByRole('button', { name: /^Force clock out Ana Worker's clock session of Tue, Oct 6, .*, still open$/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Delete Ana Worker's clock session of Tue, Oct 6, / })).toBeTruthy()
   })
 })

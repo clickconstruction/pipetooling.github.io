@@ -142,6 +142,8 @@ If the window cannot send, it says why right above **Send email**.
 
 A person who already has the paper out gets the same copy again. The window says so.
 
+A paper built from settings is not a press in this list. It goes from a job, with that job's settings. To send its words to a company, press **Open Contracts and clauses** on its row. There, press **Keep its words as a paper**. Then send the kept paper from here.
+
 ## Send a paper to an outside company
 
 The second window is **Who is it with?** It lists your team and your subs first.
@@ -279,6 +281,8 @@ Each line leads with the company. The paper and who signs sit under the company'
 :::
 
 The papers still to sign come first. One line over the list counts the signed ones.
+
+A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 

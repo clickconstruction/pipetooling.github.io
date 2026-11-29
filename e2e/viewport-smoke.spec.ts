@@ -135,7 +135,8 @@ for (const { path, marker, within, settle } of PAGES) {
  * The narrowest phone (v2.6109). The Bid Board's tools row is the search, the development filter,
  * the ask to rate a GC and a group of presses. On a phone the search takes a line and the group
  * wraps its own presses when they are wider than the column (v2.7912), which the 288 px column of
- * a 320 screen shows first.
+ * a 320 screen shows first. A phone card's row of Links slots is seven wide since v2.8882, 308 px of
+ * presses in a card with 293 to give: the row narrows with the card since v2.8909.
  */
 const NARROW_PHONE = { width: 320, height: 740 }
 

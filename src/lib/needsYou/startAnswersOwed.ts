@@ -6,11 +6,12 @@
  * for a job on no site. It asks nobody: a person sends the ask. Pure; `startAnswersOwedIo.ts` reads.
  */
 import { answersOwed, countWords, stagesToAsk, type Site } from '../startChecks/startChecks'
-import { contactName, noticeFor, stageFromRows, type StageLine, type StartCheckRows, type StartSettingsRow } from '../startChecks/startCheckRows'
+import { noticeFor, stageFromRows, type StageLine, type StartCheckRows, type StartSettingsRow } from '../startChecks/startCheckRows'
+import { siteContactName } from '../startChecks/siteContact'
 import { isZzTestJob } from '../jobs/zzTestJobSweep'
 
 /** A job that holds an open bullet on them, as the read hands it. */
-export type StartOwedJob = { id: string; label: string; name: string; developmentId: string | null; developmentName: string | null; address: string | null; gcContact: string | null; gcName: string | null; customerName: string | null }
+export type StartOwedJob = { id: string; label: string; name: string; developmentId: string | null; developmentName: string | null; address: string | null; gcContact: string | null; /** The GC named on the job's development. Null on a job on no site, and on a site that names none. */ siteGcName: string | null; gcName: string | null; customerName: string | null }
 
 export type StartOwedSources = {
   jobs: readonly StartOwedJob[]
@@ -64,7 +65,8 @@ export function startAnswersOwed(sources: StartOwedSources, today: string, farSi
       far: farSites.has(key),
     })
     const named = jobs.find((j) => (j.gcContact ?? '').trim()) ?? first
-    const site: Site = { noticeDays: notice.days, contact: contactName({ gcContact: named.gcContact, gc: named.gcName, customer: named.customerName }) }
+    // Who we ask is the Schedule look's own rule (`siteContactName`), so the line and the look name the same person.
+    const site: Site = { noticeDays: notice.days, contact: siteContactName({ gcContact: named.gcContact, siteGc: jobs.find((j) => (j.siteGcName ?? '').trim())?.siteGcName ?? null, jobGc: named.gcName, jobCustomer: named.customerName }) }
     const stages = sources.lines.filter((l) => jobIds.has(l.jobId)).map((line) => stageFromRows(line, sources.rows, { jobLabel: '', part: '', dayOf }))
     const answers = answersOwed(stages, site, today)
     if (!answers) continue

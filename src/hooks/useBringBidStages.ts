@@ -8,7 +8,7 @@ import { readLineBudgetSettings } from '../lib/jobs/lineBudgetSettingsStore'
 import type { FixtureRow } from '../lib/jobs/jobFormTypes'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { useToastContext } from '../contexts/ToastContext'
-import type { BidCarryAnswer, BidCarryAsk } from '../components/jobs/BidCarryWindow'
+import type { BidCarryAnswer, BidCarryAsk } from '../lib/jobs/bidCarryAsk'
 
 /**
  * A job that already exists, still on one line: the offer of its bid's stages (punch list #397,

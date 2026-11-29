@@ -1,10 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { paperBoxFloor, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
-import { SEND_A_PAPER_LABEL, papersMatching, sendablePapers } from '../../lib/documents/agreementsSend'
+import { BUILT_PAPER_SEND_WORDS, SEND_A_PAPER_LABEL, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers } from '../../lib/documents/agreementsSend'
+import { KEPT_WINDOW_SETTINGS_HREF } from '../../lib/contracts/keptPaperWindow'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
 import { quickSendNoContentWords, quickSendPlan, quickSendPlanWrites, quickSendReusablePersonRow, quickSendRosterSplit, resolveQuickSendSource, type QuickSendPlan } from '../../lib/contractsQuickSend'
 import { materializeQuickSendRow, readPersonSendFactsByName, readSenderFacts, writePaperPrintsAddress, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
@@ -215,6 +217,10 @@ export function AgreementsSendPaper({
    */
   const preparePartyPaper = async (documentName: string, pick: Exclude<PartyPick, { kind: 'roster' }>, party: SendWindowParty, input: PartySendInput, second = false, site: PaperSite | null = null, printsAddress = false): Promise<string> => {
     if (!data) throw new Error('The Contract Book did not read.')
+    // Nothing anywhere to sign: said before a contact is made or a person is kept with a company, so a send that
+    // cannot go leaves nothing behind (punch list #439).
+    const source = resolveQuickSendSource({ documentName, templateDocuments: data.book, personDocuments: data.personDocuments })
+    if (!source) throw new Error(quickSendNoContentWords(documentName))
     let contactId: string
     if (pick.kind === 'unlisted') {
       contactId = await makeContactForAddress(input.signerEmail, input.signerName)
@@ -234,7 +240,6 @@ export function AgreementsSendPaper({
     const storedName = partyPaperName(contactId)
     // A second copy is a row of its own, written from the Book: the copy that is out is never reused for it.
     // The copy to reuse is one for the same site: a paper for another site, or for none, is left as it is.
-    const source = resolveQuickSendSource({ documentName, templateDocuments: data.book, personDocuments: data.personDocuments })
     const existing = second ? null : quickSendReusablePersonRow({ documentName, personName: storedName, personDocuments: rowsForSite(data.personDocuments, site, placeAnswers.current) })
     const plan = quickSendPlan({ existing, source })
     if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
@@ -378,8 +383,13 @@ export function AgreementsSendPaper({
       (read) => {
         if (!live) return
         setData(read)
-        setStep({ at: 'person', documentName: startOn.documentName })
         setBusy(null)
+        // A paper built from settings goes from a job: the door that named it is told why, and nothing opens.
+        if (isBuiltPaperName(read.book, startOn.documentName)) {
+          showToast(builtPaperSendRefusal(startOn.documentName), 'error')
+          return
+        }
+        setStep({ at: 'person', documentName: startOn.documentName })
       },
       (e: unknown) => {
         if (!live) return
@@ -436,7 +446,16 @@ export function AgreementsSendPaper({
                   <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: typed }), { onPress: () => setTyped('') })} />
                 ) : (
                   shown.map((p) =>
-                    p.hasWords ? (
+                    p.built ? (
+                      // A paper built from settings goes from a job (punch list #439): the row says so, and where its words are kept as a paper.
+                      <div key={p.bookDocumentId} style={{ ...paperRow, cursor: 'default', color: 'var(--text-muted)' }} data-testid="send-paper-built">
+                        {p.paperName}
+                        <span style={paperFrom}>{p.from}</span>
+                        <Link to={KEPT_WINDOW_SETTINGS_HREF} style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-link)', fontWeight: 600, fontSize: '0.75rem', ...pressFloor }}>
+                          {BUILT_PAPER_SEND_WORDS.door}
+                        </Link>
+                      </div>
+                    ) : p.hasWords ? (
                       <button key={p.bookDocumentId} type="button" style={paperRow} onClick={() => setStep({ at: 'person', documentName: p.paperName })}>
                         {p.paperName}
                         <span style={paperFrom}>{p.from}</span>

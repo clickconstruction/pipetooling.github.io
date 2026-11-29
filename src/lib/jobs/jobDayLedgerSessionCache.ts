@@ -94,3 +94,35 @@ export async function loadJobDayLedgerCached(args: {
   inFlight.set(key, p)
   return p
 }
+
+/**
+ * A window read for a screen a person has just entered (finding 491). The kept ledger is handed over at once, so the
+ * screen draws with no wait, and a fresh read follows behind it and is kept in its place.
+ *
+ * Job Summary read its hours from the kept ledger alone for up to an hour, while the Labor beside them is read again
+ * each time the tab is entered. A clock session cut from ten hours to eight showed eight hours of labor beside 10.0 h
+ * for the rest of that hour, and nothing on the screen read the ledger again. `skipKept` is a forced reload: nothing
+ * kept is handed over. Answers the fresh ledger, and rejects with the fresh read's failure.
+ */
+export function readJobDayLedgerKeptThenFresh(args: {
+  userId: string
+  startYmd: string
+  endYmd: string
+  load: () => Promise<JobDayLedger | null>
+  /** Called before the fresh read is asked for, with the ledger kept for this window when there is one. */
+  onKept: (ledger: JobDayLedger) => void
+  skipKept?: boolean
+  storage?: JobDayLedgerCacheStorage | null
+  nowMs?: number
+}): { kept: boolean; fresh: Promise<JobDayLedger | null> } {
+  let kept = false
+  if (!args.skipKept) {
+    const hit = readCachedJobDayLedger(jobDayLedgerCacheKey(args.userId, args.startYmd, args.endYmd), { storage: args.storage, nowMs: args.nowMs })
+    if (hit) {
+      kept = true
+      args.onKept(hit)
+    }
+  }
+  const fresh = loadJobDayLedgerCached({ userId: args.userId, startYmd: args.startYmd, endYmd: args.endYmd, load: args.load, storage: args.storage, nowMs: args.nowMs, bypassRead: true })
+  return { kept, fresh }
+}

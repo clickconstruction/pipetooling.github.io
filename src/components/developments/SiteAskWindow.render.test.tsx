@@ -14,6 +14,7 @@ import type { PaperSite } from '../../lib/addresses/paperSite'
 import type { SiteAskIo } from '../../lib/addresses/siteAskIo'
 import { SITE_WHY, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen } from '../../lib/addresses/siteCompanies'
 import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
+import { normalizeAddressKey } from '../../lib/developments/notInIt'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { SiteAskPress } from './SiteAskPress'
 import { SiteAskWindow } from './SiteAskWindow'
@@ -49,6 +50,12 @@ function fakeIo(over: Partial<SiteAskIo> = {}): SiteAskIo {
 }
 const open = (io: SiteAskIo) => renderWithProviders(<SiteAskWindow site={SITE} siteLabel="Larkspur Row" reach={REACH} onClose={() => {}} io={io} readPlaceAnswers={async () => []} />)
 const rowOf = (name: string) => screen.getByRole('checkbox', { name }).closest('[data-site-ask-row]') as HTMLElement
+/** Press the blue press, then the confirm that names who is emailed: the two presses a send takes. */
+async function pressAsk(count: 1 | 2) {
+  const noun = count === 1 ? 'company' : 'companies'
+  fireEvent.click(await screen.findByRole('button', { name: `Ask ${count} ${noun} to sign` }))
+  fireEvent.click(await screen.findByRole('button', { name: `Email ${count} ${noun}` }))
+}
 
 afterEach(() => cleanup())
 
@@ -86,7 +93,7 @@ describe('Ask every outside company on this site', () => {
     await screen.findByRole('button', { name: 'Ask 2 companies to sign' })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sample Builders' }))
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Ask 1 company to sign' }))
+    await pressAsk(1)
     await waitFor(() => expect(io.ask).toHaveBeenCalledTimes(1))
     const sent = vi.mocked(io.ask).mock.calls[0]![0]
     expect(sent.company.key).toBe('supply_house:sh-1')
@@ -105,7 +112,7 @@ describe('Ask every outside company on this site', () => {
     })
     const io = fakeIo({ ask: ask as never })
     open(io)
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask 2 companies to sign' }))
+    await pressAsk(2)
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
     const failed = await screen.findByTestId('site-ask-failed')
     expect(failed.textContent).toContain('1 company did not send. It stays here with the reason.')
@@ -139,7 +146,7 @@ describe('a roster sub on the site', () => {
   it('is asked as any company is, by the sub’s own name, and shows signed once the sub signed for the site', async () => {
     const io = fakeIo({ readCompanies: vi.fn(async () => [SUB]), paperNamesOf: vi.fn(async (c) => (c.kind === 'sub' ? ['Lee Tran'] : [])) })
     open(io)
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask 1 company to sign' }))
+    await pressAsk(1)
     await waitFor(() => expect(io.ask).toHaveBeenCalledTimes(1))
     expect(vi.mocked(io.ask).mock.calls[0]![0].company.key).toBe('sub:p-1')
     cleanup()
@@ -151,6 +158,90 @@ describe('a roster sub on the site', () => {
     open(signed)
     expect(await screen.findByText('signed Nov 21')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
+  })
+})
+
+describe('a company that signed a paper sent from Send a paper, which names the site’s address', () => {
+  // Made up. The paper names the address of one of the development's jobs, and no development.
+  const ADDRESS = '118 Old Quarry Trl, Sampleton, TX'
+  const KEY = normalizeAddressKey(ADDRESS)
+  const atAddress = (status: string, over: Record<string, unknown> = {}) => doc('party:c-supply', status, { site_development_id: null, site_address_key: KEY, ...over })
+  const io = (docs: unknown[]) => fakeIo({ readBook: vi.fn(async () => ({ ...book(), personDocuments: docs }) as never), paperNamesOf: vi.fn(async (c) => (c.key === 'supply_house:sh-1' ? ['party:c-supply'] : [])) })
+  const openAt = (over: SiteAskIo, addresses?: string[]) =>
+    renderWithProviders(<SiteAskWindow site={SITE} siteLabel="Larkspur Row" {...(addresses ? { addresses } : {})} only={[seen[0]!]} onClose={() => {}} io={over} readPlaceAnswers={async () => []} />)
+
+  it('reads as signed and is not asked a second time', async () => {
+    const fake = io([atAddress('signed', { signed_at: '2026-11-20' })])
+    openAt(fake, [ADDRESS])
+    expect(await screen.findByText('signed Nov 20')).toBeTruthy()
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('signed')
+    expect(screen.getByRole('button', { name: 'Nobody to ask' })).toBeTruthy()
+    expect(fake.ask).not.toHaveBeenCalled()
+  })
+
+  it('a copy that is out there goes again by the site with its addresses, so the send lands on that copy', async () => {
+    const fake = io([atAddress('sent', { sent_at: '2026-11-26T15:00:00Z' })])
+    openAt(fake, [ADDRESS])
+    await pressAsk(1)
+    await waitFor(() => expect(fake.ask).toHaveBeenCalledTimes(1))
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('out')
+    const site = vi.mocked(fake.ask).mock.calls[0]![0].site
+    expect(site.kind === 'development' && [...(site.addressKeys ?? [])]).toEqual([KEY])
+  })
+
+  it('a paper for another address is no paper of this site', async () => {
+    openAt(io([atAddress('signed', { signed_at: '2026-11-20', site_address_key: normalizeAddressKey('801 Magnolia Cove, Exampleville, TX') })]), [ADDRESS])
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
+    expect(rowOf('Hill Country Supply (sample)').getAttribute('data-site-ask-row')).toBe('ready')
+  })
+
+  it('with no address handed in, only a paper that names the development counts, as before', async () => {
+    openAt(io([atAddress('signed', { signed_at: '2026-11-20' })]))
+    expect(await screen.findByRole('button', { name: 'Ask 1 company to sign' })).toBeTruthy()
+  })
+})
+
+describe('the confirm before any email goes (finding 530)', () => {
+  it('names every company it would email, with who signs and the address, and sends nothing until its own press', async () => {
+    const io = fakeIo()
+    open(io)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask 2 companies to sign' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain('Email 2 companies?')
+    expect(confirm.textContent).toContain(`2 emails go out now, each with ${PAPER} and its own signing link, for Larkspur Row. An email cannot be taken back.`)
+    expect(confirm.textContent).toContain('Hill Country Supply (sample): Pat Rivera, pat@example.com')
+    // A paper that is out goes again, and the confirm says so beside its company.
+    expect(confirm.textContent).toContain('Sample Builders: Morgan Diaz, morgan@example.com. Its paper is sent again.')
+    // A signed company and a held one are not on it.
+    expect(confirm.textContent).not.toContain('Sample Electric Co.')
+    expect(confirm.textContent).not.toContain('Lone Star Pipe')
+    expect(io.ask).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Email 2 companies' }))
+    await waitFor(() => expect(io.ask).toHaveBeenCalledTimes(2))
+  })
+
+  it('Cancel sends nothing, and the window is as it was', async () => {
+    const io = fakeIo()
+    open(io)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask 2 companies to sign' }))
+    await screen.findByRole('alertdialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(io.ask).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Ask 2 companies to sign' })).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Hill Country Supply (sample)' }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('an unticked company is not on the confirm and is not emailed', async () => {
+    const io = fakeIo()
+    open(io)
+    await screen.findByRole('button', { name: 'Ask 2 companies to sign' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sample Builders' }))
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Ask 1 company to sign' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain('One email goes out now')
+    expect(confirm.textContent).not.toContain('Sample Builders')
   })
 })
 

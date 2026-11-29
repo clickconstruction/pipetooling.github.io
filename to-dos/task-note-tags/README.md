@@ -22,7 +22,7 @@ ver: v2.7566 · 7570 · 7574 · 7576 · 7577 · 7578 · builds on #363 (v2.7384 
 # Tag a teammate in a task note (#375)
 
 Beside **Tag a teammate in a job note** (#363, `to-dos/tagged-job-notes/README.md`), whose rules this reuses,
-and **Task Mode: the refresh and the doer's tools** (#369, `to-dos/task-mode-refresh/README.md`), which was
+and **Task Mode: the refresh and the doer's tools** (#369, closed on 2026-11-29, its entry in `to-dos/README.md`), which was
 being built when this was written and redraws the screens this card touches.
 
 The mock-up is [mockup.html](mockup.html). Its section **Try the box** holds a working note box, and its

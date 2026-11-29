@@ -5,7 +5,7 @@ import { PORTAL_COMPANY } from '../../../supabase/functions/_shared/portalCompan
 import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
-import { PERSON_PAPER_LINK_DAYS, initialSignerName as signerNameToOpenOn, sentToastWords, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
 import { readContactForAddress, type KnownAddress } from '../../lib/documents/paperPartyIo'
@@ -121,6 +121,9 @@ export function ContractSendWindow({
   const [portalUrl, setPortalUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** The paper was made and its email did not go: who was not written to, the mail service's reason, and the link. */
+  const [unsent, setUnsent] = useState<{ docId: string; planKind: QuickSendPlan['kind'] | null; to: string; reason: string | null; url: string | null } | null>(null)
+  const [unsentNote, setUnsentNote] = useState<string | null>(null)
   /** A quick-send row written by an earlier press that then failed to send: the next press sends that same row. */
   const [writtenDocId, setWrittenDocId] = useState<string | null>(null)
 
@@ -218,6 +221,7 @@ export function ContractSendWindow({
     }
     setSaving(true)
     setError(null)
+    setUnsentNote(null)
     if (lookUpAddress) {
       // Whose the address is must be known before anything is written. A press that came before the look-up answered
       // asks now and waits, so the roster's refusal and the note that names who holds the address are never skipped.
@@ -281,11 +285,31 @@ export function ContractSendWindow({
       })
       const toast = sentToastWords(result)
       showToast(toast.words, toast.tone)
+      if (emailDidNotGo(result)) {
+        // The paper is made and its link works, and nobody was written to (punch list #439). The window stays and says
+        // so, with the reason and the link, until the office sends again or closes it. Its row is pinned, so a second
+        // press sends that same paper.
+        setUnsent({ docId: id, planKind, to: email.trim(), reason: result.emailNote, url: result.acceptUrl })
+        return
+      }
+      setUnsent(null)
       onSent({ docId: id, emailed: result.emailed, planKind })
     } catch (e) {
       setError(formatErrorMessage(e, 'Send failed'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const unsentWords = unsent ? emailDidNotGoWords(unsent.to, unsent.reason) : null
+  /** Copies the link the failed send made. It makes no new link, so it ends none. */
+  async function copyUnsentLink() {
+    if (!unsent?.url) return
+    try {
+      await navigator.clipboard.writeText(unsent.url)
+      setUnsentNote(EMAIL_DID_NOT_GO_PRESSES.copied)
+    } catch {
+      setUnsentNote(EMAIL_DID_NOT_GO_PRESSES.byHand)
     }
   }
 
@@ -439,6 +463,28 @@ export function ContractSendWindow({
             </>
           )}
         </div>
+        {unsent && unsentWords ? (
+          <div role="alert" data-testid="contract-send-not-emailed" style={{ display: 'grid', gap: '0.4rem', margin: '0.75rem 0 0', padding: '0.6rem 0.75rem', border: '1px solid var(--border-amber)', borderRadius: 8, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', fontSize: '0.875rem' }}>
+            <b>{unsentWords.head}</b>
+            {unsentWords.reason ? <span style={{ overflowWrap: 'anywhere' }}>{unsentWords.reason}</span> : null}
+            <span>{unsentWords.next}</span>
+            {unsent.url ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                <input
+                  readOnly
+                  aria-label={EMAIL_DID_NOT_GO_PRESSES.linkLabel}
+                  value={unsent.url}
+                  onFocus={(e) => e.currentTarget.select()}
+                  style={{ flex: '1 1 14rem', minWidth: 0, padding: '0.45rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '0.8125rem', ...paperBoxFloor(narrow) }}
+                />
+                <button type="button" onClick={() => void copyUnsentLink()} style={{ padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, ...pressFloor }}>
+                  {EMAIL_DID_NOT_GO_PRESSES.copy}
+                </button>
+              </div>
+            ) : null}
+            {unsentNote ? <span data-testid="contract-send-link-note">{unsentNote}</span> : null}
+          </div>
+        ) : null}
         {/* The window scrolls and the press is at its foot: a refusal is drawn beside the press, where the eye is. */}
         {error ? (
           <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0.75rem 0 0' }}>
@@ -447,9 +493,16 @@ export function ContractSendWindow({
         ) : null}
         <div style={{ display: 'flex', marginTop: '1rem', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           {/* Nothing was written for a quick-send pick, so there is nothing to undo. */}
-          <button type="button" onClick={onClose} style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', ...pressFloor }}>
-            Cancel
-          </button>
+          {unsent ? (
+            // The paper's row stands: closing hands it to the page, so the list reads again and shows it.
+            <button type="button" onClick={() => onSent({ docId: unsent.docId, emailed: false, planKind: unsent.planKind })} style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', ...pressFloor }}>
+              {EMAIL_DID_NOT_GO_PRESSES.close}
+            </button>
+          ) : (
+            <button type="button" onClick={onClose} style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', cursor: 'pointer', ...pressFloor }}>
+              Cancel
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void send()}

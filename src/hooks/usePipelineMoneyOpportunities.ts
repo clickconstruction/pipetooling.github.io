@@ -34,7 +34,7 @@ import { pipelineRoundCards } from '../lib/jobs/gcWorklist'
 import { trailingWeekStarts } from '../lib/jobs/temperatureBoard'
 import { listGcStatementRoundMarksSince, listGcStatementSenders } from '../lib/gcStatementRoundIo'
 import { useArBankUnallocatedCount } from './useArBankUnallocatedCount'
-import type { PipelineGcRoundCards } from '../components/jobs/PipelineMoneyOpportunities'
+import type { PipelineGcRoundCards } from '../lib/jobs/pipelineGcRoundCards'
 
 export type PipelineMoneyOpportunitiesData = {
   loading: boolean

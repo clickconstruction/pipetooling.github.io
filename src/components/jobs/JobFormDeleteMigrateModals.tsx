@@ -11,6 +11,7 @@ import { JobCombineStatusNotice } from './JobCombineStatusNotice'
 import { useJobStatusPctPair } from './useJobStatusPctPair'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { Money } from '../Money'
+import { jobDeleteNumberLabel, jobDeletePressWords } from '../../lib/jobs/jobDeleteWords'
 
 type JobFormDeleteMigrateModalsProps = {
   editing: JobWithDetails | null
@@ -165,7 +166,7 @@ export function JobFormDeleteMigrateModals({
             </h2>
             <div style={{ fontSize: '0.875rem', color: 'var(--text-700)', lineHeight: 1.5, marginBottom: '1rem' }}>
               <p style={{ margin: '0 0 0.5rem' }}>
-                <strong>HCP:</strong> {effectiveJobLedgerNumber(editing.hcp_number, editing.click_number) || '—'}{' '}
+                <strong data-testid="job-delete-number-label">{jobDeleteNumberLabel(editing)}:</strong> {effectiveJobLedgerNumber(editing.hcp_number, editing.click_number) || '—'}{' '}
                 <strong>Job:</strong> {(editing.job_name ?? '').trim() || '—'}
               </p>
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
@@ -305,7 +306,7 @@ export function JobFormDeleteMigrateModals({
                     fontWeight: 500,
                   }}
                 >
-                  {deletingId === editing.id ? 'Deleting…' : 'Delete'}
+                  {deletingId === editing.id ? 'Deleting…' : jobDeletePressWords(editing)}
                 </button>
               )}
             </div>

@@ -63,7 +63,7 @@ import {
 } from '../components/jobs/JobSummaryCostCellDrilldownModal'
 import { useJobThreadNotes } from '../hooks/useJobThreadNotes'
 import { useSubLaborLedger } from '../hooks/useSubLaborLedger'
-import { useDrawBillPick } from '../hooks/useDrawBillPick'
+import { useDrawBillPick } from '../components/jobs/useDrawBillPick'
 import { JobsTeamTab } from '../components/jobs/JobsTeamTab'
 import { loadTeamLaborData as fetchTeamLaborRows, type TeamLaborRow } from '../utils/teamLabor'
 import type { Database } from '../types/database'

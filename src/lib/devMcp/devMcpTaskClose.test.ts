@@ -9,7 +9,7 @@ import { DROP_REASON_MAX, DROP_REASON_MIN, DROP_TITLE, dropPush, dropReasonTidy,
 const SERVER = readFileSync('supabase/functions/dev-mcp/index.ts', 'utf8')
 const README = readFileSync('docs/dev-mcp/README.md', 'utf8')
 const MIGRATION = readFileSync('supabase/migrations/20261117120000_task_doer_acts.sql', 'utf8')
-const HOOK = readFileSync('src/hooks/useTaskDoerActs.tsx', 'utf8')
+const HOOK = readFileSync('src/components/checklist/useTaskDoerActs.tsx', 'utf8')
 
 const TASK = '99999999-1111-4111-8111-111111111111'
 const DAY = '99999999-2222-4222-8222-222222222222'

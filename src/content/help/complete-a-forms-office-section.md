@@ -42,4 +42,4 @@ Completing flattens the document: the signer's answers and the office's become p
 - Sensitive office boxes, if a form has them, live in the PDF only, like the signer's.
 - One-shot: a completed office section cannot be edited. If something is wrong, send the form again to ask the signer for a fresh copy. Then complete it anew.
 - While the office section is pending the record's button reads **Open the PDF so far**. Afterwards it reads **Open the finished PDF**.
-- Opening the finished PDF stays limited to devs, controllers, and pay-approved leaders. Each open is logged.
+- A finished PDF that holds a hidden number opens for devs, controllers and pay-approved leaders. Any other finished PDF opens for the office. Each open is logged.

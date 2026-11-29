@@ -23,6 +23,13 @@ const io = vi.hoisted(() => ({
   answers: [] as unknown[],
   failAnswers: false,
 }))
+// Punch list #453: the office's list of uploaded documents reads through its own io, held here so this smoke reads no network.
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedDocuments: async () => ({ rows: [], copies: [], packets: [], bookEntries: [] }),
+  keepUploadedDocument: async () => ({ documentName: '' }),
+  deleteUploadedDraft: async () => undefined,
+  readUploadedPdfFile: async () => new ArrayBuffer(8),
+}))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, readOnly: false, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }

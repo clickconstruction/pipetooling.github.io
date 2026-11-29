@@ -18,7 +18,7 @@ import {
   unlinkedPaymentToastText,
 } from '../lib/jobs/jobFormPaymentPredicates'
 import type { PaymentRow } from '../lib/jobs/jobFormTypes'
-import type { JobFormAutosaveSlice } from '../components/jobs/useJobFormAutosaveSlice'
+import type { JobFormAutosaveSlice } from '../lib/jobs/jobFormAutosaveSlice'
 
 export type JobFormPaymentActionsArgs = {
   editing: JobWithDetails | null

@@ -149,6 +149,7 @@ import { JobTripsLine } from '../trips/JobTripsLine'
 import { useJobTrips } from '../../hooks/useJobTrips'
 import { developmentDoorFor } from '../../lib/developments/readDoor'
 import { MoneyText } from '../Money'
+import type { DetailJobModalAssignedJobRow } from '../../lib/jobs/detailJobModalRows'
 
 export type DetailJobScheduleContext = {
   workDate: string
@@ -157,18 +158,7 @@ export type DetailJobScheduleContext = {
   note: string | null
 }
 
-/** Matches Dashboard `assignedJobs` / `list_assigned_jobs_for_dashboard` shape used for My schedule. */
-export type DetailJobModalAssignedJobRow = {
-  id: string
-  hcp_number: string
-  job_name: string
-  job_address: string
-  google_drive_link: string | null
-  job_pictures_link?: string | null
-  job_plans_link: string | null
-  revenue: number | null
-  project_id?: string | null
-}
+export type { DetailJobModalAssignedJobRow }
 
 type Props = {
   open: boolean
@@ -236,8 +226,10 @@ export type JobPanePhoneBarKey = 'arrived' | 'leaving' | 'note'
  * the crew is due (`crewStampOffer`, null off the crew) and the press that answers Arrived, Leaving
  * and Note with the pane's own handlers, Note opening the pane's note sheet over the composer's draft.
  * `noteOpen` says that sheet is up, so the window stands its bar down under it (`jobWindowBarStandsDown`).
+ * `noteSaves` counts the notes the sheet has saved, so the window can tell a sheet shut by Save from one shut by a
+ * cancel (finding 537, `tabAfterNoteSheet`).
  */
-export type JobPanePhoneBar = { stamp: JobThreadStampKind | null; press: (key: JobPanePhoneBarKey) => void; noteOpen?: boolean }
+export type JobPanePhoneBar = { stamp: JobThreadStampKind | null; press: (key: JobPanePhoneBarKey) => void; noteOpen?: boolean; noteSaves?: number }
 
 /** Split on first ` · ` so job names containing ` · ` stay intact. */
 export function splitScheduleDetailRowLabel(label: string): { hcp: string; jobName: string } {
@@ -1256,6 +1248,8 @@ export default function DetailJobModal({
   const mySubPay = useMySubPay(jobId, forSub && open)
   const subPay = mySubPay?.onRoster ? { words: subPayWords(mySubPay), portalUrl: mySubPay.portalUrl } : null
   const [noteSheetOpen, setNoteSheetOpen] = useState(false)
+  /** Notes the sheet has saved since the pane opened (finding 537): the tabbed window reads it through its bar. */
+  const [noteSheetSaves, setNoteSheetSaves] = useState(0)
   const jobDetailDateBandStyle = useMemo(
     (): CSSProperties =>
       narrowViewport
@@ -1559,8 +1553,8 @@ export default function DetailJobModal({
   const paneBarPress = useCallback((key: JobPanePhoneBarKey) => paneBarPressRef.current(key), [])
   useEffect(() => {
     if (!paneMode || !onPhoneBarChange) return
-    onPhoneBarChange(phonePane ? { stamp: stampDue, press: paneBarPress, noteOpen: noteSheetOpen } : null)
-  }, [paneMode, phonePane, stampDue, onPhoneBarChange, paneBarPress, noteSheetOpen])
+    onPhoneBarChange(phonePane ? { stamp: stampDue, press: paneBarPress, noteOpen: noteSheetOpen, noteSaves: noteSheetSaves } : null)
+  }, [paneMode, phonePane, stampDue, onPhoneBarChange, paneBarPress, noteSheetOpen, noteSheetSaves])
   useEffect(() => {
     if (!paneMode || !onPhoneBarChange) return
     return () => onPhoneBarChange(null)
@@ -3555,7 +3549,11 @@ export default function DetailJobModal({
             draft={threadNotes.draft}
             onDraftChange={threadNotes.setDraft}
             submitting={threadNotes.submitting}
-            onSave={(tagged) => threadNotes.submitNote(tagged)}
+            onSave={async (tagged) => {
+              const ok = await threadNotes.submitNote(tagged)
+              if (ok) setNoteSheetSaves((n) => n + 1)
+              return ok
+            }}
             onClose={() => setNoteSheetOpen(false)}
             tagJobId={fullJob?.id ?? null}
             canTag={threadNotes.canPost && canTagInJobNotes(authRole)}

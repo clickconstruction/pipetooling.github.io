@@ -38,7 +38,7 @@ In a hurry? {{button:gray|Skip the boxes, just file the scan}} files the photo o
 ## What you get
 
 - The row shows {{chip:green|signed}} with the date on the paper. On **People → Subs** the pill reads **W-9**.
-- **View signed** opens the record. It shows the typed answers and the line *signed on paper … by …, keyed in from paper*. It lists any required boxes left blank. It holds {{button:outline|Open the filled PDF}} and {{button:outline|Open the paper scan}}. Opening either is limited to devs, controllers and pay-approved leaders. Each open is logged.
+- **View signed** opens the record. It shows the typed answers and the line *signed on paper … by …, keyed in from paper*. It lists any required boxes left blank. It holds {{button:outline|Open the filled PDF}} and {{button:outline|Open the paper scan}}. A form that holds a hidden number opens for devs, controllers and pay-approved leaders. Any other form opens for the office. Each open is logged.
 - The sub's portal lists the form under **Paperwork on file**.
 
 The sub's signature is never typed for them. It stays on the scan. The filled PDF's Sign Here line is left blank on purpose.
