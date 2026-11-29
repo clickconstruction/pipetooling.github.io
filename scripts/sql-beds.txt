@@ -105,6 +105,7 @@ lien-void-paper
 legal-firm-coverage
 job-warranty
 combine-rows
+combine-in-kind
 dev-clock-session-write
 calling-lock-takeover
 on-site-move

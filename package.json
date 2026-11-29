@@ -157,6 +157,7 @@
     "test:pg:stage-checklist-items": "bash scripts/pgtest-stage-checklist-items.sh",
     "test:pg:start-checks": "bash scripts/pgtest-start-checks.sh",
     "test:pg:combine-rows": "bash scripts/pgtest-combine-rows.sh",
+    "test:pg:combine-in-kind": "bash scripts/pgtest-combine-in-kind.sh",
     "test:pg:on-site-move": "bash scripts/pgtest-on-site-move.sh",
     "test:pg:on-site-guards": "bash scripts/pgtest-on-site-guards.sh",
     "test:pg:pay-log-screen": "bash scripts/pgtest-pay-log-screen.sh",
