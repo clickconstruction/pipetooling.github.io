@@ -13,7 +13,7 @@ import { materializeQuickSendRow, readKeptSigner, readPortalSlugIfLive, sendPers
 import { useToastContext } from '../../contexts/ToastContext'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
@@ -101,7 +101,8 @@ export function ContractSendWindow({
 }) {
   const { showToast } = useToastContext()
   /** A phone: Cancel and Send email stand a fingertip tall. A desk adds nothing. */
-  const pressFloor = paperPressFloor(useNarrowViewport640())
+  const narrow = useNarrowViewport640()
+  const pressFloor = paperPressFloor(narrow)
   const [email, setEmail] = useState(initialEmail)
   const [signerName, setSignerName] = useState(() => signerNameToOpenOn(initialSignerName, target?.personName))
   const [signerTitle, setSignerTitle] = useState(initialSignerTitle ?? '')
@@ -288,7 +289,8 @@ export function ContractSendWindow({
     }
   }
 
-  const field = { display: 'block', width: '100%', marginTop: '0.25rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', fontWeight: 400 } as const
+  // On a phone a box stands a fingertip tall and types at 16 px (finding 439: 38 px at 375).
+  const field = { display: 'block', width: '100%', marginTop: '0.25rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', fontWeight: 400, ...paperBoxFloor(narrow) } as const
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 714, paddingTop: 'var(--app-top-chrome, 0px)' }}>

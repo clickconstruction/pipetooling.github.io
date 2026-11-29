@@ -44,6 +44,9 @@ export const whyGc = (jobNumber: string | null | undefined): string => ((jobNumb
 
 const KIND_WORDS: Record<SiteCompanyKind, string> = { supply_house: 'Supply house', sub: 'Sub', trade: 'Trade company', gc: 'GC' }
 
+/** Where the Contract library opens: People, its Contracts tab. The ask window leads there when no paper is ticked. */
+export const CONTRACT_LIBRARY_PATH = '/people?tab=contracts'
+
 export const SITE_ASK_WORDS = {
   heading: 'Outside companies on this site',
   /** Under the heading on the development's page: what the press does, in one sentence. */
@@ -55,6 +58,8 @@ export const SITE_ASK_WORDS = {
   nobody: 'Nobody to sign is on file.',
   heldNoEmail: 'Held: no email on file.',
   none: 'Nothing waiting on an outside company. No company is on a job or a bid at this site yet.',
+  /** After the press that leads to the Contract library, when no paper there is ticked Secrecy agreement (finding 441). */
+  noPaperTail: 'to tick one, then come back here.',
   site: 'Site',
   paper: 'Paper',
   notYet: 'Not yet',

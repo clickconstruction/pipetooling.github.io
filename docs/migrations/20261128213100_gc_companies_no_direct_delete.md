@@ -1,6 +1,8 @@
 # 20261128213100_gc_companies_no_direct_delete.sql (2026-11-28, v2.8792)
 
-Trade partners' table takes no direct delete. Punch list #449. The person's answer of 2026-11-28, asked whether to *build card #449's migration, unarmed*: **Picks stand**, and the pick was yes. The answer covers the build. The push waits on its own yes.
+Trade partners' table takes no direct delete. Punch list #449. The person's answer of 2026-11-28, asked whether to *build card #449's migration, unarmed*: **Picks stand**, and the pick was yes. The answer covers the build. The push took its own yes, the person's typed line of 2026-11-29.
+
+**Applied** to prod on 2026-11-29 at 04:35 UTC with `bash scripts/db-push.sh`, a minute after #10151 merged, after a dry run that named this file alone. A later-stamped migration was already on prod, so the plain push asked for `--include-all` and the script's retry applied it. The drift check then read 1,517 versions applied of 1,517. The four reads below answered as expected before the push and after it.
 
 ## Why
 
