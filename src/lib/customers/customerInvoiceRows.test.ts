@@ -28,7 +28,7 @@ function inv(p: Partial<CustomerInvoiceInput>): CustomerInvoiceInput {
 
 const JOBS = [
   { id: 'j1', label: '941' },
-  { id: 'j2', label: '972' },
+  { id: 'j2', label: '9003' },
 ]
 
 describe('invoiceChannelLabel', () => {
@@ -88,7 +88,7 @@ describe('buildCustomerInvoiceRows', () => {
     const jobs = [
       { id: 'j1', label: '941', status: 'billed', revenue: 1200 }, // has an invoice → invoice arm
       { id: 'hcp', label: 'HCP-12', status: 'paid', revenue: 8_400 }, // HCP-era: no invoice rows → shell arm
-      { id: 'w', label: '972', status: 'working', revenue: 5_000 }, // unbilled → nothing
+      { id: 'w', label: '9003', status: 'working', revenue: 5_000 }, // unbilled → nothing
     ]
     const { totals } = buildCustomerInvoiceRows(
       [inv({ id: 'b', job_id: 'j1', status: 'billed', amount: 1000 })],
@@ -116,14 +116,14 @@ describe('buildCustomerInvoiceRows', () => {
     expect(rows.map((r) => r.key)).toEqual(['b', 'c', 'a'])
     expect(rows.find((r) => r.key === 'b')!.partLabel).toBe('#2')
     expect(rows.find((r) => r.key === 'c')!.partLabel).toBeNull()
-    expect(rows.find((r) => r.key === 'c')!.jobLabel).toBe('972')
+    expect(rows.find((r) => r.key === 'c')!.jobLabel).toBe('9003')
   })
 })
 
 describe('a bill an in-kind deal pays (punch list #301)', () => {
   const jobs = [
     { id: 'j1', label: '941', in_kind_arrangement_id: 'deal-1' },
-    { id: 'j2', label: '972' },
+    { id: 'j2', label: '9003' },
   ]
 
   it('a covered bill is scheduled: it has no age, however old it is', () => {

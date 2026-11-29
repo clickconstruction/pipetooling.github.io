@@ -104,6 +104,8 @@ export type PartyPaperRow = {
   site_prints_address?: boolean | null
   /** The party's name as the paper keeps it, when the read asks for it. */
   party_name?: string | null
+  /** The name a person's own paper is filed under, when the read asks for it (punch list #439): a roster sub's paper for a site. */
+  person_name?: string | null
 }
 
 /** The moment a paper sorts on: the day it was signed, the moment it was sent, or the moment it was made. */

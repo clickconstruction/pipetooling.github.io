@@ -91,6 +91,17 @@ export function canOpenBids(role: Role): role is BidsRole {
 }
 
 /**
+ * What the page says in place of Bids (punch list #306, found on a live walk of 2026-11-13). A role that may not open
+ * Bids is told so. A role that was never read is not a refusal: with the network cut the role read fails, and the page
+ * said *You do not have access to Bids.* to a crew member on a site walk. With no signal it says there is no signal,
+ * and with a signal and still no role it says the read failed.
+ */
+export function bidsClosedWords(role: Role, online: boolean): string {
+  if (role != null) return 'You do not have access to Bids.'
+  return online ? 'Bids could not read your role. Reload the page to try again.' : 'There is no signal, so Bids cannot open. It opens by itself when the signal is back.'
+}
+
+/**
  * What the router does with a tab this role may not open:
  * - `silent` — rewrite to the Bid board without a word (dev-only robot lenses, Day book, Bid Costs);
  * - `announced` — say so first through the role gate (`bids-office-tab`, v2.2882), then land on the board.

@@ -12,7 +12,15 @@
  * `&legalTab=fees|timeline` (the Dashboard's Needs you line, the guides, bookmarks) are mapped
  * by `legalDeskRedirect` and the Jobs page sends them here with `replace`.
  */
-import type { DeskView, Tab } from '../../components/jobs/legal/legalDeskShared'
+
+/**
+ * The Legal desk's tabs and its two views. Their home is here, beside the kernel that reads and writes the desk's
+ * address (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/jobs/legal/legalDeskShared.tsx` exports them again.
+ */
+export const TABS = ['narrative', 'account', 'paper', 'evidence', 'fees_steps', 'timeline', 'themes'] as const
+export type Tab = (typeof TABS)[number]
+export type DeskView = 'accounts' | 'map'
 
 export const LEGAL_DESK_PATH = '/legal-desk'
 

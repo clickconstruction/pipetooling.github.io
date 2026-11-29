@@ -267,7 +267,7 @@ export function exampleJob(jobs: readonly WhereFilesGoJob[]): WhereFilesGoJob | 
   return jobs.find((j) => has(j.hcp_number) && has(j.job_name)) ?? jobs.find((j) => has(j.hcp_number) || has(j.job_name)) ?? null
 }
 
-/** A job's label on a list under the cards: `972 · Oak Hollow Bldg C`, the desk's shape. */
+/** A job's label on a list under the cards: `9003 · Oak Hollow Bldg C`, the desk's shape. */
 export function jobLabel(job: Pick<WhereFilesGoJob, 'id' | 'hcp_number' | 'job_name' | 'customer_name'>): string {
   const number = (job.hcp_number ?? '').trim()
   const name = (job.job_name ?? '').trim() || (job.customer_name ?? '').trim()

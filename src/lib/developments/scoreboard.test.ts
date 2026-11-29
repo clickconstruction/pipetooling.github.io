@@ -37,9 +37,9 @@ const label = (j: MemberJob) => `JP${j.click_number}`
 const jobs = [
   job({ id: 'j612', status: 'paid', revenue: 241431 }),
   job({ id: 'j583', status: 'working', revenue: 16000, pct_complete: 20 }),
-  job({ id: 'j1091', status: 'working', revenue: 0, pct_complete: 75 }),
+  job({ id: 'j9002', status: 'working', revenue: 0, pct_complete: 75 }),
   job({ id: 'j958', status: 'waiting', revenue: 54514 }),
-  job({ id: 'j224', status: 'paid', revenue: 894971 }),
+  job({ id: 'j9001', status: 'paid', revenue: 894971 }),
   job({ id: 'j953', status: 'waiting', revenue: 0 }),
 ]
 const labor: SiteLaborRead = {
@@ -48,7 +48,7 @@ const labor: SiteLaborRead = {
     byJobId: new Map([
       ['j612', { jobId: 'j612', hours: 1842, costUsd: 55410, days: 118, people: [] }],
       ['j583', { jobId: 'j583', hours: 54, costUsd: 1296, days: 5, people: [] }],
-      ['j1091', { jobId: 'j1091', hours: 99, costUsd: 2594, days: 7, people: [] }],
+      ['j9002', { jobId: 'j9002', hours: 99, costUsd: 2594, days: 7, people: [] }],
     ]),
     siteDays: 125,
     people: 5, daysKnown: true,
@@ -60,11 +60,11 @@ const costs: SiteCostsRead = {
   byJobId: new Map([
     ['j612', costRow('j612', 18400, 53770, 9100)],
     ['j583', costRow('j583', 0, 1480, 0)],
-    ['j1091', costRow('j1091', 0, 0, 3732)],
-    ['j224', costRow('j224', 0, 812300, 0)],
+    ['j9002', costRow('j9002', 0, 0, 3732)],
+    ['j9001', costRow('j9001', 0, 812300, 0)],
   ]),
 }
-const overhead: SiteOverheadRead = { state: 'read', byJobId: new Map([['j612', { usd: 14920, days: 118 }], ['j583', { usd: 610, days: 5 }], ['j1091', { usd: 890, days: 7 }]]) }
+const overhead: SiteOverheadRead = { state: 'read', byJobId: new Map([['j612', { usd: 14920, days: 118 }], ['j583', { usd: 610, days: 5 }], ['j9002', { usd: 890, days: 7 }]]) }
 
 describe('buildScoreboard', () => {
   const model = buildScoreboard({ jobs, invoices: [], jobLabel: label, labor, costs, overhead })
@@ -88,19 +88,19 @@ describe('buildScoreboard', () => {
   })
 
   it('a job with no price that costs wears the flag and its profit is the loss', () => {
-    expect(row('j1091').flags).toContain('no-price')
-    expect(row('j1091').m.profit).toBe(-7216)
+    expect(row('j9002').flags).toContain('no-price')
+    expect(row('j9002').m.profit).toBe(-7216)
   })
 
   it('a pass-through job is materials only and set aside from the margin on work', () => {
-    expect(row('j224').flags).toContain('materials-only')
+    expect(row('j9001').flags).toContain('materials-only')
     expect(model.work).toEqual({ earned: 241431 + 3200 + 0 + 27257, profit: 89831 + (3200 - 3386) + -7216 + 27257, jobs: 4 })
     expect(scoreboardWorkWords(model.work)).toBe(`${Math.round(((89831 - 186 - 7216 + 27257) / (241431 + 3200 + 27257)) * 100)}% on work`)
   })
 
   it('jobs with nothing on them fold, the rest sort by earned biggest first', () => {
     expect(model.empties.map((r) => r.jobId)).toEqual(['j953'])
-    expect(model.rows.map((r) => r.jobId)).toEqual(['j224', 'j612', 'j958', 'j583', 'j1091'])
+    expect(model.rows.map((r) => r.jobId)).toEqual(['j9001', 'j612', 'j958', 'j583', 'j9002'])
     expect(scoreboardFoldWords(1)).toBe('Nothing on them yet · 1 job')
   })
 
@@ -115,7 +115,7 @@ describe('buildScoreboard', () => {
 
   it('a sort by profit the other way puts the loss first; the same tile turns the order', () => {
     const asc = buildScoreboard({ jobs, invoices: [], jobLabel: label, labor, costs, overhead, sort: { key: 'profit', desc: false } })
-    expect(asc.rows[0]!.jobId).toBe('j1091')
+    expect(asc.rows[0]!.jobId).toBe('j9002')
     expect(nextScoreboardSort({ key: 'earned', desc: true }, 'earned')).toEqual({ key: 'earned', desc: false })
     expect(nextScoreboardSort({ key: 'earned', desc: false }, 'cost')).toEqual({ key: 'cost', desc: true })
   })

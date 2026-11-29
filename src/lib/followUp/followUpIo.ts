@@ -17,7 +17,7 @@ import type { HeardPromiseKind } from '../messages/promises'
 import type { PushHoursByUser } from '../messages/pushHours'
 import { loadPushHoursOf } from '../messages/pushHoursIo'
 import { supabase } from '../supabase'
-import { checkSupabaseError, DatabaseError, formatErrorMessage } from '../../utils/errorHandling'
+import { checkSupabaseError, DatabaseError, formatErrorMessage, withRetry, type RetryOptions, type SupabaseClientResult } from '../../utils/errorHandling'
 import { formatDenverCalendarDayShort } from '../../utils/dateUtils'
 import { noReplyBody } from './noReply'
 import { loadDoneFold, type DoneFoldRows } from './doneFoldIo'
@@ -168,21 +168,54 @@ function jobArgs(job: JobRef | null): { p_job_kind: string | null; p_job_id: str
   return { p_job_kind: job?.kind ?? null, p_job_id: job?.id ?? null }
 }
 
+/**
+ * The queue's reads try again when a failure is safe to send again (finding 333): two more tries, a beat apart.
+ *
+ * The queue asks eight reads at once and three more for the jobs' states. Each waits on the sign-in lock, and on a
+ * slow phone one of them loses it. A bare read threw that at once, so the page drew *The app was busy renewing your
+ * sign-in… Try again.* over the queue. A lost lock is the one failure always safe to send again, since the request
+ * never left. It is now a quiet second try, inside the read (`withRetry`, as the addresses on file since v2.8756),
+ * never from the panel, which would loop on a held lock.
+ *
+ * Shorter than the app's usual three tries from a second: a lost signal is tried again too, and the kept queue's
+ * stamp should say *could not read again* soon. With these it says so 0.75 to 1.5 seconds later than it did.
+ * A refusal and a statement that timed out are never sent again (`isRetryableError`).
+ */
+export const QUEUE_READ_RETRY: RetryOptions = { maxRetries: 2, initialDelay: 500 }
+
+/** One read of the queue: asked, checked, and asked again while its failure is safe to send again. Rejects with the read's own error, as a bare read did. */
+function readAgain<T>(ask: () => PromiseLike<SupabaseClientResult<T>>, doing: string, retry: RetryOptions): Promise<{ data: T; error: null }> {
+  return withRetry(async () => {
+    const result = await ask()
+    checkSupabaseError(result, doing)
+    return result
+  }, retry)
+}
+
+/**
+ * Every read of a batch, then the first failure in the batch's own order. A bare `Promise.all` over reads that try
+ * again would say whichever gave up first, where the queue always said the first in its list.
+ */
+async function allInOrder<T extends readonly unknown[]>(reads: { [K in keyof T]: Promise<T[K]> }): Promise<T> {
+  const settled = await Promise.allSettled(reads)
+  const failed = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+  if (failed) throw failed.reason
+  return settled.map((r) => (r as PromiseFulfilledResult<unknown>).value) as unknown as T
+}
+
 /** The states of the open people's jobs: a bid's outcome, a GC project's stage, a Pipeline job's status. */
-async function loadJobStates(db: SupabaseClient, jobs: readonly ContactJobRow[]): Promise<LaneJobRows> {
+async function loadJobStates(db: SupabaseClient, jobs: readonly ContactJobRow[], retry: RetryOptions): Promise<LaneJobRows> {
   const ids = (pick: (j: ContactJobRow) => string | null) => [...new Set(jobs.map(pick).filter((id): id is string => Boolean(id)))]
   const bidIds = ids((j) => j.bid_id)
   const projectIds = ids((j) => j.project_id)
   const pipelineIds = ids((j) => j.jobs_ledger_id)
-  const none = { data: [], error: null }
-  const [bids, projects, pipeline] = await Promise.all([
-    bidIds.length ? db.from('bids').select('id, outcome').in('id', bidIds) : none,
-    projectIds.length ? db.from('gc_projects').select('project_id, stage, lost_on').in('project_id', projectIds) : none,
-    pipelineIds.length ? db.from('jobs_ledger').select('id, status').in('id', pipelineIds) : none,
+  const none = Promise.resolve({ data: [] as unknown[], error: null })
+  const read = (ask: () => PromiseLike<SupabaseClientResult<unknown[]>>, doing: string) => readAgain(ask, doing, retry)
+  const [bids, projects, pipeline] = await allInOrder([
+    bidIds.length ? read(() => db.from('bids').select('id, outcome').in('id', bidIds), 'load the bids of the people waiting on us') : none,
+    projectIds.length ? read(() => db.from('gc_projects').select('project_id, stage, lost_on').in('project_id', projectIds), 'load the GC projects of the people waiting on us') : none,
+    pipelineIds.length ? read(() => db.from('jobs_ledger').select('id, status').in('id', pipelineIds), 'load the Pipeline jobs of the people waiting on us') : none,
   ])
-  checkSupabaseError(bids, 'load the bids of the people waiting on us')
-  checkSupabaseError(projects, 'load the GC projects of the people waiting on us')
-  checkSupabaseError(pipeline, 'load the Pipeline jobs of the people waiting on us')
   return {
     bids: (bids.data ?? []) as LaneJobRows['bids'],
     projects: (projects.data ?? []) as LaneJobRows['projects'],
@@ -212,7 +245,8 @@ async function pingHanded(db: SupabaseClient, contactId: string): Promise<void> 
 }
 
 /** Follow up's reads and presses on a client: the app's own unless a test hands it another. */
-export function supabaseFollowUpIo(client: unknown = supabase): FollowUpIo {
+export function supabaseFollowUpIo(client: unknown = supabase, opts: { /** The queue's tries; `QUEUE_READ_RETRY` unless a test hands it its own. */ retry?: RetryOptions } = {}): FollowUpIo {
+  const retry = opts.retry ?? QUEUE_READ_RETRY
   // The cut 1 and cut 2 tables join the generated types with the lead's types PR; until then the client is untyped.
   const db = client as SupabaseClient
   const call = async <T>(fn: string, args: Record<string, unknown>, doing: string): Promise<T> => {
@@ -222,30 +256,24 @@ export function supabaseFollowUpIo(client: unknown = supabase): FollowUpIo {
   }
   return {
     async loadQueue(todayYmd) {
-      const [contacts, channels, inbound, notes, autos, heard, owed, jobs, callTasks, setAside] = await Promise.all([
-        db.from('contacts').select(CONTACT_COLUMNS),
-        db.from('contact_channels').select(CHANNEL_COLUMNS),
+      // Each read is tried again when it fails in a way that is safe to send again (`QUEUE_READ_RETRY`, finding 333).
+      const read = (ask: () => PromiseLike<SupabaseClientResult<unknown[]>>, doing: string) => readAgain(ask, doing, retry)
+      const [contacts, channels, inbound, notes, autos, heard, owed, jobs, callTasks, setAside] = await allInOrder([
+        read(() => db.from('contacts').select(CONTACT_COLUMNS), 'load the people Follow up reads'),
+        read(() => db.from('contact_channels').select(CHANNEL_COLUMNS), 'load their numbers and addresses'),
         // Their lines in while the conversation is open or snoozed: the queue reads each person's newest.
-        db.from('messages').select(`${MESSAGE_COLUMNS}, contact:contacts!inner(state)`).eq('direction', 'in').in('contact.state', ['waiting', 'snoozed']),
-        db.from('messages').select(MESSAGE_COLUMNS).eq('channel', 'note').or('back_on.not.is.null,back_words.not.is.null'),
+        read(() => db.from('messages').select(`${MESSAGE_COLUMNS}, contact:contacts!inner(state)`).eq('direction', 'in').in('contact.state', ['waiting', 'snoozed']), 'load the lines waiting on us'),
+        read(() => db.from('messages').select(MESSAGE_COLUMNS).eq('channel', 'note').or('back_on.not.is.null,back_words.not.is.null'), 'load the notes with a day'),
         // The app's own texts back to them (v2.6012): they close nothing, and the New lane's row says the app texted back.
-        db.from('messages').select(`${MESSAGE_COLUMNS}, contact:contacts!inner(state)`).eq('auto', true).in('contact.state', ['waiting', 'snoozed']),
-        db.from('message_promises').select(PROMISE_COLUMNS).or(`state.eq.offered,and(state.eq.written,day.gte.${todayYmd})`),
-        db.from('contact_owed').select(OWED_COLUMNS).is('done_at', null),
-        db.from('contact_jobs').select(JOB_COLUMNS).in('contact.state', ['waiting', 'snoozed']),
+        read(() => db.from('messages').select(`${MESSAGE_COLUMNS}, contact:contacts!inner(state)`).eq('auto', true).in('contact.state', ['waiting', 'snoozed']), 'load the texts the app sent back'),
+        read(() => db.from('message_promises').select(PROMISE_COLUMNS).or(`state.eq.offered,and(state.eq.written,day.gte.${todayYmd})`), 'load the days heard'),
+        read(() => db.from('contact_owed').select(OWED_COLUMNS).is('done_at', null), 'load what we owe'),
+        read(() => db.from('contact_jobs').select(JOB_COLUMNS).in('contact.state', ['waiting', 'snoozed']), 'load the jobs of the people waiting on us'),
         // The calls to make (v2.5596), fail-soft before the push.
         loadOpenCallTasks(db),
         // The notices set aside this week (v2.6231), fail-soft before the push: a read that fails leaves the fold out.
         loadSetAside(db),
       ])
-      checkSupabaseError(contacts, 'load the people Follow up reads')
-      checkSupabaseError(channels, 'load their numbers and addresses')
-      checkSupabaseError(inbound, 'load the lines waiting on us')
-      checkSupabaseError(notes, 'load the notes with a day')
-      checkSupabaseError(autos, 'load the texts the app sent back')
-      checkSupabaseError(heard, 'load the days heard')
-      checkSupabaseError(owed, 'load what we owe')
-      checkSupabaseError(jobs, 'load the jobs of the people waiting on us')
       const jobRows = (jobs.data ?? []) as unknown as ContactJobRow[]
       const people = (contacts.data ?? []) as unknown as EmbeddedContact[]
       const lines = [
@@ -262,7 +290,7 @@ export function supabaseFollowUpIo(client: unknown = supabase): FollowUpIo {
         heard: (heard.data ?? []) as unknown as MessagePromiseRow[],
         owed: (owed.data ?? []) as unknown as ContactOwedRow[],
         jobs: jobRows,
-        jobStates: await loadJobStates(db, jobRows),
+        jobStates: await loadJobStates(db, jobRows, retry),
         callTasks,
         setAside,
       }

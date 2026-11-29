@@ -10,7 +10,7 @@ const addendum = row({ id: 'r2', name: 'Addendum 1', link: 'https://drive.google
 const items = planSetsForBid([issued, addendum], { plans_link: 'https://drive.google.com/drive/folders/issued/' })
 
 function state(over: Partial<BidJobPlanState> & { job_id: string }): BidJobPlanState {
-  return { bid_id: 'b1', hcp_number: null, click_number: '972', job_name: 'Harlow Ranch gas test', part_id: 'p1', part_name: 'The Lodge', set_id: 's1', set_name: 'Issued set', set_kind: 'issued', set_dated: '2026-09-14', set_link: 'https://drive.google.com/drive/folders/issued', set_came_at: '2026-10-20T15:00:00Z', ...over }
+  return { bid_id: 'b1', hcp_number: null, click_number: '9003', job_name: 'Harlow Ranch gas test', part_id: 'p1', part_name: 'The Lodge', set_id: 's1', set_name: 'Issued set', set_kind: 'issued', set_dated: '2026-09-14', set_link: 'https://drive.google.com/drive/folders/issued', set_came_at: '2026-10-20T15:00:00Z', ...over }
 }
 
 describe('pricedOnItem', () => {
@@ -53,7 +53,7 @@ describe('partMovedOnNotes', () => {
       state({ job_id: 'j3', click_number: '983', part_id: 'p2', part_name: 'The Bunker', set_id: 's3', set_name: 'Permit set', set_dated: null, set_link: 'https://drive.google.com/drive/folders/permit' }),
     ])
     expect(notes.map((n) => n.words)).toEqual([
-      'On The Lodge, JP972 and JP980 now build from Addendum 2, dated Oct 14, 2026. This bid was priced on Issued set.',
+      'On The Lodge, JP9003 and JP980 now build from Addendum 2, dated Oct 14, 2026. This bid was priced on Issued set.',
       'On The Bunker, JP983 now builds from Permit set. This bid was priced on Issued set.',
     ])
     expect(notes[0]!.jobs.map((j) => j.id)).toEqual(['j1', 'j2'])

@@ -1,8 +1,24 @@
-import type { JobThreadActivityItem } from '../../components/JobThreadNotesPanel'
-import type { JobThreadNoteStats } from '../../hooks/useJobThreadNotes'
+import type { JobThreadActivityItem } from '../jobThreadActivityItem'
 import { CUSTOMER_EVENT_TYPES, type JobActivityEvent } from '../jobActivityEvent'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { messageChannelWord, messageLineParts, messageTone, messageWho, type JobActivityMessage } from './jobActivityMessages'
+
+/**
+ * A job's note and report counts with the newest of each, as `get_job_thread_note_stats` answers them. Its home is here, beside the box that reads them
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/hooks/useJobThreadNotes.ts` exports it again.
+ */
+export type JobThreadNoteStats = {
+  note_count: number
+  last_note_at: string | null
+  last_note_body: string | null
+  last_note_author_name: string | null
+  report_count: number
+  last_report_at: string | null
+  last_report_author_name: string | null
+  last_report_template_name: string | null
+  last_report_preview: string | null
+}
 
 /**
  * Feed shaping for the Pipeline row "Job activity" box (wide desktop only):

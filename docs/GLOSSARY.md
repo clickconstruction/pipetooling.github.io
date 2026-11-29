@@ -220,6 +220,9 @@ The roster in the section lists each person who can open the job against each pa
 The chip *2 papers to sign* in the job window's head counts them.
 A sub with no login signs on their own page: the card **Work on J2391** stands in for the job's rows until each paper is signed (v2.7675, `SubPortalJobPapersCard.tsx`).
 **The prompt** (v2.7652, `JobPapersGate.tsx`): opening a job you owe a paper on draws **Before you open J…** in place of the job, with **Read and sign** on the first paper not signed and **Open the job** when nothing is left.
+Since v2.8801 a login tied to no People file reads on the prompt which presses fix it, **Create roster row** or **Link account** on the person's desk, with a door: **Open your desk** in a new tab for the office, **Call office** for everyone else.
+Since v2.8812 the prompt that stands in place of a job draws the job locked: grey bars with no word in them behind a frosted sheet, a lock, the job's number and how many papers unlock it, with the card on top ([`JobLockedSheet.tsx`](../src/components/jobs/JobLockedSheet.tsx), `lockedSheetWords`), in the window and in Job Mode, and never once nothing is left to sign.
+The office's roster says the same on the person's row with **Open their desk**, and names over its table who cannot sign yet (`jobPapersNoFile.ts`).
 A locked job in a list shows its number and a lock, never its name, for everyone but the office.
 The Needs you line **Papers to sign** leads to the prompt.
 Each person's copy is a line on Documents → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
@@ -1103,6 +1106,7 @@ The Document builder's block on the same page, *Secrecy on your jobs*, is anothe
 A job's **sample** (v2.8506) is the paper for that job's settings as a PDF, with a made-up job and signer and SAMPLE across each page, drawn by `open-job-paper-sample` from the same assembly a signer reads.
 It is the GC's to download from that block, and it is never for signing.
 The **read-revision rule**: a job that is not a ZZ Test job takes such a paper only at the revision an attorney read, where it is required, where its settings change and where it is read or signed (`job_paper_read_problem`).
+Since v2.8842 the settings page no longer holds a press for it and warns in amber instead, on any job, that no attorney has read the paper as it reads today (`readRuleWarning`), on the owner's call of 2026-11-29 to lift the rule for a warning, and the database's own refusal goes with a held migration.
 A signed copy keeps the picks, their plain words (`said`) and a **seal**, a SHA-256 of its settings, blanks and clauses with their versions (`contract_paper_seal`), and is signed only when all of it matches what `job_paper_clauses` reads at that moment.
 Since v2.8154 the sign page sends the seal it showed, the signed record draws **The job's settings when this was signed** with a line that says whether the seal still holds ([`jobPaperSettings.ts`](../src/lib/contracts/jobPaperSettings.ts), `SignedJobSettings`), and the job's **Add a paper** list holds such a paper until the page that sets a job's settings is built.
 Since v2.8020 its preview has a **Summary**, the picks in the list's own plain words under the **level** they make, a name and the kind of place it sits beside and never a score, and **Print the sample**, the same paper for a made-up party with SAMPLE across every page ([`paperSummary.ts`](../src/lib/contracts/paperSummary.ts)).
@@ -1254,6 +1258,8 @@ UI name (since v2.1411) for a **contract template** — a named bundle of Contra
 Assigning a packet materializes each of its documents on the person as an unsent copy (existing copies are kept and filled from the book when empty).
 Managed on the **Packets** tab of the **Contract library** modal (which merged the old Contract Book and Manage templates modals);
 one-off sends don't need a packet — see quick send (v2.1410).
+A **kept paper** (v2.8807, punch list #451) is a library document of plain words made from a paper built from settings for one set of picks, by **Keep these words as a paper** in the window **Build a paper from settings** on a site's Turn on panel ([`KeptPaperBuilderWindow.tsx`](../src/components/contracts/KeptPaperBuilderWindow.tsx), [`keptPaper.ts`](../src/lib/contracts/keptPaper.ts)).
+Its tags keep the built paper, the revision and the level, and its line says whether an attorney has read that revision.
 
 **Database**: `contract_templates`, `contract_template_documents` (the Contract library documents live here too, one copy per packet), `person_contract_assignments`, `person_contract_documents`
 
@@ -1797,6 +1803,7 @@ A day with no job, the short Job Mode page, a job closed by its papers and a car
 It is the guides' feedback box moved to every page: the same `help_feedback` table, the same row security and the same inbox.
 At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
+While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
 the start is the note's `kind` (`want`, `confusing`, `broken`), and the last two may be sent with no words.
@@ -2127,7 +2134,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   The owner and a dev read it on every bid (the `bids` view), the others on their own.
 
 Guides `read-the-team-scores` and `read-your-estimating-score`;
-the card is `to-dos/team-scorecard/README.md`;
+the card was `to-dos/team-scorecard/README.md`, closed 2026-11-29 and kept in git history;
 access in `ACCESS_CONTROL.md` → People → Review → Scores.
 
 ### Team Summary (People → Review)
@@ -3389,7 +3396,7 @@ The person doing a task may add a place it lacks from where they stand (`TaskPla
 The giver adds it on **Where is it?** with **＋ Add the way in**, from the painted maps that come within a mile of the ring (`waysNearPlace` in `taskPlaceWay.ts`), a place chip that has one wears the paint's stroke and brings it along, and the doer sees the line on the place's picture with **Directions to the start** and **Open the map**;
 whoever reads the task reads the map (→ *Painted map*).
 The word a person reads is **place** and the mark on a map is a **dot**: *pin* is the pin bar's word for a pinned page, and *location* is where a person is.
-The train and its calls: `to-dos/task-places/README.md`.
+The train and its calls were on `to-dos/task-places/README.md`, closed 2026-11-29 and kept in git history.
 
 ### Painted map
 Lines somebody walked, drove or drew by hand on the view from above, and named places with a word and a photo, on a job or a development (punch list #345;
@@ -4096,6 +4103,7 @@ never updated;
 since v2.6735 (punch list #280) the list reads them through `development_history_heads` — every column but the body, its first 400 characters and its length — and the whole body comes by id when *more ›* opens the window, or once for the site when a search is typed.
 **Questions on a record** (v2.6052, punch list #208 PR 4b): the Job window's Job tab, under *Where it stands*, and the Bid window's read tab, above the notes, draw *Questions on this job* / *Questions on this bid* (`RecordQuestions.tsx` over `lib/developments/recordQuestions.ts` and `fetchRecordQuestions.ts`) for the office team: the record's requests from both lanes, open first with the wait, then answered with the thread, a bid's question marked *asked on BP418* on the job it became, and **Ask the estimators** / **Ask Dispatch** opening the page's Ask sheet (`DevelopmentAskSheet`) with the record as its one About.
 **Put the N in** (v2.6046, PR 3): the *not in it* line's press sets `development_id` on every piece at the address in one transaction (`put_in_development`, SECURITY INVOKER, the caller's own update policies deciding row by row) after a confirm window with the counts before and after.
+Since v2.8802 the job form's **Development** pick asks before it takes a saved job out of a development whose secrecy is on, since the job then opens to everyone at once: a red confirm with **Take it out and open the job** and **Keep it in** (`leaveSecretSite.ts`, `useLeaveSecretDevelopment.ts`).
 The Plans card (v2.6048, PR 5) shows the question it asked the estimators while it waits and the answer when it comes (`plansAskOnRecord`, `plansAskLine`).
 Pairing (v2.6051): every write of the Jobs & bids look's pair mode — Pair, Pair the N, Unpair, Mark won — opens a confirm window in the chips' shape first (`lib/developments/pairingConfirm.ts`) and its toast carries the way back.
 An estimator (v2.6053, PR 6) reads the page through `list_development_overview`, a definer read with no money column, so the page draws no dollar, one head line for Money and no Job window for the role (`readDoor.ts`;
@@ -7220,7 +7228,20 @@ Since v2.8669 a development's page has **Papers for this site** too: the papers 
 Since v2.8710 **The proof** sits under those lines ([`SiteProof.tsx`](../src/components/developments/SiteProof.tsx), [`siteProof.ts`](../src/lib/addresses/siteProof.ts)): it counts the companies that signed and the ones asked, and **Make the packet** opens the packet as it prints, each company with who signed and the day, our own people as a count, with **Print**, which keeps a copy under Sent copies as `site_proof_packet`.
 Since v2.8715 the packet's window has **Download**, which makes one PDF in the browser, the list and then each signed copy as its record's **Open the PDF** gives it ([`siteProofPdf.ts`](../src/lib/addresses/siteProofPdf.ts), `siteProofCopiesIo.ts`): a copy that cannot be had is left out and named with its reason, the press names how many copies it goes for, and the PDF is kept under Sent copies as `site_proof_packet`.
 Since v2.8693 a development's page has the block **Secrecy on this site** ([`SiteSecrecy.tsx`](../src/components/jobs/SiteSecrecy.tsx), [`siteSecrecy.ts`](../src/lib/addresses/siteSecrecy.ts)): off, it offers **Turn on secrecy for this site**, whose panel picks the paper our own people sign and counts the jobs that shut and the people asked before its last press, and on, it says since when, the paper, the jobs that carry it and who has signed, with **Turn it off…**.
+Since v2.8847 the page's head draws the chip **Secrecy is on** while the block reads on, and a press on it scrolls to the block (`SITE_SECRECY_ANCHOR`, the block's `onOn`).
 A job's roster reads a site's paper with no **Take off**, and a sub who is not asked it as *not asked* (`siteSecrecyId`, `asked` in [`jobPapers.ts`](../src/lib/jobs/jobPapers.ts)).
+Since v2.8800 the panel names the place a paper is written as the **Contract library**, the name on its own button, opens that window in place with **Open the Contract library** ([`AgreementsContractLibrary.tsx`](../src/components/documents/AgreementsContractLibrary.tsx), with no **Send to…**), and reads the library again when the window saves or closes and when the person comes back to the tab.
+Since v2.8803 the block says how many jobs at the site's address are outside the development, which a development's secrecy does not shut, before the panel's blue press and while secrecy is on, with the page's own **Put the N in** (`SecrecyOutside`, `outsideSentence`).
+Since v2.8817 a development's page has **Outside companies on this site**, whose press **Ask every outside company on this site…** lists each supply house, sub, trade company and GC on the site's jobs and bids with who signs and where it stands, and emails the ticked ones a paper ticked **Secrecy agreement** with the site named ([`SiteAskWindow.tsx`](../src/components/developments/SiteAskWindow.tsx), [`siteCompanies.ts`](../src/lib/addresses/siteCompanies.ts)).
+The press acts on what is ready, holds a company with no email with its reason, and goes on past a send that fails.
+Since v2.8827 a roster sub's own paper can name a site in the plain send window (`personSitePlan`), the site's lists and the proof file it under the company the sub works for (`siteOutsidePaper`, `sitePaperCompany`), and the press asks a sub as it asks any company.
+Since v2.8810 a Contract library entry can carry the tick **Secrecy agreement**, set on its Add and Edit windows and never on a customer's contract, which is the tag `secrecy` in the entry's `tags`, kept out of the Tags box and drawn on the row as a chip ([`secrecyTag.ts`](../src/lib/contracts/secrecyTag.ts)).
+Since v2.8811 a site's Turn on panel lists only the entries with that tick (`secrecyPapers` over `isSecrecyPaper`), with no way to the rest but the library opened in place, and a paper kept from the builder's window carries the tick by itself (`keptTags`).
+A job's **Add a paper** and **Send a paper** still list every paper (`pickablePapers`).
+Since v2.8835 a job's **Add a paper** list has two presses under it, **Open the Contract library**, in place, and **Build one from settings**, which opens the built paper's settings page for the job, asks which of several, or says there is nothing to build from yet ([`jobBuildDoor.ts`](../src/lib/jobs/jobBuildDoor.ts), [`JobBuildDoorWindow.tsx`](../src/components/jobs/JobBuildDoorWindow.tsx)).
+Since v2.8839 that list, once it holds more than six papers, has a find box over the name, the packet and the office's tags, the groups *Secrecy agreements*, *Built from settings*, *Other papers* and *Forms* with the forms folded, and one line of facts a row ([`jobPaperPick.ts`](../src/lib/jobs/jobPaperPick.ts)).
+Since v2.8830 the panel's press **Build one from settings** is drawn whatever the library holds, and with no paper built from settings its window says so, links **Open Contracts and clauses** and names the by-hand road (`KEPT_WINDOW_SETTINGS_HREF`).
+Since v2.8832 **Send price requests** and **Add job account** draw an amber notice when secrecy is on for the site and a ticked supply house has not signed for it, with **Send the NDA…** for the office, and never block the send ([`SiteHoldNotice.tsx`](../src/components/developments/SiteHoldNotice.tsx), [`siteHold.ts`](../src/lib/addresses/siteHold.ts)).
 Since v2.8486 the look for a copy that is already out (v2.8325) reads the company's own contact and each named contact that points at it (`partyContactsToLook`, `findPartyContacts`), so a copy out under a person named there is found, and Escape closes the three windows the press draws.
 A paper with an outside company is a line tagged *Customer*, *Supply house* or *Not on a list*, under the chip **Outside companies**, and it says who signs after the party.
 Since v2.8419 a trade company's own paper, tagged *Trade company*, sits under **Staff and subs** with the subs who work there, where it sat under **GC projects** before.
@@ -7536,7 +7557,7 @@ A box that leaves the job is **retired**, one at a time on the phone or, since v
 Every change is one row: delivered, moved, used, returned, taken, cannot find, damaged or counted;
 **on hand** is the sum, a **count** resets the line and keeps its difference, and that difference is what the office reads as **missing**;
 **walked away** is what was bought and added less what was used, returned, taken or is still on site.
-A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `7D75-9246`, since v2.6796).
+A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`, read to people with a dash, `1A2B-3C4D`, since v2.6796).
 Scanned with no sign-in it opens the **box page** (v2.6797, punch list #294;
 `box-read`): since v2.7379 nothing a box holds, and since v2.7405 the company's card: the company's mark and name with the box's name under them on one plate, **Ask for a bid**, **Call**, *Moved, damaged or in the way?* and *Work with us* each opening a choice of a text or an email, and **Sign in to see what is inside**, never a part, a count, a photo, a place, the job, a price or a name (from v2.6797 it listed the parts with their counts, the newest photo and the place, and from v2.6799 searched that box's job;
 Taunya's call of 2026-11-15 put what is inside behind the sign-in);

@@ -38,27 +38,27 @@ import {
   writeCheckWords,
 } from './folderName'
 
-const job = { id: '7d759246-8476-4a37-884f-ed1562d5663f', number: '972', name: 'Oak Hollow Bldg C', customer: 'Oak Hollow HOA', address: '14 Oak Hollow Dr', year: 2026 }
+const job = { id: '1a2b3c4d-0000-4000-8000-000000009003', number: '9003', name: 'Oak Hollow Bldg C', customer: 'Oak Hollow HOA', address: '14 Oak Hollow Dr', year: 2026 }
 
 describe('folderName', () => {
   it('names a job by the pieces in the pattern’s order, joined by the dot', () => {
-    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, job)).toBe('972 · Oak Hollow Bldg C')
-    expect(folderName(['name', 'number'], job)).toBe('Oak Hollow Bldg C · 972')
-    expect(folderName(['year', 'number', 'customer', 'address'], job)).toBe('2026 · 972 · Oak Hollow HOA · 14 Oak Hollow Dr')
+    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, job)).toBe('9003 · Oak Hollow Bldg C')
+    expect(folderName(['name', 'number'], job)).toBe('Oak Hollow Bldg C · 9003')
+    expect(folderName(['year', 'number', 'customer', 'address'], job)).toBe('2026 · 9003 · Oak Hollow HOA · 14 Oak Hollow Dr')
   })
 
   it('skips a piece the job has no value for, and names a job with none of them by its id', () => {
-    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, name: null })).toBe('972')
+    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, name: null })).toBe('9003')
     expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, number: '  ' })).toBe('Oak Hollow Bldg C')
-    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { id: job.id })).toBe('Job 7d759246')
+    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { id: job.id })).toBe('Job 1a2b3c4d')
   })
 
   it('keeps the name Drive-safe as v2.6054’s press did: no backslashes, one space between words, capped', () => {
-    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, name: ' Oak\\Hollow   Bldg\tC ' })).toBe('972 · Oak Hollow Bldg C')
+    expect(folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, name: ' Oak\\Hollow   Bldg\tC ' })).toBe('9003 · Oak Hollow Bldg C')
     expect(driveSafeName('a\u0000b\u001fc')).toBe('a b c')
     const long = folderName(DEFAULT_JOB_FOLDER_PATTERN, { ...job, name: 'x'.repeat(200) })
     expect(long.length).toBeLessThanOrEqual(FOLDER_NAME_MAX)
-    expect(long.startsWith('972 · xxx')).toBe(true)
+    expect(long.startsWith('9003 · xxx')).toBe(true)
   })
 
   it('names a bid by the project name as drive-intake did, or by its number when the pieces are empty', () => {
@@ -159,7 +159,7 @@ describe('the write check', () => {
     for (const s of seen) expect(plainWordsFailures(writeCheckWords(s, 'robot@example.com').words)).toEqual([])
   })
 
-  it('fails a folder in a My Drive, naming whose, since the app can make folders there but never own a file (J1091, 2026-11-01)', () => {
+  it('fails a folder in a My Drive, naming whose, since the app can make folders there but never own a file (J9002, 2026-11-01)', () => {
     const r = writeCheckWords({ kind: 'outside_drive', owner: 'taunya' }, email)
     expect(r.ok).toBe(false)
     expect(r.words).toBe('This folder is in taunya’s My Drive, where the app can make folders but cannot save a file. Move it into the app’s Shared Drive, or clear the link and press Make the job’s Drive folders.')
@@ -185,8 +185,8 @@ describe('the tree under the customer (v2.6284)', () => {
   })
 
   it('places a folder: in place, a move, a rename, both, or a hold outside the Shared Drive', () => {
-    const wanted = { parentId: 'customer-folder', name: '972 · Oak Hollow Bldg C' }
-    const seen = { id: 'f', name: '972 · Oak Hollow Bldg C', parentId: 'customer-folder', inDrive: true, owner: null }
+    const wanted = { parentId: 'customer-folder', name: '9003 · Oak Hollow Bldg C' }
+    const seen = { id: 'f', name: '9003 · Oak Hollow Bldg C', parentId: 'customer-folder', inDrive: true, owner: null }
     expect(placeFolder(seen, wanted)).toEqual({ act: 'in_place' })
     expect(placeFolder({ ...seen, parentId: 'jobs-root' }, wanted)).toEqual({ act: 'move' })
     expect(placeFolder({ ...seen, name: '_Oak Hollow' }, wanted)).toEqual({ act: 'rename' })
@@ -198,8 +198,8 @@ describe('the tree under the customer (v2.6284)', () => {
   })
 
   it('writes the path and the sweep’s line', () => {
-    expect(folderPathWords(['Jobs', 'Oak Hollow HOA', '972 · Oak Hollow Bldg C'])).toBe('Jobs › Oak Hollow HOA › 972 · Oak Hollow Bldg C')
-    expect(folderPathWords(['Jobs', null, '', '972'])).toBe('Jobs › 972')
+    expect(folderPathWords(['Jobs', 'Oak Hollow HOA', '9003 · Oak Hollow Bldg C'])).toBe('Jobs › Oak Hollow HOA › 9003 · Oak Hollow Bldg C')
+    expect(folderPathWords(['Jobs', null, '', '9003'])).toBe('Jobs › 9003')
     expect(tidyOutcomeWords({ looked: 25, made: 3, moved: 12, renamed: 4, inPlace: 4, held: 2, left: 410 })).toBe('Looked at 25 jobs: 3 folders made, 12 moved, 4 renamed, 2 held. 410 more to look at.')
     expect(tidyOutcomeWords({ looked: 1, made: 1, moved: 0, renamed: 0, inPlace: 0, held: 0, left: 0 })).toBe('Looked at 1 job: 1 folder made.')
     expect(tidyOutcomeWords({ looked: 8, made: 0, moved: 0, renamed: 0, inPlace: 8, held: 0, left: 0 })).toBe('Looked at 8 jobs: every folder already in place.')

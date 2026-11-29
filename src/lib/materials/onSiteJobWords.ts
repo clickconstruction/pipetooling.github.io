@@ -31,7 +31,7 @@ export function onSiteJobHead(job: OnSiteJobNamed | null | undefined, fallback: 
   return { press: name || '—', rest: '', openLabel: name ? `Open the job ${name}` : 'Open the job' }
 }
 
-/** `224 · Phase 2 draws`. A dash stands for a half the job does not have; the customer's name stands in for a missing job name. */
+/** `9001 · Sample draws`. A dash stands for a half the job does not have; the customer's name stands in for a missing job name. */
 export function onSiteJobWords(job: OnSiteJobNamed): string {
   return `${onSiteJobNumber(job) || '—'} · ${(job.job_name ?? '').trim() || (job.customer_name ?? '').trim() || '—'}`
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { certificateBackEmail, certificateCheck, certificateChip, certificateCounts, certificatePress, certificateStanding, type CertRow } from './certificates'
+import { certificateBackEmail, certificateBackUnsentWords, certificateCheck, certificateEmailAgainLabel, certificateEmailWentWords, certificateChip, certificateCounts, certificatePress, certificateStanding, type CertRow } from './certificates'
 import { sheetAsks, type ResolvedSheet } from './sheet'
 
 const CO = 'co-1'
@@ -36,20 +36,22 @@ const stand = (rows: CertRow[], asks = ASKS, today = TODAY) => certificateStandi
 describe('where a trade\'s certificate stands for a job', () => {
   it('has none when the company sent nothing', () => {
     expect(stand([])).toEqual({ kind: 'none' })
-    expect(certificateChip(stand([])).words).toBe('No certificate yet')
+    expect(certificateChip(stand([]), TODAY).words).toBe('No certificate yet')
   })
 
   it('came in, when one waits for a look with no job on it', () => {
     const s = stand([row()])
     expect(s.kind).toBe('came')
-    expect(certificateChip(s)).toEqual({ tone: 'warn', words: 'Certificate came in Nov 18' })
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'warn', words: 'Certificate came in Nov 18' })
     expect(certificatePress(s)?.label).toBe('Check it against the sheet')
   })
 
   it('is good until its day once marked good for this job', () => {
     const s = stand([good()])
     expect(s).toMatchObject({ kind: 'good', goodUntil: '2027-03-03' })
-    expect(certificateChip(s)).toEqual({ tone: 'ok', words: 'Certificate good to Mar 3' })
+    // Good into next year: the chip names the year, so Mar 3 is not read as this year's (punch list #416).
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'ok', words: 'Certificate good to Mar 3, 2027' })
+    expect(certificateChip(stand([good({ expiresOn: '2026-12-15' })]), TODAY).words).toBe('Certificate good to Dec 15')
     expect(certificatePress(s)).toBeNull()
   })
 
@@ -58,7 +60,7 @@ describe('where a trade\'s certificate stands for a job', () => {
     expect(stand([good()], sheetAsks(sheet({ foot: 'Another made-up foot line.' }))).kind).toBe('good')
     const s = stand([good()], sheetAsks(sheet({ cover: [{ label: 'General liability', limit: 'a larger made-up amount' }] })))
     expect(s.kind).toBe('outdated')
-    expect(certificateChip(s).words).toBe('The sheet changed since their certificate')
+    expect(certificateChip(s, TODAY).words).toBe('The sheet changed since their certificate')
     expect(certificatePress(s)?.label).toBe('Check it again')
   })
 
@@ -71,7 +73,9 @@ describe('where a trade\'s certificate stands for a job', () => {
   it('ran out once its last day has come', () => {
     const s = stand([good({ expiresOn: '2026-11-21' })])
     expect(s).toMatchObject({ kind: 'ranOut', on: '2026-11-21' })
-    expect(certificateChip(s).words).toBe('Their certificate ran out Nov 21')
+    expect(certificateChip(s, TODAY).words).toBe('Their certificate ran out Nov 21')
+    // Read the next January, last year's day says its year.
+    expect(certificateChip(s, '2027-01-04').words).toBe('Their certificate ran out Nov 21, 2026')
     expect(stand([good({ expiresOn: '2026-11-22' })]).kind).toBe('good')
   })
 
@@ -79,13 +83,13 @@ describe('where a trade\'s certificate stands for a job', () => {
     const back = row({ sheetProjectId: JOB, sentBackAt: '2026-11-20T15:00:00Z', sentBackOn: '2026-11-20', missing: ['A line.', 'Another line.'] })
     const s = stand([back])
     expect(s).toMatchObject({ kind: 'sentBack', missing: 2 })
-    expect(certificateChip(s)).toEqual({ tone: 'wait', words: 'Sent back Nov 20, 2 things missing' })
+    expect(certificateChip(s, TODAY)).toEqual({ tone: 'wait', words: 'Sent back Nov 20, 2 things missing' })
     expect(certificatePress(s)).toBeNull()
-    expect(certificateChip(stand([{ ...back, missing: ['A line.'] }])).words).toBe('Sent back Nov 20, 1 thing missing')
+    expect(certificateChip(stand([{ ...back, missing: ['A line.'] }]), TODAY).words).toBe('Sent back Nov 20, 1 thing missing')
     // The company sends a new file over it: it came in again.
     const again = stand([{ ...back, sentAt: '2026-11-21T09:00:00Z', sentOn: '2026-11-21' }])
     expect(again.kind).toBe('came')
-    expect(certificateChip(again).words).toBe('Certificate came in Nov 21')
+    expect(certificateChip(again, TODAY).words).toBe('Certificate came in Nov 21')
   })
 
   it('reads a good one sent back later as sent back, and one marked good later as good', () => {
@@ -156,6 +160,7 @@ describe('the words', () => {
                   : k === 'ranOut'
                     ? { kind: 'ranOut', row: good(), on: '2026-11-21' }
                     : { kind: 'sentBack', row: row(), on: '2026-11-20', missing: 2 },
+          TODAY,
         ).words,
       ),
       'Say the day it is good until.',
@@ -164,5 +169,28 @@ describe('the words', () => {
       ...certificateBackEmail('a job', ['A line.']).lines.filter((l): l is string => typeof l === 'string'),
     ]
     for (const words of said) expect(plainWordsFailures(words)).toEqual([])
+  })
+})
+
+describe('a send-back whose email did not go (punch list #416)', () => {
+  const SERVICE = 'The email did not go out. The mail service said: Invalid `to` field.'
+
+  it('says the record stands and why the email did not go, without saying it twice', () => {
+    expect(certificateBackUnsentWords(SERVICE, 'first')).toBe('It is marked as sent back. The email did not go out. The mail service said: Invalid `to` field.')
+    expect(certificateBackUnsentWords('No one at the company has an email for this kind of message. Call them.', 'first')).toBe('It is marked as sent back. The email to them did not go. No one at the company has an email for this kind of message. Call them.')
+  })
+
+  it('says so again after a second try, and leaves the record out of it', () => {
+    expect(certificateBackUnsentWords(SERVICE, 'again')).toBe('It is still marked as sent back. The email did not go out. The mail service said: Invalid `to` field.')
+    expect(certificateBackUnsentWords('The email did not go out. Try again.', 'again')).toBe('It is still marked as sent back. The email did not go out. Try again.')
+  })
+
+  it('names the company on the press and in the line once it went', () => {
+    expect(certificateEmailAgainLabel('Capped Concrete')).toBe('Email Capped Concrete again')
+    expect(certificateEmailWentWords('Capped Concrete')).toBe('The email went to Capped Concrete.')
+  })
+
+  it('is plain', () => {
+    for (const words of [certificateBackUnsentWords('The email did not go out. Try again.', 'first'), certificateBackUnsentWords('The email did not go out. Try again.', 'again'), certificateEmailAgainLabel('Capped Concrete'), certificateEmailWentWords('Capped Concrete')]) expect(plainWordsFailures(words)).toEqual([])
   })
 })

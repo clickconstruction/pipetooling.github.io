@@ -167,6 +167,8 @@ Under the button, the card says who it held and why. Many GCs held for one reaso
 - {{button:outline-blue|Tell them it changed}} tells them of the new revision.
 - {{button:outline-blue|Take it off their page}} ends the send. The builder leaves their page.
 
+**Send it again** and **Tell them it changed** go grey when they cannot send. The line under the button says why, and what to do first. When their page is off, that line has {{button:outline-blue|Turn their page on}}.
+
 Each send is kept under [Sent copies](/documents?tab=sent) on Documents.
 
 ## Walk the Sub NDA

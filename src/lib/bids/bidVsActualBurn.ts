@@ -7,7 +7,7 @@
  * loads no overhead day ledger (the Pipeline card made the same call), and the direct margin does
  * not depend on it.
  */
-import type { JobChargesTimelineInputs } from '../../hooks/useJobChargesTimelineInputs'
+import type { JobChargesTimelineInputs } from '../jobs/jobChargesTimelineReads'
 import { buildBurnForVerdict, readTargetMarginPct } from '../jobs/jobBurnForVerdict'
 import { resolveJobBudget, spendByComponent, type JobBudgetRowLike } from '../jobs/jobBudget'
 import { buildCostsVerdict, type CostsVerdict } from '../jobs/jobCostsVerdict'

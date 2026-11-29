@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { buildServiceTypeTradePill } from '../../lib/serviceTypeTradePill'
 import { isFinishedJobPickerStatus, jobPickerStatusChip } from '../../lib/scheduleDispatchHub'
 import { formatDaysAgoShort } from '../../lib/duplicateJobAddressGroups'
-import type { JobSearchEvidence, JobSearchEvidenceMode } from '../../lib/jobSearchEvidence'
+import type { JobSearchEvidenceMode } from '../../lib/jobSearchEvidence'
 
 function railDollars(n: number): string {
   return `$${Math.round(n).toLocaleString('en-US')}`
@@ -11,6 +11,7 @@ import { splitTextForQueryHighlight } from '../../lib/assignJobPickerHighlight'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useVisualViewportBox } from '../../hooks/useVisualViewportBox'
 import { visibleBand } from '../../lib/visibleBand'
+import type { ScheduleDispatchAssignJobPickerRow } from '../../lib/jobs/assignJobPickerRow'
 
 /** Query occurrences render tinted+bold; plain text passes through untouched. */
 function HighlightedText({ text, query }: { text: string; query: string }) {
@@ -40,24 +41,8 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
   )
 }
 
-export type ScheduleDispatchAssignJobPickerRow = {
-  id: string
-  displayTitle: string
-  /** Service type name (e.g. Plumbing) — rendered as the PLUM/ELEC/HVAC trade pill. */
-  serviceTypeName?: string | null
-  /** Muted second line under the title (e.g. "07/14/26 | 123 Main St" — date added | address). */
-  subline?: string
-  /** Pipeline state (waiting/working/ready_to_bill/billed/paid) — renders a status chip; billed/paid rows
-   * are greyed under a "Finished jobs" divider (caller sorts them last via sortJobPickerRowsFinishedLast). */
-  status?: string | null
-  /** Schedule blocks this hub week — renders "N this wk" on active rows. */
-  blocksThisWeek?: number
-  /** Evidence for the money rail (line items + payments). undefined = host doesn't enrich;
-   * null = enrichment pending/unavailable for this row (renders the legacy compact row). */
-  evidence?: JobSearchEvidence | null
-  /** When set, show a muted hint (e.g. Quickfill: clocked on this job today). */
-  sessionToday?: boolean
-}
+/** A row of the picker. The type lives in `src/lib/jobs/assignJobPickerRow.ts`, so a kernel that builds rows can name it without reading this file (punch list #434). */
+export type { ScheduleDispatchAssignJobPickerRow }
 
 export function ScheduleDispatchAssignJobPickerModal({
   open,

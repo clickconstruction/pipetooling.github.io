@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DatabaseError } from '../../utils/errorHandling'
-import { pressProblem, recordsOfContacts, supabaseFollowUpIo } from './followUpIo'
+import { pressProblem, QUEUE_READ_RETRY, recordsOfContacts, supabaseFollowUpIo } from './followUpIo'
 
 /** A client that records each query's table, columns and filters, and each call's name and arguments. */
-function fakeClient(data: Record<string, unknown[]> = {}, rpcResult: { data?: unknown; error?: { message: string; code: string } } = {}) {
+type FailedRead = { data: null; error: { message: string; code?: string }; status: number }
+/** What a read of a table answers on its nth ask (from 1): a failure, or nothing for the table's rows. `throw` rejects instead. */
+type ReadFault = (table: string, nth: number) => FailedRead | { throw: unknown } | null
+
+function fakeClient(data: Record<string, unknown[]> = {}, rpcResult: { data?: unknown; error?: { message: string; code: string } } = {}, fault: ReadFault = () => null) {
   const queries: Array<{ table: string; select: string; filters: string[] }> = []
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = []
+  const asked = new Map<string, number>()
   const builder = (table: string) => {
     const q = { table, select: '', filters: [] as string[] }
     queries.push(q)
@@ -40,8 +45,14 @@ function fakeClient(data: Record<string, unknown[]> = {}, rpcResult: { data?: un
       limit() {
         return chain
       },
-      then(resolve: (r: { data: unknown[]; error: null; status: number }) => unknown) {
-        return Promise.resolve({ data: data[table] ?? [], error: null, status: 200 }).then(resolve)
+      then(resolve: (r: { data: unknown[] | null; error: FailedRead['error'] | null; status: number }) => unknown, reject?: (e: unknown) => unknown) {
+        // A read is one ask of its table and its columns: the queue reads `messages` three ways at once.
+        const key = `${table} ${q.select} ${q.filters.join(' ')}`
+        const nth = (asked.get(key) ?? 0) + 1
+        asked.set(key, nth)
+        const bad = fault(table, nth)
+        if (bad && 'throw' in bad) return Promise.reject(bad.throw).then(resolve, reject)
+        return Promise.resolve(bad ?? { data: data[table] ?? [], error: null, status: 200 }).then(resolve)
       },
     }
     return chain
@@ -128,6 +139,97 @@ describe('loadQueue', () => {
       people: [{ id: 'p-1', name: '' }],
       prospects: [{ id: 'pr-kevin', contact_name: 'Kevin Alvarez', company_name: null }],
     })
+  })
+})
+
+describe('loadQueue tries a read again when it is safe to (finding 333)', () => {
+  /** The same tries with no wait and no console line, so a test takes no second. */
+  const quick = { retry: { ...QUEUE_READ_RETRY, initialDelay: 1, logRetries: false } }
+  const lockLost = (words: string): FailedRead => ({ data: null, error: { message: `AbortError: ${words}` }, status: 0 })
+  const SAFARI = 'Lock was stolen by another request'
+  const CHROME = "Lock broken by another request with the 'steal' option."
+  const greg = [{ id: 'greg', kind: 'trade', state: 'waiting' }]
+  const asksOf = (queries: Array<{ table: string }>, table: string) => queries.filter((q) => q.table === table).length
+
+  it('two tries after the first, a beat apart: a lost signal says so about a second later than it did', () => {
+    expect(QUEUE_READ_RETRY).toEqual({ maxRetries: 2, initialDelay: 500 })
+  })
+
+  it.each([
+    ['Safari', SAFARI],
+    ['Chrome', CHROME],
+  ])('a read that loses the sign-in lock once is sent again and the queue lands, in %s’s words', async (_browser, words) => {
+    const { client, queries } = fakeClient({ contacts: greg }, {}, (table, nth) => (table === 'contact_owed' && nth === 1 ? lockLost(words) : null))
+    const rows = await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02')
+    expect(rows.contacts).toHaveLength(1)
+    // Only the read that lost the lock was sent again.
+    expect(asksOf(queries, 'contact_owed')).toBe(2)
+    expect(asksOf(queries, 'contacts')).toBe(1)
+    expect(asksOf(queries, 'contact_channels')).toBe(1)
+  })
+
+  it('a lock lost by a read that throws is sent again too', async () => {
+    const thrown = Object.assign(new Error(SAFARI), { name: 'AbortError' })
+    const { client, queries } = fakeClient({ contacts: greg }, {}, (table, nth) => (table === 'contacts' && nth === 1 ? { throw: thrown } : null))
+    expect((await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02')).contacts).toHaveLength(1)
+    expect(asksOf(queries, 'contacts')).toBe(2)
+  })
+
+  it('several reads that lose it at once are each sent again', async () => {
+    const lost = new Set(['contacts', 'contact_channels', 'message_promises'])
+    const { client, queries } = fakeClient({ contacts: greg }, {}, (table, nth) => (lost.has(table) && nth === 1 ? lockLost(SAFARI) : null))
+    expect((await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02')).contacts).toHaveLength(1)
+    for (const table of lost) expect(asksOf(queries, table)).toBe(2)
+  })
+
+  it('the states of their jobs are tried again the same way', async () => {
+    const jobs = { contact_jobs: [{ contact_id: 'greg', bid_id: 'bid-1', project_id: null, jobs_ledger_id: null }], bids: [{ id: 'bid-1', outcome: 'lost' }] }
+    const { client, queries } = fakeClient(jobs, {}, (table, nth) => (table === 'bids' && nth === 1 ? lockLost(SAFARI) : null))
+    const rows = await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02')
+    expect(rows.jobStates?.bids).toEqual([{ id: 'bid-1', outcome: 'lost' }])
+    expect(asksOf(queries, 'bids')).toBe(2)
+  })
+
+  it('a lock lost on every try gives up after its tries, with the words it always had', async () => {
+    const { client, queries } = fakeClient({}, {}, (table) => (table === 'contacts' ? lockLost(SAFARI) : null))
+    const failed = await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02').then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(failed).toBeInstanceOf(DatabaseError)
+    expect(asksOf(queries, 'contacts')).toBe(1 + QUEUE_READ_RETRY.maxRetries!)
+    expect(pressProblem(failed)).toBe('The app was busy renewing your sign-in, so this did not load. Try again.')
+  })
+
+  it('a refusal is never sent again, and it throws what it threw before', async () => {
+    const refused: FailedRead = { data: null, error: { message: 'permission denied for table contacts', code: '42501' }, status: 403 }
+    const { client, queries } = fakeClient({}, {}, (table) => (table === 'contacts' ? refused : null))
+    const failed = await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02').then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect(failed).toBeInstanceOf(DatabaseError)
+    expect((failed as DatabaseError).code).toBe('42501')
+    expect((failed as DatabaseError).operationName).toBe('load the people Follow up reads')
+    expect(asksOf(queries, 'contacts')).toBe(1)
+  })
+
+  it('a statement that timed out is not sent again: the same heavy read would only pile on', async () => {
+    const timedOut: FailedRead = { data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' }, status: 500 }
+    const { client, queries } = fakeClient({}, {}, (table) => (table === 'messages' ? timedOut : null))
+    await expect(supabaseFollowUpIo(client, quick).loadQueue('2026-10-02')).rejects.toBeInstanceOf(DatabaseError)
+    // Three reads of `messages`, each asked once.
+    expect(asksOf(queries, 'messages')).toBe(3)
+  })
+
+  it('when two reads fail for good, the first in the queue’s own order is the one it says, as before', async () => {
+    const refused = (what: string): FailedRead => ({ data: null, error: { message: `permission denied for table ${what}`, code: '42501' }, status: 403 })
+    const { client } = fakeClient({}, {}, (table) => (table === 'contact_owed' || table === 'contact_channels' ? refused(table) : null))
+    const failed = await supabaseFollowUpIo(client, quick).loadQueue('2026-10-02').then(
+      () => null,
+      (e: unknown) => e,
+    )
+    expect((failed as DatabaseError).operationName).toBe('load their numbers and addresses')
   })
 })
 

@@ -9,7 +9,7 @@ The wrench sends a note to the dev from the page you are on. Use it when a page 
 
 ## Find the wrench
 
-At a desk the wrench floats at the bottom left of every page. It says **Tell the dev** until you have opened it once.
+At a desk the wrench floats at the bottom left of every page. It says **Tell the dev** until you have opened it once. Every page leaves room for it at its foot. Scroll to the end and the last line stands above the wrench.
 
 On a phone the wrench is in the header at the top of the page. Nothing floats on a phone, so no button is covered.
 

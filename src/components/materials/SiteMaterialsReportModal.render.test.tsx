@@ -21,7 +21,7 @@ vi.mock('../../hooks/useAuth', () => ({
   useOptionalAuth: () => makeUseAuthValue({ role: 'dev' }),
 }))
 
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const G1 = 'b4b0e605-17ae-440b-a064-f523bb4b0b12'
 const C3 = '833c8327-3e32-4934-a0e8-1e013ba153cc'
 
@@ -73,7 +73,7 @@ describe('SiteMaterialsReportModal', () => {
     const boxes = within(sections[0]!).getAllByTestId('report-box')
     expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual(['A1 · cage', 'C3 · box'])
     expect(boxes[0]!.textContent).toContain('by the gate')
-    expect(boxes[0]!.textContent).toContain('7D759246')
+    expect(boxes[0]!.textContent).toContain('1A2B3C4D')
     expect(within(boxes[0]!).getAllByTestId('report-line').map((r) => r.textContent)).toEqual(['3/4" copper 9048eaNov 2 · Office'])
     expect(within(boxes[1]!).getByTestId('report-box-empty').textContent).toBe('Empty')
     const nothing = within(paper).getByTestId('report-nothing')
