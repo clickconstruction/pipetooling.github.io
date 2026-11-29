@@ -445,8 +445,9 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
     insurance chip beside a company, the company's record and the line that says what stops a
     company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
-    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
-    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
+    the live site. The trade's own page and its to-do lines follow in v2.8838, in English and in
+    Spanish, in a PR that is held: the two files it changes ride the edge functions' copy, so its
+    merge leaves 14 functions reading behind until each is deployed.
   - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
     minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
     service's own reason and offers **Email** the company **again**, which sends the email alone.
@@ -515,6 +516,18 @@ All seven are on main. Each was seen on a harness page only, never on the live t
 
 ## Part 4: who opened a link, the same person twice
 
+**Built on 2026-11-29, as two PRs, on the managing session's go in run 10.** The migration
+`20261129054500_document_builder_link_visitor.sql` in its own PR, then v2.8884: the mark, the function, the
+grouped card and the page's line. The try at a closed link, from part 5, is in both. Neither was pushed,
+deployed or walked by the session that built them. **Owed, in order:** the push of that one file; the
+merge of v2.8884 and one deploy of `document-builder-link`; then a walk, opening the test sheet's link
+signed out twice in one browser and once in a private window, and reading the card.
+
+The drawing was made first, on a scratch page. Its five open points were picked by the session and are
+written in the fragment for v2.8884: the chips' words, **Show each open**, the counted line for tries, the
+page's line *We note when this page is opened.*, and the line for a browser that opened another job's
+sheet. What follows is the plan as it was written, kept for the reasons.
+
 Today every open of a link is kept (v2.8187, v2.8194). An open by someone signed in names their
 account. An open by someone with no account keeps the address it came from, the browser's name for
 itself, and five details the page sends: language, time zone, screen, platform and touch
@@ -565,8 +578,9 @@ Each line names the call and its answer. The answers are of 2026-11-24, by Diane
   built one for each job. See #404, *Calls still open*.
 - **How long an open is kept.** Nothing clears one today. **Decided: keep them, as today.** Nothing
   is built.
-- **An open of a link that is off is not kept.** Someone trying an old link leaves no trace.
-  **Decided: keep it, as *tried a closed link*.**
+- ~~**An open of a link that is off is not kept.** Someone trying an old link leaves no trace.
+  **Decided: keep it, as *tried a closed link*.**~~ Built with part 4, v2.8884: the card says how often
+  an old link was tried, and when last.
 - **A link for each person.** Each contact's email carries its own code, so an open names the
   contact. It is the only way to tie one person's phone to their laptop. It changes how a send
   makes links, so it is the biggest piece here. **Decided: build it.**

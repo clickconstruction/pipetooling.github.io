@@ -1,6 +1,8 @@
 # 20261127075633_case_items_direct_grants_revoked.sql (2026-11-27, v2.8727)
 
-The direct grants on a case's items are revoked, and so are the ones nothing uses on the correction links. Punch list #315, the audit's leak, on the answer of 2026-11-25 recorded in the card's audit section: *Fix all of them; the leak closed by revoking the direct grants.* The yes covers the build. The push waits on its own.
+The direct grants on a case's items are revoked, and so are the ones nothing uses on the correction links. Punch list #315, the audit's leak, on the answer of 2026-11-25 recorded in the card's audit section: *Fix all of them; the leak closed by revoking the direct grants.* The yes covers the build. The push took its own: the person's word at the close of run 10, relayed by the managing session, that every written PR goes to main with its push.
+
+**Applied** to prod on 2026-11-29 at 10:26 UTC with `bash scripts/db-push.sh`, a minute after #10072 merged, together with `20261129054642`, another lane's file merged at the same time, after a dry run that named those two alone. The read before matched *Expected before* below. The read after matched *Verify after the push*: `authenticated` holds SELECT on the case items and INSERT, SELECT and UPDATE on the links, `anon` has no row on either, and `hr_agent` is as before.
 
 ## Why
 

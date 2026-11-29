@@ -6,7 +6,7 @@ import { attachReportPhotos, discardReportPhotos, sendReportPhoto } from '../lib
 import type { ShotIo } from '../lib/photos/jobPhotoNotesIo'
 import type { KeptReportPhoto } from '../lib/offline/outbox'
 import { answerFailWords, checklistAnswerWrites, checklistPhotoChips, tileAnswering, tileOnStage, type ChecklistPhotoChip } from '../lib/photos/reportPhotoChecklist'
-import { loadQuestionsForJob } from '../lib/jobs/stageChecklistIo'
+import { loadQuestionsForReport } from '../lib/jobs/stageChecklistIo'
 import { answerQuestionsWithReportPhotos } from '../lib/jobs/stageChecklistSheetIo'
 import type { StageChecklistQuestion } from '../lib/jobs/stageChecklist'
 import type { ReportPhotoSize } from '../lib/photos/shrink'
@@ -116,7 +116,7 @@ export function useReportPhotos(input: UseReportPhotosInput): ReportPhotosHost {
   useEffect(() => {
     if (!open || !jobId) return
     let live = true
-    loadQuestionsForJob(jobId).then(
+    loadQuestionsForReport(jobId).then(
       (qs) => {
         if (live) setQuestions(qs)
       },

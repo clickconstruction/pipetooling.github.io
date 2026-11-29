@@ -14,6 +14,7 @@ import {
   type ContractBookTemplateDocument,
 } from './ContractBookModal'
 import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
+import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
@@ -32,6 +33,14 @@ import { libraryPressName } from '../../lib/contracts/libraryPressName'
  *   set). Documents attach via a checkbox list of the library; saving shows
  *   its consequences first (who gets an unsent copy).
  */
+
+/**
+ * The library on a phone (punch list #376, finding 462): its row presses stood 24 to 26 px, **Add Contract** 32, and
+ * the Edit form's three 32. `phoneThumbPressesCss` is the app's one rule for a shell: every button, tick's line and
+ * pick box inside it stands 44 px under 640 px, and a desk is untouched. The library's boxes take their own rule in
+ * the stylesheet (finding 486).
+ */
+const LIBRARY_THUMB_CSS = phoneThumbPressesCss('[data-contract-library]')
 
 type LibraryPersonDoc = QuickSendPersonRow & { note: string | null }
 type PacketAssignmentRow = { id: string; person_name: string; template_id: string }
@@ -421,6 +430,7 @@ export function ContractLibraryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="contract-library-title"
+        data-contract-library=""
         style={{
           background: 'var(--surface)',
           padding: '1.25rem',
@@ -433,6 +443,8 @@ export function ContractLibraryModal({
           width: '100%',
         }}
       >
+        {/* On a phone every press in the library stands a fingertip tall: the app's one rule for a shell (finding 462). */}
+        <style>{LIBRARY_THUMB_CSS}</style>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
           <h3 id="contract-library-title" style={{ margin: 0, fontSize: '1.125rem' }}>
             Contract library

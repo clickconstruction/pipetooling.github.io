@@ -57,6 +57,12 @@ export interface BillsPaidInput {
   firstSent?: ReadonlyMap<string, string>
   /** Who each bill went to, by bill id, from its sent copy. A bill with none is named by its job's customer. */
   sentTo?: ReadonlyMap<string, string>
+  /**
+   * The payments an open return case still carries: the check came back and nobody has taken the payment off its
+   * job yet. Money in's own list (`returnedPaymentIdsOfCases`, punch list #440, piece 2). Left out when the cases
+   * did not read, and then no payment is marked.
+   */
+  returnedPaymentIds?: ReadonlySet<string>
 }
 
 /** How the money came, as the chips sort it. */
@@ -91,6 +97,8 @@ export interface BillsPaidLine {
   amount: number
   /** A credit and no money: listed, never added. */
   inKind: boolean
+  /** Its check came back and the return case is still open: listed and marked *Came back*, never added. */
+  cameBack: boolean
   billId: string | null
   /** *Bill 1420-0001*, *Bill*, or *Payment* for money on a job with no bill named. */
   what: string
@@ -152,6 +160,7 @@ export function billsPaidLines(input: BillsPaidInput): BillsPaidLine[] {
       wayWords: billPaymentWayWords(p, bill),
       amount: p.amount,
       inKind: isInKindPaymentType(p.paymentType),
+      cameBack: input.returnedPaymentIds?.has(p.id) ?? false,
       billId: p.billId,
       what: p.billId ? (number ? `Bill ${number}` : 'Bill') : 'Payment',
       jobWords: jobId ? sentCopyJobLabel(jobId, job) : '',
@@ -195,8 +204,17 @@ export interface BillsPaidSum {
   total: number
 }
 
+/**
+ * Whether a line is money in its day's figure. A credit in kind is none. A payment whose check came back is none
+ * while its return case is open (punch list #440, piece 2): the Dashboard's Money in never counts it as landed, and
+ * the two screens are to give one figure for a day.
+ */
+export function billsPaidAdds(line: Pick<BillsPaidLine, 'inKind' | 'cameBack'>): boolean {
+  return !line.inKind && !line.cameBack
+}
+
 export function billsPaidSum(lines: ReadonlyArray<BillsPaidLine>): BillsPaidSum {
-  const money = lines.filter((l) => !l.inKind)
+  const money = lines.filter(billsPaidAdds)
   return { payments: money.length, total: Math.round(money.reduce((s, l) => s + l.amount, 0) * 100) / 100 }
 }
 
@@ -272,6 +290,8 @@ export interface BillsPaidCell {
   later: boolean
   /** The credits in kind listed on the day. They are never added, so a day can hold one and no money. */
   credits: number
+  /** The payments listed on the day whose check came back. They are not added either. */
+  cameBack: number
 }
 
 /** The month as a grid whose weeks begin on Sunday: the blanks before the 1st, then each day with what came in. */
@@ -283,17 +303,18 @@ export function billsPaidMonthCells(lines: ReadonlyArray<BillsPaidLine>, month: 
   const cells: BillsPaidCell[] = []
   for (let ymd = first; ymd <= last; ymd = ymdAddDays(ymd, 1)) {
     const dayLines = byDay.get(ymd) ?? []
-    cells.push({ ymd, day: Number(ymd.slice(8)), sum: billsPaidSum(dayLines), today: ymd === todayYmd, later: ymd > todayYmd, credits: dayLines.filter((l) => l.inKind).length })
+    cells.push({ ymd, day: Number(ymd.slice(8)), sum: billsPaidSum(dayLines), today: ymd === todayYmd, later: ymd > todayYmd, credits: dayLines.filter((l) => l.inKind).length, cameBack: dayLines.filter((l) => l.cameBack).length })
   }
   return { blanks: new Date(`${first}T12:00:00Z`).getUTCDay(), cells }
 }
 
 /**
  * The newest day of a month that money came, among these lines and no later than today. '' when none has.
- * A credit in kind is no money. The lines are newest first (`billsPaidLines`), so the first that fits is the day.
+ * A credit in kind is no money, and neither is a payment whose check came back. The lines are newest first
+ * (`billsPaidLines`), so the first that fits is the day.
  */
 export function billsPaidLastPaidDay(lines: ReadonlyArray<BillsPaidLine>, month: string, todayYmd: string): string {
-  return lines.find((l) => billsPaidMonthOf(l.ymd) === month && !l.inKind && l.ymd <= todayYmd)?.ymd ?? ''
+  return lines.find((l) => billsPaidMonthOf(l.ymd) === month && billsPaidAdds(l) && l.ymd <= todayYmd)?.ymd ?? ''
 }
 
 /**
@@ -339,19 +360,29 @@ export function billsPaidCellCount(sum: Pick<BillsPaidSum, 'payments'>): string 
  * test of 2026-11-24 read *1 credi* at 375 px. The word alone needs 29. The count is left off as a paid day's
  * *3 paid* is on a phone: the day says it once pressed, and a screen reader hears it (`billsPaidCellLabel`).
  */
-export function billsPaidCellCredit(cell: Pick<BillsPaidCell, 'sum'> & { credits?: number }, phone = false): string {
+export function billsPaidCellCredit(cell: Pick<BillsPaidCell, 'sum'> & { credits?: number; cameBack?: number }, phone = false): string {
   const n = cell.credits ?? 0
-  if (cell.sum.payments > 0 || n <= 0) return ''
-  return phone ? 'credit' : plural(n, 'credit')
+  if (cell.sum.payments > 0) return ''
+  if (n > 0) return phone ? 'credit' : plural(n, 'credit')
+  // A day that holds only a payment whose check came back (punch list #440, piece 2): marked the same way, since nothing came in.
+  const back = cell.cameBack ?? 0
+  return back > 0 ? (phone ? 'back' : `${back} back`) : ''
 }
 
 /** What a screen reader hears on a day: *Wed, Nov 18, $7,935.00, 3 payments*, a credit in kind alone, or that nothing came in. */
-export function billsPaidCellLabel(cell: Pick<BillsPaidCell, 'ymd' | 'sum'> & { credits?: number }): string {
+export function billsPaidCellLabel(cell: Pick<BillsPaidCell, 'ymd' | 'sum'> & { credits?: number; cameBack?: number }): string {
   const day = formatWorkDateYmdWeekdayShortFriendly(cell.ymd)
   if (cell.sum.payments > 0) return `${day}, ${billsPaidMoney(cell.sum.total)}, ${plural(cell.sum.payments, 'payment')}`
-  const credit = billsPaidCellCredit(cell)
-  return credit ? `${day}, ${credit} in kind, not added` : `${day}, nothing came in`
+  if ((cell.credits ?? 0) > 0) return `${day}, ${billsPaidCellCredit(cell)} in kind, not added`
+  const back = cell.cameBack ?? 0
+  return back > 0 ? `${day}, ${plural(back, 'payment')} came back, not added` : `${day}, nothing came in`
 }
+
+/** The mark on a payment whose check came back, and the sentence after it. */
+export const BILLS_PAID_CAME_BACK = 'Came back.'
+export const BILLS_PAID_CAME_BACK_NOT_ADDED = 'The check was returned. Not added to the day.'
+/** Said under the month when the open return cases did not read: a returned check cannot be told from a good one. */
+export const BILLS_PAID_RETURNS_UNREAD = 'The returned checks did not read. A check that came back may still be in a day.'
 
 // ---------- The next payout ----------
 
@@ -547,7 +578,7 @@ export function billsPaidCsv(lines: ReadonlyArray<BillsPaidLine>): string {
   for (const l of lines) {
     const key = l.depositId ? `${l.ymd}|${l.depositId}` : ''
     if (key && !letters.has(key)) letters.set(key, `${l.ymd} ${String.fromCharCode(65 + ([...letters.keys()].filter((k) => k.startsWith(`${l.ymd}|`)).length % 26))}`)
-    rows.push([l.ymd, billsPaidTime(l), l.what, l.jobWords, l.payer, l.amount.toFixed(2), l.inKind ? 'no' : 'yes', l.wayWords, key ? (letters.get(key) ?? '') : '', l.sentYmd, l.took == null ? '' : String(l.took), l.partOfBill ? 'yes' : 'no'])
+    rows.push([l.ymd, billsPaidTime(l), l.what, l.jobWords, l.payer, l.amount.toFixed(2), billsPaidAdds(l) ? 'yes' : 'no', l.wayWords, key ? (letters.get(key) ?? '') : '', l.sentYmd, l.took == null ? '' : String(l.took), l.partOfBill ? 'yes' : 'no'])
   }
   return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }
@@ -592,7 +623,7 @@ export function billsPaidMonthHtml(lines: ReadonlyArray<BillsPaidLine>, opts: { 
   const chip = BILLS_PAID_CHIPS.find((c) => c.key === opts.how)?.label ?? 'All'
   const sum = billsPaidSum(inMonth)
   const row = (l: BillsPaidLine): string => {
-    const facts = [l.wayWords, billsPaidTime(l) ? `paid ${billsPaidTime(l)}` : '', l.sentYmd ? `sent ${formatWorkDateYmdWeekdayShortFriendly(l.sentYmd)}` : '', billsPaidTookWords(l), l.inKind ? 'in kind, not added' : '', l.partOfBill ? 'part of the bill' : '']
+    const facts = [l.wayWords, billsPaidTime(l) ? `paid ${billsPaidTime(l)}` : '', l.sentYmd ? `sent ${formatWorkDateYmdWeekdayShortFriendly(l.sentYmd)}` : '', billsPaidTookWords(l), l.inKind ? 'in kind, not added' : '', l.cameBack ? 'came back, not added' : '', l.partOfBill ? 'part of the bill' : '']
       .filter(Boolean)
       .join(' · ')
     return `<tr><td><b>${esc(l.what)}</b>${l.jobWords ? ` · ${esc(l.jobWords)}` : ''}${l.payer ? ` · ${esc(l.payer)}` : ''}<br>${esc(facts)}</td><td class="amt">${esc(billsPaidMoney(l.amount))}</td></tr>`

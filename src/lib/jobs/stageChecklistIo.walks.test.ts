@@ -33,7 +33,7 @@ vi.mock('../supabase', () => {
 })
 
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { addJobItem, loadJobSkips, loadQuestionsForJob, mayAuthorOnJob, promoteJobItem, putBackQuestion, reorderJobItems, skipQuestion } from './stageChecklistIo'
+import { addJobItem, loadJobSkips, loadQuestionsForJob, loadQuestionsForReport, mayAuthorOnJob, promoteJobItem, putBackQuestion, reorderJobItems, skipQuestion, skipsFromPairs } from './stageChecklistIo'
 import { PUT_BACK_REFUSED } from './stageChecklistItems'
 
 const WHO = { userId: 'u-pat', name: 'Pat Sample' }
@@ -45,6 +45,35 @@ beforeEach(() => {
   calls.results = []
   calls.log = []
   calls.rpcs = []
+})
+
+// The field report's read (punch list #400, the stage checklist fence). The function is called as the list is built,
+// so its answer is taken from the queue ahead of the questions'.
+describe('loadQuestionsForReport', () => {
+  const MISSING = { data: null, error: { message: 'Could not find the function public.report_checklist_skipped(p_job_id) in the schema cache', code: 'PGRST202' }, status: 404 }
+
+  it('asks the report’s own function for the skipped pairs and hangs each on its question, with no who or why', async () => {
+    calls.results = [{ data: [{ fixture_id: 'f3', question_id: 'q1' }], error: null }, { data: [QUESTION], error: null }]
+    const q = await loadQuestionsForReport('job-1')
+    expect(calls.rpcs).toEqual([['report_checklist_skipped', { p_job_id: 'job-1' }]])
+    expect(q[0]!.skips).toEqual([{ id: 'f3|q1', fixtureId: 'f3', why: '', by: '', byId: null, at: null }])
+    // The fenced table is never read.
+    expect(calls.log.some((e) => e.table === 'stage_checklist_skips')).toBe(false)
+  })
+  it('falls back to the sheet’s own read while the function is not pushed', async () => {
+    calls.results = [MISSING, { data: [QUESTION], error: null }, { data: [QUESTION], error: null }, { data: [SKIP], error: null }]
+    const q = await loadQuestionsForReport('job-1')
+    expect(q[0]!.skips).toEqual([{ id: 's1', fixtureId: 'f3', why: 'The owner took these out', by: 'Pat Sample', byId: 'u-pat', at: '2026-11-02T15:14:00.000Z' }])
+    expect(calls.log.some((e) => e.table === 'stage_checklist_skips')).toBe(true)
+  })
+  it('fails the read with its reason when the function refuses, rather than offer a skipped question', async () => {
+    calls.results = [REFUSED, { data: [QUESTION], error: null }]
+    const e = await loadQuestionsForReport('job-1').catch((err: unknown) => err)
+    expect(formatErrorMessage(e)).toBe("You don't have access to this skip list.")
+  })
+  it('reads a pair as a skip with a key of its own', () => {
+    expect(skipsFromPairs([{ fixture_id: 'f1', question_id: 'q9' }])).toEqual([{ id: 'f1|q9', fixtureId: 'f1', questionId: 'q9', why: '', by: '', byId: null, at: null }])
+  })
 })
 
 describe('loadQuestionsForJob', () => {

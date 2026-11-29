@@ -163,7 +163,8 @@ SELECT jpp.same('Luis writes on J3, his job with no bid', (public.add_job_paymen
 SELECT jpp.same('Luis reads J3''s', jpp.promises('00000000-0000-0000-0000-0000000e4f03'), 'Nov 05 by in_person, Dana, heard by People Luis');
 SELECT jpp.as_user('00000000-0000-0000-0000-0000000e4a05');
 SELECT jpp.refused('Pat is refused on J1', $q$SELECT public.add_job_payment_promise('00000000-0000-0000-0000-0000000e4f01', DATE '2026-11-05', 'Dana', 'phone')$q$, 'Not allowed to record payment promises');
-SELECT jpp.same('Pat, a primary, still reads J1''s through the old gate', jpp.promises('00000000-0000-0000-0000-0000000e4f01'), 'Oct 25 by text, Dana, heard by People Theo');
+-- Until *_primary_own_payers (punch list #400) the whole-company gate named a primary, and Pat read this job through it.
+SELECT jpp.same('Pat, a primary on nothing, no longer reads J1''s', jpp.promises('00000000-0000-0000-0000-0000000e4f01'), 'NULL');
 SELECT jpp.as_user('00000000-0000-0000-0000-0000000e4a06');
 SELECT jpp.refused('Marcus, on the team, is refused', $q$SELECT public.add_job_payment_promise('00000000-0000-0000-0000-0000000e4f01', DATE '2026-11-05', 'Dana', 'phone')$q$, 'Not allowed to record payment promises');
 SELECT jpp.same('Marcus reads nothing', jpp.promises('00000000-0000-0000-0000-0000000e4f01'), 'NULL');

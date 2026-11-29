@@ -157,3 +157,30 @@ describe('the stylesheet’s rules for the library’s two parts and its presses
     expect(block).toContain('.contractScopePress { min-height: 44px; min-width: 44px; }')
   })
 })
+
+/**
+ * The library's presses and boxes on a phone (punch list #376, findings 462 and 486). Its row presses stood 24 to
+ * 26 px, **Add Contract** 32 and the Edit form's three 32, and two of its boxes typed under 16 px. The window wears
+ * the mark the app's shared phone rule reads and draws that rule; the stylesheet gives its boxes their own.
+ */
+describe('the Contract library’s presses and boxes on a phone', () => {
+  it('the window wears the shell’s mark and draws the shared rule for it', () => {
+    library(false)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.hasAttribute('data-contract-library')).toBe(true)
+    const rule = dialog.querySelector('style')?.textContent ?? ''
+    expect(rule).toContain('@media (max-width: 640px)')
+    expect(rule).toContain('[data-contract-library] button { min-height: 44px !important; }')
+    expect(rule).toContain('[data-contract-library] select { box-sizing: border-box; height: 44px !important; }')
+  })
+
+  it('the stylesheet gives the library’s boxes 44 px and a 16 px type on a narrow screen', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    const start = css.indexOf('/* The library\'s boxes on a narrow screen (finding 486)')
+    expect(start).toBeGreaterThan(-1)
+    const at = css.indexOf('@media (max-width: 640px) {', start)
+    const block = css.slice(at, css.indexOf('\n}\n', at)).replace(/\s+/g, ' ')
+    expect(block).toContain("[data-contract-library] input:not([type='checkbox']):not([type='radio']):not([type='file']), [data-contract-library] textarea { min-height: 44px; font-size: 16px !important; }")
+    expect(block).toContain('[data-contract-library] select { font-size: 16px !important; }')
+  })
+})
