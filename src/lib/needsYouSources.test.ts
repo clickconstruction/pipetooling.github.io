@@ -47,6 +47,13 @@ describe('needsYouSources · the parity rule (punch list #146)', () => {
     }
   })
 
+  it('a GC’s picks to read are the Document builder’s team’s, a dev alone today, on both hosts (punch list #404, step 10)', () => {
+    for (const host of ['dashboard', 'quickfill'] as const) {
+      expect(needsYouSourceEnabled('gcPicksUnread', 'dev', host)).toBe(true)
+      for (const role of ['master_technician', 'assistant', 'controller', 'estimator', 'primary', 'superintendent', 'subcontractor', 'helpers', null] as const) expect(needsYouSourceEnabled('gcPicksUnread', role, host)).toBe(false)
+    }
+  })
+
   it('keeps the role gates the Dashboard had', () => {
     expect(needsYouSourceEnabled('labelApprovals', 'assistant', 'dashboard')).toBe(false)
     expect(needsYouSourceEnabled('labelApprovals', 'controller', 'dashboard')).toBe(true)

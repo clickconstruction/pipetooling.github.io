@@ -100,6 +100,12 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     expect(needsYouDoor({ key: 'stages-done-not-billed' }, { role: 'assistant' }, 'dashboard')).toEqual({ kind: 'href', href: '/jobs?tab=stages' })
   })
 
+  it('gc-picks-unread opens the builder on its Share side, and the Document builder tab when no builder is known (punch list #404, step 10)', () => {
+    expect(needsYouDoor({ key: 'gc-picks-unread' }, { role: 'dev', gcPicksFirstBuilderId: 'sub-nda' }, 'dashboard')).toEqual({ kind: 'href', href: '/documents?tab=builder&builder=sub-nda&side=share' })
+    expect(needsYouDoor({ key: 'gc-picks-unread' }, { role: 'dev', gcPicksFirstBuilderId: 'sub-nda' }, 'quickfill')).toEqual({ kind: 'href', href: '/documents?tab=builder&builder=sub-nda&side=share' })
+    expect(needsYouDoor({ key: 'gc-picks-unread' }, { role: 'dev' }, 'dashboard')).toEqual({ kind: 'href', href: '/documents?tab=builder' })
+  })
+
   it('job-paper-proposals opens the first proposal’s job on Documents, and the Pipeline when there is none (punch list #389, step 6)', () => {
     expect(needsYouDoor({ key: 'job-paper-proposals' }, { role: 'assistant', paperProposalFirstJobId: 'j1' }, 'dashboard')).toEqual({ kind: 'href', href: '/jobs?tab=stages&jobDetail=j1&jobTab=documents' })
     expect(needsYouDoor({ key: 'job-paper-proposals' }, { role: 'assistant', paperProposalFirstJobId: 'j1' }, 'quickfill')).toEqual({ kind: 'href', href: '/jobs?tab=stages&jobDetail=j1&jobTab=documents' })
