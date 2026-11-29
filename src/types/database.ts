@@ -4011,6 +4011,13 @@ export type Database = {
             foreignKeyName: "bid_submittals_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "bid_submittals_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -6210,6 +6217,13 @@ export type Database = {
             foreignKeyName: "call_tasks_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "call_tasks_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -7231,6 +7245,13 @@ export type Database = {
             foreignKeyName: "clock_sessions_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "clock_sessions_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -7347,6 +7368,13 @@ export type Database = {
           sequence_order?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "common_jobs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "common_jobs_job_id_fkey"
             columns: ["job_id"]
@@ -7527,6 +7555,13 @@ export type Database = {
             foreignKeyName: "contact_jobs_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "contact_jobs_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -7664,6 +7699,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contacts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_step_skips_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "contact_step_skips_jobs_ledger_id_fkey"
@@ -9033,6 +9075,13 @@ export type Database = {
             foreignKeyName: "counter_tickets_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "counter_tickets_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -10283,6 +10332,13 @@ export type Database = {
             foreignKeyName: "development_history_entries_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "development_history_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -10781,6 +10837,13 @@ export type Database = {
             foreignKeyName: "dispatch_requests_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "dispatch_requests_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -10876,9 +10939,11 @@ export type Database = {
           link_id: string
           opened_at: string
           revision: number | null
+          tried_closed: boolean
           user_agent: string | null
           user_id: string | null
           viewer: string
+          visitor: string | null
         }
         Insert: {
           client_ip?: string | null
@@ -10887,9 +10952,11 @@ export type Database = {
           link_id: string
           opened_at?: string
           revision?: number | null
+          tried_closed?: boolean
           user_agent?: string | null
           user_id?: string | null
           viewer: string
+          visitor?: string | null
         }
         Update: {
           client_ip?: string | null
@@ -10898,9 +10965,11 @@ export type Database = {
           link_id?: string
           opened_at?: string
           revision?: number | null
+          tried_closed?: boolean
           user_agent?: string | null
           user_id?: string | null
           viewer?: string
+          visitor?: string | null
         }
         Relationships: [
           {
@@ -10996,6 +11065,57 @@ export type Database = {
           },
         ]
       }
+      document_builder_picks: {
+        Row: {
+          id: string
+          notice_read_at: string | null
+          read_at: string | null
+          read_by: string | null
+          read_by_name: string
+          revision: number
+          send_id: string
+          sent_at: string
+          settings: Json
+        }
+        Insert: {
+          id?: string
+          notice_read_at?: string | null
+          read_at?: string | null
+          read_by?: string | null
+          read_by_name?: string
+          revision: number
+          send_id: string
+          sent_at?: string
+          settings: Json
+        }
+        Update: {
+          id?: string
+          notice_read_at?: string | null
+          read_at?: string | null
+          read_by?: string | null
+          read_by_name?: string
+          revision?: number
+          send_id?: string
+          sent_at?: string
+          settings?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_builder_picks_read_by_fkey"
+            columns: ["read_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_builder_picks_send_id_fkey"
+            columns: ["send_id"]
+            isOneToOne: false
+            referencedRelation: "document_builder_sends"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_builder_sends: {
         Row: {
           about_job_id: string | null
@@ -11061,6 +11181,13 @@ export type Database = {
           times_sent?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "document_builder_sends_about_job_id_fkey"
+            columns: ["about_job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "document_builder_sends_about_job_id_fkey"
             columns: ["about_job_id"]
@@ -11208,6 +11335,7 @@ export type Database = {
           created_by: string | null
           draft: Json
           draft_no: number
+          gc_picks: boolean
           key: string
           kind: string
           published: Json | null
@@ -11227,6 +11355,7 @@ export type Database = {
           created_by?: string | null
           draft: Json
           draft_no?: number
+          gc_picks?: boolean
           key: string
           kind: string
           published?: Json | null
@@ -11246,6 +11375,7 @@ export type Database = {
           created_by?: string | null
           draft?: Json
           draft_no?: number
+          gc_picks?: boolean
           key?: string
           kind?: string
           published?: Json | null
@@ -11567,6 +11697,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drive_links_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "drive_links_jobs_ledger_id_fkey"
@@ -11984,6 +12121,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bids"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_tag_threads_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "email_tag_threads_jobs_ledger_id_fkey"
@@ -12630,6 +12774,13 @@ export type Database = {
             foreignKeyName: "estimates_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "estimates_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -12876,6 +13027,13 @@ export type Database = {
             foreignKeyName: "estimator_requests_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "estimator_requests_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -13115,6 +13273,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "file_index_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "file_index_jobs_ledger_id_fkey"
@@ -13366,6 +13531,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contacts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_looks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "first_looks_job_id_fkey"
@@ -14979,6 +15151,13 @@ export type Database = {
             foreignKeyName: "gc_difficulty_asks_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "gc_difficulty_asks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -16331,6 +16510,13 @@ export type Database = {
             foreignKeyName: "gc_project_money_general_conditions_job_id_fkey"
             columns: ["general_conditions_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "gc_project_money_general_conditions_job_id_fkey"
+            columns: ["general_conditions_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -16481,6 +16667,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_projects_billing_job_id_fkey"
+            columns: ["billing_job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "gc_projects_billing_job_id_fkey"
@@ -19583,6 +19776,13 @@ export type Database = {
             foreignKeyName: "gc_trade_packages_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "gc_trade_packages_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -20258,6 +20458,13 @@ export type Database = {
             foreignKeyName: "hours_statements_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "hours_statements_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -20559,6 +20766,13 @@ export type Database = {
             foreignKeyName: "in_kind_lines_cost_job_id_fkey"
             columns: ["cost_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "in_kind_lines_cost_job_id_fkey"
+            columns: ["cost_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -20710,6 +20924,13 @@ export type Database = {
             foreignKeyName: "inspections_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "inspections_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -20850,6 +21071,13 @@ export type Database = {
             foreignKeyName: "job_activity_events_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_activity_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -20958,6 +21186,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bids"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_baselines_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_baselines_job_id_fkey"
@@ -21088,6 +21323,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "job_containers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_box_photos_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_box_photos_job_id_fkey"
@@ -21224,6 +21466,13 @@ export type Database = {
             foreignKeyName: "job_budgets_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_budgets_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -21285,6 +21534,13 @@ export type Database = {
             foreignKeyName: "job_build_waits_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_build_waits_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -21341,8 +21597,22 @@ export type Database = {
             foreignKeyName: "job_callbacks_first_job_id_fkey"
             columns: ["first_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_callbacks_first_job_id_fkey"
+            columns: ["first_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_callbacks_second_job_id_fkey"
+            columns: ["second_job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_callbacks_second_job_id_fkey"
@@ -21394,6 +21664,13 @@ export type Database = {
           target?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_charge_adjustments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_charge_adjustments_job_id_fkey"
             columns: ["job_id"]
@@ -21470,6 +21747,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_charge_statements_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_charge_statements_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
@@ -21558,6 +21842,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_collect_payment_flows_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_collect_payment_flows_job_id_fkey"
@@ -21795,6 +22086,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_containers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_containers_job_id_fkey"
@@ -22108,6 +22406,13 @@ export type Database = {
             foreignKeyName: "job_contracts_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_contracts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22211,6 +22516,13 @@ export type Database = {
             foreignKeyName: "job_demand_letters_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_demand_letters_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22268,6 +22580,13 @@ export type Database = {
             foreignKeyName: "job_expected_hours_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_expected_hours_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22313,6 +22632,13 @@ export type Database = {
             foreignKeyName: "job_finish_calls_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_finish_calls_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22348,6 +22674,13 @@ export type Database = {
           snoozed_until?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "job_followup_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_followup_reviews_job_id_fkey"
             columns: ["job_id"]
@@ -22491,6 +22824,13 @@ export type Database = {
             foreignKeyName: "job_hazmat_incidents_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_hazmat_incidents_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22532,6 +22872,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_lien_affidavit_months_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_lien_affidavit_months_job_id_fkey"
             columns: ["job_id"]
@@ -22589,6 +22936,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_lien_claim_corrections_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_lien_claim_corrections_job_id_fkey"
             columns: ["job_id"]
@@ -22776,6 +23130,13 @@ export type Database = {
             foreignKeyName: "job_lien_desk_items_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_lien_desk_items_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -22931,6 +23292,13 @@ export type Database = {
             foreignKeyName: "job_lien_filings_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_lien_filings_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23058,6 +23426,13 @@ export type Database = {
             foreignKeyName: "job_lien_releases_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_lien_releases_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23173,6 +23548,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "job_containers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_material_movements_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_material_movements_job_id_fkey"
@@ -23335,6 +23717,13 @@ export type Database = {
             foreignKeyName: "job_paper_proposals_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_paper_proposals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23405,6 +23794,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_part_renames_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_part_renames_job_id_fkey"
@@ -23530,6 +23926,13 @@ export type Database = {
             foreignKeyName: "job_pay_applications_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_pay_applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23596,6 +23999,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_payment_chase_touches_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_payment_chase_touches_job_id_fkey"
@@ -23684,6 +24094,13 @@ export type Database = {
             foreignKeyName: "job_payment_promises_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_payment_promises_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23728,6 +24145,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_pct_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_pct_events_job_id_fkey"
@@ -23830,6 +24254,13 @@ export type Database = {
             foreignKeyName: "job_photo_notes_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_photo_notes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23872,6 +24303,13 @@ export type Database = {
             foreignKeyName: "job_places_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_places_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -23904,6 +24342,13 @@ export type Database = {
           promised_date?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_promised_pay_dates_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_promised_pay_dates_job_id_fkey"
             columns: ["job_id"]
@@ -23955,6 +24400,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "job_property_owners_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_property_owners_job_id_fkey"
             columns: ["job_id"]
@@ -24091,6 +24543,13 @@ export type Database = {
             foreignKeyName: "job_required_papers_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_required_papers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -24213,6 +24672,13 @@ export type Database = {
             foreignKeyName: "job_schedule_blocks_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_schedule_blocks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -24250,6 +24716,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_share_links_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_share_links_job_id_fkey"
@@ -24330,6 +24803,13 @@ export type Database = {
             foreignKeyName: "job_stage_windows_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_stage_windows_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -24370,6 +24850,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_status_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_status_events_job_id_fkey"
@@ -24439,6 +24926,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_supply_house_accounts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_supply_house_accounts_job_id_fkey"
             columns: ["job_id"]
@@ -24521,6 +25015,13 @@ export type Database = {
           their_balance?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "job_supply_house_words_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_supply_house_words_job_id_fkey"
             columns: ["job_id"]
@@ -24656,6 +25157,13 @@ export type Database = {
             foreignKeyName: "job_test_reports_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_test_reports_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -24705,8 +25213,22 @@ export type Database = {
             foreignKeyName: "job_travel_times_from_job_id_fkey"
             columns: ["from_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_travel_times_from_job_id_fkey"
+            columns: ["from_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_travel_times_to_job_id_fkey"
+            columns: ["to_job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "job_travel_times_to_job_id_fkey"
@@ -24785,6 +25307,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "job_watchers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "job_watchers_job_id_fkey"
             columns: ["job_id"]
@@ -25323,6 +25852,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_fixtures_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_fixtures_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25511,6 +26047,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_invoices_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_invoices_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25576,6 +26119,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_materials_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_materials_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25635,6 +26185,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_thread_notes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_note_tags_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "jobs_ledger_note_tags_job_id_fkey"
@@ -25739,8 +26296,22 @@ export type Database = {
             foreignKeyName: "jobs_ledger_payment_events_from_job_id_fkey"
             columns: ["from_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_payment_events_from_job_id_fkey"
+            columns: ["from_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_payment_events_to_job_id_fkey"
+            columns: ["to_job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "jobs_ledger_payment_events_to_job_id_fkey"
@@ -25825,6 +26396,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_payments_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_payments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25868,6 +26446,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_team_members_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_team_members_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25907,6 +26492,13 @@ export type Database = {
             foreignKeyName: "jobs_ledger_thread_note_stats_cache_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_thread_note_stats_cache_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -25941,6 +26533,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_thread_notes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "jobs_ledger_thread_notes_job_id_fkey"
@@ -26036,6 +26635,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_tally_parts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "jobs_tally_parts_job_id_fkey"
@@ -26814,6 +27420,13 @@ export type Database = {
           matter_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "legal_matter_jobs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "legal_matter_jobs_job_id_fkey"
             columns: ["job_id"]
@@ -27926,6 +28539,13 @@ export type Database = {
             foreignKeyName: "lien_owner_record_requests_seed_job_id_fkey"
             columns: ["seed_job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_owner_record_requests_seed_job_id_fkey"
+            columns: ["seed_job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -27976,6 +28596,13 @@ export type Database = {
           taken_back_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "lien_print_stands_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "lien_print_stands_job_id_fkey"
             columns: ["job_id"]
@@ -28037,6 +28664,13 @@ export type Database = {
           run_day?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "lien_run_left_out_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "lien_run_left_out_job_id_fkey"
             columns: ["job_id"]
@@ -28142,6 +28776,13 @@ export type Database = {
             foreignKeyName: "machine_assignments_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "machine_assignments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -28217,6 +28858,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "machine_checks"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machine_check_photos_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "machine_check_photos_job_id_fkey"
@@ -28374,8 +29022,22 @@ export type Database = {
             foreignKeyName: "machine_checks_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "machine_checks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machine_checks_left_job_id_fkey"
+            columns: ["left_job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "machine_checks_left_job_id_fkey"
@@ -28567,6 +29229,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mail_pieces_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "mail_pieces_job_id_fkey"
@@ -28924,6 +29593,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_po_generator_entries_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "material_po_generator_entries_job_ledger_id_fkey"
@@ -29812,6 +30488,13 @@ export type Database = {
             foreignKeyName: "mercury_transaction_ar_income_labels_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "mercury_transaction_ar_income_labels_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -30159,6 +30842,13 @@ export type Database = {
           note?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "mercury_transaction_job_allocations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "mercury_transaction_job_allocations_job_id_fkey"
             columns: ["job_id"]
@@ -30728,6 +31418,13 @@ export type Database = {
             foreignKeyName: "messages_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "messages_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -31060,6 +31757,13 @@ export type Database = {
             foreignKeyName: "nudge_holds_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "nudge_holds_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -31259,6 +31963,13 @@ export type Database = {
             foreignKeyName: "nudge_sent_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "nudge_sent_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -31423,6 +32134,13 @@ export type Database = {
             foreignKeyName: "on_site_part_ties_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "on_site_part_ties_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -31484,6 +32202,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "on_site_prices_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "on_site_prices_job_id_fkey"
@@ -31558,6 +32283,13 @@ export type Database = {
             foreignKeyName: "on_site_removed_answers_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "on_site_removed_answers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -31624,6 +32356,13 @@ export type Database = {
           sent_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "paid_job_email_queue_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "paid_job_email_queue_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
@@ -31986,6 +32725,13 @@ export type Database = {
             foreignKeyName: "painted_maps_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "painted_maps_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -32253,6 +32999,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partnerships_farm_job_ledger_id_fkey"
+            columns: ["farm_job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "partnerships_farm_job_ledger_id_fkey"
@@ -32707,6 +33460,13 @@ export type Database = {
           words?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payer_pay_calendars_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "payer_pay_calendars_job_id_fkey"
             columns: ["job_id"]
@@ -33373,6 +34133,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_invoices"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_labor_jobs_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "people_labor_jobs_job_ledger_id_fkey"
@@ -34066,6 +34833,7 @@ export type Database = {
           form_keyed_by_user_id: string | null
           form_pdf_storage_path: string | null
           form_scan_storage_path: string | null
+          form_sent_values: Json | null
           form_source: string | null
           form_template_id: string | null
           form_values: Json | null
@@ -34140,6 +34908,7 @@ export type Database = {
           form_keyed_by_user_id?: string | null
           form_pdf_storage_path?: string | null
           form_scan_storage_path?: string | null
+          form_sent_values?: Json | null
           form_source?: string | null
           form_template_id?: string | null
           form_values?: Json | null
@@ -34214,6 +34983,7 @@ export type Database = {
           form_keyed_by_user_id?: string | null
           form_pdf_storage_path?: string | null
           form_scan_storage_path?: string | null
+          form_sent_values?: Json | null
           form_source?: string | null
           form_template_id?: string | null
           form_values?: Json | null
@@ -34300,6 +35070,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contract_form_templates"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_contract_documents_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "person_contract_documents_job_id_fkey"
@@ -34968,6 +35745,13 @@ export type Database = {
             foreignKeyName: "person_offsets_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "person_offsets_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -35138,6 +35922,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "person_file_entries"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_reports_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "person_reports_job_ledger_id_fkey"
@@ -35356,6 +36147,13 @@ export type Database = {
             foreignKeyName: "photo_saves_jobs_ledger_id_fkey"
             columns: ["jobs_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "photo_saves_jobs_ledger_id_fkey"
+            columns: ["jobs_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -35443,6 +36241,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_parts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "plan_parts_job_id_fkey"
@@ -35542,6 +36347,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_sets_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "plan_sets_job_id_fkey"
@@ -37753,6 +38565,13 @@ export type Database = {
             foreignKeyName: "report_photos_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "report_photos_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -37915,6 +38734,13 @@ export type Database = {
             foreignKeyName: "reports_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "reports_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -38001,6 +38827,13 @@ export type Database = {
             foreignKeyName: "salary_work_schedule_day_overrides_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "salary_work_schedule_day_overrides_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -38010,6 +38843,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bids"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salary_work_schedule_day_overrides_segment_b_job_ledger_id_fkey"
+            columns: ["segment_b_job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "salary_work_schedule_day_overrides_segment_b_job_ledger_id_fkey"
@@ -38091,6 +38931,13 @@ export type Database = {
             foreignKeyName: "salary_work_schedule_templates_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "salary_work_schedule_templates_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -38100,6 +38947,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bids"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salary_work_schedule_templates_segment_b_job_ledger_id_fkey"
+            columns: ["segment_b_job_ledger_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "salary_work_schedule_templates_segment_b_job_ledger_id_fkey"
@@ -38734,6 +39588,13 @@ export type Database = {
             foreignKeyName: "stage_checklist_answers_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "stage_checklist_answers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -38881,6 +39742,13 @@ export type Database = {
             foreignKeyName: "stage_checklist_records_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "stage_checklist_records_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -38930,6 +39798,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_fixtures"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stage_checklist_skips_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "stage_checklist_skips_job_id_fkey"
@@ -39044,6 +39919,13 @@ export type Database = {
             foreignKeyName: "stage_checklist_templates_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "stage_checklist_templates_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -39121,6 +40003,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_fixtures"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "start_check_arrivals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "start_check_arrivals_job_id_fkey"
@@ -39205,6 +40094,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_fixtures"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "start_check_asks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "start_check_asks_job_id_fkey"
@@ -39318,6 +40214,13 @@ export type Database = {
             foreignKeyName: "start_check_bullets_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "start_check_bullets_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -39400,6 +40303,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_fixtures"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "start_check_decisions_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "start_check_decisions_job_id_fkey"
@@ -39519,6 +40429,13 @@ export type Database = {
             foreignKeyName: "start_check_marks_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "start_check_marks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -39572,6 +40489,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "start_check_settings_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "start_check_settings_job_id_fkey"
@@ -39712,6 +40636,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_fixtures"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "start_check_their_days_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "start_check_their_days_job_id_fkey"
@@ -39958,6 +40889,13 @@ export type Database = {
             foreignKeyName: "step_commitments_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "step_commitments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -40084,6 +41022,13 @@ export type Database = {
             foreignKeyName: "sticker_runs_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "sticker_runs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -40138,6 +41083,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs_ledger_invoices"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stripe_oob_payment_reverts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "stripe_oob_payment_reverts_job_id_fkey"
@@ -41005,6 +41957,13 @@ export type Database = {
             foreignKeyName: "supply_house_invoice_job_allocations_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "supply_house_invoice_job_allocations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -41067,6 +42026,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "supply_house_invoices"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_house_invoice_move_requests_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "supply_house_invoice_move_requests_job_id_fkey"
@@ -41246,6 +42212,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bids"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supply_house_job_accounts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "supply_house_job_accounts_job_id_fkey"
@@ -42503,6 +43476,13 @@ export type Database = {
             foreignKeyName: "team_board_acks_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "team_board_acks_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -43093,6 +44073,13 @@ export type Database = {
             foreignKeyName: "team_prospect_trial_verdicts_job_ledger_id_fkey"
             columns: ["job_ledger_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "team_prospect_trial_verdicts_job_ledger_id_fkey"
+            columns: ["job_ledger_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -43518,6 +44505,13 @@ export type Database = {
             foreignKeyName: "trip_dismissals_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "trip_dismissals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -43558,6 +44552,13 @@ export type Database = {
             foreignKeyName: "trip_jobs_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "trip_jobs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -43593,6 +44594,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_number_counters_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "trip_number_counters_job_id_fkey"
@@ -43727,6 +44735,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trips_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "trips_job_id_fkey"
@@ -45404,6 +46419,13 @@ export type Database = {
             foreignKeyName: "vehicle_possessions_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "vehicle_possessions_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
             referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
@@ -45707,6 +46729,13 @@ export type Database = {
           voided_by_name?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "voided_test_bills_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
           {
             foreignKeyName: "voided_test_bills_job_id_fkey"
             columns: ["job_id"]
@@ -46235,6 +47264,24 @@ export type Database = {
         }
         Relationships: []
       }
+      bid_job_doors: {
+        Row: {
+          bid_id: string | null
+          drive_link: string | null
+          hcp_number: string | null
+          job_id: string | null
+          photo_count: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_ledger_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cost_estimate_direct_costs: {
         Row: {
           cost_estimate_id: string | null
@@ -46330,6 +47377,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "developments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "development_history_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
           },
           {
             foreignKeyName: "development_history_entries_job_id_fkey"
@@ -47315,6 +48369,16 @@ export type Database = {
         Returns: number
       }
       backfill_users_for_people: { Args: never; Returns: Json }
+      bid_board_job_doors: {
+        Args: { p_bid_ids: string[] }
+        Returns: {
+          bid_id: string
+          drive_link: string
+          hcp_number: string
+          job_id: string
+          photo_count: number
+        }[]
+      }
       bid_change_action: { Args: never; Returns: string }
       bid_changes_app_actions: { Args: never; Returns: string[] }
       bid_changes_bid_columns: { Args: never; Returns: string[] }
@@ -47437,6 +48501,7 @@ export type Database = {
         Returns: number
       }
       caller_is_archived: { Args: never; Returns: boolean }
+      caller_reads_bid: { Args: { p_bid_id: string }; Returns: boolean }
       can_access_bid_for_pricing: {
         Args: { bid_id_param: string }
         Returns: boolean
@@ -48344,6 +49409,10 @@ export type Database = {
         Args: { p_missing: string[]; p_paper_id: string; p_sheet_id: string }
         Returns: undefined
       }
+      document_builder_picks_mark_read: {
+        Args: { p_id: string }
+        Returns: Json
+      }
       draft_estimate_line_from_message: {
         Args: {
           p_estimate_id: string
@@ -48706,6 +49775,14 @@ export type Database = {
           p_reason: string
         }
         Returns: string
+      }
+      gc_bench_company_hold: { Args: { p_company_id: string }; Returns: string }
+      gc_bench_holds: {
+        Args: never
+        Returns: {
+          company_id: string
+          hold: string
+        }[]
       }
       gc_bring_back: { Args: { p_project_id: string }; Returns: undefined }
       gc_card_bill_begin: { Args: { p_invoice_id: string }; Returns: Json }
@@ -52911,6 +53988,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      primary_own_payer_ids: { Args: never; Returns: string[] }
+      primary_payer_job_ids: { Args: never; Returns: string[] }
+      primary_reads_invoice_payer: {
+        Args: { p_invoice_id: string }
+        Returns: boolean
+      }
+      primary_reads_payer: { Args: { p_payer_id: string }; Returns: boolean }
       primary_user_can_read_job_reports: {
         Args: { p_job_id: string; p_user_id: string }
         Returns: boolean
@@ -53264,10 +54348,29 @@ export type Database = {
           inserted_ids: string[]
         }[]
       }
+      report_checklist_skipped: {
+        Args: { p_job_id: string }
+        Returns: {
+          fixture_id: string
+          question_id: string
+        }[]
+      }
       report_edit_window_days: { Args: never; Returns: number }
       report_jobs_open_to_user: {
         Args: { p_job_ids: string[]; p_user_id: string }
         Returns: string[]
+      }
+      report_photo_answers_question: {
+        Args: {
+          p_bytes: number
+          p_file_name: string
+          p_fixture_id: string
+          p_job_id: string
+          p_question_id: string
+          p_report_photo_id: string
+          p_taken_at: string
+        }
+        Returns: Json
       }
       report_sub_visibility_months: { Args: never; Returns: number }
       reporting_window_calendar_civil_day: {
@@ -54339,6 +55442,10 @@ export type Database = {
       site_paper_covers_user: {
         Args: { p_site_secrecy_id: string; p_user_id: string }
         Returns: boolean
+      }
+      site_secrecy_development_keys: {
+        Args: { p_development_id: string }
+        Returns: string[]
       }
       site_secrecy_keys: { Args: { p_key: string }; Returns: string[] }
       site_secrecy_preview: {
