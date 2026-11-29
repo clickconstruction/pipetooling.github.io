@@ -222,6 +222,44 @@ export function detailProblems(schema: FormSchema, values: FormValues, lang: Det
   return out
 }
 
+/** How a browser should treat the input for a box: the keyboard a phone shows and what it offers to fill in. */
+export type DetailInputHints = { type: 'text' | 'tel' | 'email'; inputMode: 'text' | 'tel' | 'email'; autoComplete: string }
+
+/**
+ * A phone's own autofill knows a person's name, company, phone and email, so a box that means one of them says so.
+ * A sensitive box and a plain box are never offered anything.
+ */
+export function detailInputHints(box: FormBox): DetailInputHints {
+  const off: DetailInputHints = { type: 'text', inputMode: 'text', autoComplete: 'off' }
+  const detail = detailOf(box)
+  if (!detail || box.sensitive) return off
+  switch (detail) {
+    case 'phone':
+      return { type: 'tel', inputMode: 'tel', autoComplete: 'tel' }
+    case 'email':
+      return { type: 'email', inputMode: 'email', autoComplete: 'email' }
+    case 'legal_name':
+    case 'company':
+      return { ...off, autoComplete: 'organization' }
+    case 'signer_name':
+      return { ...off, autoComplete: 'name' }
+    case 'title':
+      return { ...off, autoComplete: 'organization-title' }
+    default:
+      return off
+  }
+}
+
+/** The six lines of the address block, in the order they are asked, with what a browser offers for each. */
+export const ADDRESS_LINES: ReadonlyArray<{ part: keyof AddressParts; autoComplete: string; inputMode: 'text' | 'numeric' }> = [
+  { part: 'street', autoComplete: 'address-line1', inputMode: 'text' },
+  { part: 'suite', autoComplete: 'address-line2', inputMode: 'text' },
+  { part: 'city', autoComplete: 'address-level2', inputMode: 'text' },
+  { part: 'state', autoComplete: 'address-level1', inputMode: 'text' },
+  { part: 'zip', autoComplete: 'postal-code', inputMode: 'text' },
+  { part: 'country', autoComplete: 'country-name', inputMode: 'text' },
+]
+
 // ── Filled in ahead ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** What the office knows of the party and the signer when a paper goes: the send window's words and the record's. */
