@@ -16,6 +16,7 @@ import { bytesAlreadyThere } from '../photos/shotTiles'
 import { BID_PHOTOS_BUCKET, type BidPhotoFolderState } from './bidPhotos'
 import { bidPhotoStoragePath, type BidPhotoAddWrite, type BidPhotoRow } from './bidPhotoWindow'
 import { bidPhotoFull, bidPhotoThumb } from './bidPhotoBytesIo'
+import { changeBidPhotos, renameBidPhoto } from './bidPhotoChangeIo'
 
 export { resetBidPhotoBytes } from './bidPhotoBytesIo'
 
@@ -168,10 +169,14 @@ export interface BidPhotosWindowIo {
   /** An object URL for a filed photo's thumbnail, or null; the caller revokes it. */
   thumb: (bidId: string, fileId: string) => Promise<string | null>
   full: (bidId: string, fileId: string) => Promise<string | null>
+  /** One photo renamed (PR 4). The name handed back is the one Drive kept. */
+  rename: typeof renameBidPhoto
+  /** Photos removed to Drive's trash, or put back: what went and what was held with its reason. */
+  change: typeof changeBidPhotos
 }
 
 export function supabaseBidPhotosWindowIo(): BidPhotosWindowIo {
-  return { load: loadBidPhotos, shots: bidPhotoShotIo, add: addBidPhotos, thumb: bidPhotoThumb, full: bidPhotoFull }
+  return { load: loadBidPhotos, shots: bidPhotoShotIo, add: addBidPhotos, thumb: bidPhotoThumb, full: bidPhotoFull, rename: renameBidPhoto, change: changeBidPhotos }
 }
 
 /**

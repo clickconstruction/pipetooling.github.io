@@ -7,10 +7,15 @@
  * and no way to add one. With no signal (PR 8): the shot's tile reads *Kept on this phone.*, the press keeps it in
  * the phone's queue with its name and writes nothing, the window counts what waits, and it reads again when the queue
  * lands the press; a window opened with no signal still offers the camera under the read that failed.
+ *
+ * The presses that change a photo (PR 4): the person who added a photo renames it where it sits and reads the name
+ * Drive kept; the ⋯ menu removes one with an Undo that puts it back; Select removes the picked ones with a counted
+ * press and keeps what the function held on the screen with its reason; someone else's photo offers no Rename and no
+ * Remove; a training account is offered none of it.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderWithProviders, settle, useAuthModuleMock } from '../../test/renderSmokeMocks'
+import { SMOKE_AUTH_USER_ID, renderWithProviders, settle, useAuthModuleMock } from '../../test/renderSmokeMocks'
 import type { BidPhotoFolderState } from '../../lib/bids/bidPhotos'
 import type { BidPhotoRow } from '../../lib/bids/bidPhotoWindow'
 import type { BidPhotosRead, BidPhotosWindowIo } from '../../lib/bids/bidPhotosIo'
@@ -56,12 +61,17 @@ const row = (over: Partial<BidPhotoRow> = {}): BidPhotoRow => ({
 /** The send's own error for a lost signal, by its name and kind, as `sendBidPhoto` throws it. */
 const lostSignal = () => Object.assign(new Error('This device has no signal.'), { name: 'PhotoSendError', kind: 'network' })
 
-function makeIo(start: Partial<BidPhotosRead> | Error, opts: { noSignal?: boolean } = {}): BidPhotosWindowIo & { added: unknown[]; sent: string[]; loads: number } {
+type FakeIo = BidPhotosWindowIo & { added: unknown[]; sent: string[]; loads: number; renames: Array<{ id: string; name: string }>; changes: Array<{ action: string; ids: string[] }>; hold: Record<string, string> }
+
+function makeIo(start: Partial<BidPhotosRead> | Error, opts: { noSignal?: boolean } = {}): FakeIo {
   let answer: BidPhotosRead | Error = start instanceof Error ? start : { folder: folder('project'), driveWhy: null, photos: [], previews: {}, adopted: 0, ...start }
-  const io: BidPhotosWindowIo & { added: unknown[]; sent: string[]; loads: number } = {
+  const io: FakeIo = {
     added: [],
     sent: [],
     loads: 0,
+    renames: [],
+    changes: [],
+    hold: {},
     load: () => {
       io.loads += 1
       return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
@@ -83,6 +93,17 @@ function makeIo(start: Partial<BidPhotosRead> | Error, opts: { noSignal?: boolea
     },
     thumb: () => Promise.resolve(null),
     full: () => Promise.resolve(null),
+    // The function's answers, stood in for: a rename hands back the name Drive kept, and a remove or a restore
+    // hands back what went and what it held with the reason.
+    rename: (_bidId, id, name) => {
+      io.renames.push({ id, name })
+      return Promise.resolve(name === 'Refused' ? { ok: false as const, error: 'The photo was not renamed. Drive refused (403): no.' } : { ok: true as const, name: name === 'Gas meter' ? 'Gas meter (2)' : name })
+    },
+    change: (action, _bidId, ids) => {
+      io.changes.push({ action, ids: [...ids] })
+      const held = ids.filter((id) => io.hold[id]).map((id) => ({ id, why: io.hold[id] as string }))
+      return Promise.resolve({ done: ids.filter((id) => !io.hold[id]), held })
+    },
   }
   return io
 }
@@ -148,7 +169,7 @@ describe('BidPhotosWindow', () => {
     expect(screen.getByText('Photo')).toBeTruthy()
     expect(screen.getByText('Priya Raman · Nov 3')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add photos' })).toBeTruthy()
-    fireEvent.click(document.querySelector('[data-bid-photo-tile="p1"]')!)
+    fireEvent.click(screen.getByRole('button', { name: /^Mechanical room north · .*: open the photo$/ }))
     await waitFor(() => expect(document.querySelector('[data-bid-photo-open="p1"]')).toBeTruthy())
     expect(screen.getByRole('button', { name: 'Back to the photos' })).toBeTruthy()
   })
@@ -272,5 +293,103 @@ describe('BidPhotosWindow', () => {
     const add = screen.getByRole('button', { name: 'Add photos' }) as HTMLButtonElement
     expect(add.disabled).toBe(true)
     expect(add.getAttribute('title')).toBe('A training account can look at a bid’s photos and cannot add one.')
+    // A training account changes nothing: no Select, no name to press, and a menu with no Rename or Remove.
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /photo name/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More for Mechanical room north' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Open in Drive ↗', 'Download'])
+  })
+
+  const mine = (over: Partial<BidPhotoRow> = {}) => row({ by_user_id: SMOKE_AUTH_USER_ID, ...over })
+
+  it('renames a photo where it sits and reads the name Drive kept', async () => {
+    const io = makeIo({ folder: folder('ready'), photos: [mine()] })
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} io={io} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: /Mechanical room north.*photo name/ }))
+    const field = screen.getByRole('textbox', { name: /photo name/ }) as HTMLInputElement
+    fireEvent.change(field, { target: { value: '   ' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(screen.getByText('Type something first.')).toBeTruthy()
+    expect(io.renames).toEqual([])
+    fireEvent.change(field, { target: { value: 'Gas meter' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByText('Gas meter (2)')).toBeTruthy())
+    expect(io.renames).toEqual([{ id: 'p1', name: 'Gas meter' }])
+    expect(io.loads).toBe(1)
+  })
+
+  it('keeps the field open with the function’s reason when a rename is refused', async () => {
+    const io = makeIo({ folder: folder('ready'), photos: [mine()] })
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} io={io} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'More for Mechanical room north' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    const field = screen.getByRole('textbox', { name: /photo name/ }) as HTMLInputElement
+    fireEvent.change(field, { target: { value: 'Refused' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByText('The photo was not renamed. Drive refused (403): no.')).toBeTruthy())
+    expect((screen.getByRole('textbox', { name: /photo name/ }) as HTMLInputElement).value).toBe('Refused')
+  })
+
+  it('removes one from its menu, says where it went, and puts it back on Undo', async () => {
+    const changed = vi.fn()
+    const io = makeIo({ folder: folder('ready'), photos: [mine(), mine({ id: 'p2', name: 'Riser at grid C4' })] })
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} onChanged={changed} io={io} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'More for Mechanical room north' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Rename', 'Open in Drive ↗', 'Download', 'Remove'])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }))
+    await waitFor(() => expect(screen.getByText('Removed Mechanical room north. It is in Drive’s trash for 30 days.')).toBeTruthy())
+    expect(io.changes).toEqual([{ action: 'remove', ids: ['p1'] }])
+    expect(document.querySelector('[data-bid-photo-tile="p1"]')).toBeNull()
+    expect(screen.getByText('1 photo')).toBeTruthy()
+    expect(changed).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(io.changes).toEqual([{ action: 'remove', ids: ['p1'] }, { action: 'restore', ids: ['p1'] }]))
+    // The Undo reads the bid's photos again, and the board counts again.
+    await waitFor(() => expect(io.loads).toBe(2))
+    expect(changed).toHaveBeenCalledTimes(2)
+  })
+
+  it('removes the picked photos with a counted press and keeps what was held, with its reason', async () => {
+    auth.phone = true
+    const io = makeIo({ folder: folder('ready'), photos: [mine(), mine({ id: 'p2', name: 'Riser at grid C4', taken_at: '2026-11-05T18:00:00.000Z' }), row({ id: 'p3', name: 'Somebody else’s', by_user_id: 'u-else', taken_at: '2026-11-04T18:00:00.000Z' })] })
+    io.hold.p2 = 'It is no longer in the bid’s photo folder. Change it in Drive.'
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} io={io} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    const press = () => document.querySelector('[data-bid-photos-remove]') as HTMLButtonElement
+    expect(press().textContent).toBe('Remove photos')
+    expect(press().disabled).toBe(true)
+    // Somebody else's photo cannot be picked, and says why.
+    const theirs = screen.getByRole('button', { name: /^Somebody else’s/ }) as HTMLButtonElement
+    expect(theirs.disabled).toBe(true)
+    expect(theirs.getAttribute('title')).toBe('Only the person who added this photo, or the office, can change it.')
+    fireEvent.click(screen.getByRole('button', { name: /^Mechanical room north/ }))
+    expect(press().textContent).toBe('Remove 1 photo')
+    fireEvent.click(screen.getByRole('button', { name: /^Riser at grid C4/ }))
+    expect(press().textContent).toBe('Remove 2 photos')
+    expect(press().disabled).toBe(false)
+    fireEvent.click(press())
+    await waitFor(() => expect(document.querySelector('[data-bid-photos-change-held]')).toBeTruthy())
+    expect(io.changes).toEqual([{ action: 'remove', ids: ['p1', 'p2'] }])
+    const held = document.querySelector('[data-bid-photos-change-held]')!.textContent ?? ''
+    expect(held).toContain('1 photo did not remove. It stays here with the reason.')
+    expect(held).toContain('Riser at grid C4: It is no longer in the bid’s photo folder. Change it in Drive.')
+    // What went is gone, what was held stays, and Select is over.
+    expect(document.querySelector('[data-bid-photo-tile="p1"]')).toBeNull()
+    expect(document.querySelector('[data-bid-photo-tile="p2"]')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
+  })
+
+  it('offers someone else’s photo no Rename and no Remove', async () => {
+    const io = makeIo({ folder: folder('ready'), photos: [row({ by_user_id: 'u-else' })] })
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} io={io} />)
+    await settle()
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /photo name/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More for Mechanical room north' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Open in Drive ↗', 'Download'])
   })
 })

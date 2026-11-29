@@ -393,7 +393,9 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
   unarmed.** It owes `supabase functions deploy bid-photos` after its merge, on the person's own
   word. No screen calls the three yet, so the deploy changes nothing a person sees.
 - *Client*: rename in place, the ⋯ menu, Select with *Remove 2 photos* from `countedLabel`, the
-  Undo. **Not built.** It is a PR of its own after the function is deployed and its three actions
+  Undo. **Built as v2.8848, in a PR that is held and unarmed** behind the function's and the
+  door's (v2.8831, v2.8841). It is seen on pictures made from the real components with made-up
+  photos, not on the live site. It merges after the function is deployed and its three actions
   are walked on the ZZ Test bid, since the window calls what only the deployed function answers.
 - *Docs*: `docs/EDGE_FUNCTIONS.md` (the section amended); `docs/ACCESS_CONTROL.md` (who may
   remove); the guide.
