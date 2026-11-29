@@ -85,4 +85,4 @@ The ground's own bed, `site-secrecy`, now applies this file after the ground, so
 
 **Not run on the machine that wrote it.** It has no Docker. The SQL beds job on the PR is the proof.
 
-**Applied:** not yet.
+**Applied** to prod on 2026-11-29 at 11:18 UTC with `bash scripts/db-push.sh`, after #10169 merged and its client change, v2.8886, was live, the plain push asking for `--include-all`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).

@@ -2,6 +2,8 @@
 
 A primary reads who pays when for the payers of their own jobs alone. Punch list #400, the rule over payers. The owner's answer of 2026-11-25, in their own words: *"Own jobs payers only"*. That answer covers the build. The push waits on its own yes.
 
+**Applied** to prod on 2026-11-29 at 10:17 UTC with `bash scripts/db-push.sh`, after #10247 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 The train of 2026-11-19 held a primary to their own jobs at about fifty doors. PR 5 ([`20261119104000`](./20261119104000_primary_money_desks.md)) closed the money desks and left four reads open, because the Bill tab of a primary's own job draws from them:
