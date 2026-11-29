@@ -4,7 +4,7 @@ import { recordNavClick } from '../lib/navClickTelemetry'
 import { denverCalendarDayKey, ymdAddDays } from '../utils/dateUtils'
 import { loadJobDayLedger } from '../lib/jobs/loadJobDayLedger'
 import type { JobDayLedger, JobOverheadMethod } from '../lib/jobs/jobDayLedger'
-import { jobDayLedgerCacheKey, loadJobDayLedgerCached, readCachedJobDayLedger } from '../lib/jobs/jobDayLedgerSessionCache'
+import { readJobDayLedgerKeptThenFresh } from '../lib/jobs/jobDayLedgerSessionCache'
 import { buildOverheadAllocation, overheadAllocationSettingsEqual, type OverheadAllocation, type OverheadAllocationSettings } from '../lib/jobs/overheadAllocation'
 import { useOverheadAllocationSettings } from './useOverheadAllocationSettings'
 import {
@@ -96,7 +96,7 @@ export type JobSummaryCompareBundle = {
 }
 
 /** One window's day ledger behind the sessionStorage cache; `enabled` false keeps it idle and null. */
-function useJobDayLedgerWindow(args: { enabled: boolean; userId: string | undefined; startYmd: string; endYmd: string; reloadTick: number }): {
+export function useJobDayLedgerWindow(args: { enabled: boolean; userId: string | undefined; startYmd: string; endYmd: string; reloadTick: number }): {
   ledger: JobDayLedger | null
   loading: boolean
   error: string | null
@@ -109,23 +109,32 @@ function useJobDayLedgerWindow(args: { enabled: boolean; userId: string | undefi
     if (!enabled || !userId) return
     let cancelled = false
     // The session cache is shared with the job window's Costs tab (v2.3289); a forced reload skips the read.
-    if (reloadTick === 0) {
-      const hit = readCachedJobDayLedger(jobDayLedgerCacheKey(userId, startYmd, endYmd))
-      if (hit) {
+    // The kept ledger draws at once and a fresh read follows behind it (finding 491): the hours are then as new as
+    // the Labor beside them, which the page reads again each time the tab is entered. Until then a kept ledger was
+    // the whole answer for an hour, and a session edited in that hour left the hours standing as they were.
+    const { kept, fresh } = readJobDayLedgerKeptThenFresh({
+      userId,
+      startYmd,
+      endYmd,
+      skipKept: reloadTick !== 0,
+      load: () => loadJobDayLedger({ startYmd, endYmd }),
+      onKept: (hit) => {
         setLedger(hit)
         setError(null)
-        return
-      }
+      },
+    })
+    // With a kept ledger on the screen the fresh read is quiet: no loading line, and a failure leaves what is shown.
+    if (!kept) {
+      setLoading(true)
+      setError(null)
     }
-    setLoading(true)
-    setError(null)
-    void loadJobDayLedgerCached({ userId, startYmd, endYmd, bypassRead: true, load: () => loadJobDayLedger({ startYmd, endYmd }) })
+    void fresh
       .then((l) => {
         if (cancelled || !l) return
         setLedger(l)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(formatErrorMessage(e))
+        if (!cancelled && !kept) setError(formatErrorMessage(e))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
