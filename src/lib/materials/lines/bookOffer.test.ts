@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../../plainWords'
-import { BOOK_OFFER_WORDS, bookOffer, bookPriceWords } from './bookOffer'
+import { BOOK_OFFER_WORDS, bookOffer, bookPriceFor, bookPriceWords } from './bookOffer'
 import { pricePoints } from './priceOverTime'
 import type { CodeTeach, PurchaseLine } from './whatWeBuy'
 
@@ -47,6 +47,25 @@ describe('a bill’s price offered to the Parts Book (punch list #298 PR 2b)', (
     const o = offerFor([line({ id: '1', pricingUnit: 'per_hundred', unitPrice: 384, quantity: 200, extendedCents: 76800 })])
     expect(o?.price).toBe(3.84)
     expect(o?.send).toEqual({ unitPrice: 3.84, pricingUnit: 'per_hundred', unitFactor: 1 })
+  })
+
+  it('a number filed by the hundred on a bill priced by the hundred is divided once (finding 534)', () => {
+    const lines = [line({ id: '1', pricingUnit: 'per_hundred', unitPrice: 384, quantity: 200, extendedCents: 76800 })]
+    const o = offerFor(lines, [{ ...TEACH, unitFactor: 100 }])
+    // The factor is the whole divisor, the pricing unit included: 384 a hundred is 3.84 for one, never 0.04.
+    expect(o?.price).toBe(3.84)
+    expect(o?.send).toEqual({ unitPrice: 384, pricingUnit: 'per_hundred', unitFactor: 100 })
+    expect(bookPriceFor(lines[0]!, 100)).toEqual({ unitPrice: 384, unitFactor: 100 })
+    // The same number on a bill that prints the price for one hundred as each reads the same.
+    expect(offerFor([line({ id: '1', pricingUnit: 'each', unitPrice: 384, quantity: 2, extendedCents: 76800 })], [{ ...TEACH, unitFactor: 100 }])?.price).toBe(3.84)
+  })
+
+  it('a factor other than 1 on a line that prints no price for one is not offered (finding 535)', () => {
+    const noPrice = line({ id: '1', unitPrice: null, quantity: 8, extendedCents: 30720 })
+    expect(bookPriceFor(noPrice, 10)).toBeNull()
+    expect(offerFor([noPrice], [{ ...TEACH, unitFactor: 10 }])).toBeNull()
+    // With a factor of 1 the same line is offered, from its total over its count.
+    expect(bookPriceFor(noPrice, 1)).toEqual({ unitPrice: 38.4, unitFactor: 1 })
   })
 
   it('a line that prints no price for one is worked out from its total and its count', () => {

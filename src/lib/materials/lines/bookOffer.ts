@@ -28,8 +28,8 @@ export interface BookOffer {
   datedOn: string
   billNumber: string
   /**
-   * What `price_row_file` is sent. The database divides the price by the factor. The price is the bill's for one of
-   * the house's units and the factor is the crosswalk's own, so the house's number keeps the unit it was taught.
+   * What `price_row_file` is sent. The database divides the price by the factor, and writes the factor back on the
+   * house's number. So the factor sent is always the crosswalk's own, and the house's number keeps what it was taught.
    * The pricing unit is the line's own: the function writes it back on the line, and another would change how the
    * bill reads.
    */
@@ -57,13 +57,34 @@ export function bookOffer(args: {
   if (book.checkedOn && book.checkedOn >= point.datedOn) return null
   const line = args.lines.find((l) => l.id === point.lineId)
   if (!line) return null
-  const perHouseUnit = priceEach(line)
-  if (perHouseUnit == null) return null
   const taught = indexTeaches(args.teaches).get(`${line.houseId ?? ''}|${foldCode(line.houseCode)}`)?.unitFactor ?? 1
-  const unitFactor = taught > 0 ? taught : 1
-  const price = cents(perHouseUnit / unitFactor)
+  const sent = bookPriceFor(line, taught > 0 ? taught : 1)
+  if (!sent) return null
+  const price = cents(sent.unitPrice / sent.unitFactor)
   if (price < 0.01) return null
-  return { lineId: point.lineId, partId, houseId: book.houseId, houseName: point.houseName, price, was: book.price, datedOn: point.datedOn, billNumber: point.billNumber, send: { unitPrice: perHouseUnit, pricingUnit: line.pricingUnit, unitFactor } }
+  return { lineId: point.lineId, partId, houseId: book.houseId, houseName: point.houseName, price, was: book.price, datedOn: point.datedOn, billNumber: point.billNumber, send: { ...sent, pricingUnit: line.pricingUnit } }
+}
+
+/**
+ * The price and the factor to send for one bill line, or null when the line cannot say (findings 533 to 535 of
+ * 2026-11-29). A house's unit factor is the **whole** divisor of the house's printed price, the pricing unit
+ * included: a price sheet's row priced by the hundred files with 100 and the house's number keeps it
+ * (`supply_part_codes.unit_factor`, `price_row_file`, `rowCard.ts`). So:
+ *
+ *   - **a factor of 1** says nothing of units. The price is the line's own for one, through its pricing unit, and 1
+ *     is sent, so the house's number stays as it is.
+ *   - **any other factor** stands in for the line's pricing unit. The printed price is divided by it once. A line
+ *     priced by the hundred on a number filed by the hundred is not divided twice.
+ *   - **any other factor on a line that prints no price for one** is not offered. Its price is its total over its
+ *     count, and one number cannot say whether the factor is a pricing unit or a pack (finding 535). A press that
+ *     writes the book's price does not guess.
+ */
+export function bookPriceFor(line: Pick<PurchaseLine, 'unitPrice' | 'pricingUnit' | 'quantity' | 'extendedCents'>, unitFactor: number): { unitPrice: number; unitFactor: number } | null {
+  if (unitFactor === 1) {
+    const each = priceEach(line)
+    return each == null ? null : { unitPrice: each, unitFactor: 1 }
+  }
+  return line.unitPrice != null && line.unitPrice > 0 ? { unitPrice: line.unitPrice, unitFactor } : null
 }
 
 /** A price as the book keeps it: dollars and cents. `priceWords` prints a third place under a dollar, which the book does not hold. */
