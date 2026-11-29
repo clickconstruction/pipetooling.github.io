@@ -26,6 +26,7 @@ import {
 import { useToastContext } from '../../contexts/ToastContext'
 import {
   readRuleProblem,
+  readRuleWarning,
   settingsChangePlan,
 } from '../../lib/contracts/jobPaperSettings'
 import {
@@ -340,14 +341,9 @@ export function JobPaperSettingsWindow({
         </p>
       </Shell>
     )
-  const readProblem = readRuleProblem(
-    {
-      name: book.name,
-      revision: book.revision,
-      readRevision: book.readRevision,
-    },
-    jobRow,
-  )
+  const readProblem = readRuleProblem({ name: book.name, revision: book.revision })
+  // No attorney has read the paper as it reads today: said in amber, and no press is held for it (punch list #439).
+  const readWarning = readRuleWarning({ name: book.name, revision: book.revision, readRevision: book.readRevision })
   const done = (words: string) => {
     showToast(words, 'success')
     onDone()
@@ -365,6 +361,21 @@ export function JobPaperSettingsWindow({
           }}
         >
           {readProblem}
+        </div>
+      ) : null}
+      {readWarning ? (
+        <div
+          role="note"
+          data-testid="job-paper-unread-warning"
+          style={{
+            ...card,
+            borderColor: 'var(--text-amber-700)',
+            background: 'var(--bg-amber-tint)',
+            color: 'var(--text-amber-800)',
+            fontSize: '0.85rem',
+          }}
+        >
+          {readWarning}
         </div>
       ) : null}
       {target.kind === 'first' && !flowUnfit(book.def) ? (

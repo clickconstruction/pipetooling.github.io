@@ -54,11 +54,15 @@ export const supabaseJobPapersIo: JobPapersIo = {
       () =>
         supabase
           .from('contract_template_documents')
-          .select('id, document_name, book_body_html, book_body_format, canonical_document_url, form_template_id, book_version_date, updated_at, audience, flow_kind, settings_def, tags, revision, read_revision')
+          .select('id, document_name, book_body_html, book_body_format, canonical_document_url, form_template_id, book_version_date, updated_at, audience, flow_kind, settings_def, tags, revision, read_revision, template_id')
           .order('document_name'),
       'read the Contract Book',
     )
-    return (rows as unknown as BookPaperRow[] | null) ?? []
+    const book = (rows as unknown as Array<BookPaperRow & { template_id?: string | null }> | null) ?? []
+    // A paper's packet is one of the facts on its row. The papers still list when the packets cannot be read.
+    const packets = await withSupabaseRetry(() => supabase.from('contract_templates').select('id, name'), 'read the packets').catch(() => null)
+    const nameOf = new Map(((packets as unknown as Array<{ id: string; name: string | null }> | null) ?? []).map((t) => [t.id, t.name]))
+    return book.map(({ template_id, ...row }) => ({ ...row, packet: (template_id ? nameOf.get(template_id) : null) ?? null }))
   },
   async requirePapers(jobId, bookDocumentIds) {
     const added = await withSupabaseRetry(
