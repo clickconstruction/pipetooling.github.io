@@ -19,12 +19,28 @@ The **Form Studio** lets you upload that PDF once. You place the entry boxes whe
 Scanned or flattened PDFs have none. The studio still works: you place every box by hand and the answers are drawn at those positions.
 :::
 
-## Place and describe the boxes
+## Place a field
 
-The page renders on the left with the boxes over it. The inspector on the right describes the selected one.
+The page renders in the middle with the boxes over it. The kinds of field are on the left.
+
+Pick who the field is for under **Placing for**. Choose **The signer** or **Us, after they sign**.
+
+Press a kind on the left, such as **Signature** or **Mailing address**. The studio says the kind is ready. Then press the spot on the page where the answer goes. **Put it in the middle** places it without a spot. **Cancel** puts the kind down.
+
+A box takes the colour of whose it is. Orange is the signer's. Blue is ours.
+
+The kinds under **About the signer** ask for the signer's own details. They are **Legal name**, **Company**, **Their name**, **Title**, **Mailing address**, **Phone**, **Email** and **Number**. Each one comes with its label, its Español label and its help line already written. **Number** is for a licence or a registration number. It is kept hidden, like any sensitive answer.
+
+**Signer’s block** places a signature, a name, a title and the date in one press.
+
+## Describe the boxes
+
+The inspector on the right describes the selected box.
 
 - **Drag** to move. Drag a **corner** to resize. **Arrow keys** nudge 0.5 pt, Shift for 5. **Shift-click** selects several. **Delete** removes.
 - **Label** is what the signer sees for that box. Use plain words, like *Your name as on your tax return*. It has an optional Español label and a help line.
+- **What it is about**: says what a text box means, such as a mailing address or a title. Pick *Nothing more. Plain text.* for an ordinary box.
+- **Whose it is**: the signer, or us after they sign.
 - **Type**: text, digits, checkbox, signature, date or constant. Digits are masked, for example `###-##-####`. A date is today or typed. A constant is printed every time, like your company's name and address in the requester box.
 - **Sensitive**: tick it for a Social Security number or EIN. An EIN is an employer tax number. The answer is masked after entry. Afterward it exists only inside the signed PDF, never on the person's row.
 - **Group**: checkboxes that are "pick one of" share a group. **One-of set**: two boxes where the signer fills exactly one, such as SSN or EIN.
@@ -44,7 +60,7 @@ Hand an agent the PDF and say "help me draft this". It can run `npm run forms:in
 
 ## Forms with an office half
 
-Some forms are signed by one person and completed by another. The I-9 is one. In the inspector, set **Filled by** to *the office* on the boxes the office completes. The signer never sees them. After the signer signs, the record offers **Complete the office section**. That fills those boxes on the filed PDF and finishes it. **Preview filled PDF** shows both halves with sample answers.
+Some forms are signed by one person and completed by another. The I-9 is one. In the inspector, set **Whose it is** to *Us, after they sign, from the record* on the boxes the office completes. A kind placed while **Us, after they sign** is picked starts that way. The signer never sees them. After the signer signs, the record offers **Complete the office section**. That fills those boxes on the filed PDF and finishes it. **Preview filled PDF** shows both halves with sample answers.
 
 ## Delete a form
 
