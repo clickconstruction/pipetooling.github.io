@@ -95,14 +95,27 @@ export function finishAsk(input: { plannedYmd: string | null | undefined; mine: 
 /** His word on the rail's foot: the day, and what is in the way when he said. Null until he has said a day. */
 export function saidRow(mine: FinishCall | null): { day: string; why: string | null } | null {
   if (!mine || !isYmd(mine.finishOn)) return null
-  return { day: paceDayWords(mine.finishOn) ?? mine.finishOn, why: mine.why?.trim() || null }
+  return { day: paceDayWords(mine.finishOn) ?? mine.finishOn, why: reasonAsSentence(mine.why) || null }
+}
+
+/**
+ * What he typed as *what is in the way*, ended as a sentence (punch list #396, its walk of 2026-11-19): *Test walk:
+ * waiting on the inspector* ended its line with no full stop. Words that already end on a full stop, a question mark,
+ * an exclamation mark or an ellipsis stay as typed, a closing quote or bracket after the mark included. Words cut
+ * short on a comma, a colon, a semicolon or a dash give that mark up for the full stop. Empty for no words.
+ */
+export function reasonAsSentence(why: string | null | undefined): string {
+  const words = (why ?? '').trim()
+  if (!words) return ''
+  if (/[.!?…]["'”’)\]]*$/.test(words)) return words
+  return `${words.replace(/[\s,;:–—-]+$/, '')}.`
 }
 
 /** What the office reads on the Projects board: *Sam says Mon, Nov 23: waiting on the inspector.* */
 export function boardSaysWords(call: FinishCall): string {
   const who = (call.userName ?? '').trim().split(/\s+/)[0] || 'The crew'
   const day = paceDayWords(call.finishOn) ?? call.finishOn
-  const why = call.why?.trim()
+  const why = reasonAsSentence(call.why)
   return why ? `${who} says ${day}: ${why}` : `${who} says ${day}.`
 }
 
