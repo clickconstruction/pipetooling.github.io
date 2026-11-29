@@ -3589,6 +3589,7 @@ after that it is Accounts Receivable's *never deposited* case.
 **Last week still out** is what last week expected (a promise, a claim's mail day, a payer's pace) with the bill still open, plus last week's returned checks.
 A deposit meets the typed-in payment of the same amount first, else the one open bill it can be, so the same money never shows twice;
 Stripe payouts are drawn, never summed.
+Since v2.8854 (punch list #440, piece 1) a payment on a bill made in Stripe's test mode, or on a ZZ test job, is on no day and in no drawer (`moneyInWithoutTestRows` in `src/lib/moneyInTestRows.ts`, over `isBillsTestRow`, the rule By day paid reads).
 The week runs Monday–Sunday (`weekMondayContaining`), not the Sun–Sat pay week the Bridge reads;
 **Pace · a guess** is an open bill with no promise placed on its payer's expected day, a hosted Stripe invoice included, and it and **Their word** take the pen, *Write down their word*;
 the bank days are weekdays (`addBusinessDays` knows no holidays).
