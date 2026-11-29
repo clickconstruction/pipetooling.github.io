@@ -5,7 +5,7 @@
  *
  * The one press acts on whoever has a page that is on, lists who it held with the reason, and keeps going past one
  * that fails. Above it, a line a ready party says who its email goes to. A reason that holds many reads as one line with its count, and their names fold under it. A send to one party alone makes a page for someone who never had one. A send never turns a page back
- * on: that is its own press. A revision nobody has read goes only once the box *Send it anyway* is ticked. A second
+ * on: that is its own press, in the send box and on a sent row whose page is off. A revision nobody has read goes only once the box *Send it anyway* is ticked. A second
  * press that cannot go says why right under itself.
  *
  * Every rule is `lib/documentBuilder/send.ts`. This file draws, and hands each press to its caller.
@@ -200,6 +200,14 @@ export function BuilderSendList({ title, lead, parties, revision, published, unp
               {party.send && again && hold?.words ? (
                 <p id={`why-held-${party.id}`} data-resend-hold={hold.reason} style={{ ...WARN, margin: 0 }}>
                   {hold.words}
+                  {hold.turnOn ? (
+                    <>
+                      {' '}
+                      <button type="button" disabled={busy} aria-label={`Turn on the page of ${party.name}`} style={smallPress(busy)} onClick={() => void run(party.id, () => onTurnPageOn(party))}>
+                        Turn their page on
+                      </button>
+                    </>
+                  ) : null}
                 </p>
               ) : null}
               {party.send && goesTo ? (

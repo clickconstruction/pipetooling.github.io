@@ -125,7 +125,8 @@ describe('BuilderSendList', () => {
     const again = (name: string) => screen.getByRole('button', { name: `Send it again, ${name}` }) as HTMLButtonElement
     // A page that is off: the reason sits in the row, not only on its chip.
     expect(why('tollgate')?.getAttribute('data-resend-hold')).toBe('page-off')
-    expect(why('tollgate')?.textContent).toBe('Their page was turned off on Oct 3. A send never turns a page back on.')
+    // The words, then the press that turns the page on.
+    expect(why('tollgate')?.textContent).toBe('Their page was turned off on Oct 3. A send never turns a page back on. Turn their page on')
     expect(again('Tollgate Mechanical').getAttribute('aria-describedby')?.split(' ')).toContain(why('tollgate')?.id)
     // An unread revision: the row names the tick that sits at the foot of the card.
     expect(why('cedarfork')?.textContent).toBe('Your insurance agent has not checked your usual sheet. Tick Send it anyway first.')
@@ -135,6 +136,26 @@ describe('BuilderSendList', () => {
     expect(why('cedarfork')).toBeNull()
     expect(again('Cedar Fork Drain').disabled).toBe(false)
     expect(why('tollgate')?.getAttribute('data-resend-hold')).toBe('page-off')
+  })
+
+  it('turns a sent trade\'s page back on from its own row (punch list #416, walk 1d)', async () => {
+    const offParty = party('tollgate', 'Tollgate Mechanical', { page: { state: 'off', offOn: '2026-10-03' }, contacts: [{ name: 'Pat Lindqvist', email: 'pat@tollgate.test' }], send: sent({ contactName: 'Pat Lindqvist', contactEmail: 'pat@tollgate.test' }) })
+    const props = draw({ parties: [PARTIES[0]!, offParty] })
+    // The press sits in the line that says why the send is dead, on the row whose page is off and on no other.
+    const turnOn = within(row('tollgate').querySelector('[data-resend-hold="page-off"]') as HTMLElement).getByRole('button', { name: 'Turn on the page of Tollgate Mechanical' })
+    expect(turnOn.textContent).toBe('Turn their page on')
+    expect(within(row('cedarfork')).queryByRole('button', { name: /^Turn on the page/ })).toBeNull()
+    fireEvent.click(turnOn)
+    await waitFor(() => expect(props.onTurnPageOn).toHaveBeenCalledWith(offParty))
+    // It sends nothing by itself.
+    expect(props.onSend).not.toHaveBeenCalled()
+  })
+
+  it('says why on the row when the page could not be turned on', async () => {
+    const offParty = party('tollgate', 'Tollgate Mechanical', { page: { state: 'off', offOn: '2026-10-03' }, send: sent({ contactName: 'Tollgate Mechanical Owner', contactEmail: 'owner@tollgate.test' }) })
+    draw({ parties: [offParty], onTurnPageOn: vi.fn(async () => ({ ok: false as const, error: 'Only a dev can turn a page on.' })) })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on the page of Tollgate Mechanical' }))
+    expect((await within(row('tollgate')).findByRole('alert')).textContent).toBe('Only a dev can turn a page on.')
   })
 
   it('says to publish first beside a second press while nothing is published, and nothing beside a press that can go', () => {

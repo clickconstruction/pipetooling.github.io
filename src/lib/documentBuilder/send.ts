@@ -188,8 +188,11 @@ export type SendGate = { published: boolean; unpublishedWords: string; unread: s
  * Why the second press on a sent row cannot go, and the words that sit right under it (punch list #416, part 5). Before,
  * the row's dead press said nothing itself: a page that was off said so on a chip, and the other reasons sat at the
  * foot of the card. `words` is null where the goes-to line under the press already says it.
+ *
+ * A page that is off also offers the way out on the row (walk 1d of 2026-11-24): **Turn their page on** showed only
+ * inside the send box, which a sent row never opens, so a sent trade's page came back on from the GC desk alone.
  */
-export type ResendHold = { reason: 'unpublished' | 'page-off' | 'nobody' | 'unread'; words: string | null }
+export type ResendHold = { reason: 'unpublished' | 'page-off' | 'nobody' | 'unread'; words: string | null; /** A page that is off: the line offers **Turn their page on**, as the send box does. */ turnOn?: true }
 
 /**
  * What holds *Send it again* and *Tell them it changed*, the first thing to mend first: nothing published, their page
@@ -199,7 +202,7 @@ export type ResendHold = { reason: 'unpublished' | 'page-off' | 'nobody' | 'unre
 export function resendHold(party: SendParty, goesTo: ResendTo | null, gate: SendGate): ResendHold | null {
   if (!party.send) return null
   if (!gate.published) return { reason: 'unpublished', words: gate.unpublishedWords }
-  if (party.page.state === 'off') return { reason: 'page-off', words: pageOffWords(party.page.offOn) }
+  if (party.page.state === 'off') return { reason: 'page-off', words: pageOffWords(party.page.offOn), turnOn: true }
   if (!goesTo?.to) return { reason: 'nobody', words: null }
   if (gate.unread !== '' && !gate.anyway) return { reason: 'unread', words: `${gate.unread} Tick Send it anyway first.` }
   return null

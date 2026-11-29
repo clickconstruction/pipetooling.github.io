@@ -94,9 +94,20 @@ describe('why the second press on a sent row cannot go (punch list #416, part 5)
 
   it('says their page is off with the day, in the words the send box uses', () => {
     const off = sentTo({ page: { state: 'off', offOn: '2026-10-03' } })
-    expect(hold(off)).toEqual({ reason: 'page-off', words: 'Their page was turned off on Oct 3. A send never turns a page back on.' })
+    // The row offers the press that turns it on, as the send box does (punch list #416, walk 1d).
+    expect(hold(off)).toEqual({ reason: 'page-off', words: 'Their page was turned off on Oct 3. A send never turns a page back on.', turnOn: true })
     expect(sendBox(party({ page: { state: 'off', offOn: '2026-10-03' } }), party().contacts[0] ?? null, OPEN).note?.words).toBe(hold(off)?.words)
     expect(hold(sentTo({ page: { state: 'off', offOn: null } }))?.words).toBe('Their page was turned off. A send never turns a page back on.')
+  })
+
+  it('offers Turn their page on for a page that is off, and for no other hold', () => {
+    const unread = { ...OPEN, unread: 'Nobody has read this revision.' }
+    expect(hold(sentTo({ page: { state: 'off', offOn: null } }))?.turnOn).toBe(true)
+    expect(hold(sentTo(), { ...OPEN, published: false })?.turnOn).toBeUndefined()
+    expect(hold(sentTo({ contacts: [] }))?.turnOn).toBeUndefined()
+    expect(hold(sentTo(), unread)?.turnOn).toBeUndefined()
+    // Nothing published comes first, and a page cannot help a send that has nothing to carry.
+    expect(hold(sentTo({ page: { state: 'off', offOn: null } }), { ...OPEN, published: false })?.turnOn).toBeUndefined()
   })
 
   it('leaves the words to the goes-to line when the person it went to is gone', () => {
