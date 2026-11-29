@@ -41,6 +41,10 @@ import { useUnreadDevAnswers } from '../../hooks/useUnreadDevAnswers'
 /** Above every window, so a note can be written about the one that is open; below toasts and the update prompt. */
 const WRENCH_Z = 8990
 
+/** The box's own Close at a desk (finding 567: it stood 21 px square). The margin gives back what it grew by, so the title row keeps its height. */
+const DESK_CLOSE_PX = 32
+const DESK_CLOSE_BACK_PX = 5
+
 type Snapshot = { pageKey: string; pagePath: string; context: NoteContext }
 
 function localStorageOrNull(): Storage | null {
@@ -141,6 +145,8 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
         },
         now,
       )
+      // Kept once, on the open: a second ask while the box stands keeps the first press as the way back.
+      if (openerRef.current == null && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) openerRef.current = document.activeElement
       setSnapshot({ pageKey, pagePath: notePagePath(at.location.pathname, at.location.search), context })
       setNotesSeenAt(readNotesSeenAt(localStorageOrNull(), userId))
       void readMyNotes(true)
@@ -172,7 +178,28 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
   const context = snapshot?.context ?? null
   const lines = useMemo(() => (context ? noteContextLines(context, profileName ?? null) : []), [context, profileName])
 
-  const close = useCallback(() => setSnapshot(null), [])
+  /** What had the cursor when the box was asked for: closing hands it back (finding 567). */
+  const openerRef = useRef<HTMLElement | null>(null)
+  const boxRef = useRef<HTMLDivElement | null>(null)
+
+  const close = useCallback(() => {
+    setSnapshot(null)
+    // The words typed so far stay in the box for the next open: closing drops nothing.
+    const opener = openerRef.current
+    openerRef.current = null
+    if (opener && opener.isConnected) opener.focus()
+  }, [])
+
+  // Finding 567: opening the box moved no cursor into it, so a keyboard stayed on the page behind and Escape, which
+  // the box hears on itself, did nothing. At a desk the cursor goes to the note's box, or to the window when the
+  // note was just sent. A phone's sheet takes its own.
+  useEffect(() => {
+    if (!boxOpen || isMobile) return
+    const box = boxRef.current
+    if (!box || box.contains(document.activeElement)) return
+    const field = box.querySelector<HTMLElement>('textarea')
+    ;(field ?? box).focus()
+  }, [boxOpen, isMobile])
 
   const send = useCallback(async () => {
     if (!userId || !snapshot || !context || sending) return
@@ -269,6 +296,8 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
       {boxOpen && !isMobile && (
         <div
           {...mark}
+          ref={boxRef}
+          tabIndex={-1}
           role="dialog"
           aria-label="Tell the dev"
           onKeyDown={(e) => {
@@ -299,7 +328,7 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
             <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Tell the dev</h2>
-            <button type="button" onClick={close} aria-label="Close" title="Close" style={{ background: 'none', border: 'none', padding: '0.15rem 0.35rem', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1 }}>
+            <button type="button" onClick={close} aria-label="Close" title="Close" style={{ background: 'none', border: 'none', padding: 0, minWidth: DESK_CLOSE_PX, minHeight: DESK_CLOSE_PX, margin: -DESK_CLOSE_BACK_PX, cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1 }}>
               ✕
             </button>
           </div>
