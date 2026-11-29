@@ -115,7 +115,7 @@ Press **Share** on the left side. **This builder's link** is the first card ther
 
 The card says the day the link was made. It also says how many times someone outside opened it.
 
-The card also lists each open under **Who opened it**, with its day and time. A person with an account is named. Someone with no account is shown by where the open came from and their browser.
+The card also groups the opens into visitors under **Who opened it**. A person with an account is named. Someone with no account is shown by where the open came from and their browser. The same browser coming back is one row. See [Who opened the link](/help/set-the-insurance-a-jobs-subs-must-carry#who-opened-the-link) for the chips and the tries at an old link.
 
 The card may say the link's address can no longer be shown. The link still opens for anyone who has it. Press **Make a new link** to get one you can copy.
 
