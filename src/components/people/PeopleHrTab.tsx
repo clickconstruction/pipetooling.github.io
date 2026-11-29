@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { earlierStintsLine, tenureLabel, type Stint } from '../../lib/people/employmentStints'
 import { useSearchParams } from 'react-router-dom'
@@ -63,6 +63,9 @@ const chipStyle = (colors: { background: string; color: string }): React.CSSProp
   whiteSpace: 'nowrap',
 })
 
+/** Room over what a link landed on, so the app's top bar does not stand on it. */
+const LANDING_MARGIN = 'calc(var(--app-top-chrome, 0px) + 1rem)'
+
 const FILE_VIEWER = { isDev: true, canAccessContracts: true, canAccessLicenses: true } as const
 
 export default function PeopleHrTab() {
@@ -80,8 +83,6 @@ export default function PeopleHrTab() {
   const deepLinkPersonId = hrSearchParams.get('person')
   /** By theme (v2.6547): `?theme=<id>` opens the file on that theme, and a pick writes it back so a link reopens the same view. */
   const deepLinkThemeId = hrSearchParams.get('theme')
-  /** A link whose person no one on the roster matches: the roster, with one plain line. */
-  const [linkMissed, setLinkMissed] = useState(false)
   const writePersonToAddress = (personId: string | null) => {
     setHrSearchParams((prev) => hrPersonParams(prev, personId), { replace: true })
   }
@@ -146,20 +147,57 @@ export default function PeopleHrTab() {
     void load()
   }, [load])
 
-  // The link is read once the roster is in: an id is opened only when it names someone the reader can see.
+  // The link is read once the roster is in: an id is opened only when it names someone the reader can see. An id
+  // that is a person's login opens that person (finding 503: the dev seat's `find_person` answers the login's id).
+  const link = useMemo(() => {
+    if (!loaded) return { kind: 'none' as const }
+    const byLogin = new Map<string, string>()
+    for (const p of people) if (p.account_user_id) byLogin.set(p.account_user_id, p.id)
+    return readHrPersonLink(deepLinkPersonId, people.map((p) => p.id), byLogin)
+  }, [loaded, people, deepLinkPersonId])
+  /**
+   * A link whose person no one on the roster matches: the roster, with one plain line. Read from the address, which
+   * keeps the id (finding 503): held as state with the id dropped, the line was gone if the tab drew again.
+   */
+  const linkMissed = link.kind === 'unknown'
+  /**
+   * Finding 497: a file opened by its address stood about 1,200 px down an unscrolled page, under the whole queue,
+   * with no sign on the first screen that it had opened. A press on a name folds the queue; a link did not. A link
+   * folds it now too, and what it landed on (the file's name, or the line that says it names no one) is brought into
+   * view and focused once. `landedFor` holds the address that was landed on, so a reload of the roster or a press on
+   * a name, which writes the address itself, brings nothing into view.
+   */
+  const landedFor = useRef<string | null>(null)
+  const landingRef = useRef<HTMLElement | null>(null)
+  const [landings, setLandings] = useState(0)
   useEffect(() => {
     if (!loaded) return
-    const link = readHrPersonLink(deepLinkPersonId, people.map((p) => p.id))
-    if (link.kind === 'open') {
-      setSelectedPersonId(link.personId)
-      setLinkMissed(false)
-    } else if (link.kind === 'unknown') {
-      setSelectedPersonId(null)
-      setLinkMissed(true)
-      writePersonToAddress(null)
+    if (link.kind === 'none') {
+      landedFor.current = null
+      return
     }
+    const fromAddress = landedFor.current !== deepLinkPersonId
+    if (link.kind === 'open') {
+      landedFor.current = link.personId
+      setSelectedPersonId(link.personId)
+      // The address names the person by their own id from here, so the link copied from it is the file's.
+      if (link.personId !== deepLinkPersonId) writePersonToAddress(link.personId)
+      if (fromAddress) setQueueOpen(false)
+    } else {
+      landedFor.current = deepLinkPersonId
+      setSelectedPersonId(null)
+    }
+    if (fromAddress) setLandings((n) => n + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, people, deepLinkPersonId])
+  }, [loaded, link])
+  useEffect(() => {
+    if (landings === 0) return
+    const el = landingRef.current
+    if (!el) return
+    // jsdom has no scrollIntoView; a browser brings the landing under the app's top bar (`scrollMarginTop`).
+    el.scrollIntoView?.({ block: 'start' })
+    el.focus({ preventScroll: true })
+  }, [landings])
 
   const summaryByPerson = useMemo(() => {
     const map = new Map<string, PersonFileMetaRow>()
@@ -227,7 +265,8 @@ export default function PeopleHrTab() {
 
   const openPerson = (id: string, view: PersonFileView) => {
     setSelectedPersonId(id)
-    setLinkMissed(false)
+    // The person's own press: the address it writes is not a link to land on.
+    landedFor.current = id
     writePersonToAddress(id)
     setFileView(view)
     setFileViewKey((k) => k + 1)
@@ -326,7 +365,12 @@ export default function PeopleHrTab() {
           {!selectedPerson ? (
             <>
             {linkMissed ? (
-              <div role="status" style={{ color: 'var(--text-amber-800)', fontSize: '0.9rem', paddingTop: '0.5rem' }}>
+              <div
+                role="status"
+                ref={(el) => { landingRef.current = el }}
+                tabIndex={-1}
+                style={{ color: 'var(--text-amber-800)', fontSize: '0.9rem', paddingTop: '0.5rem', scrollMarginTop: LANDING_MARGIN }}
+              >
                 {HR_LINK_UNKNOWN_WORDS}
               </div>
             ) : null}
@@ -342,7 +386,15 @@ export default function PeopleHrTab() {
                 </button>
               ) : null}
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-strong)' }}>{selectedPerson.name}</span>
+                <span
+                  role="heading"
+                  aria-level={2}
+                  ref={(el) => { landingRef.current = el }}
+                  tabIndex={-1}
+                  style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-strong)', scrollMarginTop: LANDING_MARGIN }}
+                >
+                  {selectedPerson.name}
+                </span>
                 <span style={chipStyle({ background: 'var(--bg-blue-tint)', color: 'var(--text-blue-800)' })}>{KIND_LABELS[selectedPerson.kind as PersonKind] ?? selectedPerson.kind}</span>
                 {selectedPerson.start_date && (
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>

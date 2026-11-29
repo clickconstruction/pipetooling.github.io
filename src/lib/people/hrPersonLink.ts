@@ -3,7 +3,9 @@
  *
  * The address keeps the person while the file is open, and a press on a name in the roster
  * writes it, so the link can be copied from the address bar. A link whose id matches no one
- * the reader can see lands on the roster with one plain line. Pure.
+ * the reader can see lands on the roster with one plain line, and keeps its id in the address so
+ * the line is still there after the page draws again (finding 503). An id that is a person's
+ * login opens that person's file: the dev seat's `find_person` answers the login's id. Pure.
  */
 
 export type HrPersonLink =
@@ -12,10 +14,17 @@ export type HrPersonLink =
   /** The id names no one on the roster this reader can see: gone, mistyped, or not theirs to read. */
   | { kind: 'unknown' }
 
-export function readHrPersonLink(param: string | null | undefined, visiblePersonIds: Iterable<string>): HrPersonLink {
+export function readHrPersonLink(
+  param: string | null | undefined,
+  visiblePersonIds: Iterable<string>,
+  /** Each visible person's id by their login's id (`people.account_user_id`), for a link that names the login. */
+  personIdByLoginId?: ReadonlyMap<string, string>,
+): HrPersonLink {
   const id = (param ?? '').trim()
   if (!id) return { kind: 'none' }
   for (const visible of visiblePersonIds) if (visible === id) return { kind: 'open', personId: id }
+  const byLogin = personIdByLoginId?.get(id)
+  if (byLogin) return { kind: 'open', personId: byLogin }
   return { kind: 'unknown' }
 }
 
