@@ -3,6 +3,7 @@
  * caps, the chips, money and day words. Kept together so every card on the page reads the same.
  */
 import type { CSSProperties, ReactNode } from 'react'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { denverCalendarDaysBetweenInstantAndNow, formatDenverCalendarDayShort, formatDenverTimeOnly, startOfYmdInAppTzMs } from '../../utils/dateUtils'
 
 export const capStyle: CSSProperties = {
@@ -173,7 +174,11 @@ export function LinkButton({ onClick, children, title, strong, nowrap }: { onCli
   )
 }
 
-export function SmallButton({ onClick, children, title, primary, disabled }: { onClick: () => void; children: ReactNode; title?: string; primary?: boolean; disabled?: boolean }) {
+/**
+ * `thumb` lets the press stand a fingertip tall at a phone's width (punch list #426: **Ask the estimators** and **Ask
+ * Dispatch** stood 30 px inside the Bid window on a phone). Without it the press is 30 px everywhere, as drawn.
+ */
+export function SmallButton({ onClick, children, title, primary, disabled, thumb }: { onClick: () => void; children: ReactNode; title?: string; primary?: boolean; disabled?: boolean; thumb?: boolean }) {
   return (
     <button
       type="button"
@@ -181,7 +186,7 @@ export function SmallButton({ onClick, children, title, primary, disabled }: { o
       title={title}
       disabled={disabled}
       style={{
-        height: 30,
+        height: thumb ? phoneTall(30) : 30,
         padding: '0 0.8rem',
         border: primary ? '1px solid #2563eb' : '1px solid var(--border-strong)',
         borderRadius: 5,
