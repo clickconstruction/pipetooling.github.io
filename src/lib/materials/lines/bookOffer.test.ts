@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../../plainWords'
 import { BOOK_OFFER_WORDS, bookOffer, bookPriceFor, bookPriceWords } from './bookOffer'
 import { pricePoints } from './priceOverTime'
-import type { CodeTeach, PurchaseLine } from './whatWeBuy'
+import { bookPriceEach, type CodeTeach, type PurchaseLine } from './whatWeBuy'
 
 // Every name, code and price here is made up.
 const line = (over: Partial<PurchaseLine> & { id: string }): PurchaseLine => ({ invoiceId: `b-${over.id}`, billNumber: `S-${over.id}`, houseId: 'h1', datedOn: '2026-10-22', lineKind: 'part', houseCode: 'RS-11204', description: 'COP TUBE', unit: 'FT', pricingUnit: 'each', unitPrice: 3.84, partId: null, quantity: 80, extendedCents: 30720, ...over })
@@ -82,6 +82,31 @@ describe('a bill’s price offered to the Parts Book (punch list #298 PR 2b)', (
       const points = pricePoints({ lines: [...lines], teaches: [...teaches], rowKey: 'part:p-tube', houseNames: HOUSES })
       const o = bookOffer({ partId: 'p-tube', book: BOOK, points, lines: [...lines], teaches: [...teaches] })
       expect(o?.price).toBe(Math.round(points[0]!.priceEach * 100) / 100)
+    }
+  })
+
+  it('what is sent, divided as the database divides it, is the Last paid card’s own price for every line the press offers', () => {
+    const offered = [
+      line({ id: '1' }),
+      line({ id: '2', pricingUnit: 'per_hundred', unitPrice: 79.31, quantity: 300, extendedCents: 23793 }),
+      line({ id: '3', pricingUnit: 'per_thousand', unitPrice: 412.5, quantity: 2000, extendedCents: 82500 }),
+      line({ id: '4', unit: 'EA', unitPrice: 37.1, quantity: 12, extendedCents: 44520 }),
+      line({ id: '5', unitPrice: null, quantity: 7, extendedCents: 2599 }),
+    ]
+    for (const l of offered) {
+      for (const factor of [1, 10, 100, 12, 3]) {
+        const sent = bookPriceFor(l, factor)
+        if (factor !== 1 && l.unitPrice == null) {
+          // The one place the press parts from the card (finding 535): the card divides, the press offers nothing.
+          expect(sent).toBeNull()
+          expect(bookPriceEach(l, factor)).not.toBeNull()
+          continue
+        }
+        expect(sent!.unitFactor).toBe(factor)
+        expect(sent!.unitPrice / sent!.unitFactor).toBeCloseTo(bookPriceEach(l, factor)!, 9)
+        // A factor other than 1 sends the price the bill prints, to the digit.
+        if (factor !== 1) expect(sent!.unitPrice).toBe(l.unitPrice)
+      }
     }
   })
 
