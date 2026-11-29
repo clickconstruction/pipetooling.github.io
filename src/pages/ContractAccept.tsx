@@ -26,7 +26,7 @@ import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailur
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
-import { SIGNER_DONE_WORDS, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
+import { SIGNER_DONE_WORDS, signedCopyWords, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -316,7 +316,7 @@ export default function ContractAccept() {
         },
         body: JSON.stringify(body),
       })
-      const json = (await res.json()) as { ok?: boolean; code?: string; error?: unknown; alreadySigned?: boolean; documentId?: string; officeSectionPending?: boolean }
+      const json = (await res.json()) as { ok?: boolean; code?: string; error?: unknown; alreadySigned?: boolean; documentId?: string; officeSectionPending?: boolean; signedCopy?: unknown }
       if (!res.ok) {
         // The page's own words by the answer's code; anything else by its class or the function's own known sentence.
         if (json.code === 'paper_changed') setError(CLAUSE_SIGN_WORDS[paperLang].changed)
@@ -333,7 +333,8 @@ export default function ContractAccept() {
         return
       }
       setThankYouTitle('Thank you')
-      setThankYouBody('')
+      // Finding 516: the page says a signed copy was emailed only when the function says it went.
+      setThankYouBody(signedCopyWords(json.signedCopy))
       if (json.officeSectionPending && json.documentId) setOfficePendingDocId(json.documentId)
       setDone(true)
     } catch (e) {
