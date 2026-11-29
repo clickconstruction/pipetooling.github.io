@@ -22,6 +22,8 @@ import { isSubcontractorLikeRole } from '../../lib/subcontractorLikeRole'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
 import { useAuth, type UserRole } from '../../hooks/useAuth'
+import { useJobsLockedInLists } from '../../hooks/useJobsClosedToMe'
+import { blockNoteFor } from '../../lib/jobs/jobPapers'
 import FieldPctUpdateModal from './FieldPctUpdateModal'
 import { DashboardAddJobToMyScheduleModal } from './DashboardAddJobToMyScheduleModal'
 import { DashboardMyDayEditorModal } from './DashboardMyDayEditorModal'
@@ -242,6 +244,8 @@ export function DashboardMyScheduleSection({
 }: DashboardMyScheduleSectionProps) {
   const jobDetailModal = useJobDetailModal()
   const { user: authUser } = useAuth()
+  // A job shut to this person until they sign says nothing of itself here: its dispatch note is not drawn (finding 28).
+  const lockedJobs = useJobsLockedInLists(role)
   const [addJobOpen, setAddJobOpen] = useState(false)
   const [myDayOpen, setMyDayOpen] = useState(false)
   /** The day on screen is the kept one: a press that writes on a block waits for the live read (#183 PR 3). */
@@ -426,7 +430,7 @@ export function DashboardMyScheduleSection({
                           workDate: b.work_date,
                           timeStart: b.time_start,
                           timeEnd: b.time_end,
-                          note: b.note,
+                          note: blockNoteFor(b.note, blockJobId, lockedJobs),
                         },
                       }
                       return (
@@ -563,7 +567,7 @@ export function DashboardMyScheduleSection({
                           })()}
                           {/* Dispatch note spans the full card width (v2.1545) — it used to
                               wrap inside the left column beside the icon stack. */}
-                          {b.note?.trim() ? (
+                          {blockNoteFor(b.note, blockJobId, lockedJobs) ? (
                             <div
                               style={{
                                 fontSize: '0.8125rem',
@@ -572,7 +576,7 @@ export function DashboardMyScheduleSection({
                                 wordBreak: 'break-word',
                               }}
                             >
-                              {b.note.trim()}
+                              {blockNoteFor(b.note, blockJobId, lockedJobs)}
                             </div>
                           ) : null}
                           {/* Utility row (v2.2073, mockup A): uniform 42px call/pictures

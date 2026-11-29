@@ -36,8 +36,8 @@ import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
- * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page, and on a lone job's
- * Documents tab. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
+ * **Secrecy on this site** (punch list #439, piece 4): the block on a development's page. A lone job's Documents tab
+ * does not draw it yet: that is its own PR, not merged. Off, it says what turning it on does and offers the press. The press opens a panel in place: the
  * paper our own people sign, picked from the Contract library, then the jobs it shuts and the people it asks, counted
  * before the last press. The panel opens the library in place, so a paper that is not written yet has a door, and it
  * reads the library again when that window closes and when the person comes back to this tab. On, it says since when, the paper, the jobs that carry it and who has signed.
