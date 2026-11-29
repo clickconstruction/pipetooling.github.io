@@ -124,6 +124,18 @@ describe('rowIsForSite', () => {
     expect(rowIsForSite(atQuarry, ranch)).toBe(false)
   })
 
+  it('a development handed its address keys also matches a row that names one of them, and no other address', () => {
+    // Send a paper names a site by its address. A development has none of its own, so its jobs' addresses are its place.
+    const withKeys = { ...ranch, addressKeys: new Set([key(QUARRY)]) }
+    expect(rowIsForSite(atQuarry, withKeys)).toBe(true)
+    expect(rowIsForSite(atRanch, withKeys)).toBe(true)
+    expect(rowIsForSite(atBarn, withKeys)).toBe(false)
+    expect(rowIsForSite(none, withKeys)).toBe(false)
+    expect(rowIsForSite({ site_development_id: 'd2' }, withKeys)).toBe(false)
+    // With no keys handed in, only a paper that names the development is the development's.
+    expect(rowIsForSite(atQuarry, { ...ranch, addressKeys: new Set<string>() })).toBe(false)
+  })
+
   it('picks the rows of a list that are for a site', () => {
     const rows: Array<PaperSiteRow & { id: string }> = [
       { id: 'a', ...none },
@@ -203,7 +215,7 @@ describe('a roster sub’s own paper for a site (punch list #439)', () => {
   const site = { kind: 'development' as const, developmentId: 'dev-1', name: 'Larkspur Row' }
   const book = [{ id: 'b-1', document_name: 'Vendor paper', book_body_html: '<p>Placeholder.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null }]
   const doc = (id: string, over: Record<string, unknown> = {}) => ({ id, person_name: 'Lee Tran', document_name: 'Vendor paper', status: 'unsent', lineage_version: 1, sent_at: null, signer_last_viewed_at: null, signed_at: null, url: null, signing_body_html: '<p>Placeholder.</p>', signing_body_format: 'html', canonical_document_url: null, site_development_id: null, site_address_key: null, ...over })
-  const plan = (docs: ReturnType<typeof doc>[], s: typeof site | null) => personSitePlan({ documentName: 'Vendor paper', personName: 'Lee Tran', book: book as never, personDocuments: docs as never, site: s, answers: [] })
+  const plan = (docs: ReturnType<typeof doc>[], s: PaperSite | null) => personSitePlan({ documentName: 'Vendor paper', personName: 'Lee Tran', book: book as never, personDocuments: docs as never, site: s, answers: [] })
 
   it('with no copy for the site, a new row is planned, whatever copies stand for no site or another site', () => {
     const out = plan([doc('none', { status: 'sent', sent_at: '2026-11-20T15:00:00Z' }), doc('other', { status: 'sent', site_development_id: 'dev-2' })], site)
@@ -219,6 +231,14 @@ describe('a roster sub’s own paper for a site (punch list #439)', () => {
   it('a signature for this site stops the send, with the day', () => {
     const out = plan([doc('signed', { status: 'signed', site_development_id: 'dev-1', signed_at: '2026-11-21' })], site)
     expect(out.signed?.id).toBe('signed')
+  })
+  it('a development handed its address keys takes a copy that names one of its addresses: out goes again, signed stops the send', () => {
+    const withKeys = { ...site, addressKeys: new Set([key(QUARRY)]) }
+    const out = plan([doc('at-address', { status: 'sent', site_address_key: key(QUARRY), sent_at: '2026-11-22T15:00:00Z' })], withKeys)
+    expect(out.plan).toMatchObject({ kind: 'reuse', docId: 'at-address' })
+    expect(plan([doc('signed-there', { status: 'signed', site_address_key: key(QUARRY), signed_at: '2026-11-21' })], withKeys).signed?.id).toBe('signed-there')
+    // Without the keys it is a paper for another site, and a new row is planned: the fault this mends.
+    expect(plan([doc('at-address', { status: 'sent', site_address_key: key(QUARRY) })], site).plan.kind).toBe('insert')
   })
   it('with no site named, only the copies that name no site count', () => {
     const out = plan([doc('here', { status: 'sent', site_development_id: 'dev-1' })], null)

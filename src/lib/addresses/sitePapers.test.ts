@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pairKeys, type PlaceAnswer } from './lookAlikes'
-import { DEVELOPMENT_SITE_KEYS_MAX, SITE_KEYS_MAX, SITE_PAPERS_WORDS, developmentSiteScope, jobSiteScope, rowIsForJobSite, rowIsInSiteScope, siteKeysToRead, sitePaperLines, sitePaperLinesInScope, sitePapersCountSentence } from './sitePapers'
+import { DEVELOPMENT_SITE_KEYS_MAX, SITE_KEYS_MAX, SITE_PAPERS_WORDS, developmentSiteScope, jobSiteScope, rowIsForJobSite, rowIsInSiteScope, siteKeysToRead, sitePaperLines, sitePaperLinesInScope, sitePapersCountSentence, siteWithItsAddresses } from './sitePapers'
 import type { PartyPaperRow } from '../contracts/partyPapers'
 import { normalizeAddressKey } from '../developments/notInIt'
 import { plainWordsFailures } from '../plainWords'
@@ -146,4 +146,14 @@ describe('sitePaperLines', () => {
     expect(sitePaperLines(mine, JOB, [], TODAY)).toEqual([])
   })
 
+  it('hands a development its jobs’ address keys, with each spelling answered Same place, and leaves an address as it came', () => {
+    const ranch = { kind: 'development' as const, developmentId: 'd1', name: 'Old Quarry Ranch' }
+    const out = siteWithItsAddresses(ranch, [QUARRY, null, ''], [same(QUARRY, BARN)])
+    expect(out).toMatchObject({ kind: 'development', developmentId: 'd1', name: 'Old Quarry Ranch' })
+    expect(out.kind === 'development' && [...(out.addressKeys ?? [])].sort()).toEqual([key(QUARRY), key(BARN)].sort())
+    // With no address handed in it is the site as it came, so a caller that knows none reads as before.
+    expect(siteWithItsAddresses(ranch, [])).toBe(ranch)
+    const address = { kind: 'address' as const, key: key(COVE), address: COVE }
+    expect(siteWithItsAddresses(address, [QUARRY])).toBe(address)
+  })
 })
