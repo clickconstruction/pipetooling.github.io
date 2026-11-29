@@ -3,7 +3,7 @@ import { containerLines, type Container, type Movement } from './onSite'
 import { lastRecorded, lastRecordedWords, manifestBlankRows, manifestContainers, manifestDateWords, manifestPages, manifestPickWords, manifestPressWords, MANIFEST_BLANK_ROWS, MANIFEST_MIN_ROWS } from './containerManifest'
 
 const JOB = 'j1'
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const B2 = '1a2b3c4d-0000-4000-8000-000000000002'
 const C3 = '5e6f7a8b-0000-4000-8000-000000000003'
 const UNS = 'ffffffff-0000-4000-8000-00000000000f'
@@ -75,12 +75,12 @@ describe('lastRecorded', () => {
 })
 
 describe('manifestPages', () => {
-  const pages = manifestPages({ containers, pick: 'all', lines: containerLines(movements), movements, places, job: 'Job 972 · Ridgeway School', site: '400 Ridgeway Dr, Blanco, TX', now: NOW })
+  const pages = manifestPages({ containers, pick: 'all', lines: containerLines(movements), movements, places, job: 'Job 9003 · Ridgeway School', site: '400 Ridgeway Dr, Blanco, TX', now: NOW })
 
   it('makes one page per live box in stencil order, each stamped with the app calendar day it was printed', () => {
     expect(pages.map((p) => p.stencil)).toEqual(['A1', 'C3'])
     expect(pages.every((p) => p.printedOn === '2026-11-02')).toBe(true)
-    expect(pages[0]).toMatchObject({ code: '7D759246', kind: 'cage', place: 'Level 2', where: '', job: 'Job 972 · Ridgeway School', site: '400 Ridgeway Dr, Blanco, TX' })
+    expect(pages[0]).toMatchObject({ code: '1A2B3C4D', kind: 'cage', place: 'Level 2', where: '', job: 'Job 9003 · Ridgeway School', site: '400 Ridgeway Dr, Blanco, TX' })
     expect(pages[1]).toMatchObject({ kind: 'box', place: 'Level 2', where: 'by the north stair' })
   })
 

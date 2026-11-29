@@ -1,6 +1,46 @@
-import type { TodaySessionStripRow } from '../hooks/useDashboardMyTeamSectionState'
 import { formatClockSessionJobOrBidLabelFromEmbeds } from '../types/clockSessions'
 import type { LedgerPrefixMap } from './ledgerDisplayPrefixes'
+
+/**
+ * One clock session as the Dashboard's today strip reads it. Its home is here, beside the kernel that turns the rows into a day's mix
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/hooks/useDashboardMyTeamSectionState.ts` exports it again.
+ */
+export type TodaySessionStripRow = {
+  id: string
+  user_id: string
+  clocked_in_at: string
+  clocked_out_at: string | null
+  approved_at: string | null
+  rejected_at: string | null
+  revoked_at: string | null
+  /** Present for dashboard today strip (split salary gap visibility). */
+  origin?: string | null
+  salary_segment_index?: number | null
+  clock_in_lat?: number | null
+  clock_in_lng?: number | null
+  clock_out_lat?: number | null
+  clock_out_lng?: number | null
+  clock_in_location_source?: string | null
+  clock_out_location_source?: string | null
+  notes: string | null
+  job_ledger_id: string | null
+  bid_id: string | null
+  users: { name: string | null } | null
+  jobs_ledger: {
+    hcp_number: string | null
+    job_name: string | null
+    job_address: string | null
+    service_type_id?: string | null
+  } | null
+  bids: {
+    bid_number: string | null
+    project_name: string | null
+    address: string | null
+    service_type_id?: string | null
+    customers: { name: string | null } | null
+  } | null
+}
 
 /** Same second math as strip / useDashboardMyTeamSectionState.sessionDurationSeconds */
 export function dayMixSessionDurationSeconds(

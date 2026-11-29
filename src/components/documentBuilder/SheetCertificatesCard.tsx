@@ -9,8 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import OfflineRetryPanel from '../OfflineRetryPanel'
-import { certificateCheck, certificateChip, certificateCounts, certificatePress, certificateStanding, type CertRow } from '../../lib/documentBuilder/certificates'
-import { markCertificateGood, readCertificates, sendCertificateBack } from '../../lib/documentBuilder/certificatesIo'
+import { certificateBackUnsentWords, certificateCheck, certificateChip, certificateCounts, certificateEmailAgainLabel, certificateEmailWentWords, certificatePress, certificateStanding, type CertRow } from '../../lib/documentBuilder/certificates'
+import { emailCertificateBack, markCertificateGood, readCertificates, sendCertificateBack } from '../../lib/documentBuilder/certificatesIo'
 import type { BuilderChipTone } from '../../lib/documentBuilder/builders'
 import type { SendParty } from '../../lib/documentBuilder/send'
 import { readSheetParties } from '../../lib/documentBuilder/sendIo'
@@ -24,9 +24,11 @@ export type SheetCertificatesIo = {
   readCertificates: typeof readCertificates
   markGood: typeof markCertificateGood
   sendBack: typeof sendCertificateBack
+  /** The send-back's email alone, for a try after one that did not go. */
+  emailBack: typeof emailCertificateBack
 }
 
-export const SHEET_CERTIFICATES_IO: SheetCertificatesIo = { readParties: readSheetParties, readCertificates, markGood: markCertificateGood, sendBack: sendCertificateBack }
+export const SHEET_CERTIFICATES_IO: SheetCertificatesIo = { readParties: readSheetParties, readCertificates, markGood: markCertificateGood, sendBack: sendCertificateBack, emailBack: emailCertificateBack }
 
 type Props = {
   projectId: string
@@ -81,8 +83,10 @@ export function SheetCertificatesCard({ projectId, job, sheetId, revision, page,
   const [goodUntil, setGoodUntil] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  /** What the last press did, when it needs saying: a send-back whose email did not go. */
-  const [said, setSaid] = useState<string | null>(null)
+  /** A send-back that is kept while its email did not go: why, and what the email alone needs to go again. It stays until the email goes. */
+  const [unsent, setUnsent] = useState<{ companyId: string; company: string; paperId: string; missing: string[]; words: string } | null>(null)
+  /** The line once that email went on a later try. */
+  const [went, setWent] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -115,7 +119,7 @@ export function SheetCertificatesCard({ projectId, job, sheetId, revision, page,
       setTicked(asks.map(() => false))
       setGoodUntil(row.expiresOn ?? '')
       setProblem(null)
-      setSaid(null)
+      setWent(null)
     },
     [asks],
   )
@@ -150,9 +154,21 @@ export function SheetCertificatesCard({ projectId, job, sheetId, revision, page,
     const res = await io.sendBack({ paperId, sheetId, projectId, companyId, job, missing: check.missing })
     setBusy(false)
     if (!res.ok) return setProblem(res.error)
-    setSaid(res.value.emailed ? null : res.value.emailWords)
+    setWent(null)
+    setUnsent(res.value.emailed ? null : { companyId, company: parties.find((p) => p.id === companyId)?.name ?? 'them', paperId, missing: [...check.missing], words: res.value.emailWords })
     setOpen(null)
     setTries((n) => n + 1)
+  }
+  /** The email alone, again: the record already stands, so nothing is written twice. */
+  const emailAgain = async () => {
+    if (!unsent || busy) return
+    setBusy(true)
+    const res = await io.emailBack({ paperId: unsent.paperId, projectId, companyId: unsent.companyId, job, missing: unsent.missing })
+    setBusy(false)
+    if (res.emailed) {
+      setWent(certificateEmailWentWords(unsent.company))
+      setUnsent(null)
+    } else setUnsent({ ...unsent, words: certificateBackUnsentWords(res.reason, 'again') })
   }
 
   return (
@@ -160,10 +176,18 @@ export function SheetCertificatesCard({ projectId, job, sheetId, revision, page,
       <h3 style={CARD_TITLE}>Certificates for this job</h3>
       <p style={MUTED}>Each trade sends its certificate of insurance from its own page. Check it here against what this job's sheet asks.</p>
       {!published ? <p style={MUTED}>Publish this job's sheet first. A certificate is checked against the published sheet.</p> : counts ? <p style={MUTED} data-testid="certificate-counts">{counts}</p> : null}
-      {said ? <p style={REFUSAL} role="status">{said}</p> : null}
+      {unsent ? (
+        <div role="status" data-testid="certificate-unsent" style={{ display: 'grid', gap: 6, justifyItems: 'start' }}>
+          <p style={REFUSAL}>{unsent.words}</p>
+          <button type="button" disabled={busy} style={busy ? { ...SMALL_PRESS, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' } : SMALL_PRESS} onClick={() => void emailAgain()}>
+            {certificateEmailAgainLabel(unsent.company)}
+          </button>
+        </div>
+      ) : null}
+      {went ? <p style={MUTED} role="status">{went}</p> : null}
       <div>
         {standings.map(({ party, standing }) => {
-          const chip = certificateChip(standing)
+          const chip = certificateChip(standing, today)
           const press = published ? certificatePress(standing) : null
           const isOpen = open?.companyId === party.id && press != null && open.paperId === press.row.id
           return (

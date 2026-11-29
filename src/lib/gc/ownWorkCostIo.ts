@@ -5,8 +5,8 @@
  * (`ownWorkJobCost`). Without pay access the jobs are not read: their labor would come back as $0 with no error.
  */
 import { supabase } from '../supabase'
-import { loadJobChargesTimelineInputs, type JobChargesTimelineJob } from '../../hooks/useJobChargesTimelineInputs'
-import { BID_VS_ACTUAL_BURN_CONCURRENCY } from '../../hooks/useBidVsActualBurnInputs'
+import { BID_VS_ACTUAL_BURN_CONCURRENCY, loadJobChargesTimelineInputs } from '../jobs/jobChargesTimelineInputsIo'
+import type { JobChargesTimelineJob } from '../jobs/jobChargesTimelineReads'
 import { jobNumberLabel } from '../jobs/jobSummaryCycle'
 import { ownWorkJobCost, type OwnWorkCosts } from './ownWorkCost'
 

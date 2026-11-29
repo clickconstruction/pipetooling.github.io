@@ -2,18 +2,17 @@
 name: "Lien desk: a started paper stays on the desk, whatever its day"
 number: 354
 group: close
-status: written 2026-11-14 from a Lien desk session · the owner chose this shape, then parked it for its own session · built 2026-11-14 as v2.7261, one PR (#8116), on main · 2026-11-27: the card's own walk on a ZZ test job was picked, then planned by the walking thread and read against the code: three writes, and the last is a hand delete of a drafted paper's row, which no press makes · the person's word the same day: *Not in run 8* · not walked
+status: written 2026-11-14 from a Lien desk session · the owner chose this shape, then parked it for its own session · built 2026-11-14 as v2.7261, one PR (#8116), on main · 2026-11-27: the card's own walk on a ZZ test job was picked, then planned by the walking thread and read against the code: three writes, and the last is a hand delete of a drafted paper's row, which no press makes · the person's word the same day: *Not in run 8* · not walked · 2026-11-29: asked again in run 9 with four choices, the person at the keyboard answered *Picks stand* to *Walk it, and the ZZ draft stays* · not walked yet
 summary: >
   The Lien desk lists what is due within 30 days, and builds every list from the readers' rows
   alone. A paper someone already drafted, sent for approval, approved or held drops off every list
   while its day is further out. Three affidavits drafted on 2026-11-14 for a Dec 15 day showed in
   their jobs' Lien windows and nowhere on the desk. The fix keeps any started paper on the desk
   without widening the window for every job.
-next: An open question, not a walk. The person's word of 2026-11-27 on the card's own walk is *Not in run 8*. Planned that day by the walking thread and read against the code, the walk is not the two writes this card named but three on a ZZ test job: set the last day of work by hand, start one affidavit draft, and take the draft off. The first is taken back by the day's own back press. The third is the take-back of the second, and no press makes it: nothing in the app deletes or voids a drafted affidavit, so it is a hand delete of the row as a dev. What is to be answered before any walk: may a session make that delete, does the person make it, or does the ZZ draft stay on a job the office does not see. A read of the live desk cannot stand in for the walk, since every started paper on the desk on 2026-11-27 was inside the 30-day window. The card stays open until the question is answered.
+next: The walk, then this card is retired. Answered 2026-11-29 by the person at the keyboard, in the closing thread of run 9, *Picks stand* to the pick *Walk it, and the ZZ draft stays*, to *The card's own walk makes one drafted affidavit on a ZZ test job, and no press in the app takes a draft back: what happens to it?* So no hand delete is made, by a session or by a person: the one drafted paper stays on a ZZ test job, which the Lien desk hides from every role but a dev, and card #443 takes the line. The walk is the walking thread's, on the live-write slot and the person's own typed line, as planned on 2026-11-27 and read against the code: set a ZZ test job's last day of work by hand to a day in October 2026, start one affidavit draft through the dev seat, read that the paper stays under *To send for Master approval* and on To do under *Coming up*, 49 days from its day, then put the day back by its own back press. A read of the live desk cannot stand in for it, since every started paper on the desk on 2026-11-27 was inside the 30-day window.
 size: S
 ver: v2.7247 · v2.7261
-blocker: The person's word on the walk's last step. Not in run 8, by her word of 2026-11-27.
-ask: owner · decide · The walk ends in a hand delete of a drafted paper's row, which no press makes. May a session make it, do you make it, or does the ZZ draft stay?
+blocker: none in the code. The walk writes on a ZZ test job, so it takes the live-write slot and the person's own typed line.
 ---
 
 # Lien desk: a started paper stays on the desk, whatever its day (#354)
@@ -113,3 +112,5 @@ widening the window, then asked for it on a card instead of in the session that 
 **The steps as planned,** each write on its own yes: read and pick the job with the seat's dry run; set the day; read the desk, where the job is on no list; start the draft through the seat; read the desk on its named views, pressing no row; delete the drafted row; take the day back; read back.
 
 **The open question.** The delete has no press. May a session make it, does the person make it, or does the ZZ draft stay. The plan's own pick was yes to all three writes or to none. Until it is answered this card is not walked and not retired.
+
+**Answered 2026-11-29.** Asked again in run 9 with four choices (walk it and the ZZ draft stays; walk it and a session deletes the draft by hand; close with no walk; leave it open), the person at the keyboard answered *Picks stand* to *Walk it, and the ZZ draft stays*. So the steps are as planned but for the delete, which is not made: the day is set, the draft is started through the seat, the desk is read on its named views, and the day is taken back. The one drafted paper stays on the ZZ test job, and card #443 takes the line. The walk is not made yet. It takes the live-write slot and the person's own typed line.

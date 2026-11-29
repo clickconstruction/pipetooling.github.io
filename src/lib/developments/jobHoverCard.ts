@@ -1,5 +1,5 @@
 /**
- * The job chip's hover card (v2.6353): what a blue job number such as *JP1091* says when the pointer
+ * The job chip's hover card (v2.6353): what a blue job number such as *JP9002* says when the pointer
  * rests on it, anywhere on the Development page — the job's full name, its address and the details the
  * page already holds for the row (customer, stage, crew, dates, money for a reader who sees it, the
  * numbers it answered to before a combine, the bid it came from). Pure: the page's rows in, lines out;
@@ -31,7 +31,7 @@ export type JobHoverCardInputs = {
 export type JobHoverCardLine = { label: string; value: string }
 
 export type JobHoverCard = {
-  /** The chip's own words: *JP1091*. */
+  /** The chip's own words: *JP9002*. */
   number: string
   /** The job's full name, or `NO_NAME_WORDS`. */
   name: string

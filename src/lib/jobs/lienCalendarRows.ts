@@ -7,7 +7,7 @@
  */
 import type { Database } from '../../types/database'
 import type { JobWithDetails } from '../../types/jobWithDetails'
-import type { BilledLienClock, BilledLienClockJob } from '../../hooks/useBilledLienClocks'
+import type { BilledLienClock, BilledLienClockJob } from './billedLienClock'
 import type { LienCalendarJob } from './lienCalendar'
 import { buildLienPayRunway, type LienPayRunway } from './lienPayRunway'
 import { lienBilledOpen } from './lienBilledOpen'

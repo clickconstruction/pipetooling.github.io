@@ -67,7 +67,7 @@ describe('ProjectCard', () => {
       { userId: 'lee', userName: 'Lee Park', finishOn: '2026-11-24', planWas: '2026-11-20', why: null, createdAt: '2026-11-17T15:00:00Z' },
     ]
     const { unmount } = renderWithProviders(<ProjectCard row={row} pace={pace({ hours: 48 })} target={null} events={events} valueEvents={[]} dollars={false} canEdit={false} onSetTarget={noop} onClearTarget={noop} says={says} />)
-    expect(screen.getAllByTestId('project-says').map((l) => l.textContent)).toEqual(['✎ Sam says Mon, Nov 23: waiting on the inspector', '✎ Lee says Tue, Nov 24.'])
+    expect(screen.getAllByTestId('project-says').map((l) => l.textContent)).toEqual(['✎ Sam says Mon, Nov 23: waiting on the inspector.', '✎ Lee says Tue, Nov 24.'])
     unmount()
     renderWithProviders(<ProjectCard row={row} pace={pace({ hours: 48 })} target={null} events={events} valueEvents={[]} dollars={false} canEdit={false} onSetTarget={noop} onClearTarget={noop} />)
     expect(screen.queryByTestId('project-says')).toBeNull()

@@ -7,7 +7,11 @@ import {
   type UnifiedNotesAddingKind,
 } from '../bidBoard/UnifiedBidCustomerNotes'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { BidBoardFieldReportsList } from './BidBoardFieldReportsList'
+
+/** A note filter stood 25.5 px (punch list #426): nothing more at a desk, a fingertip at a phone's width. */
+const NOTE_FILTER_TALL = phoneTall(0)
 
 export type BidBoardNotesTab = 'all' | 'bid' | 'customer' | 'reports'
 
@@ -61,6 +65,7 @@ export function BidBoardNotesPanel({
         onClick={() => onNotesTabChange('all')}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: NOTE_FILTER_TALL,
           border: 'none',
           borderRight: '1px solid var(--border-strong)',
           background: notesTab === 'all' ? '#2563eb' : 'var(--surface)',
@@ -81,6 +86,7 @@ export function BidBoardNotesPanel({
         onClick={() => onNotesTabChange('bid')}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: NOTE_FILTER_TALL,
           border: 'none',
           borderRight: '1px solid var(--border-strong)',
           background: notesTab === 'bid' ? '#2563eb' : 'var(--surface)',
@@ -106,6 +112,7 @@ export function BidBoardNotesPanel({
         }}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: NOTE_FILTER_TALL,
           border: 'none',
           borderRight: '1px solid var(--border-strong)',
           background: notesTab === 'customer' ? '#15803d' : 'var(--surface)',
@@ -127,6 +134,7 @@ export function BidBoardNotesPanel({
         onClick={() => onNotesTabChange('reports')}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: NOTE_FILTER_TALL,
           border: 'none',
           background: notesTab === 'reports' ? '#2563eb' : 'var(--surface)',
           color: notesTab === 'reports' ? '#ffffff' : 'var(--text-700)',

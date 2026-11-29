@@ -24,7 +24,7 @@
  *    script is ES5-only (see RECENT_FEATURES v2.539).
  */
 
-import type { TeamSummaryBreakdown } from '../../components/people/teamSummary/types'
+import type { TeamSummaryBreakdown } from '../people/teamSummaryTypes'
 
 /**
  * The 90-day rate decomposition exactly as the popup feeds it — the raw

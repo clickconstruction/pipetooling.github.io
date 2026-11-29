@@ -9,7 +9,7 @@
  *
  * The other direction, the customer's lines inside the job activity panel, is the registry's (`jobActivityEvent.ts`).
  */
-import type { JobThreadActivityItem } from '../../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from '../jobThreadActivityItem'
 import { bucketForEvent } from '../jobActivityEvent'
 import { activityItemMatchesFilter } from '../jobActivityFilter'
 import { activitySortMs } from '../jobThreadActivitySort'

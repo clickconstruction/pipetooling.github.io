@@ -115,6 +115,7 @@ import { openGcUnpaidInvoicesPdfInNewTab } from '../../lib/jobs/gcUnpaidInvoiceP
 import { supabase } from '../../lib/supabase'
 import { EmptyState } from '../EmptyState'
 import { Money, MoneyText } from '../Money'
+import type { SendGcStatementPayload } from '../../lib/sendGcStatementEmail'
 
 /** Tomorrow's civil date in the company calendar zone, YYYY-MM-DD. */
 function chicagoTomorrowYmd(): string {
@@ -237,25 +238,8 @@ const gcShareMenuItemStyle: React.CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
-export type SendGcStatementPayload = {
-  gcCustomerId: string | null
-  gcName: string
-  /** 'all' = the whole GC Review report in one email ("Share all", v2.1420). */
-  groupBy: GcReviewGroupBy | 'all'
-  toEmail: string
-  /** CC recipients (v2.2160), normalized by parseCcEmails; omitted/empty = none. */
-  ccEmails?: string[]
-  subject: string
-  emailHtml: string
-  /** The same body with the account card's QR code (v2.4255), and the portal it opens — the function attaches the code, or sends `emailHtml`. */
-  emailHtmlQr?: string | null
-  portalUrl?: string | null
-  emailText: string
-  total: number
-  jobCount: number
-  /** Who takes the GC's replies (punch list #49); omitted/null = the person sending. Someone else named = they answer "Reply" and the sender is copied. */
-  replyTo?: { id: string; name: string } | null
-}
+/** What a statement's send carries. The type lives in `src/lib/sendGcStatementEmail.ts`, beside the send (punch list #434). */
+export type { SendGcStatementPayload }
 
 type GcReviewTab = 'week' | 'temperature' | 'scheduled'
 

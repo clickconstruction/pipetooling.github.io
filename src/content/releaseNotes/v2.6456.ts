@@ -9,7 +9,7 @@ const note: ReleaseNote = {
   highlights: [
     'A cage, a box or a place added from the phone or the office now records who added it. Until now none of them did.',
     'A dev’s agent can look up what a box holds of a part it typed by name, not only of a part from the parts book.',
-    'The agent’s plans and refusals name the job as the app does, such as JP972, not just 972.',
+    'The agent’s plans and refusals name the job as the app does, such as JP9003, not just 9003.',
   ],
 }
 

@@ -6,8 +6,8 @@
  * (rating − reviewer's personal mean). Reviewers below the subject floor pass
  * through raw ("uncalibrated").
  */
-import { RATING_DEFS } from '../../components/prospects/ratingDimensions'
-import type { RatingKey } from '../../components/prospects/ratingDimensions'
+import { RATING_DEFS } from '../people/ratingDefs'
+import type { RatingKey } from '../people/ratingDefs'
 import type { TeamMemberReviewRow } from './teamMemberReviews'
 
 /** A reviewer's personal mean only counts once they've rated this many people. */

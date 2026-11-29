@@ -56,7 +56,8 @@ export function ContractLibraryModal({
   personDocuments: LibraryPersonDoc[]
   canDeletePeopleContracts: boolean
   onSaved: () => void
-  onQuickSend: (documentName: string) => void
+  /** Left out, no paper offers Send to…: the door on a development's Secrecy on this site, which sends nothing. */
+  onQuickSend?: (documentName: string) => void
   /** Contract Forms (v2.2794): devs see the Forms tab (the Form Studio). */
   canUseFormStudio?: boolean
 }) {
@@ -369,15 +370,16 @@ export function ContractLibraryModal({
 
   if (!open) return null
 
+  // The strip's padding, type size and row live in `index.css` (`.contractLibraryTabs`, `.contractLibraryTab`), so one
+  // rule can make four tabs fit a narrow window: at 375 px the fourth, Forms, ran past the right edge (finding 405).
   const tabButton = (key: 'documents' | 'packets' | 'scope' | 'forms', label: string, count: number | null) => (
     <button
       type="button"
       role="tab"
       aria-selected={tab === key}
       onClick={() => setTab(key)}
+      className="contractLibraryTab"
       style={{
-        padding: '0.5rem 1rem',
-        fontSize: '0.9rem',
         fontWeight: 600,
         border: 'none',
         borderBottom: `2.5px solid ${tab === key ? 'var(--border-blue)' : 'transparent'}`,
@@ -439,7 +441,7 @@ export function ContractLibraryModal({
             Close
           </button>
         </div>
-        <div role="tablist" aria-label="Contract library sections" style={{ display: 'flex', gap: '0.25rem', borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
+        <div role="tablist" aria-label="Contract library sections" className="contractLibraryTabs" style={{ borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
           {tabButton('documents', 'Documents', libraryDocs.length + adHocDocNames.length)}
           {tabButton('packets', 'Packets', sortedPackets.length)}
           {tabButton('scope', 'Scope', null)}
@@ -460,6 +462,7 @@ export function ContractLibraryModal({
               canDeleteLibraryEntries={canDeletePeopleContracts}
               sentCountByDocName={sentCountByDocName}
               onQuickSend={onQuickSend}
+              onOpenPackets={() => setTab('packets')}
             />
             {adHocDocNames.length > 0 ? (
               <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-strong)', paddingTop: '0.85rem' }}>
@@ -490,6 +493,7 @@ export function ContractLibraryModal({
                         <span style={{ flexShrink: 0, fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                           sent to {count} {count === 1 ? 'person' : 'people'}
                         </span>
+                        {onQuickSend ? (
                         <button
                           type="button"
                           onClick={() => onQuickSend(documentName)}
@@ -507,6 +511,7 @@ export function ContractLibraryModal({
                         >
                           Send to…
                         </button>
+                        ) : null}
                       </li>
                     )
                   })}

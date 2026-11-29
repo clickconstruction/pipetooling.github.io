@@ -38,7 +38,7 @@ export interface AfterLandingIo {
 async function defaultIo(): Promise<AfterLandingIo> {
   const [{ supabase }, { stampMovedLines }, { propagateReportPctToJob }, { attachReportPhotos }, { answerQuestionsWithReportPhotos }, { postJobThreadNoteBody }] = await Promise.all([
     import('../supabase'),
-    import('../../hooks/useJobLineProgress'),
+    import('../reports/lineProgressRpc'),
     import('../propagateReportPctToJob'),
     import('../photos/reportPhotosIo'),
     import('../jobs/stageChecklistSheetIo'),

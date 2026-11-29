@@ -1,10 +1,24 @@
-import type { JobChargesTimelineInputsState } from '../../hooks/useJobChargesTimelineInputs'
-import type { JobBurnOverheadState } from '../../hooks/useJobBurnOverhead'
-import { buildJobBurn, resolveJobBurnBudget, type JobBurnModel } from './jobBurn'
+import type { JobChargesTimelineInputsState } from './jobChargesTimelineInputsIo'
+import { buildJobBurn, resolveJobBurnBudget, type JobBurnModel, type JobBurnOverheadInput } from './jobBurn'
+import type { JobOverheadDayInput } from '../jobChargesTimeline'
 import { budgetForBurn, type ResolvedJobBudget } from './jobBudget'
 import { chargeEventsAtBurden } from './burnAtBurden'
 import { JOB_SUMMARY_VIEW_STORAGE_KEY, readJobSummaryViewPrefs } from './jobSummaryLedgerView'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+
+/**
+ * A job's overhead day-share as `useJobBurnOverhead` hands it on. Its home is here, beside the kernel that reads it
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/hooks/useJobBurnOverhead.ts` exports it again.
+ */
+export type JobBurnOverheadState = {
+  loading: boolean
+  overhead: JobBurnOverheadInput | null
+  /** The share's day lines (v2.3271) — the Cost Timeline's amber band; null with `overhead`. */
+  days: JobOverheadDayInput[] | null
+  /** When the window's floor cut off part of the job's history: the first day charged (v2.3289). Null when nothing was cut. */
+  sinceYmd: string | null
+}
 
 /**
  * The Costs tab's burn build, moved out of `JobCostsBurnSection.tsx` (v2.5046) so Bids → Bid Costs →

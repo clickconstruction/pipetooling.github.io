@@ -57,8 +57,8 @@ vi.mock('../../hooks/useAuth', async () => {
 import JobsMaterialsTab from './JobsMaterialsTab'
 
 const jobs = [
-  { id: 'ja', hcp_number: '', click_number: '224', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
-  { id: 'jb', hcp_number: '', click_number: '1091', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
+  { id: 'ja', hcp_number: '', click_number: '9001', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
+  { id: 'jb', hcp_number: '', click_number: '9002', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
 ]
 
 afterEach(() => {
@@ -81,13 +81,13 @@ describe('the materials desk, a job whose read failed', () => {
     data.failed = { jb: 'No connection. Check your signal.' }
     renderWithProviders(<JobsMaterialsTab jobs={jobs} byUserId="u1" byName="Sam" onOpenJobDetail={() => {}} driveBackfill={false} />, { route: '/materials?tab=on-site' })
     const row = document.querySelector('[data-job-not-loaded="jb"]')!
-    expect(row.textContent).toContain('1091 · ZZ Test pump house')
+    expect(row.textContent).toContain('9002 · ZZ Test pump house')
     expect(row.textContent).toContain('Did not load. No connection. Check your signal.')
     // No figure stands in for it: a zero would read as a job with nothing on site.
     expect(row.textContent).not.toContain('$0.00')
     expect(row.textContent).not.toContain('all this fortnight')
     expect(document.querySelector('[data-site-row="dev1"]')!.textContent).toContain('1 job did not load')
-    fireEvent.click(screen.getByRole('button', { name: 'Read 1091 · ZZ Test pump house again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read 9002 · ZZ Test pump house again' }))
     expect(data.reread).toEqual(['jb again'])
     // The job that did load keeps its row.
     expect(document.querySelector('[data-job-not-loaded="ja"]')).toBeNull()
@@ -114,21 +114,21 @@ describe('the materials desk, a short count of a part with no price (v2.7246)', 
   it('says the line came up short and has no price, beside a $0.00 that would read as nothing missing', () => {
     data.movements = { ja: short }
     render()
-    const row = rowOf('224 · ZZ Test phase 2')
+    const row = rowOf('9001 · ZZ Test phase 2')
     expect(row.textContent).toContain('$0.00')
     expect(row.querySelector('[data-missing-note]')!.textContent).toBe('1 line, with no price')
     // The job is amber and its site's row carries the same note, though no money moved.
     expect(row.getAttribute('style') ?? '').toContain('--bg-amber-100')
     expect(document.querySelector('[data-site-row="dev1"] [data-missing-note]')!.textContent).toBe('1 line, with no price')
     // The other job has nothing short, and says nothing.
-    expect(rowOf('1091 · ZZ Test pump house').querySelector('[data-missing-note]')).toBeNull()
+    expect(rowOf('9002 · ZZ Test pump house').querySelector('[data-missing-note]')).toBeNull()
   })
 
   it('counts the line plainly when it has a price, with the money beside it', () => {
     data.movements = { ja: short }
     data.prices = { 'text:zz test elbow': 2.5 }
     render()
-    const row = rowOf('224 · ZZ Test phase 2')
+    const row = rowOf('9001 · ZZ Test phase 2')
     expect(row.textContent).toContain('$7.50')
     expect(row.querySelector('[data-missing-note]')!.textContent).toBe('1 line')
   })

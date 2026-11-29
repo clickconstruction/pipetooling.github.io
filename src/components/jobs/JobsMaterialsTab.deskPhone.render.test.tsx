@@ -60,9 +60,9 @@ vi.mock('../../hooks/useAuth', async () => {
 import JobsMaterialsTab from './JobsMaterialsTab'
 
 const jobs = [
-  { id: 'ja', hcp_number: '', click_number: '224', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
-  { id: 'jb', hcp_number: '', click_number: '1091', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
-  { id: 'jc', hcp_number: '', click_number: '972', job_name: 'ZZ Test gas test', job_address: null, google_drive_link: null },
+  { id: 'ja', hcp_number: '', click_number: '9001', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null },
+  { id: 'jb', hcp_number: '', click_number: '9002', job_name: 'ZZ Test pump house', job_address: null, google_drive_link: null },
+  { id: 'jc', hcp_number: '', click_number: '9003', job_name: 'ZZ Test gas test', job_address: null, google_drive_link: null },
 ]
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
@@ -121,8 +121,8 @@ describe('the Materials desk · a phone and a computer', () => {
     const site = document.querySelector('[data-desk-phone-section="site:dev1"]')!
     expect(site.querySelector('h3')!.textContent).toBe('ZZ Test Ridge · 3 boxes')
     expect([...site.querySelectorAll('[data-desk-phone-row]')].map((r) => r.textContent)).toEqual([
-      '224ZZ Test phase 22 boxes · all counted this fortnight›',
-      '1091ZZ Test pump house1 box · all counted this fortnight›',
+      '9001ZZ Test phase 22 boxes · all counted this fortnight›',
+      '9002ZZ Test pump house1 box · all counted this fortnight›',
     ])
     const loose = document.querySelector('[data-desk-phone-section="loose"]')!
     expect(loose.querySelector('h3')!.textContent).toBe('Not on a site')
@@ -158,7 +158,7 @@ describe('the Materials desk on a phone · what a row says and does', () => {
   it('the whole row opens its job', () => {
     data.movements = countedAll()
     draw(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Open 1091 · ZZ Test pump house' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open 9002 · ZZ Test pump house' }))
     expect(screen.getByTestId('where').textContent).toContain('job=jb')
   })
 
@@ -179,7 +179,7 @@ describe('the Materials desk on a phone · what a row says and does', () => {
     expect(row.textContent).toContain('Did not load. No connection. Check your signal.')
     expect(row.textContent).not.toContain('boxes')
     expect(document.querySelector('[data-desk-phone-section="site:dev1"] h3')!.textContent).toContain('1 job did not load')
-    fireEvent.click(screen.getByRole('button', { name: 'Read 1091 · ZZ Test pump house again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read 9002 · ZZ Test pump house again' }))
     expect(data.reread).toEqual(['jb again'])
   })
 })

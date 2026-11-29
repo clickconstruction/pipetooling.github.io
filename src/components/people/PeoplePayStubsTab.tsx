@@ -61,6 +61,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 import { EmptyState } from '../EmptyState'
 import { searchEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import type { PayStubRow } from '../../lib/pay/payStubsData'
 
 /** Compact "7/2" (local month/day, no year) for the ledger's Created / Last Paid cells; full date stays in the title tooltip. */
 function shortMonthDay(timestamp: string): string {
@@ -73,19 +74,9 @@ function shortMonthDay(timestamp: string): string {
  * Pay-stub row shape. Defined here (and imported by the parent `People.tsx`)
  * so the ledger tab and the still-parent-owned pay-stub data layer share one
  * type. Mirrors the `pay_stubs` table columns selected by `loadPayStubs`.
+ * The type itself lives in `src/lib/pay/payStubsData.ts`, beside the read that loads the rows (punch list #434).
  */
-export type PayStubRow = {
-  id: string
-  person_name: string
-  period_start: string
-  period_end: string
-  hours_total: number
-  gross_pay: number
-  created_at: string | null
-  paid_at: string | null
-  paid_by: string | null
-  paid_note: string | null
-}
+export type { PayStubRow }
 
 /** Pay History overlays: base layer; nested dialogs must be higher. */
 const Z_PEOPLE_PAY_MODAL = 1100

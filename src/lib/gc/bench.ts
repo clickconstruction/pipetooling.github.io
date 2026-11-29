@@ -2,6 +2,7 @@
  * GC mode, the real build, the Board's B2: each trade's bench and Actions for assistants, moved word for word from the GC mode prototype
  * (branch spike/gc-mode, `gcBench.ts`).
  */
+import { dayWithItsYear } from '../dayWithItsYear'
 import { BIDS_WANTED, bidTabsOpen, bidsIn, packageHasTab } from './bids'
 import { askTakenBack } from './decline'
 import { OPEN_WITHIN_DAYS, followUps, packageIsOpen } from './followUp'
@@ -329,7 +330,7 @@ export function partnerBlockers(partner: Partner, today: string): string[] {
   const out: string[] = []
   if (partner.msa !== 'signed') out.push('The master agreement is not signed.')
   if (!partner.coiExpires) out.push('No insurance certificate is on file.')
-  else if (daysUntil(partner.coiExpires, today) < 0) out.push(`Their insurance expired ${shortDate(partner.coiExpires)}.`)
+  else if (daysUntil(partner.coiExpires, today) < 0) out.push(`Their insurance expired ${dayWithItsYear(partner.coiExpires, today)}.`)
   if (!partner.w9) out.push('No W-9 is on file.')
   return out
 }

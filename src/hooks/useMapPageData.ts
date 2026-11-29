@@ -9,8 +9,9 @@ import { gcOutcomeRowsForBid } from '../lib/bids/gcOutcomeRows'
 import { groupVersionsByGc } from '../lib/bids/gcPackets'
 import { getSubmissionSectionKey, type SubmissionSectionKey } from '../lib/bids/submissionSections'
 import { mapGeocodeErrorMessage } from '../lib/map/geocodeErrorMessage'
-import { mapPageBidDueTone, mapPageJobSection, type BidBoardMapDueTone, type JobsMapSection } from '../lib/map/mapPageSections'
+import { mapPageBidDueTone, mapPageJobSection } from '../lib/map/mapPageSections'
 import type { MapPageUnplaced } from '../lib/map/mapPageUnplaced'
+import type { MapPageEntity } from '../lib/map/mapPageEntity'
 
 type JobRow = Pick<
   Database['public']['Tables']['jobs_ledger']['Row'],
@@ -29,33 +30,8 @@ type EstimateRow = Pick<
   customers: { address: string | null } | null
 }
 
-export type MapPageEntity = {
-  kind: 'job' | 'bid' | 'estimate'
-  id: string
-  addressKey: string
-  addressLabel: string
-  lat: number | null
-  lng: number | null
-  tableLabel: string
-  sublabel: string
-  linkTo: string
-  meta: string
-  /** The Pipeline section (jobs only, v2.4802); null for a status off the pipeline. */
-  jobSection?: JobsMapSection | null
-  /** Billed and flagged for Collections (jobs only, v2.4802) — the pin wears the red ring. */
-  inCollections?: boolean
-  /** Bid Board section this bid falls in (bids only); same kernel as the board's buckets. */
-  bidSection?: SubmissionSectionKey
-  /** The Bid Board's due ring for an unsent bid (bids only, v2.4802). */
-  bidDueTone?: BidBoardMapDueTone | null
-  /** The bid's GC/Builder customer id (bids only) — drives /map?builder= focus (v2.1162). */
-  bidCustomerId?: string
-  /**
-   * Bids by GC (v2.2164): per-GC section for bids sent to more than one GC — customer id → that GC's
-   * packet outcome as a board section. Builder focus reads this first, then `bidSection`.
-   */
-  bidGcSections?: Record<string, SubmissionSectionKey>
-}
+/** One job, bid or estimate on the Map page. The type lives in `src/lib/map/mapPageEntity.ts`, so the search kernel can name it without reading this hook (punch list #434). */
+export type { MapPageEntity }
 
 /** Matches [`geocode-address-batch`](supabase/functions/geocode-address-batch/index.ts) `MAX_ADDRESSES`. */
 const GEOCODE_BATCH_MAX = 20

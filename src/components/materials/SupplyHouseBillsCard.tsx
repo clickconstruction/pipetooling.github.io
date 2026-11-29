@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/format'
 import { SUPPLY_INVOICE_WORDS } from '../../lib/jobs/supplyInvoiceList'
 import { CopyLinkIcon } from '../icons/CopyLinkIcon'
 import { Money, MoneyText } from '../Money'
+import type { SupplyBillCardRow } from '../../lib/materials/supplyHouseBillRows'
 
 /**
  * A supply house's bills, as its card shows them at a desk (punch list #334 PR 5, 2026-11-12).
@@ -28,40 +29,8 @@ import { Money, MoneyText } from '../Money'
  * It draws only. The host holds the bills, the save and the windows the presses open.
  */
 
-export type SupplyBillCardRow = {
-  id: string
-  invoice_number: string
-  purchase_order_number: string | null
-  invoice_date: string
-  due_date: string | null
-  amount: number
-  is_paid: boolean
-  /** The day it was paid, company time, as `YYYY-MM-DD`; null while unpaid. */
-  paidYmd: string | null
-  /** What paid it, after the paid day: `ACH 88213 · one of 4 bills on $5,000.00`. Empty for a bill paid before payments were rows. */
-  paidBy?: string
-  /** On an unpaid bill a payment has taken part of: `$300.00 paid · $512.40 left of $812.40`. `amount` is then what is left. */
-  partPaid?: string
-  /** The payment that paid it has no method yet: the row offers Finish…. */
-  needsHow?: boolean
-  /** Interest or a late fee: the row's title, `Interest on S4398120` or `Interest or a late fee`. It is not a job cost. */
-  interest?: string | null
-  /** A typed payment stands behind this paid bill: the press opens that payment, since Mark unpaid would not unmake it. */
-  seePayment?: boolean
-  link: string | null
-  payment_link: string | null
-  on_job_account: boolean | null
-  /** The jobs the bill is put to, as the card names them. */
-  jobs: ReadonlyArray<{ label: string; pct: number }>
-  /** The PO number is a PO Generator code with no ledger entry for this house. */
-  poMismatch: boolean
-  /** "Credits S-123", or the like, when a credit and a bill name each other. */
-  pairLine: string | null
-  /** Where a payment's money moved to or from this bill: `$1,000.00 moved to S4398120 · Dana · the house applied it differently`. */
-  trace?: ReadonlyArray<string>
-  /** The lines check: its words, its tone, and whether there is a paper to look at. */
-  lines: { words: string; tone: 'ok' | 'accepted' | 'off' | 'none'; look: boolean }
-}
+/** A bill as this card draws it. The type lives in `src/lib/materials/supplyHouseBillRows.ts`, beside the kernel that builds the rows (punch list #434). */
+export type { SupplyBillCardRow }
 
 const label: CSSProperties = { fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const quiet: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8rem', lineHeight: 1.4 }

@@ -16,6 +16,7 @@ import {
 import { lookupPropertyRecord, propertyLookupErrorMessage, propertyLookupHoldLine, type PropertyLookupOutcome } from '../../lib/customers/propertyLookupClient'
 import { splitJobAddressForPrefill } from '../../lib/txLocalityAddressSplit'
 import { HOMESTEAD_QUESTION, HOMESTEAD_UNANSWERED_NOTE, homesteadAnswer } from '../../lib/customers/homesteadAnswer'
+import type { PropertyRecordDraft } from '../../lib/customers/propertyDraft'
 
 /**
  * The property record panel (customer properties train, PR 1 — v2.3004): the
@@ -28,14 +29,8 @@ import { HOMESTEAD_QUESTION, HOMESTEAD_UNANSWERED_NOTE, homesteadAnswer } from '
  * `onChange`; the parent owns persistence.
  */
 
-export type PropertyRecordDraft = PropertyRecordFields & {
-  parcel_looked_up_at: string
-  /** The owner's email and phone (v2.6497): where the courtesy notice before a lien reaches the owner. Absent on a row read before migration 20261104163131, so the draft writes neither back. */
-  owner_email?: string
-  owner_phone?: string
-  /** When a person answered the homestead question (punch list #305): '' while nobody has. Absent on a row read before migration 20261112080000; a yes or no pressed here sets it either way. */
-  homestead_answered_at?: string
-}
+/** The panel's draft type lives in `src/lib/customers/propertyDraft.ts`, beside the kernels that build and save one (punch list #434). */
+export type { PropertyRecordDraft }
 
 type Props = {
   address: string

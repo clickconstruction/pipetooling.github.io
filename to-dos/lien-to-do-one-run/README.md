@@ -355,7 +355,7 @@ fact. Built as v2.8634 on 2026-11-26, as far as the run's own record allows (`sr
 
 ## Related
 
-- #353: print a picked set of affidavits, and say why a job with a recorded notice still owes one. Both
+- #353 (closed 2026-11-29; its card lives in git history): print a picked set of affidavits, and say why a job with a recorded notice still owes one. Both
   parts are on main (v2.7268, v2.7269). D's *Leave out* and its one print answer the first half from
   the other side.
 - #354: a started paper stays on the desk whatever its day. On main since v2.7261, so a paper drafted

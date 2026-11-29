@@ -3,7 +3,7 @@
  * dev seat has had since v2.6808. Pick the receiving job (the jobs on the same site first, then a search), press
  * **Read the plan**, and the dry run's plan is drawn as the confirm window: what moves per table, the places that
  * become one, the labels that change, each job's boxes and parts before and after, and the photos' files following
- * by the sweep. The confirm button carries the verb and the counts (*Move 91 boxes and 284 presses to JP1091*); the
+ * by the sweep. The confirm button carries the verb and the counts (*Move 40 boxes and 120 presses to JP9002*); the
  * apply runs the same RPC, and a refusal is said with its reason. Opened from the desk's site row with no source,
  * the window picks the source from that site's jobs too. The words and the plan's rows are `lib/materials/onSiteMoveJob.ts`;
  * the calls are `onSiteMoveJobIo.ts`.

@@ -10,9 +10,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
-import { gcTradeEmailRefusal } from '../gc/tradeEmail'
+import { gcTradeEmailRefusalWords } from '../gc/tradeEmail'
 import { sendGcTradeEmail } from '../gc/tradeEmailIo'
-import { certificateBackEmail, type CertRow } from './certificates'
+import { certificateBackEmail, certificateBackUnsentWords, type CertRow } from './certificates'
 import type { Landed } from './documentBuildersIo'
 
 const db = supabase as unknown as SupabaseClient
@@ -76,19 +76,31 @@ export async function markCertificateGood(ask: { paperId: string; sheetId: strin
   }
 }
 
+/** What the email of a send-back needs: the certificate, the job it was checked for, the company, and the lines it did not show. */
+export type CertificateBackEmailAsk = { paperId: string; projectId: string; companyId: string; job: string; missing: string[] }
+
+/**
+ * The email of a send-back, alone: the company is told the lines its certificate did not show. It writes no record, so
+ * it can go again after an email that did not go (punch list #416). Each try carries a key of its own, since the
+ * function sends a key once. `reason` is the refusal in the office's words, with the mail service's own when it gave any.
+ */
+export async function emailCertificateBack(ask: CertificateBackEmailAsk): Promise<{ emailed: boolean; reason: string }> {
+  const email = certificateBackEmail(ask.job, ask.missing)
+  const sent = await sendGcTradeEmail({ companyId: ask.companyId, kind: 'coi', key: `${ask.paperId}:coi-back:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, projectId: ask.projectId, lang: 'en', subject: email.subject, lines: email.lines })
+  return sent.ok ? { emailed: true, reason: '' } : { emailed: false, reason: gcTradeEmailRefusalWords(sent) }
+}
+
 /**
  * Send a certificate back: keep the lines it did not show, then email the company those lines. The record is the
- * send-back. An email that does not go leaves the record standing, and the answer says the email did not go.
+ * send-back. An email that does not go leaves the record standing, and the answer says the email did not go and why.
  */
-export async function sendCertificateBack(ask: { paperId: string; sheetId: string; projectId: string; companyId: string; job: string; missing: string[] }): Promise<Landed<{ emailed: boolean; emailWords: string }>> {
+export async function sendCertificateBack(ask: CertificateBackEmailAsk & { sheetId: string }): Promise<Landed<{ emailed: boolean; emailWords: string }>> {
   try {
     const { error } = await db.rpc('document_builder_coi_send_back', { p_paper_id: ask.paperId, p_sheet_id: ask.sheetId, p_missing: ask.missing })
     if (error) return { ok: false, error: formatErrorMessage(error, 'It was not sent back.') }
   } catch (e) {
     return { ok: false, error: formatErrorMessage(e, 'It was not sent back.') }
   }
-  const email = certificateBackEmail(ask.job, ask.missing)
-  const sent = await sendGcTradeEmail({ companyId: ask.companyId, kind: 'coi', key: `${ask.paperId}:coi-back:${Date.now()}`, projectId: ask.projectId, lang: 'en', subject: email.subject, lines: email.lines })
-  if (sent.ok) return { ok: true, value: { emailed: true, emailWords: '' } }
-  return { ok: true, value: { emailed: false, emailWords: `It is marked as sent back. The email to them did not go. ${gcTradeEmailRefusal(sent.key)}` } }
+  const mail = await emailCertificateBack(ask)
+  return { ok: true, value: { emailed: mail.emailed, emailWords: mail.emailed ? '' : certificateBackUnsentWords(mail.reason, 'first') } }
 }

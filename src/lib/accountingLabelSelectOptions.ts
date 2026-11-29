@@ -1,5 +1,5 @@
 import type { Database } from '../types/database'
-import type { SearchableSelectSelectableOption } from '../components/SearchableSelect'
+import type { SearchableSelectSelectableOption } from './searchableSelectOptions'
 
 export type AccountingDragLabelRow = Database['public']['Tables']['mercury_drag_sort_labels']['Row']
 

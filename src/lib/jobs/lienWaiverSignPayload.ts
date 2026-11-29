@@ -1,4 +1,4 @@
-import type { EstimateAcceptSubmitPayload } from '../../components/estimates/EstimateAcceptBody'
+import type { EstimateAcceptSubmitPayload } from '../estimates/acceptSubmitPayload'
 
 /**
  * Reading the signature line of a lien waiver when the sign button is pressed (v2.4335). The line

@@ -1,4 +1,4 @@
-import type { JobThreadActivityItem } from '../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from './jobThreadActivityItem'
 
 export function activitySortMs(it: JobThreadActivityItem): number {
   if (it.kind === 'note') return new Date(it.note.created_at).getTime()

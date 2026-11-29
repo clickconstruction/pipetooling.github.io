@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { loadVehicleRecordGaps } from '../../hooks/useVehicleRecordGapsNudge'
+import { loadVehicleRecordGaps } from '../vehicleRecordGapsIo'
 import type { VehicleRecordGap } from '../vehicleRecordGaps'
 import type { VehiclePlanOption, VehicleWrites } from './fillInVehicles'
 

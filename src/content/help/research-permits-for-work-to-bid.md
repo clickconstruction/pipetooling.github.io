@@ -7,7 +7,7 @@ where: /prospects?tab=permits
 order: 73
 ---
 
-Every city publishes the permits it issues. A building permit says who is about to build what and where. The Permits tab under Prospects pulls those permits in. You skim each one and pick the few worth investigating. Then you say what we do about them.
+Every city publishes the permits it issues. A building permit says who is about to build what and where. Permits, under **Jobs** on Prospects, pulls those permits in. You skim each one and pick the few worth investigating. Then you say what we do about them.
 
 ## Pick a city
 

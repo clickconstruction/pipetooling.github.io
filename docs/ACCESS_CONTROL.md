@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -479,6 +479,7 @@ Each lane adds to its own line below, never to the paragraph above, so two lanes
 **Door 2, the Board** (v2.4937, `20261009040000_gc_door_2_board_team.sql`): the Project Board, Trade partners (Add a company;
 **New to us**, which anyone on the team may approve, the owner's call), Follow up, the Ask window, Compare quotes and carry, the bid outcome strip, the bid tabs and the company window open to the same five roles.
 B1's eight tables (`gc_companies`, `gc_company_people`, `gc_company_vetting_forms`, `gc_invites`, `gc_quotes`, `gc_company_contacts`, `gc_trade_promises`, `gc_trade_promise_moves`) and B5-a's `gc_bid_tabs` and `gc_bid_tab_views` carry one `<table>_team` policy each on `gc_office_team()`.
+Since v2.8792 (`20261128213100_gc_companies_no_direct_delete.sql`, punch list #449) `gc_companies` carries three in its place, `gc_companies_team_select`, `gc_companies_team_insert` and `gc_companies_team_update`, and the signed-in role holds no DELETE or TRUNCATE on it, so a company leaves the bench through `gc_remove_bench_company` alone.
 Their functions (`gc_add_company`, `gc_vet_company`, `gc_invite_companies`, `gc_office_decline`, `gc_record_promise`, `gc_keep_promise`, `gc_keep_promises`) are `SECURITY INVOKER`, so the policies are their gate (`gc_remove_bench_company`, v2.6749, punch list #153, is the one `SECURITY DEFINER` beside them: `gc_office_team()` in its body, a training account, a digital twin and an archived caller refused first, and any history on the company refused in words);
 `gc_take_ask_back` (v2.8440, `20261124050000_gc_take_ask_back.sql`) is the second `SECURITY DEFINER` beside them, behind the same `gc_office_team()` with the same three refused first, since it reads `gc_trade_messages` and `gc_sows`, whose policies are a dev's;
 it deletes an ask the company never heard about and writes `gc_asks_taken_back`, which the office team reads and nobody writes by hand (one `FOR SELECT` policy, the write grants revoked, the four fences);
@@ -2874,7 +2875,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   `end_team_prospect_trial()` keeps its board-only gate on purpose — Hire and Pass are the office's.
   A full holder makes and removes shares from the column header's ⋯ → *Share with…* (v2.3802;
   the list is `shareableAccounts()` — prospects staff without the switch), and a dev reads the columns an account holds on the person desk's Extra access row.
-  **The share holder's tab** (v2.3805): the Prospects page opens the Hiring pill for anyone with a share (`useMyHiringShares`) and renders the board `shared` — Screen / Interview / Try-out only, `hiringTabPowers()` withholding every office control (Passed, Advance to Hire, Hire / Pass / Keep trying, Delete, Merge, Add role, the column ⋯, Unsorted, the Passed bucket, Sources);
+  **The share holder's tab** (v2.3805): the Prospects page opens the Hiring pill, the **Hires** pill since v2.8776, for anyone with a share (`useMyHiringShares`) and renders the board `shared` — Screen / Interview / Try-out only, `hiringTabPowers()` withholding every office control (Passed, Advance to Hire, Hire / Pass / Keep trying, Delete, Merge, Add role, the column ⋯, Unsorted, the Passed bucket, Sources);
   the rest of the trimming is the policies returning only the shared columns' cards.
   A share never turns `team_prospects_access` on
   - **Cold landing** (v2.8767, punch list #450): `/prospects` with no `?tab=` lands on **Overview** for everyone, through `resolveProspectsLanding` (`src/lib/prospects/prospectsLanding.ts`);
@@ -3366,7 +3367,7 @@ Mercury **Person** attribution (job splits modal): staff use **`list_users_for_b
 | **Templates** (`/templates`; the owner since v2.6763, punch list #188 row 70: `workflow_templates` update and delete for `is_master_or_dev()`, `20261109006000_dev_gates_pages_quickfill.sql`; a dev's alone before) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Settings** (the **How fast a change ships** tab, v2.6399: dev · master · assistant · controller · estimator, `canSeeShipPace` = `GC_OFFICE_TEAM`, reading the `app_settings` row `ship_pace_v1` the `ship-pace` cron writes as the service role; a dev's **Read GitHub now** asks `is_dev()` in the function) | ✅ | ✅ limited | ✅ limited | ✅ limited (`/settings` is in `SUBCONTRACTOR_PATHS`; account, appearance, guides, release notes, My Reports) | ✅ limited | ✅ limited | ✅ limited |
 | **Map** (`/map`) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| **Prospects** (`/prospects`) | ✅ | ✅ | ✅ | ❌ | ✅ the Permits tab (v2.6782); the calling deck if `estimator_prospects_access` granted | ❌ | ❌ |
+| **Prospects** (`/prospects`) | ✅ | ✅ | ✅ | ❌ | ✅ the Permits tab (v2.6782), the Identify and Decide steps under Jobs since v2.8772, and Overview (v2.8767); the calling deck if `estimator_prospects_access` granted | ❌ | ❌ |
 | **Quickfill** (`/quickfill`) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Moneyfill** (`/moneyfill`, v2.1378 — dev, the owner and the controller since v2.6763, punch list #188 row 68, `canOpenMoneyfill`; dev + controller only before; assistants are excluded, `Moneyfill.tsx` redirects them to `/dashboard`) | ✅ | ✅ | ❌ (controller ✅) | ❌ | ❌ | ❌ | ❌ |
 | **The Bridge** (`/bridge`, v2.2677 — the owner's and a dev's since v2.6763, punch list #188 row 69, dev only before; `Bridge.tsx` redirects every other role to `/dashboard`; its one table, `bridge_calls` — the week's call on the weakest link, v2.5233, `20261011000000_bridge_calls.sql`, which the page stopped reading and writing in v2.7105 (punch list #334) — is RLS through `is_dev()` and, since `20261109006000_dev_gates_pages_quickfill.sql`, `is_master_or_dev()`, as is the `bridge_weekly_sheet_on_v1` switch with the three write fences; the cash floor, the typed cash on hand and the accounts left out of cash (`bridge_cash_floor_usd_v1`, `bridge_cash_on_hand_v1`, `bridge_cash_accounts_out_v1`) save for the owner too since v2.6964 (`20261112013000_bridge_cash_keys_owner.sql`, insert and update through `is_master_or_dev()`), a dev alone before, and so does the list of what the page leaves out (`bridge_left_out_v1`) since v2.7095 (`20261113050000_bridge_left_out_key_owner.sql`, the same shape); from v2.6864 (`20261110213000_bridge_moves_reach_people.sql`) until v2.7105, when the call came off the page, any signed-in account read the moves of the standing call that carry its own id, and stamped one done, through `bridge_my_moves()` and `bridge_mark_my_move_done()`, two SECURITY DEFINER functions dropped by `20261113100000_drop_bridge_move_functions.sql` (v2.7115)) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

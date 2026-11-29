@@ -7,7 +7,7 @@
  * component only wires them. Where the press needs typing first (a date, a reading, an entry),
  * the words name the control instead. `peopleEmptyWords.test.ts` holds every sentence to plain words.
  */
-import type { PersonKind } from '../../hooks/usePeopleRoster'
+import type { PersonKind } from './personKinds'
 import { emptyWords, emptyWordsWithPress, type EmptyStateWords } from '../emptyWords'
 import { OVERHEAD_PEOPLE_WINDOWS, type OverheadPeopleWindowKey } from '../overheadPeopleTable'
 import type { SpendingPeriod } from './spendingPeriod'

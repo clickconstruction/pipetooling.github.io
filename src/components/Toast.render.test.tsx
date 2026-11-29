@@ -14,7 +14,7 @@ vi.mock('../hooks/useIsMobile', () => ({ useIsMobile: () => viewport.phone }))
 
 import { ToastProvider, useToastContext } from '../contexts/ToastContext'
 import type { ToastAnchor, ToastPlacement } from './Toast'
-import { TOAST_FILLS, TOAST_WORDS } from '../lib/toastFills'
+import { TOAST_FILLS, TOAST_PRESS, TOAST_WORDS } from '../lib/toastFills'
 
 function Shower({ message, anchor, placement, action, type = 'success' }: { message: string; anchor?: ToastAnchor; placement?: ToastPlacement; action?: () => void; type?: 'info' | 'warning' | 'error' | 'success' }) {
   const { showToast, showActionToast } = useToastContext()
@@ -106,6 +106,16 @@ describe('Toast — where it sits', () => {
     expect(dismiss.style.minWidth).toBe('44px')
     expect(dismiss.style.marginLeft).toBe('-15px')
     expect(dismiss.style.marginRight).toBe('-15px')
+  })
+
+  it('the toast’s press stands on a wash that deepens the fill, inside a pale edge (finding 355)', () => {
+    draw({ message: 'Hidden: a bid.', action: () => {} })
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    expect(undo.style.background).toBe(TOAST_PRESS.wash)
+    expect(undo.style.border).toBe(`1px solid ${TOAST_PRESS.border}`)
+    expect(undo.style.color).toBe(TOAST_WORDS)
+    // Never the white wash again: it lifted the ground under the words to 3.62 to 1.
+    expect(undo.style.background).not.toContain('255')
   })
 
   it('at a desk the toast’s press and its × are as they were drawn', () => {
