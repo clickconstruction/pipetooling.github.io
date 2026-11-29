@@ -95,8 +95,8 @@ run. This card is the real cut. Its first PR shipped as v2.8505, and
   `npm run gen:lowest-project` writes into `scripts/lowest-kernels.json`. The one export a
   declaration could not name, `supabase` in `src/lib/supabase.ts`, has its type written out.
   `npm run typecheck` runs the project first and then the three, which name it in `references`. The
-  build's `tsc -b` builds it first by the same command. `npm run check:lowest-project` holds the
-  list in CI.
+  build's `tsc -b` builds it first by the same command. Both write the kernel list before tsc reads
+  it, so a list one kernel behind fails nothing, and CI warns when the committed copy is behind.
 - **What step 4a measured, cold on a dev Mac on 2026-11-29**, by tsc's own *Memory used*: the app
   part 6,618 MB in 4:35, `tests-rest` 6,443 MB in 4:20, `tests-lib` 4,662 MB in 0:41, the project
   itself 1:02. The build's `tsc -b` holds 6,925 MB resident at most, both projects in one process.

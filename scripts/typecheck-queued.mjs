@@ -27,7 +27,9 @@
  * line is usually the peak alone. The build's `tsc -b` holds it, and CI forces a collection there first.
  */
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { keepKernelListCurrent } from './lib/lowestKernels.mjs'
 import { runTsc as runTscUnderHeap } from './lib/runTsc.mjs'
 import { acquire, holderRecord, lockRoot, LOCK_DIR_NAME } from './lib/typecheckLock.mjs'
 import { listHintWords, outcomeWords, partWords, PARTS, stopsTheRest, worstExit } from './lib/typecheckParts.mjs'
@@ -40,11 +42,16 @@ function gitCommonDir() {
   }
 }
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
 /**
  * Every part in order, each its own tsc. A part with errors or a heap death does not stop the next; a Ctrl-C
  * does, and so does the lowest project ending with a declaration unwritten that the rest read.
+ * The lowest project's list of edge kernels is written first when it is behind (scripts/lib/lowestKernels.mjs),
+ * so a kernel imported for the first time never fails the check.
  */
 async function runParts() {
+  keepKernelListCurrent({ root: ROOT, who: 'typecheck' })
   const results = []
   for (const [index, part] of PARTS.entries()) {
     console.error(partWords({ index, part }))

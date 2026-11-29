@@ -79,11 +79,12 @@ jobs:
 
       # The lowest project is `composite`, and a composite project refuses a file it imports that its config does
       # not name (TS6307). Its folders import about 340 files under supabase/functions, so their names are a
-      # generated list, scripts/lowest-kernels.json. A change under src/lib that imports a kernel for the first
-      # time leaves the list one file behind; this says so in a line that names the file and the command, before
-      # the typecheck says it in tsc's words. It reads the program and checks no types: about 20 seconds.
-      - name: The lowest project names every edge kernel it imports (npm run gen:lowest-project mends it)
-        run: npm run check:lowest-project
+      # generated list, scripts/lowest-kernels.json. The typecheck below writes that list itself before tsc reads
+      # it (scripts/lib/lowestKernels.mjs), so a list one kernel behind never fails a run: two pull requests that
+      # each import a new kernel would otherwise turn each other red, whichever merged second. This step only
+      # warns on the pull request that the committed list is behind, so its author can commit it. A few seconds.
+      - name: The lowest project's list of edge kernels is current (warns only; the typecheck writes it either way)
+        run: npm run check:lowest-project || echo "::warning title=scripts/lowest-kernels.json is behind::Run npm run gen:lowest-project and commit the file. The typecheck wrote it for this run, so nothing fails."
 
       # Typecheck and lint caches. warm-caches.yml saves them on every push to main; every pull request and
       # merge-queue build restores the newest one it can see (a branch sees main's caches and its own). tsc then

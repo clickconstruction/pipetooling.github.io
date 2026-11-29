@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 // @ts-expect-error — scripts/typecheck-queued.mjs runs the kernel on bare Node, so it is plain JS with no types
@@ -146,7 +146,7 @@ describe('typecheckParts: the lowest project and who reads it', () => {
     expect(whole.references).toEqual([])
   })
 
-  it('its edge kernels come from one generated list, sorted, each a file that exists', () => {
+  it('its edge kernels come from one generated list, sorted, each once, each under supabase/functions', () => {
     expect(lowest.extendsFrom).toEqual(['./tsconfig.json', `./${KERNEL_LIST}`])
     const own = JSON.parse(read('tsconfig.lowest.json')) as { files?: string[] }
     expect(own.files, 'the config names no file itself').toBeUndefined()
@@ -155,7 +155,8 @@ describe('typecheckParts: the lowest project and who reads it', () => {
     expect(list.files.filter((f) => !f.startsWith(`../${KERNELS}`))).toEqual([])
     expect(list.files).toEqual([...list.files].sort())
     expect(new Set(list.files).size).toBe(list.files.length)
-    expect(list.files.filter((f) => !existsSync(join(repo, 'scripts', f)))).toEqual([])
+    // Not that each file exists, nor that the list is current: the type check writes it before tsc reads it
+    // (scripts/lib/lowestKernels.mjs), so a list one kernel behind must turn no pull request red, here either.
     // What tsc reads through `extends` is that list and no other file outside src.
     expect(lowest.files.filter((f) => f.startsWith(KERNELS)).sort()).toEqual(list.files.map((f) => f.slice(3)))
   })
@@ -219,8 +220,9 @@ describe('typecheckParts: the words and the exit code', () => {
     for (const part of k.PARTS) for (const code of [130, 143]) expect(k.stopsTheRest({ part, code }), `${part.name} ${code}`).toBe(true)
   })
 
-  it('errors in the lowest project come with the one line that names the list and its command', () => {
-    const words = "typecheck: if tsc named TS6307 above, lowest's list of edge kernels is behind what it imports: run npm run gen:lowest-project and commit scripts/lowest-kernels.json."
+  it('errors in the lowest project come with the one line that says what a TS6307 means once the list is written', () => {
+    const words =
+      'typecheck: if tsc named TS6307 above, a file of lowest imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/lib, src/utils, src/types or src/constants.'
     expect(k.listHintWords({ part: low, code: 2 })).toBe(words)
     expect(k.listHintWords({ part: low, code: 1 })).toBe(words)
     for (const code of [0, 130, 134]) expect(k.listHintWords({ part: low, code }), String(code)).toBeNull()
@@ -245,6 +247,10 @@ describe('typecheckParts: the wiring', () => {
   it('the wrapper runs every part through the one runner and keeps going past a part that fails', () => {
     const wrapper = read('scripts', 'typecheck-queued.mjs')
     expect(wrapper).toContain('for (const [index, part] of PARTS.entries())')
+    // The list of edge kernels is written inside the lock and before the first tsc reads it.
+    const keep = wrapper.indexOf("keepKernelListCurrent({ root: ROOT, who: 'typecheck' })")
+    expect(keep).toBeGreaterThan(wrapper.indexOf('async function runParts()'))
+    expect(keep).toBeLessThan(wrapper.indexOf('for (const [index, part] of PARTS.entries())'))
     expect(wrapper).toContain("runTscUnderHeap('typecheck', ['-p', part.config, ...process.argv.slice(2)], { label: part.name })")
     expect(wrapper).toContain('if (stopsTheRest({ part, code })) break')
     expect(wrapper).toContain('const hint = listHintWords({ part, code })')
@@ -254,16 +260,23 @@ describe('typecheckParts: the wiring', () => {
   })
 
   it('the build checks the app part, in build mode, which builds the lowest project it references first', () => {
-    expect(read('scripts', 'tsc-build.mjs')).toContain("runTsc('build', ['-b', BUILD_PART.config, ...process.argv.slice(2)], { label: BUILD_PART.name })")
+    const build = read('scripts', 'tsc-build.mjs')
+    const run = build.indexOf("runTsc('build', ['-b', BUILD_PART.config, ...process.argv.slice(2)], { label: BUILD_PART.name })")
+    expect(run).toBeGreaterThan(-1)
+    // The deploy writes the list too, before its tsc -b: a list behind on main must not stop the deploy.
+    const keep = build.indexOf("keepKernelListCurrent({ root: resolve(dirname(fileURLToPath(import.meta.url)), '..'), who: 'build' })")
+    expect(keep).toBeGreaterThan(-1)
+    expect(keep).toBeLessThan(run)
   })
 
-  it('CI holds the list of edge kernels to what the lowest folders import, before the typecheck that would refuse it in tsc words', () => {
+  it('CI warns when the committed list is behind, before the typecheck, and never fails on it', () => {
     const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts
     expect(scripts['gen:lowest-project']).toBe('node scripts/gen-lowest-project.mjs')
     expect(scripts['check:lowest-project']).toBe('node scripts/gen-lowest-project.mjs --check')
     const ci = read('.github', 'workflows', 'ci.yml')
-    const check = ci.indexOf('run: npm run check:lowest-project')
-    expect(check).toBeGreaterThan(-1)
+    const check = ci.indexOf('run: npm run check:lowest-project || echo "::warning ')
+    expect(check, 'the step warns and passes').toBeGreaterThan(-1)
+    expect(ci.split('\n').filter((l) => l.includes('check:lowest-project') && l.includes('run:'))).toHaveLength(1)
     expect(check).toBeLessThan(ci.indexOf('run: npm run typecheck\n'))
     expect(check).toBeGreaterThan(ci.indexOf('run: npm ci'))
   })

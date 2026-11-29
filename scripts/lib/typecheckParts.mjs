@@ -80,11 +80,12 @@ export function stopsTheRest({ part, code }) {
 
 /**
  * The line after the declarations' project ends with errors, or null. A file the project imports and its config
- * does not name is refused with TS6307, and the only such files are edge kernels, whose list is generated.
+ * does not name is refused with TS6307. The edge kernels it imports are written into its list before tsc runs
+ * (scripts/lib/lowestKernels.mjs), so such a file is something else: most likely a file of a folder above.
  */
 export function listHintWords({ part, code }) {
   if (part.declarations !== true || code === 0 || stoppedByHand(code) || !answered(code)) return null
-  return `typecheck: if tsc named TS6307 above, ${part.name}'s list of edge kernels is behind what it imports: run npm run gen:lowest-project and commit scripts/lowest-kernels.json.`
+  return `typecheck: if tsc named TS6307 above, a file of ${part.name} imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/lib, src/utils, src/types or src/constants.`
 }
 
 /**
