@@ -81,7 +81,7 @@ describe('KeptPaperBuilderWindow', () => {
       book_body_html: ['<h2>ZZ Test built paper</h2>', '<p><strong>1.</strong> Placeholder: secrecy lasts one year, for Ridgeway Sample Holdings.</p>', '<p><strong>2.</strong> Placeholder: ask before a photo.</p>'].join('\n'),
       book_body_format: 'html',
       audience: 'staff',
-      tags: [`kept-from:${DEMO_BUILT_ID}`, 'kept-revision:3', 'kept-level:Standard'],
+      tags: ['secrecy', `kept-from:${DEMO_BUILT_ID}`, 'kept-revision:3', 'kept-level:Standard'],
     })
     await waitFor(() => expect(onKept).toHaveBeenCalledWith('kept-new'))
     expect(await screen.findByText('ZZ Test site secrecy paper is kept in the Contract library.')).toBeTruthy()

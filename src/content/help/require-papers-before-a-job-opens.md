@@ -175,13 +175,15 @@ A paper you take off stays on file. Only the developer can delete one. The paper
 A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**.
 
 1. Press **Turn on secrecy for this site**.
-2. Pick a paper under **The paper our own people sign**. The list shows the papers in the Contract library.
+2. Pick a paper under **The paper our own people sign**. The list shows the papers marked **Secrecy agreement** in the Contract library.
 3. Read **What happens when you press**. The panel counts the jobs that shut and the people asked.
 4. Press the blue button. The button names its count, such as {{button:blue|Turn it on and ask 12 people to sign}}.
 
 The paper may not be written yet. Press **Open the Contract library** in the panel. The library opens over the page. Write the paper there and close the window. The panel reads the library again and lists the paper.
 
-With nothing to pick, the panel says *Nothing in the Contract library can be picked yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
+A paper in the library may not be marked yet. Open the library the same way and tick **Secrecy agreement** on the paper. The steps are in [manage the contract library and packets](/help/manage-the-contract-library-and-packets#mark-a-paper-as-a-secrecy-agreement).
+
+With nothing marked, the panel says *Nothing in the Contract library is marked as a secrecy agreement yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
 
 A job at the same address may not be in the development. Such a job is not shut. The panel says how many there are, above the blue button. Press **Put the N in** there to put them in first. While secrecy is on, the block says the same of any job still outside.
 
@@ -190,7 +192,7 @@ Every job in the development now carries the paper. Each person signs once, and 
 A sub is an outside company and is not asked this paper. The sub's row in a job's table reads *not asked*.
 
 :::example A paper that is not in the list
-A paper built from settings is left out. Its settings are set one job at a time.
+A paper with no **Secrecy agreement** tick is left out. So is a paper built from settings. Its settings are set one job at a time.
 :::
 
 On a job, the site's paper has no **Take off**. Open the development's page and press **Turn it off…** to take the paper off every job. The jobs open at once and every signature is kept. Turning secrecy on again asks only the people who never signed.
@@ -212,7 +214,7 @@ The window closes. The panel lists the kept paper and picks it. Then press the b
 
 A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
 
-The kept paper is a paper of plain words in the Contract library. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
+The kept paper is a paper of plain words in the Contract library. It is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
 
 :::example A paper no attorney has read
 The window does not refuse it. The line says so, in the window and in the panel's list. Ask before you turn secrecy on for a real site with it.

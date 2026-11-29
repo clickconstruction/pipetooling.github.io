@@ -122,6 +122,23 @@ Each answer is quoted from that session's relay of the user's words.
 - A login tied to no People file cannot sign. It has a door once #10165 is live.
 - Nothing is emailed, texted or pushed when secrecy goes on.
 
+## Answered, 2026-11-29
+
+Three more calls, each quoted from the managing session's relay of the user's words. The second and third were put with pictures of the panel drawn both ways.
+
+1. *Should we only show secrecy agreements in that panel, not every paper?* The user's own question, on seeing the live panel list every paper with words, lien waivers and a tax form among them. Shown the way to do it, a tick in the Contract library's own windows and no *Show every paper* link: "Yes, build it".
+2. *Should a real site be refused a paper no attorney has read?* "no never refuse a paper no attorney has read".
+3. *Should we lift the single-job rule too?* That is card #389's rule, which refuses a real job a paper built from settings at a revision no attorney has read. "yes lift it, replace with a warning".
+
+**What they settle.**
+
+- **A paper is known as a secrecy agreement by a tick.** **Secrecy agreement**, on **Add Contract** and on **Edit** in the Contract library, is v2.8810. A site's panel lists only ticked papers from v2.8811. A paper kept from the builder's window carries the tick by itself. A job's own **Add a paper** and **Send a paper** keep every paper.
+- **No way to the rest from the panel.** The library opens in place, and the tick is there.
+- **Day one.** No paper on the live site carries the tick, so the panel reads empty until the office ticks the real agreement.
+- **Not asked:** a column and a refusal in the database. The tick is a help on the screen. The database would still take any paper of plain words from a hand-made call.
+- **The panel says whether a paper was read, and never holds the press for it.** Green *Read by an attorney*, amber *Not yet read by an attorney*, on a real site and a test one alike.
+- **The single-job rule goes, for a warning.** Not built yet: a migration, held, and the same amber words where a person met the refusal.
+
 ## What the one pass found
 
 Read only, 2026-11-24, over 934 jobs. The table has real addresses and is kept outside the repo.
