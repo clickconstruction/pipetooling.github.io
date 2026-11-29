@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  jobReadFailedForPapers,
   type BookPaperRow,
   type JobPapersRoster,
   JOB_PAPERS_LOCK_STAGE,
@@ -294,5 +295,19 @@ describe('a schedule block’s dispatch note', () => {
     expect(blockNoteFor('A bid’s note.', null, locked)).toBe('A bid’s note.')
     expect(blockNoteFor('   ', 'job-open', locked)).toBeNull()
     expect(blockNoteFor(null, 'job-open', locked)).toBeNull()
+  })
+})
+
+describe('a read of a job that failed (finding 11)', () => {
+  const closed = new Set(['job-1'])
+  it('is the paper’s doing when the job is one this person owes a paper on', () => {
+    expect(jobReadFailedForPapers('job-1', true, closed)).toBe(true)
+    expect(jobReadFailedForPapers(' job-1 ', true, closed)).toBe(true)
+  })
+  it('is not, when nothing failed, the job is another, or no job is named', () => {
+    expect(jobReadFailedForPapers('job-1', false, closed)).toBe(false)
+    expect(jobReadFailedForPapers('job-2', true, closed)).toBe(false)
+    expect(jobReadFailedForPapers('', true, closed)).toBe(false)
+    expect(jobReadFailedForPapers(null, true, closed)).toBe(false)
   })
 })

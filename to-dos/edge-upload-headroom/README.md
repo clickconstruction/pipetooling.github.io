@@ -1,7 +1,7 @@
 ---
 name: "Edge functions: the kernel copy rides a function file by file, so dev-mcp keeps its headroom"
 number: 359
-group: ready
+group: waiting
 status: building since 2026-11-14 (the owner asked for it ahead of the 4.3 MB trigger) · step 1 read · PR 1 (v2.7288, #8145) the copy's index trimmed to what is read through it, the portals 3.0 → 1.6 MB · PR 2 (v2.7289) customerLang off portalI18n, dev-mcp 4.03 → 3.91 MB · PR 3 (v2.7290) SendPurpose off quo/send, dev-mcp 3.82 MB · PR 4 (v2.7291) OverheadPartsDetailLine off the overhead reads, dev-mcp 3.75 MB · PR 5 (v2.7292) FormValues and the GC entity's name in files of their own, dev-mcp 3.70 MB · the five chain cuts merged and live 2026-11-15, dev-mcp 3.72 MB on main with the week's lien kernels · Taunya said yes to the slim-types design on 2026-11-15 · PR 6 (v2.7293, #8213) the copy inlines a row alias where a kernel names it, dev-mcp 3.42 MB and no slim types, merged and redeployed 2026-11-15 (dev-mcp, customer-portal, drive-link, gc-trade-portal, photo-save) · PR 7 (v2.7294, #8233) the four portal kernels write each row as one alias, customer-portal 1.33 MB, merged and redeployed 2026-11-15 (customer-portal, drive-link, gc-trade-portal, photo-save, messages-notify) · step 2 is done: dev-mcp 3.43 MB on main at v2.7363, 1.07 MB under the ceiling · step 3 waits until dev-mcp nears 9.5 MB, under its own 10 MB ceiling since v2.8126
 summary: >
   v2.7256 took the whole database types file out of every edge upload: dev-mcp went from 5.02 MB,

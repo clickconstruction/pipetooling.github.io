@@ -2,7 +2,7 @@
 name: "Trade partners: the table lets the office delete a company that the Remove press refuses"
 number: 449
 group: close
-status: built 2026-11-28 as v2.8792 on claude/449-gc-companies-no-direct-delete, proved in a whole-schema bed · prod not read · left: the push, on its own yes
+status: built 2026-11-28 as v2.8792, merged and pushed 2026-11-29 · prod read before and after the push, as the migration's page expects · left: one look at Trade partners as an office role, then retire
 summary: >
   Remove from the bench refuses a company with history, and it is the only press that takes a
   company off Trade partners. But the table under it still carries the policy it was made with:
@@ -10,9 +10,9 @@ summary: >
   pass that policy, skip the press's rule and take the company's asks, call log and promises
   with it by cascade. No screen sends one. The mend is one small migration that leaves the
   office SELECT, INSERT and UPDATE and takes DELETE away, so the function is the only way out.
-next: Read prod's privileges, policies, owners and triggers on the table (the four reads on the migration's page), then merge the PR and push `20261128213100`, each on the person's own word. After the push run the same four reads, then delete this card.
+next: A person in the office opens Trade partners and sees the companies list, with no press made. Then delete this card. The other nine Board tables (step 4) are not built, and nobody has asked for them.
 size: S
-blocker: The push is a write on prod and takes its own yes. Prod was not read.
+blocker: None. The push is made.
 ver: v2.8792
 opinion: build — the rule the owner gave on 2026-11-08 is held by a function today and by nothing under it, and the fix removes a privilege no screen uses
 mockup: not required — no screen changes; a privilege and a policy on one table
@@ -48,9 +48,12 @@ Build it, unarmed. Asked on 2026-11-28 whether to *build card #449's migration, 
 
 Built on 2026-11-28 as v2.8792: `supabase/migrations/20261128213100_gc_companies_no_direct_delete.sql`, steps 1 and 2 of *The smallest mend* below, with step 3 checked in the bed and step 4 left out. Its page is `docs/migrations/20261128213100_gc_companies_no_direct_delete.md`.
 
-- **Proved in a bed, not on prod.** `npm run test:pg:gc-companies-no-direct-delete`, 30 assertions on the whole schema, every case of *How to verify* below.
-- **Prod was not read.** The build's thread had no read of prod. The four reads to make first are on the migration's page, with what each is expected to answer.
-- **Left to do.** The four reads; the merge and the push, each on the person's own word; the same four reads after; then delete this card. No types PR, no deploy and no client step follow.
+- **Proved in a bed.** `npm run test:pg:gc-companies-no-direct-delete`, 30 assertions on the whole schema, every case of *How to verify* below.
+- **Read on prod before the push.** The four reads of the migration's page were made on 2026-11-28 at 23:02 UTC and again on 2026-11-29 at 04:08 UTC. Each answered as the page expects.
+- **Merged and pushed, on the person's own typed line.** PR #10151 merged on 2026-11-29 at 04:34 UTC. `20261128213100` was pushed at 04:35 UTC with `bash scripts/db-push.sh`, after a dry run that named this file alone. The ledger then read every migration applied.
+- **Read on prod after the push.** The same four reads, at 04:35 UTC. The signed-in role holds INSERT, REFERENCES, SELECT, TRIGGER and UPDATE on the table, with DELETE and TRUNCATE gone. The three policies stand and `gc_companies_team` is gone. The owners, the seven restrictive policies and the two triggers are as before.
+- **Read through the dev seat on 2026-11-29.** The table still answers a dev's read.
+- **Left to do.** One look, with no press: a person in the office opens Trade partners and sees the companies list. Then delete this card. No types PR, no deploy and no client step follow.
 - **Not built.** Step 4, the other nine Board tables.
 
 ## The smallest mend

@@ -19,12 +19,14 @@ summary: >
   with no page opened at all.
 next: Ferguson's answer to the estimator's ask (the email and the call under The ask to Ferguson), which settles call 2. The owner's calls 1, 2, 3 and 5 below, call 4 being answered, then the estimator's first list — one list downloaded from the Reece account with pricing, and one Ferguson list printed to a PDF with the account's price, both read privately to measure. PR 1 needs neither and can start on the owner's word.
 size: L as a train of six (S · M · S · M · S · S); a seventh (M) waits on a supply house's written word
-ask: owner · decide · Answer calls 1, 2, 3 and 5 on the parts book: each house's route, Reece's written word, and what the fill covers.
-blocker: the owner's calls on the route for each house, and a first real list from each account; reading either house's pages with a tool waits on that house's written word, and Ferguson's terms forbid it today
+ask: office · use · Download one list from each house's account, with pricing, for the first private read.
+blocker: a first real list from each account; calls 1, 2, 3 and 5 are picked on their defaults in run 10, so PR 1 can start; reading either house's pages with a tool waits on that house's written word, and Ferguson's terms forbid it today
 opinion: build, without a scraper — use each house's own list, and keep the page beside the house's number; the address of a page already says the house's number, so the 120 pages on file teach themselves
 ---
 
 # The parts book filled from Reece and Ferguson, with a page on every price (#311)
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Calls 1, 2, 3 and 5 stand on their defaults. Call 1: a house's list is downloaded from the account by a person and read by the price sheet reader, and no tool reads that house's pages unless the house says so in writing. Call 2: no scraper is built for the other house, and its rep is asked which feed fits. Call 3: the first house is asked once for its written word, in the same email that asks about the list. Call 5: the fill covers A, then B, then C on a press, and no category is poured in. Calls 6, 7 and 8 stand on their picks too. PR 1 can start. The emails to the houses and the first list from each account are a person's to send and to download. Each pick can still be changed.
 
 ## The ask
 

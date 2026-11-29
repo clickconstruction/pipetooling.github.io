@@ -14,7 +14,7 @@ summary: >
   backfill reads the 539 bills on file, about 520 of which link a PDF. Three views follow: what we
   buy by month, price over time, and what to stock. Deliveries on a job and the order log join in
   later stages.
-next: Push `20261129050800_estimator_reads_bill_lines.sql` right after its PR merges (the estimator's read of What we buy, built as v2.8850 and held for the push). Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. Then PR 2b, the price offered from a bill, which the card holds to an offer for its first month. The owner's two open calls are in *The calls the measure raises*.
+next: Push `20261129050800_estimator_reads_bill_lines.sql` right after its PR merges (the estimator's read of What we buy, built as v2.8850 and held for the push). Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. Then PR 2b, the price offered from a bill, which the card holds to an offer for its first month. The two calls left open in *The calls the measure raises* were built on their defaults. The office works the held bills from PR 3's list (v2.7110). What we buy (v2.7114) came before the matching list (v2.7121).
 ask: office · use · Press Match 105 offered codes, then work the first forty rows of Codes with no part.
 size: XL as a train of about nine (PR 1 M · PR 2 M · then measure · 1b M · 2a M · 2b S · 4a M · 4b M · 4c S), the parsers optional and the joins of stage 5 apart
 blocker: None. The sweep runs every ten minutes and reads a new bill within minutes of Save.
@@ -460,6 +460,10 @@ Gating:
 2. **Does a bill change the book's price by itself?** *Default:* no, for the first month: the
    price is offered, with the bill beside it, because the book feeds bid pricing. After a month of
    offers the owner may switch small moves to automatic.
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:** no. The price is
+   offered, with the bill beside it. So PR 2b is free to build. Read for it in run 10: it may need no migration, since
+   `price_row_file` (`20261111080000_price_sheet_filing.sql`) already files a paper's line by `line_id`, a bill's among
+   them, and holds a move past a quarter for a person.
 
 Later:
 
@@ -635,9 +639,10 @@ office's, and are a finding of their own: the amount on file is not the amount o
   are read on 492 of 539 bills and 28 are held (the number is not in its file 19, the app cannot
   open the file 7, a statement 2).
 - **Who fixes the 34?** *Default:* the office, from PR 3's held list. The other choice is a list
-  handed over now, before the screen exists.
+  handed over now, before the screen exists. Built on the default: the held list is live as v2.7110.
 - **Which is built first after 1c and 3, What we buy or the matching list?** *Default:* What we
-  buy, on the house's code.
+  buy, on the house's code. Built on the default: What we buy as v2.7114, then the matching list
+  as v2.7121.
 
 ### The measure again, after PR 1c
 

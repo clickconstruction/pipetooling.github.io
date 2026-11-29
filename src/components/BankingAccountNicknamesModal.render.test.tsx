@@ -183,6 +183,13 @@ describe('BankingAccountNicknamesModal', () => {
     expect(onRefreshFromMercury).toHaveBeenCalledTimes(1)
   })
 
+  it('with no press handed in (a reader the bank sync refuses), the empty list names no press', async () => {
+    renderModal({ accountIds: [], nicknameByAccount: {}, rows: [] })
+    const empty = document.querySelector('[data-empty-state]') as HTMLElement
+    expect(empty.textContent).toBe('No account IDs yet. They come in with Mercury’s rows.')
+    expect(screen.queryByRole('button', { name: 'Refresh from Mercury' })).toBeNull()
+  })
+
   it('tells the dev when Mercury could not be read, and the rest of the card stands', async () => {
     renderModal({ loadMercuryAccounts: vi.fn(async () => { throw new Error('Forbidden — Banking access required') }) })
     const ops = screen.getByTestId(`account-nickname-card-${OPS}`)
