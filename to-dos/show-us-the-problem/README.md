@@ -26,6 +26,8 @@ mockup: to-dos/show-us-the-problem/mockup.html
 
 # First look (#319)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, who sends the link: a person's press only. The missed-call text back does not carry it. Each pick can still be changed.
+
 ## The ask
 
 The owner's side, 2026-11-11, as dictated:

@@ -17,7 +17,7 @@ summary: >
   opens the window. Half the plumbing exists: a bid's photo already has a landing folder, the
   Drive door already takes a bid, and a won bid's folder already becomes the job's folder. The
   train is nine small PRs with the photos icon first.
-next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is free to build since call 6 was answered on 2026-11-29, and owes a deploy of `bid-photos`. PR 9 left one new call, 12: whether a crew member on a won job sees the bid's photos. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
+next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is free to build since call 6 was answered on 2026-11-29, and owes a deploy of `bid-photos`. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
 size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: PRs 4 and 6 (S · M)
 blocker: Nothing for PR 6, which owes a migration and its push. Nothing for PR 4, which owes a deploy of `bid-photos`.
 opinion: build — PR 6 next, since call 11 is answered; PR 4 after it, since call 6 is answered
@@ -296,6 +296,8 @@ answered.
    go in through Drive.
 9. **Does the Files window replace Files & links in the bid's form?** My pick: not yet. Both write
    the same columns. Retire the form's section after a month of use.
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:**
+   both stay. Nothing to build.
 
 10. **On a won bid with a job, does the row offer the job's side too?** The owner's question of 2026-11-10:
     *should we offer the job folder as well with a "J" on the front of the folder icon*, then *J is short for
@@ -324,6 +326,8 @@ answered.
     before. My pick: leave it until a crew asks. A site walk's photos are the estimator's notes.
     The other choice widens who reads `bid_photos` to the job's crew once the
     bid has a job, which is a policy change on the table and its bucket.
+    **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:**
+    a crew member's photo window on a won job stays as it is until a crew asks. Nothing to build.
 
 ## Where it plugs in
 

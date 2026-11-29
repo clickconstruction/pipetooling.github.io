@@ -136,6 +136,7 @@ import { canOpenMoneyfill } from '../lib/quickfill/closeWeekChip'
 import { MessagesBadge } from './MessagesBadge'
 import { JobsTagsBadge } from './JobsTagsBadge'
 import { ChecklistTagsBadge } from './ChecklistTagsBadge'
+import { ICON_BADGE_PLACE } from '../lib/navBadgeStyle'
 import { SKY_UNDER_WORDS } from '../lib/skyUnderWords'
 import { DESK_MARKS } from '../lib/messages/deskMarks'
 
@@ -1567,7 +1568,7 @@ export default function Layout() {
               </svg>
             </button>
             {/* On a phone the Checklist link is inside this menu, so its count rides the button too (punch list #375). */}
-            {isMobile && canShowChecklistNav ? <ChecklistTagsBadge style={{ top: 0, right: 0 }} /> : null}
+            {isMobile && canShowChecklistNav ? <ChecklistTagsBadge style={ICON_BADGE_PLACE} /> : null}
             {/* The wrench's answer dot rides the gear too while the wrench is one of its rows. */}
             <GearAnswerDot inMenu={inGearRows('tell-the-dev') ? WRENCH_IN_GEAR : navRow.inMenu} />
             {gearOpen && (

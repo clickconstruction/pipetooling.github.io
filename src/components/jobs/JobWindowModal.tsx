@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { OpenStageChecklistAsk } from '../stageChecklists/JobStageChecklistStrip'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { watchSmallPresses } from './jobWindowPressPad'
 import { JobWindowActionBar, JobWindowStatusSheet } from './JobWindowActionBar'
 import { JOB_THREAD_COMPOSE_EVENT } from '../JobThreadNotesPanel'
@@ -86,11 +87,11 @@ const ProjectsJobHistoryTabLazy = lazy(() =>
 
 /**
  * The phone's tabs: pills on one line that scrolls sideways (punch list #355, v2.7271; they wrapped onto two lines
- * from v2.3231), each 40 px tall for a thumb.
+ * from v2.3231), each a thumb's 44 px tall (finding 464: they stood 40).
  */
 const tabButtonStyle = (active: boolean): CSSProperties => ({
   padding: '0 0.85rem',
-  minHeight: 40,
+  minHeight: PHONE_PRESS_MIN_HEIGHT,
   fontSize: '0.9375rem',
   fontWeight: 600,
   border: 'none',

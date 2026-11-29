@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BILLING_TAB_RETIRED_WORDS, jobsPageTabs, retiredJobsTab, type JobsPageTabKey } from './jobsPageTabs'
 import { isAssistantLike } from '../subcontractorLikeRole'
@@ -114,5 +116,48 @@ describe('jobsPageTabs', () => {
       }
     }
     expect(pairs).toBe(144)
+  })
+})
+
+/**
+ * The smoke suite's list of Jobs tabs. `e2e/jobs-tabs.spec.ts` opens each `?tab=` cold and waits for the
+ * tab's own words, but the suite runs after a deploy and never gates a PR: when Billing left the row
+ * (v2.8698) its line kept waiting for *Specific Work* and the suite was red on every run. This test gates.
+ * Retire or rename a tab and it names the spec line to change in the same PR.
+ */
+describe('e2e/jobs-tabs.spec.ts follows the row', () => {
+  const spec = readFileSync(resolve(__dirname, '../../../e2e/jobs-tabs.spec.ts'), 'utf8')
+  const block = spec.slice(spec.indexOf('const TABS'), spec.indexOf(']\n', spec.indexOf('const TABS')))
+  const lines = [...block.matchAll(/\{ tab: '([^']+)', marker: ('[^']*'|\/[^\n]*?\/) \}/g)].map((m) => ({ tab: m[1] ?? '', marker: m[2] ?? '' }))
+  const markerOf = (tab: string) => lines.find((l) => l.tab === tab)?.marker
+  const devKeys: string[] = jobsPageTabs({ authRole: 'dev', myRole: 'dev' }).map((t) => t.key)
+  /** Older addresses of Subs that the page still opens (`SUBS_TAB_ALIASES` in `pages/Jobs.tsx`); the Dashboard's pins use the first. */
+  const SUBS_ADDRESSES = ['sub_sheet_ledger', 'work_orders', 'labor']
+  /** Tabs of the row the suite does not open yet. Take a key out when its line joins the spec. */
+  const NOT_OPENED_YET = ['materials']
+
+  it('reads the spec’s list', () => {
+    expect(lines.length).toBeGreaterThan(6)
+    // A line this test cannot read would go unchecked: every `{ tab: '…'` of the list is one of the lines read.
+    expect(block.match(/\{ tab: '/g)?.length).toBe(lines.length)
+  })
+
+  it('every tab the spec opens is a tab a dev has, an address of Subs, or an old link the page still lands', () => {
+    const strays = lines.map((l) => l.tab).filter((tab) => !devKeys.includes(tab) && !SUBS_ADDRESSES.includes(tab) && retiredJobsTab(tab) === null)
+    expect(strays).toEqual([])
+  })
+
+  it('an old link’s line waits for the words of the tab that answers it', () => {
+    for (const l of lines) {
+      const answeredBy = retiredJobsTab(l.tab)
+      if (answeredBy !== null) expect(l.marker, l.tab).toBe(markerOf(answeredBy))
+    }
+    // The one old link the spec opens today, so this test cannot pass by reading nothing.
+    expect(markerOf('billing')).toBe(markerOf('stages'))
+  })
+
+  it('every tab a dev has is opened, but the ones named as not opened yet', () => {
+    const opened = lines.map((l) => (SUBS_ADDRESSES.includes(l.tab) ? 'subs' : l.tab))
+    expect(devKeys.filter((k) => !opened.includes(k))).toEqual(NOT_OPENED_YET)
   })
 })

@@ -37,6 +37,8 @@ import { roadmapGoalChip, type ChecklistRole } from './checklistPageShared'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { MANAGE_DELETE_WORDS } from '../../lib/checklistManageDeleteWords'
+import { manageToolFloor } from '../../lib/tasks/taskThumb'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 type ChecklistItem = {
   id: string
@@ -68,6 +70,8 @@ export function ChecklistManageTab({ authUserId, role, setError, setEditItemId, 
   const [loading, setLoading] = useState(true)
   const [filterUserId, setFilterUserId] = useState<string>('')
   const [manageSearchQuery, setManageSearchQuery] = useState('')
+  // On a phone the row's three tools stand a thumb's 44 px, and its two boxes type at 16 px (finding 480).
+  const phoneTools = useNarrowViewport640()
   const [muteModalItemId, setMuteModalItemId] = useState<string | null>(null)
   const [muteModalTitle, setMuteModalTitle] = useState('')
   const [manageDeletePending, setManageDeletePending] = useState<{ id: string; title: string } | null>(null)
@@ -448,18 +452,18 @@ export function ChecklistManageTab({ authUserId, role, setError, setEditItemId, 
             flex: '2 1 200px',
             minWidth: 0,
             boxSizing: 'border-box',
-            height: 42,
             padding: '0 0.75rem',
             border: '1px solid var(--border-strong)',
             borderRadius: 8,
             fontSize: '0.9375rem',
+            ...manageToolFloor(phoneTools, true),
           }}
         />
         <select
           value={filterUserId}
           onChange={(e) => setFilterUserId(e.target.value)}
           aria-label="Filter by assignee"
-          style={{ flex: '1 1 130px', height: 42, padding: '0 0.5rem', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.9375rem' }}
+          style={{ flex: '1 1 130px', padding: '0 0.5rem', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.9375rem', ...manageToolFloor(phoneTools, true) }}
         >
           <option value="">Everyone</option>
           {users.map((u) => (
@@ -469,7 +473,7 @@ export function ChecklistManageTab({ authUserId, role, setError, setEditItemId, 
         <button
           type="button"
           onClick={() => checklistAddModal?.openAddModal(filterUserId || undefined)}
-          style={{ height: 42, padding: '0 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.9375rem', fontWeight: 600, flexShrink: 0 }}
+          style={{ padding: '0 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.9375rem', fontWeight: 600, flexShrink: 0, ...manageToolFloor(phoneTools) }}
         >
           ＋ New task
         </button>

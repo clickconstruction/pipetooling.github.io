@@ -14,7 +14,7 @@ import { RELEASE_NOTES_PAGE_SIZE, releaseNotesForRole } from '../../lib/releaseN
 
 describe('SettingsReleaseNotesSection', () => {
   it('shows the current version from the newest note', () => {
-    render(<SettingsReleaseNotesSection />)
+    render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} />)
     expect(screen.getByText(/Current version:/)).toBeTruthy()
     const newest = RELEASE_NOTES[0]
     if (newest == null) throw new Error('release notes are empty')
@@ -24,7 +24,7 @@ describe('SettingsReleaseNotesSection', () => {
   })
 
   it('pages the tail: one page per click, never the whole list at once', () => {
-    render(<SettingsReleaseNotesSection />)
+    render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} />)
     const total = RELEASE_NOTES.length
     if (total <= RELEASE_NOTES_PAGE_SIZE * 2) return // list still short — nothing to page yet
     const oldest = RELEASE_NOTES[total - 1]
@@ -41,7 +41,7 @@ describe('SettingsReleaseNotesSection', () => {
 
   it('hides notes declared for other roles and says so', () => {
     const forHelpers = releaseNotesForRole(RELEASE_NOTES, 'helpers')
-    render(<SettingsReleaseNotesSection role="helpers" />)
+    render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} role="helpers" />)
     if (forHelpers.length === RELEASE_NOTES.length) {
       expect(screen.queryByText(/apply to your role/)).toBeNull()
       return

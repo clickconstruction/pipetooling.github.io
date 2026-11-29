@@ -55,6 +55,7 @@ import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { TripDayDots, TripHoursBar, TripLegend, TripPaintDays, TRIP_KIND_COLOR, BucketDot, bucketBackground } from '../trips/TripDayBits'
 import { capStyle, LinkButton, SmallButton } from './developmentPageBits'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /** Why the hours are not on the screen yet, when they are not. */
 export type TripsHoursState = 'reading' | 'read' | 'closed' | 'failed'
@@ -527,13 +528,22 @@ const KIND_ROWS: ReadonlyArray<{ bucket: Exclude<TripHourBucket, 'home' | 'noPla
   { bucket: 'ready', kind: 'ready' },
 ]
 
-/** One trip, open in place: what was typed on the left, what is counted from the clock on the right. */
+/**
+ * One trip, open in place: what was typed on the left, what is counted from the clock on the right.
+ *
+ * Values in place (punch list #399): each person, their hours, who asked for the trip and how, and a job's hours are
+ * drawn bold, apart from the words. The two tables on the right are columns of figures already, with a weight of
+ * their own (the site's hours, the total, a cost that does not stand), so they are left as they are. Nothing is
+ * changed where it sits: *Change* is the trip's one door.
+ */
 function OpenTrip({ row, billStanding, onPutOnBill, onOpenBillLine, evidence, costLines, phone, jobLabel, canWrite, hoursState, onChange, onDelete, onSplit, onJoin, onCopyLink }: { row: TripLookRow; /** Where the trip's money stands, read from its line; null when its own billing word says everything. */ billStanding: TripBillStanding | null; /** **Put on a bill**; absent when the press does not show on this trip. */ onPutOnBill?: () => void; /** The door to the trip's line; absent when it holds none. */ onOpenBillLine?: () => void; evidence: TripEvidence | null; /** What it cost, for a dev or a controller; null for everyone else and for a trip that has not gone out. */ costLines: ReadonlyArray<TripCostLine> | null; phone: boolean; jobLabel: (jobId: string) => string | null; canWrite: boolean; hoursState: TripsHoursState; onChange: () => void; onDelete: () => void; /** **Split in two**; absent on a trip of one day and for a reader who cannot write. */ onSplit?: () => void; /** **Join with the next**; absent on a site's last trip and for a reader who cannot write. */ onJoin?: () => void; /** Copies the link that opens this trip; shown to everyone who sees the look. */ onCopyLink?: () => void }) {
   const r = row.record
   const h = row.hours
   const cell = { padding: '5px 8px', borderTop: '1px solid var(--border)', verticalAlign: 'top' } as const
   const right = { ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } as const
   const label = { color: 'var(--text-muted)' } as const
+  // Who asked for the trip and how, when it was them: each a value beside *Them*.
+  const askedParts = [r.askedWho.trim(), r.askedHow.trim()].filter(Boolean)
   return (
     <div style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-subtle)', padding: '12px 14px' }} data-testid="trip-open">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -603,25 +613,37 @@ function OpenTrip({ row, billStanding, onPutOnBill, onOpenBillLine, evidence, co
           <div style={{ ...capStyle, marginTop: 14 }}>Who went</div>
           {row.people.map((p, i) => (
             <div key={`${p.personKey}:${i}`} style={{ display: 'grid', gridTemplateColumns: phone ? 'minmax(0, 1fr) auto' : '110px minmax(0, 1fr) 70px', gap: 8, alignItems: 'center', padding: '5px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border)' }} data-testid="trip-open-person">
-              <strong style={{ color: 'var(--text-strong)', gridColumn: phone ? '1 / -1' : undefined }}>{p.name}</strong>
+              <span style={{ gridColumn: phone ? '1 / -1' : undefined }}><WorkedOutValue>{p.name}</WorkedOutValue></span>
               <span style={{ minWidth: 0 }}>
                 <TripDayDots days={p.days} label={`${p.name}: ${p.days.filter((d) => d.kind).length} days on the trip`} />
                 {p.hours && p.hours.noPlace > 0 ? (
                   <span style={{ marginLeft: 6, border: '1px dashed var(--border-strong)', borderRadius: 999, padding: '0 8px', fontSize: '0.72rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }} title="These hours come from rows that carry no place, such as an imported or scheduled row. They say the day was paid. They do not say where.">
-                    {hoursWords(p.hours.noPlace)} h no place on the punch
+                    <WorkedOutValue>{`${hoursWords(p.hours.noPlace)} h`}</WorkedOutValue> no place on the punch
                   </span>
                 ) : null}
               </span>
-              <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.hours ? `${hoursWords(p.hours.all)} h` : hoursState === 'reading' ? '…' : '—'}</span>
+              <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.hours ? <WorkedOutValue>{`${hoursWords(p.hours.all)} h`}</WorkedOutValue> : hoursState === 'reading' ? '…' : '—'}</span>
             </div>
           ))}
           <dl style={{ display: 'grid', gridTemplateColumns: '110px minmax(0, 1fr)', gap: '6px 10px', margin: '10px 0 0', fontSize: '0.84rem' }}>
             <dt style={label}>Asked by</dt>
             <dd style={{ margin: 0 }} data-testid="trip-open-asked">
-              {r.askedBy === 'us' ? 'Us' : r.askedBy === 'them' ? (
+              {r.askedBy === 'us' ? <WorkedOutValue>Us</WorkedOutValue> : r.askedBy === 'them' ? (
                 <>
-                  <strong>Them</strong>
-                  {[r.askedWho.trim(), r.askedHow.trim()].filter(Boolean).length ? `: ${[r.askedWho.trim(), r.askedHow.trim()].filter(Boolean).join(', ')}` : ''}
+                  <WorkedOutValue>Them</WorkedOutValue>
+                  {askedParts.length ? (
+                    <>
+                      :{' '}
+                      {askedParts.map((part, i) => (
+                        <span key={i}>
+                          {i > 0 ? ', ' : ''}
+                          <WorkedOutValue>{part}</WorkedOutValue>
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    ''
+                  )}
                 </>
               ) : (
                 <span style={label}>nobody has said</span>
@@ -637,7 +659,7 @@ function OpenTrip({ row, billStanding, onPutOnBill, onOpenBillLine, evidence, co
                   return (
                     <span key={id} style={{ border: '1px solid var(--border)', borderRadius: 999, padding: '1px 9px', fontSize: '0.74rem', background: 'var(--surface)', color: 'var(--text-700)' }}>
                       {jobLabel(id) ?? 'A job no longer on this site'}
-                      {on ? ` · ${hoursWords(on)} h` : ''}
+                      {on ? <> · <WorkedOutValue>{`${hoursWords(on)} h`}</WorkedOutValue></> : ''}
                     </span>
                   )
                 })
