@@ -279,6 +279,8 @@ You can also make a final pass of a clause. Press **Change the words** under the
 
 The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
 
+An outside company can fill in the paper as a form. Tick **Make its form too** before you keep it. Type **Our name on the paper**. The press then reads {{button:blue|Keep it, ready to send}}. One press keeps the paper and makes its form in the same packet. The form asks the company its legal name, mailing address, signer and title. Send the form from Documents → Agreements with **Send a paper**.
+
 A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
 
 The same window opens from Settings. A built paper's card there has **Keep its words as a paper**. That road is in [change a contract clause](/help/change-a-contract-clause#keep-a-built-paper-s-words-for-a-site).
