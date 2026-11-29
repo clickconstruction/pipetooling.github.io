@@ -8,6 +8,7 @@ import {
   type SecrecyPreview,
   type SecrecySite,
   type SiteSecrecyRow,
+  SITE_SECRECY_ANCHOR,
   SITE_SECRECY_WORDS as W,
   TURNED_OFF_TOAST,
   canReadSecrecy,
@@ -71,9 +72,11 @@ export interface SiteSecrecyProps {
   /** The reads and presses. A smoke hands a fake. */
   io?: SiteSecrecyIo
   testId?: string
+  /** Told whether secrecy is on each time the read settles, so the page's head can say so and lead here. */
+  onOn?: (on: boolean) => void
 }
 
-export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy' }: SiteSecrecyProps) {
+export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecrecyIo, testId = 'site-secrecy', onOn }: SiteSecrecyProps) {
   const headingId = useId()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -189,6 +192,12 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
   // library held none, so nobody was offered the press.
   const canBuild = canTurn
   const row = read.kind === 'read' ? read.row : null
+  const isOn = row != null
+  const tellOn = useRef(onOn)
+  tellOn.current = onOn
+  useEffect(() => {
+    if (read.kind === 'read') tellOn.current?.(isOn)
+  }, [read.kind, isOn])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -256,7 +265,7 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
     ) : null
 
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={box}>
+    <section id={SITE_SECRECY_ANCHOR} aria-labelledby={headingId} data-testid={testId} data-secrecy={row ? 'on' : read.kind === 'failed' ? 'unread' : 'off'} style={box}>
       <h3 id={headingId} style={heading}>
         {W.heading}
       </h3>

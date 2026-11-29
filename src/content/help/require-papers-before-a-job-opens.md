@@ -177,7 +177,7 @@ A paper you take off stays on file. Only the developer can delete one. The paper
 
 ## Ask for one paper across a whole site
 
-A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**.
+A development can hold many jobs. You can ask for one paper on all of them at once. Open the development's page and find **Secrecy on this site**. The block is near the foot of the page. While secrecy is on, the page's head shows the chip **Secrecy is on**. Press the chip to go to the block.
 
 1. Press **Turn on secrecy for this site**.
 2. Pick a paper under **The paper our own people sign**. The list shows the papers marked **Secrecy agreement** in the Contract library.
