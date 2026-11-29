@@ -204,7 +204,7 @@ describe('devMcpBidSubmission — the verbs on the server', () => {
     expect(SERVER).toContain("case 'read_drive_folder': {")
     expect(SERVER).toContain("name: 'read_drive_folder',")
     expect(Object.keys(WRITE_VERBS)).toHaveLength(158)
-    expect(SERVER.match(/^ {4}name: '/gm)?.length).toBe(209)
+    expect(SERVER.match(/^ {4}name: '/gm)?.length).toBe(211)
   })
   it('the server, its instructions, the README and the function docs name all three; 0.83.0 says which link', () => {
     expect(SERVER).toContain("const SERVER_VERSION = '0.138.0'")
@@ -223,7 +223,7 @@ describe('devMcpBidSubmission — the verbs on the server', () => {
   })
   it('the header comment counts what WRITE_VERBS holds, not what it held a year ago', () => {
     const rpcs = Object.values(WRITE_VERBS).map((v) => v.rpc).filter((r): r is NonNullable<typeof r> => r !== null)
-    expect([Object.keys(WRITE_VERBS).length, rpcs.length, new Set(rpcs).size, Object.keys(WRITE_VERBS).length - rpcs.length]).toEqual([156, 58, 25, 98])
+    expect([Object.keys(WRITE_VERBS).length, rpcs.length, new Set(rpcs).size, Object.keys(WRITE_VERBS).length - rpcs.length]).toEqual([158, 60, 26, 98])
     expect(SERVER).toContain('// are a SECOND path, not a loosening of the first: one hundred and fifty-eight verbs')
     expect(SERVER).toContain('sixty POST one of twenty-six hard-coded, dev-gated RPCs as the dev')
     expect(SERVER).toContain('the other ninety-eight name no RPC')

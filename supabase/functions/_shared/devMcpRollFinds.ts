@@ -5,7 +5,7 @@
 // there, a second source for one fact, a row it refuses). This file only shapes the call.
 //
 // Pure: no env reads, no network. Two rules it keeps so a real person's data goes no further than the table:
-//   - a row passes with the ten keys the loader reads and nothing else, so a column a search's file carries beside
+//   - a row passes with the twelve keys the loader reads and nothing else, so a column a search's file carries beside
 //     them (a name, a note) never reaches the database or this server's log;
 //   - the log keeps how many rows a call carried and the plan's hash, never a row.
 
