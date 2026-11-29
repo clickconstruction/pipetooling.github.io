@@ -30,6 +30,25 @@ Devs, controllers, and pay-approved leaders. Assistants can see the record and t
 
 Print from the browser when the IRS or a builder needs a hard copy. Never forward the PDF by email. If someone needs the number, they open the PDF themselves.
 
+## Keep what an outside company told us
+
+Some forms ask an outside signer about themselves. They may give a mailing address, a phone, an email or a title. Under **Form answers**, the card **Their details and our records** sets each answer beside what we have.
+
+The paper was sent to a record, so that is the record the card reads. Each line ends in one of four words.
+
+- {{chip:green|new}}: we had nothing. It is ready to add.
+- {{chip:gray|same}}: nothing to do.
+- {{chip:yellow|differs}}: it waits for you. Press {{button:outline|Keep ours}} or {{button:outline|Use theirs}}.
+- {{chip:gray|stays on the paper}}: the record has no place for it. A legal name is one, since our name for them does not change.
+
+The button says what it will do, such as {{button:blue|Add 2 details}}. It adds every new line, and each line where you pressed **Use theirs**. Nothing is saved before that press.
+
+A line that could not be added stays on the card with the reason. The others are still added.
+
+When they are on no list yet, the card offers {{button:outline|Add to a list}}. Add them, open the record again, and their details can be kept.
+
+The card is for the office. An estimator does not see it. A number that is kept hidden never shows here. It lives in the signed PDF.
+
 ## When facts change
 
 A W-9 does not expire. A new name, entity, or address means a new form. Send the person a fresh copy from Contracts the same way you sent the first. The signed one stays on file.

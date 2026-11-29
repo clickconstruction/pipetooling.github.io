@@ -8,7 +8,7 @@ import { askFoot, askHead, type AskLine } from '../../lib/forms/formAsk'
  * values. Nothing here is written until the email goes.
  */
 
-const chip: CSSProperties = { fontSize: '0.6875rem', fontWeight: 600, padding: '0.05rem 0.45rem', borderRadius: 999, border: '1px solid var(--border)', color: 'var(--text-700)', background: 'var(--bg-subtle)', whiteSpace: 'nowrap' }
+const chip: CSSProperties = { fontSize: '0.6875rem', fontWeight: 600, padding: '0.05rem 0.45rem', borderRadius: 999, border: '1px solid var(--border)', color: 'var(--text-700)', background: 'var(--bg-subtle)', whiteSpace: 'nowrap', justifySelf: 'start' }
 
 export function PaperAskList({ lines, onType }: { lines: ReadonlyArray<AskLine>; onType: (key: string, value: string) => void }) {
   return (

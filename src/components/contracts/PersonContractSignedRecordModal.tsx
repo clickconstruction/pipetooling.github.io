@@ -9,6 +9,7 @@ import { EstimateAcceptTypedSignatureLine } from '../estimates/EstimateAcceptTyp
 import type { Tables } from '../../types/database'
 import type { FormSchema, FormValues } from '../../lib/forms/formSchema'
 import { FORM_SOURCE_LABEL, formFacts } from '../../lib/forms/formRecord'
+import { PaperDetailsOffer } from './PaperDetailsOffer'
 import { missingRequired } from '../../lib/forms/formPaperEntry'
 import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
@@ -543,6 +544,9 @@ export function PersonContractSignedRecordModal({
                   </p>
                 </div>
               ) : null}
+
+              {/* Punch list #452: what the signer wrote about themselves, beside what their record holds. */}
+              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} /> : null}
 
               {!hasRenderableSigningBody && !canonical && !refUrl && !isForm ? (
                 <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
