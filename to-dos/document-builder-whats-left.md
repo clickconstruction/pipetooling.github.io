@@ -10,7 +10,7 @@ summary: >
   loose ends: PRs not merged, a migration not pushed, the test rows the walks left. Then the builds
   that are ready now, a way to see that the same person opened a link twice, and the builds that
   wait on one of Taunya's calls.
-next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24 and no call is open. First see PR #9724 and the names branch to their merge. Then the live looks, the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
+next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24. One call is open since 2026-11-29: what a certificate sent back after it was marked good counts as, under *Faults seen and not fixed*. The live looks come first, then the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
 size: L as five parts (M · S · M · M · L), each alone
 blocker: Walk 1f waits on a way to set and clear a billing job. None for 1k. The Sub NDA was published as revision 1 on 2026-11-23, on the owner's go. Parts 4 and 5 wait on nothing: their calls were answered on 2026-11-24. An attorney's read of the Sub NDA and an insurance agent's read of the sheet come before anything goes to a real GC or a real trade.
 opinion: build — the walks first, since each one proves code that is already live
@@ -35,13 +35,10 @@ her, and each answer is on its line. No call is open. Nothing below is started u
 
 Do it in this order. Each line is one PR or a few, cut from fresh `main`.
 
-1. **See what is in flight to its merge.** Another session built part 3 and has ended.
-   - PR #9724, the Sub NDA's Edit / Share switch (v2.8468), is open and armed.
-   - The Sub NDA's title, job, company and party as fields (v2.8469) is built on the pushed branch
-     `claude/builder-paper-names-fields`, with no PR. It sits on #9724's head. Once #9724 merges:
-     `git rebase --onto origin/main 0d95ac3e9c claude/builder-paper-names-fields`, run the checks,
-     open it and arm it. See part 3.
-   - PR #9718 marks v2.8511 and v2.8515 on this card.
+1. **Nothing is in flight.** Part 3 is whole on main: the Sub NDA's Edit / Share switch (v2.8468,
+   PR #9724), its title, job, company and party as fields (v2.8469, PR #10109), and the marks of
+   v2.8511 and v2.8515 on this card (PR #9718). The branch `claude/builder-paper-names-fields`
+   still stands on the remote and can be deleted.
 2. **The live looks owed**, in part 1 under *Fixes merged and not yet seen live*. No build.
 3. **The small faults**, in part 2 under *Faults seen and not fixed*. Each is small and alone.
 4. **Part 4, the same visitor twice.** A drawing first, then one column, then the page and the
@@ -458,6 +455,10 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     lasts while the card is open: nothing records that an email did not go.
   - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
     page reads it as good and being checked, and the company's record still offers **Mark it good**.
+    **It needs a call first**, read in the code on 2026-11-29. A company's own insurance is its
+    newest signed certificate, and GC mode's start gate reads it. So what a sent-back certificate
+    counts as is a rule to pick, not a mend. The choices: it stops counting and the one before it
+    counts again, or it keeps counting until a new one is marked good. The mend is one migration.
   - **The bench row offers *Remove from the bench…* on a company we emailed** (1c), and says *no
     contact logged* first. The office cannot read the emails we sent, so only the function knows.
   - **The ask-back window says the company has not heard from us about it** (1c), after the sheet
@@ -498,18 +499,15 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
 ## Part 3: builds ready now
 
 Another session built all six on 2026-11-24, as seven PRs, since the words as fields went in two.
-Five are on main. Each was seen on a harness page only, never on the live tab.
+All seven are on main. Each was seen on a harness page only, never on the live tab.
 
 - ~~**The tab's row chip** *A sheet on N of M jobs*.~~ Built, v2.8449 (PR #9606).
-- **The Sub NDA's Edit / Share switch.** Built, v2.8468. PR #9724 is open and armed.
+- ~~**The Sub NDA's Edit / Share switch.**~~ Built, v2.8468 (PR #9724), on main.
 - ~~**The card of changed pages**: its counts, its legend, and an outline on the open cell.~~ Built,
   v2.8456 (PR #9656). A count on the map's cell is left out on purpose: it would crowd the square.
-- **The rest of the Sub NDA's words as fields.** The words the flow already drew are fields since
-  v2.8460 (PR #9680). The title, the job, the company and the party are built as v2.8469 on the
-  pushed branch `claude/builder-paper-names-fields`, with no PR yet. The branch sits on #9724's
-  head, `0d95ac3e9c`. After #9724 merges, rebase it with `--onto origin/main 0d95ac3e9c`, run the
-  builder's tests, the release-note test and the help-guide tests, then open and arm it. It also
-  cuts the glossary's sentence that says those four names are not fields.
+- ~~**The rest of the Sub NDA's words as fields.**~~ The words the flow already drew are fields since
+  v2.8460 (PR #9680). The title, the job, the company and the party are fields since v2.8469
+  (PR #10109), on main.
 - ~~**The GC send on Settings → What customers see**: a sample email and a sample page.~~ Built,
   v2.8444 (PR #9601).
 - ~~**A refusal key of its own for *sent, not recorded*** in `document-builder-send`.~~ Built,

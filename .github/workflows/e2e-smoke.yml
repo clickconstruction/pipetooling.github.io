@@ -39,10 +39,6 @@ jobs:
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
           E2E_BASE_URL: https://pipetooling.com
-      - name: Upload report on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
+      # No report is uploaded (finding 489). The suite is signed in to the live site, the repo is public, and a
+      # report held a picture of the live page for every failed test and a trace of every first retry. Anyone
+      # signed in to GitHub could download it. The log names what failed; run a spec by hand to see why.

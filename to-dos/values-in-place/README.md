@@ -2,14 +2,14 @@
 name: "Values in place: where else the app should mark its values and change them where they sit"
 number: 399
 group: gated
-status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit
+status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit · the third screen built 2026-11-28 (v2.8852): the notice pane draws every day, count, name and amount it prints bold, and what the leader is deciding is one fact a line; no value there is changed in a new way
 summary: >
   #382 approved one way to draw a value on a screen. A date, a count, a name or an amount is drawn apart
   from the words. If a person can change it, it is underlined and tinted, and a press turns it into a field
   right there with Keep and Cancel. If the app works it out, it is plain bold and updates by itself. One fact
   sits on each line, with the values in a column. This card lists the other screens where that look fits,
   what the shared piece must hold before they can use it, and an order to roll it out.
-next: The next screen of the Lien desk group, `LienDeskNoticePane.tsx`, one screen a PR.
+next: The next screen of the Lien desk group, `LienDeskAffidavitPane.tsx`, one screen a PR. One call is open on the notice pane, see *Where it stands*.
 size: L as a train, one S per screen once the piece exists
 blocker: None in the code. The shared piece this card waited on is on main (v2.7985).
 opinion: build, one screen at a time, after the shared piece — the owner asked for it across the app, and one piece keeps every screen's look the same
@@ -80,12 +80,12 @@ not checked line by line; each PR reads that first.
 |---|---|
 | `LienLastWorkDayLine.tsx`, `LienTimelineStrip.tsx` | The last day of work, and the days that follow from it. **Built: shown in v2.8222, changed in place since v2.8258** |
 | `LienDeskRetainagePane.tsx` | Retainage dates and amounts. **Built, v2.8299**: one fact a line, and the day our contract ended, how it ended, the retainage and the bond are changed in place |
-| `LienDeskNoticePane.tsx` | Notice dates and the deadline worked out from them |
+| `LienDeskNoticePane.tsx` | Notice dates and the deadline worked out from them. **Built, v2.8852**: every value the pane prints is bold, and what the leader is deciding is one fact a line. Nothing is changed in place yet |
 | `LienDeskAffidavitPane.tsx` | The owner's answers (`ownerCallWords`) |
 | `src/lib/jobs/lienGateRow.ts` and its rows | Each gate's date and state |
 | `src/lib/jobs/lienTimeline.ts` and its timeline | Every date on the timeline. The strip draws every day since v2.8222. Left: the counts that are not days, money, and the timeline's other readers |
 | `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word |
-| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for |
+| `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for. **Built, v2.8876**: each fact's value is bold beside its label, and a person's own sentence stays words |
 
 ### Jobs and billing (6)
 
@@ -190,4 +190,20 @@ took one small prop for that, `startOpen`. Two things were not asked of the owne
 the confirm window as the way to ask first, and the Clock not started footer's press opening the line's field
 where it opened Edit Job.
 
-Next is `LienDeskNoticePane.tsx`. The other 29 strong fits are not built.
+**The third screen was built 2026-11-28 (v2.8852).** The notice pane draws every day, count, name and amount it
+prints as a bold value: the job's heading, the leader's one-screen card, *What you're deciding*, the gates'
+details, the carried-correction strip, the retainage under the claim, the signing record's days and the standing
+rule. *What you're deciding* is one fact a line. `src/lib/jobs/lienNoticePaneValues.ts` marks the amounts, counts
+and names inside the sentences the kernels already write, so no word changed.
+
+**One call is open on it, and nothing was built on a guess.** Four values on the pane are changed behind a door
+today: the owner of record and the GC (Edit Job), the property kind (its two-press switch), and the retainage under
+the claim (Edit Job, though the retainage pane changes the same figure in place). The rule says no edit window for a
+value already on the screen. The owner and the GC are other records' facts, as *Property record ›* was on the
+retainage pane. The default here is to leave all four doors, and to ask the owner only about the retainage figure,
+which already has its in-place field one tab over.
+
+Not drawn as values yet, since another file draws them: the strip's chips, the page labels, the envelope card,
+the months grid and the claim box.
+
+Next is `LienDeskAffidavitPane.tsx`. The other 28 strong fits are not built.

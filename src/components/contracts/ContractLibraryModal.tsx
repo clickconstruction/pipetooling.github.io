@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '@/utils/errorHandling'
 import { effectiveBookVersionLabel } from '../../lib/contractBookVersionDate'
@@ -13,10 +13,12 @@ import {
   type ContractBookTemplate,
   type ContractBookTemplateDocument,
 } from './ContractBookModal'
+import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import { libraryPressName } from '../../lib/contracts/libraryPressName'
 
 /**
  * Contract library (v2.1411): one modal for the whole contracts library —
@@ -122,6 +124,16 @@ export function ContractLibraryModal({
       (a, b) => a.localeCompare(b),
     )
   }, [selectedPacket, assignments])
+
+  /**
+   * The Packets tab's right-hand part. On a narrow screen the two parts stack (findings 436 and 456), so a packet
+   * picked from the list is drawn under the list, out of sight: the pick brings its part into view.
+   */
+  const packetPartRef = useRef<HTMLDivElement>(null)
+  function pickPacket(packetId: string | null) {
+    loadPacketIntoForm(packetId)
+    showStackedPart(packetPartRef.current)
+  }
 
   function loadPacketIntoForm(packetId: string | null) {
     setPacketError(null)
@@ -429,6 +441,7 @@ export function ContractLibraryModal({
             type="button"
             onClick={onClose}
             disabled={packetSaving || packetDeleting}
+            className="contractLibraryPress"
             style={{
               padding: '0.35rem 0.65rem',
               fontSize: '0.875rem',
@@ -496,6 +509,7 @@ export function ContractLibraryModal({
                         {onQuickSend ? (
                         <button
                           type="button"
+                          aria-label={libraryPressName('Send to…', documentName)}
                           onClick={() => onQuickSend(documentName)}
                           style={{
                             flexShrink: 0,
@@ -522,12 +536,13 @@ export function ContractLibraryModal({
         ) : tab === 'scope' ? (
           <ContractScopeLibraryTab onQuickSend={onQuickSend} canEdit />
         ) : tab === 'forms' ? null : (
-          <div role="tabpanel" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 240px) minmax(0, 1fr)', gap: '1rem' }}>
+          <div role="tabpanel" className="contractLibraryTwoParts">
             <div>
               <button
                 type="button"
-                onClick={() => loadPacketIntoForm(null)}
+                onClick={() => pickPacket(null)}
                 disabled={packetSaving || packetDeleting}
+                className="contractLibraryPress"
                 style={{
                   width: '100%',
                   padding: '0.45rem 0.75rem',
@@ -547,7 +562,7 @@ export function ContractLibraryModal({
                 <EmptyState
                   compact
                   main="No packets yet."
-                  next={{ label: '+ New packet', onPress: () => { if (!packetSaving && !packetDeleting) loadPacketIntoForm(null) } }}
+                  next={{ label: '+ New packet', onPress: () => { if (!packetSaving && !packetDeleting) pickPacket(null) } }}
                   tail="starts the first."
                 />
               ) : null}
@@ -558,7 +573,7 @@ export function ContractLibraryModal({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => loadPacketIntoForm(t.id)}
+                    onClick={() => pickPacket(t.id)}
                     disabled={packetSaving || packetDeleting}
                     style={{
                       display: 'block',
@@ -590,7 +605,7 @@ export function ContractLibraryModal({
                 )
               })}
             </div>
-            <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '0.85rem 1rem', minWidth: 0 }}>
+            <div ref={packetPartRef} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '0.85rem 1rem', minWidth: 0 }}>
               {packetMode === 'view' && !selectedPacket ? (
                 <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>
                   Pick a packet on the left, or create one.
@@ -609,6 +624,7 @@ export function ContractLibraryModal({
                     onChange={(e) => setPacketName(e.target.value)}
                     placeholder="e.g. All Teammates"
                     disabled={packetSaving || packetDeleting}
+                    className="contractLibraryField"
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
@@ -632,6 +648,7 @@ export function ContractLibraryModal({
                       return (
                         <label
                           key={documentName}
+                          className="contractLibraryTick"
                           style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -733,6 +750,7 @@ export function ContractLibraryModal({
                         type="button"
                         onClick={() => setPacketDeleteConfirmOpen(true)}
                         disabled={packetSaving || packetDeleting}
+                        className="contractLibraryPress"
                         style={{
                           padding: '0.4rem 0.8rem',
                           fontSize: '0.8125rem',
@@ -754,6 +772,7 @@ export function ContractLibraryModal({
                         else if (selectedPacketId) loadPacketIntoForm(selectedPacketId)
                       }}
                       disabled={packetSaving || packetDeleting || (packetMode === 'view' && !packetDirty)}
+                      className="contractLibraryPress"
                       style={{
                         padding: '0.4rem 0.8rem',
                         fontSize: '0.8125rem',
@@ -770,6 +789,7 @@ export function ContractLibraryModal({
                       type="button"
                       onClick={() => void savePacket()}
                       disabled={packetSaving || packetDeleting || !packetDirty}
+                      className="contractLibraryPress"
                       style={{
                         padding: '0.4rem 0.9rem',
                         fontSize: '0.8125rem',
