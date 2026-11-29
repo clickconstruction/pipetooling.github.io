@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
 
 // Every company here is made up.
 const seen: SiteCompanySeen[] = [
@@ -95,5 +95,29 @@ describe('who the press asks', () => {
   it('every sentence a person reads passes the plain-words rules', () => {
     const words = [SITE_ASK_WORDS.title, SITE_ASK_WORDS.lead, SITE_ASK_WORDS.nobody, SITE_ASK_WORDS.heldNoEmail, SITE_ASK_WORDS.heldSub, SITE_ASK_WORDS.none, siteAskSummary(rows, new Set(['gc:c-1']))]
     for (const w of words) expect(plainWordsFailures(w)).toEqual([])
+  })
+})
+
+describe('who signs for a supply house', () => {
+  const people = [
+    { id: 'r1', name: 'Counter', email: '', role: 'price_requests' },
+    { id: 'r2', name: 'Pat Rivera', email: 'pat@example.com', role: 'price_requests' },
+    { id: 'r3', name: 'Jo Accounts', email: 'jo@example.com', role: 'job_accounts' },
+    { id: 'r4', name: 'Sam Default', email: 'sam@example.com', role: 'billing', isDefault: true },
+  ]
+  it('is the rep the job account names, when that rep has an address', () => {
+    expect(supplyHouseSigner(people, 'r2')).toEqual({ name: 'Pat Rivera', email: 'pat@example.com' })
+    // A named rep with no address cannot be sent anything: the next choice signs.
+    expect(supplyHouseSigner(people, 'r1')).toEqual({ name: 'Jo Accounts', email: 'jo@example.com' })
+  })
+  it('else the rep kept for job accounts, else the default person, else anyone with an address', () => {
+    expect(supplyHouseSigner(people, null)).toEqual({ name: 'Jo Accounts', email: 'jo@example.com' })
+    expect(supplyHouseSigner(people.filter((p) => p.id !== 'r3'), null)).toEqual({ name: 'Sam Default', email: 'sam@example.com' })
+    expect(supplyHouseSigner(people.slice(0, 2), null)).toEqual({ name: 'Pat Rivera', email: 'pat@example.com' })
+  })
+  it('else whoever a price request went to, and nobody when there is no address at all', () => {
+    expect(supplyHouseSigner([people[0]!], null, { name: 'Quote Desk', email: 'quotes@example.com' })).toEqual({ name: 'Quote Desk', email: 'quotes@example.com' })
+    expect(supplyHouseSigner([people[0]!], null, { name: 'Quote Desk', email: ' ' })).toBeNull()
+    expect(supplyHouseSigner([], null)).toBeNull()
   })
 })

@@ -81,6 +81,21 @@ export function gatherSiteCompanies(seen: ReadonlyArray<SiteCompanySeen>): SiteC
   return [...byKey.values()]
 }
 
+/** A person on file at a company, as a read found them. */
+export type SiteContact = { id: string; name: string | null; email: string | null; role?: string | null; isDefault?: boolean | null }
+
+/**
+ * Who signs for a supply house: the rep its job account names, else the rep it keeps for job accounts, else its
+ * default person, else anyone there with an address, else whoever a price request was sent to. Null with nobody.
+ */
+export function supplyHouseSigner(contacts: ReadonlyArray<SiteContact>, repContactId: string | null | undefined, sentTo: { name: string | null; email: string | null } | null = null): { name: string; email: string } | null {
+  const withEmail = contacts.filter((c) => (c.email ?? '').trim() !== '')
+  const pick = withEmail.find((c) => repContactId != null && c.id === repContactId) ?? withEmail.find((c) => c.role === 'job_accounts') ?? withEmail.find((c) => c.isDefault === true) ?? withEmail[0]
+  if (pick) return { name: (pick.name ?? '').trim(), email: (pick.email ?? '').trim() }
+  const email = (sentTo?.email ?? '').trim()
+  return email ? { name: (sentTo?.name ?? '').trim(), email } : null
+}
+
 /** `Supply house · has a job account here`. A GC's reason already says what it is. */
 export function siteCompanySub(company: SiteCompany): string {
   const whys = company.whys.join(' · ')
