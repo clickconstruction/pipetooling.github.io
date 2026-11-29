@@ -5,6 +5,7 @@ import { PhoneSheet } from '../PhoneSheet'
 import { useNoteTagBox } from './NoteTagBox'
 import { recordViewerNavClick } from '../../lib/navClickViewer'
 import { JOB_WINDOW_BAR_MIN_HEIGHT, type JobWindowBarButton, type JobWindowBarKey, type JobWindowBarTone } from '../../lib/jobs/jobWindowBar'
+import { useOnScreenKeyboardOpen } from '../../hooks/useOnScreenKeyboardOpen'
 
 const btn: CSSProperties = {
   // Narrow sides so four buttons fit a 375 px phone with the verb's words whole (measured in Chromium).
@@ -41,6 +42,12 @@ const tone: Record<JobWindowBarTone, CSSProperties> = {
  * Leaving · Leave report · Note) — so the moves are on screen at any scroll depth. Every button
  * stands `JOB_WINDOW_BAR_MIN_HEIGHT` tall. Draws nothing for an empty row. While one of the window's
  * sheets is up the bar stands down (`jobWindowBarStandsDown`): it keeps its room and is not drawn.
+ *
+ * While the phone's keyboard is up the bar gives way and gives its room back (finding 507). The window ends at the
+ * keyboard, so the bar rode above it and left about 240 points of the page: on Documents → Add a paper the find
+ * box's results stood under the bar and could be read only once the keyboard was lowered. It is the rule the Job
+ * Mode and Dispatch bars keep (`useOnScreenKeyboardOpen`). The bar is back when the keyboard goes down. A bar that
+ * already stands down for a sheet keeps its room as before, so nothing moves behind the sheet.
  */
 export function JobWindowActionBar({
   buttons,
@@ -55,7 +62,9 @@ export function JobWindowActionBar({
   /** A sheet opened from the window is up: the bar keeps its room, is not drawn and takes no press. */
   standsDown?: boolean
 }) {
+  const keyboardUp = useOnScreenKeyboardOpen()
   if (buttons.length === 0) return null
+  if (keyboardUp && !standsDown) return null
   const grows = buttons.some((b) => b.grow)
   return (
     <div

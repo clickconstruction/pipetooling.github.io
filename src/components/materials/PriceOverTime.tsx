@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
+import { useToastContext } from '../../contexts/ToastContext'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import type { BookPrice, PurchaseData, PurchaseLinesIo } from '../../lib/materials/lines/purchaseLinesIo'
 import { priceWords, quantityWords, type BuyRow } from '../../lib/materials/lines/whatWeBuy'
+import { BOOK_OFFER_WORDS, bookOffer } from '../../lib/materials/lines/bookOffer'
+import type { FilePriceInput, FilePriceResult, TakeBackResult } from '../../lib/materials/priceSheet/priceRowIo'
 import { bookIsStale, bookLine, changeWords, dayAt, dayWords, houseSeries, lastPaidByHouse, priceAt, pricePoints, priceScale, type PricePoint } from '../../lib/materials/lines/priceOverTime'
 
 /** Purchases listed before the press that shows the rest. */
@@ -13,6 +17,15 @@ const PICKS_SHOWN = 8
 
 const SERIES = ['var(--house-series-1)', 'var(--house-series-2)', 'var(--house-series-3)'] as const
 const OTHER = 'var(--text-faint)'
+
+/**
+ * The two writes behind **Use $…** on the card **The book** (punch list #298 PR 2b): file one bill's price to the
+ * book, and take it back. Handed in only for a reader who gets the press, so a view without it draws none.
+ */
+export interface PriceFiling {
+  file(input: FilePriceInput): Promise<FilePriceResult>
+  takeBack(lineId: string): Promise<TakeBackResult>
+}
 
 const W = 720
 const H = 250
@@ -24,9 +37,11 @@ const PAD = { left: 56, right: 16, top: 14, bottom: 28 }
  * mark, the book's price is the dashed line with the day it was checked, and the purchases are listed under the
  * chart, so nothing is said by colour alone. The points and the scale are `priceOverTime.ts`.
  */
-export function PriceOverTime({ data, io, rows, rowKey, onPick }: {
+export function PriceOverTime({ data, io, rows, rowKey, onPick, filing }: {
   data: PurchaseData
   io: Pick<PurchaseLinesIo, 'bookPrices'>
+  /** The book's press, for the office alone. Without it the card reads and offers nothing. */
+  filing?: PriceFiling
   /** Every row there is to pick, over all the months on file, the most spent first. */
   rows: readonly BuyRow[]
   rowKey: string | null
@@ -37,6 +52,12 @@ export function PriceOverTime({ data, io, rows, rowKey, onPick }: {
   const [book, setBook] = useState<BookPrice[]>([])
   const [active, setActive] = useState<PricePoint | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [using, setUsing] = useState(false)
+  const [useError, setUseError] = useState<string | null>(null)
+  const confirmDialog = useConfirmDialog()
+  const { showToast, showActionToast } = useToastContext()
+  /** The part the book's card is drawn for, so an answer for a part no longer shown is dropped. */
+  const partShown = useRef<string | null>(null)
 
   const row = useMemo(() => rows.find((r) => r.key === rowKey) ?? null, [rows, rowKey])
   const jobsOfBill = useMemo(() => {
@@ -54,7 +75,9 @@ export function PriceOverTime({ data, io, rows, rowKey, onPick }: {
     setBook([])
     setActive(null)
     setShowAll(false)
+    setUseError(null)
     const partId = row?.partId
+    partShown.current = partId ?? null
     if (!partId) return
     let live = true
     void io.bookPrices(partId).then((b) => {
@@ -68,6 +91,53 @@ export function PriceOverTime({ data, io, rows, rowKey, onPick }: {
   const theBook = useMemo(() => bookLine(book), [book])
   const scale = useMemo(() => priceScale(points, theBook?.price ?? null), [points, theBook])
   const lasts = useMemo(() => lastPaidByHouse(points, today), [points, today])
+  // The last price paid at the book's own house, when that bill is newer than the book's price.
+  const offer = useMemo(() => (filing ? bookOffer({ partId: row?.partId, book: theBook, points, lines: data.lines, teaches: data.teaches }) : null), [filing, row?.partId, theBook, points, data])
+
+  /** The book's prices again, after a press moved one. */
+  const rereadBook = useCallback(async (partId: string) => {
+    const b = await io.bookPrices(partId)
+    if (partShown.current === partId) setBook(b)
+  }, [io])
+
+  const undo = useCallback(async (lineId: string, partId: string) => {
+    if (!filing) return
+    const res = await filing.takeBack(lineId)
+    if (!res.ok) {
+      showToast(res.error, 'error')
+      return
+    }
+    showToast(res.restored ? BOOK_OFFER_WORDS.undone : BOOK_OFFER_WORDS.undoLeft, res.restored ? 'success' : 'info')
+    await rereadBook(partId)
+  }, [filing, rereadBook, showToast])
+
+  const use = useCallback(async () => {
+    if (!offer || !filing || using) return
+    setUsing(true)
+    setUseError(null)
+    try {
+      const input: FilePriceInput = { supplyHouseId: offer.houseId, partId: offer.partId, lineId: offer.lineId, unitPrice: offer.send.unitPrice, pricingUnit: offer.send.pricingUnit, unitFactor: offer.send.unitFactor, cameBy: 'pasted' }
+      let res = await filing.file(input)
+      // A move past a quarter is held by the database until a person says they looked.
+      if (res.ok && !res.filed && res.why === 'moved') {
+        if (!(await confirmDialog(BOOK_OFFER_WORDS.bigMove({ ...offer, was: res.onFile.price })))) return
+        res = await filing.file({ ...input, allowBigMove: true })
+      }
+      if (!res.ok) {
+        setUseError(res.error)
+        return
+      }
+      if (!res.filed) {
+        setUseError(BOOK_OFFER_WORDS.newer(offer))
+        return
+      }
+      const { lineId, partId } = offer
+      showActionToast(BOOK_OFFER_WORDS.done({ ...offer, price: res.price ?? offer.price }), { label: BOOK_OFFER_WORDS.undo, onClick: () => void undo(lineId, partId) }, { type: 'success', durationMs: 12000, key: `book-offer:${lineId}` })
+      await rereadBook(partId)
+    } finally {
+      setUsing(false)
+    }
+  }, [offer, filing, using, confirmDialog, showActionToast, undo, rereadBook])
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -244,6 +314,26 @@ export function PriceOverTime({ data, io, rows, rowKey, onPick }: {
                   {data.houseNames.get(theBook.houseId) ? ` · ${data.houseNames.get(theBook.houseId)}` : ''}
                   {bookIsStale(theBook.checkedOn, today) ? ' · stale' : ''}
                 </div>
+                {/* The bill's price, offered and never written by itself (punch list #298 PR 2b). */}
+                {offer ? (
+                  <div style={{ marginTop: '0.35rem' }}>
+                    <button
+                      type="button"
+                      data-testid="price-book-use"
+                      disabled={using}
+                      title={BOOK_OFFER_WORDS.pressTitle(offer, dayWords(offer.datedOn, today))}
+                      onClick={() => void use()}
+                      style={{ minHeight: 44, padding: '0 0.75rem', borderRadius: 6, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, cursor: using ? 'default' : 'pointer' }}
+                    >
+                      {using ? BOOK_OFFER_WORDS.busy : BOOK_OFFER_WORDS.press(offer)}
+                    </button>
+                  </div>
+                ) : null}
+                {useError ? (
+                  <div role="alert" data-testid="price-book-use-error" style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-red-700)' }}>
+                    {useError}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

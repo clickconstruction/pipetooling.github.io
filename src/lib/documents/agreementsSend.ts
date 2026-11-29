@@ -12,9 +12,30 @@ import { companyByPersonName, type PersonCompanyLink, type SubCompany } from '..
 
 export const SEND_A_PAPER_LABEL = 'Send a paper'
 
+/**
+ * A paper built from settings in the paper step (punch list #439). It is put together for one job's settings, so no
+ * copy of it goes from here: the send's own content check and the database both refuse one, and they did so only at
+ * **Send email**, after a contact had been written. The row says why and where its words become a paper that can go.
+ */
+export const BUILT_PAPER_SEND_WORDS = {
+  why: 'Built from settings, so it goes from a job. To send it to a company, keep its words as a paper first.',
+  /** The door to Settings → Contracts and clauses, where **Keep its words as a paper** is. */
+  door: 'Open Contracts and clauses',
+} as const
+
+/** The same, when another door names the paper: said once, and nothing opens. */
+export function builtPaperSendRefusal(documentName: string): string {
+  return `${documentName.trim() || 'This paper'} is built from settings, so it goes from a job. Keep its words as a paper first, then send that.`
+}
+
 /** What the paper step offers: one entry per named paper in the Contract Book, its newest copy. */
 export function sendablePapers(book: readonly BookPaperRow[]): PickablePaper[] {
-  return pickablePapers(book, [])
+  return pickablePapers(book, []).map((p) => (p.built ? { ...p, from: BUILT_PAPER_SEND_WORDS.why } : p))
+}
+
+/** True when the Book's paper of that name is built from settings, so no copy of it goes from Send a paper. */
+export function isBuiltPaperName(book: readonly BookPaperRow[], documentName: string): boolean {
+  return sendablePapers(book).some((p) => p.built && p.paperName === documentName)
 }
 
 /** The papers a typed word keeps: every word found in the paper's name, without case. Nothing typed keeps all. */

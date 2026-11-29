@@ -27,6 +27,7 @@ export function FormFillOverlay({
   onText,
   onToggle,
   addressOpensBlock = false,
+  nameSuffix,
 }: {
   schema: FormSchema
   pageNo: number
@@ -42,6 +43,11 @@ export function FormFillOverlay({
   onToggle: (key: string) => void
   /** The signer's page fills a mailing address in a block under the page, so its box only shows the line and opens the block. The office's windows type into the box. */
   addressOpensBlock?: boolean
+  /**
+   * The signer's page draws each line twice, in its box on the page and in the card that asks it, and both read the
+   * line's name (finding 528: two boxes named *Your title*). There the page's box adds these words to its name.
+   */
+  nameSuffix?: string
 }) {
   const page: FormPage = schema.pages[pageNo - 1] ?? { width: 612, height: 792 }
   return (
@@ -55,7 +61,7 @@ export function FormFillOverlay({
           const focused = focusedKey === b.key
           const err = errors[b.key]
           const frame = `1.5px solid ${err ? PAPER_RED : focused ? INK : 'rgba(176,102,47,0.55)'}`
-          const label = boxLabel(b, lang)
+          const label = nameSuffix ? `${boxLabel(b, lang)}, ${nameSuffix}` : boxLabel(b, lang)
           switch (b.type) {
             case 'text':
             case 'digits': {

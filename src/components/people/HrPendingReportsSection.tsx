@@ -27,6 +27,7 @@ import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { writeUpKindLabel } from '../../lib/people/writeUp'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 /**
  * People → HR → "Pending reports" (v2.2235): the queue of field reports
@@ -89,6 +90,7 @@ export function HrPendingReportsSection({
 }) {
   const { showToast } = useToastContext()
   const { user: authUser, role } = useAuth()
+  const phone = useNarrowViewport640()
   const [rows, setRows] = useState<PendingReport[] | null>(null)
   const [year, setYear] = useState<YearRow[]>([])
   /** A write-up's photos by its press (PR 5): the dev looks at them here before filing. */
@@ -150,7 +152,8 @@ export function HrPendingReportsSection({
             oldest {aging.oldestAgeDays} {aging.oldestAgeDays === 1 ? 'day' : 'days'}
           </span>
         ) : null}
-        <button type="button" onClick={onExpand} style={{ marginLeft: 'auto', font: 'inherit', fontSize: '0.76rem', fontWeight: 650, padding: '0.2rem 0.6rem', borderRadius: 6, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-link)', cursor: 'pointer' }}>
+        {/* Finding 539: the press says the queue is folded, and stands a thumb tall on a phone, where it stood 27 px. */}
+        <button type="button" aria-expanded={false} onClick={onExpand} style={{ ...(phone ? { minHeight: 44 } : null), marginLeft: 'auto', font: 'inherit', fontSize: '0.76rem', fontWeight: 650, padding: '0.2rem 0.6rem', borderRadius: 6, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-link)', cursor: 'pointer' }}>
           Show the queue
         </button>
       </div>

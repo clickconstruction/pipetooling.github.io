@@ -27,6 +27,7 @@ import {
   type ExistingInterval,
 } from '../../lib/clock/missedClockIn'
 import { TYPED_PENCIL } from './TypedHoursStamp'
+import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 type OwnSession = {
   id: string
@@ -231,7 +232,7 @@ export function MissedClockInModal({ userId, onClose, onSaved }: Props) {
         </p>
 
         <label style={LABEL} htmlFor="missed-clock-day">Which day</label>
-        <select id="missed-clock-day" style={{ ...FIELD, marginBottom: '0.75rem' }} value={workDate} onChange={(e) => setWorkDate(e.target.value)}>
+        <select id="missed-clock-day" style={{ ...FIELD, ...PICK_BOX_THUMB, marginBottom: '0.75rem' }} value={workDate} onChange={(e) => setWorkDate(e.target.value)}>
           {days.map((d) => (
             <option key={d.ymd} value={d.ymd}>
               {d.label}

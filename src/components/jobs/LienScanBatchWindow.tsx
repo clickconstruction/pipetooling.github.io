@@ -35,6 +35,7 @@ import {
 } from '../../lib/jobs/lienScanStack'
 import { cutLienScanPages, lienScanPageCount } from '../../lib/jobs/lienScanStackIo'
 import { PdfPageCanvas } from '../contracts/formStudio/PdfPageCanvas'
+import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 type Props = {
   /** Every filed affidavit on the desk (`lienScanTargetsFromDesk`). */
@@ -308,7 +309,7 @@ export default function LienScanBatchWindow({ targets, isMobile, onChanged, onCl
                   </div>
                 ) : (
                   <>
-                    <select value={lienScanStackChoiceOf(pg)} onChange={(e) => setPage(p.key, i, lienScanStackPageOf(e.target.value))} aria-label={`${p.name}, page ${i + 1}, the lien it is for`} disabled={busy} style={{ ...field, fontSize: '0.75rem', ...(isMobile ? { minHeight: 44 } : {}) }}>
+                    <select value={lienScanStackChoiceOf(pg)} onChange={(e) => setPage(p.key, i, lienScanStackPageOf(e.target.value))} aria-label={`${p.name}, page ${i + 1}, the lien it is for`} disabled={busy} style={{ ...field, fontSize: '0.75rem', ...(isMobile ? PICK_BOX_THUMB : {}) }}>
                       <option value={LIEN_SCAN_STACK_CHOICE.auto}>{LIEN_SCAN_STACK_WORDS.auto}</option>
                       {i > 0 ? <option value={LIEN_SCAN_STACK_CHOICE.join}>{LIEN_SCAN_STACK_WORDS.join}</option> : null}
                       <option value={LIEN_SCAN_STACK_CHOICE.skip}>{LIEN_SCAN_STACK_WORDS.skip}</option>
@@ -417,7 +418,7 @@ export default function LienScanBatchWindow({ targets, isMobile, onChanged, onCl
                       onChange={(e) => setMatches((cur) => ({ ...cur, [p.key]: e.target.value ? { filingId: e.target.value, by: 'hand' } : null }))}
                       aria-label={`${p.name}, the lien it is for`}
                       disabled={busy}
-                      style={{ ...field, ...(isMobile ? { minHeight: 44 } : {}) }}
+                      style={{ ...field, ...(isMobile ? PICK_BOX_THUMB : {}) }}
                     >
                       <option value="">{LIEN_SCAN_BATCH_WORDS.none}</option>
                       {shown.map((t) => (

@@ -21,7 +21,7 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import type { LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { clockSessionMatchesSearch } from '../../lib/clockSessionSearch'
-import { rejectSessionConfirm } from '../../lib/clock/clockSessionConfirm'
+import { rejectSessionConfirm, sessionPressName } from '../../lib/clock/clockSessionConfirm'
 import {
   HOURS_TAB_SECTION_CHEVRON,
   HOURS_TAB_SECTION_SHELL,
@@ -231,6 +231,7 @@ export function PeopleHoursSessions({
                   <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                     <button
                       type="button"
+                      aria-label={sessionPressName('Edit', s)}
                       onClick={() => {
                         setEditClockSession(s)
                         setError(null)
@@ -241,6 +242,7 @@ export function PeopleHoursSessions({
                     </button>
                     <button
                       type="button"
+                      aria-label={sessionPressName('Force clock out', s)}
                       onClick={async () => {
                         if (!(await confirmDialog({ message: `Force clock out ${personName}?`, confirmLabel: 'Force clock out' }))) return
                         const now = new Date().toISOString()
@@ -309,6 +311,7 @@ export function PeopleHoursSessions({
                   ) : (
                   <button
                     type="button"
+                    aria-label={sessionPressName('Approve', s)}
                     onClick={async () => {
                       const { data, error } = await approveClockSessions([s.id])
                       if (error) { setError(error.message); return }
@@ -329,6 +332,7 @@ export function PeopleHoursSessions({
                   )}
                   <button
                     type="button"
+                    aria-label={sessionPressName('Reject', s)}
                     onClick={async () => {
                       if (!(await confirmDialog(rejectSessionConfirm(s)))) return
                       const { error } = await supabase.from('clock_sessions').update({ rejected_at: new Date().toISOString(), rejected_by: authUserId ?? null }).eq('id', s.id)
@@ -341,6 +345,7 @@ export function PeopleHoursSessions({
                   </button>
                   <button
                     type="button"
+                    aria-label={sessionPressName('Edit', s)}
                     onClick={() => {
                       setEditClockSession(s)
                     }}
@@ -369,6 +374,7 @@ export function PeopleHoursSessions({
             renderActions={(s) => (
               <button
                 type="button"
+                aria-label={sessionPressName('Revoke', s)}
                 onClick={async () => {
                   if (
                     !(await confirmDialog({

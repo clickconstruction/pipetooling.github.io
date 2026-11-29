@@ -39,8 +39,42 @@ function alsoLeft(left: NewTaskHalfSentLeft): string {
   return ''
 }
 
+/** Why the write failed, as one sentence that never says nothing was saved. */
+function halfSavedReason(error: unknown): string {
+  return errorKindOf(error) === 'network' ? NEW_TASK_HALF_SENT_NO_SIGNAL : endSentence(formatErrorMessage(error, 'The server gave no reason.'))
+}
+
 /** The words under New task's box when a write after the task's own row failed. */
 export function newTaskHalfSentWords(step: NewTaskHalfSentStep, error: unknown, left: NewTaskHalfSentLeft): string {
-  const reason = errorKindOf(error) === 'network' ? NEW_TASK_HALF_SENT_NO_SIGNAL : endSentence(formatErrorMessage(error, 'The server gave no reason.'))
-  return `${LEAD[step]} ${reason}${alsoLeft(left)} ${NEW_TASK_HALF_SENT_DOOR}`
+  return `${LEAD[step]} ${halfSavedReason(error)}${alsoLeft(left)} ${NEW_TASK_HALF_SENT_DOOR}`
+}
+
+/**
+ * The Edit task window, the same way (finding 505). Its Save writes the task's own row, takes every person off the
+ * task, puts the ticked people back, and makes the day rows follow. The two writes of the people threw their answers
+ * away: with the first landed and the second refused, an edit took everybody off a task and closed as saved.
+ *
+ *   - `peopleOff`: the people could not be taken off, so they are as they were.
+ *   - `peopleOn`: they were taken off and could not be put back. Nobody has the task until Save lands.
+ *   - `days`: the people are right and the day rows did not all follow.
+ *
+ * An edit's Save can be pressed again, since it writes the same rows, so that is the door.
+ */
+export type EditTaskHalfSavedStep = 'peopleOff' | 'peopleOn' | 'days'
+
+const EDIT_LEAD: Record<EditTaskHalfSavedStep, string> = {
+  peopleOff: 'The task was saved, but its people were not changed.',
+  peopleOn: 'The task was saved, but nobody is on it now.',
+  days: 'The task was saved, but not all of its days were.',
+}
+
+const EDIT_DOOR: Record<EditTaskHalfSavedStep, string> = {
+  peopleOff: 'Press Save again to finish it.',
+  peopleOn: 'Press Save again to put its people back.',
+  days: 'Press Save again to finish it.',
+}
+
+/** The words in the Edit task window's bar when a write after the task's own row failed. */
+export function editTaskHalfSavedWords(step: EditTaskHalfSavedStep, error: unknown): string {
+  return `${EDIT_LEAD[step]} ${halfSavedReason(error)} ${EDIT_DOOR[step]}`
 }

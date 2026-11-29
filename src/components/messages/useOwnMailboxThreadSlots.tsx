@@ -13,7 +13,7 @@ import type { Contact } from '../../lib/contacts/kernel'
 import { isOptedOut } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
 import { canOpenGcProjects } from '../../lib/gc/access'
-import { isMyMailRefusal } from '../../lib/myMail/myMailIo'
+import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
 import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
 import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
@@ -75,6 +75,8 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       if (isMyMailRefusal(answer)) {
         setOffers([])
         setStatus(answer.words)
+        // Its words are on the strip, so it is not trouble for Tell the dev (finding 511).
+        myMailRefusalDrawn(answer)
       } else {
         const found = sentOffers(answer.rows)
         setOffers(found)
@@ -98,6 +100,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       const answer = await io.tag(threadId, job)
       if (isMyMailRefusal(answer)) {
         setStatus(answer.words)
+        myMailRefusalDrawn(answer)
         return
       }
       setOffers((prev) => prev.map((o) => (o.row.threadId === threadId ? { ...o, offer: 'onThread' } : o)))

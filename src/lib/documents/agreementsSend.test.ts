@@ -3,7 +3,8 @@
  * keeps, and who can be picked. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { papersMatching, sendablePapers, sendRoster, sendRosterNames, sendRosterWithCompanies } from './agreementsSend'
+import { BUILT_PAPER_SEND_WORDS, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers, sendRoster, sendRosterNames, sendRosterWithCompanies } from './agreementsSend'
+import { plainWordsFailures } from '../plainWords'
 import { quickSendNoContentWords, quickSendPickPlan, type QuickSendPersonRow } from '../contractsQuickSend'
 
 const bookRow = (over: Record<string, unknown>) => ({
@@ -34,6 +35,35 @@ describe('sendablePapers', () => {
       ['Subcontractor Handbook', true, 'From the Contract library'],
       ['W-9', true, 'A form from the Contract library'],
     ])
+  })
+})
+
+describe('a paper built from settings in Send a paper (punch list #439)', () => {
+  const book = [bookRow({}), bookRow({ id: 'b7', document_name: 'Site Secrecy Agreement (sample)', book_body_html: null, settings_def: { settings: [] } }), bookRow({ id: 'b8', document_name: 'Old built paper', settings_def: {} })]
+
+  it('is listed with the words that say it goes from a job, never a job picker’s words', () => {
+    const papers = sendablePapers(book)
+    expect(papers.filter((p) => p.built).map((p) => [p.paperName, p.from])).toEqual([
+      ['Old built paper', BUILT_PAPER_SEND_WORDS.why],
+      ['Site Secrecy Agreement (sample)', BUILT_PAPER_SEND_WORDS.why],
+    ])
+    expect(papers.find((p) => p.paperName === 'Subcontractor Handbook')?.from).toBe('From the Contract library')
+  })
+
+  it('is known by its name, with or without a body of its own', () => {
+    expect(isBuiltPaperName(book, 'Site Secrecy Agreement (sample)')).toBe(true)
+    expect(isBuiltPaperName(book, 'Old built paper')).toBe(true)
+    expect(isBuiltPaperName(book, 'Subcontractor Handbook')).toBe(false)
+    expect(isBuiltPaperName(book, 'Not in the Book')).toBe(false)
+  })
+
+  it('says why another door’s pick opens nothing, by the paper’s name', () => {
+    expect(builtPaperSendRefusal(' Site Secrecy Agreement (sample) ')).toBe('Site Secrecy Agreement (sample) is built from settings, so it goes from a job. Keep its words as a paper first, then send that.')
+    expect(builtPaperSendRefusal('')).toBe('This paper is built from settings, so it goes from a job. Keep its words as a paper first, then send that.')
+  })
+
+  it('passes the plain-words rules', () => {
+    for (const line of [BUILT_PAPER_SEND_WORDS.why, BUILT_PAPER_SEND_WORDS.door, builtPaperSendRefusal('Sample paper')]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })
 

@@ -17,4 +17,4 @@ export const SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN = 'The signature’s image did
 
 /** The foot of **Form answers**: where the sensitive answers are, and who opens the signed PDF. */
 export const SIGNED_RECORD_PDF_RULE =
-  'Sensitive answers are never stored on the row. Opening the signed PDF is limited to devs, controllers, and pay-approved masters, and each open is logged. An estimator opens an outside company’s. A training estimator opens none.'
+  'Sensitive answers are never stored on the row. A signed PDF that holds a hidden number opens for devs, controllers and pay-approved masters. Any other signed PDF opens for the office. Each open is logged. An estimator opens an outside company’s. A training estimator opens none.'

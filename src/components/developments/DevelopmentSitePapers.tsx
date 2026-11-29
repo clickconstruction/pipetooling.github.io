@@ -3,7 +3,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useDevelopmentSitePapers } from '../../hooks/useSitePapers'
 import { siteProof } from '../../lib/addresses/siteProof'
 import { SITE_PAPERS_WORDS, developmentSiteScope, sitePaperLinesInScope } from '../../lib/addresses/sitePapers'
-import { canReadPartyPapers } from '../../lib/contracts/partyPapers'
+import { canOpenSignedRecord, canReadPartyPapers } from '../../lib/contracts/partyPapers'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { SitePapersList } from '../jobs/SitePapersList'
@@ -12,8 +12,8 @@ import { SiteProof } from './SiteProof'
 /**
  * A development's page: **Papers for this site** (punch list #439, piece 3). A development carries all its jobs, so
  * its papers are the ones that name the development and the ones that name the address of a job or a bid in it. The
- * lines are a job's own (`SitePapersList`): the company, the paper, where it stands and its day. It reads, and
- * presses nothing.
+ * lines are a job's own (`SitePapersList`): the company, the paper, where it stands and its day. A signed paper's
+ * name opens its signed record, for a reader who opens one.
  *
  * Drawn only when the site has a paper, or the read failed, for the roles a company's papers are listed for.
  *
@@ -37,7 +37,7 @@ export function DevelopmentSitePapers({
   /** The development's name, for the packet's head. */
   siteName?: string | null
 }) {
-  const { role } = useAuth()
+  const { role, readOnly } = useAuth()
   const read = useDevelopmentSitePapers(developmentId, addresses, canReadPartyPapers(role))
   const today = todayYmdInAppTz()
   // The addresses as one string, so the lines are worked out again only when they change.
@@ -53,7 +53,7 @@ export function DevelopmentSitePapers({
         {SITE_PAPERS_WORDS.heading}
       </h3>
       {read.failure ? <OfflineRetryPanel failure={read.failure} onRetry={read.retry} surface="development-site-papers" idempotent busy={read.reading} /> : null}
-      <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.developmentLead} testId="development-site-papers" />
+      <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.developmentLead} testId="development-site-papers" opensRecords={canOpenSignedRecord(role, readOnly)} />
       <SiteProof proof={proof} clientName={clientName} siteName={siteName} site={site} todayYmd={today} />
     </section>
   )

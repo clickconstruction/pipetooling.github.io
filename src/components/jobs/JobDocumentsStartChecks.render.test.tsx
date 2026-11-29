@@ -597,6 +597,43 @@ describe('JobDocumentsStartChecks', () => {
     expect(within(again).getByRole('button', { name: 'Ask Ray about 2' })).toBeTruthy()
   })
 
+  it('v2.8918 · in Job Mode the section is the stages ahead, and the job’s superintendent presses Go there', async () => {
+    authRole = 'superintendent'
+    const done = { fixtureId: 'f0', jobId: JOB.id, name: 'Rough In', order: 0, finished: true, window: ['2026-03-09', '2026-03-20'] as [string, string] }
+    const db = seeded({ decider: 'Sam', lines: [done, topOut, trim] })
+    await renderSettled(<JobDocumentsStartChecks seat="jobMode" job={JOB} io={memoryStartChecksIo(db)} todayYmd={TODAY} />, { loaded: () => screen.findByRole('button', { name: /^Top Out/ }) })
+    // The finished stage is the office's to read: it has no line here. The two ahead do.
+    expect(screen.queryByRole('button', { name: /^Rough In/ })).toBeNull()
+    expect(document.querySelectorAll('[data-start-check-card]').length).toBe(2)
+    const stage = await openStage('Top Out')
+    fireEvent.click(within(stage).getByRole('button', { name: 'Go or hold' }))
+    fireEvent.click(within(stage).getByRole('button', { name: 'Go, on their promise' }))
+    await waitFor(() => expect(db.rows.decisions[0]).toMatchObject({ kind: 'go', by_name: 'Sam' }))
+    cleanup()
+    // The job window draws every stage, the finished one too, as it did.
+    await mount(seeded({ lines: [done, topOut, trim] }))
+    expect(screen.getByRole('button', { name: /^Rough In/ })).toBeTruthy()
+  })
+
+  it('v2.8918 · in Job Mode a job with no stage ahead draws nothing, where the job window names the tab that adds one', async () => {
+    authRole = 'superintendent'
+    const done = { fixtureId: 'f0', jobId: JOB.id, name: 'Rough In', order: 0, finished: true, window: ['2026-03-09', '2026-03-20'] as [string, string] }
+    // The job window on a job with no stage line: the section stands and names the tab. That is the read landing.
+    await renderSettled(<JobDocumentsStartChecks job={JOB} io={memoryStartChecksIo(seeded({ lines: [] }))} todayYmd={TODAY} />, { loaded: () => screen.findByText(/No stage lines on this job yet/) })
+    cleanup()
+    for (const lines of [[done], []]) {
+      await renderSettled(<JobDocumentsStartChecks seat="jobMode" job={JOB} io={memoryStartChecksIo(seeded({ lines }))} todayYmd={TODAY} />, { loaded: async () => void (await settle()) })
+      await settle()
+      await settle()
+      expect(screen.queryByTestId('job-documents-start-checks')).toBeNull()
+      expect(document.body.textContent).not.toMatch(/No stage lines|Bill tab|Loading/)
+      cleanup()
+    }
+    // A person the database keeps off the desk sees nothing in Job Mode either.
+    await renderSettled(<JobDocumentsStartChecks seat="jobMode" job={JOB} io={memoryStartChecksIo(seeded({ onDesk: false }))} todayYmd={TODAY} />, { loaded: async () => void (await settle()) })
+    expect(screen.queryByTestId('job-documents-start-checks')).toBeNull()
+  })
+
   it('a press that fails says why, and the row stands as it was', async () => {
     const db = seeded()
     await mount(db)

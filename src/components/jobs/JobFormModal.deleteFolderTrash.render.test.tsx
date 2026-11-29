@@ -104,10 +104,33 @@ async function openJob(job: Record<string, unknown>) {
 }
 
 async function openDeleteWindow() {
-  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete job…' }))
   const title = await screen.findByText('Delete job from Billing?')
   return within(title.closest('[role="dialog"]') as HTMLElement)
 }
+
+describe('Edit Job: a job’s delete says what it deletes and that it is done (findings 543 to 545)', () => {
+  it('the confirm labels the number by what it is, its press names the job, and the delete says it is done', async () => {
+    // The walk's own case: a job made in the app, whose number is the app's own. The confirm called it HCP.
+    await openJob({ job_name: 'ZZ Test walk job', hcp_number: null, click_number: '1113' })
+    const win = await openDeleteWindow()
+    expect(win.getByTestId('job-delete-number-label').textContent).toBe('Job number:')
+    const press = win.getByRole('button', { name: 'Delete job 1113' })
+    expect(press.textContent).toBe('Delete job 1113')
+    // No press in the confirm is named by the act alone.
+    expect(win.queryByRole('button', { name: 'Delete' })).toBeNull()
+    fireEvent.click(press)
+    expect(await screen.findByText('Job 1113 deleted. A dev can put it back for 90 days from Recently deleted.')).toBeTruthy()
+    expect(db.log).toEqual(['delete jobs_ledger'])
+  })
+
+  it('a job that carries an HCP number is labelled HCP, as before', async () => {
+    await openJob({ job_name: 'ZZ Test walk job' })
+    const win = await openDeleteWindow()
+    expect(win.getByTestId('job-delete-number-label').textContent).toBe('HCP:')
+    expect(win.getByRole('button', { name: 'Delete job 1113' })).toBeTruthy()
+  })
+})
 
 describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash', () => {
   it('a dev sees the line, the delete goes first, then the function is asked with the job’s id alone', async () => {
@@ -115,7 +138,7 @@ describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash'
     const win = await openDeleteWindow()
     expect(win.getByText(JOB_FOLDER_TRASH_CONFIRM_LINE)).toBeTruthy()
     expect(db.log).toEqual([])
-    fireEvent.click(win.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(win.getByRole('button', { name: /^Delete job( |$)/ }))
     await waitFor(() => expect(db.invoked).toHaveLength(1))
     expect(db.log).toEqual(['delete jobs_ledger', 'invoke trash'])
     expect(db.invoked[0]).toEqual({ name: 'job-drive-folders', body: { trash: { job_id: '11111111-1111-4111-8111-111111111111' } } })
@@ -126,7 +149,7 @@ describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash'
     db.answer = { data: { error: '1 bid still keeps this folder. It stays.', why: 'in_use' }, error: null }
     await openJob({ job_name: 'ZZ Test walk job', google_drive_link: LINK })
     const win = await openDeleteWindow()
-    fireEvent.click(win.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(win.getByRole('button', { name: /^Delete job( |$)/ }))
     expect(await screen.findByText('The job is deleted. 1 bid still keeps this folder. It stays.')).toBeTruthy()
     expect(db.log).toEqual(['delete jobs_ledger', 'invoke trash'])
   })
@@ -135,7 +158,7 @@ describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash'
     await openJob({ job_name: 'Cedar Bend', google_drive_link: LINK })
     const win = await openDeleteWindow()
     expect(win.queryByText(JOB_FOLDER_TRASH_CONFIRM_LINE)).toBeNull()
-    fireEvent.click(win.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(win.getByRole('button', { name: /^Delete job( |$)/ }))
     await waitFor(() => expect(db.log).toEqual(['delete jobs_ledger']))
     await settle()
     expect(db.invoked).toEqual([])
@@ -145,7 +168,7 @@ describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash'
     await openJob({ job_name: 'ZZ Test walk job', google_drive_link: null })
     const win = await openDeleteWindow()
     expect(win.queryByText(JOB_FOLDER_TRASH_CONFIRM_LINE)).toBeNull()
-    fireEvent.click(win.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(win.getByRole('button', { name: /^Delete job( |$)/ }))
     await waitFor(() => expect(db.log).toEqual(['delete jobs_ledger']))
     await settle()
     expect(db.invoked).toEqual([])
@@ -156,7 +179,7 @@ describe('Edit Job: Delete on a ZZ test job sends its Drive folder to the trash'
     await openJob({ job_name: 'ZZ Test walk job', google_drive_link: LINK })
     const win = await openDeleteWindow()
     expect(win.queryByText(JOB_FOLDER_TRASH_CONFIRM_LINE)).toBeNull()
-    fireEvent.click(win.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(win.getByRole('button', { name: /^Delete job( |$)/ }))
     await waitFor(() => expect(db.log).toEqual(['delete jobs_ledger']))
     await settle()
     expect(db.invoked).toEqual([])

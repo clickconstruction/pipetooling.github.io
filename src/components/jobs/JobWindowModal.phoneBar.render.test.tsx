@@ -131,6 +131,28 @@ describe('JobWindowModal · the phone bar', () => {
     expect(tab('Job').getAttribute('aria-selected')).toBe('true')
   })
 
+  it('a Note sheet shut with no note saved goes back to the tab the window stood on (finding 537)', async () => {
+    // Seen on a phone: the window stood on a tab, Note was pressed, the sheet was closed with nothing posted, and the
+    // window was left on its Job tab. The Job tab is for a saved note to show on; a cancel has none.
+    renderWindowAs('master_technician', makeJob({ id: 'job-1', hcp_number: '9001', job_name: 'Kitchen rough-in', team_members: [makeTeamMember(SMOKE_AUTH_USER_ID, 'Luis Ortega')] }))
+    await settle()
+    await within(bar()).findByRole('button', { name: 'Arrived' })
+    fireEvent.click(tab('Bill'))
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Note' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Note' })
+    // While the sheet is up the window is on its Job tab, as before.
+    expect(tab('Job').getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Note' })).toBeNull())
+    await waitFor(() => expect(tab('Bill').getAttribute('aria-selected')).toBe('true'))
+    // A second Note from the Job tab itself, cancelled, stays there.
+    fireEvent.click(tab('Job'))
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Note' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Note' })).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Note' })).toBeNull())
+    expect(tab('Job').getAttribute('aria-selected')).toBe('true')
+  })
+
   it('gives the office, off the crew, no stamp: Status ▾ · the verb · Note, and Note still opens the sheet', async () => {
     renderWindowAs('assistant', makeJob({ id: 'job-1', hcp_number: '9001', job_name: 'Kitchen rough-in' }))
     await settle()
