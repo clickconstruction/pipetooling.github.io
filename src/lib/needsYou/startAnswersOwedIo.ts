@@ -20,7 +20,7 @@ export type StartAnswersOwedIo = { fetchSources: () => Promise<StartOwedSources>
 const NONE: StartOwedSources = { jobs: [], lines: [], rows: { bullets: [], marks: [], asks: [], theirDays: [], decisions: [], arrivals: [] }, settings: [] }
 
 type Paged<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-type JobRow = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null; customer_name: string | null; development_id: string | null; bid_id: string | null; developments: { name: string | null } | null; gc: { name: string | null } | null }
+type JobRow = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null; customer_name: string | null; development_id: string | null; bid_id: string | null; developments: { name: string | null; gc: { name: string | null } | null } | null; gc: { name: string | null } | null }
 type LineRow = { id: string; job_id: string; name: string | null; sequence_order: number | null; stage_kind: string | null; progress_pct: number | null }
 type WindowRow = { fixture_id: string; window_start: string | null; window_end: string | null }
 type BidRow = { id: string; development_id: string | null; gc_contact_name: string | null; created_at: string | null }
@@ -32,7 +32,7 @@ async function fetchSources(): Promise<StartOwedSources> {
   const [jobRows, lineRows, windowRows, rows] = await Promise.all([
     fetchAllRowsChunkedIn<JobRow, string>(
       jobIds,
-      (chunk, from, to) => db.from('jobs_ledger').select('id, hcp_number, click_number, job_name, job_address, customer_name, development_id, bid_id, developments:development_id(name), gc:gc_customer_id(name)').in('id', chunk).order('id').range(from, to) as unknown as Paged<JobRow>,
+      (chunk, from, to) => db.from('jobs_ledger').select('id, hcp_number, click_number, job_name, job_address, customer_name, development_id, bid_id, developments:development_id(name, gc:gc_customer_id(name)), gc:gc_customer_id(name)').in('id', chunk).order('id').range(from, to) as unknown as Paged<JobRow>,
       'answers owed: the jobs',
     ),
     fetchAllRowsChunkedIn<LineRow, string>(jobIds, (chunk, from, to) => db.from('jobs_ledger_fixtures').select('id, job_id, name, sequence_order, stage_kind, progress_pct').in('job_id', chunk).order('id').range(from, to) as unknown as Paged<LineRow>, 'answers owed: the stage lines'),
@@ -61,6 +61,7 @@ async function fetchSources(): Promise<StartOwedSources> {
     developmentName: j.developments?.name ?? null,
     address: j.job_address,
     gcContact: (j.development_id ? siteContact.get(j.development_id) : null) || (j.bid_id ? bidContact.get(j.bid_id) : null) || null,
+    siteGcName: j.developments?.gc?.name ?? null,
     gcName: j.gc?.name ?? null,
     customerName: j.customer_name,
   }))

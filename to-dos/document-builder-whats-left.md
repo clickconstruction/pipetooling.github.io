@@ -421,8 +421,9 @@ that built them, and nothing was pushed or deployed. In this order, each on a pe
    their page again: the last step has no press. At 375 and 730 px on their page, 730 and 1200 px in
    the tab. The test GC's page is off: turning it on, and the send to it, are writes of their own.
 
-**Left of step 10:** the line in **Needs you** for a dev, *A GC sent their picks*, that opens the
-Share side. Small, client only, and it reads the new table, so it follows the push.
+**The line in Needs you is built** (v2.8948): for a dev, *A GC sent their picks*, blue, naming the GC, the
+builder and the day. **Open the builder** opens the Share side and marks nothing read. Client only. Not seen on
+the live site: it shows only once a GC has sent picks nobody opened, which walk 1l makes on the ZZ test GC.
 
 **Known limits of step 10, left on purpose:**
 

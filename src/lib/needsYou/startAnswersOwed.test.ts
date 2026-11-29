@@ -12,7 +12,7 @@ import { START_OWED_ACTION, sitesOnDefaultNotice, startAnswersOwed, startOwedDet
 const TODAY = '2026-11-17'
 let n = 0
 const at = () => `2026-11-${String(1 + (++n % 27)).padStart(2, '0')}T15:00:00Z`
-const job = (id: string, o: Partial<StartOwedJob> = {}): StartOwedJob => ({ id, label: id.toUpperCase(), name: `${id} plumbing`, developmentId: 'dev-1', developmentName: 'Heron Point', address: '12 Marsh Road, Tidewater, NC', gcContact: 'Ray Ortiz', gcName: 'Northgate Builders', customerName: 'Heron Point LLC', ...o })
+const job = (id: string, o: Partial<StartOwedJob> = {}): StartOwedJob => ({ id, label: id.toUpperCase(), name: `${id} plumbing`, developmentId: 'dev-1', developmentName: 'Heron Point', address: '12 Marsh Road, Tidewater, NC', gcContact: 'Ray Ortiz', siteGcName: null, gcName: 'Northgate Builders', customerName: 'Heron Point LLC', ...o })
 const line = (fixtureId: string, jobId: string, window: [string, string] | null, o: Partial<StageLine> = {}): StageLine => ({ fixtureId, jobId, name: 'Top Out', order: ++n, finished: false, window, ...o })
 const bullet = (id: string, jobId: string, fixtureId: string, o: Partial<StartBulletRow> = {}): StartBulletRow => ({ id, job_id: jobId, fixture_id: fixtureId, sort_order: ++n, words: `Bullet ${id}.`, waits_on: 'them', wants_photo: false, shown_to_gc: true, by_day: null, reads: null, hand_ok: false, hand_ok_at: null, hand_ok_by_name: '', template_id: null, removed_at: null, created_at: at(), ...o })
 const rows = (bullets: StartBulletRow[], marks: StartCheckRows['marks'] = []): StartCheckRows => ({ bullets, marks, asks: [], theirDays: [], decisions: [], arrivals: [] })
@@ -38,6 +38,21 @@ describe('the answers owed, site by site', () => {
     ])
     expect(owed.answers).toBe(3)
     expect(owed.stages).toBe(2)
+  })
+
+  it('finding 476 · a site whose GC is named on the development and on no job names the GC, as the Schedule look does', () => {
+    const bare = { gcContact: null, gcName: null, customerName: null }
+    const onTheSite: StartOwedSources = { ...sources, jobs: [job('j1', { ...bare, siteGcName: 'Northgate Builders' }), job('j2', { ...bare, siteGcName: 'Northgate Builders' })] }
+    const owed = startAnswersOwed(onTheSite, TODAY, new Set(['dev-1']))
+    expect(owed.sites.map((s) => s.contact)).toEqual(['Northgate Builders'])
+    // Where the line read *The customer owes us 2 answers on 1 stage*.
+    expect(startOwedTitle(owed)).toBe('Northgate Builders owes us 2 answers on 1 stage')
+    // The contact on the site's bids still comes first, and the development's GC comes ahead of a job's own.
+    expect(startAnswersOwed({ ...sources, jobs: [job('j1', { siteGcName: 'Northgate Builders' })] }, TODAY, new Set(['dev-1'])).sites[0]!.contact).toBe('Ray')
+    expect(startAnswersOwed({ ...sources, jobs: [job('j1', { gcContact: null, gcName: 'Tidewater Homes', siteGcName: 'Northgate Builders' })] }, TODAY, new Set(['dev-1'])).sites[0]!.contact).toBe('Northgate Builders')
+    // A site that names no GC reads the job's own, as it did.
+    expect(startAnswersOwed({ ...sources, jobs: [job('j1', { gcContact: null })] }, TODAY, new Set(['dev-1'])).sites[0]!.contact).toBe('Northgate Builders')
+    expect(startAnswersOwed({ ...sources, jobs: [job('j1', bare)] }, TODAY, new Set(['dev-1'])).sites[0]!.contact).toBe('the customer')
   })
 
   it('reads the site’s own notice, and the default by distance when it has none', () => {

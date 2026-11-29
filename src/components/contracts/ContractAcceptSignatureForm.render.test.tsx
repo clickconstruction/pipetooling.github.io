@@ -75,3 +75,26 @@ describe('ContractAcceptSignatureForm with the e-sign consent (v2.3118)', () => 
     expect(screen.getByText('Marque "Acepto firmar electrónicamente" para continuar.')).toBeTruthy()
   })
 })
+
+describe('ContractAcceptSignatureForm · a hold is announced (finding 528)', () => {
+  it('the line that holds the signing is an alert, with the words it was handed', () => {
+    render(
+      <ContractAcceptSignatureForm
+        printedName="Lena Park"
+        agreed
+        onPrintedNameChange={() => undefined}
+        onAgreedChange={() => undefined}
+        formError="Please complete these first: Your title."
+        submitting={false}
+        onSubmit={() => undefined}
+      />,
+    )
+    expect(screen.getByRole('alert').textContent).toBe('Please complete these first: Your title.')
+  })
+
+  it('with nothing held there is no alert', () => {
+    render(<Harness lang="en" onSubmit={() => undefined} />)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+

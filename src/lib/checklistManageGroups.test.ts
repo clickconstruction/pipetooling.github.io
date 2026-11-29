@@ -148,6 +148,22 @@ describe('bucketManageItems', () => {
     expect(ids(parts.openOneOffs)).toEqual(['old-open', 'no-day', 'until', 'new-open'])
   })
 
+  it('tasks that share their open day come oldest made first, as the head says (finding 541)', () => {
+    // Five tasks sent on one day, each open on that day. The list read 5, 4, 3, 2 under *oldest first*.
+    const day = '2026-11-29'
+    const sent = [1, 2, 3, 4, 5].map((n) => item(`task-${n}`, { created_at: `2026-11-29T16:0${n}:00Z` }))
+    const done = new Map(sent.map((t) => [t.id, { total: 1, hasIncomplete: true }]))
+    const open = new Map(sent.map((t) => [t.id, day]))
+    // Whatever order the read hands them in.
+    for (const order of [sent, [...sent].reverse(), [sent[2]!, sent[0]!, sent[4]!, sent[1]!, sent[3]!]]) {
+      expect(ids(bucketManageItems(order, done, open, day).openOneOffs)).toEqual(['task-1', 'task-2', 'task-3', 'task-4', 'task-5'])
+    }
+    // An older open day still leads, whenever it was made.
+    const older = item('carried', { created_at: '2026-11-29T16:09:00Z' })
+    const withOlder = bucketManageItems([...sent, older], new Map([...done, ['carried', { total: 1, hasIncomplete: true }]]), new Map([...open, ['carried', '2026-11-20']]), day)
+    expect(ids(withOlder.openOneOffs)[0]).toBe('carried')
+  })
+
   it('a one-off whose first open day is ahead waits in its own part, soonest first', () => {
     expect(ids(parts.scheduledOneOffs)).toEqual(['ahead-soon', 'ahead-far'])
   })

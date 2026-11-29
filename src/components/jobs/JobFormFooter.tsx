@@ -4,6 +4,7 @@ import {
   type JobFormAutosaveAggregate,
   type JobFormCloseFlushState,
 } from '../../lib/jobs/jobFormFooter'
+import { JOB_DELETE_EDIT_PRESS_NAME } from '../../lib/jobs/jobDeleteWords'
 
 export type JobFormFooterProps = {
   /** Edit mode (a job is open); false on New Job. */
@@ -67,6 +68,7 @@ export function JobFormFooter({
   const deleteButton = showDelete ? (
     <button
       type="button"
+      aria-label={deleting ? undefined : JOB_DELETE_EDIT_PRESS_NAME}
       onClick={onDelete}
       disabled={deleting || migratingJob}
       style={{

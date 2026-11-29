@@ -515,6 +515,7 @@ export function PeopleHoursDashboardClockStrip({ onSessionsChanged, addSessionPe
         <ClockSessionEditSplitModal
           createFor={{ userId: '', workDate: selectedYmd }}
           people={addSessionPeople}
+          saysJobComesAfter
           onClose={() => setAddSessionOpen(false)}
           onSaved={() => {
             onSessionsMutated()

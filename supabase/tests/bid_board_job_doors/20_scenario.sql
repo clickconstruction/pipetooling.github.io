@@ -1,5 +1,6 @@
 -- The job a bid became, for the Bid Board (20261129052954, punch list #306, PR 6): bid_board_job_doors answers
 -- whoever reads the bid with its job's id, number, Drive folder link and photo count, and nobody else with anything.
+-- Since 20261129155812 (findings 501 and 502) the number is two columns, the HCP number and the Click number.
 -- Here, with made-up bids and jobs: an estimator and the office read each bid's newest job with its facts; a primary
 -- reads the job of the bid they manage and no other; a primary on no bid, a subcontractor, a superintendent, a
 -- helper and nobody signed in read none; a digital twin reads its own bid's job; for every one of them the doors
@@ -40,6 +41,8 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
 INSERT INTO public.service_types (id, name) VALUES ('00000000-0000-0000-0000-0000306df001', 'Job Doors Bed Work');
 -- Bid A: Eve made it, Pat manages it, and it opened two jobs. Bid B: Eve's alone, one job with no folder.
 -- Bid C: Eve's, no job. Bid T: the twin's own, one job.
+-- The numbers (20261129155812): A's jobs have an HCP number alone, B's has both, and T's, made in the app, has a
+-- Click number and no HCP number.
 INSERT INTO public.bids (id, created_by, account_manager_id, service_type_id, project_name) VALUES
   ('00000000-0000-0000-0000-0000306db00a', '00000000-0000-0000-0000-0000306da003', '00000000-0000-0000-0000-0000306da004', '00000000-0000-0000-0000-0000306df001', 'Job doors bed A'),
   ('00000000-0000-0000-0000-0000306db00b', '00000000-0000-0000-0000-0000306da003', NULL, '00000000-0000-0000-0000-0000306df001', 'Job doors bed B'),
@@ -48,8 +51,8 @@ INSERT INTO public.bids (id, created_by, account_manager_id, service_type_id, pr
 INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number, click_number, job_name, customer_name, bill_to_party, revenue, payments_made, status, bid_id, google_drive_link, created_at) VALUES
   ('00000000-0000-0000-0000-0000306dc0a1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9101', '', 'Job doors A, the first', 'Quarry Road Storage', 'gc', 1000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00a', 'https://drive.google.com/drive/folders/JobDoorsBedFolderA1', '2026-11-01 12:00+00'),
   ('00000000-0000-0000-0000-0000306dc0a2', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9102', '', 'Job doors A, the second', 'Quarry Road Storage', 'gc', 2000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00a', 'https://drive.google.com/drive/folders/JobDoorsBedFolderA2', '2026-11-02 12:00+00'),
-  ('00000000-0000-0000-0000-0000306dc0b1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9201', '', 'Job doors B', 'Alder Lane Pump House', 'gc', 3000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00b', NULL, '2026-11-03 12:00+00'),
-  ('00000000-0000-0000-0000-0000306dc0d1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9301', '', 'Job doors T', 'Cedar Bend Shop', 'gc', 4000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00d', NULL, '2026-11-04 12:00+00'),
+  ('00000000-0000-0000-0000-0000306dc0b1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9201', '5201', 'Job doors B', 'Alder Lane Pump House', 'gc', 3000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00b', NULL, '2026-11-03 12:00+00'),
+  ('00000000-0000-0000-0000-0000306dc0d1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '', '5301', 'Job doors T', 'Cedar Bend Shop', 'gc', 4000, 0, 'waiting', '00000000-0000-0000-0000-0000306db00d', NULL, '2026-11-04 12:00+00'),
   ('00000000-0000-0000-0000-0000306dc0e1', '00000000-0000-0000-0000-0000306da010', '00000000-0000-0000-0000-0000306df001', '9401', '', 'Job doors, from no bid', 'Cedar Bend Shop', 'gc', 5000, 0, 'waiting', NULL, NULL, '2026-11-05 12:00+00');
 -- Photos: two added and one not yet added on A's newest job, and one added on A's first job, which is not the door.
 INSERT INTO public.job_photo_notes (id, job_id, by_user_id, by_name, added_at) VALUES
@@ -93,6 +96,12 @@ CREATE FUNCTION bjd.doors() RETURNS text LANGUAGE sql AS $$
     SELECT string_agg(right(d.bid_id::text, 1) || ' ' || d.hcp_number || ' ' || coalesce(right(d.drive_link, 8), '-') || ' ' || d.photo_count, '; ' ORDER BY d.bid_id)
     FROM public.bid_board_job_doors(bjd.bed_bids()) d), 'none')
 $$;
+-- Each door's two numbers, HCP then Click, as the function answers them: "a 9102/; b 9201/5201; d /5301".
+CREATE FUNCTION bjd.numbers() RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce((
+    SELECT string_agg(right(d.bid_id::text, 1) || ' ' || d.hcp_number || '/' || d.click_number, '; ' ORDER BY d.bid_id)
+    FROM public.bid_board_job_doors(bjd.bed_bids()) d), 'none')
+$$;
 -- The bids the doors answer for, and the bed's bids with a job that the signed-in person reads: the two must match.
 CREATE FUNCTION bjd.door_bids() RETURNS text LANGUAGE sql AS $$
   SELECT coalesce((SELECT string_agg(right(d.bid_id::text, 1), '' ORDER BY d.bid_id) FROM public.bid_board_job_doors(bjd.bed_bids()) d), '')
@@ -117,6 +126,7 @@ SET LOCAL ROLE authenticated;
 
 SELECT bjd.as_user('00000000-0000-0000-0000-0000306da003');
 SELECT bjd.same('Eve, an estimator, reads the newest job of A with its folder and its two added photos, and B''s with no folder', (SELECT string_agg(x, '; ') FROM unnest(string_to_array(bjd.doors(), '; ')) x WHERE x LIKE 'a %' OR x LIKE 'b %'), 'a 9102 FolderA2 2; b 9201 - 0');
+SELECT bjd.same('... each with its HCP number and its Click number, as the job has them', (SELECT string_agg(x, '; ') FROM unnest(string_to_array(bjd.numbers(), '; ')) x WHERE x LIKE 'a %' OR x LIKE 'b %'), 'a 9102/; b 9201/5201');
 SELECT bjd.same('... a bid with no job has no door', (bjd.doors() LIKE '%c %')::text, 'false');
 SELECT bjd.same('... her doors are the bids she reads that have a job', bjd.door_bids(), bjd.read_bids_with_a_job());
 SELECT bjd.same('... and she still reads no jobs_ledger row', (SELECT count(*)::text FROM public.jobs_ledger WHERE bid_id = ANY (bjd.bed_bids())), '0');
@@ -126,7 +136,9 @@ SELECT bjd.as_user('00000000-0000-0000-0000-0000306da002');
 SELECT bjd.same('Ann, the office, reads A and B', (SELECT string_agg(x, '; ') FROM unnest(string_to_array(bjd.doors(), '; ')) x WHERE x LIKE 'a %' OR x LIKE 'b %'), 'a 9102 FolderA2 2; b 9201 - 0');
 SELECT bjd.same('... her doors are the bids she reads that have a job', bjd.door_bids(), bjd.read_bids_with_a_job());
 SELECT bjd.as_user('00000000-0000-0000-0000-0000306da001');
-SELECT bjd.same('Dee, a dev, reads every door of the bed', bjd.doors(), 'a 9102 FolderA2 2; b 9201 - 0; d 9301 - 0');
+SELECT bjd.same('Dee, a dev, reads every door of the bed', bjd.doors(), 'a 9102 FolderA2 2; b 9201 - 0; d  - 0');
+SELECT bjd.same('... and a job made in the app, with no HCP number, is named by its Click number', bjd.numbers(), 'a 9102/; b 9201/5201; d /5301');
+SELECT bjd.same('... the view read straight answers the same Click number', (SELECT d.click_number FROM public.bid_job_doors d WHERE d.bid_id = '00000000-0000-0000-0000-0000306db00d'), '5301');
 
 SELECT bjd.as_user('00000000-0000-0000-0000-0000306da004');
 SELECT bjd.same('Pat, a primary who manages A, reads A''s job and no other', bjd.doors(), 'a 9102 FolderA2 2');
@@ -147,7 +159,8 @@ SELECT bjd.as_user(NULL);
 SELECT bjd.same('nobody signed in reads none', bjd.doors(), 'none');
 
 SELECT bjd.as_user('00000000-0000-0000-0000-0000306da009');
-SELECT bjd.same('Tom, a twin, reads his own bid''s job', (bjd.doors() LIKE '%d 9301 - 0%')::text, 'true');
+SELECT bjd.same('Tom, a twin, reads his own bid''s job', (bjd.doors() LIKE '%d  - 0%')::text, 'true');
+SELECT bjd.same('... by its Click number', (bjd.numbers() LIKE '%d /5301%')::text, 'true');
 SELECT bjd.same('... his doors are the bids he reads that have a job', bjd.door_bids(), bjd.read_bids_with_a_job());
 
 -- The signed-out role is given neither the view nor the function.
@@ -165,7 +178,7 @@ BEGIN
 END $$;
 SET LOCAL ROLE authenticated;
 SELECT bjd.as_user('00000000-0000-0000-0000-0000306da006');
-SELECT bjd.same('the mutant: with the gate opened, Sam reads every door', bjd.doors(), 'a 9102 FolderA2 2; b 9201 - 0; d 9301 - 0');
+SELECT bjd.same('the mutant: with the gate opened, Sam reads every door', bjd.doors(), 'a 9102 FolderA2 2; b 9201 - 0; d  - 0');
 RESET ROLE;
 ROLLBACK TO SAVEPOINT gate_opened;
 SET LOCAL ROLE authenticated;

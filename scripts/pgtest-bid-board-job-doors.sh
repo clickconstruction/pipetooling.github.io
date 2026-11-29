@@ -7,7 +7,8 @@
 # The same bed as scripts/pgtest-gc-companies-no-direct-delete.sh: the Supabase Postgres image migrated through
 # pgtest_migrate (every file in supabase/migrations in order, or in CI the leg's migrated copy), then the migration a
 # second time, which must change nothing. The scenario, inside one transaction that rolls back, with made-up bids and
-# jobs: an estimator and the office read each bid's newest job with its number, folder link and photo count; a
+# jobs: an estimator and the office read each bid's newest job with its number, folder link and photo count, the
+# HCP number and the Click number each as the job has it (20261129155812); a
 # primary reads the job of the bid they manage and no other; a primary on no bid, a subcontractor, a superintendent, a
 # helper and nobody signed in read none; a twin reads its own bid's job; for each of them the doors are exactly the
 # bids they read that have a job; an estimator still reads no jobs_ledger row; the view read straight answers the
@@ -22,9 +23,10 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55952}"
 NAME="pgtest-bid-board-job-doors"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-# The migration, applied a second time below.
+# The migration, applied a second time below: the newest file that states the view and the function. The first
+# (20261129052954) cannot run again once this one has: a view gives up no column and a function keeps its answer's shape.
 PRESSES=(
-  supabase/migrations/*_bid_board_job_doors.sql
+  supabase/migrations/*_bid_board_job_doors_click_number.sql
 )
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
@@ -42,7 +44,7 @@ sleep 5
 psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql -U "$user" -h localhost -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 pgtest_migrate
-# A second run must change nothing: the same two functions, the same view and the same grants.
+# A second run must change nothing: the same view, the same function and the same grants.
 for press in "${PRESSES[@]}"; do
   psql_as postgres -f - < "$press" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $press"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 done

@@ -47,6 +47,22 @@ describe('pricePoints', () => {
     const other = pricePoints({ lines: LINES, teaches, rowKey: 'code:h1|RS99999', houseNames })
     expect(other.map((p) => p.lineId)).toEqual(['5'])
   })
+
+  it('a number filed by the hundred is divided once, whatever the bill prints for its unit (finding 533)', () => {
+    // Made-up couplings. Filed from a price sheet row priced by the hundred, so the house's number carries 100.
+    const byHundred: CodeTeach[] = [{ houseId: 'h1', codeKey: 'RS40012', partId: 'p-coupling', notAPart: false, unitFactor: 100 }]
+    const bills = [
+      line({ id: 'c1', invoiceId: 'b7', houseCode: 'RS-40012', description: 'CPLG', datedOn: '2026-11-03', quantity: 300, unitPrice: 79.31, pricingUnit: 'per_hundred', extendedCents: 23793 }),
+      line({ id: 'c2', invoiceId: 'b6', houseCode: 'RS-40012', description: 'CPLG', datedOn: '2026-10-02', quantity: 200, unitPrice: 76.5, pricingUnit: 'each', extendedCents: 15300 }),
+    ]
+    const got = pricePoints({ lines: bills, teaches: byHundred, rowKey: 'part:p-coupling', houseNames })
+    expect(got.map((p) => [p.lineId, Number(p.priceEach.toFixed(4))])).toEqual([
+      ['c1', 0.7931],
+      ['c2', 0.765],
+    ])
+    // Last paid follows the same points: 79 cents, not a hundredth of it.
+    expect(Number(lastPaidByHouse(got, '2026-11-10')[0]!.priceEach.toFixed(4))).toBe(0.7931)
+  })
 })
 
 describe('lastPaidByHouse', () => {

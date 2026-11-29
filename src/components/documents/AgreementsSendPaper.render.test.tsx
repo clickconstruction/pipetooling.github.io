@@ -105,10 +105,14 @@ vi.mock('../contracts/ContractSendWindow', () => ({
         <button
           type="button"
           onClick={() =>
-            void p.preparePartyPaper!({ signerName: p.initialSignerName || 'Wren Castillo', signerEmail: p.initialEmail || 'wren@example.com', typedCompany: p.party?.unlisted ? 'Haddad Engineering' : '', keep: p.party?.keepWith != null }).then((docId) => {
-              io.party.push(`sends ${docId}`)
-              p.onSent({ docId, emailed: true, planKind: null })
-            })
+            void p.preparePartyPaper!({ signerName: p.initialSignerName || 'Wren Castillo', signerEmail: p.initialEmail || 'wren@example.com', typedCompany: p.party?.unlisted ? 'Haddad Engineering' : '', keep: p.party?.keepWith != null }).then(
+              (docId) => {
+                io.party.push(`sends ${docId}`)
+                p.onSent({ docId, emailed: true, planKind: null })
+              },
+              // The real window draws the reason in red beside its button.
+              (e: unknown) => io.party.push(`refused ${e instanceof Error ? e.message : String(e)}`),
+            )
           }
         >
           fake party send
@@ -214,6 +218,35 @@ describe('AgreementsSendPaper', () => {
     expect(onOpenLibrary).toHaveBeenCalledTimes(1)
     // The paper step steps aside for the library.
     expect(screen.queryByRole('dialog', { name: 'Send a paper' })).toBeNull()
+  })
+
+  it('a paper built from settings is not a press: its row says it goes from a job, and where its words are kept as a paper', async () => {
+    io.book = [bookRow({}), bookRow({ id: 'b7', document_name: 'Site Secrecy Agreement (sample)', book_body_html: null, settings_def: { settings: [] } })]
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Send a paper' })
+    const row = screen.getByTestId('send-paper-built')
+    expect(row.textContent).toBe('Site Secrecy Agreement (sample)Built from settings, so it goes from a job. To send it to a company, keep its words as a paper first.Open Contracts and clauses')
+    expect((screen.getByRole('link', { name: 'Open Contracts and clauses' }) as HTMLAnchorElement).getAttribute('href')).toBe('/settings?tab=settings-clauses')
+    // No press picks it: the only presses are the ×, the paper with words and the library's door.
+    expect(Array.from(dialog.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['×', 'Subcontractor HandbookFrom the Contract library', 'Contract library'])
+  })
+
+  it('a built paper another door named opens nothing, and says why', async () => {
+    io.book = [bookRow({ id: 'b7', document_name: 'Site Secrecy Agreement (sample)', book_body_html: '<p>An older body.</p>', settings_def: { settings: [] } })]
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} startOn={{ documentName: 'Site Secrecy Agreement (sample)' }} />)
+    expect(await screen.findByText('Site Secrecy Agreement (sample) is built from settings, so it goes from a job. Keep its words as a paper first, then send that.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a paper with nothing to sign is refused before a contact is made or a person is kept', async () => {
+    io.personDocuments = []
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} startOn={{ documentName: 'Empty shell' }} />)
+    await screen.findByRole('dialog', { name: 'Send Empty shell: who is it with?' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Someone not in any list/ }))
+    await screen.findByTestId('send-window-party')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.party).toEqual(['refused No signable content found for “Empty shell” — add contract text to its Contract Book entry first.']))
   })
 
   it('a paper another door named starts at the person, on a fresh read', async () => {

@@ -38,6 +38,8 @@ const io = vi.hoisted(() => ({
   /** How many papers were made and never sent; the Not sent chip shows while it is above none. */
   notSent: 0 as number | null,
   notSentCounts: [] as string[],
+  /** The forms the list of uploaded documents reads. */
+  uploaded: [] as unknown[],
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
@@ -67,6 +69,13 @@ vi.mock('../../lib/contracts/personPaperReminderIo', () => ({
     io.reminderWrites.push({ id, turnOn })
     if (io.reminderFail) throw io.reminderFail
   },
+}))
+// Punch list #453: the list of uploaded documents reads through its own io, held here so the tab's smoke reads no network.
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedDocuments: async () => ({ rows: io.uploaded, copies: [], packets: [], bookEntries: [] }),
+  keepUploadedDocument: async () => ({ documentName: '' }),
+  deleteUploadedDraft: async () => undefined,
+  readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, user: { id: 'u1' } })
@@ -312,7 +321,7 @@ describe('DocumentsAgreementsTab', () => {
     expect((await screen.findByTestId('contract-window')).textContent).toBe('j1|c1')
     expect(opened).not.toHaveBeenCalled()
     // A job's contract carries no presses on its line: its acts are in its window.
-    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Send again(,|$)/ })).toBeNull()
   })
 
   it('a voided contract opens its preview in a window, inside the press', async () => {
@@ -397,7 +406,7 @@ describe('DocumentsAgreementsTab', () => {
     expect(Array.from(rows[2]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Copy the signing link'])
     // The press opens the window on that paper, and once they are on a list the list reads again.
     const asksBefore = io.asks.length
-    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Add to a list' }))
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: /^Add to a list(,|$)/ }))
     expect((await screen.findByTestId('add-to-list-window')).textContent).toContain('p4')
     fireEvent.click(screen.getByRole('button', { name: 'fake add' }))
     expect(await screen.findByText('Noor Haddad is with Ridgeway Builders now.')).toBeTruthy()
@@ -419,7 +428,7 @@ describe('DocumentsAgreementsTab', () => {
     await lines()
     await waitFor(() => expect(io.reminderReads).toEqual([['d2']]))
     expect(screen.queryByTestId('documents-agreements-reminders')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Turn reminders off' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Turn reminders off(,|$)/ })).toBeNull()
   })
 
   it('a paper with a reminder set counts what went, names the next day, and turns off on its line', async () => {
@@ -430,7 +439,7 @@ describe('DocumentsAgreementsTab', () => {
     await lines()
     expect((await screen.findByTestId('documents-agreements-reminders')).textContent).toBe('1 of 3 reminders sent · next Nov 23')
     const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: 'Turn reminders off' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Turn reminders off(,|$)/ }))
     await waitFor(() => expect(io.reminderWrites).toEqual([{ id: 'd2', turnOn: false }]))
     expect(await screen.findByText('Reminders are off for this paper. Bryce Tolland gets no more.')).toBeTruthy()
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
@@ -444,7 +453,7 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     expect((await screen.findByTestId('documents-agreements-reminders')).textContent).toBe('Reminders off · 1 of 3 sent')
-    fireEvent.click(screen.getByRole('button', { name: 'Turn reminders on' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Turn reminders on(,|$)/ }))
     await waitFor(() => expect(io.reminderWrites).toEqual([{ id: 'd2', turnOn: true }]))
     expect(await screen.findByText('The paper is no longer waiting on a signature. Read the list again.')).toBeTruthy()
   })
@@ -465,12 +474,28 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByRole('button', { name: /Turn reminders/ })).toBeNull()
   })
 
+  it('each press of a line says its paper and who it is with, so two waiting papers read apart (finding 529)', async () => {
+    // The NDA road's walk read three presses named Copy the signing link, none naming its paper.
+    const second = { ...waitingPaper(), id: 'partner_agreement:d3', source_id: 'd3', with_name: 'Marisol Vance' }
+    io.rows = [waitingPaper(), second]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    for (const press of ['Send again', 'Copy the signing link']) {
+      const bryce = screen.getByRole('button', { name: `${press}, Referral partner agreement with Bryce Tolland` })
+      const marisol = screen.getByRole('button', { name: `${press}, Referral partner agreement with Marisol Vance` })
+      expect(bryce).not.toBe(marisol)
+      // The words on the press are as they were, and no press is left with the act alone for its name.
+      expect(bryce.textContent).toBe(press)
+      expect(screen.queryByRole('button', { name: press })).toBeNull()
+    }
+  })
+
   it('Send again opens the Send window on that paper, and the list reads again once it is sent', async () => {
     io.rows = [waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: 'Send again' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
     expect((await screen.findByTestId('send-window')).textContent).toContain('again|d2|Bryce Tolland|Referral partner agreement|bryce@example.com')
     expect(io.facts).toEqual(['d2'])
     // Nothing is sent by opening the window.
@@ -487,7 +512,7 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
     expect(await screen.findByText('This makes a new signing link for Bryce Tolland. The link sent before stops working. Nothing is emailed.')).toBeTruthy()
     // Nothing is made until the confirm's own press.
     expect(io.sends).toEqual([])
@@ -502,12 +527,12 @@ describe('DocumentsAgreementsTab', () => {
     io.rows = [waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Make and copy the link' })).toBeNull())
     expect(io.sends).toEqual([])
     io.sendFail = new Error('This document is already signed')
-    fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Make and copy the link' }))
     expect(await screen.findByText('This document is already signed')).toBeTruthy()
   })
@@ -518,7 +543,7 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     expect(
       await screen.findByText('This deletes the copy of Mutual secrecy agreement that is with Tallgrass Supply Co. The signing link sent to Lena Park stops working. Nobody is emailed. It cannot be undone.'),
     ).toBeTruthy()
@@ -535,7 +560,7 @@ describe('DocumentsAgreementsTab', () => {
     io.rows = [partyPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Take back the paper' })).toBeNull())
     expect(io.takeBacks).toEqual([])
@@ -548,7 +573,7 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was signed before it could be taken back. A signed paper is kept.')).toBeTruthy()
     // The list reads again, so the line says signed.
@@ -561,12 +586,12 @@ describe('DocumentsAgreementsTab', () => {
     io.takeBackFail = new Error('This account is in training and cannot change anything.')
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('This account is in training and cannot change anything.')).toBeTruthy()
     io.takeBackFail = null
     io.takeBackOutcome = { kind: 'refused' }
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was not taken back. Your account cannot delete a paper.')).toBeTruthy()
   })
@@ -577,7 +602,7 @@ describe('DocumentsAgreementsTab', () => {
     io.rows = [row({ id: 'company_agreement:g1', kind: 'company_agreement', source_id: 'g1', state: 'waiting', paper_name: 'Trade agreement', with_name: 'Juniper Mechanical LLC', ...off, facts: { status: 'sent', signer_name: 'Pat Sample' } })]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     expect(
       await screen.findByText('This deletes the copy of Trade agreement that is with Juniper Mechanical LLC. The signing link sent to Pat Sample stops working. Nobody is emailed. It cannot be undone.'),
     ).toBeTruthy()
@@ -587,7 +612,7 @@ describe('DocumentsAgreementsTab', () => {
 
     // The function's refusal is the office's to read, in its own words.
     io.takeBackFail = new Error('Trade agreement stays with Juniper Mechanical LLC, since GC mode asked for it by Nov 30. It is GC mode’s paper to chase.')
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Trade agreement stays with Juniper Mechanical LLC, since GC mode asked for it by Nov 30. It is GC mode’s paper to chase.')).toBeTruthy()
   })
@@ -604,7 +629,7 @@ describe('DocumentsAgreementsTab', () => {
     ]
     renderWithProviders(<DocumentsAgreementsTab />)
     const rows = await lines()
-    const hasTakeBack = rows.map((r) => within(r).queryByRole('button', { name: 'Take back' }) != null)
+    const hasTakeBack = rows.map((r) => within(r).queryByRole('button', { name: /^Take back(,|$)/ }) != null)
     expect(hasTakeBack).toEqual([true, false, false, false, true])
   })
 
@@ -643,12 +668,37 @@ describe('DocumentsAgreementsTab', () => {
     expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send', 'Take back'])
     // Send opens the Send window on that paper, for a first send, and the list reads again once it is sent.
     const before = io.asks.length
-    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Send' }))
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: /^Send(,|$)/ }))
     expect((await screen.findByTestId('send-window')).textContent).toContain('first|p7|')
     expect(io.facts).toEqual(['p7'])
     fireEvent.click(screen.getByRole('button', { name: 'fake send' }))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
     expect(screen.queryByTestId('send-window')).toBeNull()
+  })
+
+  it('Upload a document stands beside Contract library for the office’s four roles, with their list over the ledger', async () => {
+    // Punch list #453: the person's pick of 2026-11-29. An estimator reads the tab and has neither.
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller']) {
+      io.role = role
+      const r = renderWithProviders(<DocumentsAgreementsTab />)
+      await screen.findByRole('button', { name: 'Contract library' })
+      expect(screen.getByRole('button', { name: 'Upload a document' }), role).toBeTruthy()
+      // With nothing uploaded the list draws nothing.
+      expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+      r.unmount()
+    }
+    io.role = 'assistant'
+    io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
+    const second = renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    second.unmount()
+    io.role = 'estimator'
+    const third = renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByRole('button', { name: /Find by site/ })
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
+    expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+    third.unmount()
+    io.uploaded = []
   })
 
   it('Take back on a paper that was never sent says nobody holds a link', async () => {
@@ -657,7 +707,7 @@ describe('DocumentsAgreementsTab', () => {
     io.rows = [partyPaper({ id: 'supply_house_agreement:p7', source_id: 'p7', state: 'not_sent', facts: { status: 'unsent', party_kind: 'supply_house' } })]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Take back(,|$)/ }))
     expect(await screen.findByText('This deletes the copy of Mutual secrecy agreement made for Tallgrass Supply Co. It was never sent, so nobody holds a link. It cannot be undone.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was taken back. It was never sent.')).toBeTruthy()

@@ -435,6 +435,32 @@ describe('Bids page render smoke — a link to a bid', () => {
   })
 })
 
+describe('Bids page render smoke — the Links row on a phone card (finding 506)', () => {
+  it('a phone card’s row of seven slots is never wider than the card: 308 px of presses ran 15 px past a 320 px phone', async () => {
+    // jsdom lays nothing out, so this pins the styles that make the row fit; `e2e/viewport-smoke.spec.ts` measures the page at 320 px.
+    const realMatchMedia = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      jobDoors.map = new Map([['bid-1', { jobId: 'job-9102', hcpNumber: '9102', driveLink: 'https://drive.google.com/drive/folders/1Job', photoCount: 3 }]])
+      renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
+      await waitFor(() => expect(document.querySelector('[data-testid="bid-board-job-photos-press"]')).toBeTruthy())
+      const row = document.querySelector<HTMLElement>('[data-bid-board-link-slots]')!
+      // The bid's five slots and the job's two, each a full touch target where the card has the room.
+      expect(row.children.length).toBe(7)
+      expect(row.style.width).toBe('308px')
+      expect(row.style.maxWidth).toBe('100%')
+      expect(row.style.display).toBe('grid')
+      expect(row.style.gridTemplateColumns).toBe('repeat(7, minmax(0, 44px))')
+      // No slot holds a width of its own, and the box round the row takes the card's width.
+      expect([...row.children].map((c) => (c as HTMLElement).style.width)).toEqual(['', '', '', '', '', '', ''])
+      expect(row.parentElement!.style.display).toBe('flex')
+    } finally {
+      window.matchMedia = realMatchMedia
+      jobDoors.map = new Map()
+    }
+  })
+})
+
 describe('Bids page render smoke — Counts with an alternate (v2.4204)', () => {
   const countRow = (id: string, fixture: string, count: number, group_tag: string | null) => ({
     id, bid_id: 'bid-1', bid_version_id: null, fixture, count, group_tag, page: null, unit: null, sequence_order: 1, created_at: '2026-09-30T00:00:00Z', fixture_type_id: null,

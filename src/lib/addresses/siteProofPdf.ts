@@ -1,10 +1,11 @@
 /**
  * The proof's packet as one PDF (punch list #439, piece 5, part 5b's **Download**): the list of everyone bound, then
  * the signed copies. The list is drawn here with pdf-lib's own fonts. Each signed copy is the paper's own PDF, the one
- * **Open the PDF** opens on its record, fetched by the caller.
+ * **Open the PDF** opens on its record, fetched by the caller. A signed form's copy is the form as it was filled and
+ * signed, the one **Open signed PDF** opens (`proofCopyFunction`).
  *
- * It does what is ready. A copy that cannot be had (a form, whose PDF is its own, a paper with no words of its own, a
- * refusal, a lost signal) is left out, the list says so beside its company, and the others are still attached.
+ * It does what is ready. A copy that cannot be had (a paper with no words of its own, a refusal, a lost signal) is
+ * left out, the list says so beside its company, and the others are still attached.
  *
  * `proofPdfLines` is pure. `buildProofPacket` takes pdf-lib and the copies' fetch as arguments, so a test hands both.
  */
@@ -177,6 +178,29 @@ async function drawList(lib: ProofPdfLib, doc: PdfDocLike, lines: ReadonlyArray<
 
 /** The copies' fetch: one signed paper's own PDF, or a throw whose message says why not. */
 export type ProofCopyFetch = (paperId: string) => Promise<Blob>
+
+/**
+ * The function that hands out a signed copy's link. A paper of words has its PDF made by `person-paper-pdf`, which
+ * refuses a form. A form's PDF is the filled form itself, kept at signing and handed out by `open-contract-form-pdf`.
+ * A vendor's NDA sent as a form, with the company's own details as fields, is a form: its copy belongs in the packet.
+ */
+export type ProofCopyFunction = 'person-paper-pdf' | 'open-contract-form-pdf'
+export function proofCopyFunction(isForm: boolean): ProofCopyFunction {
+  return isForm ? 'open-contract-form-pdf' : 'person-paper-pdf'
+}
+
+/** What the copies' fetch asks of the world: whether the paper is a form, a link from a function, and the file behind a link. */
+export type ProofCopyDeps = {
+  isForm: (paperId: string) => Promise<boolean>
+  /** Answers the link, or throws with the function's own refusal. */
+  openLink: (fn: ProofCopyFunction, paperId: string) => Promise<string>
+  readFile: (url: string) => Promise<Blob>
+}
+
+/** The copies' fetch over those three: the form's own function for a form, the paper's for a paper of words. */
+export function makeProofCopyFetch(deps: ProofCopyDeps): ProofCopyFetch {
+  return async (paperId) => deps.readFile(await deps.openLink(proofCopyFunction(await deps.isForm(paperId)), paperId))
+}
 
 export type ProofPacket = { blob: Blob; attached: number; held: ProofCopyHeld[] }
 

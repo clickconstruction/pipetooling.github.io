@@ -4,6 +4,7 @@ import { canTagInJobNotes } from './jobs/noteTags'
 import { canAccessBanking } from './bankingAccess'
 import { canWorkRobotAudits } from './bids/bidAudits'
 import { canOpenGcProjects } from './gc/access'
+import { canUseDocumentBuilder } from './documentBuilder/access'
 import { canRoleSeeArBankUnallocatedDashboardBanner } from './arBankUnallocatedRoles'
 
 /**
@@ -93,6 +94,8 @@ export type NeedsYouSource =
   | 'jobPapers'
   // A GC's proposal of stricter settings for a job's paper that waits on an answer (punch list #389, step 6), the office's.
   | 'jobPaperProposals'
+  // The picks a GC sent from a walked builder that nobody has read (punch list #404, step 10), the Document builder's team's.
+  | 'gcPicksUnread'
 
 export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'tally',
@@ -155,6 +158,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'taggedNotes',
   'jobPapers',
   'jobPaperProposals',
+  'gcPicksUnread',
 ]
 
 /** The office set: the owner, the assistant and the controller. Most company lines are theirs. */
@@ -266,6 +270,9 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'robotBacklog':
     case 'legalReview':
       return role === 'dev'
+    case 'gcPicksUnread':
+      // Whoever opens the Document builder tab: a dev alone today, as the picks' own policy has it.
+      return canUseDocumentBuilder(role)
     case 'labelApprovals':
       return canAccessBanking(role)
     case 'lienWaiversToSign':

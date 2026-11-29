@@ -49,6 +49,31 @@ export function keptTags(from: KeptFrom): string[] {
   return tags
 }
 
+/** A tag a kept paper wrote about where it came from: `kept-from:`, `kept-revision:`, `kept-level:`, `kept-lang:`. */
+const isKeptTag = (tag: string): boolean => /^kept-[a-z]+:/i.test(tag.trim())
+
+/** The tags that say where a kept paper came from, as the entry holds them. Empty for a paper written by hand. */
+export function keptTagsOf(tags: ReadonlyArray<string> | null | undefined): string[] {
+  return (tags ?? []).filter((t) => typeof t === 'string' && isKeptTag(t))
+}
+
+/**
+ * The entry's other tags, for the library's Tags box, its row's chips and a list's find box (row 16 of the sheet of
+ * 2026-11-29). A kept paper's row drew its three tags as bare chips, one of them a long id, and its Tags box held
+ * them as words anyone could type over. The row now says them in words (`keptRowWords`) and the box never shows them.
+ */
+export function tagsWithoutKept(tags: ReadonlyArray<string> | null | undefined): string[] {
+  return (tags ?? []).filter((t) => typeof t !== 'string' || !isKeptTag(t))
+}
+
+/**
+ * The tags to save from the library's Edit window: what the window made of its Tags box and its tick, then the kept
+ * tags the entry had before the edit. A kept tag typed into the box by hand is dropped: the box is not its door.
+ */
+export function withKeptTags(saved: ReadonlyArray<string>, before: ReadonlyArray<string> | null | undefined): string[] {
+  return [...tagsWithoutKept(saved), ...keptTagsOf(before)]
+}
+
 /** Where an entry came from, read back from its tags. Null for a paper written by hand, and for tags that do not hold. */
 export function keptFromTags(tags: ReadonlyArray<string> | null | undefined): KeptFrom | null {
   const value = (prefix: string): string | null => {
@@ -104,9 +129,13 @@ export const KEPT_WORDS = {
  * built paper gone from the library it still says the revision and the level, and that the paper is gone.
  */
 export function keptLine(from: KeptFrom, sourceName: string | null | undefined, read: KeptRead): string {
+  return [keptMadeFrom(from, sourceName), keptChangedWords(from.changed), KEPT_WORDS[read]].filter(Boolean).join(' ')
+}
+
+/** The first sentence of that line: `Made from Job Secrecy Agreement, revision 3, at Elevated.` */
+export function keptMadeFrom(from: KeptFrom, sourceName: string | null | undefined): string {
   const name = (sourceName ?? '').trim()
-  const made = name ? `Made from ${name}, revision ${from.revision}, at ${from.level}.` : `Made from revision ${from.revision}, at ${from.level}.`
-  return [made, keptChangedWords(from.changed), KEPT_WORDS[read]].filter(Boolean).join(' ')
+  return name ? `Made from ${name}, revision ${from.revision}, at ${from.level}.` : `Made from revision ${from.revision}, at ${from.level}.`
 }
 
 /** `2026-11-28` to `Nov 28`. Empty for anything that is not a day. */
@@ -273,4 +302,17 @@ export function keptPapersAtLevel(book: ReadonlyArray<KeptBookRow>, sourceId: st
     .map((row) => keptPaperOf(row, book))
     .filter((k): k is KeptPaper => k != null && k.from.sourceId === sourceId.toLowerCase() && k.from.level.toLowerCase() === want && k.from.lang === lang)
     .sort((a, b) => rank(a.read) - rank(b.read) || b.from.revision - a.from.revision || a.name.localeCompare(b.name))
+}
+
+/**
+ * What a kept paper's row in the Contract library says in place of its three tags: where its words came from, and
+ * that the built paper is gone when it is. Null for a paper written by hand. The library's rows do not carry the
+ * attorney's read mark, so the row says nothing of it: the lists that ask for a paper do (`keptPaperOf`).
+ */
+export function keptRowWords(row: Pick<KeptBookRow, 'tags'>, book: ReadonlyArray<Pick<KeptBookRow, 'id' | 'document_name'>>): string | null {
+  const from = keptFromTags(row.tags)
+  if (!from) return null
+  const source = book.find((b) => b.id.toLowerCase() === from.sourceId) ?? null
+  // A clause changed by hand in the final pass is part of where the words came from, so the row says it too.
+  return [keptMadeFrom(from, source?.document_name ?? null), keptChangedWords(from.changed), source ? '' : KEPT_WORDS.gone].filter(Boolean).join(' ')
 }

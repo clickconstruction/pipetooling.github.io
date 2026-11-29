@@ -4,11 +4,12 @@
  * every purchase is a point with its day, its house, its quantity and what was paid for one. This file turns one
  * row of What we buy into those points, the last price paid at each house, and the scale the chart draws them on.
  *
- * A price is the bill's unit price through its pricing unit (each, per hundred, per thousand) and, where the
- * crosswalk says one of the house's units is several of the book's, through that factor, so a stick and a foot
- * land on one scale. A return is not a price paid and is left out.
+ * A price is the bill's unit price through its pricing unit (each, per hundred, per thousand), or through the
+ * house's factor for that number where the crosswalk holds one, so a stick and a foot land on one scale. The factor
+ * is the whole divisor of the house's printed price and stands in for the pricing unit (`bookPriceEach`, finding
+ * 533): a number filed by the hundred is divided once. A return is not a price paid and is left out.
  */
-import { indexTeaches, lineIdentity, priceEach, type CodeTeach, type PurchaseLine } from './whatWeBuy'
+import { bookPriceEach, indexTeaches, lineIdentity, type CodeTeach, type PurchaseLine } from './whatWeBuy'
 import { foldCode } from '../partMatch'
 
 export interface PricePoint {
@@ -39,9 +40,8 @@ export function pricePoints(args: { lines: readonly PurchaseLine[]; teaches: rea
     if (!line.datedOn || (line.quantity ?? 0) <= 0) continue
     const identity = lineIdentity(line, teaches)
     if (identity.kind === 'charge' || identity.key !== args.rowKey) continue
-    const each = priceEach(line)
+    const each = bookPriceEach(line, teaches.get(`${line.houseId ?? ''}|${foldCode(line.houseCode)}`)?.unitFactor)
     if (each == null) continue
-    const factor = teaches.get(`${line.houseId ?? ''}|${foldCode(line.houseCode)}`)?.unitFactor ?? 1
     out.push({
       lineId: line.id,
       invoiceId: line.invoiceId,
@@ -51,7 +51,7 @@ export function pricePoints(args: { lines: readonly PurchaseLine[]; teaches: rea
       billNumber: line.billNumber ?? '',
       quantity: line.quantity ?? 0,
       unit: line.unit.trim().toUpperCase(),
-      priceEach: factor > 0 ? each / factor : each,
+      priceEach: each,
       jobs: [...(args.jobsOfBill?.get(line.invoiceId) ?? [])],
     })
   }

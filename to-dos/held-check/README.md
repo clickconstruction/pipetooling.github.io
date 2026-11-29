@@ -2,7 +2,7 @@
 name: "A held check: recorded the day it comes, counted the day the bank makes it good"
 number: 437
 group: ready
-status: asked 2026-11-24 by Diane, with a payer's check deposited and not yet good at the bank · every place a typed check counts was read in the code, and everything the app knows about a check clearing · a first draw, a critique and a second draw the same day · the same day she asked for a badge on the Pipeline card and for the path when a check fails, both added · piece 1 is built as v2.8525, no release before the bank clears the check, and it found that the bank posts a check days before the day it names · call 1 answered the same day: cleared is the bank's named day · calls 2 to 6 answered 2026-11-25 (UTC) in the managing session: the bank's posting counts a check with no press, every check, a leader, a controller or a dev may release before the bank clears it (the card's pick, a leader only, overturned), a payer whose check came back waits six more days, and the payer's page keeps the drawn words · the two questions those answers left were answered later the same day in the managing session: the other early presses go to the same three, and By day paid shows a counted check on the day the bank names · the mend to piece 1 built 2026-11-27 as v2.8735: an early release before a check clears is offered to a leader, a controller or a dev alone · piece 2 built 2026-11-27 as v2.8737: Money in's *At the bank* chip says the bank's own day and the number the bank read off the check, and the owner's answer the same day keeps the chip where it is · pieces 3 to 7 are not built · beside the card's own build, Accounts Receivable's window opens with nothing picked since v2.8590, on the owner's answer of 2026-11-25, seen on the live site the same day
+status: asked 2026-11-24 by Diane, with a payer's check deposited and not yet good at the bank · every place a typed check counts was read in the code, and everything the app knows about a check clearing · a first draw, a critique and a second draw the same day · the same day she asked for a badge on the Pipeline card and for the path when a check fails, both added · piece 1 is built as v2.8525, no release before the bank clears the check, and it found that the bank posts a check days before the day it names · call 1 answered the same day: cleared is the bank's named day · calls 2 to 6 answered 2026-11-25 (UTC) in the managing session: the bank's posting counts a check with no press, every check, a leader, a controller or a dev may release before the bank clears it (the card's pick, a leader only, overturned), a payer whose check came back waits six more days, and the payer's page keeps the drawn words · the two questions those answers left were answered later the same day in the managing session: the other early presses go to the same three, and By day paid shows a counted check on the day the bank names · the mend to piece 1 built 2026-11-27 as v2.8735: an early release before a check clears is offered to a leader, a controller or a dev alone · piece 2 built 2026-11-27 as v2.8737: Money in's *At the bank* chip says the bank's own day and the number the bank read off the check, and the owner's answer the same day keeps the chip where it is · the screens of pieces 3 to 7 redrawn 2026-11-29 on the bank's named day, with one call of the redraw's own · pieces 3 to 7 are not built · beside the card's own build, Accounts Receivable's window opens with nothing picked since v2.8590, on the owner's answer of 2026-11-25, seen on the live site the same day
 summary: >
   A paper check typed on a bill counts everywhere the moment it is saved: the bill reads Paid, the
   customer's page says all paid up, chasing stops, the job leaves the lien lists. Only three things
@@ -11,7 +11,7 @@ summary: >
   and the day the bank expects it. The card proposes a held check: the Dashboard says a check is at
   the bank and what it fits, one press holds it for those bills, nothing counts while it is held,
   and the bank's posting counts it and tells the office which liens to release.
-next: The redraw comes next. The screens of pieces 3 to 7, drawn on the day the bank posts, are redrawn on the bank's named day before piece 3 is built. Pieces 1 and 2 are built, with the mend to piece 1 (v2.8525, v2.8735, v2.8737): an early release before a check clears is a leader's, a controller's or a dev's, and Money in's *At the bank* chip says the bank's own day on its line.
+next: Piece 3 comes next, the held check itself, with a migration. The redraw is done (2026-11-29): the screens of pieces 3 to 7 are drawn on the bank's named day, in the mock-up and on this card. One call of the redraw's own waits on the owner, with a pick, and gates only piece 7's badge. Pieces 1 and 2 are built, with the mend to piece 1 (v2.8525, v2.8735, v2.8737): an early release before a check clears is a leader's, a controller's or a dev's, and Money in's *At the bank* chip says the bank's own day on its line.
 size: L as a train of seven (S · S · M · M · S · S · M)
 blocker: Nothing waits on a person for the build. The two questions the answers left open are answered, both under The calls. Counsel's three questions gate nothing in the build.
 opinion: build — one rule for every check, made from what the bank already tells the app; piece 1 closes a hole in #435 as built
@@ -21,6 +21,7 @@ opinion: build — one rule for every check, made from what the bank already tel
 
 The plan and its mock-up are [`mockup.html`](./mockup.html), served at `/to-dos/held-check/mockup.html`.
 The second draw can be pressed: five stops, and four things the bank can do.
+It was redrawn on 2026-11-29 on the bank's named day: one check deposited Nov 24, posted by the bank Nov 25, and cleared on Dec 2, the day the bank named.
 Every name, address, job, check number and amount on it and in this card is made up.
 The repo is public, so nothing here is copied from the live app or from the matter that raised the question.
 
@@ -79,23 +80,23 @@ Two faults sit in that:
 | The word | What is true | What the app does |
 |---|---|---|
 | In the drawer | The office has the paper. It is not deposited. | Holds it for its bills. Asks for the deposit after three days. |
-| At the bank | It is deposited. The bank shows it as pending and names the day it expects it. | Holds it for its bills. Shows the bank's day. Counts nothing. |
-| Cleared | The bank posted it, and the day the bank named has come. | Counts it on its bills that day. Tells the office what to release. |
-| Came back | The paying bank refused it, before or after posting. | Ends the hold. The bills chase again. After posting, the returned-check case takes over. |
+| At the bank | It is deposited. The bank shows it as pending, then posts it within a day or three. It names the day the check clears. | Holds it for its bills. Shows the bank's day. Counts nothing, posted or not. |
+| Cleared | The bank posted it, and the day the bank named has come. | Counts it on its bills, dated the bank's day. Tells the office what to release. |
+| Came back | The paying bank refused it, before the check cleared or after. | Before: ends the hold, and the bills chase again. After it was counted: the returned-check case takes over. |
 
 ## The badge on the Pipeline card
 
 Asked the same day: a badge, so a person can tell at a glance that a job is not paid yet and a check is held for it.
 A job's card says which of three things is true, in the section where the card already lives.
-A held check never moves the card. Only money the bank posted does.
+A held check never moves the card. Only a check that has cleared does.
 
 | Where the card is | What is true | The badge, in the card's dates |
 |---|---|---|
-| Billed Awaiting Payment or Collections | Not paid. A check is held for it. | **Check at the bank** with the bank's day, or **Check in the drawer**. It takes the place of *Expected* or *They say paid*. No reminder is due. |
-| Paid in Full | Counted, because the bank posted it. It can still come back for about six days. | **Check clearing** with the last of those days, amber. It goes by itself. |
+| Billed Awaiting Payment or Collections | Not paid. A check is held for it. | **Check at the bank** with the day it clears, or **Check in the drawer**. It reads the same before and after the bank posts the check. It takes the place of *Expected* or *They say paid*. No reminder is due. |
+| Paid in Full | Counted on the bank's day, about a week after the bank posted it. | No badge, on the redraw's pick. The first draw kept **Check clearing** for the six days a posted check came back in. Those days now pass while the check is still held. |
 | Billed again, after a return | The check came back. | **Check came back** with the day and the bank's reason, red, with **Open the case ›**. |
 
-Each section's head counts them: *Billed Awaiting Payment (12) · 1 with a check at the bank*, *Paid in Full (40) · 2 clearing*.
+The section's head counts them: *Billed Awaiting Payment (12) · 1 with a check at the bank*. Paid in Full counts none, since a counted check wears no badge.
 The card's dates are `billedDatesLedger.ts`, where *They say paid* already takes the money row.
 
 ## When a check fails
@@ -106,8 +107,8 @@ They are different problems, and the returned-check work already tells the first
 | What happened | What is true | What the app does by itself | What the office presses |
 |---|---|---|---|
 | The bank could not read it | The deposit failed with no reason from the paying bank. The check never reached it. This is the usual failure, and the check is usually deposited again. | Puts the check back *in the drawer*. The hold stands and its bills stay marked. The Dashboard says *Deposit check 1184 again*. A new deposit of the same amount takes the hold back. | Nothing in the app. Deposit it again, or **Let it go** if a new check is coming. |
-| It came back before it was counted | The paying bank refused it: no funds, a stop, a closed account. | Ends the hold. Nothing was counted, so no bill, job, page or email has to be undone. The card's badge turns red, the bills are chased again, and the liens read on record. The payer is marked as one whose check came back. | **Open the case ›**: add the returned-check fee to a bill, write down what they say, and hold the new check when it comes. |
-| It came back after it was counted | The bank posted it, the app counted it, and within about six days the bank took it back. | Opens the returned-check case that exists today and tells the office once. The card's *Check clearing* badge turns red where it sits. | **Take it off the job**: the payments come off, the bills read open, and the card moves back to Billed. The case names any release made on that check. |
+| It came back before it was counted | The paying bank refused it: no funds, a stop, a closed account. The bank may already have posted it. Every failed check counted so far came back within six days of posting, and the bank's day is about a week out, so this is nearly every return. | Ends the hold. Nothing was counted, so no bill, job, page or email has to be undone. The card's badge turns red, the bills are chased again, and the liens read on record. The payer is marked as one whose check came back. | **Open the case ›**: add the returned-check fee to a bill, write down what they say, and hold the new check when it comes. |
+| It came back after it was counted | The check cleared, the app counted it on the bank's day, and the bank took it back later. With the count on the bank's day this should be rare. | Opens the returned-check case that exists today and tells the office once. The card in Paid in Full reads *Check came back* in red where it sits. | **Take it off the job**: the payments come off, the bills read open, and the card moves back to Billed. The case names any release made on that check. |
 
 Three gaps in the last row need building.
 The Collections mark a job lost when it read paid does not come back.
@@ -127,18 +128,20 @@ The first draw put the hold inside the Lien desk's check pane, with a *Count it*
 
 The second draw answers each.
 The door is the bank's row, on the Dashboard, for any check.
-The bank's posting counts it, with no second press.
-Every screen says *the bank expects it* and acts on the fact, never the date.
+The bank's day counts it once the bank has posted it, with no second press.
+Every screen acts on both facts, and a day alone never counts a check.
 The bill's own payment press knows the check is held.
 Lien days stay in view beside the bank's day.
 
 ## The screens of the second draw
 
-1. **The Dashboard, the day it is deposited.** *A check is at the bank*, with its amount, number, payer and the bank's day, and what it fits: *4 bills at one place, to the cent, behind 3 filed liens*. The press reads **Hold it for these 4 bills**. *It is for something else ›* opens the hold with nothing placed. *See the check ›* opens the bank's image.
+Redrawn 2026-11-29 on the bank's named day. The made-up check is deposited Tue, Nov 24, posted by the bank Wed, Nov 25, and clears Wed, Dec 2.
+
+1. **The Dashboard, the day it is deposited.** *A check is at the bank*, with its amount, number, payer and the day the bank says it clears, and what it fits: *4 bills at one place, to the cent, behind 3 filed liens*. The press reads **Hold it for these 4 bills**. *It is for something else ›* opens the hold with nothing placed. *See the check ›* opens the bank's image.
 2. **The hold.** The check's facts as values the bank wrote, none typed. The bills it may be for, liened ones first, each with *Open* and *Holds*, and three totals: the check, held for bills, left.
-3. **While it waits.** The Bill tab, Bills sent, the Pipeline row and Payoffs each carry the same chip. *Record payment* on a held bill says the check is held, with *Count it now…* for a leader and a reason. Payoffs offers no release press.
-4. **The bank answers.** Posted: *Check 1184 cleared. It is counted on 4 bills. 3 liens are paid and still on record.* Late: *The bank expected it Wed, Dec 2. It is still pending.* Could not read it: *It is back in the drawer. Deposit it again.* Sent back: *Check 1184 came back: insufficient funds. It was never counted, so nothing has to be undone.*
-5. **The liens.** Payoffs reads *Paid Dec 2 by check 1184. The release is owed.* with **Make the release ›**, only after the bank posts.
+3. **While it waits.** The Bill tab, Bills sent, the Pipeline row and Payoffs each carry the same chip, *check 1184 at the bank · clears Dec 2*. *Record payment* on a held bill says the check is held and the day it counts, with *Count it now…* for a leader, a controller or a dev and a reason. Payoffs offers no release press. **The day the bank posts it changes none of the four**: Money in reads *landed* with *clears Wed, Dec 2*, the check is still held, and no release is offered.
+4. **The bank answers.** Cleared, on the bank's day: *Check 1184 cleared. The bank posted it Wed, Nov 25, and today is the day the bank named. It is counted on 4 bills, dated today. 3 liens are paid and still on record.* By day paid shows it on that day. Late: *The bank named Wed, Dec 2. That day has come and the bank has not posted the check.* A check the bank posts late counts the day it posts. Could not read it: *It is back in the drawer. Deposit it again.* Sent back after posting, before the bank's day: *Check 1184 came back: insufficient funds. The bank posted it Wed, Nov 25 and took it back today. It was never counted, so nothing has to be undone.*
+5. **The liens.** Payoffs reads *Paid Dec 2 by check 1184. The release is owed.* with **Make the release ›**, only after the check clears. A payer whose check came back before reads *The release is offered Tue, Dec 8*, six days on, unless a leader, a controller or a dev releases sooner with a typed reason.
 
 ## What each screen says while a check is held
 
@@ -146,28 +149,28 @@ Lien days stay in view beside the bank's day.
 |---|---|---|
 | The job's Bill tab | *Paid* | The bill stays open with the chip. **Record payment** says the check is held for this bill. |
 | Pipeline | The job moves to *Paid in Full*. | The job stays in Billed with the chip. No reminder is due. |
-| Bills sent | *Paid*, with the day typed. | *Check at the bank*. The day's paid totals leave it out until the bank posts it. |
+| Bills sent | *Paid*, with the day typed. | *Check at the bank*. The day's paid totals leave it out until it clears, then count it on the bank's day. |
 | Chasing and statements | Stop, for good. | Stop for the held bills only, and start again if the check comes back. |
 | The customer's page | *You're all paid up* | The bill stays listed, with *We have your check. It is clearing.* The pay page says the same. |
-| The sub's page | *Customer paid* | Nothing, until the bank posts it. |
-| Paid in full emails | Sent. | Sent the day the bank posts it. |
-| The Stripe invoice | Closes seven days after the day typed. | Stays open while held. Closes seven days after the bank posts. |
+| The sub's page | *Customer paid* | Nothing, until it clears. |
+| Paid in full emails | Sent. | Sent the day it clears. |
+| The Stripe invoice | Closes seven days after the day typed. | Stays open while held. Closes seven days after the day it is counted, the bank's day. |
 | The lien lists | The job leaves them. | The job stays, with the chip. No lien day is hidden. |
-| Payoffs and the release tab | Offer the release, with an amber line. | Offer nothing until the bank posts it. A leader, a controller or a dev may release sooner with a typed reason. |
+| Payoffs and the release tab | Offer the release, with an amber line. | Offer nothing until it clears. A leader, a controller or a dev may release sooner with a typed reason. |
 
 ## What must never happen
 
 | The mistake | The guard |
 |---|---|
-| A lien is released on a check the bank has not made good | The release reads the bank's fact. It is offered only when the paying deposit has posted. A check typed the old way, with no deposit, waits its seven days as now. |
+| A lien is released on a check the bank has not made good | The release reads the bank's two facts. It is offered only when the paying deposit has posted and the bank's named day has come. A check typed the old way, with no deposit, waits its seven days as now. |
 | One check is counted twice | A held bill refuses a second check payment and says which check holds it. A held deposit is not offered to other bills in Accounts Receivable. |
 | A payer is chased for money the office holds a check for | One rule, *this bill has a check held for it*, read by the chase list, the statements and the reminders. |
 | A lien day is missed because a check came in | A hold never takes a job off a lien list and never holds a lien paper by itself. The desk shows the lien's day beside the bank's day. |
-| A hold that never ends | A check in the drawer asks for its deposit after three days. A check past the bank's day reads *late* until the bank posts or fails it. |
+| A hold that never ends | A check in the drawer asks for its deposit after three days. A check the bank has not posted by its own day reads *late* until the bank posts or fails it. |
 | A check comes back and nobody notices | The hold ends itself. The Dashboard says so in red, the card's badge turns red, the bills chase again, and the liens read on record. |
 | A check the bank could not read is treated as a bad check | The app tells the two apart by the bank's reason. An unread check goes back in the drawer with its hold. No fee, no mark on the payer. |
-| It was held for the wrong bills | **Let it go** ends a hold any time before the bank posts. After that, a payment moves as it does today. |
-| The bank posts it, then takes it back | The returned-check case that exists today takes the payments off. The case names any release made on that check. |
+| It was held for the wrong bills | **Let it go** ends a hold any time before the check clears. After that, a payment moves as it does today. |
+| The bank posts it, then takes it back | Before the bank's day: the hold ends, and nothing was counted. After the count: the returned-check case that exists today takes the payments off, and names any release made on that check. |
 
 ## The build, in order
 
@@ -175,11 +178,11 @@ Lien days stay in view beside the bank's day.
 |---|---|---|---|---|---|
 | 1 | **No release before the bank.** Payoffs and the release tab hold while the paying check has not cleared. The Lien desk's check pane refuses a check that is still pending at the bank. A leader's *Release it anyway* keeps its typed reason. | S | Built, v2.8525. The gates read one rule, `checkCleared.ts`: the paying deposit has posted and the bank's named day has come. A posted deposit with no named day waits seven days from its posting. A check with no deposit waits seven days from the typed day. The deposit is found by Accounts Receivable's link, else by the check's number. | None | Kernel and render tests, and a read-only look at a real check at the bank. No walk with a real write. |
 | 2 | **The bank's own day.** The app reads the day the bank expects a pending check, and its check number. Money in shows that day in place of its guess. | S | Built, v2.8737 ([fragment](../../docs/recent-features/v2.8737.md)). `bankCheckFacts` beside the bank kernel, with tests on a pending, a posted and a failed row. The chip keeps its place on the guessed posting day and its line adds the bank's day, since the bank's day is the day a check clears and is often a week out: a chip moved there would leave this week's line. **Answered 2026-11-27.** Asked *Money in's At the bank chip: keep it where it is, with the bank's day added?*, the person typed "Keep as built": every chip stays where it is, the bank's day is added to its line, and the bank's day takes the guess's place only when it is no later. | None | Kernel tests, the line on the Dashboard |
-| 3 | **The held check.** The Dashboard's *A check is at the bank* with what it fits, the hold with its lines, *Let it go*, the count when the bank posts, the three Dashboard lines, and Payoffs' waiting step. | M | `heldCheck.ts`: what a check fits, the states, the lines, what each screen says. The count is a database function with a bed. | One table for a held check and its lines, with the four fence calls, and the function that counts it when the bank's row posts | Kernel tests, a database bed, a walk on ZZ test jobs with a made-up bank row |
+| 3 | **The held check.** The Dashboard's *A check is at the bank* with what it fits, the hold with its lines, *Let it go*, the count on the bank's day, the three Dashboard lines, and Payoffs' waiting step. | M | `heldCheck.ts`: what a check fits, the states, the lines, what each screen says. The count is a database function with a bed. | One table for a held check and its lines, with the four fence calls, and the function that counts a check once its row has posted and its day has come: run when the row posts, and once a day for a day that comes later | Kernel tests, a database bed, a walk on ZZ test jobs with a made-up bank row |
 | 4 | **Billing says so.** The badge on the Pipeline card, in its dates, with the count on the section's head. The chip on the Bill tab and Bills sent. Chasing and statements skip a held bill. **Record payment** steers a check to a hold. | M | One rule, `billHeldCheck`, read by each screen. Tests beside each reader. | None | Render tests on each screen |
 | 5 | **The customer's page and the pay page** say the check is held. | S | The page's kernel gains the line. | None | The owner's look at the words |
 | 6 | **A check in the drawer.** A paper check not yet deposited is held by hand and takes its bank row when the deposit appears. A check the bank could not read falls back here. | S | `heldCheck.ts` pairs a drawer check with a pending row, as Money in does. | None | Kernel tests |
-| 7 | **When it comes back after it was counted.** The card's *Check clearing* badge in Paid in Full. On a return, the Collections mark comes back, a sub told *Customer paid* is told otherwise, and the case names any release made on the check. | M | The returned-check kernel gains the three. Tests beside it. | A small one, to put the Collections mark back when the payments come off | Kernel tests, a played-back return on a ZZ test job |
+| 7 | **When it comes back after it was counted.** The card in Paid in Full reads *Check came back*, and wears no badge before that on the redraw's pick. On a return, the Collections mark comes back, a sub told *Customer paid* is told otherwise, and the case names any release made on the check. | M | The returned-check kernel gains the three. Tests beside it. | A small one, to put the Collections mark back when the payments come off | Kernel tests, a played-back return on a ZZ test job |
 
 Piece 1 is the safety fix for #435 as built, where Payoffs, the release tab and the check pane only warned while a check cleared.
 It is built, v2.8525.
@@ -192,11 +195,19 @@ Pieces 4 to 7 follow in any order.
 
 ### How the count works
 
-The office chose the bills when it made the hold, so the bank's posting needs no second choice.
+Rewritten 2026-11-29 for the bank's named day.
+
+The office chose the bills when it made the hold, so the count needs no second choice and no press.
+A check is counted when two things are true: the bank's row has posted, and the day the bank named has come.
 The bank's row changes to posted through the webhook or the sync, and a trigger on `mercury_transactions` already opens a returned-check case on such a change.
-The count hangs on the same change: it writes one payment a held line, dated the day the bank posted and tied to the deposit, as Accounts Receivable's own apply does.
+That change is the first moment to try the count: a check the bank clears at once, or posts on or after its named day, is counted there.
+The usual check posts a week before its day, and nothing changes at the bank on the day itself. So the same function also runs once a day and counts every held check whose row has posted and whose day has come.
+The count writes one payment a held line, dated the later of the two days, which is the bank's named day unless the bank posted late, and tied to the deposit, as Accounts Receivable's own apply does.
+By day paid then shows the check on that day, the owner's answer of 2026-11-25.
+A row that fails between the two days ends the hold with nothing counted.
 A line that no longer fits, because its bill changed or was paid another way, is left held with its reason, and the rest are counted.
 A Stripe bill paid whole by check is a ledger row, and Stripe closes it seven days after that day, as today.
+The daily run is piece 3's to choose a home for: the app already runs sweeps on a schedule, `close-held-stripe-marks` among them.
 
 ## The calls
 
@@ -219,6 +230,10 @@ Two questions the answers left open. Both were answered on 2026-11-25 (UTC) in t
   - **Asked again on 2026-11-27, after the mend to piece 1 showed two gaps.** The row put to the person: *Whether the database also refuses an early lien release from anyone but the three roles, and whether Release it anyway is held to the same three.* The answer, typed to the managing session: "yes to 1 and 2". The second is built, v2.8740 ([fragment](../../docs/recent-features/v2.8740.md)): **Release it anyway…** with money still open is a leader's, a controller's or a dev's, as it is before a check clears. The first is the database lane's own migration and is not part of that PR.
 - **Which of the bank's two days a counted check is shown on.** Call 1 counts a check on the bank's named day, about a week after the bank posts it. Call 1 of [#440](../one-day-of-money-two-screens.md) was answered the same day: *The day the bank posts it, the same rule as #437.* Once a check is counted, does By day paid show it on the day the bank posted it, where Money in shows the deposit, or on the named day? *How the count works* above dates the payment the day the bank posted, and was written before call 1 was answered.
   - **Answered 2026-11-25.** Asked *Once a check counts, which day does By day paid show it on?*, the answer was typed: "The day the bank names because sometimes checks clear instantly". Side by side with #440's call 1 as it was written earlier that day: *The day the bank posts it, the same rule as #437.* The two differ, the typed answer is the later one, and #440 is amended to it. A check the bank clears at once has one day, so the two agree there. What it frees: pieces 3 to 7 are redrawn on the bank's named day, as Next says, with By day paid on that day too. What it leaves open: the question was asked of By day paid alone. Money in shows a deposit on the day it posts, and nobody was asked whether that moves. #440's pieces 3 and 4 weigh it before one rule feeds both screens.
+
+**The redraw's own call, 2026-11-29. Not asked yet.**
+
+- **Does a counted check still wear a badge on the Pipeline card?** Pick: no. The first draw counted a check the day the bank posted it and kept *Check clearing* on the card in Paid in Full for the six days a posted check came back in. With the count on the bank's day, those days pass while the check is still held, so the redraw draws no badge after the count. The other choice keeps an amber badge for some days after it. It gates only piece 7's badge: pieces 3 to 6 do not read it.
 
 **Two answers about Accounts Receivable's window, 2026-11-25 (UTC) in the managing session.** This card is the newest that builds in that window, so two small things met by the walks of #76, which is retired, are held here. Asked *"Do all the picks on round 2, rows 1 to 22, stand?"*, the answer was "Yes, all picks", quoted from that session's record of the user's answers. The two rows read:
 
@@ -255,5 +270,5 @@ Two questions the answers left open. Both were answered on 2026-11-25 (UTC) in t
 
 Every walk runs on ZZ test jobs.
 A made-up pending bank row is played into the page for the Dashboard line and the hold, as the returned-check walks did.
-The count is proved in a database bed: a held check with three lines, the bank row set to posted, three payments read back, one line changed first and read back as left held.
-Then a failed row before posting, read back as a hold ended with no payment made.
+The count is proved in a database bed: a held check with three lines, the bank row set to posted with its named day still ahead and nothing read back as counted, then the day come and three payments read back dated that day, one line changed first and read back as left held.
+Then a row that fails after posting and before its day, read back as a hold ended with no payment made.

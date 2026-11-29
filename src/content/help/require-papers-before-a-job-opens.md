@@ -245,6 +245,8 @@ A site's secrecy asks our own people. A supply house, a sub or a GC on the site 
 3. Read each row. The row says why the company is on the site and who signs for it.
 4. Untick a company you do not want to ask.
 5. Press the blue button. The button names its count, such as {{button:blue|Ask 3 companies to sign}}.
+6. Read the window that opens. It names each company, who signs for it and the address the email goes to.
+7. Press {{button:blue|Email 3 companies}} to send. Press **Cancel** to send nothing.
 
 Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
 
@@ -253,6 +255,7 @@ With no paper marked **Secrecy agreement**, the window says so and asks nobody. 
 A row can say more.
 
 - {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
+- A paper sent from **Send a paper** counts too. It must name the address of a job or a bid here.
 - {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
 - *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
 

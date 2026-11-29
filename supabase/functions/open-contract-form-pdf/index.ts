@@ -4,9 +4,12 @@
  * staff member allowed to see it, and log the open.
  *
  * Gate (`_shared/contractFormPdfGate.ts`): dev, controller, or a pay-approved
- * master (the Person Desk pay gate). Assistants and everyone else get 403 even
- * though they can read the row. The link is handed over only once the open is
- * written to `contract_form_pdf_opens`.
+ * master (the Person Desk pay gate) open every signed form. The office (an
+ * assistant, and a master who is not pay-approved) opens a signed form that
+ * asks for no hidden number: its layout has no box marked sensitive and its
+ * row keeps no hint of one (punch list #439, the person's yes of 2026-11-29).
+ * Everyone else gets 403 even though they can read the row. The link is handed
+ * over only once the open is written to `contract_form_pdf_opens`.
  *
  * `which: 'scan'` (Contract Forms PR 6) opens the paper scan a staff member
  * keyed the answers from instead of the flattened PDF — same gate, same log.
@@ -27,7 +30,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { paperForName } from '../_shared/companyPaper.ts'
-import { formPdfOpener, formPdfRefusal, type FormPdfCaller, type FormPdfFacts } from '../_shared/contractFormPdfGate.ts'
+import { formAsksNoHiddenNumber, formPdfOpener, formPdfRefusal, type FormPdfCaller, type FormPdfFacts } from '../_shared/contractFormPdfGate.ts'
 import { partyFileWords } from '../_shared/paperSigner.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 
@@ -90,9 +93,20 @@ serve(async (req) => {
       if (readsErr) console.error('estimator_reads_paper', readsErr)
       facts.estimatorReads = reads === true
     }
+    // The office (punch list #439): an assistant, and a leader who is not pay-approved, open a signed form that asks
+    // for no hidden number. The form's layout and the row's own hints say so, read with the service role.
+    const asOffice = opener === 'office' || (opener === 'master' && !facts.payApprovedMaster)
+    if (asOffice) {
+      const { data: paper } = await admin.from('person_contract_documents').select('form_template_id, form_hints').eq('id', docId).maybeSingle()
+      const asked = paper as { form_template_id?: string | null; form_hints?: unknown } | null
+      if (asked?.form_template_id) {
+        const { data: tpl } = await admin.from('contract_form_templates').select('schema').eq('id', asked.form_template_id).maybeSingle()
+        facts.noHiddenNumber = formAsksNoHiddenNumber((tpl as { schema?: unknown } | null)?.schema, asked.form_hints)
+      } else facts.noHiddenNumber = false
+    }
     // A signed hours statement's copy (punch list #212, v2.6450) is payroll data: a dev and the controller alone, the
     // table's own line (`can_touch_hours_statement`), so anyone else who got this far is refused on that row.
-    if ((opener === 'master' && facts.payApprovedMaster) || (opener === 'estimator' && facts.estimatorReads)) {
+    if ((opener === 'master' && facts.payApprovedMaster) || (opener === 'estimator' && facts.estimatorReads) || (asOffice && facts.noHiddenNumber)) {
       const { data: hs } = await admin.from('hours_statements').select('id').eq('contract_document_id', docId).maybeSingle()
       facts.hoursStatement = Boolean(hs)
     }
