@@ -253,6 +253,7 @@
     "test:pg:coi-checked-against-a-sheet": "bash scripts/pgtest-coi-checked-against-a-sheet.sh",
     "test:pg:document-builder-picks": "bash scripts/pgtest-document-builder-picks.sh",
     "test:pg:imitated-session": "bash scripts/pgtest-imitated-session.sh",
+    "test:pg:estimator-reads-bill-lines": "bash scripts/pgtest-estimator-reads-bill-lines.sh",
     "forms:inspect": "vite-node scripts/forms/inspect.ts",
     "forms:draft": "vite-node scripts/forms/draft.ts",
     "forms:preview": "vite-node scripts/forms/preview.ts",

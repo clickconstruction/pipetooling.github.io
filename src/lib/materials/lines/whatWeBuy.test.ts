@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSpan, dollarsWords, lineIdentity, indexTeaches, monthsOfSpan, monthWords, priceEach, priceWords, quantityWords, timesWords, whatWeBuy, type BuyFilters, type CodeTeach, type PurchaseLine } from './whatWeBuy'
+import { defaultSpan, dollarsWords, lineIdentity, indexTeaches, monthsOfSpan, monthWords, priceEach, priceWords, quantityWords, timesWords, WHAT_WE_BUY_FOOT, WHAT_WE_BUY_TWIN_WORDS, whatWeBuy, whatWeBuyFoot, type BuyFilters, type CodeTeach, type PurchaseLine } from './whatWeBuy'
 
 // Made-up purchases: invented houses, codes, parts and prices.
 const line = (over: Partial<PurchaseLine> & { id: string }): PurchaseLine => ({ invoiceId: 'b1', houseId: 'h1', datedOn: '2026-10-22', lineKind: 'part', houseCode: '', description: '', unit: 'EA', pricingUnit: 'each', unitPrice: null, partId: null, quantity: null, extendedCents: null, ...over })
@@ -149,5 +149,22 @@ describe('the pieces', () => {
     expect(priceWords(869)).toBe('$869.00')
     expect(dollarsWords(1970240)).toBe('$19,702')
     expect(dollarsWords(-7680)).toBe('−$77')
+  })
+})
+
+describe('whatWeBuyFoot', () => {
+  it('says all four lines to a reader of the bills’ jobs', () => {
+    expect(whatWeBuyFoot(true)).toEqual([...WHAT_WE_BUY_FOOT])
+  })
+
+  it('leaves the split across jobs off a page with no job to filter by (punch list #298, call 7)', () => {
+    const foot = whatWeBuyFoot(false)
+    expect(foot).toHaveLength(WHAT_WE_BUY_FOOT.length - 1)
+    expect(foot.join(' ')).not.toMatch(/job/i)
+    expect(foot[0]).toBe(WHAT_WE_BUY_FOOT[0])
+  })
+
+  it('tells a digital twin in two short sentences that the bills are not theirs', () => {
+    expect(WHAT_WE_BUY_TWIN_WORDS).toBe('A digital twin does not read the supply house bills. A person who estimates does.')
   })
 })

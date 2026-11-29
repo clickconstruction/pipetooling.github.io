@@ -28,6 +28,8 @@ export function WhatToStock({ data, onOpenPrice }: { data: PurchaseData; /** Ope
     () => whatToStock({ lines: data.lines, teaches: data.teaches, partNames: data.partNames, houseNames: data.houseNames, jobsOfBill, counterBills: data.counterBills, todayYmd: today, windowDays }),
     [data, jobsOfBill, today, windowDays],
   )
+  // An estimator reads no bill's job (punch list #298, call 7): a column of noughts would say no job took the part.
+  const jobsRead = data.shares.length > 0
   const rows = showAll ? all : all.slice(0, ROWS_AT_FIRST)
   const more = all.length - rows.length
   const longest = STOCK_WINDOWS[STOCK_WINDOWS.length - 1]!
@@ -78,7 +80,7 @@ export function WhatToStock({ data, onOpenPrice }: { data: PurchaseData; /** Ope
                 <th style={head}>Part</th>
                 <th style={{ ...head, ...right }}>Trips</th>
                 <th style={{ ...head, ...right }}>At a time</th>
-                <th style={{ ...head, ...right }}>Jobs</th>
+                {jobsRead ? <th style={{ ...head, ...right }}>Jobs</th> : null}
                 <th style={{ ...head, ...right }}>Spent</th>
                 <th style={head}>Where</th>
                 <th style={head}>Read as</th>
@@ -95,7 +97,7 @@ export function WhatToStock({ data, onOpenPrice }: { data: PurchaseData; /** Ope
                   </td>
                   <td style={{ ...cell, ...right, fontWeight: 600 }}>{r.trips.toLocaleString('en-US')}</td>
                   <td style={{ ...cell, ...right }}>{atATimeWords(r.atATime)}{r.unit ? ` ${r.unit}` : ''}</td>
-                  <td style={{ ...cell, ...right }}>{r.jobs.toLocaleString('en-US')}</td>
+                  {jobsRead ? <td style={{ ...cell, ...right }}>{r.jobs.toLocaleString('en-US')}</td> : null}
                   <td style={{ ...cell, ...right }}>{dollarsWords(r.spendCents)}</td>
                   <td style={{ ...cell, color: 'var(--text-muted)' }}>{whereWords(r)}</td>
                   <td style={cell}>{r.readAs}</td>

@@ -10,7 +10,8 @@ import { isAssistantLike } from '../subcontractorLikeRole'
  * The RLS side of the same question lives in SQL: reads in
  * `sup_supply_houses_select` / `supply_house_contacts_select_office`, writes
  * behind `can_manage_supply_house_directory()` (office roles + estimator,
- * PR 2). Keep the two in step when a row here changes.
+ * PR 2), and the bills' lines in `supply_papers_estimator_purchase_read` and
+ * its twin on the lines. Keep the two in step when a row here changes.
  */
 
 export const MATERIALS_TABS = [
@@ -30,8 +31,9 @@ export type MaterialsTab = (typeof MATERIALS_TABS)[number]
 export const MATERIALS_DEFAULT_TAB: MaterialsTab = 'parts-book'
 
 /**
- * The tabs the office keeps to itself: the vendor ledger, the AP desks, the PO ledger, and What we buy (punch list
- * #298), which reads every bill's lines under the office's own read policy on `supply_papers`.
+ * The office's lanes on the strip: the vendor ledger, the AP desks, the PO ledger, and What we buy (punch list #298),
+ * which reads every bill's lines. An estimator opens two of them: the Supply houses directory, and since call 7
+ * What we buy, under their own read policy on `supply_papers` and `supply_paper_lines` (bills and credits only).
  */
 const OFFICE_ONLY_TABS: readonly MaterialsTab[] = ['supply-houses', 'job-accounts', 'po-generator', 'what-we-buy']
 
@@ -69,7 +71,7 @@ export function canAccessMaterials(role: string | null | undefined): boolean {
 /**
  * Tabs the role may open, in the page's canonical order. Office roles (dev,
  * master, assistant-like) get everything; estimators get the books, the PO
- * lanes, the Supply houses directory and On site; primaries and
+ * lanes, the Supply houses directory, What we buy and On site; primaries and
  * superintendents get the books and On site.
  */
 export function materialsTabsFor(role: string | null | undefined): readonly MaterialsTab[] {
@@ -78,8 +80,9 @@ export function materialsTabsFor(role: string | null | undefined): readonly Mate
     return MATERIALS_TABS
   }
   if (role === 'estimator') {
-    // The estimator door (PR 2): the Supply houses tab renders the Directory pane alone.
-    return inStripOrder([...READER_TABS, ...BUYER_TABS, 'supply-houses', ...ON_SITE_TABS])
+    // The estimator door (PR 2): the Supply houses tab renders the Directory pane alone. What we buy (punch list #298,
+    // call 7) draws the bills' lines for them with no job to filter by, since a bill's job stays the office's.
+    return inStripOrder([...READER_TABS, ...BUYER_TABS, 'supply-houses', 'what-we-buy', ...ON_SITE_TABS])
   }
   if (role === 'primary' || role === 'superintendent') {
     return inStripOrder([...READER_TABS, ...ON_SITE_TABS])

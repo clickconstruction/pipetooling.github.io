@@ -323,7 +323,7 @@ The "API surface" any extracted tab is handed.
 | Supply houses | ✅ (Directory + Accounts payable) | ✅ **Directory pane only** (`supplyHousesPaneFor` = `directory`) | ❌ (hidden + redirect) |
 | Held for suppliers | ✅ | ❌ (hidden + redirect) | ❌ (hidden + redirect) |
 | PO Generator | ✅ | ❌ (hidden + redirect) | ❌ (hidden + redirect) |
-| What we buy (v2.7114) | ✅ | ❌ (hidden + redirect) | ❌ (hidden + redirect) |
+| What we buy (v2.7114) | ✅ | ✅ since v2.8850: the bills' lines with no Job filter, no Jobs column and no count of bills held | ❌ (hidden + redirect) |
 | On site (v2.6851) | ✅ the Materials desk, with a row's **Labels** and **Open on the phone screen** | ✅ their jobs with boxes, as doors to the Tally's On site tab | ✅ the same doors, no money |
 
 The guard effect (396–445) rewrites disallowed `?tab=` values to `parts-book` (`replace: true`), writes `parts-book` when `?tab=` is missing, and rewrites the legacy `price-book` / `templates-po` slugs; while the role is still loading it honours a known slug and decides nothing about access.
