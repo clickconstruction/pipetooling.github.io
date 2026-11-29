@@ -225,6 +225,14 @@ describe('Bids page render smoke — the default landing', () => {
       expect(await screen.findByText('There is no signal, so Bids cannot open. It opens by itself when the signal is back.')).toBeTruthy()
       expect(screen.queryByText('You do not have access to Bids.')).toBeNull()
       expect(stripButton('bid-board')).toBeNull()
+      // The signal comes back and the role reads: the page opens by itself, as the sentence said.
+      smoke.role = 'dev'
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true })
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(await screen.findByRole('button', { name: 'Bid Board' })).toBeTruthy()
+      expect(screen.queryByText('There is no signal, so Bids cannot open. It opens by itself when the signal is back.')).toBeNull()
     } finally {
       if (onLine) Object.defineProperty(window.navigator, 'onLine', onLine)
       else Reflect.deleteProperty(window.navigator, 'onLine')
