@@ -19,6 +19,7 @@ export function JobFormFactRow({
   labelIcon,
   labelNoWrap = false,
   value,
+  valueWraps = false,
   valueTail,
   expanded = false,
   onToggle,
@@ -31,6 +32,11 @@ export function JobFormFactRow({
   labelNoWrap?: boolean
   /** Collapsed summary; null renders a muted em dash. */
   value: ReactNode | null
+  /**
+   * The value runs onto more lines and is never cut. For a value that carries its own press: the one-line clamp cut
+   * the Pay calendar door's reach to the 23 px of its words, and hid the door behind a long payer's name (finding 430).
+   */
+  valueWraps?: boolean
   /** Rendered after the value, outside the ellipsis clamp (chips, inline links). */
   valueTail?: ReactNode
   expanded?: boolean
@@ -58,7 +64,8 @@ export function JobFormFactRow({
           gap: '0.5rem',
           width: '100%',
           minHeight: phone ? 44 : undefined,
-          padding: phone ? '0.4rem 0.15rem' : '0.5rem 0.15rem',
+          // A value that wraps can end on its press: 11 px above and below keep that press's 44 px reach inside the row.
+          padding: phone ? (valueWraps ? '11px 0.15rem' : '0.4rem 0.15rem') : '0.5rem 0.15rem',
           borderBottom: !last || expanded ? '1px solid var(--border)' : 'none',
           cursor: toggle ? 'pointer' : 'default',
         }}
@@ -89,7 +96,7 @@ export function JobFormFactRow({
           }}
         >
           {value != null ? (
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={valueWraps ? { minWidth: 0, overflowWrap: 'anywhere' } : { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {value}
             </span>
           ) : null}

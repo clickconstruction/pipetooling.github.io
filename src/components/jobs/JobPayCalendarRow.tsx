@@ -42,5 +42,6 @@ export default function JobPayCalendarRow({ job, labelIcon }: { job: JobWithDeta
     }
   }, [bidId])
   if (!opener || !payer || !isStagesOfficeRole(role)) return null
-  return <JobFormFactRow label="Pay calendar" labelIcon={labelIcon} value={<PayCalendarLine payerId={payer.id} payerName={payer.name} job={payCalendarJobOf(job)} variant="row" offer={offer} />} />
+  // The value wraps: it is a line of words that ends on the door, and held to one line the door was cut or hidden.
+  return <JobFormFactRow label="Pay calendar" labelIcon={labelIcon} valueWraps value={<PayCalendarLine payerId={payer.id} payerName={payer.name} job={payCalendarJobOf(job)} variant="row" offer={offer} />} />
 }
