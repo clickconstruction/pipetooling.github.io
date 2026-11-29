@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+import { SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskRows, siteAskSummary, siteCompanySub, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
 
 // Every company here is made up.
 const seen: SiteCompanySeen[] = [
@@ -119,5 +119,57 @@ describe('who signs for a supply house', () => {
     expect(supplyHouseSigner([people[0]!], null, { name: 'Quote Desk', email: 'quotes@example.com' })).toEqual({ name: 'Quote Desk', email: 'quotes@example.com' })
     expect(supplyHouseSigner([people[0]!], null, { name: 'Quote Desk', email: ' ' })).toBeNull()
     expect(supplyHouseSigner([], null)).toBeNull()
+  })
+})
+
+describe('what the site’s own papers say of each company', () => {
+  const companies = gatherSiteCompanies(seen)
+  const names = new Map<string, string[]>([
+    ['supply_house:sh-1', ['party:c-sh1', 'party:c-sh1-rep']],
+    ['gc:c-1', ['party:c-gc']],
+    ['trade:t-1', ['party:c-trade']],
+  ])
+  const rows = [
+    { person_name: 'party:c-sh1-rep', document_name: 'Vendor paper', status: 'sent', sent_at: '2026-11-26T15:00:00Z', signer_last_viewed_at: null, signed_at: null },
+    { person_name: 'party:c-gc', document_name: 'Vendor paper', status: 'sent', sent_at: '2026-11-25T15:00:00Z', signer_last_viewed_at: '2026-11-25T16:00:00Z', signed_at: null },
+    { person_name: 'party:c-trade', document_name: 'Vendor paper', status: 'signed', sent_at: '2026-11-19T15:00:00Z', signer_last_viewed_at: '2026-11-20T10:00:00Z', signed_at: '2026-11-20' },
+    { person_name: 'party:c-trade', document_name: 'Another paper', status: 'sent', sent_at: '2026-11-27T15:00:00Z', signer_last_viewed_at: null, signed_at: null },
+    { person_name: 'party:c-gc', document_name: 'Vendor paper', status: 'draft', sent_at: null, signer_last_viewed_at: null, signed_at: null },
+  ]
+  it('reads signed, out and opened by the paper’s own name, on any contact that is the company', () => {
+    const states = sitePaperStates(companies, names, rows, 'Vendor paper')
+    expect(states.get('supply_house:sh-1')).toEqual({ status: 'out', day: '2026-11-26', opened: false })
+    expect(states.get('gc:c-1')).toEqual({ status: 'out', day: '2026-11-25', opened: true })
+    expect(states.get('trade:t-1')).toEqual({ status: 'signed', day: '2026-11-20', opened: true })
+  })
+  it('a company with no paper, a draft never sent, or a paper by another name has no entry', () => {
+    const states = sitePaperStates(companies, names, rows, 'Vendor paper')
+    expect(states.has('supply_house:sh-2')).toBe(false)
+    expect(sitePaperStates(companies, names, [rows[4]!], 'Vendor paper').size).toBe(0)
+    expect(sitePaperStates(companies, names, rows, 'Another paper').get('trade:t-1')).toEqual({ status: 'out', day: '2026-11-27', opened: false })
+  })
+  it('a signature wins over a later copy that is out', () => {
+    const both = [rows[2]!, { ...rows[0]!, person_name: 'party:c-trade' }]
+    expect(sitePaperStates(companies, names, both, 'Vendor paper').get('trade:t-1')?.status).toBe('signed')
+  })
+})
+
+describe('the run', () => {
+  const rows = siteAskRows(gatherSiteCompanies(seen), new Map())
+  it('asks each ticked company in turn, keeps going past one that fails, and names it with its reason', async () => {
+    const asked: string[] = []
+    const out = await runSiteAsk(rows, new Set(['supply_house:sh-1', 'gc:c-1', 'trade:t-1']), async (r) => {
+      asked.push(r.key)
+      if (r.key === 'gc:c-1') throw new Error('The address bounced.')
+    })
+    expect(asked).toEqual(['supply_house:sh-1', 'gc:c-1', 'trade:t-1'])
+    expect(out.done).toEqual(['supply_house:sh-1', 'trade:t-1'])
+    expect(out.failed).toEqual([{ key: 'gc:c-1', name: 'Sample Builders', reason: 'The address bounced.' }])
+  })
+  it('never asks a held row or a signed one, ticked or not', async () => {
+    const withSigned = siteAskRows(gatherSiteCompanies(seen), new Map([['trade:t-1', { status: 'signed' as const, day: '2026-11-20', opened: true }]]))
+    const asked: string[] = []
+    await runSiteAsk(withSigned, new Set(withSigned.map((r) => r.key)), async (r) => void asked.push(r.key))
+    expect(asked).toEqual(['supply_house:sh-1', 'gc:c-1'])
   })
 })
