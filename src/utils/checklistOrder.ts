@@ -23,7 +23,7 @@ export async function getNextDisplayOrders(
         .in('user_id', userIds)
       return result
     },
-    'get next display orders for checklist assignees'
+    'load task list order'
   )
   // One past the highest each person holds: the rule is the send's own (`nextDisplayOrders`), shared with the dev seat.
   return nextDisplayOrders((data ?? []) as Array<{ user_id: string; display_order: number | null }>, userIds)

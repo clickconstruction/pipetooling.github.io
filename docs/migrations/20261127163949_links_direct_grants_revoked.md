@@ -2,6 +2,8 @@
 
 INSERT and UPDATE on the correction links are revoked from the signed-in role. Punch list #315, the audit's leak, the last of three steps, on the person's pick of 2026-11-27: *A, the door*. The pick covers the build. The push waits on its own yes, **and on v2.8730's client being live** (see *Order*).
 
+**Applied** to prod on 2026-11-29 at 11:16 UTC with `bash scripts/db-push.sh`, after #10226 merged, the plain push asking for `--include-all`, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC that day, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 `person_file_amendments` ([`20261112050000`](./20261112050000_person_file_amendments.md)) has a guard, a BEFORE trigger, that answers before the row policy: *is not on any file*, *both ends of a link belong to the one person's file*, *that link already stands*, and the policy's words for the rest. An insert that named two ids, sent by anyone signed in, learned where each stood. The insert never landed, and the ids are random ones a caller would have to hold already.

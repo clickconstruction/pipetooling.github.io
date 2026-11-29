@@ -2,6 +2,8 @@
 
 A ZZ test job sends no Ready to bill notice. Punch list #443, row 7's walk, on the owner's answer of 2026-11-27 (*Yes, build it*). The yes covers the build. The push waits on its own.
 
+**Applied** to prod on 2026-11-27 at about 07:06 UTC, after #10018 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,531 versions applied against 1,531 files on `origin/main` at 15:41 UTC on 2026-11-29, this version among them (read in the docs pass after #10223).
+
 ## Why
 
 A void that takes a job's last billed bill moves the job from Billed back to Ready to bill: `syncJobToReadyToBillIfNoBilledInvoicesRemain` calls `update_job_status`. Every move into `ready_to_bill` fires `enqueue_ready_to_bill_notification_au` on `jobs_ledger` ([`20260819230000_ready_to_bill_notifications.sql`](../../supabase/migrations/20260819230000_ready_to_bill_notifications.sql)), whose function queues one `paid_job_email_queue` row of kind `ready_to_bill`. The `paid-job-email` drain sends that row, by email and by push, to the people on the office's Ready to Bill list within about 15 minutes. Nothing on that path left a test job out. So voiding a ZZ test job's test bill, the press row 7 was built to walk, told real people that a job that is not real was ready to bill. The same held for every other move of a ZZ test job into Ready to bill.

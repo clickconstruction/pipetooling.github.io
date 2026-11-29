@@ -94,7 +94,8 @@ vi.mock('../lib/supabase', () => {
       from: (table: string) =>
         table === 'users'
           ? makeBuilder(table, db.users, { role: 'dev' })
-          : makeBuilder(table, db.rows[table] ?? [], table === 'checklist_items' ? { id: 'item-1' } : null),
+          : // A write that answers its row answers an id, as the server does: Send reads each one since finding 488.
+            makeBuilder(table, db.rows[table] ?? [], table === 'checklist_items' ? { id: 'item-1' } : table === 'checklist_instances' ? { id: 'day-1' } : null),
     },
   }
 })
