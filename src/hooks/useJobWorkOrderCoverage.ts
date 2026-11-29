@@ -9,8 +9,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { buildJobWorkOrderCoverage, type JobWorkOrderCoverage, type WorkOrderRowLike } from '../lib/subWorkOrders/workOrderCoverage'
+import { WORK_ORDER_CHANGED_EVENT, emitWorkOrderChanged } from '../lib/subWorkOrders/workOrderChangedEvent'
 
-export const WORK_ORDER_CHANGED_EVENT = 'work-order-changed'
+/** The event a changed work order raises, and the call that raises it. Both live in `src/lib/subWorkOrders/workOrderChangedEvent.ts`, so the fill-in deck can raise it without reading this hook (punch list #434). */
+export { WORK_ORDER_CHANGED_EVENT, emitWorkOrderChanged }
 
 const SELECT = 'id, status, amount, display_name, job_id, labor_job_id, step_id, record_id, offered_at, offer_expires_at, signed_at, accepted_at, declined_at, decline_reason, created_at'
 
@@ -57,7 +59,3 @@ export function useJobWorkOrderCoverage(job: { id: string; hcp_number: string } 
   return { coverage, rows, reload }
 }
 
-/** Tell every mounted coverage reader that a work order changed. */
-export function emitWorkOrderChanged(): void {
-  window.dispatchEvent(new Event(WORK_ORDER_CHANGED_EVENT))
-}

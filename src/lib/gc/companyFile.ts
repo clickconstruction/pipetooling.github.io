@@ -2,6 +2,7 @@
  * GC mode, the real build, the Board's B2: a company window's documents and a customer's activity, moved word for word from the GC mode prototype
  * (branch spike/gc-mode, `gcCompanyFile.ts`).
  */
+import { dayWithItsYear } from '../dayWithItsYear'
 import { paperSendActivity, paperSentWords } from './paperSend'
 import type { GcCustomer, GcProject, GcState, PaperKind, Partner, PromiseKind, TradePackage } from './types'
 import { daysUntil, money, shortDate, weekdayDate } from './words'
@@ -82,10 +83,10 @@ export function partnerDocuments(state: GcState, partner: Partner, links: { coiR
     const days = daysUntil(partner.coiExpires, state.today)
     company.push(
       days < 0
-        ? { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'missing', statusWords: `ran out ${shortDate(partner.coiExpires)}`, meta: 'Nothing they do for us is covered until the renewed one comes in.' }
+        ? { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'missing', statusWords: `ran out ${dayWithItsYear(partner.coiExpires, state.today)}`, meta: 'Nothing they do for us is covered until the renewed one comes in.' }
         : days <= 30
-          ? { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'soon', statusWords: `runs out ${shortDate(partner.coiExpires)}`, meta: `In ${days} ${days === 1 ? 'day' : 'days'}. Ask for the renewed certificate.` }
-          : { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'ok', statusWords: `good to ${shortDate(partner.coiExpires)}`, meta: `Runs out in ${days} days.` },
+          ? { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'soon', statusWords: `runs out ${dayWithItsYear(partner.coiExpires, state.today)}`, meta: `In ${days} ${days === 1 ? 'day' : 'days'}. Ask for the renewed certificate.` }
+          : { key: DOC_KEYS.insurance, title: 'Insurance certificate', status: 'ok', statusWords: `good to ${dayWithItsYear(partner.coiExpires, state.today)}`, meta: `Runs out in ${days} days.` },
     )
   }
   // One it sent from its portal waits for the office's look (P5b-2m): it counts for nothing until it is marked good, so

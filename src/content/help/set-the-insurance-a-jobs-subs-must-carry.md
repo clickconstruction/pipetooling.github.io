@@ -221,7 +221,7 @@ A trade sends its certificate of insurance from its own page. The row says where
 
 - {{chip:gray|No certificate yet}} means they have sent none for this job.
 - {{chip:yellow|Certificate came in Nov 18}} means one waits for your look.
-- {{chip:green|Certificate good to Mar 3}} means you checked it, and names its last day.
+- {{chip:green|Certificate good to Mar 3}} means you checked it, and names its last day. A last day in another year says its year, as in {{chip:green|Certificate good to Mar 3, 2027}}.
 - {{chip:yellow|The sheet changed since their certificate}} means you published a new name, place or amount since.
 - {{chip:yellow|Their certificate ran out Mar 3}} means its last day has come.
 - {{chip:gray|Sent back Nov 20, 2 things missing}} means you asked them for a new one. The row lists what was missing.

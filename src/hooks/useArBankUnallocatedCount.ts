@@ -2,26 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { BANKING_SORTING_CONFIG_VERSION, resolveBankPaymentsSortingConfigForAr } from '../lib/bankingSortingConfig'
 import { withSupabaseRetry } from '../utils/errorHandling'
-import { isAssistantLike } from '../lib/subcontractorLikeRole'
+import { canRoleUseArBankCount, canRoleSeeArBankUnallocatedOrgNudge, canRoleSeeArBankUnallocatedDashboardBanner } from '../lib/arBankUnallocatedRoles'
 
-/**
- * Who may ask for the count: dev, master_technician, assistant and controller, the four roles
- * `count_mercury_transactions_for_bank_payments` answers. A primary came out of that list in the database
- * (v2.7931) and out of this one (v2.8030), so their page never fires a call that can only be refused.
- */
-export function canRoleUseArBankCount(role: string | null): boolean {
-  return role === 'dev' || role === 'master_technician' || isAssistantLike(role)
-}
-
-/** Dashboard / Quickfill unallocated-deposits banner, `/accounts-receivable` — the same office roles as {@link canRoleUseArBankCount}. */
-export function canRoleSeeArBankUnallocatedOrgNudge(role: string | null): boolean {
-  return role === 'dev' || role === 'master_technician' || isAssistantLike(role)
-}
-
-/** Dashboard tally-row Unallocated bank deposits banner only. Quickfill, `/accounts-receivable`, and Jobs deep links use {@link canRoleSeeArBankUnallocatedOrgNudge}. */
-export function canRoleSeeArBankUnallocatedDashboardBanner(role: string | null): boolean {
-  return role === 'dev' || isAssistantLike(role)
-}
+/** Who may ask for the count and who sees each line. The three gates live in `src/lib/arBankUnallocatedRoles.ts`, so Needs you can read one without reading this hook (punch list #434). */
+export { canRoleUseArBankCount, canRoleSeeArBankUnallocatedOrgNudge, canRoleSeeArBankUnallocatedDashboardBanner }
 
 /**
  * Count of Mercury transactions with allocatable AR balance (same filter as Jobs Accounts Receivable modal).

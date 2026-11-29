@@ -26,6 +26,7 @@ import { CLOCK_OVERLAP_WARNING_EPS_MS, hasPairwiseClockIntervalOverlap } from '.
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useDocumentVisibility } from './useDocumentVisibility'
 import { sortPendingSessionsOldestFirst } from '../lib/myTeamApprovals'
+import type { TodaySessionStripRow } from '../lib/dayJobMixPercentages'
 
 /** Max UUIDs in Realtime `user_id=in.(...)` filter (avoid oversized filter strings). */
 const CLOCK_SESSIONS_REALTIME_IN_FILTER_MAX_IDS = 80
@@ -113,41 +114,8 @@ function sessionDurationSeconds(
   return Math.max(0, Math.floor((outMs - inMs) / 1000))
 }
 
-export type TodaySessionStripRow = {
-  id: string
-  user_id: string
-  clocked_in_at: string
-  clocked_out_at: string | null
-  approved_at: string | null
-  rejected_at: string | null
-  revoked_at: string | null
-  /** Present for dashboard today strip (split salary gap visibility). */
-  origin?: string | null
-  salary_segment_index?: number | null
-  clock_in_lat?: number | null
-  clock_in_lng?: number | null
-  clock_out_lat?: number | null
-  clock_out_lng?: number | null
-  clock_in_location_source?: string | null
-  clock_out_location_source?: string | null
-  notes: string | null
-  job_ledger_id: string | null
-  bid_id: string | null
-  users: { name: string | null } | null
-  jobs_ledger: {
-    hcp_number: string | null
-    job_name: string | null
-    job_address: string | null
-    service_type_id?: string | null
-  } | null
-  bids: {
-    bid_number: string | null
-    project_name: string | null
-    address: string | null
-    service_type_id?: string | null
-    customers: { name: string | null } | null
-  } | null
-}
+/** One clock session on today's strip. The type lives in `src/lib/dayJobMixPercentages.ts`, beside the kernel that reads the rows (punch list #434). */
+export type { TodaySessionStripRow }
 
 function optimisticPatchTodayStripRow(row: TodaySessionStripRow, patch: AssignSessionJobSavedPatch): TodaySessionStripRow {
   if (row.id !== patch.sessionId) return row

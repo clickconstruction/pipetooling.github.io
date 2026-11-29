@@ -34,6 +34,7 @@ import { DevelopmentChipConfirm, type ChipConfirmRow } from '../components/devel
 import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useAuth } from '../hooks/useAuth'
 import { DevelopmentSitePapers } from '../components/developments/DevelopmentSitePapers'
+import { SiteAskPress } from '../components/developments/SiteAskPress'
 import { SiteSecrecy } from '../components/jobs/SiteSecrecy'
 import { DevelopmentPartsCard, type SitePlansWrites } from '../components/developments/DevelopmentPartsCard'
 import { DevelopmentPlansByDate } from '../components/developments/DevelopmentPlansByDate'
@@ -271,6 +272,8 @@ export default function DevelopmentPage() {
     }
   }, [feedQuery, searchingHeads, developmentId, showToast])
   const [busy, setBusy] = useState(false)
+  // A bump after the ask-everyone window closes, so Papers for this site reads what just went.
+  const [papersLook, setPapersLook] = useState(0)
   const [notThese, setNotThese] = useState<Set<string>>(() => readNotThese(developmentId))
   const [backfillJob, setBackfillJob] = useState<MemberJob | null>(null)
   // The GC contact sheet (the Gray Fox spike, 2026-11-02): the head's contact edited here, onto the site's bids.
@@ -1516,7 +1519,7 @@ export default function DevelopmentPage() {
           {people.onSite ? (
             <>
               <strong style={{ color: 'var(--text-strong)' }}>{people.onSite.names.length ? people.onSite.names.join(', ') : 'a crew'}</strong>
-              {people.onSite.jobLabel ? <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobLabel}</span> : null}
+              <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobWords}</span>
               {people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(people.onSite.since)}</span> : null}
             </>
           ) : (
@@ -1833,7 +1836,18 @@ export default function DevelopmentPage() {
         </Card>
 
         {/* Papers for this site (punch list #439): what outside companies were sent for this development or a job in it. Drawn only when there is one. */}
-        <DevelopmentSitePapers developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+
+        {/* Ask every outside company on this site (punch list #439): one press for the vendor's paper. The office's four roles. */}
+        <SiteAskPress
+          role={role}
+          site={{ kind: 'development', developmentId: dev.id, name: dev.name }}
+          reach={{
+            jobs: [...shown.jobs, ...atAddress.jobs].map((j) => ({ id: j.id, number: j.hcp_number ?? (j.click_number != null ? String(j.click_number) : null), gcCustomerId: j.gc_customer_id ?? null })),
+            bidIds: [...shown.bids, ...atAddress.bids].map((b) => b.id),
+          }}
+          onAsked={() => setPapersLook((n) => n + 1)}
+        />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
         <SiteSecrecy

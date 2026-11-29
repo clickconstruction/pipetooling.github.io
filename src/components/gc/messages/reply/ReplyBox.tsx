@@ -322,6 +322,14 @@ export function ReplyBox({
     wasFolded.current = folded
     if (opened) showReplyFoot(rootRef.current)
   }, [folded])
+  // Finding 415: a kind pick makes the box taller (Text adds the Send them presses, two lines on a small phone).
+  // With the keyboard down the room did not fall, the box did not wake, and a tapped chip takes no focus on an
+  // iPhone, so nothing brought the taller box's foot up. A pick is the person's own press in the box: the column
+  // follows the foot after each one, once the new kind is drawn.
+  const [kindPicks, setKindPicks] = useState(0)
+  useEffect(() => {
+    if (kindPicks > 0) showReplyFoot(rootRef.current, { ownPress: true })
+  }, [kindPicks])
   const foldOnPressOut = useCallback(() => {
     setPressedOut(true)
     setWoke(false)
@@ -743,6 +751,7 @@ export function ReplyBox({
               if (settling.active) return
               setKind(k.kind)
               setWoke(true)
+              setKindPicks((n) => n + 1)
             }}
             style={{ ...KIND_LOOK[k.kind], borderWidth: 1, borderStyle: 'solid', borderRadius: 6, padding: '0.2rem 0.7rem', fontSize: '0.82rem', cursor: settling.active ? 'not-allowed' : 'pointer', ...(shown === k.kind ? RING : null) }}
           >

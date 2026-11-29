@@ -1,7 +1,9 @@
 import { supabase } from '../supabase'
-import { JOB_BUDGET_CHANGED_EVENT } from '../../hooks/useJobBudget'
 import type { AwardBaselineRpcArgs } from './awardBaseline'
 import { saveBidLaborRate } from './bidLaborRateIo'
+
+/** A baseline landed on some job (punch list #234 PR 1a): the Needs you line's count reads again. */
+export const JOB_BUDGET_CHANGED_EVENT = 'job-budget-changed'
 
 /**
  * The award's one write, shared by New Job's Create Job, the Costs strip's late award and the Quickfill

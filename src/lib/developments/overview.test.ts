@@ -190,8 +190,54 @@ describe('sitePeople', () => {
     expect(sitePeople({ members, names, teamMembers, jobLabel })).toEqual({
       gcContact: { name: 'Pat Ridgeway', phone: '555-0100', email: null },
       estimating: ['Dana', 'Mel'],
-      onSite: { names: ['Luis', 'Mel'], jobLabel: 'Lot 4', since: '2026-10-27' },
+      onSite: { names: ['Luis', 'Mel'], jobCount: 2, jobWords: '2 jobs', since: '2026-10-27' },
     })
+  })
+  it('one working job: its crew, on that job by name (finding 409)', () => {
+    const members = {
+      bids: [],
+      jobs: [
+        job({ id: 'JP1101', job_name: 'Lot 3', status: 'working', last_work_date: '2026-10-10' }),
+        job({ id: 'JP1103', job_name: 'Lot 5', status: 'billed', last_work_date: '2026-10-28' }),
+      ],
+    }
+    const teamMembers = [{ job_id: 'JP1101', user_id: 'mel' }, { job_id: 'JP1103', user_id: 'dana' }]
+    expect(sitePeople({ members, names, teamMembers, jobLabel }).onSite).toEqual({ names: ['Mel'], jobCount: 1, jobWords: 'Lot 3', since: '2026-10-10' })
+  })
+  it('two working jobs with two teams: every crew is named, and the words say two jobs, never one of them (finding 409)', () => {
+    const members = {
+      bids: [],
+      jobs: [
+        job({ id: 'JP1139', job_name: 'Lot 9', status: 'working', last_work_date: '2026-11-20' }),
+        job({ id: 'JP1113', job_name: 'Lot 2', status: 'working', last_work_date: '2026-11-24' }),
+      ],
+    }
+    const teamMembers = [
+      { job_id: 'JP1139', user_id: 'dana' }, { job_id: 'JP1113', user_id: 'dana' }, { job_id: 'JP1113', user_id: 'mel' }, { job_id: 'JP1113', user_id: 'luis' },
+    ]
+    const onSite = sitePeople({ members, names, teamMembers, jobLabel }).onSite
+    expect(onSite).toEqual({ names: ['Dana', 'Mel', 'Luis'], jobCount: 2, jobWords: '2 jobs', since: '2026-11-24' })
+    expect(onSite!.jobWords).not.toContain('Lot')
+  })
+  it('equal last work dates, or none: the read’s order does not move the names (finding 409)', () => {
+    const a = job({ id: 'JP1139', job_name: 'Lot 9', status: 'working', last_work_date: '2026-11-24' })
+    const b = job({ id: 'JP1113', job_name: 'Lot 2', status: 'working', last_work_date: '2026-11-24' })
+    const teamMembers = [{ job_id: 'JP1139', user_id: 'dana' }, { job_id: 'JP1113', user_id: 'mel' }, { job_id: 'JP1113', user_id: 'luis' }]
+    const oneWay = sitePeople({ members: { bids: [], jobs: [a, b] }, names, teamMembers, jobLabel }).onSite
+    const theOther = sitePeople({ members: { bids: [], jobs: [b, a] }, names, teamMembers, jobLabel }).onSite
+    expect(oneWay).toEqual(theOther)
+    // The job that sorts first by its label leads: Lot 2's crew, then Lot 9's.
+    expect(oneWay!.names).toEqual(['Mel', 'Luis', 'Dana'])
+
+    const undated = (id: string, job_name: string) => job({ id, job_name, status: 'working', last_work_date: null })
+    const c = undated('JP1202', 'Lot 12')
+    const d = undated('JP1201', 'Lot 4')
+    const crews = [{ job_id: 'JP1202', user_id: 'dana' }, { job_id: 'JP1201', user_id: 'luis' }]
+    const first = sitePeople({ members: { bids: [], jobs: [c, d] }, names, teamMembers: crews, jobLabel }).onSite
+    const second = sitePeople({ members: { bids: [], jobs: [d, c] }, names, teamMembers: crews, jobLabel }).onSite
+    expect(first).toEqual(second)
+    // Lot 4 before Lot 12: numbers sort as numbers.
+    expect(first).toEqual({ names: ['Luis', 'Dana'], jobCount: 2, jobWords: '2 jobs', since: null })
   })
 })
 

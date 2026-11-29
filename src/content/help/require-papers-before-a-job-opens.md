@@ -2,7 +2,7 @@
 title: require papers before a job opens
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: papers before a job opens, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, contract library, open the contract library, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
+keywords: papers before a job opens, ask every outside company, vendor NDA, supply house, GC's own form, their own form, propose, proposal, stricter setting, take it, decline, NDA, site rules, required papers, sign before the job, job documents, contract book, contract library, open the contract library, signing link, roster, who has signed, built from settings, job settings, basis, level, sign again, secrecy on this site, turn on secrecy, whole site, development, not asked
 order: 76
 ---
 A job can require papers. An NDA, site rules or a GC's own form are common ones. Everyone signs each paper, the office too. You set them on the job's **Documents** tab.
@@ -199,6 +199,28 @@ On a job, the site's paper has no **Take off**. Open the development's page and 
 
 An estimator can read the block. Only the office can turn secrecy on or off.
 
+## Ask the outside companies on the site
+
+A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.
+
+1. Open the development's page and find **Outside companies on this site**.
+2. Press **Ask every outside company on this site…**. A window lists each company on a job or a bid there.
+3. Read each row. The row says why the company is on the site and who signs for it.
+4. Untick a company you do not want to ask.
+5. Press the blue button. The button names its count, such as {{button:blue|Ask 3 companies to sign}}.
+
+Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
+
+A row can say more.
+
+- {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
+- {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
+- *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
+
+A company that fails stays in the window with its reason. The rest are still asked.
+
+A sub is held for now. A sub's own paper cannot name a site yet.
+
 ## Build the site's paper from settings
 
 A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
@@ -213,6 +235,8 @@ A paper built from settings is not in the panel's list. Such a paper's settings 
 The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
 
 A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
+
+The same window opens from Settings. A built paper's card there has **Keep its words as a paper**. That road is in [change a contract clause](/help/change-a-contract-clause#keep-a-built-paper-s-words-for-a-site).
 
 The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
 

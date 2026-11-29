@@ -4,24 +4,13 @@
  * hook does not call it for them at all.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../supabase'
-import { withSupabaseRetry } from '../../utils/errorHandling'
-import { todayYmdInAppTz } from '../../utils/dateUtils'
-import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
-import { buildTrialVerdictCards, type TrialVerdictCard, type TrialVerdictFeedRow } from './trialVerdicts'
+import { todayYmdInAppTz } from '../utils/dateUtils'
+import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
+import { buildTrialVerdictCards, type TrialVerdictCard, type TrialVerdictFeedRow } from '../lib/hiring/trialVerdicts'
+import { canEverLeadTrialHelper, fetchTrialVerdictFeed } from '../lib/hiring/trialVerdictFeedIo'
 
-/** Roles the Supervision rule can ever make a supervisor (src/lib/people/supervision.ts). */
-const CAN_LEAD_ROLES = new Set(['master_technician', 'helpers', 'subcontractor'])
-
-export function canEverLeadTrialHelper(role: string | null | undefined): boolean {
-  return role != null && CAN_LEAD_ROLES.has(role)
-}
-
-/** Fetch once, outside React — the clock-out path asks right after the punch lands. */
-export async function fetchTrialVerdictFeed(includeOpen: boolean): Promise<TrialVerdictFeedRow[]> {
-  const data = await withSupabaseRetry(() => supabase.rpc('trial_helpers_i_led_today', { p_include_open: includeOpen }), 'trial_helpers_i_led_today')
-  return Array.isArray(data) ? (data as unknown as TrialVerdictFeedRow[]) : []
-}
+/** The read and the role gate live in `src/lib/hiring/trialVerdictFeedIo.ts`; this hook reads a context, so it lives here (punch list #434). */
+export { canEverLeadTrialHelper, fetchTrialVerdictFeed }
 
 export function useTrialVerdictFeed(opts: { enabled: boolean; includeOpen: boolean }): { cards: TrialVerdictCard[]; loaded: boolean; reload: () => Promise<void> } {
   const { enabled, includeOpen } = opts

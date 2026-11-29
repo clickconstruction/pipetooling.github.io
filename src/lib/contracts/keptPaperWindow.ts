@@ -12,6 +12,10 @@ export const KEPT_WINDOW_WORDS = {
   title: 'Build a paper from settings',
   /** The press on the site's panel that opens the window. */
   open: 'Build one from settings',
+  /** The press on a built paper's own card, in Settings, that opens the same window on that paper. */
+  openFromCard: 'Keep its words as a paper',
+  /** Under that press: what the kept paper is for. */
+  fromCardHint: 'A site’s secrecy takes a paper of plain words. Keep this paper’s words for one level as such a paper.',
   pickPaper: 'Which paper is it built from?',
   none: 'No paper in the Contract library is built from settings yet.',
   noneTail: 'A paper’s settings are made in Settings, under Contracts and clauses.',

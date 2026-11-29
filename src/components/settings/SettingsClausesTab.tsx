@@ -6,12 +6,17 @@ import { approvedToast, approveProposal, orWords, scopeFor, type ClauseBook, typ
 import { liveClauses, scopeWords, settingsView, type Clause, type ContractPaper } from '../../lib/contracts/assemble'
 import { buildablePapers, clauseHistory, clausePaperAnchor, clausePaperCards, paperFromRow, paperReadWords, tradeChoices, type ClausePaperCard } from '../../lib/contracts/clauseRows'
 import { approveClauseProposal, loadClauseLibrary, markPaperRead, tellClauseEditor, type ClauseLibrary } from '../../lib/contracts/clausesIo'
+import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { bookGaps, whenWords } from '../../lib/contracts/paperSettings'
+import { isOfficeRole } from '../../lib/doorRoles'
+import type { BookPaperRow } from '../../lib/jobs/jobPapers'
+import { supabaseJobPapersIo } from '../../lib/jobs/jobPapersIo'
 import { formatDenverDateTimeShort, formatWorkDateYmdMonthDayShort, todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ClauseDeclineWindow } from '../contracts/ClauseDeclineWindow'
 import { ClauseEditWindow, type ClauseEditMode } from '../contracts/ClauseEditWindow'
 import { ClausePreviewWindow } from '../contracts/ClausePreviewWindow'
+import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
 import { PaperSettingsWindow } from '../contracts/PaperSettingsWindow'
 import { clauseButtonStyle, clauseInputStyle, clausePrimaryStyle } from '../contracts/clauseStyles'
 import { EmptyState } from '../EmptyState'
@@ -62,6 +67,9 @@ export function SettingsClausesTab() {
   const [readOf, setReadOf] = useState<string | null>(null)
   const [readName, setReadName] = useState('')
   const [readOn, setReadOn] = useState('')
+  // A built paper's words kept as a paper of plain words (punch list #451): the window, opened on that paper.
+  const [keeping, setKeeping] = useState<{ sourceId: string; book: BookPaperRow[] } | null>(null)
+  const canKeep = isOfficeRole(role)
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +104,18 @@ export function SettingsClausesTab() {
       await load()
     } catch (e) {
       showToast(formatErrorMessage(e), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** The library is read as the site's panel reads it, so the window can offer a paper already kept at the level. */
+  const openKeep = async (paper: ContractPaper) => {
+    setBusy(paper.id)
+    try {
+      setKeeping({ sourceId: paper.id, book: await supabaseJobPapersIo.readBook() })
+    } catch (e) {
+      showToast(formatErrorMessage(e, 'The Contract library did not read.'), 'error')
     } finally {
       setBusy(null)
     }
@@ -261,6 +281,11 @@ export function SettingsClausesTab() {
                   {`Mark revision ${paper.revision} as read by an attorney`}
                 </button>
               )}
+              {canKeep && paper.revision >= 1 && (
+                <button type="button" disabled={busy === paper.id} onClick={() => void openKeep(paper)} style={small} title={KEPT_WINDOW_WORDS.fromCardHint}>
+                  {KEPT_WINDOW_WORDS.openFromCard}
+                </button>
+              )}
             </div>
             {readOf === paper.id && (
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'end' }}>
@@ -380,6 +405,17 @@ export function SettingsClausesTab() {
           onClose={() => setSettingsOf(null)}
           onSaved={() => {
             setSettingsOf(null)
+            void load()
+          }}
+        />
+      )}
+      {keeping && (
+        <KeptPaperBuilderWindow
+          book={keeping.book}
+          startOn={keeping.sourceId}
+          onClose={() => setKeeping(null)}
+          onKept={() => {
+            setKeeping(null)
             void load()
           }}
         />

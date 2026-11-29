@@ -10,7 +10,7 @@
  *
  * Pure: no React, no supabase, no clock.
  */
-import { formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
+import { dayWithItsYear } from '../dayWithItsYear'
 import type { BuilderChip } from './builders'
 import { asksOutdated } from './sheet'
 
@@ -81,14 +81,14 @@ export function certificateStanding(rows: ReadonlyArray<CertRow>, companyId: str
 
 const things = (n: number): string => `${n} ${n === 1 ? 'thing' : 'things'} missing`
 
-/** The chip on a trade's row. */
-export function certificateChip(s: CertStanding): BuilderChip {
+/** The chip on a trade's row. A day outside this year says its year, so a certificate good into next year is not read a year short. */
+export function certificateChip(s: CertStanding, today: string): BuilderChip {
   if (s.kind === 'none') return { tone: 'wait', words: 'No certificate yet' }
-  if (s.kind === 'came') return { tone: 'warn', words: s.cameOn ? `Certificate came in ${formatWorkDateYmdMonthDayShort(s.cameOn)}` : 'Certificate came in' }
-  if (s.kind === 'good') return { tone: 'ok', words: s.goodUntil ? `Certificate good to ${formatWorkDateYmdMonthDayShort(s.goodUntil)}` : 'Certificate good' }
+  if (s.kind === 'came') return { tone: 'warn', words: s.cameOn ? `Certificate came in ${dayWithItsYear(s.cameOn, today)}` : 'Certificate came in' }
+  if (s.kind === 'good') return { tone: 'ok', words: s.goodUntil ? `Certificate good to ${dayWithItsYear(s.goodUntil, today)}` : 'Certificate good' }
   if (s.kind === 'outdated') return { tone: 'warn', words: 'The sheet changed since their certificate' }
-  if (s.kind === 'ranOut') return { tone: 'warn', words: `Their certificate ran out ${formatWorkDateYmdMonthDayShort(s.on)}` }
-  return { tone: 'wait', words: s.on ? `Sent back ${formatWorkDateYmdMonthDayShort(s.on)}, ${things(s.missing)}` : `Sent back, ${things(s.missing)}` }
+  if (s.kind === 'ranOut') return { tone: 'warn', words: `Their certificate ran out ${dayWithItsYear(s.on, today)}` }
+  return { tone: 'wait', words: s.on ? `Sent back ${dayWithItsYear(s.on, today)}, ${things(s.missing)}` : `Sent back, ${things(s.missing)}` }
 }
 
 /** The press on a trade's row, and the certificate it opens. Null: nothing to check, the next move is theirs. */

@@ -1,4 +1,4 @@
-import type { MapPageEntity } from '../../hooks/useMapPageData'
+import type { MapPageEntity } from './mapPageEntity'
 
 /** Whitespace-tokens: every token must appear (case-insensitive) in a combined field string. */
 export function mapEntityMatchesSearch(queryTrimmed: string, entity: MapPageEntity): boolean {

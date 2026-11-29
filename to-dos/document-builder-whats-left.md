@@ -443,9 +443,13 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     only inside the send box, which a dead press cannot open.~~ Fixed by v2.8826: the line under a
     sent row's dead press says the page is off and carries **Turn their page on**. Seen on a
     scratch page with made-up rows, not on the live tab.
-  - **A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
+  - ~~**A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
     Nov 24*, on the sheet's card, the trade's page and the company's record. The pick: say the year
-    when it is not this year.
+    when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
+    insurance chip beside a company, the company's record and the line that says what stops a
+    company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
+    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
+    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
   - **A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
     minute*, and the function's own reason is not shown.
   - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's

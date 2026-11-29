@@ -194,5 +194,7 @@ the words on it.
   - **The person's word the same day:** the walk of step 4 is not made on 2026-11-27. It is carried to Monday
     2026-11-30, as one sitting with the set, the look and the undo, *so nobody sits salaried over a weekend*.
   - **What one sitting leaves.** Step 4.4's row lands the day after the save, so a sitting that sets and undoes
-    on one day does not read it. The walking thread's plan leaves 4.4 out of that sitting. Nobody has said
-    whether 4.4 is then dropped or walked another way.
+    on one day does not read it. The walking thread's plan leaves 4.4 out of that sitting.
+  - **Step 4.4 is dropped, answered 2026-11-29.** Asked *drop the step, or keep a ZZ Test person salaried
+    overnight to read it?*, the person at the keyboard answered *Picks stand* to *Drop step 4.4*. Monday's
+    sitting is the set, the look and the undo. The row of the next day is held by the clock's tests alone.

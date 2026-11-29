@@ -10,8 +10,9 @@
  *
  * Pure. The reads are `siteCompaniesIo.ts`. Nothing here sends anything.
  */
-import { countedLabel } from '../batchWords'
+import { batchOutcomeWords, countedLabel, type BatchOutcome } from '../batchWords'
 import { shortDay } from '../jobs/jobPapers'
+import { formatErrorMessage } from '../../utils/errorHandling'
 
 export type SiteCompanyKind = 'supply_house' | 'sub' | 'trade' | 'gc'
 
@@ -44,12 +45,15 @@ export const whyGc = (jobNumber: string | null | undefined): string => ((jobNumb
 const KIND_WORDS: Record<SiteCompanyKind, string> = { supply_house: 'Supply house', sub: 'Sub', trade: 'Trade company', gc: 'GC' }
 
 export const SITE_ASK_WORDS = {
+  heading: 'Outside companies on this site',
+  /** Under the heading on the development's page: what the press does, in one sentence. */
+  pressLead: 'Ask each one to sign this site’s secrecy agreement, in one press.',
   open: 'Ask every outside company on this site…',
   title: 'Ask every outside company on this site',
   lead: 'These companies are on a job or a bid at this site. Each gets its own email with its own link.',
   /** In place of who signs, when nobody with an address is on file. */
   nobody: 'Nobody to sign is on file.',
-  heldNoEmail: 'Held: no email on file. Open its record.',
+  heldNoEmail: 'Held: no email on file.',
   /** Until a sub's own paper can name a site. */
   heldSub: 'Held: a sub’s paper cannot name a site yet.',
   none: 'Nothing waiting on an outside company. No company is on a job or a bid at this site yet.',
@@ -59,6 +63,19 @@ export const SITE_ASK_WORDS = {
 } as const
 
 const COMPANY = ['company', 'companies'] as const
+
+/** The door of a company held for want of an address: a link where the app has one, else where to add it, in words. */
+export function siteHeldDoor(row: Pick<SiteCompany, 'kind' | 'id'>): { href: string | null; words: string } {
+  if (row.kind === 'gc') return { href: `/customers/${row.id}`, words: 'Open its record' }
+  if (row.kind === 'supply_house') return { href: null, words: 'Add a rep with an email on Materials, under Supply Houses.' }
+  if (row.kind === 'trade') return { href: null, words: 'Add its email on the company’s record.' }
+  return { href: null, words: '' }
+}
+
+/** After a run: the toast, and the line over the companies that were not asked. */
+export function siteAskOutcomeWords(done: number, failed: number): BatchOutcome {
+  return batchOutcomeWords({ verb: 'send', past: 'asked', done, failed, noun: COMPANY })
+}
 
 /** One row a company: every reason kept in the order it was seen, and the first person with an address signs. */
 export function gatherSiteCompanies(seen: ReadonlyArray<SiteCompanySeen>): SiteCompany[] {
@@ -145,4 +162,50 @@ export function siteAskSummary(rows: ReadonlyArray<SiteAskRow>, ticked: Readonly
   if (again.length === 1) out.push(`${again[0]} is sent its paper again.`)
   else if (again.length > 1) out.push(`${again.length} are sent their paper again.`)
   return out.join(' ')
+}
+
+/** The columns of a paper's row that say where it stands. */
+export type SitePaperRow = { person_name: string | null; document_name: string | null; status: string | null; signed_at?: string | null; sent_at?: string | null; signer_last_viewed_at?: string | null }
+
+/**
+ * What the site's own papers say of each company, for one paper by its name. `names` holds, for a company, the names
+ * its papers are kept under: one for each contact that is the company. `rows` are the papers that name this site. A
+ * signature wins over a copy that is out. A draft never sent is nothing yet.
+ */
+export function sitePaperStates(companies: ReadonlyArray<SiteCompany>, names: ReadonlyMap<string, ReadonlyArray<string>>, rows: ReadonlyArray<SitePaperRow>, documentName: string): Map<string, SitePaperState> {
+  const out = new Map<string, SitePaperState>()
+  for (const c of companies) {
+    const mine = new Set(names.get(c.key) ?? [])
+    if (mine.size === 0) continue
+    const papers = rows.filter((r) => r.document_name === documentName && r.person_name != null && mine.has(r.person_name))
+    const signed = papers.find((r) => r.status === 'signed')
+    if (signed) {
+      out.set(c.key, { status: 'signed', day: (signed.signed_at ?? '').slice(0, 10) || null, opened: true })
+      continue
+    }
+    const sent = papers.filter((r) => r.status === 'sent').sort((a, b) => (b.sent_at ?? '').localeCompare(a.sent_at ?? ''))[0]
+    if (sent) out.set(c.key, { status: 'out', day: (sent.sent_at ?? '').slice(0, 10) || null, opened: (sent.signer_last_viewed_at ?? '') !== '' })
+  }
+  return out
+}
+
+/** What a run did: the companies asked, and each one that was not, by name with its reason. */
+export type SiteAskOutcome = { done: string[]; failed: Array<{ key: string; name: string; reason: string }> }
+
+/**
+ * Ask each ticked company in turn. A company that fails is named with its reason and the run goes on: a hold on one
+ * never stops the rest. A held row and a signed one are never asked, ticked or not.
+ */
+export async function runSiteAsk(rows: ReadonlyArray<SiteAskRow>, ticked: ReadonlySet<string>, askOne: (row: SiteAskRow) => Promise<void>): Promise<SiteAskOutcome> {
+  const out: SiteAskOutcome = { done: [], failed: [] }
+  for (const row of rows) {
+    if (!ticked.has(row.key) || (row.state !== 'ready' && row.state !== 'out')) continue
+    try {
+      await askOne(row)
+      out.done.push(row.key)
+    } catch (e) {
+      out.failed.push({ key: row.key, name: row.name, reason: formatErrorMessage(e, 'The paper was not sent.') })
+    }
+  }
+  return out
 }

@@ -1801,6 +1801,7 @@ A day with no job, the short Job Mode page, a job closed by its papers and a car
 It is the guides' feedback box moved to every page: the same `help_feedback` table, the same row security and the same inbox.
 At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
+While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
 the start is the note's `kind` (`want`, `confusing`, `broken`), and the last two may be sent with no words.
@@ -2131,7 +2132,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   The owner and a dev read it on every bid (the `bids` view), the others on their own.
 
 Guides `read-the-team-scores` and `read-your-estimating-score`;
-the card is `to-dos/team-scorecard/README.md`;
+the card was `to-dos/team-scorecard/README.md`, closed 2026-11-29 and kept in git history;
 access in `ACCESS_CONTROL.md` → People → Review → Scores.
 
 ### Team Summary (People → Review)
@@ -3393,7 +3394,7 @@ The person doing a task may add a place it lacks from where they stand (`TaskPla
 The giver adds it on **Where is it?** with **＋ Add the way in**, from the painted maps that come within a mile of the ring (`waysNearPlace` in `taskPlaceWay.ts`), a place chip that has one wears the paint's stroke and brings it along, and the doer sees the line on the place's picture with **Directions to the start** and **Open the map**;
 whoever reads the task reads the map (→ *Painted map*).
 The word a person reads is **place** and the mark on a map is a **dot**: *pin* is the pin bar's word for a pinned page, and *location* is where a person is.
-The train and its calls: `to-dos/task-places/README.md`.
+The train and its calls were on `to-dos/task-places/README.md`, closed 2026-11-29 and kept in git history.
 
 ### Painted map
 Lines somebody walked, drove or drew by hand on the view from above, and named places with a word and a photo, on a job or a development (punch list #345;
@@ -7228,6 +7229,8 @@ Since v2.8693 a development's page has the block **Secrecy on this site** ([`Sit
 A job's roster reads a site's paper with no **Take off**, and a sub who is not asked it as *not asked* (`siteSecrecyId`, `asked` in [`jobPapers.ts`](../src/lib/jobs/jobPapers.ts)).
 Since v2.8800 the panel names the place a paper is written as the **Contract library**, the name on its own button, opens that window in place with **Open the Contract library** ([`AgreementsContractLibrary.tsx`](../src/components/documents/AgreementsContractLibrary.tsx), with no **Send to…**), and reads the library again when the window saves or closes and when the person comes back to the tab.
 Since v2.8803 the block says how many jobs at the site's address are outside the development, which a development's secrecy does not shut, before the panel's blue press and while secrecy is on, with the page's own **Put the N in** (`SecrecyOutside`, `outsideSentence`).
+Since v2.8817 a development's page has **Outside companies on this site**, whose press **Ask every outside company on this site…** lists each supply house, sub, trade company and GC on the site's jobs and bids with who signs and where it stands, and emails the ticked ones a paper ticked **Secrecy agreement** with the site named ([`SiteAskWindow.tsx`](../src/components/developments/SiteAskWindow.tsx), [`siteCompanies.ts`](../src/lib/addresses/siteCompanies.ts)).
+The press acts on what is ready, holds a company with no email or a sub with its reason, and goes on past a send that fails.
 Since v2.8810 a Contract library entry can carry the tick **Secrecy agreement**, set on its Add and Edit windows and never on a customer's contract, which is the tag `secrecy` in the entry's `tags`, kept out of the Tags box and drawn on the row as a chip ([`secrecyTag.ts`](../src/lib/contracts/secrecyTag.ts)).
 Since v2.8811 a site's Turn on panel lists only the entries with that tick (`secrecyPapers` over `isSecrecyPaper`), with no way to the rest but the library opened in place, and a paper kept from the builder's window carries the tick by itself (`keptTags`).
 A job's **Add a paper** and **Send a paper** still list every paper (`pickablePapers`).
