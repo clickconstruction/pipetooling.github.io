@@ -67,7 +67,7 @@ export type DeskPhoneRow = {
   id: string
   number: string
   name: string
-  /** What the row is called when it is read aloud or pressed: `224 · Phase 2 draws`. */
+  /** What the row is called when it is read aloud or pressed: `9001 · Sample draws`. */
   label: string
   /** One quiet line: `94 boxes · 2 places`, with `all counted this fortnight` when nothing is due. Empty on a row that did not load. */
   facts: string

@@ -1,11 +1,28 @@
 /** People → Payroll: every pay report and its three kinds of child rows, as the page holds them. */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { PayStubRow } from '../../components/people/PeoplePayStubsTab'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { PayStubAdditionalLineRow, PayStubDeductionRow } from '../payStubDeductions'
 import type { PayStubPaymentRow } from '../payStubPayments'
 import type { PayStubLineMaps } from './recordPayStubPayment'
+
+/**
+ * A pay stub's row, the `pay_stubs` columns `fetchPayStubRows` selects. Its home is here, beside that read
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/people/PeoplePayStubsTab.tsx` exports it again.
+ */
+export type PayStubRow = {
+  id: string
+  person_name: string
+  period_start: string
+  period_end: string
+  hours_total: number
+  gross_pay: number
+  created_at: string | null
+  paid_at: string | null
+  paid_by: string | null
+  paid_note: string | null
+}
 
 /** What one `loadPayStubs` read: the stubs, newest first, and their lines by stub id. */
 export type PayStubsLoadSnapshot = PayStubLineMaps & { stubs: PayStubRow[] }

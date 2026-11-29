@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
+import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
@@ -124,6 +125,7 @@ export function ContractBookModal({
   const [editBody, setEditBody] = useState('')
   const [editTagsStr, setEditTagsStr] = useState('')
   const [editAudience, setEditAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
+  const [editSecrecy, setEditSecrecy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -132,6 +134,7 @@ export function ContractBookModal({
   const [addDocumentName, setAddDocumentName] = useState('')
   const [addTagsStr, setAddTagsStr] = useState('')
   const [addAudience, setAddAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
+  const [addSecrecy, setAddSecrecy] = useState(false)
   const [addCanonicalUrl, setAddCanonicalUrl] = useState('')
   const [editCanonicalUrl, setEditCanonicalUrl] = useState('')
   const [addBody, setAddBody] = useState('')
@@ -178,12 +181,14 @@ export function ContractBookModal({
       setEditDocumentName('')
       setEditBody('')
       setEditTagsStr('')
+      setEditSecrecy(false)
       setError(null)
       setSaving(false)
       setAddPanelOpen(false)
       setAddTemplateId('')
       setAddDocumentName('')
       setAddTagsStr('')
+      setAddSecrecy(false)
       setAddCanonicalUrl('')
       setEditCanonicalUrl('')
       setAddBody('')
@@ -226,6 +231,7 @@ export function ContractBookModal({
     setAddTemplateId('')
     setAddDocumentName('')
     setAddTagsStr('')
+    setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat('html')
@@ -240,6 +246,7 @@ export function ContractBookModal({
     setAddTemplateId(sortedTemplates[0]?.id ?? '')
     setAddDocumentName('')
     setAddTagsStr('')
+    setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat('html')
@@ -255,7 +262,9 @@ export function ContractBookModal({
     setEditDocumentName(row.document_name)
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
-    setEditTagsStr((row.tags ?? []).join(', '))
+    // The Tags box holds every tag but the tick's own, which the tick shows.
+    setEditTagsStr(tagsWithoutSecrecy(row.tags).join(', '))
+    setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
     setEditVersionDate(row.book_version_date ?? '')
@@ -269,6 +278,7 @@ export function ContractBookModal({
     setEditDocumentName('')
     setEditBody('')
     setEditTagsStr('')
+    setEditSecrecy(false)
     setEditCanonicalUrl('')
     setEditBookFormat('html')
     setEditVersionDate('')
@@ -317,7 +327,7 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
-      const tags = parseCommaTags(editTagsStr)
+      const tags = tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience)
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -365,7 +375,7 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
-      const tags = parseCommaTags(addTagsStr)
+      const tags = tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -592,6 +602,18 @@ export function ContractBookModal({
                   <option value="sub">Subs — General Conditions and exhibits every work order references</option>
                 </select>
               </div>
+              {/* Which papers a secret site can ask for: the office says so here (punch list #439). Never on a customer's contract. */}
+              {canBeSecrecyPaper(addAudience) ? (
+                <div data-secrecy-tick="add">
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={addSecrecy} onChange={(e) => setAddSecrecy(e.target.checked)} disabled={addSaving} style={{ marginTop: '0.2rem' }} />
+                    <span>
+                      <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
+                      <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                    </span>
+                  </label>
+                </div>
+              ) : null}
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Version date (optional — otherwise follows the last edit)
@@ -693,7 +715,12 @@ export function ContractBookModal({
                     ) : row.audience === 'sub' ? (
                       <span style={{ ...badgeStyle, backgroundColor: 'var(--bg-violet-100)', color: 'var(--text-violet-700)' }}>For subs</span>
                     ) : null}
-                    {(row.tags ?? []).map((tag) => (
+                    {isSecrecyPaper(row.tags) ? (
+                      <span data-secrecy-chip style={{ ...badgeStyle, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>
+                        {SECRECY_TICK_WORDS.chip}
+                      </span>
+                    ) : null}
+                    {tagsWithoutSecrecy(row.tags).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
@@ -976,6 +1003,18 @@ export function ContractBookModal({
                           <option value="sub">Subs — General Conditions and exhibits every work order references</option>
                         </select>
                       </div>
+                      {/* Which papers a secret site can ask for: the office says so here (punch list #439). Never on a customer's contract. */}
+                      {canBeSecrecyPaper(editAudience) ? (
+                        <div data-secrecy-tick="edit">
+                          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={editSecrecy} onChange={(e) => setEditSecrecy(e.target.checked)} style={{ marginTop: '0.2rem' }} />
+                            <span>
+                              <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
+                              <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                            </span>
+                          </label>
+                        </div>
+                      ) : null}
                       <div>
                         <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Version date</label>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>

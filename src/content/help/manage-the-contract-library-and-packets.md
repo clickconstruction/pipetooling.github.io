@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
+keywords: contracts, contract library, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -20,6 +20,24 @@ There is one entry per library document. This is the Contract Book. Each entry s
 :::example Outside the library
 Documents that were only ever sent one-off (never added to the library) show in their own section at the bottom, with their send counts. They still work — sending uses the most recent copy's text — but adding them to the library gives them one official version.
 :::
+
+## Mark a paper as a secrecy agreement
+
+A secret site asks its people to sign one paper. You say which papers can be that paper.
+
+A site's **Secrecy on this site** panel lists only the papers with this tick. A lien waiver or a tax form cannot be picked there by mistake.
+
+1. Press {{button:green|Add Contract}}, or {{button:outline|Edit}} on a paper.
+2. Tick **Secrecy agreement** under **Audience**.
+3. Press **Save**.
+
+The paper's row then shows {{chip:green|Secrecy agreement}}. Clear the tick the same way to take it off.
+
+The tick is not offered on a customer's contract. A site's paper is for our own people.
+
+The tick is kept apart from **Tags**. The Tags box keeps every other tag.
+
+A job's own **Add a paper** still lists every paper. So does **Send a paper**.
 
 ## Packets: bundles you assign as a set
 

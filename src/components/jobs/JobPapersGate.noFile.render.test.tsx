@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetJobsClosedToMeForTest } from '../../hooks/useJobsClosedToMe'
 import type { MyJobPapers } from '../../lib/jobs/jobPapers'
 import type { JobPapersIo } from '../../lib/jobs/jobPapersIo'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { JobPapersGate } from './JobPapersGate'
 
 vi.mock('../../lib/supabase', async () => {
@@ -64,6 +64,10 @@ describe('JobPapersGate, an office login with no file', () => {
     renderWithProviders(<JobPapersGate jobId="job-1" io={io} />)
     await screen.findByRole('link', { name: 'Open your desk' })
     expect(readMine).toHaveBeenCalledTimes(1)
+    // The card listens for the come-back in an effect, which runs after the paint that drew the link. Settle first,
+    // or the event is fired at a card that is not listening yet and the papers are never read again (the queue's
+    // build of #10173 lost that race once, 2026-11-28).
+    await settle()
     // The roster row was made on the desk, in the other tab.
     readMine.mockResolvedValue({ ...owed, linked: true })
     act(() => {

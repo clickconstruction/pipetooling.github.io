@@ -44,7 +44,7 @@ export const PRINT_SHEET_ANOTHER_JOB = 'Print for another job'
 /** Why the labels and the manifest are dead on a job with no box. */
 export const PRINT_SHEET_NO_BOX = 'This job has no box yet.'
 
-/** The sheet's title on a job: *Print for job 224*, or *Print for this job* for a job with no number. */
+/** The sheet's title on a job: *Print for job 9001*, or *Print for this job* for a job with no number. */
 export function jobPrintSheetTitle(job: OnSiteJobNamed | null | undefined): string {
   const number = onSiteJobNumber(job)
   return number ? `Print for job ${number}` : 'Print for this job'

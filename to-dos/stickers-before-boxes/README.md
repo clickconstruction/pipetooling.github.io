@@ -47,7 +47,7 @@ boxes* and every name on the mock-up is made up (Juniper Ridge, Dana, Marcus, Pr
 
 - **A label cannot exist before its box.** `job_containers.code` is a generated column: the first
   eight characters of the row's own id (`20261029010000_materials_on_site.sql`). The QR carries
-  `HTTPS://PRTS.CO/B/<CODE>` and the words under it read `7D75-9246` (`src/lib/materials/labels.ts`:
+  `HTTPS://PRTS.CO/B/<CODE>` and the words under it read `1A2B-3C4D` (`src/lib/materials/labels.ts`:
   `boxCode`, `boxUrl`, `boxCodeWords`). No row, no code.
 - **A box is made first, by typing.** The phone's **Add a container** sheet
   (`AddContainerSheet` in `src/components/tally/TallyOnSiteTab.tsx`) asks the kind, the stencil, the
@@ -267,7 +267,7 @@ hundred loose strips for the one that matches the cage in front of you.
 
 ### 10 · A run that names its boxes (the owner's ask of 2026-11-15)
 
-Micah, 2026-11-15, looking at the window on job 224 after the preview fold (v2.7304) went in: "I'd
+Micah, 2026-11-15, looking at the window on job 9001 after the preview fold (v2.7304) went in: "I'd
 like to be able to set an array, such as G1-200 or g78-300. That way, I can continue to add to a list
 of boxes I already have if the box code is G, and then as I put those stickers on, I can just identify
 what is in those boxes and the name of the box and the location by scanning the QR code." And: "I
@@ -571,7 +571,7 @@ CI's `sticker-names` bed on the PR, since the local Postgres could not start. `d
 what it built and why. **PR 8 is next**: the Names field and its two notices, the strip with the name large and the
 number small, the preview, the Runs fold's title and the CSV, and the mint sending the names.
 
-2026-11-15, later still: **Taunya opened PRs 8 to 10.** She opened Print blank stickers on job 224, saw strips that read
+2026-11-15, later still: **Taunya opened PRs 8 to 10.** She opened Print blank stickers on job 9001, saw strips that read
 0003 with the sample code, and was shown where the feature stood. Her words: *Build PR 8-10, let me know when it's
 live*. One session builds the three in order, each seen to its merge and live before the next.
 

@@ -740,7 +740,7 @@ describe('the Materials on site verbs (v2.6367, punch list #209)', () => {
     expect(wrapper.body).toContain("COALESCE(NULLIF(btrim(st.ledger_job_prefix), ''), 'J') || COALESCE(NULLIF(btrim(j.hcp_number), ''), NULLIF(btrim(j.click_number), ''), '—')")
     expect(wrapper.body).toContain('LEFT JOIN public.service_types st ON st.id = j.service_type_id')
     expect(DEFAULT_JOB_LEDGER_PREFIX).toBe('J')
-    expect(formatJobLedgerNumberLabel('JP', '972', null)).toBe('JP972')
+    expect(formatJobLedgerNumberLabel('JP', '9003', null)).toBe('JP9003')
     expect(formatJobLedgerNumberLabel('', '', '1085')).toBe('J1085')
     expect(formatJobLedgerNumberLabel('', ' ', '')).toBe('J—')
     expect(ON_SITE_FIXES_MIGRATION).toContain('GRANT EXECUTE ON FUNCTION public.dev_on_site_write(jsonb, boolean) TO authenticated;')
@@ -795,7 +795,7 @@ describe('the Materials on site verbs (v2.6367, punch list #209)', () => {
     expect(writeRpcBody('plan_count', { count: { ...count, lines: [{ part_id: PART, counted: -1 }] } })).toMatchObject({ ok: false })
     expect(writeRpcBody('plan_count', { count: { ...count, lines: [{ part_id: PART, quantity: 3 }] } })).toMatchObject({ ok: false })
     expect(writeRpcBody('plan_count', { count: { ...count, container: '' } })).toMatchObject({ ok: false, error: expect.stringContaining('needs count') })
-    const reply = { ok: true, dry_run: true, action: 'count', job: { id: JOB, label: '972', name: 'ZZ Test job' }, after: { container: 'A2', lines: [{ part: 'x', expected: 14, counted: 12, diff: -2 }] }, by: 'the counting robot · MCP as Stephen', at: 'now', container_rows: 4 }
+    const reply = { ok: true, dry_run: true, action: 'count', job: { id: JOB, label: '9003', name: 'ZZ Test job' }, after: { container: 'A2', lines: [{ part: 'x', expected: 14, counted: 12, diff: -2 }] }, by: 'the counting robot · MCP as Stephen', at: 'now', container_rows: 4 }
     const built = writeRpcBody('plan_count', { count })
     const h1 = await planHash('plan_count', pOf(built), reply)
     expect(h1).toBe(await planHash('apply_count', pOf(writeRpcBody('apply_count', { count, plan_hash: HASH })), { ...reply, dry_run: false }))
