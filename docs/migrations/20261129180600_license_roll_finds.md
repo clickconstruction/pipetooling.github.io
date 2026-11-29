@@ -17,8 +17,8 @@ State roll finds (punch list #454; `to-dos/roll-finds/`). A home for what a sear
 - **`license_roll_no_contact`**: a person nobody here is to call, with a note, who marked it and when.
   - Kept by `source` and `license_number`, and by `name_key`, as `license_roll_left_off` is. A mark on the roll row would be lost with the row, and a new rank is a new row with a new number.
   - The person stays on the roll. A trigger stamps who and when.
-- **`dev_roll_finds_load(rows, dry_run)`**: the dev seat's loader.
-  - Takes up to 500 finds as a JSON list. A row names its license by `roll_id`, or by `license_class` and `license_number` with `source` (`tsbpe` when left out).
+- **`dev_roll_finds_load(p, dry_run)`**: the dev seat's loader.
+  - Takes `p`, an object whose `rows` is a JSON list of up to 500 finds, the shape the dev seat posts and hashes. A row names its license by `roll_id`, or by `license_class` and `license_number` with `source` (`tsbpe` when left out).
   - A dry run writes nothing and answers the counts the write would land. The write lands the clean rows and answers the same counts with `landed`.
   - It holds, and counts: a match by name alone (`doubtful`), a person marked do not contact, a license that is not on the roll, one of our own, a fact already there, a second source for one fact, and a row it refuses, with why.
   - Of two sources for one fact in a list, the strongest is kept: a state record, a permit, the company's own site, a trade directory, a profile, a listing, a review.

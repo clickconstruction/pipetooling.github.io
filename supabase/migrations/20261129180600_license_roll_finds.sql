@@ -198,18 +198,20 @@ GRANT SELECT, INSERT, DELETE ON TABLE public.license_roll_no_contact TO authenti
 GRANT ALL ON TABLE public.license_roll_no_contact TO service_role;
 
 -- ── The loader ───────────────────────────────────────────────────────────────────────────────────────────────────
--- One call takes up to 500 rows as a JSON list. Each row names its license (roll_id, or license_class and
+-- One call takes p, an object whose rows is a JSON list of up to 500 finds. Each row names its license (roll_id, or license_class and
 -- license_number with source, tsbpe when left out) and carries kind, value, owner_kind, source_url, source_kind,
 -- match_basis, found_on and found_by. A dry run writes nothing and answers the same counts the write would land, so
 -- the dev seat can hash one and hold the other to it. The answer names no person: a refusal is a row's place in the
 -- list and a reason.
-CREATE OR REPLACE FUNCTION public.dev_roll_finds_load(p_rows jsonb, p_dry_run boolean DEFAULT true)
+CREATE OR REPLACE FUNCTION public.dev_roll_finds_load(p jsonb, p_dry_run boolean DEFAULT true)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
+  -- The dev seat posts { p, p_dry_run } and hashes p, so the list rides inside p as rows.
+  p_rows jsonb := CASE WHEN jsonb_typeof(p) = 'object' THEN p -> 'rows' END;
   v_judged jsonb;
   v_out jsonb;
   v_landed integer := 0;
@@ -376,7 +378,7 @@ BEGIN
 END;
 $$;
 COMMENT ON FUNCTION public.dev_roll_finds_load(jsonb, boolean) IS
-  'State roll finds (punch list #454): the dev seat''s loader, a dry run then a write, devs only, never a training account, a twin or an archived account. Takes up to 500 finds as a JSON list, each naming its license by roll_id or by class and number. Lands the clean ones onto license_roll_finds and counts what it holds: a match by name alone, a person marked do not contact, a license not on the roll, one of our own, a fact already there, a second source for one fact, and a row it refuses with why. The answer names no person.';
+  'State roll finds (punch list #454): the dev seat''s loader, a dry run then a write, devs only, never a training account, a twin or an archived account. Takes p, an object whose rows is a JSON list of up to 500 finds, each naming its license by roll_id or by class and number. Lands the clean ones onto license_roll_finds and counts what it holds: a match by name alone, a person marked do not contact, a license not on the roll, one of our own, a fact already there, a second source for one fact, and a row it refuses with why. The answer names no person.';
 REVOKE EXECUTE ON FUNCTION public.dev_roll_finds_load(jsonb, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.dev_roll_finds_load(jsonb, boolean) TO authenticated, service_role;
 

@@ -66,19 +66,19 @@ SELECT bedt.ok('a name folds to letters, digits and single spaces', public.licen
 -- 1 · a dev's dry run counts everything and writes nothing.
 SELECT bedt.as_user('00000000-0000-0000-0000-0000000005a6');
 SET LOCAL ROLE authenticated;
-SELECT bedt.ok('the dry run reads eight rows', (SELECT (public.dev_roll_finds_load(bedt.rows(), true) ->> 'read')::int = 8));
+SELECT bedt.ok('the dry run reads eight rows', (SELECT (public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true) ->> 'read')::int = 8));
 SELECT bedt.ok('two are ready, for two licenses', (SELECT (r ->> 'ready')::int = 2 AND (r ->> 'people')::int = 2 AND (r -> 'by_kind' ->> 'phone')::int = 1 AND (r -> 'by_kind' ->> 'employer')::int = 1
-  FROM (SELECT public.dev_roll_finds_load(bedt.rows(), true) AS r) x));
+  FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true) AS r) x));
 SELECT bedt.ok('it holds a second source, a name-only match, a license off the roll and one of our own',
   (SELECT (r -> 'held' ->> 'second_source')::int = 1 AND (r -> 'held' ->> 'doubtful')::int = 1 AND (r -> 'held' ->> 'not_on_roll')::int = 1
       AND (r -> 'held' ->> 'ours')::int = 1 AND (r -> 'held' ->> 'no_contact')::int = 0 AND (r -> 'held' ->> 'already_there')::int = 0
-   FROM (SELECT public.dev_roll_finds_load(bedt.rows(), true) AS r) x));
+   FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true) AS r) x));
 SELECT bedt.ok('it refuses a phone with no owner and a day that is not one, by their place in the list',
   (SELECT (r -> 'held' ->> 'refused')::int = 2 AND r -> 'refusals' -> 0 ->> 'row' = '6' AND r -> 'refusals' -> 1 ->> 'row' = '8'
       AND r -> 'refusals' -> 1 ->> 'why' = 'found_on is not a day, YYYY-MM-DD' AND r -> 'not_on_roll_rows' = '[4]'::jsonb
-   FROM (SELECT public.dev_roll_finds_load(bedt.rows(), true) AS r) x));
+   FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true) AS r) x));
 SELECT bedt.ok('the dry run says so and names no landed count', (SELECT r ->> 'dry_run' = 'true' AND NOT (r ? 'landed')
-  FROM (SELECT public.dev_roll_finds_load(bedt.rows(), true) AS r) x));
+  FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true) AS r) x));
 RESET ROLE;
 SELECT bedt.ok('the dry run wrote nothing', (SELECT count(*) = 0 FROM public.license_roll_finds));
 
@@ -86,7 +86,7 @@ SELECT bedt.ok('the dry run wrote nothing', (SELECT count(*) = 0 FROM public.lic
 SELECT bedt.as_user('00000000-0000-0000-0000-0000000005a6');
 SET LOCAL ROLE authenticated;
 SELECT bedt.ok('the write lands two', (SELECT (r ->> 'landed')::int = 2 AND r ->> 'dry_run' = 'false'
-  FROM (SELECT public.dev_roll_finds_load(bedt.rows(), false) AS r) x));
+  FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), false) AS r) x));
 RESET ROLE;
 SELECT bedt.ok('two finds are kept', (SELECT count(*) = 2 FROM public.license_roll_finds));
 SELECT bedt.ok('the phone kept is the state record''s, keyed by its ten digits, loaded by the dev',
@@ -98,13 +98,21 @@ SELECT bedt.ok('the phone kept is the state record''s, keyed by its ten digits, 
 SELECT bedt.as_user('00000000-0000-0000-0000-0000000005a6');
 SET LOCAL ROLE authenticated;
 SELECT bedt.ok('a second load finds them already there', (SELECT (r ->> 'ready')::int = 0 AND (r -> 'held' ->> 'already_there')::int = 3 AND (r ->> 'landed')::int = 0
-  FROM (SELECT public.dev_roll_finds_load(bedt.rows(), false) AS r) x));
+  FROM (SELECT public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), false) AS r) x));
 DO $$
 BEGIN
   BEGIN
-    PERFORM public.dev_roll_finds_load('[]'::jsonb, true);
+    PERFORM public.dev_roll_finds_load('{"rows":[]}'::jsonb, true);
     RAISE EXCEPTION 'FAILED: an empty list was taken';
   EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'ok: an empty list is refused';
+  END;
+END $$;
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.dev_roll_finds_load(bedt.rows(), true);
+    RAISE EXCEPTION 'FAILED: a bare list was taken';
+  EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'ok: a bare list, with no rows key, is refused';
   END;
 END $$;
 RESET ROLE;
@@ -117,7 +125,7 @@ SELECT bedt.ok('a holder reads both finds', (SELECT count(*) = 2 FROM public.lic
 DO $$
 BEGIN
   BEGIN
-    PERFORM public.dev_roll_finds_load(bedt.rows(), true);
+    PERFORM public.dev_roll_finds_load(jsonb_build_object('rows', bedt.rows()), true);
     RAISE EXCEPTION 'FAILED: a holder who is no dev ran the loader';
   EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'ok: only a dev runs the loader';
   END;
@@ -238,10 +246,10 @@ SELECT bedt.as_user('00000000-0000-0000-0000-0000000005a6');
 SET LOCAL ROLE authenticated;
 SELECT bedt.ok('the loader holds a new find for the person, on their other license too',
   (SELECT (r ->> 'ready')::int = 0 AND (r -> 'held' ->> 'no_contact')::int = 2
-   FROM (SELECT public.dev_roll_finds_load('[
+   FROM (SELECT public.dev_roll_finds_load('{"rows":[
      {"license_class":"journeyman","license_number":"J-90001","kind":"place","value":"Seguin","source_url":"https://staterecords.example/r/4","source_kind":"state_record","match_basis":"license_number","found_on":"2026-11-29"},
      {"license_class":"master","license_number":"M-90002","kind":"place","value":"Seguin","source_url":"https://staterecords.example/r/4","source_kind":"state_record","match_basis":"license_number","found_on":"2026-11-29"}
-   ]'::jsonb, true) AS r) x));
+   ]}'::jsonb, true) AS r) x));
 RESET ROLE;
 SELECT bedt.as_user('00000000-0000-0000-0000-0000000005a2');
 SET LOCAL ROLE authenticated;
@@ -261,7 +269,7 @@ SET LOCAL ROLE anon;
 DO $$
 BEGIN
   BEGIN
-    PERFORM public.dev_roll_finds_load('[{"kind":"place"}]'::jsonb, true);
+    PERFORM public.dev_roll_finds_load('{"rows":[{"kind":"place"}]}'::jsonb, true);
     RAISE EXCEPTION 'FAILED: anon ran the loader';
   EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'ok: anon cannot run the loader';
   END;
