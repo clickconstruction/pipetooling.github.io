@@ -8,6 +8,18 @@
  * The signed file has its own gate (`open-contract-form-pdf`, `_shared/contractFormPdfGate.ts`), and the window says
  * who it opens for.
  */
+import { paperSiteNote, type DevelopmentNames } from '../addresses/paperSite'
+
+/**
+ * The record's own line for the site its paper names (punch list #439, finding 517): `For the site at 118 Old Quarry
+ * Trl, Sampleton, TX.`, with `, printed on the paper` when the signer read the address, or `For the site Old Quarry
+ * Ranch.` for a paper that names a development. A signed paper of words says nothing of its site unless the office
+ * ticked the print, so the record is where the office reads which site a signature was for. '' when it names none.
+ */
+export function signedRecordSiteLine(row: { site_address?: string | null; site_prints_address?: boolean | null; site_development_id?: string | null }, developments?: DevelopmentNames): string {
+  const note = paperSiteNote(row, developments)
+  return note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}.` : ''
+}
 
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */
 export const SIGNED_RECORD_LAYOUT_DID_NOT_READ = 'The form’s layout did not read, so its answers are not listed here. The PDF holds them.'

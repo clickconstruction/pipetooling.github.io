@@ -75,10 +75,11 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { AgreementsSendPaper } from './AgreementsSendPaper'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
-import type { PaperSite } from '../../lib/addresses/paperSite'
+import { developmentIdsOfRows, type PaperSite } from '../../lib/addresses/paperSite'
 import { samePlaceKeys } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { AgreementsContractLibrary } from './AgreementsContractLibrary'
+import { useDevelopmentNames } from '../../hooks/useDevelopmentNames'
 import { EmptyState } from '../EmptyState'
 import JobContractModal from '../jobs/JobContractModal'
 import { buildJobContractRecordHtml } from '../jobs/JobContractRecordModal'
@@ -198,6 +199,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const [sitePicking, setSitePicking] = useState(false)
   const [siteBusy, setSiteBusy] = useState(false)
   const [rows, setRows] = useState<AgreementRow[] | null>(null)
+  // A paper that names a development says the development by its name on its site line (punch list #439).
+  const developments = useDevelopmentNames(useMemo(() => developmentIdsOfRows(rows ?? []), [rows]))
   const [more, setMore] = useState(false)
   const [waiting, setWaiting] = useState<number | null>(null)
   /** How many papers were made and never sent under the kind picked; the Not sent chip shows while it is above none. */
@@ -565,7 +568,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                       // The business the paper names, when it is not the party beside it (the audit's finding 9).
                       const signingForWords = agreementSigningForWords(row)
                       // The site the paper names, on its own line: the list is not always asked for one site.
-                      const siteWords = agreementSiteWords(row)
+                      const siteWords = agreementSiteWords(row, developments)
                       const name = agreementName(row)
                       // A reader's signed line opens its record, and every other line of theirs is plain words.
                       const door = canAct ? agreementDoor(row) : agreementReaderDoor(row, readerOpensRecords)

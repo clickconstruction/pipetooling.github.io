@@ -300,7 +300,7 @@ The chips and the find box still work on that shorter list. Press **Clear the si
 
 Two addresses answered **Same place** are one site here too.
 
-A paper that names a site always says so on its line. The line reads *for the site at* with the address.
+A paper that names a site always says so on its line. The line reads *for the site at* with the address. A paper sent from a development's page names the development. Its line reads *for the site* with the development's name. A signed paper's record says the same under who signed.
 
 An estimator can find by site as well.
 
