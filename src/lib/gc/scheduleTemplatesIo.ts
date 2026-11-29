@@ -4,7 +4,6 @@
  * Templates card and the pick). A save goes through `gc_schedule_template_save` (migration 20261028180000), one
  * press that writes a new row or a new version and marks the one it replaced.
  */
-import type { TemplatesIo } from '../../components/gc/GcTemplatesPage'
 import type { Json } from '../../types/database'
 import { supabase } from '../supabase'
 import { checkSupabaseError, type SupabaseResultError } from '../../utils/errorHandling'
@@ -13,6 +12,22 @@ import { templateShape, templateSaveProblem, cleanTemplateName, templateNameProb
 import { templatesFromRows } from './schedule/rows'
 import type { ScheduleTemplate } from './schedule/types'
 import type { GcState } from './types'
+
+/**
+ * The Templates page's reads and writes, so a test hands in its own. Its home is here, beside `templatesIo`, which
+ * answers it (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/gc/GcTemplatesPage.tsx` exports it again.
+ */
+export interface TemplatesIo {
+  /** Every template the signed-in person may read, oldest first. */
+  load(): Promise<ScheduleTemplate[]>
+  /** A template saved as a new row, or a new version of `versionOf`. Returns the new id. */
+  save(body: TemplateSaveBody, versionOf: string | null): Promise<string>
+  /** A job's schedule saved as a template with its rows (From a job's schedule). Returns the new id. */
+  saveFromJob(state: GcState, projectId: string, name: string): Promise<string>
+  rename(templateId: string, name: string): Promise<void>
+  setAside(templateId: string, aside: boolean): Promise<void>
+}
 
 const GONE = 'That template is gone. Reload to see the templates kept.'
 

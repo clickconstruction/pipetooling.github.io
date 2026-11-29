@@ -37,7 +37,7 @@ const press: CSSProperties = { padding: '0.4rem 0.8rem', background: '#2563eb', 
 const pressDead: CSSProperties = { ...press, background: DEAD_PRESS_FILL, borderColor: 'var(--border-strong)', color: DEAD_PRESS_TEXT, cursor: 'default' }
 const door: CSSProperties = { fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-link)', whiteSpace: 'nowrap' }
 
-/** *972 · Oak Hollow Bldg C*, the desk's shape; the customer when the job has neither. */
+/** *9003 · Oak Hollow Bldg C*, the desk's shape; the customer when the job has neither. */
 function jobLabelOf(c: ContractForDrive): string {
   const label = [(c.job?.hcp_number ?? '').trim(), (c.job?.job_name ?? '').trim()].filter(Boolean).join(' · ')
   return label || (c.job?.customer_name ?? '').trim() || 'A job'

@@ -1,4 +1,3 @@
-import type { ReportForView } from '../components/ReportViewModal'
 import type { Database, Json } from '../types/database'
 import {
   displayLabelForFieldKey,
@@ -8,6 +7,22 @@ import {
   REPORT_FIELD_LABEL_LEGACY_WHO,
 } from './reportTemplateFieldDisplay'
 import { isReportSignatureImageDataUrl, REPORT_SIGNATURE_ON_FILE } from './reportSignatureField'
+
+/**
+ * A report as `ReportViewModal` draws it. Its home is here, beside the kernels that build one, so they need not
+ * read the component (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/ReportViewModal.tsx` exports it again.
+ */
+export type ReportForView = {
+  id: string
+  template_name: string
+  job_display_name: string
+  created_at: string
+  created_by_name: string
+  field_values?: Record<string, string>
+  reported_at_lat?: number | null
+  reported_at_lng?: number | null
+}
 
 export type ReportForJobLedgerRow = Database['public']['Functions']['list_reports_for_job_ledger']['Returns'][number]
 export type ReportForBidListRow = Database['public']['Functions']['list_reports_for_bid']['Returns'][number]

@@ -6,7 +6,7 @@
  * and the count the Won section's header shows. Pure; the RPC and the hook
  * (`useBidBoardJobAccountStrips`) stay outside.
  */
-import type { BidJobAccountRow } from '../../hooks/useBidJobAccountStrip'
+import type { BidJobAccountRow } from './bidJobAccountRow'
 import type { BidFlowJobAccountFacts } from './bidFlow'
 
 export type JobAccountChipState = 'open' | 'requested' | 'not_needed' | 'none'

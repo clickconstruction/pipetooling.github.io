@@ -32,7 +32,6 @@ import {
   updateRow,
   whoWords,
   type TemplateDraft,
-  type TemplateSaveBody,
 } from '../../lib/gc/schedule/templateEditor'
 import { PASTE_COLUMNS, PASTE_INTRO, applyPaste, pasteWords, readPastedRows } from '../../lib/gc/schedule/templatePaste'
 import { templateListRows, templateNameProblem, templateSaveProblem, templateVersion, type TemplateListRow } from '../../lib/gc/schedule/templates'
@@ -44,18 +43,10 @@ import { EmptyState } from '../EmptyState'
 import { PressNote } from './GcScheduleCards'
 import { Btn, Card, Chip, Why, input, num, td, th } from './gcUi'
 import { useSchedulePress } from './useSchedulePress'
+import type { TemplatesIo } from '../../lib/gc/scheduleTemplatesIo'
 
-/** The page's reads and writes, so a test hands in its own. */
-export interface TemplatesIo {
-  /** Every template the signed-in person may read, oldest first. */
-  load(): Promise<ScheduleTemplate[]>
-  /** A template saved as a new row, or a new version of `versionOf`. Returns the new id. */
-  save(body: TemplateSaveBody, versionOf: string | null): Promise<string>
-  /** A job's schedule saved as a template with its rows (From a job's schedule). Returns the new id. */
-  saveFromJob(state: GcState, projectId: string, name: string): Promise<string>
-  rename(templateId: string, name: string): Promise<void>
-  setAside(templateId: string, aside: boolean): Promise<void>
-}
+/** The page's io type lives in `src/lib/gc/scheduleTemplatesIo.ts`, beside the io that answers it (punch list #434). */
+export type { TemplatesIo }
 
 const box: CSSProperties = { ...input, height: 30, boxSizing: 'border-box', padding: '0 0.45rem' }
 const cell: CSSProperties = { ...td, padding: '0.3rem 0.4rem' }

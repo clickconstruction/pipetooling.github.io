@@ -1,6 +1,6 @@
 /** Record payment on a pay report: what is left on the stub, what a typed amount applies, and what spills over. */
 
-import type { PersonOffsetInitialDraft } from '../../components/pay/PersonOffsetFormModal'
+import type { PersonOffsetInitialDraft } from './personOffsetDraft'
 import {
   stubNetPay,
   sumPayStubAdditionalAmounts,

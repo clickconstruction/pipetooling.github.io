@@ -23,7 +23,7 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ role: auth.role, user:
 const opened: string[] = []
 vi.mock('../../lib/openInExternalBrowser', () => ({ openInExternalBrowser: (url: string) => opened.push(url) }))
 
-const job = { id: 'j1', job_name: 'Harlow Ranch gas test', click_number: '972', hcp_number: null }
+const job = { id: 'j1', job_name: 'Harlow Ranch gas test', click_number: '9003', hcp_number: null }
 
 function set(over: Partial<PlanSetRow> & { id: string }): PlanSetRow {
   return {
@@ -114,7 +114,7 @@ describe('JobPlansSection', () => {
       sets: [
         set({ id: 's1', dated: '2026-08-11' }),
         set({ id: 's2', name: 'Permit set', kind: 'permit', dated: '2026-10-14', replaces_set_id: 's1', link: 'https://drive.google.com/drive/folders/permit', came_at: '2026-10-20T15:00:00Z' }),
-        set({ id: 's3', name: 'As-built · JP972 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', came_at: '2026-11-01T18:00:00Z' }),
+        set({ id: 's3', name: 'As-built · JP9003 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', came_at: '2026-11-01T18:00:00Z' }),
       ],
     })
     renderWithProviders(<JobPlansSection job={job} io={io} />)
@@ -299,8 +299,8 @@ describe('JobPlansSection', () => {
     fireEvent.click(press)
     await waitFor(() => expect(filesIo.put).toHaveBeenCalledTimes(2))
     const names = (filesIo.put as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2])
-    expect(names[0]).toMatch(/^As-built · JP972 · \d{4}-\d{2}-\d{2} · 1 of 2\.jpg$/)
-    expect(names[1]).toMatch(/^As-built · JP972 · \d{4}-\d{2}-\d{2} · 2 of 2\.jpg$/)
+    expect(names[0]).toMatch(/^As-built · JP9003 · \d{4}-\d{2}-\d{2} · 1 of 2\.jpg$/)
+    expect(names[1]).toMatch(/^As-built · JP9003 · \d{4}-\d{2}-\d{2} · 2 of 2\.jpg$/)
     const filed = await screen.findByTestId('job-plans-filed')
     expect(filed.textContent).toContain('Filed 1 file. 1 did not file.')
     expect(filed.textContent).toContain('IMG_2.jpg · Drive answered 500')

@@ -4,12 +4,14 @@
  * lane built from the same rows, `followUpNewLane`), and reads again after every press, so what the screen draws is what the tables hold. A press that is refused leaves its words
  * in `problem`. A load that fails leaves its class too (`readFailure`, #183 PR 5), so the panel can tell a lost signal
  * from a refusal: the kept queue's stamp reads *could not read again*, and with nothing kept `OfflineRetryPanel` names it.
+ * `problemFrom` says whose words `problem` holds, so the panel never draws a read's failure twice (finding 333).
  */
 import type { SetAsideRow } from '../lib/followUp/setAsideFold'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { followUpInputFromRows, followUpNewLane, type FollowUpContact, type FollowUpLine, type FollowUpRows } from '../lib/followUp/followUpRows'
 import { pressProblem, type FollowUpIo } from '../lib/followUp/followUpIo'
 import { followUpQueue, QUEUE_READ_FAILED_WORDS, QUEUE_READ_OFFLINE_WORDS, type FollowUpPassThrough, type FollowUpQueue } from '../lib/followUp/queue'
+import type { QueueProblemFrom } from '../lib/followUp/queueTrouble'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 
@@ -36,6 +38,8 @@ export interface FollowUpQueueState<C, N extends { contactId: string }> {
   loading: boolean
   /** The last load's or press's problem, in the words the office reads. */
   problem: string | null
+  /** Whose words `problem` holds: the last load's, or a refused press's. Null with no problem. */
+  problemFrom: QueueProblemFrom | null
   /** The last load's failure with its class (`recoveryFailureFromError`); null once a read lands. A refused press never sets it. */
   readFailure: OfflineRecoveryLastError | null
   /** The press running now, by its name, so its button can wait. */
@@ -51,7 +55,7 @@ export function useFollowUpQueue<C = never, N extends { contactId: string } = ne
   const { io, userNames, enabled = true, passThrough, todayYmd, nowIso } = options
   const [rows, setRows] = useState<FollowUpRows | null>(null)
   const [loading, setLoading] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [trouble, setTrouble] = useState<{ words: string; from: QueueProblemFrom } | null>(null)
   const [readFailure, setReadFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [pressing, setPressing] = useState<string | null>(null)
   const today = todayYmd ?? todayYmdInAppTz()
@@ -73,13 +77,13 @@ export function useFollowUpQueue<C = never, N extends { contactId: string } = ne
       landed = true
       if (live.current) {
         setRows(next)
-        setProblem(null)
+        setTrouble(null)
         setReadFailure(null)
       }
     } catch (e) {
       if (live.current) {
         const failure = recoveryFailureFromError(e, QUEUE_READ_FAILED_WORDS)
-        setProblem(failure.kind === 'network' ? QUEUE_READ_OFFLINE_WORDS : pressProblem(e))
+        setTrouble({ words: failure.kind === 'network' ? QUEUE_READ_OFFLINE_WORDS : pressProblem(e), from: 'read' })
         setReadFailure(failure)
       }
     } finally {
@@ -102,7 +106,7 @@ export function useFollowUpQueue<C = never, N extends { contactId: string } = ne
         await reload()
         return true
       } catch (e) {
-        if (live.current) setProblem(pressProblem(e))
+        if (live.current) setTrouble({ words: pressProblem(e), from: 'press' })
         return false
       } finally {
         if (live.current) setPressing(null)
@@ -118,7 +122,7 @@ export function useFollowUpQueue<C = never, N extends { contactId: string } = ne
     return { queue: followUpQueue<C, N>(input, { ...passThrough, newLane }), contacts: input.contacts, lines: new Map(input.messages.map((m) => [m.id, m])) }
   }, [rows, today, userNames, passThrough, nowIso])
 
-  return { queue: built.queue, contacts: built.contacts, lines: built.lines, setAside: rows?.setAside ?? NO_SET_ASIDE, loading, problem, readFailure, pressing, reload, press }
+  return { queue: built.queue, contacts: built.contacts, lines: built.lines, setAside: rows?.setAside ?? NO_SET_ASIDE, loading, problem: trouble?.words ?? null, problemFrom: trouble?.from ?? null, readFailure, pressing, reload, press }
 }
 
 /** One empty list, so a queue with nothing set aside hands out the same rows each render. */

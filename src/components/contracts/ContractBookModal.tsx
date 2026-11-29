@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
+import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
+import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
+import { LIBRARY_DELETE_PRESS, libraryPressName } from '../../lib/contracts/libraryPressName'
+import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
   effectiveBookVersionLabel,
@@ -18,24 +22,10 @@ import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import type { ContractBookTemplate, ContractBookTemplateDocument } from '../../lib/contracts/contractsLibraryIo'
 
-export type ContractBookTemplate = { id: string; name: string; sequence_order: number }
-
-export type ContractBookTemplateDocument = {
-  updated_at?: string | null
-  book_version_date?: string | null
-  audience?: string | null
-  /** Contract Forms (v2.2794): set = this entry is a fillable form; the signer fills the template's PDF. */
-  form_template_id?: string | null
-  id: string
-  template_id: string
-  document_name: string
-  sequence_order: number
-  book_body_html: string | null
-  book_body_format: string
-  tags: string[]
-  canonical_document_url?: string | null
-}
+/** A book's templates and their documents. The types live in `src/lib/contracts/contractsLibraryIo.ts`, beside the read that loads them (punch list #434). */
+export type { ContractBookTemplate, ContractBookTemplateDocument }
 
 type ContractBookModalProps = {
   open: boolean
@@ -53,6 +43,11 @@ type ContractBookModalProps = {
   sentCountByDocName?: ReadonlyMap<string, number>
   /** Per-entry "Send to…" quick-send hook (v2.1411). */
   onQuickSend?: (documentName: string) => void
+  /**
+   * Opens the window's Packets tab (punch list #439). A paper is kept in a packet, so with no packet there is no
+   * **Add Contract** here: the line that says so then offers the press to the tab where a packet is made.
+   */
+  onOpenPackets?: () => void
 }
 
 const badgeStyle: CSSProperties = {
@@ -123,6 +118,7 @@ export function ContractBookModal({
   embedded = false,
   sentCountByDocName,
   onQuickSend,
+  onOpenPackets,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -130,6 +126,7 @@ export function ContractBookModal({
   const [editBody, setEditBody] = useState('')
   const [editTagsStr, setEditTagsStr] = useState('')
   const [editAudience, setEditAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
+  const [editSecrecy, setEditSecrecy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -138,6 +135,7 @@ export function ContractBookModal({
   const [addDocumentName, setAddDocumentName] = useState('')
   const [addTagsStr, setAddTagsStr] = useState('')
   const [addAudience, setAddAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
+  const [addSecrecy, setAddSecrecy] = useState(false)
   const [addCanonicalUrl, setAddCanonicalUrl] = useState('')
   const [editCanonicalUrl, setEditCanonicalUrl] = useState('')
   const [addBody, setAddBody] = useState('')
@@ -184,12 +182,14 @@ export function ContractBookModal({
       setEditDocumentName('')
       setEditBody('')
       setEditTagsStr('')
+      setEditSecrecy(false)
       setError(null)
       setSaving(false)
       setAddPanelOpen(false)
       setAddTemplateId('')
       setAddDocumentName('')
       setAddTagsStr('')
+      setAddSecrecy(false)
       setAddCanonicalUrl('')
       setEditCanonicalUrl('')
       setAddBody('')
@@ -232,6 +232,7 @@ export function ContractBookModal({
     setAddTemplateId('')
     setAddDocumentName('')
     setAddTagsStr('')
+    setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat('html')
@@ -246,6 +247,7 @@ export function ContractBookModal({
     setAddTemplateId(sortedTemplates[0]?.id ?? '')
     setAddDocumentName('')
     setAddTagsStr('')
+    setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat('html')
@@ -261,7 +263,9 @@ export function ContractBookModal({
     setEditDocumentName(row.document_name)
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
-    setEditTagsStr((row.tags ?? []).join(', '))
+    // The Tags box holds every tag but the tick's own, which the tick shows.
+    setEditTagsStr(tagsWithoutSecrecy(row.tags).join(', '))
+    setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
     setEditVersionDate(row.book_version_date ?? '')
@@ -275,6 +279,7 @@ export function ContractBookModal({
     setEditDocumentName('')
     setEditBody('')
     setEditTagsStr('')
+    setEditSecrecy(false)
     setEditCanonicalUrl('')
     setEditBookFormat('html')
     setEditVersionDate('')
@@ -323,7 +328,7 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
-      const tags = parseCommaTags(editTagsStr)
+      const tags = tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience)
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -371,7 +376,7 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
-      const tags = parseCommaTags(addTagsStr)
+      const tags = tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -495,9 +500,16 @@ export function ContractBookModal({
         ) : null}
 
         {templates.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
-            No packets yet. Create one on the <strong>Packets</strong> tab first, then you can add library documents here.
-          </p>
+          onOpenPackets ? (
+            // The first paper's one detour, said where the person meets it, with its press (punch list #439).
+            <div data-testid="contract-book-no-packets" style={{ marginBottom: '0.75rem' }}>
+              <EmptyState compact finger {...NO_PACKETS_WORDS} next={{ label: NO_PACKETS_WORDS.next, onPress: onOpenPackets }} />
+            </div>
+          ) : (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
+              No packets yet. Create one on the <strong>Packets</strong> tab first, then you can add library documents here.
+            </p>
+          )
         ) : null}
 
         {templates.length > 0 && addPanelOpen ? (
@@ -591,6 +603,18 @@ export function ContractBookModal({
                   <option value="sub">Subs — General Conditions and exhibits every work order references</option>
                 </select>
               </div>
+              {/* Which papers a secret site can ask for: the office says so here (punch list #439). Never on a customer's contract. */}
+              {canBeSecrecyPaper(addAudience) ? (
+                <div data-secrecy-tick="add">
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={addSecrecy} onChange={(e) => setAddSecrecy(e.target.checked)} disabled={addSaving} style={{ marginTop: '0.2rem' }} />
+                    <span>
+                      <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
+                      <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                    </span>
+                  </label>
+                </div>
+              ) : null}
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Version date (optional — otherwise follows the last edit)
@@ -692,7 +716,12 @@ export function ContractBookModal({
                     ) : row.audience === 'sub' ? (
                       <span style={{ ...badgeStyle, backgroundColor: 'var(--bg-violet-100)', color: 'var(--text-violet-700)' }}>For subs</span>
                     ) : null}
-                    {(row.tags ?? []).map((tag) => (
+                    {isSecrecyPaper(row.tags) ? (
+                      <span data-secrecy-chip style={{ ...badgeStyle, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>
+                        {SECRECY_TICK_WORDS.chip}
+                      </span>
+                    ) : null}
+                    {tagsWithoutSecrecy(row.tags).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
@@ -724,6 +753,7 @@ export function ContractBookModal({
                         {onQuickSend && hasLoadableContent ? (
                           <button
                             type="button"
+                            aria-label={libraryPressName('Send to…', row.document_name)}
                             onClick={() => onQuickSend(row.document_name)}
                             title={`Send ${row.document_name} to a person`}
                             style={{
@@ -772,7 +802,8 @@ export function ContractBookModal({
                               ? 'Open a full-page preview in a new tab'
                               : 'Add a library body to enable preview'
                           }
-                          onClick={() => openContractBookEntryPreview(row)}
+                          aria-label={libraryPressName('Preview', row.document_name)}
+                            onClick={() => openContractBookEntryPreview(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -791,7 +822,8 @@ export function ContractBookModal({
                           id={`contract-book-view-trigger-${row.id}`}
                           aria-expanded={viewingId === row.id}
                           aria-controls={`contract-book-view-${row.id}`}
-                          onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
+                          aria-label={libraryPressName('View', row.document_name)}
+                            onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -806,7 +838,8 @@ export function ContractBookModal({
                         </button>
                         <button
                           type="button"
-                          onClick={() => startEdit(row)}
+                          aria-label={libraryPressName('Edit', row.document_name)}
+                            onClick={() => startEdit(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -975,6 +1008,18 @@ export function ContractBookModal({
                           <option value="sub">Subs — General Conditions and exhibits every work order references</option>
                         </select>
                       </div>
+                      {/* Which papers a secret site can ask for: the office says so here (punch list #439). Never on a customer's contract. */}
+                      {canBeSecrecyPaper(editAudience) ? (
+                        <div data-secrecy-tick="edit">
+                          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={editSecrecy} onChange={(e) => setEditSecrecy(e.target.checked)} style={{ marginTop: '0.2rem' }} />
+                            <span>
+                              <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
+                              <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                            </span>
+                          </label>
+                        </div>
+                      ) : null}
                       <div>
                         <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Version date</label>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1068,8 +1113,30 @@ export function ContractBookModal({
                           }}
                         />
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.5rem' }}>
+                      {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+                          {canDeleteLibraryEntries ? (
+                            <button
+                              type="button"
+                              onClick={() => setBookEntryDeleteConfirmOpen(true)}
+                              disabled={saving || deleting}
+                              aria-label={libraryPressName(LIBRARY_DELETE_PRESS, row.document_name)}
+                              style={{
+                                padding: '0.4rem 0.85rem',
+                                fontWeight: 600,
+                                border: '1px solid #fecaca',
+                                borderRadius: 6,
+                                background: 'var(--bg-red-tint)',
+                                color: 'var(--text-red-700)',
+                                cursor: saving || deleting ? 'not-allowed' : 'pointer',
+                              }}
+                            >
+                              {LIBRARY_DELETE_PRESS}
+                            </button>
+                          ) : null}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                           <button
                             type="button"
                             onClick={cancelEdit}
@@ -1084,28 +1151,6 @@ export function ContractBookModal({
                           >
                             Cancel
                           </button>
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-                          {canDeleteLibraryEntries ? (
-                            <button
-                              type="button"
-                              onClick={() => setBookEntryDeleteConfirmOpen(true)}
-                              disabled={saving || deleting}
-                              style={{
-                                padding: '0.4rem 0.85rem',
-                                fontWeight: 600,
-                                border: '1px solid #fecaca',
-                                borderRadius: 6,
-                                background: 'var(--bg-red-tint)',
-                                color: 'var(--text-red-700)',
-                                cursor: saving || deleting ? 'not-allowed' : 'pointer',
-                              }}
-                            >
-                              Delete
-                            </button>
-                          ) : null}
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
                           <button
                             type="button"
                             onClick={() => void saveEdit()}

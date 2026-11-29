@@ -1,4 +1,4 @@
-import type { LienDeskData, LienDeskGc, LienDeskJob } from '../../hooks/useLienDeskData'
+import type { LienDeskData, LienDeskGc, LienDeskJob } from './lienDeskData'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { payLinkDisplay } from '../billing/payLink'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'

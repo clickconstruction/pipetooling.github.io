@@ -20,6 +20,13 @@
 import type { LienMailProofCopy, LienMailProofEnvelope, LienMailProofPaper } from './lienMailProof'
 import { LIEN_SERVE_FORM_WORDS, LIEN_SERVE_STAGE_WORDS, type LienServeLanding } from './lienServeStage'
 
+/**
+ * One copy's press on a block that only reads: its words and what it opens. Its home is here, beside
+ * `lienMailProofDoorPress`, which builds one (punch list #434: a lower layer reads nothing from one above it,
+ * `npm run check:layers`). `src/components/jobs/LienMailProofBlock.tsx` exports it again.
+ */
+export type LienMailProofDoorPress = { label: string; onPress: () => void }
+
 /** What one copy still lacks. `mailed` is the day the lien's copies went out, owed by a copy that already keeps a number or a file. */
 export type LienMailProofLack = 'owner' | 'owner_address' | 'print' | 'mailed' | 'number' | 'receipt'
 

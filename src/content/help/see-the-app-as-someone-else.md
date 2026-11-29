@@ -44,8 +44,8 @@ A few pages still save small things by themselves, such as a count of the pages 
 
 Everything you press still saves as that person. A press saves for a real teammate just as it does for a sample. So you look, and you press nothing you would not want under their name.
 
-:::example Does an assistant see the Hiring pill?
-Settings → View as… → **Assistant**. You are *Sample assistant*; open Prospects: no Hiring pill, because the sample has no Hiring switch. Exit. Settings → System → **Digital twins & samples** → {{button:outline|Desk}} beside *Sample assistant* → tick **Hiring board**. View as → Assistant again, back to Prospects: the pill is there.
+:::example Does an assistant see the Hires pill?
+Settings → View as… → **Assistant**. You are *Sample assistant*; open Prospects: no **Hires** pill, because the sample has no Hiring switch. Exit. Settings → System → **Digital twins & samples** → {{button:outline|Desk}} beside *Sample assistant* → tick **Hiring board**. View as → Assistant again, back to Prospects: the pill is there.
 :::
 
 The older **Imitate** buttons on People → Users and the person desk still work. Since v2.3606 they land on the page you were on too.

@@ -25,6 +25,7 @@ import { batchGeocodeCacheKeys } from '../lib/map/geocodeCacheBatches'
 import { readStandingGeocodeMisses } from '../lib/map/geocodeMissesIo'
 import { keptMissesInAnswer } from '../lib/map/unplacedMemory'
 import type { GeocodeMissRow } from '../../supabase/functions/_shared/geocodeMissMemory'
+import type { AddressToGeocode } from '../lib/map/normalizeAddressForGeocode'
 
 /** Matches `geocode-address-batch` MAX_ADDRESSES (and the Map page's chunking). */
 const GEOCODE_BATCH_MAX = 20
@@ -32,8 +33,8 @@ const GEOCODE_BATCH_MAX = 20
 export type AddressCoords = { lat: number; lng: number }
 type GeocodeRow = { address_normalized: string; lat: number; lng: number }
 
-/** One address to place: `key` is `normalizeAddressForGeocodeKey(display)`. */
-export type AddressToGeocode = { key: string; display: string }
+/** One address to place. The type lives in `src/lib/map/normalizeAddressForGeocode.ts`, beside the key it carries (punch list #434). */
+export type { AddressToGeocode }
 
 export type AddressGeocodeCoordsState = {
   /** Coordinates by address key — grows as the cache and the geocoder answer. */

@@ -6,8 +6,33 @@
  */
 
 import { supabase } from './supabase'
-import type { SendGcStatementPayload } from '../components/jobs/JobsGcReviewModal'
 import { formatErrorMessage } from '../utils/errorHandling'
+import type { GcReviewGroupBy } from './gcReviewRollup'
+
+/**
+ * What GC Review hands the send. Its home is here, beside the send itself
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
+ * `src/components/jobs/JobsGcReviewModal.tsx` exports it again.
+ */
+export type SendGcStatementPayload = {
+  gcCustomerId: string | null
+  gcName: string
+  /** 'all' = the whole GC Review report in one email ("Share all", v2.1420). */
+  groupBy: GcReviewGroupBy | 'all'
+  toEmail: string
+  /** CC recipients (v2.2160), normalized by parseCcEmails; omitted/empty = none. */
+  ccEmails?: string[]
+  subject: string
+  emailHtml: string
+  /** The same body with the account card's QR code (v2.4255), and the portal it opens — the function attaches the code, or sends `emailHtml`. */
+  emailHtmlQr?: string | null
+  portalUrl?: string | null
+  emailText: string
+  total: number
+  jobCount: number
+  /** Who takes the GC's replies (punch list #49); omitted/null = the person sending. Someone else named = they answer "Reply" and the sender is copied. */
+  replyTo?: { id: string; name: string } | null
+}
 
 /** `replyTo` is what the function echoes: undefined from a function older than "Replies go to" (punch list #49). */
 export type SendGcStatementResult =

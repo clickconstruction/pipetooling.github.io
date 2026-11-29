@@ -3,10 +3,30 @@
  * off the Workbench's rows and their splits. It sat inline beside the two buttons in
  * `BidsPricingTab` (decomposition queue row 1). Pure.
  */
-import type { MarkupToolRow } from '../../components/bids/MarkupToolPopover'
-import type { TaxToolRow } from '../../components/bids/TaxToolPopover'
 import type { RowKind } from './rowKinds'
 import type { RowSplit } from './rowPriceSplit'
+import type { ScopedRow } from './scopedRow'
+
+/**
+ * The rows the Markup tool and the Tax tool are handed. Their home is here, beside the kernel that builds them
+ * (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`). The two popovers
+ * export them again.
+ */
+export type MarkupToolRow = ScopedRow & {
+  /** True when the row carries a markup of its own (typed on its Material line or by this tool). */
+  own: boolean
+  /** The markup the row's material is sold at now, 0.60 for 60%. */
+  markup: number
+  /** False for an Equipment row or one with no material — the tool skips it. */
+  hasMaterial: boolean
+}
+
+export type TaxToolRow = ScopedRow & {
+  /** True while the row's material is taxed. */
+  taxable: boolean
+  /** False for an Equipment row or one with no material — nothing to tax. */
+  hasMaterial: boolean
+}
 
 /** One Workbench row as the two tools read it. */
 export type RowMarkToolSource = {

@@ -26,12 +26,13 @@ function formatOptionMoney(cents: number): string {
 import { EstimateAcceptTypedSignatureLine } from './EstimateAcceptTypedSignatureLine'
 import { SignedSignatureBlock } from '../SignedSignatureBlock'
 import { EsignConsentLine } from '../EsignConsentLine'
-import { esignConsentPayload, esignConsentText, type EsignConsentPayload } from '../../lib/esignConsent'
+import { esignConsentPayload, esignConsentText } from '../../lib/esignConsent'
 import { SignerNameInput } from '../contracts/SignerNameInput'
 import { resolveSignerName } from '../../lib/signerNameField'
 import { useEsignConsent } from '../../hooks/useEsignConsent'
 import { formatSignedCentsUsd, isChangeOrderDocKind, parseEstimateChangeOrderFields } from '@/lib/estimateChangeOrder'
 import { ESTIMATE_DECLINE_REASON_MAX } from '../../../supabase/functions/_shared/estimateDecline'
+import type { EstimateAcceptSubmitPayload } from '../../lib/estimates/acceptSubmitPayload'
 
 const ESTIMATE_ACCEPT_MODAL_TITLE = 'Approve Estimate'
 const EMPTY_KEYS: string[] = []
@@ -41,11 +42,8 @@ const ESTIMATE_ACCEPT_MODAL_SIGNATURE_DISCLOSURE =
   'By signing, you accept this estimate, its associated costs, and the Terms and Conditions. ' +
   'Additional requests to approve modifications to this estimate will not void this agreement unless otherwise stated.'
 
-/** v2.3100: the ESIGN / Texas UETA consent text the signer saw, sent up with the signature and stored on `esign_consents`. */
-type WithConsent = { consent?: EsignConsentPayload }
-export type EstimateAcceptSubmitPayload =
-  | ({ mode: 'type'; printedName: string } & WithConsent)
-  | ({ mode: 'draw'; printedName: string; signaturePngBase64: string } & WithConsent)
+/** What a signer submits. The type lives in `src/lib/estimates/acceptSubmitPayload.ts`, so the signing kernels can name it without reading this file (punch list #434). */
+export type { EstimateAcceptSubmitPayload }
 
 export function AcceptPageFooterBlock({ text }: { text: string }) {
   if (!text.trim()) return null

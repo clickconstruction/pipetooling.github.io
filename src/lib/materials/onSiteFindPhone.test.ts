@@ -5,7 +5,7 @@ import { findPhoneRow } from './onSiteFindPhone'
 
 const box = (over: Partial<Container> = {}): Container => ({ id: 'c1', jobId: 'j1', label: 'G12', kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-11-01T00:00:00Z', ...over }) as Container
 const line = (over: Partial<ContainerLine> = {}): ContainerLine => ({ containerId: 'c1', partKey: 'zz test elbow', partId: null, partName: 'ZZ test elbow', manufacturer: null, onHand: 94, lastTouchedAt: null, lastTouchedBy: null, lastCountAt: null, lastCountBy: null, lastCountDiff: null, ...over }) as ContainerLine
-const hit = (over: Partial<OnSiteFindHit> = {}): OnSiteFindHit => ({ jobId: 'j1', jobLabel: '224 · ZZ Test phase 2', container: box(), place: '', line: line(), ...over })
+const hit = (over: Partial<OnSiteFindHit> = {}): OnSiteFindHit => ({ jobId: 'j1', jobLabel: '9001 · ZZ Test phase 2', container: box(), place: '', line: line(), ...over })
 const counted = { words: 'counted Mon by Sam', due: false }
 
 describe('a part that matched', () => {
@@ -16,11 +16,11 @@ describe('a part that matched', () => {
       maker: 'ZZ Maker',
       boxLabel: 'G12',
       boxWords: 'cage · North yard · by the gate',
-      jobWords: '224 · ZZ Test phase 2',
+      jobWords: '9001 · ZZ Test phase 2',
       onHand: '94',
       countWords: 'counted Mon by Sam',
       due: false,
-      openLabel: 'Open G12 on 224 · ZZ Test phase 2',
+      openLabel: 'Open G12 on 9001 · ZZ Test phase 2',
     })
   })
 
@@ -41,7 +41,7 @@ describe('a part that matched', () => {
 
 describe('a box that matched by its own name', () => {
   it('is named by the box, with no part, no maker and no figure', () => {
-    expect(findPhoneRow(hit({ line: null, place: 'North yard' }), counted)).toMatchObject({ key: 'c1:', title: 'G12', maker: '', boxLabel: '', boxWords: 'cage · North yard', onHand: null, openLabel: 'Open G12 on 224 · ZZ Test phase 2' })
+    expect(findPhoneRow(hit({ line: null, place: 'North yard' }), counted)).toMatchObject({ key: 'c1:', title: 'G12', maker: '', boxLabel: '', boxWords: 'cage · North yard', onHand: null, openLabel: 'Open G12 on 9001 · ZZ Test phase 2' })
   })
 })
 

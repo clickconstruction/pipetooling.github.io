@@ -95,7 +95,7 @@ describe('pageHoldsTypedText', () => {
     ]) {
       const field = put<HTMLInputElement>(html)
       expect(isSearchField(field)).toBe(true)
-      type(field, 'gun dog')
+      type(field, 'sample trail')
       expect(pageHoldsTypedText()).toBe(false)
     }
   })

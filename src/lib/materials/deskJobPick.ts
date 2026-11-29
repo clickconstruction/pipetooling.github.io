@@ -3,7 +3,7 @@
  * could only scroll. The jobs that hold a box come first under their own heading, then every other job; a row's search
  * words are the number, the name and the address, so a typed street or customer finds the job as a number does.
  */
-import type { SearchableSelectOption } from '../../components/SearchableSelect'
+import type { SearchableSelectOption } from '../searchableSelectOptions'
 import { onSiteJobWords, type OnSiteJobNamed } from './onSiteJobWords'
 
 export type DeskPickJob = OnSiteJobNamed & { id: string; job_address?: string | null }

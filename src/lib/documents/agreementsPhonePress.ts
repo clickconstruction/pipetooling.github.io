@@ -44,3 +44,13 @@ export function partyPickerClosePress(narrow: boolean): CSSProperties {
   const side = -(PHONE_PRESS_MIN_HEIGHT - PARTY_PICKER_CLOSE_DRAWN.width) / 2
   return { ...thumbInLine(PARTY_PICKER_CLOSE_DRAWN.height), minWidth: PHONE_PRESS_MIN_HEIGHT, marginLeft: side, marginRight: side }
 }
+
+/**
+ * The find box's hint (finding 435): the long one is 461 px of the page's type and the box holds 293 at 375 px, so a
+ * phone cut it mid word. A phone's width reads a short one. The box's name for a reader stays **Find an agreement**.
+ */
+export const FIND_AGREEMENT_HINT = { desk: 'Find an agreement: a customer, a job number, a person, a paper', phone: 'Customer, job, person or paper' } as const
+
+export function findAgreementHint(narrow: boolean): string {
+  return narrow ? FIND_AGREEMENT_HINT.phone : FIND_AGREEMENT_HINT.desk
+}

@@ -31,7 +31,7 @@ export type FindPhoneRow = {
   countWords: string
   /** The box is due a count: its words are drawn in amber. */
   due: boolean
-  /** What the press is called: `Open G12 on 224 · Phase 2 draws`. */
+  /** What the press is called: `Open G12 on 9001 · Sample draws`. */
   openLabel: string
 }
 

@@ -8,7 +8,7 @@ import { TYPED_SHOWN_ATTR, TYPED_TOUR_SETTLE_MS, TYPED_TOUR_SHOWN_MS } from '../
 import { UPDATE_PILL_DOUBLE_PRESS_MS, UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT, UPDATE_PILL_WARNED_TOP } from '../lib/updatePillWarn'
 import { AUTO_RELOAD_KEY } from '../lib/autoReload'
 import { __resetUnsavedWorkForTests, holdUnsavedWork, wrapFetchCountingWrites } from '../lib/unsavedWork'
-import { markPhoneSheetOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
+import { markPhoneSheetOpen, markPhoneWindowOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
 
 type SWOpts = { onNeedRefresh?: () => void; onRegisteredSW?: (url: string, reg: unknown) => void }
 const swOpts: { current: SWOpts | null } = { current: null }
@@ -122,6 +122,43 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
     expect(pill.getAttribute('data-update-pill')).toBe('bottom')
     expect(pill.style.bottom).toBe(UPDATE_PILL_BOTTOM)
     expect(pill.style.top).toBe('')
+  })
+
+  it('waits while a window that fills a phone is open, and shows at the bottom the moment it closes (finding 351)', () => {
+    resetPhoneSheetOpenForTests()
+    mount()
+    fireEvent.pointerDown(window)
+    // The window is open before the new version lands: no pill is drawn over its title or its send press.
+    let close = () => {}
+    act(() => {
+      close = markPhoneWindowOpen()
+    })
+    act(() => swOpts.current?.onNeedRefresh?.())
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('A new version is ready.')).toBeNull()
+    expect(updateSW).not.toHaveBeenCalled()
+    // It closes: the pill is there at once, at the bottom as always, with both presses.
+    act(() => close())
+    const pill = screen.getByRole('status')
+    expect(pill.getAttribute('data-update-pill')).toBe('bottom')
+    expect(pill.style.bottom).toBe(UPDATE_PILL_BOTTOM)
+    expect(screen.getByText('A new version is ready.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+    // And a window that opens over a pill already up takes it away until it closes again.
+    act(() => {
+      close = markPhoneWindowOpen()
+    })
+    expect(screen.queryByRole('status')).toBeNull()
+    // A sheet over that window does not bring it back at the top: the window still holds the top.
+    let closeSheet = () => {}
+    act(() => {
+      closeSheet = markPhoneSheetOpen()
+    })
+    expect(screen.queryByRole('status')).toBeNull()
+    act(() => closeSheet())
+    act(() => close())
+    expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    resetPhoneSheetOpenForTests()
   })
 
   it('a route change with nothing open reloads; with a dialog open it only shows the pill', () => {
@@ -378,6 +415,24 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
         const notNow = screen.getByRole('button', { name: /Dismiss update notice/ })
         expect(notNow.style.minHeight).toBe(`${UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT}px`)
         expect(screen.getByRole('button', { name: 'Reload anyway' }).style.minHeight).toBe(`${UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT}px`)
+      })
+
+      it('a warning the person is in the middle of stays when a window that fills a phone opens over it (finding 351)', async () => {
+        resetPhoneSheetOpenForTests()
+        pillWaiting()
+        const note = leaveAMessage()
+        place(note, 200)
+        fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+        expect(screen.getByText('Reloading clears what you typed.')).toBeTruthy()
+        let close = () => {}
+        act(() => {
+          close = markPhoneWindowOpen()
+        })
+        // The plain pill would wait. This one is their own press half answered, so it never goes from under their hand.
+        expect(screen.getByText('Reloading clears what you typed.')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Reload anyway' })).toBeTruthy()
+        act(() => close())
+        resetPhoneSheetOpenForTests()
       })
 
       it('Reload anyway, once the place was shown, reloads: the person saw what goes and said yes', async () => {

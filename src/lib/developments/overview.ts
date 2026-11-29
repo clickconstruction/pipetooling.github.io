@@ -301,14 +301,20 @@ export function headCounts(members: Members, requests: readonly MemberRequest[],
 export type SitePeople = {
   gcContact: { name: string; phone: string | null; email: string | null } | null
   estimating: string[]
-  onSite: { names: string[]; jobLabel: string | null; since: string | null } | null
+  /**
+   * `jobWords` is what the head says after *on*: the job's own label when one job is working, and
+   * *2 jobs* when more are, since the names are every working job's crew (finding 409).
+   */
+  onSite: { names: string[]; jobCount: number; jobWords: string; since: string | null } | null
 }
 
 /**
  * The three names a leader wants before any table: the GC contact from the bids (the newest bid
  * that names one, a name of two letters or more), estimating from the bids' estimators (newest
- * first), on site from the crew of the job that is working (its team members), with the job's
- * last work date as *since*.
+ * first), on site from the crews of every job that is working (their team members), with the
+ * newest last work date among them as *since*. The working jobs go newest work first, then by
+ * their label and their id, so two jobs with the same date, or with none, name their crews in the
+ * same order on every read.
  */
 export function sitePeople(args: {
   members: Members
@@ -332,19 +338,25 @@ export function sitePeople(args: {
   }
   const working = args.members.jobs
     .filter((j) => (j.status ?? '').toLowerCase() === 'working')
-    .sort((a, b) => (b.last_work_date ?? '').localeCompare(a.last_work_date ?? ''))
+    .map((job) => ({ job, label: args.jobLabel(job) }))
+    .sort(
+      (a, b) =>
+        (b.job.last_work_date ?? '').localeCompare(a.job.last_work_date ?? '') ||
+        a.label.localeCompare(b.label, 'en', { numeric: true }) ||
+        (a.job.id < b.job.id ? -1 : a.job.id > b.job.id ? 1 : 0),
+    )
   let onSite: SitePeople['onSite'] = null
   const first = working[0]
   if (first) {
     const names: string[] = []
-    for (const j of working) {
+    for (const { job } of working) {
       for (const tm of args.teamMembers) {
-        if (tm.job_id !== j.id) continue
+        if (tm.job_id !== job.id) continue
         const n = args.names.get(tm.user_id)
         if (n && !names.includes(n)) names.push(n)
       }
     }
-    onSite = { names, jobLabel: args.jobLabel(first), since: first.last_work_date }
+    onSite = { names, jobCount: working.length, jobWords: working.length === 1 ? first.label : `${working.length} jobs`, since: first.job.last_work_date }
   }
   return { gcContact, estimating, onSite }
 }

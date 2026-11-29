@@ -31,6 +31,18 @@ describe("a company's window (the owner, 2026-10-04)", () => {
     expect(docOf(state, 'kendall', 'sow-dhvac')).toMatchObject({ status: 'info', statusWords: 'drafted, not sent yet' })
   })
 
+  it('the insurance row names the year of a day that is not in this year (punch list #416)', () => {
+    const state = initialGcState()
+    const withCoi = (coiExpires: string) => partnerDocuments(state, { ...partner(state, 'pecanvalley'), coiExpires }).groups.flatMap((g) => g.docs).find((d) => d.key === 'insurance')
+    const year = Number(state.today.slice(0, 4))
+    // Good into next year: without the year it would read as a day already past.
+    expect(withCoi(`${year + 1}-06-30`)).toMatchObject({ status: 'ok', statusWords: `good to Jun 30, ${year + 1}` })
+    // Good to the end of this year: month and day alone, as before.
+    expect(withCoi(`${year}-12-31`)?.statusWords).toMatch(/^(good to|runs out) Dec 31$/)
+    // Ran out last year.
+    expect(withCoi(`${year - 1}-12-30`)).toMatchObject({ status: 'missing', statusWords: `ran out Dec 30, ${year - 1}` })
+  })
+
   it('a W-9 never shows the tax number', () => {
     const state = initialGcState()
     const paper = partnerPaper(state, partner(state, 'ironhorse'), 'w9')

@@ -129,4 +129,21 @@ describe('sitePaperLines', () => {
   it('passes the plain-words rules', () => {
     for (const line of [SITE_PAPERS_WORDS.heading, SITE_PAPERS_WORDS.lead, '1 of 4 papers signed.']) expect(plainWordsFailures(line), line).toEqual([])
   })
+
+  it('lists a roster sub’s own paper that names the site, under the company the sub works for, and never a teammate’s', () => {
+    const subs = new Set(['Lee Tran', 'Sam Solo'])
+    const mine = [
+      paper('sub-co', { party_contact_id: null, party_name: null, person_name: 'Lee Tran', signing_for: 'Sample Tile Crew', signer_name: 'Lee Tran', status: 'signed', signed_at: '2026-11-21' }),
+      paper('sub-solo', { party_contact_id: null, party_name: null, person_name: 'Sam Solo', signing_for: null, signer_name: 'Sam Solo' }),
+      paper('teammate', { party_contact_id: null, party_name: null, person_name: 'Our Helper', signing_for: null }),
+    ]
+    const lines = sitePaperLines(mine, JOB, [], TODAY, subs)
+    expect(lines.map((l) => [l.id, l.company])).toEqual([
+      ['sub-solo', 'Sam Solo'],
+      ['sub-co', 'Sample Tile Crew'],
+    ])
+    // With no list of subs, as an older caller asks, no person's paper is listed.
+    expect(sitePaperLines(mine, JOB, [], TODAY)).toEqual([])
+  })
+
 })

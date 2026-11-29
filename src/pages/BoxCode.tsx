@@ -1,6 +1,6 @@
 /**
- * Materials on site (punch list #209): the door a box label's code opens. `prts.co/b/7D759246` is the
- * short address printed on the label, forwarded here as `/b/7D759246`. Signed in, it finds the box by its
+ * Materials on site (punch list #209): the door a box label's code opens. `prts.co/b/1A2B3C4D` is the
+ * short address printed on the label, forwarded here as `/b/1A2B3C4D`. Signed in, it finds the box by its
  * code and goes to its screen on the On site tab; a code no box carries says so and offers the tab. Signed
  * out (v2.6797, punch list #294) it is the box page, read through the `box-read` function: since v2.7379 the box's
  * name and how to reach the office, with Sign in to see what is inside coming back here with a session.

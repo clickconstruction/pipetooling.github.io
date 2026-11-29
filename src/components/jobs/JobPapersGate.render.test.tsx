@@ -5,7 +5,7 @@
  * offers the job; a login with no file says why; a failed read draws the retry panel; the office gets the door to the
  * job's papers and a helper does not; a locked row shows the number and the count. Made-up names only.
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetJobsClosedToMeForTest, useJobsClosedToMe, useJobsLockedInLists } from '../../hooks/useJobsClosedToMe'
 import { JOB_PAPERS_RETURN_KEY, type MyJobPapers } from '../../lib/jobs/jobPapers'
@@ -104,8 +104,12 @@ describe('JobPapersGate', () => {
     const io = fakeIo({ readMine: vi.fn(async () => ({ ...owed, linked: false })) })
     resetJobsClosedToMeForTest(io)
     renderWithProviders(<JobPapersGate jobId="job-1" io={io} />)
-    expect(await screen.findByText('Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.')).toBeTruthy()
+    expect(await screen.findByText('Your login is not tied to your file yet. Ask the office to open your desk on People and press Create roster row or Link account. Then you can sign.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Read and sign/ })).toBeNull()
+    // A helper cannot open People, so the door is a call: the office's own number, never a send by the app.
+    const call = screen.getByRole('link', { name: 'Call office' })
+    expect(call.getAttribute('href')).toMatch(/^tel:\+1\d{10}$/)
+    expect(screen.queryByRole('link', { name: 'Open your desk' })).toBeNull()
   })
 
   it('a read that fails draws the retry panel, never the job', async () => {
@@ -176,4 +180,46 @@ describe('a locked job in a list', () => {
     renderWithProviders(<Probe />)
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('true|0'))
   })
+
+  describe('the locked sheet (punch list #439)', () => {
+    it('in the window, a job that waits on papers is drawn locked: its number, how many papers unlock it, and the card with its press', async () => {
+      const io = fakeIo()
+      resetJobsClosedToMeForTest(io)
+      renderWithProviders(<JobPapersGate jobId="job-1" io={io} frame />)
+      const sheet = await screen.findByTestId('job-locked-sheet')
+      expect(within(sheet).getByRole('heading', { name: 'J2391 is locked' })).toBeTruthy()
+      expect(within(sheet).getByText('Sign 2 papers to unlock this job.')).toBeTruthy()
+      // The card and its one blue press are on the sheet, as they were.
+      expect(within(sheet).getByRole('heading', { name: 'Before you open J2391' })).toBeTruthy()
+      expect(within(sheet).getByRole('button', { name: 'Read and sign: Ridgeway Builders NDA' })).toBeTruthy()
+      // What stands behind the sheet is a drawing of bars, hidden from a screen reader, with no word of the job in it.
+      const behind = sheet.querySelector('[data-job-locked-behind]') as HTMLElement
+      expect(behind.getAttribute('aria-hidden')).toBe('true')
+      expect(behind.textContent).toBe('')
+    })
+
+    it('with nothing left to sign there is no sheet, and the card offers the job', async () => {
+      const io = fakeIo({ readMine: vi.fn(async () => signed) })
+      resetJobsClosedToMeForTest(io)
+      renderWithProviders(<JobPapersGate jobId="job-1" io={io} frame onOpenJob={() => {}} />)
+      expect(await screen.findByRole('button', { name: 'Open the job' })).toBeTruthy()
+      expect(screen.queryByTestId('job-locked-sheet')).toBeNull()
+    })
+
+    it('a card drawn with no frame stays the plain card', async () => {
+      const io = fakeIo()
+      resetJobsClosedToMeForTest(io)
+      renderWithProviders(<JobPapersGate jobId="job-1" io={io} />)
+      expect(await screen.findByRole('heading', { name: 'Before you open J2391' })).toBeTruthy()
+      expect(screen.queryByTestId('job-locked-sheet')).toBeNull()
+    })
+
+    it('the window in place of a job draws the sheet', async () => {
+      const io = fakeIo()
+      resetJobsClosedToMeForTest(io)
+      renderWithProviders(<JobPapersGateModal jobId="job-1" role="helpers" onClose={() => {}} />)
+      expect(await screen.findByTestId('job-locked-sheet')).toBeTruthy()
+    })
+  })
+
 })

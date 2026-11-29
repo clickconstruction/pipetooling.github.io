@@ -1,7 +1,7 @@
 import type { Database } from '../types/database'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 import { resolveAccountingRuleAmountBounds } from './accountingLabelRuleMatch'
-import type { MercuryJobSplit } from '../components/MercuryTransactionAllocationsModal'
+import type { MercuryJobSplit } from './tallyJobSplits'
 
 export type BankingAccountingLedgerFiltersV1 = {
   v: 1

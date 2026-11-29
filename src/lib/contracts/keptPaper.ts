@@ -1,0 +1,236 @@
+/**
+ * A built paper's words, kept as a paper of plain words (punch list #451). Pure: no React, no supabase, no clock.
+ *
+ * A paper built from settings is put together from clauses for one job's picks, and a site's secrecy cannot take one:
+ * its Turn on panel asks for a paper whose words do not move under the people who signed it. So the builder's words
+ * for one set of picks are kept as a new Contract library entry, in plain words, and the site picks that.
+ *
+ * The kept entry remembers where it came from, in its tags: the built paper, the revision its words were read at, and
+ * the level they were built at. From those and the built paper's own read mark, every screen can say, before a person
+ * keeps or picks it, *Made from … revision 3, at Elevated. Read by an attorney.* or *Not yet read by an attorney.*
+ * The read mark is the built paper's: marked later, a paper kept from that revision reads as read from then on.
+ *
+ * No table is new and no column: the entry is a row of `contract_template_documents` like any written by hand.
+ */
+import { assemblePaper, type AssembledPaper, type Clause, type ContractPaper } from './assemble'
+import { levelWords } from './paperSummary'
+import type { PaperPicks } from './paperSettings'
+import { SECRECY_TAG } from './secrecyTag'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Where a kept paper came from: the built paper, the revision its words were read at, the level, the language. */
+export interface KeptFrom {
+  sourceId: string
+  revision: number
+  /** The level's name as the builder showed it, or *A mix of its own*. */
+  level: string
+  lang: 'en' | 'es'
+}
+
+/** Whether the revision a paper was kept from carries the attorney's read mark. `gone`: the built paper left the library. */
+export type KeptRead = 'read' | 'unread' | 'gone'
+
+const TAG = { from: 'kept-from:', revision: 'kept-revision:', level: 'kept-level:', lang: 'kept-lang:' } as const
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A tag's value holds no comma: the library's own form writes tags as one line, a comma between two. */
+const tagValue = (s: string): string => s.replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** The tags a kept entry carries, beside any the office adds. Spanish is said; English is the rule and is not. */
+export function keptTags(from: KeptFrom): string[] {
+  // A kept paper is a secrecy agreement by itself: it carries the tick's own tag, so a site's panel lists it (#439).
+  const tags = [SECRECY_TAG, `${TAG.from}${from.sourceId}`, `${TAG.revision}${from.revision}`, `${TAG.level}${tagValue(from.level)}`]
+  if (from.lang === 'es') tags.push(`${TAG.lang}es`)
+  return tags
+}
+
+/** Where an entry came from, read back from its tags. Null for a paper written by hand, and for tags that do not hold. */
+export function keptFromTags(tags: ReadonlyArray<string> | null | undefined): KeptFrom | null {
+  const value = (prefix: string): string | null => {
+    const hit = (tags ?? []).find((t) => typeof t === 'string' && t.trim().toLowerCase().startsWith(prefix))
+    return hit ? hit.trim().slice(prefix.length).trim() : null
+  }
+  const sourceId = value(TAG.from)
+  const revision = Number(value(TAG.revision))
+  const level = value(TAG.level)
+  if (!sourceId || !UUID_RE.test(sourceId) || !Number.isInteger(revision) || revision < 1 || !level) return null
+  return { sourceId: sourceId.toLowerCase(), revision, level, lang: value(TAG.lang) === 'es' ? 'es' : 'en' }
+}
+
+/** The built paper as the read mark is asked of it. */
+export interface KeptSource {
+  id: string
+  name: string
+  revision: number
+  /** The revision an attorney's read is marked on, or null when none is. */
+  readRevision: number | null
+}
+
+/** Read, when the built paper's read mark is on the very revision the words were kept from. */
+export function keptReadState(from: Pick<KeptFrom, 'revision'>, source: Pick<KeptSource, 'readRevision'> | null | undefined): KeptRead {
+  if (!source) return 'gone'
+  return source.readRevision != null && source.readRevision === from.revision ? 'read' : 'unread'
+}
+
+export const KEPT_WORDS = {
+  read: 'Read by an attorney.',
+  unread: 'Not yet read by an attorney.',
+  gone: 'The paper it was made from is no longer in the library.',
+  /** The press that keeps the words, in the builder's window. */
+  keep: 'Keep these words as a paper',
+  /** Over the kept papers that already stand at the level picked. */
+  already: 'A paper is already kept at this level.',
+} as const
+
+/**
+ * A kept paper's line: `Made from Job Secrecy Agreement, revision 3, at Elevated. Read by an attorney.` With the
+ * built paper gone from the library it still says the revision and the level, and that the paper is gone.
+ */
+export function keptLine(from: KeptFrom, sourceName: string | null | undefined, read: KeptRead): string {
+  const name = (sourceName ?? '').trim()
+  const made = name ? `Made from ${name}, revision ${from.revision}, at ${from.level}.` : `Made from revision ${from.revision}, at ${from.level}.`
+  return `${made} ${KEPT_WORDS[read]}`
+}
+
+/** `2026-11-28` to `Nov 28`. Empty for anything that is not a day. */
+function shortDay(ymd: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd ?? '')
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined
+  return m && month ? `${month} ${Number(m[3])}` : ''
+}
+
+/**
+ * The name a kept paper starts with: `Job Secrecy Agreement, Elevated, kept Nov 28`. The office can type over it. A
+ * name the library already holds gets a number, so two papers kept on one day at one level are told apart.
+ */
+export function keptPaperName(sourceName: string, level: string, todayYmd: string | null | undefined, taken: ReadonlyArray<string> = [], lang: 'en' | 'es' = 'en'): string {
+  const day = shortDay(todayYmd)
+  const base = [sourceName.trim(), tagValue(level), lang === 'es' ? 'Spanish' : '', day ? `kept ${day}` : 'kept'].filter(Boolean).join(', ')
+  const has = new Set(taken.map((n) => n.trim().toLowerCase()))
+  if (!has.has(base.toLowerCase())) return base
+  for (let n = 2; n < 1000; n += 1) if (!has.has(`${base} (${n})`.toLowerCase())) return `${base} (${n})`
+  return base
+}
+
+const escapeHtml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/**
+ * The kept paper's body: its heading, then each clause under its number, in the order the builder put them. Every
+ * word of a clause is escaped, and a line break inside one is kept. The between line is left out: it names one
+ * company, and a kept paper is the same words for everyone who signs it.
+ */
+export function keptBodyHtml(paper: Pick<AssembledPaper, 'title' | 'clauses' | 'exhibit'>): string {
+  const clauses = [...paper.clauses, ...paper.exhibit]
+  const lines = clauses.map((c) => `<p><strong>${c.n}.</strong> ${escapeHtml(c.text.trim()).replace(/\r?\n/g, '<br>')}</p>`)
+  return [`<h2>${escapeHtml(paper.title.trim())}</h2>`, ...lines].join('\n')
+}
+
+/** A Contract library entry as it is written: the columns the library's own Add Contract writes. */
+export interface KeptEntry {
+  document_name: string
+  book_body_html: string
+  book_body_format: 'html'
+  audience: 'staff'
+  tags: string[]
+}
+
+export interface KeepPlan {
+  /** The entry to write, or null while something holds it. */
+  entry: KeptEntry | null
+  /** The level these picks are, in the builder's own words, and the kind of place it sits beside. */
+  level: string
+  aligned: string
+  read: KeptRead
+  /** The line a person reads before keeping: where the words come from and whether an attorney read them. */
+  line: string
+  /** How many clauses the kept paper holds. */
+  clauses: number
+  /** Why it cannot be kept yet, in words for the office. Null when it can. */
+  problem: string | null
+}
+
+/**
+ * The plan to keep a built paper's words for one set of picks. It is the builder's own paper for those picks, put
+ * together by the kernel a job's paper is put together by, with no company and no trade: the clauses for everyone.
+ * A draft, a setting unpicked, a place with no wording and a blank with no value each hold it, in the builder's own
+ * words. A paper no attorney has read is not held: its line says so, and the person decides.
+ */
+export function keepPlan(args: {
+  paper: ContractPaper
+  clauses: ReadonlyArray<Clause>
+  picks: PaperPicks | null
+  /** What was typed for the paper's blanks. */
+  fields?: Record<string, string> | null
+  /** The revision the built paper's read mark is on, or null. */
+  readRevision: number | null
+  /** The name to keep it under. Left out or blank, the name it starts with. */
+  name?: string | null
+  todayYmd?: string | null
+  /** The names the library already holds, so a new one is told apart. */
+  taken?: ReadonlyArray<string>
+  lang?: 'en' | 'es'
+}): KeepPlan {
+  const lang = args.lang ?? 'en'
+  const def = args.paper.settingsDef ?? null
+  const words = def && args.picks ? levelWords(def, args.picks, lang) : { name: '', aligned: '' }
+  const from: KeptFrom = { sourceId: args.paper.id, revision: args.paper.revision, level: words.name, lang }
+  const read = keptReadState(from, { readRevision: args.readRevision })
+  const line = words.name ? keptLine(from, args.paper.title, read) : ''
+  if (!def) return { entry: null, level: '', aligned: '', read, line: '', clauses: 0, problem: `${args.paper.title} is not built from settings. It is a paper of plain words already.` }
+  const assembled = assemblePaper(args.paper, args.clauses, { company: '', trades: [], job: null, lang, picks: args.picks, fields: args.fields ?? null })
+  const count = assembled.clauses.length + assembled.exhibit.length
+  const problem = assembled.problem ?? (count === 0 ? `${args.paper.title} has no clause for these settings.` : null)
+  if (problem) return { entry: null, level: words.name, aligned: words.aligned, read, line, clauses: count, problem }
+  const typed = (args.name ?? '').trim()
+  const document_name = typed || keptPaperName(args.paper.title, words.name, args.todayYmd, args.taken, lang)
+  return {
+    entry: { document_name, book_body_html: keptBodyHtml(assembled), book_body_format: 'html', audience: 'staff', tags: keptTags(from) },
+    level: words.name,
+    aligned: words.aligned,
+    read,
+    line,
+    clauses: count,
+    problem: null,
+  }
+}
+
+/** A library row as the kept-paper reads look at it. */
+export interface KeptBookRow {
+  id: string
+  document_name: string
+  tags?: ReadonlyArray<string> | null
+  revision?: number | null
+  read_revision?: number | null
+}
+
+/** A kept paper as a list shows it: its entry, where it came from, and its line. */
+export interface KeptPaper {
+  id: string
+  name: string
+  from: KeptFrom
+  read: KeptRead
+  line: string
+}
+
+/** What a library row is, as a kept paper, or null for a paper written by hand. The built paper is found in the same rows. */
+export function keptPaperOf(row: KeptBookRow, book: ReadonlyArray<KeptBookRow>): KeptPaper | null {
+  const from = keptFromTags(row.tags)
+  if (!from) return null
+  const source = book.find((b) => b.id.toLowerCase() === from.sourceId) ?? null
+  const read = keptReadState(from, source ? { readRevision: source.read_revision ?? null } : null)
+  return { id: row.id, name: row.document_name, from, read, line: keptLine(from, source?.document_name ?? null, read) }
+}
+
+/**
+ * The papers already kept from one built paper at one level, for the builder's window to offer before a new one is
+ * made: the ones an attorney read first, then the newest revision first.
+ */
+export function keptPapersAtLevel(book: ReadonlyArray<KeptBookRow>, sourceId: string, level: string, lang: 'en' | 'es' = 'en'): KeptPaper[] {
+  const want = tagValue(level).toLowerCase()
+  const rank = (r: KeptRead): number => (r === 'read' ? 0 : r === 'unread' ? 1 : 2)
+  return book
+    .map((row) => keptPaperOf(row, book))
+    .filter((k): k is KeptPaper => k != null && k.from.sourceId === sourceId.toLowerCase() && k.from.level.toLowerCase() === want && k.from.lang === lang)
+    .sort((a, b) => rank(a.read) - rank(b.read) || b.from.revision - a.from.revision || a.name.localeCompare(b.name))
+}

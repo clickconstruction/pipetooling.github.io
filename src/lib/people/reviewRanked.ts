@@ -7,7 +7,7 @@
 // renders — so the ranked view can never disagree with the table. No React,
 // no Supabase.
 
-import type { TeamSummaryBreakdown } from '../../components/people/teamSummary/types'
+import type { TeamSummaryBreakdown } from './teamSummaryTypes'
 import { ymdAddDays } from '../../utils/dateUtils'
 import type { CategoryTagColor, CategoryTagRow } from '../banking/categoryTags'
 

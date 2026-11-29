@@ -15,7 +15,7 @@
  *
  * Pure: the storage is handed in, and so is today's day.
  */
-import type { JobThreadActivityItem } from '../../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from '../jobThreadActivityItem'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { activityItemMatchesFilter } from '../jobActivityFilter'
 

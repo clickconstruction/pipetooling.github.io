@@ -10,6 +10,7 @@ import { type LegalMatterRow } from '../../../lib/legal/legalMatters'
 import { splitFormattedAmountCents } from '../../../lib/jobs/jobFormatting'
 
 import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
+import { TABS, type Tab, type DeskView } from '../../../lib/legal/legalDeskRoute'
 
 /**
  * The Legal desk's shared pieces (v2.5852, the split): the tabs, the pills, the doors, the section titles and the
@@ -18,8 +19,10 @@ import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
  */
 // v2.5851: six tabs — the Record of contact lives on the Timeline as the Said lane; Fees & steps is With the firm.
 // v2.6588: a seventh, By theme, drawn for the hand that may mark once the catalog has a theme (punch list #269).
-export const TABS = ['narrative', 'account', 'paper', 'evidence', 'fees_steps', 'timeline', 'themes'] as const
-export type Tab = (typeof TABS)[number]
+// The tabs and the two views live in `src/lib/legal/legalDeskRoute.ts`, beside the desk's address kernel (punch list #434).
+export { TABS }
+export type { Tab, DeskView }
+
 export const TAB_LABELS: Record<Tab, string> = { narrative: 'Narrative', account: 'Account', paper: 'Paper', evidence: 'Evidence', fees_steps: 'With the firm', timeline: 'Timeline', themes: 'By theme' }
 
 export const MUTED: CSSProperties = { color: 'var(--text-muted)' }
@@ -42,7 +45,6 @@ export const FIRM_SEG_NONE: CSSProperties = { ...FIRM_SEG, maxWidth: 'none', bac
 /** The desk's two views (v2.5784, punch list #144 PR 3): Accounts, the rail and the account; Map, every case on the county map. One group, the same chrome as the firm's. */
 export const VIEW_SEG: CSSProperties = { ...SEG, borderLeft: 'none' }
 export const VIEW_SEG_ON: CSSProperties = { ...VIEW_SEG, background: 'var(--bg-muted)', color: 'var(--text)', fontWeight: 600 }
-export type DeskView = 'accounts' | 'map'
 export const EMPTY_COUNTIES: ReadonlyMap<string, string[]> = new Map()
 export const EMPTY_MATTERS: ReadonlyMap<string, LegalMatterRow> = new Map()
 export const SEG_RED: CSSProperties = { color: '#b42318' }

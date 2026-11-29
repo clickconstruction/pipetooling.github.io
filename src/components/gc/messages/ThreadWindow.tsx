@@ -17,6 +17,7 @@ import { courtOf, filedMark, threadOf } from '../../../lib/messages/thread'
 import { isThreadBeside, isThreadFolded, isThreadShort, threadFolds, THREAD_SHORT_QUERY } from '../../../lib/messages/threadFold'
 import { threadHeaderPlan } from '../../../lib/messages/threadHeader'
 import { isPagePinched, roomFell, threadRoom, threadWindowPlace } from '../../../lib/messages/threadWindowFrame'
+import { markPhoneWindowOpen } from '../../../lib/phoneSheetOpen'
 import { showReplyFoot } from './replyFoot'
 import { visibleBand } from '../../../lib/visibleBand'
 import { noFlowWords } from '../../../lib/flows/facts'
@@ -89,6 +90,10 @@ export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven,
   const cutSlots = useThreadSlots()
   const slots = slotsGiven ?? cutSlots
   const phone = useMatchMedia('(max-width: 760px)')
+  // On a phone the thread is the whole screen and keeps its send press at its foot, where the app's *A new version is
+  // ready* pill is pinned. It marks the pill's store as a window that fills a phone, and the pill waits until the
+  // thread closes (finding 351).
+  useEffect(() => (phone ? markPhoneWindowOpen() : undefined), [phone])
   // On a phone the window follows the part of the page that shows, and gives up its header's lower rows and the lines'
   // floor while that part is short (punch list #348, `threadWindowFrame.ts`): the keyboard used to push the header off
   // the top of the screen. A page pinched larger is left pinned, since what shows is then a corner under two fingers.

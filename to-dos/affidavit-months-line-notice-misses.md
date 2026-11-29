@@ -102,7 +102,7 @@ counsel's, never the app's.
 
 ## Related
 
-- #353, part 2: the To do row should say why a job with a recorded notice still owes one. Same root:
+- #353 (closed 2026-11-29; its card lives in git history), part 2: the To do row should say why a job with a recorded notice still owes one. Same root:
   notices are checked month by month, and the row and the paper both leave the reason unsaid.
 
 ## How to verify

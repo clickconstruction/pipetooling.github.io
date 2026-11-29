@@ -1,4 +1,4 @@
-import type { LienStopPaper } from '../../components/jobs/LienStopPaperWindow'
+import type { LienStopPaper } from '../jobs/lienStopPaperShape'
 import { lienStopCounselView, type LienStopCounselInput } from './lienStopEvidence'
 
 /**

@@ -47,7 +47,7 @@ const listIn = (file: string, name: string): string[] => {
   return [...body.matchAll(/^\s*'?([a-z_]+)'?[,:]/gm)].map((x) => x[1]!)
 }
 const NAME_KEYED_TABLES = listIn('src/lib/combinePeople.ts', 'NAME_KEYED_TABLES')
-const KIND_TO_USER_ROLE_TEXT = readFileSync('src/components/people/peopleUsersTabShared.ts', 'utf8').match(/export const KIND_TO_USER_ROLE: Record<PersonKind, string> = \{([\s\S]*?)\}/)![1]!
+const KIND_TO_USER_ROLE_TEXT = readFileSync('src/lib/people/personKinds.ts', 'utf8').match(/export const KIND_TO_USER_ROLE: Record<PersonKind, string> = \{([\s\S]*?)\}/)![1]!
 const KIND_TO_USER_ROLE: Record<string, string> = Object.fromEntries([...KIND_TO_USER_ROLE_TEXT.matchAll(/^\s*([a-z_]+): '([a-z_]+)'/gm)].map((x) => [x[1]!, x[2]!]))
 
 const DEV = 'd0000000-0000-4000-8000-00000000000d'

@@ -40,7 +40,7 @@ vi.mock('../../lib/materials/tapeStripCanvas', () => ({
 
 import LabelsPrintModal from './LabelsPrintModal'
 
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const B3 = '4f2a9c18-0000-4000-8000-000000000003'
 const container = (id: string, label: string): Container => ({ id, jobId: 'j1', label, kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-11-01T00:00:00Z' })
 const containers = [container(A1, 'A1'), container(B3, 'B3')]

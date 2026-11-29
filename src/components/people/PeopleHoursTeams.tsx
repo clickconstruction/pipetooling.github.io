@@ -8,14 +8,10 @@ import {
 } from './peopleHoursTabShared'
 import { WeekdayCostTable } from './WeekdayCostTable'
 import { localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
+import type { PeopleHoursTeam } from '../../lib/people/hoursTeams'
 
-export type PeopleHoursTeam = {
-  id: string
-  name: string
-  members: string[]
-  /** Member name → the `person_id` its row carries, as loaded; the archived filter matches by it first. */
-  memberPersonIds?: Readonly<Record<string, string | null>>
-}
+/** A team's type lives in `src/lib/people/hoursTeams.ts`, beside the kernel that builds the teams (punch list #434). */
+export type { PeopleHoursTeam }
 
 export interface PeopleHoursTeamsProps {
   open: boolean
