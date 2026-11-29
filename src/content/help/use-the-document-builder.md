@@ -173,12 +173,12 @@ Each send is kept under [Sent copies](/documents?tab=sent) on Documents.
 
 ## Let a GC send their picks
 
-The card **What a GC can do** sits under **Send it to a GC**, on the **Share** side. It has two choices.
+The card **What a GC can do** sits under **Send it to a GC**, on the **Share** side. The card has two choices.
 
 - **Look only** is how every builder starts. The GC walks the builder and nothing comes back to you.
 - **Look, then send their picks** gives the GC one more button. The last step of their walk reads *Send these picks*, with your company's name.
 
-Press a choice to switch. The switch is for every GC you sent this builder to. It changes no words and makes no new revision.
+Press a choice to switch. The switch is for every GC you sent this builder to. The switch changes no words and makes no new revision.
 
 A GC's picks are the level they put each topic on. The picks set nothing. No paper, no job and no send changes. You read them and decide what to do.
 
@@ -194,7 +194,7 @@ A GC who sends again leaves a second row. The first one stays.
 
 Picks made on an older revision say which one. Read them against the builder as it is published now.
 
-On the GC's page, the button goes grey once their picks are sent. It wakes when they move a topic. The sample page and a preview send nothing.
+On the GC's page, the button goes grey once their picks are sent. The button wakes when they move a topic. The sample page and a preview send nothing.
 
 ## Walk the Sub NDA
 
