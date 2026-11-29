@@ -1,6 +1,7 @@
 import { countedLabel, pluralNoun } from '../batchWords'
 import { type BookPaperRow, type PickablePaper, pickablePapers, shortDay } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
+import { isSecrecyPaper } from '../contracts/secrecyTag'
 
 /**
  * Secrecy on a site (punch list #439, piece 4): the words and the rules of the block **Secrecy on this site**. Pure.
@@ -78,12 +79,15 @@ export function secrecyNotThereYet(error: unknown): boolean {
 }
 
 /**
- * The papers the Turn on panel offers: the Contract library's, as a job's Add a paper lists them. A paper built from
- * settings takes its settings a job at a time, so a site cannot take one and it is left out. A paper with no words
- * stays in the list, dead, with its reason.
+ * The papers the Turn on panel offers: the Contract library's papers ticked **Secrecy agreement**, as a job's Add a
+ * paper would list them. The panel once listed every paper with words, a lien waiver and a tax form among them, and
+ * any could be picked as a site's paper (the person's call, 2026-11-28, `secrecyTag.ts`). There is no way to the rest
+ * from here: the library opens in place, and the tick is there. A paper built from settings takes its settings a job
+ * at a time, so a site cannot take one and it is left out. A paper with no words stays in the list, dead, with its
+ * reason. A job's own Add a paper and Send a paper keep every paper: they read `pickablePapers`, not this.
  */
 export function secrecyPapers(book: ReadonlyArray<BookPaperRow>): PickablePaper[] {
-  return pickablePapers(book, []).filter((p) => !p.built)
+  return pickablePapers(book.filter((d) => isSecrecyPaper(d.tags)), []).filter((p) => !p.built)
 }
 
 const JOB = ['job', 'jobs'] as const
@@ -102,10 +106,10 @@ export const SITE_SECRECY_WORDS = {
   turnOff: 'Turn it off…',
   panelTitle: 'Turn on secrecy for this site',
   pickPaper: 'The paper our own people sign',
-  pickPaperHint: 'From the Contract library. It need not be the paper a vendor signs.',
+  pickPaperHint: 'Only papers marked Secrecy agreement in the Contract library are listed. It need not be the paper a vendor signs.',
   /** The panel's empty list: what is missing, the press that opens the library in place, and the words after it. */
-  noPapers: 'Nothing in the Contract library can be picked yet.',
-  noPapersTail: 'to write the paper.',
+  noPapers: 'Nothing in the Contract library is marked as a secrecy agreement yet.',
+  noPapersTail: 'to tick a paper there.',
   /** The press to the Contract library, by the name its own button carries on People and on Documents. */
   openLibrary: 'Open the Contract library',
   /** Before the press, under a list that has papers: the paper wanted may not be written yet. */

@@ -221,6 +221,7 @@ The chip *2 papers to sign* in the job window's head counts them.
 A sub with no login signs on their own page: the card **Work on J2391** stands in for the job's rows until each paper is signed (v2.7675, `SubPortalJobPapersCard.tsx`).
 **The prompt** (v2.7652, `JobPapersGate.tsx`): opening a job you owe a paper on draws **Before you open J…** in place of the job, with **Read and sign** on the first paper not signed and **Open the job** when nothing is left.
 Since v2.8801 a login tied to no People file reads on the prompt which presses fix it, **Create roster row** or **Link account** on the person's desk, with a door: **Open your desk** in a new tab for the office, **Call office** for everyone else.
+Since v2.8812 the prompt that stands in place of a job draws the job locked: grey bars with no word in them behind a frosted sheet, a lock, the job's number and how many papers unlock it, with the card on top ([`JobLockedSheet.tsx`](../src/components/jobs/JobLockedSheet.tsx), `lockedSheetWords`), in the window and in Job Mode, and never once nothing is left to sign.
 The office's roster says the same on the person's row with **Open their desk**, and names over its table who cannot sign yet (`jobPapersNoFile.ts`).
 A locked job in a list shows its number and a lock, never its name, for everyone but the office.
 The Needs you line **Papers to sign** leads to the prompt.
@@ -7230,6 +7231,8 @@ Since v2.8803 the block says how many jobs at the site's address are outside the
 Since v2.8817 a development's page has **Outside companies on this site**, whose press **Ask every outside company on this site…** lists each supply house, sub, trade company and GC on the site's jobs and bids with who signs and where it stands, and emails the ticked ones a paper ticked **Secrecy agreement** with the site named ([`SiteAskWindow.tsx`](../src/components/developments/SiteAskWindow.tsx), [`siteCompanies.ts`](../src/lib/addresses/siteCompanies.ts)).
 The press acts on what is ready, holds a company with no email or a sub with its reason, and goes on past a send that fails.
 Since v2.8810 a Contract library entry can carry the tick **Secrecy agreement**, set on its Add and Edit windows and never on a customer's contract, which is the tag `secrecy` in the entry's `tags`, kept out of the Tags box and drawn on the row as a chip ([`secrecyTag.ts`](../src/lib/contracts/secrecyTag.ts)).
+Since v2.8811 a site's Turn on panel lists only the entries with that tick (`secrecyPapers` over `isSecrecyPaper`), with no way to the rest but the library opened in place, and a paper kept from the builder's window carries the tick by itself (`keptTags`).
+A job's **Add a paper** and **Send a paper** still list every paper (`pickablePapers`).
 Since v2.8486 the look for a copy that is already out (v2.8325) reads the company's own contact and each named contact that points at it (`partyContactsToLook`, `findPartyContacts`), so a copy out under a person named there is found, and Escape closes the three windows the press draws.
 A paper with an outside company is a line tagged *Customer*, *Supply house* or *Not on a list*, under the chip **Outside companies**, and it says who signs after the party.
 Since v2.8419 a trade company's own paper, tagged *Trade company*, sits under **Staff and subs** with the subs who work there, where it sat under **GC projects** before.

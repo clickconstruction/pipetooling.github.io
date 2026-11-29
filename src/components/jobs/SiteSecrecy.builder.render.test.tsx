@@ -36,7 +36,7 @@ vi.mock('../contracts/KeptPaperBuilderWindow', () => ({
 }))
 
 const SITE = { developmentId: 'dev-1' }
-const hand: BookPaperRow = { id: 'hand-1', document_name: 'Written by hand', book_body_html: '<p>Placeholder.</p>', book_body_format: 'html', audience: 'staff' }
+const hand: BookPaperRow = { id: 'hand-1', document_name: 'Written by hand', book_body_html: '<p>Placeholder.</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] }
 const built = (read: number | null = null) => demoBuiltRow(read) as unknown as BookPaperRow
 const kept = (id: string, name: string, revision: number) => demoKeptRow(id, name, 'Strict', revision) as unknown as BookPaperRow
 
@@ -99,7 +99,7 @@ describe('SiteSecrecy, the builder’s door', () => {
     const io = fakeIo({ readBook: vi.fn(async () => [built()]) })
     renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
     const panel = await openPanel()
-    expect(await within(panel).findByText('Nothing in the Contract library can be picked yet.')).toBeTruthy()
+    expect(await within(panel).findByText('Nothing in the Contract library is marked as a secrecy agreement yet.')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
     fireEvent.click(within(panel).getByRole('button', { name: 'Build one from settings' }))
     expect(await screen.findByTestId('builder-window')).toBeTruthy()

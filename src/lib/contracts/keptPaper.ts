@@ -15,6 +15,7 @@
 import { assemblePaper, type AssembledPaper, type Clause, type ContractPaper } from './assemble'
 import { levelWords } from './paperSummary'
 import type { PaperPicks } from './paperSettings'
+import { SECRECY_TAG } from './secrecyTag'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -38,7 +39,8 @@ const tagValue = (s: string): string => s.replace(/,/g, ' ').replace(/\s+/g, ' '
 
 /** The tags a kept entry carries, beside any the office adds. Spanish is said; English is the rule and is not. */
 export function keptTags(from: KeptFrom): string[] {
-  const tags = [`${TAG.from}${from.sourceId}`, `${TAG.revision}${from.revision}`, `${TAG.level}${tagValue(from.level)}`]
+  // A kept paper is a secrecy agreement by itself: it carries the tick's own tag, so a site's panel lists it (#439).
+  const tags = [SECRECY_TAG, `${TAG.from}${from.sourceId}`, `${TAG.revision}${from.revision}`, `${TAG.level}${tagValue(from.level)}`]
   if (from.lang === 'es') tags.push(`${TAG.lang}es`)
   return tags
 }

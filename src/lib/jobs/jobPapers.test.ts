@@ -28,6 +28,7 @@ import {
   rosterSummary,
   shortDay,
   signingLinksText,
+  lockedSheetWords,
 } from './jobPapers'
 import { plainWordsFailures } from '../plainWords'
 
@@ -259,5 +260,27 @@ describe('the GC’s own form (#389 step 7)', () => {
     expect(GC_OWN_FORM.tick).toBe('This is the GC’s own form')
     expect(gcOwnToast('Sample GC form', true)).toBe('Sample GC form is marked as the GC’s own form. Nobody signs again.')
     expect(gcOwnToast('Sample GC form', false)).toBe('Sample GC form is no longer marked as the GC’s own form. Nobody signs again.')
+  })
+})
+
+describe('the locked sheet over a job that waits on a paper', () => {
+  const paper = (id: string, status: 'none' | 'signed') => ({ id, paperName: `Paper ${id}`, isForm: false, documentId: null, status, signedAt: status === 'signed' ? '2026-11-20' : null })
+  it('names the job by its number and says how many papers unlock it', () => {
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [paper('a', 'none')] })).toEqual({ title: 'J2391 is locked', line: 'Sign 1 paper to unlock this job.' })
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [paper('a', 'none'), paper('b', 'none')] })).toEqual({ title: 'J2391 is locked', line: 'Sign 2 papers to unlock this job.' })
+  })
+  it('counts only the papers still owed', () => {
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [paper('a', 'signed'), paper('b', 'none'), paper('c', 'none')] })?.line).toBe('Sign 2 papers to unlock this job.')
+  })
+  it('a job with no number is this job, never a name', () => {
+    expect(lockedSheetWords({ jobNumber: '', linked: true, papers: [paper('a', 'none')] })?.title).toBe('This job is locked')
+  })
+  it('a login with no file is still locked: the card under the sheet says how to get a file', () => {
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: false, papers: [paper('a', 'none')] })).toEqual({ title: 'J2391 is locked', line: 'Sign 1 paper to unlock this job.' })
+  })
+  it('with nothing left to sign, or nothing read yet, there is no sheet', () => {
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [paper('a', 'signed')] })).toBeNull()
+    expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [] })).toBeNull()
+    expect(lockedSheetWords(null)).toBeNull()
   })
 })

@@ -62,5 +62,5 @@ export function demoBuiltRow(readRevision: number | null = null) {
 
 /** A paper already kept from it, at a level and a revision. */
 export function demoKeptRow(id: string, name: string, level: string, revision: number) {
-  return { id, document_name: name, book_body_html: '<p>Kept placeholder words.</p>', book_body_format: 'html', audience: 'staff', tags: [`kept-from:${DEMO_BUILT_ID}`, `kept-revision:${revision}`, `kept-level:${level}`] }
+  return { id, document_name: name, book_body_html: '<p>Kept placeholder words.</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy', `kept-from:${DEMO_BUILT_ID}`, `kept-revision:${revision}`, `kept-level:${level}`] }
 }
