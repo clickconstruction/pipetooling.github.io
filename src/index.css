@@ -7919,6 +7919,18 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
 .developmentMoneyCard.isLit {
   background: var(--bg-amber-tint);
 }
+/* The Contract library's tab strip (`ContractLibraryModal`). Its row, padding and type size live here and not
+   inline, where they would win over the rule below. */
+.contractLibraryTabs { display: flex; gap: 0.25rem; }
+.contractLibraryTab { padding: 0.5rem 1rem; font-size: 0.9rem; }
+/* The Contract library’s tab strip on a narrow screen (punch list #376, finding 405): with Forms there are four tabs,
+   and at 375 px the fourth ran past the window's edge. Each takes what its words need and a share of what is left,
+   with less padding and smaller type, on one line and 44 px tall. Never a sideways scroll: if counts ever grow past
+   the row, a tab goes to a second row whole. */
+@media (max-width: 640px) {
+  .contractLibraryTabs { gap: 0; flex-wrap: wrap; }
+  .contractLibraryTab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0.5rem 0.3rem; font-size: 0.8125rem; white-space: nowrap; }
+}
 /* The Pay calendar's word press (punch list #323): a line of small words that opens the window. The underline alone
    marks it, in the colour of the words beside it; dotted at rest, solid on hover, thicker for the keyboard. */
 .payCalendarPress {

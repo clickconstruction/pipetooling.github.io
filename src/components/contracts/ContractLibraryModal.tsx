@@ -370,15 +370,16 @@ export function ContractLibraryModal({
 
   if (!open) return null
 
+  // The strip's padding, type size and row live in `index.css` (`.contractLibraryTabs`, `.contractLibraryTab`), so one
+  // rule can make four tabs fit a narrow window: at 375 px the fourth, Forms, ran past the right edge (finding 405).
   const tabButton = (key: 'documents' | 'packets' | 'scope' | 'forms', label: string, count: number | null) => (
     <button
       type="button"
       role="tab"
       aria-selected={tab === key}
       onClick={() => setTab(key)}
+      className="contractLibraryTab"
       style={{
-        padding: '0.5rem 1rem',
-        fontSize: '0.9rem',
         fontWeight: 600,
         border: 'none',
         borderBottom: `2.5px solid ${tab === key ? 'var(--border-blue)' : 'transparent'}`,
@@ -440,7 +441,7 @@ export function ContractLibraryModal({
             Close
           </button>
         </div>
-        <div role="tablist" aria-label="Contract library sections" style={{ display: 'flex', gap: '0.25rem', borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
+        <div role="tablist" aria-label="Contract library sections" className="contractLibraryTabs" style={{ borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
           {tabButton('documents', 'Documents', libraryDocs.length + adHocDocNames.length)}
           {tabButton('packets', 'Packets', sortedPackets.length)}
           {tabButton('scope', 'Scope', null)}
