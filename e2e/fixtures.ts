@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test as base, expect, type Request } from '@playwright/test'
 import { ANSWERS_ANNOTATION, answerKind, answersLine, emptyTally, failureCode, noteEnded, noteSent, type OwnCounts } from '../src/test/smokeAnswers'
+import { isOwnWorkerBlockThrow } from '../src/test/smokeOwnThrows'
 import { askAgainAfterMs, isHashedAppFile, isOwnAnswerHost, keptFileName, keptHeaders } from '../src/test/smokeAppFiles'
 import { googleBoundLabel, heldSummary, isGoogleBound } from '../src/test/smokeNoGoogle'
 
@@ -32,6 +33,9 @@ import { googleBoundLabel, heldSummary, isGoogleBound } from '../src/test/smokeN
  * line showed GitHub Pages answering the runner's address with 429: one page of the app is about 300 files, and
  * every test is a fresh browser. A file whose name holds its hash is kept on the runner's disk and handed back
  * to every later test, and a page, a script or a stylesheet the host held back is waited out and asked again.
+ *
+ * A spec that holds a page free of uncaught errors takes `pageErrors` and never listens for `pageerror` itself
+ * (finding 569): the list leaves out the one error the suite's own `serviceWorkers: 'block'` throws.
  */
 
 /** Where the app's hashed files are kept for the run: the runner's own temp folder, gone with the runner. */
@@ -52,7 +56,19 @@ async function settled(request: Request): Promise<'answered' | 'pending' | null>
   }
 }
 
-export const test = base.extend<{ noGoogle: void; howRequestsEnded: void; appFilesOnce: void; ownCounts: OwnCounts }>({
+export const test = base.extend<{ noGoogle: void; howRequestsEnded: void; appFilesOnce: void; ownCounts: OwnCounts; pageErrors: string[] }>({
+  // The page's uncaught errors, for a spec to hold empty. Without the one the suite makes itself: Playwright's
+  // own worker line throws in a frame sandboxed without `allow-same-origin` (`src/test/smokeOwnThrows.ts`).
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => {
+        if (!isOwnWorkerBlockThrow(error)) errors.push(String(error))
+      })
+      await use(errors)
+    },
+    { scope: 'test' },
+  ],
   // What the suite did itself in this test, written by `appFilesOnce` and read by `howRequestsEnded`.
   ownCounts: [async ({}, use) => use({ kept: 0, askedAgain: 0 }), { scope: 'test' }],
   appFilesOnce: [
