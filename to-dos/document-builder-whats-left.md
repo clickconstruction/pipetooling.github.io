@@ -44,8 +44,8 @@ Do it in this order. Each line is one PR or a few, cut from fresh `main`.
    - PR #9718 marks v2.8511 and v2.8515 on this card.
 2. **The live looks owed**, in part 1 under *Fixes merged and not yet seen live*. No build.
 3. **The small faults**, in part 2 under *Faults seen and not fixed*. Each is small and alone.
-4. **Part 4, the same visitor twice.** Built, v2.8884, after its migration's own PR. What it owes on
-   prod and its walk are at the head of part 4.
+4. **Part 4, the same visitor twice.** A drawing first, then one column, then the page and the
+   function, then the card and the guide. The try at a closed link, in part 5, rides with its function.
 5. **Part 5**, smallest first: the reason beside a dead press, the tab for the office, a link for each
    person, then step 10.
 6. **Close the card.** Write each passed walk and merged build on #404 under *Where it stands*, take
