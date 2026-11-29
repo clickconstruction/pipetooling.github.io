@@ -31,6 +31,11 @@ The line under the button counts the people who can open the job today. That is 
 A paper with no words is grey in the list. Write it in the Contract library first. A third-party PDF becomes a form in the Form Studio.
 :::
 
+Under the list sits *Is the paper not here?* with two presses.
+
+- **Open the Contract library** opens the library over the job. Write the paper there and close the window. The list reads the library again.
+- **Build one from settings** opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
+
 ## When the paper is the GC's own form
 
 A GC may hand you a form of their own. The GC's PDF becomes a form in the Form Studio. Once the form is in the Contract library, it shows in the **Add a paper** list.
@@ -52,7 +57,7 @@ Only a form takes the tick. A paper built from settings has none. A paper in pro
 
 Some papers are built from settings. Such a paper changes with the job. The list says *Built from settings* beside its name.
 
-1. Press the paper in the **Add a paper** list. The settings page opens.
+1. Press the paper in the **Add a paper** list. The settings page opens. **Build one from settings**, under the list, opens the same page.
 2. Read the notice and tick its box.
 3. Pick the basis. That is the level the whole paper should express.
 4. Read the note on the real site.
