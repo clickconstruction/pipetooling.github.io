@@ -101,9 +101,27 @@ describe('the Secrecy agreement tick in the Contract library', () => {
     expect(screen.getByText('rules')).toBeTruthy()
   })
 
+  it('each row’s presses carry their paper’s name, and the edit form reads Delete…, then Cancel and Save together (findings 419, 420)', async () => {
+    open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy'] }), doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: [] })])
+    for (const paper of ['ZZ Test site secrecy paper A', 'ZZ Test site rules']) {
+      for (const press of ['Edit', 'View']) expect(screen.getByRole('button', { name: `${press} ${paper}` }).textContent?.trim()).toBe(press)
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+    const save = screen.getByRole('button', { name: 'Save' })
+    const foot = save.parentElement!.parentElement!
+    const order = Array.from(foot.querySelectorAll('button')).map((b) => b.textContent?.trim())
+    expect(order.slice(-2)).toEqual(['Cancel', 'Save'])
+    if (order.length === 3) {
+      expect(order[0]).toBe('Delete…')
+      expect(screen.getByRole('button', { name: 'Delete… ZZ Test site rules' })).toBeTruthy()
+    }
+    expect(save.previousElementSibling?.textContent?.trim()).toBe('Cancel')
+  })
+
   it('Edit opens with the tick as the paper has it and the Tags box without the tag, and unticking saves it off', async () => {
     open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'NDA'] })])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
     await settle()
     expect(tick('edit')!.checked).toBe(true)
     expect(field('Tags (comma-separated)').value).toBe('NDA')
@@ -117,7 +135,7 @@ describe('the Secrecy agreement tick in the Contract library', () => {
 
   it('Edit on an unticked paper ticks it on, and every other tag is kept', async () => {
     open([doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: ['rules'] })])
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
     await settle()
     expect(tick('edit')!.checked).toBe(false)
     fireEvent.click(tick('edit')!)

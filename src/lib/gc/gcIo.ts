@@ -940,7 +940,8 @@ export async function vetGcCompany(companyId: string, status: 'approved' | 'decl
  * words when the company holds any history (a work order, an ask, a logged contact, a promise, a paper, a file from
  * their portal, an email we sent, a Messages thread, its form, an opened portal), puts the sub it came from back on
  * Prospects → Subs, and deletes the row. The client never
- * deletes `gc_companies` itself: the office's policy would let it, and the asks would go with the row. The function's
+ * deletes `gc_companies` itself, and since v2.8792 (migration 20261128213100, punch list #449) the table refuses a
+ * direct delete: before it the office's policy let one through, and the asks went with the row. The function's
  * name goes through `as never` until the types regen after the push, as `contact_for_prospect` did.
  */
 export async function removeGcBenchCompany(companyId: string): Promise<void> {

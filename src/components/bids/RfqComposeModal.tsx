@@ -15,6 +15,7 @@ import { fetchSupplyHousePickerRows } from '../../lib/supplyHousePickerRows'
 import { housesForBidTrade, tradesByHouse, type HouseTradeLink } from '../../lib/materials/supplyHouseTrades'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
+import { SiteHoldNotice } from '../developments/SiteHoldNotice'
 
 const MODAL_Z = 10060
 
@@ -68,7 +69,7 @@ export function RfqComposeModal({
   plansLink?: string | null
 }) {
   const { showToast } = useToastContext()
-  const { user: authUser } = useAuth()
+  const { user: authUser, role } = useAuth()
   const [houses, setHouses] = useState<Array<{ id: string; name: string }>>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   // Rung D (v2.2648): per-house contacts. sel[houseId] = who's To (contact id
@@ -463,6 +464,21 @@ export function RfqComposeModal({
         ) : null}
           </>
         )}
+
+        {/* A secret site (punch list #439): a ticked house that has not signed for it is named before the send. It does not block. */}
+        <SiteHoldNotice
+          ask={{
+            kind: 'bid',
+            bidId,
+            houses: houses
+              .filter((h) => picked.has(h.id))
+              .map((h) => {
+                const to = resolve(h.id)
+                return { id: h.id, name: h.name, signer: to ? { name: to.name ?? '', email: to.email } : null }
+              }),
+          }}
+          role={role}
+        />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', borderTop: '1px solid var(--border)', paddingTop: '0.7rem' }}>
           <span style={smallMuted}>Replies go straight to your inbox — a vendor who answers by email is just a paste away from a quote.</span>
