@@ -18,6 +18,7 @@ import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import { libraryPressName } from '../../lib/contracts/libraryPressName'
 
 /**
  * Contract library (v2.1411): one modal for the whole contracts library —
@@ -508,6 +509,7 @@ export function ContractLibraryModal({
                         {onQuickSend ? (
                         <button
                           type="button"
+                          aria-label={libraryPressName('Send to…', documentName)}
                           onClick={() => onQuickSend(documentName)}
                           style={{
                             flexShrink: 0,
