@@ -4,6 +4,7 @@
  * schedule with no end date. The rules and the words are `lib/bids/bidSchedule.ts`; Edit Bid has the same row.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
+import { DATE_BOX_FIT_CLASS } from '../../lib/dateBoxFit'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { EMPTY_SCHEDULE, SCHEDULE_NO_END_LABEL, sameSchedule, scheduleColumns, scheduleDraftProblem, scheduleDraftWords, type BidScheduleColumns, type BidScheduleDraft } from '../../lib/bids/bidSchedule'
 
@@ -29,11 +30,11 @@ export function BidScheduleFields({ draft, onChange, today, showProblem, idPrefi
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <label htmlFor={`${idPrefix}-start`} style={{ display: 'grid', gap: 4, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           Start
-          <input id={`${idPrefix}-start`} type="date" style={inputStyle} value={draft.start} onChange={(e) => onChange({ ...draft, start: e.target.value })} aria-label="The day the schedule starts" />
+          <input id={`${idPrefix}-start`} type="date" className={DATE_BOX_FIT_CLASS} style={inputStyle} value={draft.start} onChange={(e) => onChange({ ...draft, start: e.target.value })} aria-label="The day the schedule starts" />
         </label>
         <label htmlFor={`${idPrefix}-end`} style={{ display: 'grid', gap: 4, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           End
-          <input id={`${idPrefix}-end`} type="date" style={{ ...inputStyle, opacity: draft.noEnd ? 0.5 : 1 }} value={draft.noEnd ? '' : draft.end} disabled={draft.noEnd} min={draft.start || undefined} onChange={(e) => onChange({ ...draft, end: e.target.value })} aria-label="The day the schedule ends" />
+          <input id={`${idPrefix}-end`} type="date" className={DATE_BOX_FIT_CLASS} style={{ ...inputStyle, opacity: draft.noEnd ? 0.5 : 1 }} value={draft.noEnd ? '' : draft.end} disabled={draft.noEnd} min={draft.start || undefined} onChange={(e) => onChange({ ...draft, end: e.target.value })} aria-label="The day the schedule ends" />
         </label>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', marginTop: 8, fontSize: '0.8rem' }}>

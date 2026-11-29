@@ -128,6 +128,29 @@ input.rough-takeoff-qty-input[type="number"]:focus-visible {
   cursor: pointer;
 }
 
+/* A date, time or date-and-time box that stays inside its column on an iPhone (finding 498). Safari on an iPhone
+   draws these boxes as a control of its own, and it sizes that control by its content whatever `box-sizing` the
+   page set: a box of `width: 100%` stood wider than its column by its own padding and border, 361 points in a
+   343-point column. With Safari's control taken off, the page's sizing holds. A box with no control has no line
+   of its own while it is empty and Safari centres its value, so the value keeps a line and reads from the start;
+   on a phone the box keeps a fingertip's height. The class name is `DATE_BOX_FIT_CLASS` in `src/lib/dateBoxFit.ts`. */
+.dateBoxFit {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.dateBoxFit::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: inherit;
+}
+@media (max-width: 640px) {
+  .dateBoxFit {
+    min-height: 44px;
+  }
+}
+
 /* Modern default for otherwise-unstyled buttons (Settings "Sign out",
    roster "Edit", …). Buttons that style themselves inline override any of
    this per property, so designed buttons are unaffected; icon/link-style
