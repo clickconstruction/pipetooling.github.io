@@ -19,6 +19,8 @@ last_updated: 2026-11-28
 
 > **v2.6236 (after `mapped_at`) — the Plans panel knows when fixtures are ready:** the page hands `BidPlansPanel` a `fixturesReady` flag from `robotProgressRowFor(plansBid.id)` through `buildRobotStage` (`lib/bids/robotStage.ts`, `fixturesOpen`), so the panel's footer says the robot's fixtures are on the Counts tab only once a sealed run's pull waits there (`docs/recent-features/v2.6236.md`).
 
+> **v2.8829 (after `mapped_at`) — the gate says there is no signal:** R17's early return reads `bidsClosedWords(role, online)` (`lib/bids/bidsTabAccess.ts`) in place of one fixed refusal: a role that may not open Bids still reads *You do not have access to Bids.*, a role that was not read with no signal reads that there is no signal and the page opens by itself when it is back, and a role not read with a signal is asked to reload; `Bids.tsx` reads the role again on the browser's `online` event while the role was never read (punch list #306; `docs/recent-features/v2.8829.md`).
+
 ## Overview
 
 [`src/pages/Bids.tsx`](../src/pages/Bids.tsx) was a ~18,800-line "God component"; extracting every workflow tab took it to 3,639 lines (2026-08-03, v2.1331). It then **regrew to 5,293 lines** with parent-owned glue. The second pass (2026-09-26 to 09-28, the extraction order's steps 1–8, v2.3873–v2.4003) took it to 3,338 lines, and the Edit Bid train (step 9, punch list #51, v2.4074–v2.4112) to 2,648. It is **2,642 lines** at `mapped_at` — one component `Bids` (119–2641) whose render is 1552–2640 (1,089 lines). Every line number in this map was re-read at `mapped_at` (2026-10-05). **No tab moved back inline.** What the page still holds is the glue between the pieces: the shared bid pointer, the selections, the three robot URL doors, the working-board archive, the cost-estimate loader, the header and lens chrome, and the page-level modals.
@@ -29,7 +31,7 @@ This map is **coupling/refactor-oriented** — for feature/workflow/DB behavior 
 
 **Hook census (fact sheet @ f423bd6e5):** 42 `useState` · 0 `useReducer` · 17 `useEffect` · 8 `useMemo` · 7 `useCallback` · 2 `useRef` · 29 custom hooks · 104 local imports (it was 54 · 0 · 15 · 5 · 6 · 4 · 27 · 106 at `4833712a0`, before the Edit Bid train, and 106 · 32 · 18 · 25 · 16 · 24 · 117 at `a05cef4c4`, before the second pass). Tables the page itself touches: `fixture_types`, `bids`, `projects`. It calls no RPC. The rest of what it used to read moved into `useBidsPageData`, `useBidBoardScope`, `useBidRobotLayer`, `useBidsDeepLinks`, `useBidEditController` and `useBidTradeSwitch`.
 
-The tabs are switched on a single `activeTab` state (195), typed `BidsTabKey` from the 26 keys of `BIDS_TABS` in [`lib/bids/bidsTabAccess.ts`](../src/lib/bids/bidsTabAccess.ts) (v2.3903) — `robot-shadows` is a redirect alias, not a rendered tab:
+The tabs are switched on a single `activeTab` state (195), typed `BidsTabKey` from the 28 keys of `BIDS_TABS` in [`lib/bids/bidsTabAccess.ts`](../src/lib/bids/bidsTabAccess.ts) (26 at v2.3903; `money` joined in v2.5651 and `permit-news` in v2.7941) — `robot-shadows` is a redirect alias, not a rendered tab:
 
 ```
 'bid-board' | 'robot-board' | 'audits' | 'robot-shadows' | 'robot-queue' | 'robot-scoreboard' | 'robot-console'
