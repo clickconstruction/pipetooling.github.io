@@ -21,13 +21,24 @@
  * `npm run typecheck` and the build's `tsc -b` write the list before tsc reads it, and a list one kernel
  * behind never fails a run. The committed copy is what a plain `tsc -p` reads, and CI warns when it is behind.
  *
- * It reads the program and checks no types: a few seconds.
+ * Why the project above is read too (step 6a). The middle project, the components, hooks and contexts, is
+ * composite as well and imports kernels of its own, five of them on 2026-11-29 that no lowest folder reads.
+ * They are written into this one list, so the lowest project holds every kernel and the middle one reads a
+ * kernel as it reads any lowest file, by its declaration.
+ *
+ * It reads the two programs and checks no types: about six seconds.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
 export const LOWEST_CONFIG = 'tsconfig.lowest.json'
+/**
+ * The composite projects above the lowest one (the split's step 6a). Their folders import edge kernels too, some
+ * of them kernels no lowest folder reads, and a composite project refuses those the same way. They join the one
+ * list: a kernel is the lowest project's file whoever reads it, and a project above reads its declaration.
+ */
+export const READER_CONFIGS = ['tsconfig.middle.json']
 export const KERNEL_LIST = 'scripts/lowest-kernels.json'
 const KERNELS = 'supabase/functions/'
 
@@ -69,8 +80,20 @@ export function readLowestKernels(root) {
   if (parsed.errors.length) {
     throw new Error(parsed.errors.map((e) => ts.flattenDiagnosticMessageText(e.messageText, '\n')).join('\n'))
   }
+  // And the files of each project above, where there is one: what they import of the kernels is listed too.
+  const rootNames = [...parsed.fileNames]
+  for (const reader of READER_CONFIGS) {
+    const readerPath = resolve(root, reader)
+    if (!existsSync(readerPath)) continue
+    const raw = ts.readConfigFile(readerPath, ts.sys.readFile)
+    const above = raw.error ? { errors: [raw.error], fileNames: [] } : ts.parseJsonConfigFileContent({ ...raw.config, references: undefined }, ts.sys, root, undefined, readerPath)
+    if (above.errors.length) {
+      throw new Error(`${reader}: ${above.errors.map((e) => ts.flattenDiagnosticMessageText(e.messageText, '\n')).join('\n')}`)
+    }
+    rootNames.push(...above.fileNames)
+  }
   const program = ts.createProgram({
-    rootNames: parsed.fileNames,
+    rootNames,
     options: { ...parsed.options, composite: false, incremental: false, tsBuildInfoFile: undefined, noEmit: true },
   })
   const files = program
@@ -104,7 +127,7 @@ export function writeLowestKernels(root) {
  */
 export function kernelListWords({ who, behind, added, gone }) {
   if (!behind) return null
-  const lead = `${who}: ${KERNEL_LIST} was behind what src/lib, src/utils, src/types and src/constants import, so it is written again before tsc reads it`
+  const lead = `${who}: ${KERNEL_LIST} was behind what the lowest project’s folders and the middle project’s import, so it is written again before tsc reads it`
   if (!added && !gone) return `${lead}: the same kernels, written as the script writes them. Commit it with your change.`
   const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`
   return `${lead}: ${counted(added, 'kernel', 'kernels')} added, ${counted(gone, 'kernel', 'kernels')} taken off. Commit it with your change.`

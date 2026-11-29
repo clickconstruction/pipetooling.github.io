@@ -8,12 +8,13 @@
  *   TYPECHECK_LOCK_DIR=/some/dir npm run typecheck   # the lock somewhere else
  *   TYPECHECK_HEAP_MB=20480 npm run typecheck   # this heap, whatever the machine has
  *
- * `src` is checked in four parts, one tsc after the other under the one lock (scripts/lib/typecheckParts.mjs,
- * punch list #434): the lowest project, which writes its declarations under .cache/typecheck/lowest, then the
- * three that read them: the app without its tests, the tests under src/lib, the tests elsewhere. One program
- * over all of `src` needed 12.3 GB on 2026-11-24, more than a runner would soon have. A part that fails does
- * not stop the next, so every part's errors print, and the last line says which parts were clean. The one
- * exception is the lowest project ending with a declaration unwritten: the three read every one of them.
+ * `src` is checked in five parts, one tsc after the other under the one lock (scripts/lib/typecheckParts.mjs,
+ * punch list #434): the lowest project and the middle one over it, which write their declarations under
+ * .cache/typecheck/lowest and .cache/typecheck/middle, then the three that read them: the rest of the app
+ * without its tests, the tests under src/lib, the tests elsewhere. One program over all of `src` needed 12.3 GB
+ * on 2026-11-24, more than a runner would soon have. A part that fails does not stop the next, so every part's
+ * errors print, and the last line says which parts were clean. The one exception is a project ending with a
+ * declaration unwritten: everything after it reads every one of them.
  * Extra arguments go to every tsc. The exit code is the worst part's: tsc's own, or 128 + n when a signal
  * ended a part (134 for a heap death).
  *
@@ -46,7 +47,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
  * Every part in order, each its own tsc. A part with errors or a heap death does not stop the next; a Ctrl-C
- * does, and so does the lowest project ending with a declaration unwritten that the rest read.
+ * does, and so does a project ending with a declaration unwritten that the rest read.
  * The lowest project's list of edge kernels is written first when it is behind (scripts/lib/lowestKernels.mjs),
  * so a kernel imported for the first time never fails the check.
  */

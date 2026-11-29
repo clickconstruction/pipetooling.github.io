@@ -3,15 +3,16 @@
  * The build's `tsc -b`, the first half of `npm run build` and `npm run analyze`, under the heap the machine
  * can give it (scripts/lib/typecheckHeap.mjs) and with the one line that says a heap death was no verdict.
  * It checks the app part alone (scripts/lib/typecheckParts.mjs): the tests do not ship, and the merge queue's
- * `checks` job has checked them on the same content. The app part names the lowest project in `references`
- * (punch list #434, step 4a), and build mode builds a reference first, in the same process, where the two
- * programs together held 72% of a runner's cap. So this runs tsc twice, one process after the other
- * (`buildRuns`): the lowest project, which writes its declarations, and then the app, whose `tsc -b` finds
- * that project up to date and reads them. A run that does not end clean stops the ones after it.
+ * `checks` job has checked them on the same content. The app part names the lowest project and the middle one
+ * in `references` (punch list #434, steps 4a and 6a), and build mode builds a reference first, in the same
+ * process, where two programs together held 74% of a runner's cap. So this runs tsc once for each, one
+ * process after the other (`buildRuns`): the lowest project, the middle project, which each write their
+ * declarations, and then the app, whose `tsc -b` finds both up to date and reads them. A run that does not end
+ * clean stops the ones after it.
  * The lowest project's list of edge kernels is written first when it is behind (scripts/lib/lowestKernels.mjs),
  * so the deploy never fails on it.
  * It takes no lock: the deploy runs it on a runner of its own. Extra arguments go to tsc; `--force` forces
- * both, the app by its build info removed. The exit code is tsc's, or 128 + n when a signal ended it.
+ * each, every run after the first by its build info removed. The exit code is tsc's, or 128 + n when a signal ended it.
  */
 import { rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
