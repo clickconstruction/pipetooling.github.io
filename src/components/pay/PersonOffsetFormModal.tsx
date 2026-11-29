@@ -2,16 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import type { PersonOffsetKind, PersonOffsetInitialDraft } from '../../lib/pay/personOffsetDraft'
 
-export type PersonOffsetKind = 'backcharge' | 'damage' | 'employee_credit' | 'advance'
-
-export type PersonOffsetInitialDraft = {
-  personName: string
-  type: PersonOffsetKind
-  amount: string
-  description: string
-  occurredDate: string
-}
+/** The form's kinds and its opening draft. The types live in `src/lib/pay/personOffsetDraft.ts`, so the kernels that prefill the form can name them without reading this file (punch list #434). */
+export type { PersonOffsetKind, PersonOffsetInitialDraft }
 
 export type PersonOffsetEditingRow = {
   id: string

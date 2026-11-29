@@ -52,7 +52,7 @@ const part: PlanPartRow = { id: 'p1', development_id: null, job_id: 'j1', name: 
 describe('buildJobPlansView', () => {
   const issued = set({ id: 's1', dated: '2026-08-11' })
   const permit = set({ id: 's2', name: 'Permit set', kind: 'permit', dated: '2026-10-14', replaces_set_id: 's1', came_at: '2026-10-20T15:00:00Z' })
-  const asBuilt = set({ id: 's3', name: 'As-built · JP972 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', came_at: '2026-11-01T18:00:00Z' })
+  const asBuilt = set({ id: 's3', name: 'As-built · JP9003 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', came_at: '2026-11-01T18:00:00Z' })
   const other = set({ id: 'x1', part_id: 'p9' })
 
   it('finds the current set, the one it replaced, the older sets and our as-builts', () => {
@@ -167,16 +167,16 @@ describe('a new set', () => {
     expect(defaultSetName('bulletin', existing)).toBe('Bulletin 1')
     expect(defaultSetName('permit', existing)).toBe('Permit set')
     expect(defaultSetName('issued', existing)).toBe('Issued set 2')
-    expect(defaultAsBuiltName('JP972', '2026-11-01')).toBe('As-built · JP972 · 2026-11-01')
+    expect(defaultAsBuiltName('JP9003', '2026-11-01')).toBe('As-built · JP9003 · 2026-11-01')
   })
 
   it('labels the job by its number, else its name, and names its own part after it', () => {
-    expect(jobShortLabel({ click_number: '972', job_name: 'Harlow Ranch gas test' })).toBe('JP972')
+    expect(jobShortLabel({ click_number: '9003', job_name: 'Harlow Ranch gas test' })).toBe('JP9003')
     expect(jobShortLabel({ click_number: '', hcp_number: 'HCP-9', job_name: 'x' })).toBe('HCP-9')
     expect(jobShortLabel({ job_name: 'Harlow Ranch gas test' })).toBe('Harlow Ranch gas test')
     expect(jobShortLabel({})).toBe('this job')
-    expect(partNameForJob({ job_name: '  Harlow Ranch gas test ', click_number: '972' })).toBe('Harlow Ranch gas test')
-    expect(partNameForJob({ job_name: '', click_number: '972' })).toBe('JP972')
+    expect(partNameForJob({ job_name: '  Harlow Ranch gas test ', click_number: '9003' })).toBe('Harlow Ranch gas test')
+    expect(partNameForJob({ job_name: '', click_number: '9003' })).toBe('JP9003')
   })
 })
 

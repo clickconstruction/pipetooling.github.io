@@ -1,4 +1,4 @@
-import type { MercuryJobSplit } from '../components/MercuryTransactionAllocationsModal'
+import type { MercuryJobSplit } from './tallyJobSplits'
 
 /** Minimal allocation row shape (matches `mercury_transaction_job_allocations` selects). */
 export type MercuryAllocationRowLike = {

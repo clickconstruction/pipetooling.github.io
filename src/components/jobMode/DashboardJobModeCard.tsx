@@ -1653,7 +1653,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         if (detailsTarget && closedJobs.has(detailsTarget.id)) {
           return (
             <div style={{ margin: '0.5rem 0' }}>
-              <JobPapersGate key={`papers-${detailsTarget.id}`} jobId={detailsTarget.id} onOpenJob={() => void rereadJobsClosedToMe()} />
+              <JobPapersGate key={`papers-${detailsTarget.id}`} jobId={detailsTarget.id} onOpenJob={() => void rereadJobsClosedToMe()} frame />
             </div>
           )
         }

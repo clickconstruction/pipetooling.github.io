@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'react'
 import TrialVerdictCards from '../team-feedback/TrialVerdictCards'
 import { dashboardTrialCards } from '../../lib/hiring/trialVerdicts'
-import { canEverLeadTrialHelper, useTrialVerdictFeed } from '../../lib/hiring/useTrialVerdictFeed'
+import { canEverLeadTrialHelper, useTrialVerdictFeed } from '../../hooks/useTrialVerdictFeed'
 import { DashboardCardHead, DashboardCardTitle } from './DashboardCardTitle'
 
 type Props = { authUserId: string | null | undefined; role: string | null }

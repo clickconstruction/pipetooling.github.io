@@ -75,20 +75,38 @@ const waits = (l: PartyPaperLine): boolean => l.state.tone === 'waiting' || l.st
  * The lines of a job's site: outside companies' papers for it, each once. A paper a newer one replaced is left out.
  * The ones still to sign come first, then the signed, the newest first within each.
  */
-export function sitePaperLines(rows: ReadonlyArray<PartyPaperRow>, job: SiteJob, answers: ReadonlyArray<PlaceAnswer>, todayYmd: string): SitePaperLine[] {
-  return sitePaperLinesInScope(rows, jobSiteScope(job, answers), todayYmd)
+export function sitePaperLines(rows: ReadonlyArray<PartyPaperRow>, job: SiteJob, answers: ReadonlyArray<PlaceAnswer>, todayYmd: string, subNames: ReadonlySet<string> = NO_SUBS): SitePaperLine[] {
+  return sitePaperLinesInScope(rows, jobSiteScope(job, answers), todayYmd, subNames)
 }
 
 /** The same lines for any site: a job's, or a development's with every job in it. */
-export function sitePaperLinesInScope(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope, todayYmd: string): SitePaperLine[] {
+const NO_SUBS: ReadonlySet<string> = new Set()
+
+/**
+ * Whose paper a site's list holds: an outside party's, and a roster sub's own paper that names the site (punch list
+ * #439). A sub is an outside company whose paper is filed under the sub's own name, with no party on it. `subNames`
+ * are the roster's subs. A teammate's paper is never an outside company's, whatever it names.
+ */
+export function siteOutsidePaper(row: PartyPaperRow, subNames: ReadonlySet<string>): boolean {
+  if (row.party_contact_id != null) return true
+  const name = (row.person_name ?? '').trim()
+  return name !== '' && subNames.has(name)
+}
+
+/** The company a site's list files a paper under: the party's name, the business a sub signs for, else the sub's own name. */
+export function sitePaperCompany(row: PartyPaperRow): string {
+  return (row.party_name ?? '').trim() || (row.signing_for ?? '').trim() || (row.party_contact_id == null ? (row.person_name ?? '').trim() : '') || 'A company'
+}
+
+export function sitePaperLinesInScope(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope, todayYmd: string, subNames: ReadonlySet<string> = NO_SUBS): SitePaperLine[] {
   const replaced = replacedPaperIds(rows)
   const seen = new Set<string>()
   const out: Array<{ line: SitePaperLine; at: string }> = []
   for (const row of rows) {
     if (!row.id || seen.has(row.id) || replaced.has(row.id)) continue
-    if (row.party_contact_id == null || !rowIsInSiteScope(row, scope)) continue
+    if (!siteOutsidePaper(row, subNames) || !rowIsInSiteScope(row, scope)) continue
     seen.add(row.id)
-    const company = (row.party_name ?? '').trim() || (row.signing_for ?? '').trim() || 'A company'
+    const company = sitePaperCompany(row)
     out.push({ line: { ...partyPaperLine(row, replaced, todayYmd, company), company }, at: row.signed_at ?? row.sent_at ?? row.created_at ?? '' })
   }
   return out.sort((a, b) => Number(!waits(a.line)) - Number(!waits(b.line)) || b.at.localeCompare(a.at) || a.line.id.localeCompare(b.line.id)).map((x) => x.line)

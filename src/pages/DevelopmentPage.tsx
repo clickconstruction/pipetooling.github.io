@@ -17,6 +17,7 @@ import DevelopmentHouseIcon from '../components/icons/DevelopmentHouseIcon'
 import { DevelopmentFeed } from '../components/developments/DevelopmentFeed'
 import { HistoryLegendPress } from '../components/developments/HistoryLegendWindow'
 import { DevelopmentPaintedMapsStrip } from '../components/paintedMap/JobPaintedMapsStrip'
+import { SITE_SECRECY_ANCHOR, SITE_SECRECY_WORDS } from '../lib/addresses/siteSecrecy'
 import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY, type DevelopmentJumpKey, type DevelopmentLook } from '../components/developments/DevelopmentJumpStrip'
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
@@ -34,6 +35,7 @@ import { DevelopmentChipConfirm, type ChipConfirmRow } from '../components/devel
 import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useAuth } from '../hooks/useAuth'
 import { DevelopmentSitePapers } from '../components/developments/DevelopmentSitePapers'
+import { SiteAskPress } from '../components/developments/SiteAskPress'
 import { SiteSecrecy } from '../components/jobs/SiteSecrecy'
 import { DevelopmentPartsCard, type SitePlansWrites } from '../components/developments/DevelopmentPartsCard'
 import { DevelopmentPlansByDate } from '../components/developments/DevelopmentPlansByDate'
@@ -271,6 +273,10 @@ export default function DevelopmentPage() {
     }
   }, [feedQuery, searchingHeads, developmentId, showToast])
   const [busy, setBusy] = useState(false)
+  // A bump after the ask-everyone window closes, so Papers for this site reads what just went.
+  const [papersLook, setPapersLook] = useState(0)
+  // Whether secrecy is on for this site, as its block at the foot of the page read it. The head says so and leads there (finding 20).
+  const [secrecyOn, setSecrecyOn] = useState(false)
   const [notThese, setNotThese] = useState<Set<string>>(() => readNotThese(developmentId))
   const [backfillJob, setBackfillJob] = useState<MemberJob | null>(null)
   // The GC contact sheet (the Gray Fox spike, 2026-11-02): the head's contact edited here, onto the site's bids.
@@ -1436,6 +1442,17 @@ export default function DevelopmentPage() {
           {dev.name.trim() || '—'}
         </h1>
         {dev.archived_at ? <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-muted)', color: 'var(--text-muted)' }}>Archived</span> : null}
+        {secrecyOn ? (
+          <button
+            type="button"
+            data-testid="development-secrecy-chip"
+            title={SITE_SECRECY_WORDS.chipTitle}
+            onClick={() => document.getElementById(SITE_SECRECY_ANCHOR)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }}>🔒 {SITE_SECRECY_WORDS.chip}</span>
+          </button>
+        ) : null}
         <span style={{ fontSize: '0.78rem', color: 'var(--text-faint)' }}>Development since {shortDay(dev.created_at)}</span>
         <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
           {btn('Ask a question', () => openAsk(), 'Ask the estimators or Dispatch about the site or one of its jobs or bids; the answer comes back under Questions', true)}
@@ -1516,7 +1533,7 @@ export default function DevelopmentPage() {
           {people.onSite ? (
             <>
               <strong style={{ color: 'var(--text-strong)' }}>{people.onSite.names.length ? people.onSite.names.join(', ') : 'a crew'}</strong>
-              {people.onSite.jobLabel ? <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobLabel}</span> : null}
+              <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobWords}</span>
               {people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(people.onSite.since)}</span> : null}
             </>
           ) : (
@@ -1833,10 +1850,27 @@ export default function DevelopmentPage() {
         </Card>
 
         {/* Papers for this site (punch list #439): what outside companies were sent for this development or a job in it. Drawn only when there is one. */}
-        <DevelopmentSitePapers developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+
+        {/* Ask every outside company on this site (punch list #439): one press for the vendor's paper. The office's four roles. */}
+        <SiteAskPress
+          role={role}
+          site={{ kind: 'development', developmentId: dev.id, name: dev.name }}
+          reach={{
+            jobs: [...shown.jobs, ...atAddress.jobs].map((j) => ({ id: j.id, number: j.hcp_number ?? (j.click_number != null ? String(j.click_number) : null), gcCustomerId: j.gc_customer_id ?? null })),
+            bidIds: [...shown.bids, ...atAddress.bids].map((b) => b.id),
+          }}
+          onAsked={() => setPapersLook((n) => n + 1)}
+        />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
-        <SiteSecrecy site={{ developmentId: dev.id }} role={role} testId="development-site-secrecy" />
+        <SiteSecrecy
+          site={{ developmentId: dev.id }}
+          role={role}
+          testId="development-site-secrecy"
+          onOn={setSecrecyOn}
+          outside={{ jobs: atAddress.jobs.length, address: address ?? null, putInLabel: putInLabel(atAddress, dev.name), onPutIn: doPutAllIn, busy }}
+        />
 
         {/* The seventh look (punch list #379): trips to a site away from home. Mounted for the office door; the card draws only when the look shows. */}
         {moneyShown ? (

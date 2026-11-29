@@ -53,7 +53,7 @@ import TallyOnSiteTab from './TallyOnSiteTab'
 import { useOnSiteAddress } from '../../hooks/useOnSiteAddress'
 
 const box = (id: string, jobId: string, label: string) => ({ id, jobId, label, kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-10-01T00:00:00Z' })
-const jobs = [{ id: 'j1', hcp_number: '972', job_name: 'ZZ Test', job_address: '1 Test St' }, { id: 'j2', hcp_number: '973', job_name: 'ZZ Test Two', job_address: '2 Test St' }]
+const jobs = [{ id: 'j1', hcp_number: '9003', job_name: 'ZZ Test', job_address: '1 Test St' }, { id: 'j2', hcp_number: '973', job_name: 'ZZ Test Two', job_address: '2 Test St' }]
 const SCAN = '/tally?tab=on-site&job=j2&container=zz1'
 
 /** The Tally page's part in it: the jobs land after the first paint, on the list's first job, as `JobTally` loads them. */

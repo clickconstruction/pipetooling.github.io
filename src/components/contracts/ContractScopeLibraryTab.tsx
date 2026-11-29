@@ -42,7 +42,7 @@ const fmtYmd = (ymd: string | null) => {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend: (documentName: string) => void; canEdit: boolean }) {
+export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend?: (documentName: string) => void; canEdit: boolean }) {
   const { showToast } = useToastContext()
   const [items, setItems] = useState<SubScopeItem[]>([])
   const [serviceTypes, setServiceTypes] = useState<ServiceTypeRow[]>([])
@@ -330,7 +330,7 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                         {cov.behind > 0 ? ` · ${cov.behind} behind` : ''}
                         {cov.unsigned > 0 ? ` · ${cov.unsigned} never signed` : ''}
                       </span>
-                      {cov.behind + cov.unsigned > 0 && (
+                      {onQuickSend && cov.behind + cov.unsigned > 0 && (
                         <button
                           type="button"
                           onClick={() => onQuickSend(d.document_name)}

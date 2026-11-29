@@ -9,7 +9,7 @@ const J2 = { id: 'j2', label: 'J1047', name: 'Bunkhouse gas line' }
 const J3 = { id: 'j3', label: 'J1051', name: 'Water wells' }
 const J4 = { id: 'j4', label: 'J1053', name: 'Septic field' }
 
-const A1 = '7d759246-8476-4a37-884f-ed1562d5663f'
+const A1 = '1a2b3c4d-0000-4000-8000-000000009003'
 const A2 = '0e0b5e41-5dd8-45ce-872c-b43891de645b'
 const B1 = '3b5a0319-c1f5-454b-ab9f-2f465f9cadcd'
 const C3 = '833c8327-3e32-4934-a0e8-1e013ba153cc'
@@ -94,7 +94,7 @@ describe('buildSiteMaterialsReport', () => {
     expect(uns.lines.map((l) => [l.partName, l.onHand])).toEqual([['3/4" copper 90', 40]])
     expect(a1.placeName).toBe('Lodge level 1')
     expect(a1.where).toBe('by the north stair')
-    expect(a1.code).toBe('7D759246')
+    expect(a1.code).toBe('1A2B3C4D')
     expect(uns.code).toBe('')
   })
 

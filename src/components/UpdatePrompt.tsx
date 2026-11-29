@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { shouldResurfaceUpdatePill } from '../lib/updatePillResurface'
-import { isPhoneSheetOpen, subscribePhoneSheetOpen, updatePillPlace } from '../lib/phoneSheetOpen'
+import { isPhoneSheetOpen, isPhoneWindowOpen, subscribePhoneSheetOpen, updatePillPlace, updatePillStands } from '../lib/phoneSheetOpen'
 import {
   IDLE_HIDDEN_MIN_MS,
   decideAutoReload,
@@ -125,6 +125,8 @@ export function UpdatePrompt() {
   const { pathname, search } = useLocation()
   // A phone sheet keeps its last press at the bottom of the screen, so the pill moves to the top while one is open (v2.8507).
   const sheetOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneSheetOpen, () => false)
+  // A window that fills a phone leaves no band free, top or foot, so the pill waits until it closes (finding 351).
+  const windowOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneWindowOpen, () => false)
   /** v2.4214: a move is a new page or a new `?tab=` — a tab switch is a quiet moment too. */
   const moveKey = routeMoveKey(pathname, search)
 
@@ -408,14 +410,17 @@ export function UpdatePrompt() {
   if (!needRefresh || (typeof window !== 'undefined' && window.self !== window.top)) return null
 
   const view = updatePillView(warn)
+  // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
+  const stands = updatePillStands({ sheetOpen, windowOpen, held: view.warned || autoUpdating })
+  if (stands === 'wait') return null
 
   return (
     <div
       role="status"
-      data-update-pill={sheetOpen ? 'top' : 'bottom'}
+      data-update-pill={stands}
       style={{
         position: 'fixed',
-        ...updatePillPlace(sheetOpen),
+        ...updatePillPlace(stands === 'top'),
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 9998,

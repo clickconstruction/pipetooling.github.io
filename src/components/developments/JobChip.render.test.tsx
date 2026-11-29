@@ -39,7 +39,7 @@ afterAll(() => {
 })
 
 const CARD: JobHoverCard = {
-  number: 'JP1091',
+  number: 'JP9002',
   name: 'Lot 3 rough-in',
   address: '14 Gray Fox Trl, Driftwood, TX',
   lines: [
@@ -48,7 +48,7 @@ const CARD: JobHoverCard = {
     { label: 'Crew', value: 'Dana, Mel' },
   ],
 }
-const cardFor = (id: string) => (id === 'j1091' ? CARD : null)
+const cardFor = (id: string) => (id === 'j9002' ? CARD : null)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -61,8 +61,8 @@ afterEach(() => {
 
 function draw(onOpen = vi.fn(), provider = true) {
   const chip = (
-    <JobChip jobId="j1091" onOpen={onOpen} strong testId="chip">
-      JP1091
+    <JobChip jobId="j9002" onOpen={onOpen} strong testId="chip">
+      JP9002
     </JobChip>
   )
   render(provider ? <JobCardsProvider cardFor={cardFor}>{chip}</JobCardsProvider> : chip)
@@ -278,7 +278,7 @@ describe('the chip in the page’s other places', () => {
       {
         label: 'Working',
         rows: [
-          { key: 'job:j1091', door: { kind: 'job', id: 'j1091' }, number: 'JP1091', name: 'Lot 3 rough-in', value: null, meta: null, press: null },
+          { key: 'job:j9002', door: { kind: 'job', id: 'j9002' }, number: 'JP9002', name: 'Lot 3 rough-in', value: null, meta: null, press: null },
           { key: 'bid:b1', door: { kind: 'bid', id: 'b1' }, number: 'BP401', name: 'Phase 2 water', value: null, meta: null, press: null },
         ],
       },
@@ -295,12 +295,12 @@ describe('the chip in the page’s other places', () => {
         <CountCardBody card={countCard} sheet={false} onRow={onRow} onFoot={() => {}} onPress={() => {}} onClose={() => {}} />
       </JobCardsProvider>,
     )
-    const chip = document.querySelector<HTMLElement>('[data-job-chip="j1091"]')!
-    expect(chip.textContent).toBe('JP1091')
+    const chip = document.querySelector<HTMLElement>('[data-job-chip="j9002"]')!
+    expect(chip.textContent).toBe('JP9002')
     rest(chip)
     expect(screen.getByTestId('job-hover-card-name').textContent).toBe('Lot 3 rough-in')
     fireEvent.click(chip)
-    expect(onRow).toHaveBeenCalledWith({ kind: 'job', id: 'j1091' })
+    expect(onRow).toHaveBeenCalledWith({ kind: 'job', id: 'j9002' })
     expect(shown()).toBeNull()
     expect(document.querySelector('[data-job-chip="b1"]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'BP401' }))
@@ -312,14 +312,14 @@ describe('the chip in the page’s other places', () => {
     const openAbout = vi.fn()
     const { rerender } = render(
       <JobCardsProvider cardFor={cardFor}>
-        <DevelopmentLineWindow line={line({ kind: 'job', id: 'j1091', label: 'JP1091 Lot 3 rough-in' })} onClose={() => {}} openAbout={openAbout} />
+        <DevelopmentLineWindow line={line({ kind: 'job', id: 'j9002', label: 'JP9002 Lot 3 rough-in' })} onClose={() => {}} openAbout={openAbout} />
       </JobCardsProvider>,
     )
-    const chip = document.querySelector<HTMLElement>('[data-job-chip="j1091"]')!
+    const chip = document.querySelector<HTMLElement>('[data-job-chip="j9002"]')!
     fireEvent.focus(chip)
     expect(shown()).not.toBeNull()
     fireEvent.click(chip)
-    expect(openAbout).toHaveBeenCalledWith({ kind: 'job', id: 'j1091', label: 'JP1091 Lot 3 rough-in' })
+    expect(openAbout).toHaveBeenCalledWith({ kind: 'job', id: 'j9002', label: 'JP9002 Lot 3 rough-in' })
     rerender(
       <JobCardsProvider cardFor={cardFor}>
         <DevelopmentLineWindow line={line({ kind: 'bid', id: 'b1', label: 'BP401 Phase 2 water' })} onClose={() => {}} openAbout={openAbout} />

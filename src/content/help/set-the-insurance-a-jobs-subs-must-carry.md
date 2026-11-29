@@ -207,6 +207,8 @@ A trade that was asked for a price and not awarded is held from the one press. P
 
 A reminder goes to the person the sheet was sent to. The line under the buttons names that person and their email.
 
+**Send it again** and **Tell them it changed** go grey when they cannot send. The line under the button says why, and what to do first. When their page is off, that line has {{button:outline-blue|Turn their page on}}.
+
 That person may have left the company record. The two buttons then go grey, and the line says so. Press **Take it off their page**, then send the sheet to someone who is on the record.
 
 Each send is kept under [Sent copies](/documents?tab=sent) on Documents.
@@ -219,7 +221,7 @@ A trade sends its certificate of insurance from its own page. The row says where
 
 - {{chip:gray|No certificate yet}} means they have sent none for this job.
 - {{chip:yellow|Certificate came in Nov 18}} means one waits for your look.
-- {{chip:green|Certificate good to Mar 3}} means you checked it, and names its last day.
+- {{chip:green|Certificate good to Mar 3}} means you checked it, and names its last day. A last day in another year says its year, as in {{chip:green|Certificate good to Mar 3, 2027}}.
 - {{chip:yellow|The sheet changed since their certificate}} means you published a new name, place or amount since.
 - {{chip:yellow|Their certificate ran out Mar 3}} means its last day has come.
 - {{chip:gray|Sent back Nov 20, 2 things missing}} means you asked them for a new one. The row lists what was missing.
@@ -233,6 +235,8 @@ To check one:
 5. Press {{button:blue|Mark it good}}. It works once every line is ticked.
 
 If the certificate is missing something, leave those lines unticked. Then press {{button:outline|Send it back, naming 2 things missing}}. The trade gets an email with the lines you left unticked. You must tick at least one line first, so nothing goes back unread.
+
+Sometimes the email does not go. The card then says why, and the certificate stays marked as sent back. Press {{button:outline-blue|Email Capped Concrete again}} to send the email alone once more.
 
 :::example A change that sends a trade back to their agent
 You raise an amount on a job's sheet and publish it. Each certificate you marked good for that job now reads {{chip:yellow|The sheet changed since their certificate}}. A fix to the line at the foot of the sheet changes nothing.

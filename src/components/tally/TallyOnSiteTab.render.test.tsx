@@ -91,7 +91,7 @@ import TallyOnSiteTab from './TallyOnSiteTab'
 
 const box = { id: 'a2', jobId: 'j1', label: 'A2', kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-10-01T00:00:00Z' }
 const mv = (over: Record<string, unknown>) => ({ id: String(Math.random()), jobId: 'j1', partId: null, partName: 'ZZ test elbow', manufacturer: null, fromContainerId: null, toContainerId: null, note: '', byUserId: null, byName: 'Mateo', source: null, itemId: null, ...over })
-const jobs = [{ id: 'j1', hcp_number: '972', job_name: 'ZZ Test', job_address: '1 Test St' }, { id: 'j2', hcp_number: '973', job_name: 'ZZ Test Two', job_address: '2 Test St' }]
+const jobs = [{ id: 'j1', hcp_number: '9003', job_name: 'ZZ Test', job_address: '1 Test St' }, { id: 'j2', hcp_number: '973', job_name: 'ZZ Test Two', job_address: '2 Test St' }]
 const otherBox = { ...box, id: 'b1', jobId: 'j2', label: 'B1', kind: 'box' }
 const otherLine = { containerId: 'b1', partKey: 'text:zz test tee', partId: null, partName: 'ZZ test tee', manufacturer: null, onHand: 6, lastTouchedAt: null, lastTouchedBy: null, lastCountAt: null, lastCountBy: null, lastCountDiff: null, cannotFindSinceCount: 0 }
 const otherJob = { jobId: 'j2', label: '973 · ZZ Test Two', containers: [otherBox], lines: [otherLine], places: [] }
@@ -547,7 +547,7 @@ describe('TallyOnSiteTab · These are on boxes (punch list #329, section 10, PR 
     expect(screen.getByRole('dialog', { name: 'These are on boxes' })).toBeTruthy()
     fireEvent.change(screen.getByTestId('on-boxes-names'), { target: { value: 'a3-4' } })
     await waitFor(() => expect(screen.getByTestId('on-boxes-press').textContent).toBe('Put 2 stickers on their boxes'))
-    expect(screen.getByTestId('on-boxes-goes-on').textContent).toContain('New boxes go on 972 · ZZ Test')
+    expect(screen.getByTestId('on-boxes-goes-on').textContent).toContain('New boxes go on 9003 · ZZ Test')
   })
 
   it('the line says the reserved stickers by name when one run holds them (v2.7487)', async () => {

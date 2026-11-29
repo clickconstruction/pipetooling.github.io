@@ -1,4 +1,4 @@
-import type { SpotlightTourStep } from '../../components/SpotlightTour'
+import type { SpotlightTourStep } from '../spotlightTourStep'
 
 /**
  * GC mode, New here? on real data (v2.4838; the plan is `to-dos/gc-mode/mockups/new-here-real.md` on
@@ -99,6 +99,18 @@ export const GC_NEW_HERE_GUIDE = {
 
 /** Set once New here? has opened itself, so it does so on a first visit only (per browser). */
 export const GC_NEW_HERE_SEEN_KEY = 'gc-new-here-seen-v1'
+
+/**
+ * Whether New here? opens by itself (finding 423): on a first visit, and only where the page stands on its first
+ * view. An address that names one thing, a view, a thread, a card, was sent to someone for that thing, and the
+ * walk's ten stops are about the first view and would cover it. So over such an address the walk stays shut, and
+ * the caller does not set the seen mark: it opens on the person's next plain visit. The button opens it anywhere.
+ */
+export function gcNewHereOpensItself(input: { seen: boolean; search: string; hash: string }): boolean {
+  if (input.seen) return false
+  if ([...new URLSearchParams(input.search).keys()].length > 0) return false
+  return input.hash.replace(/^#/, '') === ''
+}
 
 /**
  * `ui_nav_clicks.control` for the walk: one row when it opens and one when it closes, so the

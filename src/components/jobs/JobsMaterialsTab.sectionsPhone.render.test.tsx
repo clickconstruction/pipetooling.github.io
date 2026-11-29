@@ -53,7 +53,7 @@ vi.mock('../../hooks/useAuth', async () => {
 
 import JobsMaterialsTab from './JobsMaterialsTab'
 
-const jobs = [{ id: 'ja', hcp_number: '', click_number: '224', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null }]
+const jobs = [{ id: 'ja', hcp_number: '', click_number: '9001', job_name: 'ZZ Test phase 2', job_address: null, google_drive_link: null }]
 const open = (phone: boolean) => renderWithProviders(<JobsMaterialsTab jobs={jobs} byUserId="u1" byName="Sam" onOpenJobDetail={() => {}} driveBackfill={false} role="master_technician" phone={phone} />, { route: '/materials?tab=on-site&job=ja' })
 /** A tile on a phone, a pill at a computer: both are tabs named by their sentence. */
 const section = (name: RegExp) => fireEvent.click(screen.getByRole('tab', { name }))

@@ -28,10 +28,10 @@ describe('words', () => {
     expect(pickedFilesWords([photo('1.jpg'), photo('2.jpg'), pdf('a.pdf')])).toBe('2 photos and 1 PDF · 5.4 MB')
   })
   it('names a phone photo after the job and the day, counted; a PDF with a real name keeps it', () => {
-    expect(asBuiltFileName('JP972', '2026-11-02', 1, 3, photo('IMG_4411.jpg'))).toBe('As-built · JP972 · 2026-11-02 · 1 of 3.jpg')
-    expect(asBuiltFileName('JP972', '2026-11-02', 1, 1, { name: 'blob', type: 'image/png' })).toBe('As-built · JP972 · 2026-11-02.png')
-    expect(asBuiltFileName('JP972', '2026-11-02', 2, 2, pdf('Lodge as-built markups.pdf'))).toBe('Lodge as-built markups.pdf')
-    expect(asBuiltFileName('JP972', '2026-11-02', 1, 1, pdf('Scan 3.pdf'))).toBe('As-built · JP972 · 2026-11-02.pdf')
+    expect(asBuiltFileName('JP9003', '2026-11-02', 1, 3, photo('IMG_4411.jpg'))).toBe('As-built · JP9003 · 2026-11-02 · 1 of 3.jpg')
+    expect(asBuiltFileName('JP9003', '2026-11-02', 1, 1, { name: 'blob', type: 'image/png' })).toBe('As-built · JP9003 · 2026-11-02.png')
+    expect(asBuiltFileName('JP9003', '2026-11-02', 2, 2, pdf('Lodge as-built markups.pdf'))).toBe('Lodge as-built markups.pdf')
+    expect(asBuiltFileName('JP9003', '2026-11-02', 1, 1, pdf('Scan 3.pdf'))).toBe('As-built · JP9003 · 2026-11-02.pdf')
   })
   it('the press says what it does with its count, and holds never kill it', () => {
     expect(asBuiltPressWords(0, 0)).toEqual({ button: 'Add the as-built', foot: null, dead: false })

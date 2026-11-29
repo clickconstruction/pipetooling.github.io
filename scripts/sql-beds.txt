@@ -30,6 +30,7 @@ lien-closed-paid-activity
 sub-sheet-stamps
 sub-sheet-draw-invoice
 gc-papers
+gc-companies-no-direct-delete
 form-pdf-opens-outlive-paper
 gc-trade-sign-sow
 revenue-riders
@@ -72,6 +73,7 @@ portal-customer-page
 customer-portal-papers
 merge-customers
 contact-for-customer
+contact-for-team-prospect
 photo-saves
 stage-checklist-items
 running-late-move

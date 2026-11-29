@@ -129,12 +129,22 @@ describe('JobPaperSettingsWindow, the first time', () => {
     expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('tells a job that is not a ZZ Test job why it cannot take an unread paper, and holds the press', async () => {
+  it('warns in amber over a paper no attorney has read, on a real job, and does not hold the press', async () => {
     const io = fakeIo({ readJob: vi.fn(async () => ({ number: 'J901', job_name: 'Cedar Bluff Lofts', customer_name: 'Ridgeway Builders' })), readBookPaper: vi.fn(async () => book({ ...DEF, notice: undefined, fields: [DEF.fields[0]!] })) })
     renderWithProviders(<JobPaperSettingsWindow job={{ id: 'job-1' }} target={{ kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }} io={io} onClose={() => {}} onDone={() => {}} />)
-    expect((await screen.findByRole('alert')).textContent).toBe('Sample secrecy paper has not been read by an attorney as it reads today. Until it is, only a ZZ Test job takes it.')
+    const warning = await screen.findByTestId('job-paper-unread-warning')
+    expect(warning.textContent).toBe('Sample secrecy paper is not yet read by an attorney as it reads today.')
+    expect(warning.getAttribute('role')).toBe('note')
+    expect(screen.queryByRole('alert')).toBeNull()
     for (let i = 0; i < 4; i++) pressNext()
-    expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('says nothing over a paper an attorney read as it reads today', async () => {
+    const io = fakeIo({ readBookPaper: vi.fn(async () => book({ ...DEF, notice: undefined, fields: [DEF.fields[0]!] }, { readRevision: 4 })) })
+    renderWithProviders(<JobPaperSettingsWindow job={{ id: 'job-1' }} target={{ kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }} io={io} onClose={() => {}} onDone={() => {}} />)
+    await screen.findByText("Pick the level this job's paper should express.")
+    expect(screen.queryByTestId('job-paper-unread-warning')).toBeNull()
   })
 
   it('a list with no levels is set on one page, with the notice’s box', async () => {

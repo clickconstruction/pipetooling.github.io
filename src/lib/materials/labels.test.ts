@@ -1,35 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { boxAddress, boxAddressWords, boxClipboardWords, boxCode, boxCodeWords, boxUrl, copiedLabelWords, dashedCode, labelPlate, labelPrintName, labelPrintNames, labelRows, normalizeBoxCode, shortenedLabelsNote } from './labels'
 
-const ID = '7d759246-8476-4a37-884f-ed1562d5663f'
+const ID = '1a2b3c4d-0000-4000-8000-000000009003'
 
 describe('the box code', () => {
   it('is the first eight characters of the id, in capitals', () => {
-    expect(boxCode(ID)).toBe('7D759246')
+    expect(boxCode(ID)).toBe('1A2B3C4D')
   })
 
   it('carries the scheme so a phone opens it, short enough for a 25-module code, in the letters a QR packs tight', () => {
     const url = boxUrl(ID)
     // v2.6862: with no scheme an iPhone's camera searched the web for the words.
-    expect(url).toBe('HTTPS://PRTS.CO/B/7D759246')
-    expect(new URL(url.toLowerCase()).pathname).toBe('/b/7d759246')
+    expect(url).toBe('HTTPS://PRTS.CO/B/1A2B3C4D')
+    expect(new URL(url.toLowerCase()).pathname).toBe('/b/1a2b3c4d')
     // a version-2 QR at level M holds 38 characters of its letter mode
     expect(url.length).toBeLessThanOrEqual(38)
     expect(url).toMatch(/^[0-9A-Z $%*+\-./:]+$/)
-    expect(boxAddress(ID)).toBe('prts.co/b/7D759246')
+    expect(boxAddress(ID)).toBe('prts.co/b/1A2B3C4D')
   })
 
   it('reads a code back however it was typed', () => {
-    expect(normalizeBoxCode('7d759246')).toBe('7D759246')
-    expect(normalizeBoxCode('7D75-9246')).toBe('7D759246')
+    expect(normalizeBoxCode('1a2b3c4d')).toBe('1A2B3C4D')
+    expect(normalizeBoxCode('1A2B-3C4D')).toBe('1A2B3C4D')
     expect(normalizeBoxCode('7D75')).toBe('')
   })
 
   it('prints the code for a person with a dash in the middle, and the dashed address round-trips (v2.6796)', () => {
-    expect(boxCodeWords(ID)).toBe('7D75-9246')
-    expect(boxAddressWords(ID)).toBe('prts.co/b/7D75-9246')
-    expect(dashedCode('7d759246')).toBe('7D75-9246')
-    expect(dashedCode('7D75-9246')).toBe('7D75-9246')
+    expect(boxCodeWords(ID)).toBe('1A2B-3C4D')
+    expect(boxAddressWords(ID)).toBe('prts.co/b/1A2B-3C4D')
+    expect(dashedCode('1a2b3c4d')).toBe('1A2B-3C4D')
+    expect(dashedCode('1A2B-3C4D')).toBe('1A2B-3C4D')
     expect(normalizeBoxCode(boxCodeWords(ID))).toBe(boxCode(ID))
     // the QR keeps the code with no dash; the dashed address with its scheme still fits a 25-module code at level M (38 characters)
     expect(boxUrl(ID)).not.toContain('-')
@@ -37,9 +37,9 @@ describe('the box code', () => {
   })
 
   it('Copy the label code puts the dashed address in capitals on the clipboard and says so (v2.6800)', () => {
-    expect(boxClipboardWords(ID)).toBe('HTTPS://PRTS.CO/B/7D75-9246')
+    expect(boxClipboardWords(ID)).toBe('HTTPS://PRTS.CO/B/1A2B-3C4D')
     expect(boxClipboardWords(ID)).toMatch(/^[0-9A-Z $%*+\-./:]+$/)
-    expect(copiedLabelWords(ID)).toBe('Copied HTTPS://PRTS.CO/B/7D75-9246. Paste it into the Brother app as a QR code.')
+    expect(copiedLabelWords(ID)).toBe('Copied HTTPS://PRTS.CO/B/1A2B-3C4D. Paste it into the Brother app as a QR code.')
     expect(normalizeBoxCode(boxClipboardWords(ID).split('/').pop() ?? '')).toBe(boxCode(ID))
   })
 })

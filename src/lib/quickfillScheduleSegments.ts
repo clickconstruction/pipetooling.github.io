@@ -7,7 +7,21 @@ import { scheduleBlockAnchorId, type JobScheduleBlockRow } from './jobScheduleBl
 import { scheduleTimeToMinutesFromMidnight } from './jobScheduleOverlap'
 import type { AddBlockTimelineSegment } from './scheduleDispatchAddBlockTimeline'
 import { formatScheduleDispatchHubJobTitle } from './scheduleDispatchHub'
-import type { DispatchOccupiedBand } from '../components/schedule/DispatchAddBlockTimeRange'
+
+/**
+ * A block already on the rail, as `DispatchAddBlockTimeRange` draws it. Its home is here, beside
+ * `segmentsToOccupiedBands` (punch list #434: a lower layer reads nothing from one above it,
+ * `npm run check:layers`).
+ * `src/components/schedule/DispatchAddBlockTimeRange.tsx` exports it again.
+ */
+export type DispatchOccupiedBand = {
+  blockId: string
+  label: string
+  startSlotIndex: number
+  endSlotIndex: number
+  /** When set with `onOccupiedBandClick`, Quickfill can navigate to Schedule Dispatch for this job. */
+  jobId?: string
+}
 
 export function blocksToSegments(
   rows: JobScheduleBlockRow[],

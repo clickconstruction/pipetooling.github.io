@@ -25,19 +25,19 @@ function inputs(over: Partial<JobHoverCardInputs> = {}): JobHoverCardInputs {
   }
 }
 
-const lot3 = job({ id: 'j1091', job_name: 'Lot 3 rough-in', job_address: '14 Gray Fox Trl, Driftwood, TX', customer_name: 'Harlow Homes', status: 'working', pct_complete: 40, revenue: 12000, payments_made: 3000, last_work_date: '2026-10-29', last_bill_date: '2026-10-15', created_at: '2026-09-02T15:00:00Z', bid_id: 'b401', prior_numbers: ['HCP 550', 'C# 543'] })
+const lot3 = job({ id: 'j9002', job_name: 'Lot 3 rough-in', job_address: '14 Gray Fox Trl, Driftwood, TX', customer_name: 'Harlow Homes', status: 'working', pct_complete: 40, revenue: 12000, payments_made: 3000, last_work_date: '2026-10-29', last_bill_date: '2026-10-15', created_at: '2026-09-02T15:00:00Z', bid_id: 'b401', prior_numbers: ['HCP 550', 'C# 543'] })
 const phase2 = bid({ id: 'b401', project_name: 'Phase 2 water' })
 const crew = [
-  { job_id: 'j1091', user_id: 'u-dana' },
-  { job_id: 'j1091', user_id: 'u-mel' },
-  { job_id: 'j1091', user_id: 'u-dana' },
+  { job_id: 'j9002', user_id: 'u-dana' },
+  { job_id: 'j9002', user_id: 'u-mel' },
+  { job_id: 'j9002', user_id: 'u-dana' },
   { job_id: 'j9', user_id: 'u-luis' },
 ]
 
 describe('buildJobHoverCard', () => {
   it('reads the full row: the number, the name, the address and every detail the row carries, in the card’s order', () => {
     const card = buildJobHoverCard(lot3, inputs({ teamMembers: crew, bids: [phase2] }))
-    expect(card.number).toBe('JP1091')
+    expect(card.number).toBe('JP9002')
     expect(card.name).toBe('Lot 3 rough-in')
     expect(card.address).toBe('14 Gray Fox Trl, Driftwood, TX')
     expect(card.lines).toEqual([
@@ -91,7 +91,7 @@ describe('buildJobHoverCard', () => {
 
   it('a job whose crew the page did not read says nothing about a crew, rather than not scheduled', () => {
     const atAddress = job({ id: 'j7', status: 'waiting' })
-    expect(buildJobHoverCard(atAddress, inputs({ crewRead: new Set(['j1091']) })).lines.map((l) => l.label)).toEqual(['Stage'])
+    expect(buildJobHoverCard(atAddress, inputs({ crewRead: new Set(['j9002']) })).lines.map((l) => l.label)).toEqual(['Stage'])
     expect(buildJobHoverCard(atAddress, inputs({ crewRead: new Set(['j7']) })).lines).toContainEqual({ label: 'Crew', value: 'not scheduled' })
   })
 
@@ -105,7 +105,7 @@ describe('buildJobHoverCard', () => {
 
 describe('jobCrewNames', () => {
   it('names each team member once, in the order the rows came, and only this job’s', () => {
-    expect(jobCrewNames('j1091', inputs({ teamMembers: crew }))).toEqual(['Dana', 'Mel'])
+    expect(jobCrewNames('j9002', inputs({ teamMembers: crew }))).toEqual(['Dana', 'Mel'])
     expect(jobCrewNames('j9', inputs({ teamMembers: crew }))).toEqual(['Luis'])
     expect(jobCrewNames('j-none', inputs({ teamMembers: crew }))).toEqual([])
   })
@@ -114,9 +114,9 @@ describe('jobCrewNames', () => {
 describe('jobHoverCardLookup', () => {
   it('answers a job the page holds, the same card twice, and null for one it does not', () => {
     const cardFor = jobHoverCardLookup([lot3], inputs({ bids: [phase2] }))
-    const a = cardFor('j1091')
+    const a = cardFor('j9002')
     expect(a?.name).toBe('Lot 3 rough-in')
-    expect(cardFor('j1091')).toBe(a)
+    expect(cardFor('j9002')).toBe(a)
     expect(cardFor('j-elsewhere')).toBeNull()
   })
 })

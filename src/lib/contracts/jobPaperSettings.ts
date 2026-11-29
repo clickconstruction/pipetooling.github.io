@@ -15,7 +15,6 @@
  * both (`jobPaperSettings.cases.test.ts`). Pure: no React, no supabase, no clock. Only `paperSeal` waits, on the
  * browser's own SHA-256.
  */
-import { isZzTestJob } from '../../../supabase/functions/_shared/zzTestJob'
 import { sha256Hex } from '../jobShare'
 import { choiceRank, picksProblem, type PaperPicks, type SettingsDef } from './paperSettings'
 import type { SummaryLine } from './paperSummary'
@@ -30,7 +29,8 @@ export const JOB_SETTINGS_WORDS = {
   nothingChanged: 'Nothing changed.',
   noticeUnticked: (name: string) => `${name} opens on a notice. Tick its box before you require it.`,
   notALevel: "That level is not on this paper's list.",
-  unread: (name: string) => `${name} has not been read by an attorney as it reads today. Until it is, only a ZZ Test job takes it.`,
+  /** A warning, never a hold (the person, 2026-11-29: "yes lift it, replace with a warning"). */
+  unreadWarn: (name: string) => `${name} is not yet read by an attorney as it reads today.`,
   noClause: (name: string) => `${name} has no clause yet. Write it in Contracts and clauses first.`,
 } as const
 
@@ -91,16 +91,20 @@ export function requireProblem(paper: { name: string; def: SettingsDef | null },
 }
 
 /**
- * The read-revision rule: why this job cannot take the paper as it reads today, or null. A ZZ Test job takes any
- * revision. Any other job takes only the revision an attorney read.
+ * Why no job can take the paper as it reads today, or null: a paper with no clause published has no words.
+ *
+ * The read-revision rule stood here too: a job that was not a ZZ Test job took only the revision an attorney read.
+ * Asked on 2026-11-29 whether to lift it, the person said "yes lift it, replace with a warning", so an unread revision
+ * is `readRuleWarning`'s to say and holds nothing here. The database's own refusal goes with its migration.
  */
-export function readRuleProblem(
-  paper: { name: string; revision: number; readRevision: number | null },
-  job: { job_name?: string | null; customer_name?: string | null },
-): string | null {
-  if (paper.revision < 1) return JOB_SETTINGS_WORDS.noClause(paper.name)
-  if (paper.readRevision === paper.revision || isZzTestJob(job)) return null
-  return JOB_SETTINGS_WORDS.unread(paper.name)
+export function readRuleProblem(paper: { name: string; revision: number }): string | null {
+  return paper.revision < 1 ? JOB_SETTINGS_WORDS.noClause(paper.name) : null
+}
+
+/** The warning over a paper no attorney has read as it reads today, on any job, or null. It holds no press. */
+export function readRuleWarning(paper: { name: string; revision: number; readRevision: number | null }): string | null {
+  if (paper.revision < 1 || paper.readRevision === paper.revision) return null
+  return JOB_SETTINGS_WORDS.unreadWarn(paper.name)
 }
 
 const sameBag = (a: Record<string, string> | null, b: Record<string, string> | null): boolean => {

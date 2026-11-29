@@ -72,6 +72,8 @@ The presses that write on a row wait until the live read lands. The round face t
 
 When the live read fails, the lists stay. The line reads *Who was waiting at 7:52 AM · could not read again · Retry*. Press {{button:outline|Retry}} to read them again. With no signal, the page reads again by itself when the signal is back. With nothing kept, the page says what went wrong.
 
+A later read can fail too, once the lists are live. The lists stay and a red line above them says why. When the line offers {{button:outline|Retry}}, press it to read the lists again.
+
 **Waiting on them** and **Went out** have reads of their own. Each shows … until its read lands. When its read fails, it says so. Open the page again once the app answers.
 
 ## Could not reach the app

@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { footClearanceCss } from '../lib/bottomChrome'
 import { JOB_MODE_PRESS_BAR_VAR } from '../lib/jobMode/pressBar'
-import { TOAST_FILLS, TOAST_WORDS, type ToastKind } from '../lib/toastFills'
+import { TOAST_FILLS, TOAST_PRESS, TOAST_WORDS, type ToastKind } from '../lib/toastFills'
 import { toastActionPress, toastDismissPress, toastLiveRole } from '../lib/toastPress'
 
 type ToastType = ToastKind
@@ -175,9 +175,10 @@ export function Toast({
             onClose()
           }}
           style={{
-            background: 'rgba(255,255,255,0.18)',
-            border: '1px solid rgba(255,255,255,0.7)',
-            color: 'white',
+            // A wash that deepens the fill under the white words, inside a pale edge (`TOAST_PRESS`, finding 355).
+            background: TOAST_PRESS.wash,
+            border: `1px solid ${TOAST_PRESS.border}`,
+            color: TOAST_WORDS,
             borderRadius: 4,
             padding: '0.25rem 0.6rem',
             fontSize: '0.8125rem',

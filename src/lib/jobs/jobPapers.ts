@@ -6,6 +6,7 @@
  */
 import { countedLabel, pluralNoun } from '../batchWords'
 import { listQuickAddBookDocuments, type QuickSendBookRow } from '../contractsQuickSend'
+import { NO_FILE_WORDS } from './jobPapersNoFile'
 
 /** `none` until the person has a copy of the paper; then the copy's own status. */
 export type JobPaperStatus = 'none' | 'unsent' | 'sent' | 'signed'
@@ -237,7 +238,15 @@ export function signingLinksText(links: readonly { paperName: string; url: strin
 /** Why a person's row has no signing link to copy, or null when it has one. */
 export function noLinkReason(person: Pick<JobPaperPerson, 'linked' | 'hasLogin'>): string | null {
   if (person.linked) return null
-  return person.hasLogin ? 'No file is linked to this login. Link it on People, then they can sign.' : 'Not on the roster yet. Add them on People, then they can sign.'
+  return person.hasLogin ? NO_FILE_WORDS.rosterHasLogin : NO_FILE_WORDS.rosterNoLogin
+}
+
+/**
+ * The people on a roster who owe a paper and cannot sign it yet: their login is tied to no file, or they have no
+ * file at all. The office is told who, over the table, so nobody learns it from a crew member at a locked job.
+ */
+export function peopleWhoCannotSign(roster: JobPapersRoster): JobPaperPerson[] {
+  return roster.people.filter((p) => !p.linked && owedPapers(p, roster.papers).length > 0)
 }
 
 /** The chip on the job: how many papers it requires. Null when it requires none. */
@@ -246,14 +255,38 @@ export function jobPapersChip(count: number): { label: string; title: string } |
   return { label: `${count} ${pluralNoun(PAPER_NOUN, count)} to sign`, title: 'Everyone signs these before the job opens to them. The list is on the Documents tab.' }
 }
 
-/** A Contract Book entry the picker can offer. */
-export type BookPaperRow = QuickSendBookRow & { audience?: string | null; flow_kind?: string | null; /** The settings list of a paper built from settings (#389). */ settings_def?: unknown }
+/** A Contract library entry the picker can offer. The table behind it is the old Contract Book's. */
+export type BookPaperRow = QuickSendBookRow & {
+  audience?: string | null
+  flow_kind?: string | null
+  /** The settings list of a paper built from settings (#389). */
+  settings_def?: unknown
+  /** A kept paper says where it came from in its tags (#451). */
+  tags?: string[] | null
+  /** One up on every publish of a paper's clauses, and the revision an attorney's read is marked on. */
+  revision?: number | null
+  read_revision?: number | null
+  /** The name of the packet the entry sits in, for the facts on a job's list (#439). */
+  packet?: string | null
+}
 
 /**
  * A paper built from settings is required with a job's settings (`job_papers_require`'s third name, punch list #389
  * step 3). The page that sets them is step 4, so until then the picker shows the paper and holds it, in these words.
  */
 export const BUILT_FROM_SETTINGS_PICK = 'Built from settings. Pick it to set this job’s settings.'
+
+/**
+ * Where a paper comes from, in the picker and on a required paper's row. The place is the **Contract library**: the
+ * name on the button that opens it, on People and on Documents (punch list #439). One name on every screen.
+ */
+export const FROM_LIBRARY = 'From the Contract library'
+export const FROM_LIBRARY_FORM = 'A form from the Contract library'
+export const NO_WORDS_YET = 'No words yet. Write it in the Contract library first.'
+/** A job's picker: its head, its empty list and the press that leaves for the library. */
+export const PICK_FROM_LIBRARY = 'Pick a paper from the Contract library'
+export const ALL_PAPERS_ON_JOB = 'Every paper in the Contract library is already on this job.'
+export const OPEN_LIBRARY = 'Open the Contract library'
 
 export interface PickablePaper {
   bookDocumentId: string
@@ -291,7 +324,7 @@ export function pickablePapers(book: readonly BookPaperRow[], live: readonly Job
         isForm,
         hasWords,
         built,
-        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? 'No words yet. Write it in the Contract Book first.' : isForm ? 'A form from the Contract Book' : 'From the Contract Book',
+        from: built ? BUILT_FROM_SETTINGS_PICK : !hasWords ? NO_WORDS_YET : isForm ? FROM_LIBRARY_FORM : FROM_LIBRARY,
       }
     })
 }
@@ -378,7 +411,7 @@ export function jobPapersGateView(mine: MyJobPapers, today: string | null = null
       : signed > 0
         ? `This job has ${count} to sign first. ${left} ${left === 1 ? 'paper is' : 'papers are'} left.`
         : `This job has ${count} to sign first. It opens when ${total === 1 ? 'it is' : total === 2 ? 'both are' : 'all are'} signed.`
-  const blocked = left > 0 && !mine.linked ? 'Your login is not tied to your file yet. Ask the office to link it on People. Then you can sign.' : null
+  const blocked = left > 0 && !mine.linked ? NO_FILE_WORDS.crew : null
   const next = left > 0 && !blocked ? owed[0]! : null
   return {
     title: `Before you open ${mine.jobNumber || 'this job'}`,
@@ -394,6 +427,17 @@ export function jobPapersGateView(mine: MyJobPapers, today: string | null = null
     hidden: left > 0 ? 'Until then the job’s name, address, customer, notes, photos and materials stay shut.' : null,
     blocked,
   }
+}
+
+/**
+ * The sheet drawn over a job that waits on a paper, in the window that stands in place of the job (punch list #439,
+ * the person's call of 2026-11-29: a prompt to sign that unlocks the job, with the rest behind a filter). The job's
+ * number, and how many papers unlock it. Null when nothing is owed, so an open job is never drawn locked.
+ */
+export function lockedSheetWords(mine: MyJobPapers | null): { title: string; line: string } | null {
+  const left = mine ? myOwedPapers(mine).length : 0
+  if (!mine || left === 0) return null
+  return { title: `${mine.jobNumber || 'This job'} is locked`, line: `Sign ${left} ${pluralNoun(PAPER_NOUN, left)} to unlock this job.` }
 }
 
 /** A locked job in a list: its number and how many papers it waits on. Never its name, address or customer. */
@@ -459,6 +503,16 @@ export function maskLockedPick<T extends { source: string; id: string }>(pick: T
 
 /** What a locked job reads as in a schedule or calendar row, in place of its name. */
 export const LOCKED_ROW_NAME = '🔒 Papers to sign first'
+
+/**
+ * A schedule block's dispatch note, as a person may read it. A note is written about the job, so on a job that is
+ * shut to this person until they sign it says nothing, as the calendar and the schedule already do (finding 28).
+ */
+export function blockNoteFor(note: string | null | undefined, jobId: string | null | undefined, locked: ReadonlySet<string>): string | null {
+  const words = (note ?? '').trim()
+  if (!words) return null
+  return jobId != null && locked.has(jobId) ? null : words
+}
 
 /**
  * The roles the database lock leaves alone: for them the prompt at the job is the lock (the owner's call 8), since

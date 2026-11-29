@@ -9,6 +9,7 @@ import {
   type LinePicks,
   type MovedLine,
 } from '../lib/reports/lineProgressReport'
+import { stampMovedLines, untypedRpc } from '../lib/reports/lineProgressRpc'
 
 /**
  * Report by line (punch list #130, v2.5663): one hook behind every door that
@@ -20,15 +21,6 @@ import {
  * ahead of a push) or any error reads as no lines, and the caller keeps its
  * slider — the v2.3192 fallback, unchanged.
  */
-
-type UntypedRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>
-
-// Bound: a detached `supabase.rpc` loses `this` and throws before the request leaves. Cast the
-// client, not `rpc.bind` (binding the typed overloads trips TS2589 as database.ts grows).
-function untypedRpc(): UntypedRpc {
-  const client = supabase as unknown as { rpc: UntypedRpc }
-  return (fn, args) => client.rpc(fn, args)
-}
 
 export type JobLineProgress = {
   /** The job's priced lines when there are two or more and the list is on; null = the plain slider. */
@@ -122,18 +114,5 @@ export function useJobLineProgress(jobId: string | null | undefined, open: boole
   }
 }
 
-/**
- * Stamp each moved line on its row through `record_stage_progress`, one call a
- * line, best-effort: the report already carries the numbers, and a client
- * ahead of a push (or a refused call) must never strand the tech.
- */
-export async function stampMovedLines(jobId: string, moved: ReadonlyArray<MovedLine>, reportId: string | null): Promise<void> {
-  const rpc = untypedRpc()
-  for (const m of moved) {
-    try {
-      await rpc('record_stage_progress', { p_job_id: jobId, p_fixture_id: m.fixtureId, p_pct: m.to, p_report_id: reportId })
-    } catch {
-      /* best-effort */
-    }
-  }
-}
+/** The stamp lives in `src/lib/reports/lineProgressRpc.ts`, so a report that lands from the outbox can run it without reading this hook (punch list #434). */
+export { stampMovedLines }

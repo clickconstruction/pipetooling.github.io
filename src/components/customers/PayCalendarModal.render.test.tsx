@@ -472,3 +472,72 @@ describe('PayCalendarModal opened on terms an estimator read (punch list #323)',
     expect(onUse).not.toHaveBeenCalled()
   })
 })
+
+describe('PayCalendarModal on a phone: the marks the thumb rule reads (punch list #341, finding 427)', () => {
+  const JOB: PayCalendarJob = { id: 'job-2', label: '1412 · Larkfield retail shell', developmentId: 'dev-1', developmentName: 'Larkfield Commons' }
+  const OWN: PayCalendarRow = { payerCustomerId: 'payer-1', jobId: 'job-2', off: false, calendar: { cutoffDay: 20, payDay: 10, monthsAfter: 2, payWhenPaid: false, clause: '', words: '' }, setByName: 'Mo', setAt: '2026-11-10T18:00:00Z' }
+
+  it('every press of the window wears the press mark: the two scope presses, the way back to the payer, Cancel and the save', async () => {
+    io.loadPayerPayCalendars.mockResolvedValue([OWN])
+    io.loadDevelopmentJobIds.mockResolvedValue(['job-2', 'job-3'])
+    open({ job: JOB })
+    await waitFor(() => expect(record()).not.toContain('Reading'))
+    const win = screen.getByTestId('pay-calendar-modal')
+    const presses = [...win.querySelectorAll('button')]
+    expect(presses.map((b) => b.textContent)).toEqual(['Every job Larkfield Construction pays', 'Only 1412 · Larkfield retail shell', 'Follow Larkfield Construction again', 'Cancel', 'Save for this job'])
+    for (const press of presses) expect(press.classList.contains('payCalPress')).toBe(true)
+  })
+
+  it('every field wears the field mark and carries no size of its own, so the rule can make it 44 px tall and 16 px to type in', async () => {
+    open()
+    await waitFor(() => expect(record()).not.toContain('Reading'))
+    const fields = ['Bills must be in by', 'They pay on the', 'Of which month', 'Clause number', 'The clause in a few words'].map((name) => screen.getByLabelText(name) as HTMLElement)
+    for (const field of fields) {
+      expect(field.classList.contains('payCalField')).toBe(true)
+      expect(field.style.minHeight).toBe('')
+      expect(field.style.fontSize).toBe('')
+    }
+  })
+
+  it('each tick’s line wears the tick mark, and the two pairs wear the mark that stacks them, with of kept beside its month', async () => {
+    io.loadPayerPayCalendars.mockResolvedValue([OWN])
+    io.loadDevelopmentJobIds.mockResolvedValue(['job-2', 'job-3'])
+    open({ job: JOB })
+    await waitFor(() => expect(record()).not.toContain('Reading'))
+    const ticks = ['This job has no pay calendar', 'They pay when the owner pays them', 'Also set on the other 1 job in Larkfield Commons'].map((words) => screen.getByText(words).closest('label')!)
+    for (const tick of ticks) expect(tick.classList.contains('payCalTick')).toBe(true)
+
+    const payDay = screen.getByLabelText('They pay on the')
+    const month = screen.getByLabelText('Of which month')
+    const pair = payDay.closest('.payCalPair')!
+    expect(pair.contains(month)).toBe(true)
+    // The word of and the month are one piece of the pair, so the stack is the day over "of the next month".
+    expect(month.parentElement!.classList.contains('payCalOf')).toBe(true)
+    expect(month.parentElement!.textContent).toMatch(/^of/)
+    expect(payDay.parentElement).toBe(pair)
+
+    const clause = screen.getByLabelText('Clause number')
+    const words = screen.getByLabelText('The clause in a few words')
+    expect(clause.closest('.payCalPair')).toBe(words.closest('.payCalPair'))
+    expect(clause.classList.contains('payCalClauseNo')).toBe(true)
+    expect(words.classList.contains('payCalClauseWords')).toBe(true)
+  })
+
+  it('the two pick boxes are named by what they ask, not by their value (finding 432)', async () => {
+    open()
+    await waitFor(() => expect(record()).not.toContain('Reading'))
+    expect(screen.getByRole('combobox', { name: 'They pay on the' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Of which month' })).toBeTruthy()
+  })
+
+  it('How they pay’s two presses wear the press mark, for terms already in days', async () => {
+    io.loadPayerPayCalendars.mockResolvedValue([{ ...STORED, calendar: { ...STORED.calendar!, daysAfter: 45 } }])
+    open()
+    await waitFor(() => expect(record()).not.toContain('Reading'))
+    const how = screen.getByRole('radiogroup', { name: 'How they pay' })
+    const presses = [...how.querySelectorAll('button')]
+    expect(presses).toHaveLength(2)
+    for (const press of presses) expect(press.classList.contains('payCalPress')).toBe(true)
+    expect((screen.getByLabelText('Days after the bill is accepted') as HTMLElement).classList.contains('payCalField')).toBe(true)
+  })
+})
