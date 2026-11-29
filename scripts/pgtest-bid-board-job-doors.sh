@@ -19,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PORT="${PGTEST_PORT:-55951}"
+PORT="${PGTEST_PORT:-55952}"
 NAME="pgtest-bid-board-job-doors"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 # The migration, applied a second time below.
