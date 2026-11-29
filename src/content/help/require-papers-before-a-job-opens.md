@@ -36,12 +36,26 @@ Under the list sits *Is the paper not here?* with two presses.
 - **Open the Contract library** opens the library over the job. Write the paper there and close the window. The list reads the library again.
 - **Build one from settings** opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
 
+## Find a paper in a long list
+
+A list of more than six papers gets a find box and groups.
+
+- **The find box.** Type a word of the paper's name, its packet or a tag. The list keeps the papers that match.
+- **Secrecy agreements** come first. These are the papers with the tick **Secrecy agreement**.
+- **Built from settings** comes next, then **Other papers**, then **Forms**.
+- **Other papers** shows four. Press **Show more** under them for the rest.
+- **Forms** start folded. Press **Show forms** to open them.
+
+Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. The words turn green once an attorney has read them. The words are amber before that.
+
+A list of six papers or fewer stays one list by name.
+
 ## When the paper is the GC's own form
 
 A GC may hand you a form of their own. The GC's PDF becomes a form in the Form Studio. Once the form is in the Contract library, it shows in the **Add a paper** list.
 
 1. Press {{button:outline|Add a paper}}.
-2. Find the form's line.
+2. Find the form's line. In a long list the forms are folded. Press **Show forms** to open them.
 3. Tick **This is the GC's own form** beside it. The form joins the list as *not saved yet*, with its tick on.
 4. Press the blue button, such as {{button:blue|Require 1 paper}}.
 

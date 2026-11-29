@@ -49,6 +49,9 @@ import { JobPaperProposalCard } from './JobPaperProposalCard'
 import { JobPaperSettingsWindow, type JobPaperSettingsTarget } from './JobPaperSettingsWindow'
 import { JobBuildDoorWindow } from './JobBuildDoorWindow'
 import { JOB_BUILD_DOOR_WORDS, jobBuildDoor, type JobBuildDoor } from '../../lib/jobs/jobBuildDoor'
+import { JOB_PICK_WORDS, jobPaperPick, type JobPickGroupKey } from '../../lib/jobs/jobPaperPick'
+import { SECRECY_TICK_WORDS } from '../../lib/contracts/secrecyTag'
+import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
 import { JobPapersTakenOff } from './JobPapersTakenOff'
 
@@ -120,6 +123,9 @@ export function JobDocumentsRequiredPapers({
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [buildDoor, setBuildDoor] = useState<Exclude<JobBuildDoor, { kind: 'open' }> | null>(null)
   const [adding, setAdding] = useState(false)
+  // Finding a paper in a long list (punch list #439): what is typed, and the groups whose Show press was used.
+  const [findTyped, setFindTyped] = useState('')
+  const [openedGroups, setOpenedGroups] = useState<JobPickGroupKey[]>([])
   const [pending, setPending] = useState<PickablePaper[]>([])
   // The unsaved forms ticked as the GC's own, by Book entry, and the required forms that carry the mark. Null: not read.
   const [pendingOwn, setPendingOwn] = useState<string[]>([])
@@ -209,6 +215,7 @@ export function JobDocumentsRequiredPapers({
   }
 
   const pickable = useMemo(() => (book && roster ? pickablePapers(book, roster.papers, pending.map((p) => p.bookDocumentId)) : []), [book, roster, pending])
+  const pick = useMemo(() => jobPaperPick({ pickable, book: book ?? [], typed: findTyped, opened: openedGroups }), [pickable, book, findTyped, openedGroups])
   const summary = useMemo(() => (roster && roster.papers.length > 0 ? rosterSummary(roster) : null), [roster])
   // The people who owe a paper and cannot sign it yet, said over the table by name.
   const stuckWords = useMemo(() => (roster && roster.papers.length > 0 ? cannotSignWords(peopleWhoCannotSign(roster).map((p) => p.name)) : null), [roster])
@@ -441,7 +448,15 @@ export function JobDocumentsRequiredPapers({
                 <div data-job-paper-picker="" style={{ border: '1px solid var(--border-strong)', borderRadius: 7, padding: '0.5rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', background: 'var(--bg-subtle)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span style={{ ...muted, flex: 1, fontWeight: 600, color: 'var(--text-700)' }}>{PICK_FROM_LIBRARY}</span>
-                    <button type="button" style={linkPress} onClick={() => setAdding(false)}>
+                    <button
+                      type="button"
+                      style={linkPress}
+                      onClick={() => {
+                        setAdding(false)
+                        setFindTyped('')
+                        setOpenedGroups([])
+                      }}
+                    >
                       Close the list
                     </button>
                   </div>
@@ -453,35 +468,72 @@ export function JobDocumentsRequiredPapers({
                     <EmptyState compact main={ALL_PAPERS_ON_JOB} next={{ label: OPEN_LIBRARY, to: '/people?tab=contracts' }} tail="to write a new one." />
                   ) : (
                     <>
-                    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      {pickable.map((p) => (
-                        // A line is one whole press, so a form's tick sits beside it and never inside it.
-                        <li key={p.bookDocumentId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.1rem 0.4rem' }}>
-                          <button
-                            type="button"
-                            disabled={!p.hasWords}
-                            onClick={() => (p.built ? openSettings({ kind: 'first', bookDocumentId: p.bookDocumentId, paperName: p.paperName }) : setPending((cur) => [...cur, p]))}
-                            style={{ ...paperRow, flex: '1 1 14rem', textAlign: 'left', cursor: p.hasWords ? 'pointer' : 'not-allowed', font: 'inherit', ...(p.hasWords ? {} : { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT }) }}
-                          >
-                            <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
-                            <span style={muted}>{p.from}</span>
-                          </button>
-                          {canBeGcOwn(p) ? (
-                            <OwnTick
-                              paperName={p.paperName}
-                              checked={false}
-                              disabled={busy != null}
-                              onChange={() => {
-                                // The tick picks the form already marked: it moves up to the unsaved rows with its tick on.
-                                setPending((cur) => [...cur, p])
-                                setPendingOwn((cur) => [...cur.filter((x) => x !== p.bookDocumentId), p.bookDocumentId])
-                              }}
-                            />
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                    {pickable.some((p) => canBeGcOwn(p)) ? <p style={muted}>{GC_OWN_FORM.fine}</p> : null}
+                    {pick.findBox ? (
+                      <input
+                        type="search"
+                        value={findTyped}
+                        onChange={(e) => setFindTyped(e.target.value)}
+                        placeholder={JOB_PICK_WORDS.findShort}
+                        aria-label={JOB_PICK_WORDS.find}
+                        data-job-paper-find=""
+                        style={{ minHeight: 44, padding: '0 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 7, background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '1rem', width: '100%', boxSizing: 'border-box' }}
+                      />
+                    ) : null}
+                    {pick.groups.length === 0 ? (
+                      <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: findTyped }), { onPress: () => setFindTyped('') })} />
+                    ) : null}
+                    {pick.groups.map((g) => (
+                      <div key={g.key} data-job-paper-group={g.key} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        {pick.heads ? (
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.3rem' }}>
+                            <b style={{ fontSize: '0.75rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-700)' }}>{g.title}</b>
+                            <span style={muted}>{g.total}</span>
+                          </div>
+                        ) : null}
+                        {g.rows.length > 0 ? (
+                          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                            {g.rows.map(({ paper: p, facts, tone, secrecy }) => (
+                              // A line is one whole press, so a form's tick sits beside it and never inside it.
+                              <li key={p.bookDocumentId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.1rem 0.4rem' }}>
+                                <button
+                                  type="button"
+                                  disabled={!p.hasWords}
+                                  onClick={() => (p.built ? openSettings({ kind: 'first', bookDocumentId: p.bookDocumentId, paperName: p.paperName }) : setPending((cur) => [...cur, p]))}
+                                  style={{ ...paperRow, flex: '1 1 14rem', textAlign: 'left', cursor: p.hasWords ? 'pointer' : 'not-allowed', font: 'inherit', ...(p.hasWords ? {} : { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT }) }}
+                                >
+                                  <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
+                                  {secrecy ? <span style={{ ...stateChip, background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>{SECRECY_TICK_WORDS.chip}</span> : null}
+                                  <span data-job-paper-facts={tone ?? ''} style={{ ...muted, ...(p.hasWords && tone ? { color: tone === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' } : {}) }}>
+                                    {facts}
+                                  </span>
+                                </button>
+                                {canBeGcOwn(p) ? (
+                                  <OwnTick
+                                    paperName={p.paperName}
+                                    checked={false}
+                                    disabled={busy != null}
+                                    onChange={() => {
+                                      // The tick picks the form already marked: it moves up to the unsaved rows with its tick on.
+                                      setPending((cur) => [...cur, p])
+                                      setPendingOwn((cur) => [...cur.filter((x) => x !== p.bookDocumentId), p.bookDocumentId])
+                                    }}
+                                  />
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {g.more ? (
+                          <p style={{ ...muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 0.4rem' }}>
+                            <button type="button" style={linkPress} onClick={() => setOpenedGroups((cur) => [...cur, g.key])}>
+                              {g.more}
+                            </button>
+                            {g.key === 'forms' ? <span>{JOB_PICK_WORDS.formsHint}</span> : null}
+                          </p>
+                        ) : null}
+                      </div>
+                    ))}
+                    {pick.groups.some((g) => g.rows.some((r) => canBeGcOwn(r.paper))) ? <p style={muted}>{GC_OWN_FORM.fine}</p> : null}
                     </>
                   )}
                   {/* The paper may not be written yet, or may be one to build: the library opens in place, and the builder has its own press. */}
