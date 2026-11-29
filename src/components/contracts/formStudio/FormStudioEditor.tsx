@@ -3,17 +3,19 @@ import type { ContractBookTemplate } from '../ContractBookModal'
 import { PdfPageCanvas } from './PdfPageCanvas'
 import { FormBoxLayer } from './FormBoxLayer'
 import { FormBoxInspector } from './FormBoxInspector'
+import { FormKindRail } from './FormKindRail'
 import {
   buildFillPlan,
   sampleValues,
   validateFormSchema,
-  type FormBoxType,
+  type FormParty,
   type FormRect,
   type FormSchema,
 } from '../../../lib/forms/formSchema'
+import { OWNER_COLOR, ownerCounts } from '../../../lib/forms/formDetails'
+import { fieldKind, placeKind, type FieldKindId } from '../../../lib/forms/formKinds'
 import { fillFormPdf, readPdfFields, type FormPdfLibLike } from '../../../lib/forms/fillFormPdf'
 import {
-  addBox,
   duplicateBox,
   mergeDraftedFields,
   moveOrder,
@@ -39,7 +41,7 @@ import { formatErrorMessage } from '../../../utils/errorHandling'
  * through `formStudioState.ts`, so this file is wiring and layout.
  */
 
-const ZOOMS = [0.9, 1.1, 1.3, 1.6, 2]
+const ZOOMS = [0.75, 0.9, 1.1, 1.3, 1.6, 2]
 const DOC_TYPES = ['agreement', 'coi', 'w9', 'license', 'other'] as const
 
 export function FormStudioEditor({
@@ -66,7 +68,7 @@ export function FormStudioEditor({
   const [dirty, setDirty] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [pageNo, setPageNo] = useState(1)
-  const [zoomIdx, setZoomIdx] = useState(2)
+  const [zoomIdx, setZoomIdx] = useState(3)
   const [showSamples, setShowSamples] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -101,14 +103,19 @@ export function FormStudioEditor({
   const [mergeMask, setMergeMask] = useState('###-##-####')
   const [mergeKey, setMergeKey] = useState('ssn')
   const [mergeLabel, setMergeLabel] = useState('Social Security number')
+  // Punch list #452: the rail's state. A pressed kind is armed, and the next press on the page places it there.
+  const [placeParty, setPlaceParty] = useState<FormParty>('signer')
+  const [armed, setArmed] = useState<FieldKindId | null>(null)
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
 
   const scale = ZOOMS[zoomIdx] ?? 1.3
+  const firstPageWidth = row.schema.pages[0]?.width ?? 612
   const page = schema.pages[pageNo - 1] ?? { width: 612, height: 792 }
   const values = useMemo(() => sampleValues(schema), [schema])
   const problems = useMemo(() => validateFormSchema(schema), [schema])
   const summary = useMemo(() => schemaSummary(schema), [schema])
+  const owners = useMemo(() => ownerCounts(schema), [schema])
   const primaryKey = selectedKeys[selectedKeys.length - 1] ?? null
   const primary = primaryKey ? schema.boxes.find((b) => b.key === primaryKey) ?? null : null
   const myEntry = bookEntries.find((d) => d.form_template_id === row.id) ?? null
@@ -124,6 +131,14 @@ export function FormStudioEditor({
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
 
+  // The rail took a column (punch list #452), so the page opens at the largest zoom that shows its whole width.
+  useEffect(() => {
+    const room = (stageRef.current?.clientWidth ?? 0) - 26
+    if (room <= 0) return
+    const fits = ZOOMS.map((z, i) => (firstPageWidth * z <= room ? i : -1)).filter((i) => i >= 0)
+    setZoomIdx(fits.length > 0 ? Math.min(3, fits[fits.length - 1]!) : 0)
+  }, [firstPageWidth])
+
   const change = useCallback((next: FormSchema) => {
     setSchema(next)
     setDirty(true)
@@ -134,6 +149,10 @@ export function FormStudioEditor({
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if (armed && e.key === 'Escape') {
+        setArmed(null)
+        return
+      }
       if (selectedKeys.length === 0) return
       const step = e.shiftKey ? 5 : 0.5
       const nudge = (dx: number, dy: number) => {
@@ -152,16 +171,19 @@ export function FormStudioEditor({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selectedKeys, schema, change])
+  }, [selectedKeys, schema, change, armed])
 
   function select(key: string, additive: boolean) {
     setSelectedKeys((prev) => (additive ? (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]) : [key]))
   }
 
-  function add(type: FormBoxType) {
-    const r = addBox(schema, type, pageNo)
+  /** Place the armed kind: at the spot pressed on the page, or in the middle of it. */
+  function place(at?: { x: number; y: number }) {
+    if (!armed) return
+    const r = placeKind(schema, armed, pageNo, placeParty, at)
     change(r.schema)
-    setSelectedKeys([r.box.key])
+    setSelectedKeys(r.keys.slice(0, 1))
+    setArmed(null)
   }
 
   async function importPdfFields() {
@@ -300,6 +322,12 @@ export function FormStudioEditor({
           ))}
         </select>
         <span style={{ ...chip, background: row.status === 'published' ? 'var(--bg-green-tint, #e8f3ea)' : 'var(--bg-subtle)', color: row.status === 'published' ? 'var(--text-green-700, #1f7a3a)' : 'var(--text-muted)' }}>{row.status}</span>
+        <span style={{ ...chip, textTransform: 'none', letterSpacing: 0, border: `1px solid ${OWNER_COLOR.signer}`, color: 'var(--text-strong)', background: 'var(--surface)' }} data-owner-count="signer">
+          {owners.signer} for the signer
+        </span>
+        <span style={{ ...chip, textTransform: 'none', letterSpacing: 0, border: `1px solid ${OWNER_COLOR.office}`, color: 'var(--text-strong)', background: 'var(--surface)' }} data-owner-count="ours">
+          {owners.office + owners.printed} ours
+        </span>
         {dirty ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>unsaved changes</span> : null}
         <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem' }}>
           <button type="button" onClick={() => void save()} disabled={!!busy} style={{ ...btn, fontWeight: 700 }}>
@@ -312,13 +340,6 @@ export function FormStudioEditor({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.8125rem' }}>
-        <span style={{ color: 'var(--text-muted)' }}>Add</span>
-        {(['text', 'digits', 'checkbox', 'signature', 'date', 'constant'] as FormBoxType[]).map((t) => (
-          <button key={t} type="button" onClick={() => add(t)} style={btn}>
-            + {t}
-          </button>
-        ))}
-        <span style={{ width: 1, height: 18, background: 'var(--border)', margin: '0 0.25rem' }} />
         <button type="button" onClick={() => void importPdfFields()} disabled={!!busy} style={btn} title="Turn the PDF's own fillable fields into boxes (already-placed ones are skipped)">
           Import PDF fields
         </button>
@@ -386,8 +407,23 @@ export function FormStudioEditor({
         </div>
       ) : null}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: '0.75rem', alignItems: 'start' }}>
-        <div ref={stageRef} style={{ overflow: 'auto', maxHeight: '70vh', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-subtle)', padding: '0.75rem' }}>
+      {armed ? (
+        <p role="status" style={{ margin: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)', border: `1px solid ${OWNER_COLOR[placeParty === 'office' ? 'office' : 'signer']}`, borderRadius: 6, padding: '0.35rem 0.6rem', background: 'var(--surface)', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {fieldKind(armed).label} is ready. Press a spot on the page.
+          <button type="button" onClick={() => place()} style={btn}>
+            Put it in the middle
+          </button>
+          <button type="button" onClick={() => setArmed(null)} style={btn}>
+            Cancel
+          </button>
+        </p>
+      ) : null}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-start' }}>
+        <aside style={{ flex: '0 0 184px', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--bg-subtle)', maxHeight: '70vh', overflow: 'auto', boxSizing: 'border-box' }}>
+          <FormKindRail party={placeParty} armed={armed} onParty={setPlaceParty} onArm={setArmed} />
+        </aside>
+        <div ref={stageRef} style={{ flex: '1 1 460px', minWidth: 0, boxSizing: 'border-box', cursor: armed ? 'crosshair' : undefined, overflow: 'auto', maxHeight: '70vh', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-subtle)', padding: '0.75rem' }}>
           <div style={{ position: 'relative', width: page.width * scale, height: page.height * scale, margin: '0 auto', boxShadow: '0 1px 4px rgba(0,0,0,.18)' }}>
             <PdfPageCanvas bytes={pdf} page={pageNo} scale={scale} />
             <FormBoxLayer
@@ -399,11 +435,11 @@ export function FormStudioEditor({
               values={values}
               onSelect={select}
               onChangeRect={(key, rect: FormRect) => change(setRect(schema, key, rect))}
-              onBackgroundClick={() => setSelectedKeys([])}
+              onBackgroundClick={(at) => (armed ? place(at) : setSelectedKeys([]))}
             />
           </div>
         </div>
-        <aside style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--surface)', maxHeight: '70vh', overflow: 'auto' }}>
+        <aside style={{ flex: '0 0 280px', boxSizing: 'border-box', border: '1px solid var(--border)', borderRadius: 6, padding: '0.7rem 0.8rem', background: 'var(--surface)', maxHeight: '70vh', overflow: 'auto' }}>
           {primary ? (
             <FormBoxInspector
               schema={schema}
@@ -433,6 +469,7 @@ export function FormStudioEditor({
               <p style={{ margin: '0 0 0.5rem', fontWeight: 600, color: 'var(--text-strong)' }}>
                 {summary.boxes} box{summary.boxes === 1 ? '' : 'es'} · {summary.asked} asked · {summary.sensitive} sensitive · {summary.bound} fill the PDF&rsquo;s fields · {summary.drawn} drawn
               </p>
+              <p style={{ margin: '0 0 0.5rem' }}>Press a kind on the left, then press a spot on the page. A box takes the colour of whose it is: orange is the signer’s, blue is ours.</p>
               <p style={{ margin: '0 0 0.5rem' }}>Click a box to inspect it. Drag to move, drag a corner to resize. Shift-click selects several; with two or more text boxes selected, Merge → digits turns them into one masked number (SSN, EIN).</p>
               <p style={{ margin: 0 }}>Import PDF fields places every fillable field the PDF already has. Boxes with a solid border fill those fields by name; dashed boxes are drawn at their position.</p>
               {selectedKeys.length > 1 ? <p style={{ margin: '0.5rem 0 0' }}>{selectedKeys.length} selected.</p> : null}

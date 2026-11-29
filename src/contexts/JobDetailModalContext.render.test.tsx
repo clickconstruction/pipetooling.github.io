@@ -119,6 +119,28 @@ function renderTree(role: string) {
 }
 
 describe('JobDetailModalProvider role branch', () => {
+  it('a helper whose job cannot be read is offered Check again under the not-found line, and an office role is not (finding 12)', async () => {
+    const view = renderTree('helpers')
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'open job with onClosed' }))
+    expect(await screen.findByText('Job not found or you do not have access.')).toBeTruthy()
+    const check = await screen.findByTestId('job-not-found-check')
+    expect(check.textContent).toContain('This job may be waiting on a paper you sign. Check again to bring the paper up.')
+    const press = screen.getByRole('button', { name: 'Check again' })
+    expect(press.style.minHeight).toBe('44px')
+    // The press reads the lock and the job again. With nothing changed, the line stands and the press comes back.
+    fireEvent.click(press)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy())
+    expect(screen.getByText('Job not found or you do not have access.')).toBeTruthy()
+    view.unmount()
+
+    renderTree('assistant')
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'open job with onClosed' }))
+    expect(await screen.findByText('Job not found or you do not have access.')).toBeTruthy()
+    expect(screen.queryByTestId('job-not-found-check')).toBeNull()
+  })
+
   it('superintendent: opens the read-only pane — no tab strip, no self-close, telemetry says read-only', async () => {
     renderTree('superintendent')
     await settle()

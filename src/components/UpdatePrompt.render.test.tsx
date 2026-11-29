@@ -9,6 +9,7 @@ import { UPDATE_PILL_DOUBLE_PRESS_MS, UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT, UPDAT
 import { AUTO_RELOAD_KEY } from '../lib/autoReload'
 import { __resetUnsavedWorkForTests, holdUnsavedWork, wrapFetchCountingWrites } from '../lib/unsavedWork'
 import { markPhoneSheetOpen, markPhoneWindowOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
+import { acquireBodyScrollLock, resetBodyScrollLockForTests } from '../lib/bodyScrollLock'
 
 type SWOpts = { onNeedRefresh?: () => void; onRegisteredSW?: (url: string, reg: unknown) => void }
 const swOpts: { current: SWOpts | null } = { current: null }
@@ -122,6 +123,87 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
     expect(pill.getAttribute('data-update-pill')).toBe('bottom')
     expect(pill.style.bottom).toBe(UPDATE_PILL_BOTTOM)
     expect(pill.style.top).toBe('')
+  })
+
+  describe('any window on a phone (findings 408 and 440, picked on the default, run 10)', () => {
+    /** The page is held while any window is open: the app's one scroll lock, taken by the sentinel for a hand-made window too. */
+    const openAWindow = () => acquireBodyScrollLock(document.documentElement, { scrollY: 0, scrollTo: () => {} })
+    const standAs = (phone: boolean) => {
+      window.matchMedia = ((q: string) => ({ matches: phone && q === '(max-width: 640px)', media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    }
+    const originalMatchMedia = window.matchMedia
+    beforeEach(() => {
+      resetPhoneSheetOpenForTests()
+      resetBodyScrollLockForTests()
+    })
+    afterEach(() => {
+      resetBodyScrollLockForTests()
+      document.documentElement.classList.remove('scroll-locked')
+      window.matchMedia = originalMatchMedia
+    })
+
+    it('on a phone the pill waits while a window is open, and shows at the bottom the moment the last one closes', () => {
+      standAs(true)
+      mount()
+      fireEvent.pointerDown(window)
+      let close = () => {}
+      act(() => {
+        close = openAWindow()
+      })
+      act(() => swOpts.current?.onNeedRefresh?.())
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(updateSW).not.toHaveBeenCalled()
+      // A second window over the first, closed again: the first still holds the page.
+      let closeSecond = () => {}
+      act(() => {
+        closeSecond = openAWindow()
+      })
+      act(() => closeSecond())
+      expect(screen.queryByRole('status')).toBeNull()
+      act(() => close())
+      const pill = screen.getByRole('status')
+      expect(pill.getAttribute('data-update-pill')).toBe('bottom')
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+      // And a window that opens over a pill already up takes it away until it closes.
+      act(() => {
+        close = openAWindow()
+      })
+      expect(screen.queryByRole('status')).toBeNull()
+      act(() => close())
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    })
+
+    it('a phone sheet keeps its own rule: the pill goes to the top while it is open, though the page is held', () => {
+      standAs(true)
+      mount()
+      fireEvent.pointerDown(window)
+      act(() => swOpts.current?.onNeedRefresh?.())
+      let closeLock = () => {}
+      let closeSheet = () => {}
+      act(() => {
+        closeSheet = markPhoneSheetOpen()
+        closeLock = openAWindow()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('top')
+      act(() => {
+        closeSheet()
+        closeLock()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    })
+
+    it('at a desk a window changes nothing: the pill stays at the bottom', () => {
+      standAs(false)
+      mount()
+      fireEvent.pointerDown(window)
+      act(() => swOpts.current?.onNeedRefresh?.())
+      let close = () => {}
+      act(() => {
+        close = openAWindow()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+      act(() => close())
+    })
   })
 
   it('waits while a window that fills a phone is open, and shows at the bottom the moment it closes (finding 351)', () => {

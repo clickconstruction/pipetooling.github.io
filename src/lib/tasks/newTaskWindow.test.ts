@@ -22,6 +22,9 @@ import {
   type TaskAddRowInput,
   newTaskWindowRole,
   taskDayHasPassed,
+  NEW_TASK_PEOPLE_FAILED,
+  NEW_TASK_PEOPLE_READING,
+  newTaskPeopleArea,
 } from './newTaskWindow'
 
 // Made-up people. Rosa gives the tasks.
@@ -380,6 +383,27 @@ describe('newTaskWindowRole (finding 347)', () => {
   it('is unknown only when neither is known', () => {
     expect(newTaskWindowRole(null, null)).toBeNull()
     expect(newTaskWindowRole(null, undefined)).toBeNull()
+  })
+})
+
+describe('newTaskPeopleArea (finding 479)', () => {
+  it('reads as reading until a read has answered, never as nobody', () => {
+    expect(newTaskPeopleArea({ count: 0, answered: false, failed: false })).toBe('reading')
+  })
+  it('a read that failed with no people says so, whether or not an older read answered', () => {
+    expect(newTaskPeopleArea({ count: 0, answered: false, failed: true })).toBe('failed')
+    expect(newTaskPeopleArea({ count: 0, answered: true, failed: true })).toBe('failed')
+  })
+  it('people already read stay drawn through a later read that fails', () => {
+    expect(newTaskPeopleArea({ count: 3, answered: true, failed: true })).toBe('people')
+    expect(newTaskPeopleArea({ count: 3, answered: true, failed: false })).toBe('people')
+  })
+  it('is nobody only when a read answered nobody', () => {
+    expect(newTaskPeopleArea({ count: 0, answered: true, failed: false })).toBe('none')
+  })
+  it('keeps its words plain', () => {
+    expect(plainWordsFailures(NEW_TASK_PEOPLE_READING)).toEqual([])
+    expect(plainWordsFailures(NEW_TASK_PEOPLE_FAILED)).toEqual([])
   })
 })
 

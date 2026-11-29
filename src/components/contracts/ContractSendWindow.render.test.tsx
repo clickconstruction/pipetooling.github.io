@@ -398,5 +398,20 @@ describe('ContractSendWindow · the presses on a phone', () => {
     renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
     expect(screen.getByRole('button', { name: 'Send email' }).style.minHeight).toBe('')
     expect(screen.getByRole('button', { name: 'Cancel' }).style.minHeight).toBe('')
+    for (const box of screen.getAllByRole('textbox')) {
+      expect(box.style.minHeight).toBe('')
+      expect(box.style.fontSize).toBe('')
+    }
+  })
+
+  it('every box to type in stands 44 px and types at 16 px at a phone width (finding 439: 38 px at 375)', () => {
+    stubPhoneWidth(true)
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    const boxes = screen.getAllByRole('textbox')
+    expect(boxes.length).toBeGreaterThanOrEqual(4)
+    for (const box of boxes) {
+      expect(box.style.minHeight).toBe('44px')
+      expect(box.style.fontSize).toBe('16px')
+    }
   })
 })

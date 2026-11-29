@@ -519,6 +519,16 @@ export function blockNoteFor(note: string | null | undefined, jobId: string | nu
  * hiding the job would take it out of their Pipeline and money totals. The same set as `job_papers_prompt_only()`:
  * dev, master technician, assistant, controller and primary. Their lists keep a closed job's name.
  */
+/**
+ * A screen whose read of a job failed asks this before it says *not found* (punch list #439, finding 11): a job this
+ * person still owes a paper on is shut to their reads, so the read fails, and the truth is the paper. True only when
+ * something failed and the job is one of the closed ones.
+ */
+export function jobReadFailedForPapers(jobId: string | null | undefined, failed: boolean, closedToMe: ReadonlySet<string>): boolean {
+  const id = (jobId ?? '').trim()
+  return failed && id !== '' && closedToMe.has(id)
+}
+
 export function jobPapersPromptOnlyRole(role: string | null | undefined): boolean {
   return role === 'dev' || role === 'master_technician' || role === 'assistant' || role === 'controller' || role === 'primary'
 }

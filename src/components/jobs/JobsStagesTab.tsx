@@ -183,7 +183,7 @@ import { ORANGE_UNDER_WORDS, WORDS_ON_ORANGE } from '../../lib/orangeUnderWords'
 const QuickAssignSheet = lazy(() => import('../dispatchMode/QuickAssignSheet'))
 import type { Database } from '../../types/database'
 import type { JobWithDetails } from '../../types/jobWithDetails'
-import type { UserRow } from '../../pages/Jobs'
+import type { UserRow } from '../../lib/jobs/jobsPageRows'
 import type { OpenEditJobOptions } from '../../contexts/JobFormModalContext'
 import { StagesReturnEditBanner } from './StagesReturnEditBanner'
 import { StagesBilledRowExtras } from './StagesBilledRowExtras'

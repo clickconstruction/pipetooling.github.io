@@ -444,6 +444,47 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     for (const c of chips) expect(`${c.textContent}: ${c.style.minHeight}`).toMatch(/: 44px$/)
   })
 
+  it('the first window’s × too: Send a paper’s own stands a thumb’s square on a phone, and as it was at a desk (finding 434)', async () => {
+    stubPhoneWidth(true)
+    const phone = renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const close = (await screen.findByRole('dialog', { name: 'Send a paper' })).querySelector<HTMLButtonElement>('button[aria-label="Close"]')
+    expect(close?.style.minHeight).toBe('44px')
+    expect(close?.style.minWidth).toBe('44px')
+    // The margins give back what the × grew by, so the title beside it does not move.
+    expect(close?.style.marginTop).toBe('-11px')
+    expect(close?.style.marginRight).toBe('-11.5px')
+    phone.unmount()
+
+    stubPhoneWidth(false)
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const atDesk = (await screen.findByRole('dialog', { name: 'Send a paper' })).querySelector<HTMLButtonElement>('button[aria-label="Close"]')
+    expect(atDesk?.style.minHeight).toBe('')
+    expect(atDesk?.style.marginTop).toBe('')
+  })
+
+  it('both find boxes stand 44 px and type at 16 px at a phone width, and are as they were at a desk (finding 439: 37 px at 375)', async () => {
+    stubPhoneWidth(true)
+    const phone = renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const paperBox = await screen.findByRole('searchbox', { name: 'Find a paper' })
+    expect(paperBox.style.minHeight).toBe('44px')
+    expect(paperBox.style.fontSize).toBe('16px')
+    fireEvent.click(await screen.findByRole('button', { name: /^Subcontractor Handbook/ }))
+    const partyBox = await screen.findByRole('searchbox', { name: 'Find a person or a company' })
+    expect(partyBox.style.minHeight).toBe('44px')
+    expect(partyBox.style.fontSize).toBe('16px')
+    phone.unmount()
+
+    stubPhoneWidth(false)
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    const atDesk = await screen.findByRole('searchbox', { name: 'Find a paper' })
+    expect(atDesk.style.minHeight).toBe('')
+    expect(atDesk.style.fontSize).toBe('0.875rem')
+  })
+
   it('adds no floor at a desk width', async () => {
     stubPhoneWidth(false)
     const picker = await openPicker()
