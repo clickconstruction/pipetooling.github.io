@@ -2132,7 +2132,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   The owner and a dev read it on every bid (the `bids` view), the others on their own.
 
 Guides `read-the-team-scores` and `read-your-estimating-score`;
-the card is `to-dos/team-scorecard/README.md`;
+the card was `to-dos/team-scorecard/README.md`, closed 2026-11-29 and kept in git history;
 access in `ACCESS_CONTROL.md` → People → Review → Scores.
 
 ### Team Summary (People → Review)
