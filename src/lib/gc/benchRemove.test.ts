@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BENCH_REMOVE_CONFIRM, BENCH_REMOVE_PRESS, BENCH_REMOVE_UNLESS, BenchRemoveRefused, benchRemoveConfirmWords, benchRemoveHold, canRemoveFromBench } from './benchRemove'
+import { BENCH_REMOVE_CONFIRM, BENCH_REMOVE_LEAVES, BENCH_REMOVE_PRESS, BENCH_REMOVE_UNLESS, BenchRemoveRefused, benchRemoveConfirmWords, benchRemoveHold, canRemoveFromBench } from './benchRemove'
 import type { Partner } from './types'
 
 /** A company just added from Prospects: the row, its contact, nothing else. */
@@ -83,6 +83,51 @@ describe('a refused remove (finding 338)', () => {
     expect(refusal).toBeInstanceOf(Error)
     expect(refusal.name).toBe('BenchRemoveRefused')
     expect(refusal.message).toBe('ZZ Test Walk Co stays on the bench, since we emailed them.')
+  })
+})
+
+describe('the list reads the function’s own hold (finding 338, part 3)', () => {
+  it('the press shows exactly where the function would take the company, whatever the screen counts', () => {
+    // The walk’s case: nothing on the row, and the function holds the company for an email we sent.
+    expect(canRemoveFromBench(fresh(), 'we emailed them')).toBe(false)
+    expect(canRemoveFromBench(fresh(), 'they sent us a file from their portal')).toBe(false)
+    expect(canRemoveFromBench(fresh(), 'they have a Messages thread')).toBe(false)
+    // The function holds nothing: the press shows.
+    expect(canRemoveFromBench(fresh(), null)).toBe(true)
+    // The function is the rule. A row the screen would count as history still shows the press where the function holds nothing.
+    expect(canRemoveFromBench(fresh({ invited: 1 }), null)).toBe(true)
+  })
+
+  it('with no answer from the read, the screen’s own count decides as before', () => {
+    expect(canRemoveFromBench(fresh(), undefined)).toBe(true)
+    expect(canRemoveFromBench(fresh({ invited: 1 }), undefined)).toBe(false)
+    expect(canRemoveFromBench(fresh({ invited: 1 }))).toBe(false)
+  })
+
+  it('the confirm promises again once the hold was read, and keeps its warning when it was not', () => {
+    const read = benchRemoveConfirmWords('Alamo Sprinkler Co', false, true)
+    expect(read.message).toBe('Alamo Sprinkler Co has no quote, no ask, no work order and no contact logged. Their row leaves Trade partners.')
+    expect(read.message).toContain(BENCH_REMOVE_LEAVES)
+    expect(read.message).not.toContain('unless')
+    expect(benchRemoveConfirmWords('Alamo Sprinkler Co', true, true).message).toBe(
+      'Alamo Sprinkler Co has no quote, no ask, no work order and no contact logged. Their row leaves Trade partners. Their card goes back on Prospects → Subs to call again.',
+    )
+    expect(benchRemoveConfirmWords('Alamo Sprinkler Co', false, false).message).toContain(BENCH_REMOVE_UNLESS)
+  })
+
+  it('the hold the list reads is the one the remove reads: gc_bench_holds and gc_remove_bench_company both call gc_bench_company_hold', () => {
+    const dir = join(process.cwd(), 'supabase/migrations')
+    const sql = readFileSync(join(dir, '20261127165916_gc_bench_one_hold.sql'), 'utf8')
+    const body = (name: string) => {
+      const from = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`)
+      expect(from).toBeGreaterThan(-1)
+      return sql.slice(from, sql.indexOf('$$;', from))
+    }
+    expect(body('gc_bench_holds')).toContain('public.gc_bench_company_hold(c.id)')
+    expect(body('gc_remove_bench_company')).toContain('public.gc_bench_company_hold(p_company_id)')
+    // No later migration restates the list’s read with another rule.
+    const later = readdirSync(dir).filter((f) => f.endsWith('.sql') && f > '20261127165916_gc_bench_one_hold.sql' && readFileSync(join(dir, f), 'utf8').includes('FUNCTION public.gc_bench_holds('))
+    expect(later).toEqual([])
   })
 })
 
