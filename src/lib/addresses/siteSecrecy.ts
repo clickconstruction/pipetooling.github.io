@@ -109,7 +109,7 @@ export const SITE_SECRECY_WORDS = {
   pickPaperHint: 'Only papers marked Secrecy agreement in the Contract library are listed. It need not be the paper a vendor signs.',
   /** The panel's empty list: what is missing, the press that opens the library in place, and the words after it. */
   noPapers: 'Nothing in the Contract library is marked as a secrecy agreement yet.',
-  noPapersTail: 'to tick the paper, or to write it.',
+  noPapersTail: 'to tick a paper there.',
   /** The press to the Contract library, by the name its own button carries on People and on Documents. */
   openLibrary: 'Open the Contract library',
   /** Before the press, under a list that has papers: the paper wanted may not be written yet. */
