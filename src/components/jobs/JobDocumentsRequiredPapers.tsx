@@ -47,6 +47,9 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { documentsHeading, documentsQuietButton, documentsTd, documentsTh } from './jobDocumentsStyles'
 import { JobPaperProposalCard } from './JobPaperProposalCard'
 import { JobPaperSettingsWindow, type JobPaperSettingsTarget } from './JobPaperSettingsWindow'
+import { JobBuildDoorWindow } from './JobBuildDoorWindow'
+import { JOB_BUILD_DOOR_WORDS, jobBuildDoor, type JobBuildDoor } from '../../lib/jobs/jobBuildDoor'
+import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
 import { JobPapersTakenOff } from './JobPapersTakenOff'
 
 const muted: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)', margin: 0 }
@@ -113,6 +116,9 @@ export function JobDocumentsRequiredPapers({
   const [loading, setLoading] = useState(false)
   const [book, setBook] = useState<BookPaperRow[] | null>(null)
   const [bookFailure, setBookFailure] = useState<OfflineRecoveryLastError | null>(null)
+  // The two doors under the list (punch list #439): the library in place, and the builder.
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [buildDoor, setBuildDoor] = useState<Exclude<JobBuildDoor, { kind: 'open' }> | null>(null)
   const [adding, setAdding] = useState(false)
   const [pending, setPending] = useState<PickablePaper[]>([])
   // The unsaved forms ticked as the GC's own, by Book entry, and the required forms that carry the mark. Null: not read.
@@ -478,6 +484,26 @@ export function JobDocumentsRequiredPapers({
                     {pickable.some((p) => canBeGcOwn(p)) ? <p style={muted}>{GC_OWN_FORM.fine}</p> : null}
                     </>
                   )}
+                  {/* The paper may not be written yet, or may be one to build: the library opens in place, and the builder has its own press. */}
+                  {book != null && !bookFailure ? (
+                    <p style={{ ...muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 0.6rem' }} data-job-paper-doors="">
+                      <span>{JOB_BUILD_DOOR_WORDS.notHere}</span>
+                      <button type="button" style={{ ...linkPress, minHeight: 44 }} onClick={() => setLibraryOpen(true)}>
+                        {OPEN_LIBRARY}
+                      </button>
+                      <button
+                        type="button"
+                        style={{ ...linkPress, minHeight: 44 }}
+                        onClick={() => {
+                          const door = jobBuildDoor(book, pickable)
+                          if (door.kind === 'open') openSettings({ kind: 'first', bookDocumentId: door.paper.bookDocumentId, paperName: door.paper.paperName })
+                          else setBuildDoor(door)
+                        }}
+                      >
+                        {JOB_BUILD_DOOR_WORDS.open}
+                      </button>
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <div>
@@ -509,6 +535,25 @@ export function JobDocumentsRequiredPapers({
             <p style={{ ...muted, color: 'var(--text-red-700)' }} role="alert">
               {error}
             </p>
+          ) : null}
+          {/* The Contract library, in place: the window People and Documents open. The list reads again after a save and when it closes. */}
+          <AgreementsContractLibrary
+            open={libraryOpen}
+            onClose={() => {
+              setLibraryOpen(false)
+              void loadBook()
+            }}
+            onChanged={() => void loadBook()}
+          />
+          {buildDoor ? (
+            <JobBuildDoorWindow
+              door={buildDoor}
+              onClose={() => setBuildDoor(null)}
+              onPick={(paper) => {
+                setBuildDoor(null)
+                openSettings({ kind: 'first', bookDocumentId: paper.bookDocumentId, paperName: paper.paperName })
+              }}
+            />
           ) : null}
           {settingsTarget ? (
             <JobPaperSettingsWindow
