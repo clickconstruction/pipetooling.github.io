@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest'
 import {
   BID_PHOTO_FOLDER_WORDS,
   BID_PHOTO_RETRY_MS,
+  BID_PHOTO_CHANGE_MAX,
+  BID_PHOTO_NOT_YOURS_WORDS,
   adoptedByName,
   bidFolderHoldWords,
   bidPhotoDueATry,
   bidPhotoFailWords,
   bidPhotoPathWords,
+  bidPhotoRemovePlan,
+  bidPhotoRenameTo,
+  bidPhotoRestorePlan,
   bidPhotosAskWrites,
+  bidPhotosReadOnlyRefusal,
   driveSafeName,
   fileStem,
   isQuotaRefusal,
+  mayChangeBidPhoto,
   namedPhotoFileName,
   parseBidPhotosAsk,
   photoExt,
@@ -181,3 +188,102 @@ describe('where a bid’s photos go, in words', () => {
     expect(bidPhotoPathWords('Quarry Road Storage Bunker')).toBe('Quarry Road Storage Bunker › Team only › Photos')
   })
 })
+
+/** Rename, remove and restore (punch list #306, PR 4; call 6 answered 2026-11-29: the person who added it and the office). */
+describe('the asks that change a photo', () => {
+  const P1 = '00000000-0000-0000-0000-0000000000a1'
+  const P2 = '00000000-0000-0000-0000-0000000000a2'
+
+  it('reads a rename, a remove and a restore', () => {
+    expect(parseBidPhotosAsk({ action: 'rename', bid_id: BID, photo_id: P1.toUpperCase(), name: '  Grease trap   location.jpg ' })).toEqual({ action: 'rename', bidId: BID, photoId: P1, name: 'Grease trap location' })
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: [P1, P2, P1] })).toEqual({ action: 'remove', bidId: BID, photoIds: [P1, P2] })
+    expect(parseBidPhotosAsk({ action: 'restore', bid_id: BID, photo_ids: [P2] })).toEqual({ action: 'restore', bidId: BID, photoIds: [P2] })
+  })
+
+  it('takes no rename with no name, no list that is empty, too long or holds something that is not a photo', () => {
+    expect(parseBidPhotosAsk({ action: 'rename', bid_id: BID, photo_id: P1, name: ' . ' })).toBeNull()
+    expect(parseBidPhotosAsk({ action: 'rename', bid_id: BID, photo_id: 'nope', name: 'A name' })).toBeNull()
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: [] })).toBeNull()
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: [P1, 'nope'] })).toBeNull()
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: 'all' })).toBeNull()
+    const many = Array.from({ length: BID_PHOTO_CHANGE_MAX + 1 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`)
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: many })).toBeNull()
+    expect(parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: many.slice(1) })?.action).toBe('remove')
+  })
+
+  it('counts all three as writes, with make, so a training account and a twin are refused them in words', () => {
+    for (const ask of [parseBidPhotosAsk({ action: 'rename', bid_id: BID, photo_id: P1, name: 'A' }), parseBidPhotosAsk({ action: 'remove', bid_id: BID, photo_ids: [P1] }), parseBidPhotosAsk({ action: 'restore', bid_id: BID, photo_ids: [P1] })]) {
+      expect(bidPhotosAskWrites(ask!)).toBe(true)
+      expect(bidPhotosReadOnlyRefusal(ask!, true)).toBe('A digital twin cannot change a bid’s photos.')
+      expect(bidPhotosReadOnlyRefusal(ask!, false)).toBe('A training account cannot change a bid’s photos.')
+    }
+    expect(bidPhotosReadOnlyRefusal({ action: 'make', bidId: BID }, true)).toBe('A digital twin cannot make a bid’s folders.')
+    expect(bidPhotosReadOnlyRefusal({ action: 'make', bidId: BID }, false)).toBe('A training account cannot make a bid’s folders.')
+    expect(bidPhotosAskWrites({ action: 'list', bidId: BID })).toBe(false)
+  })
+})
+
+describe('who may rename or remove a bid’s photo', () => {
+  const me = { id: 'u-me', role: 'estimator' }
+
+  it('the person who added it, whatever their role', () => {
+    expect(mayChangeBidPhoto(me, { by_user_id: 'u-me' })).toBe(true)
+    expect(mayChangeBidPhoto({ id: 'u-me', role: 'primary' }, { by_user_id: 'u-me' })).toBe(true)
+  })
+
+  it('the office, on any photo: a dev, a leader, an assistant and a controller', () => {
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller']) expect(mayChangeBidPhoto({ id: 'u-office', role }, { by_user_id: 'u-me' })).toBe(true)
+  })
+
+  it('nobody else: another estimator, a primary, a superintendent, a role not read', () => {
+    for (const role of ['estimator', 'primary', 'superintendent', 'helpers', 'subcontractor', null, undefined]) expect(mayChangeBidPhoto({ id: 'u-other', role }, { by_user_id: 'u-me' })).toBe(false)
+  })
+
+  it('a picture nobody added in the app, found in the folder, is the office’s alone', () => {
+    expect(mayChangeBidPhoto(me, { by_user_id: null })).toBe(false)
+    expect(mayChangeBidPhoto({ id: 'u-office', role: 'assistant' }, { by_user_id: null })).toBe(true)
+  })
+})
+
+describe('what a remove and a restore do with one photo', () => {
+  const office = { id: 'u-office', role: 'assistant' }
+  const other = { id: 'u-other', role: 'estimator' }
+  const row = (over: Partial<{ bid_id: string; by_user_id: string | null; drive_file_id: string | null; removed_at: string | null }> = {}) => ({ bid_id: BID, by_user_id: 'u-me', drive_file_id: FILE, removed_at: null, ...over })
+
+  it('removes a filed photo through Drive’s trash, and one still waiting in the app by its row alone', () => {
+    expect(bidPhotoRemovePlan(row(), BID, office)).toEqual({ kind: 'go', drive: true })
+    expect(bidPhotoRemovePlan(row({ drive_file_id: null }), BID, office)).toEqual({ kind: 'go', drive: false })
+  })
+
+  it('holds a photo that is not this bid’s, one already removed, and one that is not theirs, each with its reason', () => {
+    expect(bidPhotoRemovePlan(null, BID, office)).toEqual({ kind: 'held', why: 'That photo is not on this bid.' })
+    expect(bidPhotoRemovePlan(row({ bid_id: '00000000-0000-0000-0000-00000306b002' }), BID, office)).toEqual({ kind: 'held', why: 'That photo is not on this bid.' })
+    expect(bidPhotoRemovePlan(row({ removed_at: '2026-11-29T01:00:00Z' }), BID, office)).toEqual({ kind: 'held', why: 'It is already removed.' })
+    expect(bidPhotoRemovePlan(row(), BID, other)).toEqual({ kind: 'held', why: BID_PHOTO_NOT_YOURS_WORDS })
+  })
+
+  it('restores only a removed photo, for the same people', () => {
+    const removed = row({ removed_at: '2026-11-29T01:00:00Z' })
+    expect(bidPhotoRestorePlan(removed, BID, office)).toEqual({ kind: 'go', drive: true })
+    expect(bidPhotoRestorePlan(row({ removed_at: '2026-11-29T01:00:00Z', drive_file_id: null }), BID, office)).toEqual({ kind: 'go', drive: false })
+    expect(bidPhotoRestorePlan(row(), BID, office)).toEqual({ kind: 'held', why: 'It is not removed.' })
+    expect(bidPhotoRestorePlan(removed, BID, other)).toEqual({ kind: 'held', why: BID_PHOTO_NOT_YOURS_WORDS })
+    expect(bidPhotoRestorePlan(null, BID, office)).toEqual({ kind: 'held', why: 'That photo is not on this bid.' })
+  })
+})
+
+describe('the name a renamed photo takes', () => {
+  it('keeps the picture’s own ending, and steps past a name the folder already holds', () => {
+    expect(bidPhotoRenameTo('Grease trap location', 'image/jpeg', 'IMG_0412.jpg', new Set(['IMG_0412.jpg', 'Back door.jpg']))).toEqual({ fileName: 'Grease trap location.jpg', name: 'Grease trap location' })
+    expect(bidPhotoRenameTo('Back door', 'image/png', 'IMG_0412.png', new Set(['IMG_0412.png', 'back door.png']))).toEqual({ fileName: 'Back door (2).png', name: 'Back door (2)' })
+  })
+
+  it('does not count the photo’s own name against it, so a change of capitals is a rename', () => {
+    expect(bidPhotoRenameTo('back door', 'image/jpeg', 'Back door.jpg', new Set(['Back door.jpg']))).toEqual({ fileName: 'back door.jpg', name: 'back door' })
+  })
+
+  it('is nothing for a name with no words', () => {
+    expect(bidPhotoRenameTo(' . ', 'image/jpeg', 'IMG.jpg', new Set())).toBeNull()
+  })
+})
+

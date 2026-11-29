@@ -327,6 +327,29 @@ describe('SiteSecrecy', () => {
     expect((within(line).getByRole('button', { name: 'Put the 1 in Harlow Ranch' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('once the database takes the jobs at the address, the panel says they shut too and drops the press that puts them in (#10169)', async () => {
+    const io = fakeIo({ preview: vi.fn<SiteSecrecyIo['preview']>(async () => ({ jobs: 5, people: 14, outsideJobs: 2 })) })
+    renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} outside={{ jobs: 2, address: '118 Old Quarry Trl, Sampleton, TX', putInLabel: 'Put the 2 in Harlow Ranch', onPutIn: () => {} }} />)
+    fireEvent.click(within(await screen.findByTestId('site-secrecy')).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const panel = await screen.findByTestId('site-secrecy-panel')
+    await waitFor(() => expect(within(panel).getByTestId('site-secrecy-outside').textContent).toContain('They shut too, since they are at its address.'))
+    expect(within(panel).queryByRole('button', { name: 'Put the 2 in Harlow Ranch' })).toBeNull()
+  })
+
+  it('while secrecy is on, a database that takes them says they are shut too; one that does not say keeps the old words', async () => {
+    const taken = fakeIo({ readLive: vi.fn(async () => ON), preview: vi.fn<SiteSecrecyIo['preview']>(async () => ({ jobs: 4, people: 9, outsideJobs: 1 })) })
+    const view = renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={taken} outside={{ jobs: 1, address: null, putInLabel: 'Put the 1 in Harlow Ranch', onPutIn: () => {} }} />)
+    await waitFor(() => expect(screen.getByTestId('site-secrecy-outside').textContent).toContain('1 job at this address is not in this development. It is shut too.'))
+    expect(screen.queryByRole('button', { name: 'Put the 1 in Harlow Ranch' })).toBeNull()
+    view.unmount()
+    const older = fakeIo({ readLive: vi.fn(async () => ON), preview: vi.fn<SiteSecrecyIo['preview']>(async () => ({ jobs: 4, people: 9 })) })
+    renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={older} outside={{ jobs: 1, address: null, putInLabel: 'Put the 1 in Harlow Ranch', onPutIn: () => {} }} />)
+    const line = await screen.findByTestId('site-secrecy-outside')
+    await waitFor(() => expect(older.preview).toHaveBeenCalled())
+    expect(line.textContent).toContain('It is open to everyone.')
+    expect(screen.getByRole('button', { name: 'Put the 1 in Harlow Ranch' })).toBeTruthy()
+  })
+
   it('says nothing of jobs outside to an estimator, who presses nothing', async () => {
     const io = fakeIo({ readLive: vi.fn(async () => ON) })
     renderWithProviders(<SiteSecrecy site={SITE} role="estimator" io={io} outside={{ jobs: 2, address: null, putInLabel: 'Put the 2 in Harlow Ranch', onPutIn: () => {} }} />)

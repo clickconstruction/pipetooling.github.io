@@ -5,6 +5,7 @@
  */
 
 import { formatDigitsWithMask, type FormSchema, type FormValues } from './formSchema'
+import { answerSource, answerSourceWords } from './formDetails'
 
 export type FormFact = { key: string; label: string; value: string; sensitive: boolean }
 
@@ -44,6 +45,19 @@ export function formFacts(schema: FormSchema, values: FormValues | null | undefi
     }
   }
   return out
+}
+
+/**
+ * What a fact's line says beside what the office sent (punch list #452): *as we sent it*, *they changed it* or *they
+ * typed it*. Null when the paper kept nothing it was sent with, and for a line that is not one box's own answer: a set
+ * of tick boxes, a sensitive answer.
+ */
+export function factSentWords(fact: FormFact, sent: FormValues | null | undefined, values: FormValues | null | undefined): string | null {
+  if (!sent || fact.sensitive) return null
+  const answered = values?.[fact.key]
+  if (typeof answered !== 'string') return null
+  const source = answerSource(sent[fact.key], answered)
+  return source === 'empty' ? null : answerSourceWords(source)
 }
 
 /** One line for compact places (Person Desk): "Individual · SSN ••••6789". */

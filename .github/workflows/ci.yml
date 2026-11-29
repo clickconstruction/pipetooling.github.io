@@ -77,23 +77,38 @@ jobs:
           HEAD: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
         run: gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${HEAD}?per_page=300" | node scripts/ci-docs-only.mjs
 
+      # The lowest project is `composite`, and a composite project refuses a file it imports that its config does
+      # not name (TS6307). Its folders import about 340 files under supabase/functions, so their names are a
+      # generated list, scripts/lowest-kernels.json. The typecheck below writes that list itself before tsc reads
+      # it (scripts/lib/lowestKernels.mjs), so a list one kernel behind never fails a run: two pull requests that
+      # each import a new kernel would otherwise turn each other red, whichever merged second. This step only
+      # warns on the pull request that the committed list is behind, so its author can commit it. A few seconds.
+      - name: The lowest project's list of edge kernels is current (warns only; the typecheck writes it either way)
+        run: npm run check:lowest-project || echo "::warning title=scripts/lowest-kernels.json is behind::Run npm run gen:lowest-project and commit the file. The typecheck wrote it for this run, so nothing fails."
+
       # Typecheck and lint caches. warm-caches.yml saves them on every push to main; every pull request and
       # merge-queue build restores the newest one it can see (a branch sees main's caches and its own). tsc then
       # re-checks only the files that changed since that main, and eslint only the files whose content changed,
       # instead of every file under src on every run (2026-10-27: Typecheck 5.5 and Lint 2 of the checks job's
-      # 27 minutes). The key carries the lockfile, tsconfig (the whole program's and the three parts' the check
+      # 27 minutes). The key carries the lockfile, tsconfig (the whole program's and the four parts' the check
       # reads, scripts/lib/typecheckParts.mjs) and eslint config hashes, so a TypeScript or rule
       # change starts a fresh cache instead of trusting a stale one; check-workflow-parity.mjs holds it to the
       # key warm-caches.yml saves by. The typecheck script runs tsc without -b: build mode trusts timestamps,
       # and with a restored build info newer than the checkout it skipped a changed file holding a type error
       # (2026-10-27); plain tsc compares hashes.
+      # The first part is the lowest project (tsconfig.lowest.json, punch list #434): it writes a declaration for
+      # each of its files under .cache/typecheck/lowest, and the other three read those in place of the source.
+      # They ride this cache with the build info that names them, so a warm run writes only the declarations
+      # of the files that changed. The project's list of edge kernels (scripts/lowest-kernels.json) is left
+      # out of the key on purpose: a kernel joins it a few times a week, and tsc takes a root file more or less
+      # from a restored build info as it takes a new file under src.
       - name: Restore the typecheck and lint caches
         uses: actions/cache/restore@v4
         with:
           path: .cache
-          key: checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-${{ github.sha }}
+          key: checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-${{ github.sha }}
           restore-keys: |
-            checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-
+            checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-
 
       # TYPECHECK_NO_LOCK: the script queues typechecks across a machine's worktrees (scripts/typecheck-queued.mjs);
       # a runner is its own machine, so it runs tsc at once.

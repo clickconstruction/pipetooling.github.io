@@ -20,7 +20,7 @@ import {
   documentBuilderLinkWithSendsWords,
   type DocumentBuilderLinkOpen,
 } from './link'
-import { linkDeviceOf, stateFrom } from './linkIo'
+import { LINK_VISITOR_KEY, linkDeviceOf, linkVisitorMark, stateFrom } from './linkIo'
 
 const fn = (name: string) => readFileSync(resolve(__dirname, `../../../supabase/functions/${name}`), 'utf8')
 const LINK = '00000000-0000-0000-0000-000000404311'
@@ -166,7 +166,11 @@ describe('the functions', () => {
 
   it('keep every open, through the one rule for its row', () => {
     expect(link).toContain(".from('document_builder_link_opens')")
-    expect(link).toContain('.insert(documentBuilderLinkOpenRow({ linkId: link.id, viewer: view.viewer, userId: view.staffUserId, revision: answer.revision, ip: clientIpFromEdgeRequest(req), agent: req.headers.get(\'user-agent\'), device: body.device }))')
+    // Since punch list #416 part 4 the row carries the browser's mark, through the one rule for a marked row.
+    expect(link).toContain("const kept = { linkId: link.id, viewer: view.viewer, userId: view.staffUserId, revision: answer.revision, ip: clientIpFromEdgeRequest(req), agent: req.headers.get('user-agent'), device: body.device }")
+    expect(link).toContain('.insert(documentBuilderLinkVisitRow({ ...kept, visitor: body.visitor }))')
+    // A database with no mark column yet keeps the open by the older rule, so no open is lost before the push.
+    expect(link).toContain('.insert(documentBuilderLinkOpenRow(kept))')
   })
 
   it('write why a link ended, each way it ends', () => {
@@ -178,5 +182,41 @@ describe('the functions', () => {
 
   it('have a send make the link again by the one rule', () => {
     expect(code).toContain('if (rows.length > 0 && !documentBuilderLinkSendRemakes(rows)) return null')
+  })
+})
+
+describe('the mark a browser keeps (punch list #416, part 4)', () => {
+  const MADE = 'c'.repeat(32)
+  const store = (kept: Record<string, string> = {}) => ({ kept, getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => void (kept[k] = v) })
+
+  it('is made on the first open and kept, and is the same on every open after', () => {
+    const s = store()
+    let made = 0
+    const make = () => ((made += 1), MADE)
+    expect(linkVisitorMark(s, make)).toBe(MADE)
+    expect(s.kept[LINK_VISITOR_KEY]).toBe(MADE)
+    expect(linkVisitorMark(s, () => 'd'.repeat(32))).toBe(MADE)
+    expect(made).toBe(1)
+  })
+
+  it('makes a new one over something kept that is no mark', () => {
+    const s = store({ [LINK_VISITOR_KEY]: 'not a mark' })
+    expect(linkVisitorMark(s, () => MADE)).toBe(MADE)
+  })
+
+  it('sends none from a browser that keeps nothing, refuses the write, or has no store', () => {
+    expect(linkVisitorMark(null, () => MADE)).toBeNull()
+    expect(linkVisitorMark({ getItem: () => null, setItem: () => {} }, () => MADE)).toBeNull()
+    expect(linkVisitorMark({ getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') } }, () => MADE)).toBeNull()
+    expect(linkVisitorMark({ getItem: () => { throw new Error('SecurityError') }, setItem: () => {} }, () => MADE)).toBeNull()
+    expect(linkVisitorMark(store(), () => 'too short')).toBeNull()
+  })
+
+  it('the state the tab reads carries the visitors when the function hands them, and none from an older one', () => {
+    const on = { on: true, code: 'abcdefgh23456789', madeAt: '2026-11-20T15:00:00Z', opened: 1, lastOpenedAt: null, opens: [], opensTotal: 0 }
+    expect(stateFrom(on)).not.toHaveProperty('visits')
+    const got = stateFrom({ ...on, visits: { visitors: [{ kind: 'outside', match: 'mark', times: 2, firstAt: '2026-11-21T21:02:00Z', lastAt: '2026-11-23T15:40:00Z' }], visitorsTotal: 1, opensRead: 2, opensTotal: 2, tries: null } })
+    expect(got?.visits).toMatchObject({ visitorsTotal: 1, opensTotal: 2, tries: null })
+    expect(got?.visits?.visitors[0]).toMatchObject({ match: 'mark', times: 2 })
   })
 })

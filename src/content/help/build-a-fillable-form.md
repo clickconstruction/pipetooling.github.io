@@ -19,6 +19,25 @@ The **Form Studio** lets you upload that PDF once. You place the entry boxes whe
 Scanned or flattened PDFs have none. The studio still works: you place every box by hand and the answers are drawn at those positions.
 :::
 
+## Make a form from a paper's words
+
+A paper in the Contract library is words. A secrecy agreement written by hand is one. It has no place for the other side to write who they are. You can turn its words into a form.
+
+1. Open **People → Contracts → {{button:blue|Contract library}} → Forms**.
+2. Tap {{button:outline|+ New form from a paper’s words}}.
+3. Pick the **Paper**. The form starts with the paper's name.
+4. Type **Our name on the paper**. The studio remembers it for next time.
+5. Tick what the signer is asked about themselves. A signature and its date are always asked.
+6. Tap {{button:blue|Make the form and open it}}.
+
+The studio draws the words onto pages. It writes who the paper is between, with a line for their legal name and their address. The signer's block sits at the foot. Every line already has its field.
+
+The form opens like any other. Move a field, add one or take one off. Then publish and send it.
+
+The paper in the library is not changed. Change its words later and make the form again.
+
+The signer can read the words as text on their phone. **Read the words** is above the page.
+
 ## Place a field
 
 The page renders in the middle with the boxes over it. The kinds of field are on the left.
@@ -41,6 +60,7 @@ The inspector on the right describes the selected box.
 - **Label** is what the signer sees for that box. Use plain words, like *Your name as on your tax return*. It has an optional Español label and a help line.
 - **What it is about**: says what a text box means, such as a mailing address or a title. Pick *Nothing more. Plain text.* for an ordinary box.
 - **Whose it is**: the signer, or us after they sign.
+- **Fill in ahead**: fills the box before the signer opens it, from what we know of them. **Send a paper** shows what will be filled in. Pick *Nothing. They type it.* to leave it for the signer. A number and initials are never filled in ahead.
 - **Type**: text, digits, checkbox, signature, date or constant. Digits are masked, for example `###-##-####`. A date is today or typed. A constant is printed every time, like your company's name and address in the requester box.
 - **Sensitive**: tick it for a Social Security number or EIN. An EIN is an employer tax number. The answer is masked after entry. Afterward it exists only inside the signed PDF, never on the person's row.
 - **Group**: checkboxes that are "pick one of" share a group. **One-of set**: two boxes where the signer fills exactly one, such as SSN or EIN.

@@ -23,6 +23,7 @@ import { useMaterialsOnSiteNeeds } from '../hooks/useMaterialsOnSiteNeeds'
 import { useOnSiteDeskJobs } from '../hooks/useOnSiteDeskJobs'
 import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { useAuth } from '../hooks/useAuth'
+import { useIsDigitalTwin } from '../hooks/useIsDigitalTwin'
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext'
 import { Database } from '../types/database'
 import { PartFormModal } from '../components/PartFormModal'
@@ -32,6 +33,7 @@ import { MaterialsPoGeneratorTab } from '../components/materials/MaterialsPoGene
 import { MaterialsJobAccountsTab } from '../components/materials/MaterialsJobAccountsTab'
 import { WhatWeBuyTab } from '../components/materials/WhatWeBuyTab'
 import { supabasePurchaseLinesIo } from '../lib/materials/lines/purchaseLinesIo'
+import { WHAT_WE_BUY_TWIN_WORDS } from '../lib/materials/lines/whatWeBuy'
 import { supabaseHeldBillsIo } from '../lib/materials/lines/heldBillsIo'
 import { MaterialsPurchaseOrdersTab } from '../components/materials/MaterialsPurchaseOrdersTab'
 import { MaterialsPartsBookTab } from '../components/materials/MaterialsPartsBookTab'
@@ -85,6 +87,8 @@ export default function Materials() {
   // The strip's third group (punch list #304): the on-site desk loads once for the caption's badge, the search and Print labels.
   const canTrack = canOpenMaterialsTab(myRole, 'on-site')
   const hideZzTestJobs = useZzTestJobsHidden(myRole)
+  // A digital twin carries the estimator's role and reads no bill's line (migration *_estimator_reads_bill_lines).
+  const isTwin = useIsDigitalTwin()
   const { needs: onSiteNeeds } = useMaterialsOnSiteNeeds(canTrack, { hideZzTestJobs, userId: authUser?.id })
   const onSiteDesk = useOnSiteDeskJobs(canTrack)
   const [scanLabelOpen, setScanLabelOpen] = useState(false)
@@ -2012,8 +2016,16 @@ export default function Materials() {
         onError={setError}
       />
 
-      {/* What we buy (punch list #298 PR 4a): every bill's lines as what the company buys. Office only; mounted while it is the tab, so it reads when opened. */}
-      {activeTab === 'what-we-buy' && canOpenMaterialsTab(myRole, 'what-we-buy') && <WhatWeBuyTab io={purchaseLinesIo} heldIo={heldBillsIo} />}
+      {/* What we buy (punch list #298 PR 4a): every bill's lines as what the company buys. The office, and since call 7 an
+          estimator, who reads the lines and not the bills' own rows: so no count of bills held, which is the office's.
+          Mounted while it is the tab, so it reads when opened. */}
+      {activeTab === 'what-we-buy' && canOpenMaterialsTab(myRole, 'what-we-buy') && (
+        isTwin && !isMaterialsOfficeRole(myRole) ? (
+          <p data-testid="what-we-buy-twin" style={{ color: 'var(--text-muted)' }}>{WHAT_WE_BUY_TWIN_WORDS}</p>
+        ) : (
+          <WhatWeBuyTab io={purchaseLinesIo} heldIo={isMaterialsOfficeRole(myRole) ? heldBillsIo : undefined} />
+        )
+      )}
 
       {/* Held for suppliers tab (key `job-accounts`; named Job Accounts until v2.3641) — always mounted so loaded data survives tab switches (renders null when inactive) */}
       <MaterialsJobAccountsTab

@@ -19,14 +19,16 @@ describe('materialsTabsFor', () => {
     }
   })
 
-  it('gives estimators the books, the PO lanes, the Supply houses directory and On site, never the AP ledgers', () => {
-    expect(materialsTabsFor('estimator')).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'supply-houses', 'on-site'])
+  it('gives estimators the books, the PO lanes, the Supply houses directory, What we buy and On site, never the AP ledgers', () => {
+    expect(materialsTabsFor('estimator')).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'supply-houses', 'what-we-buy', 'on-site'])
     expect(canOpenMaterialsTab('estimator', 'supply-houses')).toBe(true)
     expect(canOpenMaterialsTab('estimator', 'job-accounts')).toBe(false)
     expect(canOpenMaterialsTab('estimator', 'po-generator')).toBe(false)
-    // What we buy reads every bill's lines, which the database opens to the office alone (punch list #298).
-    expect(canOpenMaterialsTab('estimator', 'what-we-buy')).toBe(false)
+    // What we buy reads every bill's lines, which the database opens to the office and, since call 7, to an estimator
+    // (punch list #298, migration *_estimator_reads_bill_lines). No field role, and no primary.
+    expect(canOpenMaterialsTab('estimator', 'what-we-buy')).toBe(true)
     expect(canOpenMaterialsTab('controller', 'what-we-buy')).toBe(true)
+    for (const role of ['primary', 'superintendent', 'subcontractor', 'helpers']) expect(canOpenMaterialsTab(role, 'what-we-buy')).toBe(false)
   })
 
   it('gives primaries and superintendents the two books and On site', () => {

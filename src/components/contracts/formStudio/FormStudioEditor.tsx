@@ -14,6 +14,7 @@ import {
 } from '../../../lib/forms/formSchema'
 import { OWNER_COLOR, ownerCounts } from '../../../lib/forms/formDetails'
 import { fieldKind, placeKind, type FieldKindId } from '../../../lib/forms/formKinds'
+import { withoutPaperWords } from '../../../lib/forms/paperToForm'
 import { fillFormPdf, readPdfFields, type FormPdfLibLike } from '../../../lib/forms/fillFormPdf'
 import {
   duplicateBox,
@@ -271,7 +272,8 @@ export function FormStudioEditor({
       const lib = (await import('pdf-lib')) as unknown as FormPdfLibLike
       const info = await readPdfFields(lib, bytes)
       const next = await replaceFormTemplatePdf(row, bytes, info.pages.length)
-      change({ ...schema, pages: info.pages })
+      // A form drawn from a paper's words stops reading as those words once another PDF stands under its boxes.
+      change({ ...withoutPaperWords(schema), pages: info.pages })
       onPdfReplaced(next, bytes)
       setNotice(`PDF replaced (${info.pages.length} page${info.pages.length === 1 ? '' : 's'}, ${info.fields.length} fields). Boxes kept; re-import fields to pick up new ones.`)
     } catch (e) {

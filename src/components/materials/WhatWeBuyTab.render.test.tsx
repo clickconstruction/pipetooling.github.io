@@ -183,6 +183,30 @@ describe('WhatWeBuyTab', () => {
     expect(within(await screen.findByTestId('price-over-time')).getByRole('heading', { name: 'WAX RING W/HORN' })).toBeTruthy()
   })
 
+  it('a reader of no bill’s job, an estimator, gets no Job filter, no line about a split and no Jobs column', async () => {
+    // What an estimator's read answers (punch list #298, call 7): the lines, and no bill's job or job name.
+    const wax = (id: string, day: string, qty: number) => line({ id, invoiceId: `w-${id}`, houseCode: 'RS-90021', description: 'WAX RING W/HORN', quantity: qty, unitPrice: 3.1, extendedCents: Math.round(qty * 310), datedOn: day })
+    const theirs: PurchaseData = { ...data, lines: [...data.lines, wax('w1', '2026-11-03', 2), wax('w2', '2026-10-27', 3), wax('w3', '2026-10-05', 2), wax('w4', '2026-09-30', 2)], shares: [], jobNames: new Map() }
+    mount({ load: vi.fn(async () => theirs), bookPrices: vi.fn(async () => []) })
+    const page = await screen.findByTestId('what-we-buy')
+    expect(within(page).getByLabelText('House')).toBeTruthy()
+    expect(within(page).queryByLabelText('Job')).toBeNull()
+    expect(page.textContent).toMatch(/Counts bills and credits whose lines add up/)
+    expect(page.textContent).not.toMatch(/split across jobs/)
+    expect(within(page).queryByTestId('what-we-buy-not-counted')).toBeNull()
+    fireEvent.click(within(page).getByRole('tab', { name: 'What to stock' }))
+    const view = await screen.findByTestId('what-to-stock')
+    expect(within(view).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Part', 'Trips', 'At a time', 'Spent', 'Where', 'Read as'])
+    expect(within(view).getAllByTestId('what-to-stock-row')[0]!.textContent).toMatch(/4.*2 to 3 EA.*\$28.*the counter, Ridgeway Supply/)
+  })
+
+  it('a reader of the bills’ jobs keeps the Job filter and the line about a split', async () => {
+    mount()
+    const page = await screen.findByTestId('what-we-buy')
+    expect(within(page).getByLabelText('Job')).toBeTruthy()
+    expect(page.textContent).toMatch(/A bill split across jobs by percent/)
+  })
+
   it('no line on file points at Supply houses, and a failed read says its reason', async () => {
     const none = mount({ load: vi.fn(async () => ({ ...data, lines: [] })), bookPrices: vi.fn(async () => []) })
     expect((await screen.findByTestId('what-we-buy')).textContent).toMatch(/No bill lines yet\./)

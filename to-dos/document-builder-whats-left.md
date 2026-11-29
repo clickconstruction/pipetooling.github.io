@@ -2,7 +2,7 @@
 name: "Document builder, what is left: the walks owed on prod, the builds left, and a way to tell one visitor from another"
 number: 416
 group: ready
-status: written 2026-11-21 on Taunya's word, *save everything we should build, everything we didn't build and all of the walks we should do to a punch list card so another user on a different computer can pick up where we left off* · 2026-11-22 each walk given its page, its role, its test rows and its widths, and the loose ends named by PR, migration and row, on her word to record what is still owed on every card · the one home for the Document builder's leftovers · 2026-11-23 walks 1d, 1e and 1g to 1i walked on prod · 2026-11-24 walks 1b and 1j walked on prod, 1f held, 1k walked in the iPhone simulator, 1a and 1c walked on prod with the two undo presses · 2026-11-24 the calls of parts 4 and 5 answered by Diane for Taunya, each on its line · 2026-11-24 on Diane's word, *save it all as approved to build for an additional user on a different computer to pick up where we left off*, everything left is approved and listed under *Pick up here*
+status: written 2026-11-21 on Taunya's word, *save everything we should build, everything we didn't build and all of the walks we should do to a punch list card so another user on a different computer can pick up where we left off* · 2026-11-22 each walk given its page, its role, its test rows and its widths, and the loose ends named by PR, migration and row, on her word to record what is still owed on every card · the one home for the Document builder's leftovers · 2026-11-23 walks 1d, 1e and 1g to 1i walked on prod · 2026-11-24 walks 1b and 1j walked on prod, 1f held, 1k walked in the iPhone simulator, 1a and 1c walked on prod with the two undo presses · 2026-11-24 the calls of parts 4 and 5 answered by Diane for Taunya, each on its line · 2026-11-24 on Diane's word, *save it all as approved to build for an additional user on a different computer to pick up where we left off*, everything left is approved and listed under *Pick up here* · 2026-11-29 step 10 built as two PRs (its migration `20261129052000`, then v2.8860), with what it owes on prod under *Step 10 is built* in part 2
 summary: >
   The Document builder (#404) is built but for steps 6 and 10, and live for a dev. This card is the
   one list of what is left, in the order to do it. First the walks on prod that no one has done yet,
@@ -43,8 +43,8 @@ Do it in this order. Each line is one PR or a few, cut from fresh `main`.
 3. **The small faults**, in part 2 under *Faults seen and not fixed*. Each is small and alone.
 4. **Part 4, the same visitor twice.** A drawing first, then one column, then the page and the
    function, then the card and the guide. The try at a closed link, in part 5, rides with its function.
-5. **Part 5**, smallest first: the reason beside a dead press, the tab for the office, a link for each
-   person, then step 10.
+5. **Part 5**, smallest first: the tab for the office, then a link for each person. The reason beside
+   a dead press is built (v2.8821). Step 10 is built (v2.8860, after its migration's own PR): what it owes is in part 2.
 6. **Close the card.** Write each passed walk and merged build on #404 under *Where it stands*, take
    it off here, and delete this card when its list is empty.
 
@@ -401,6 +401,38 @@ no such link when the secret was set, and the tests hold that path.
     `document_builder_coi_*` functions, and the dev seat's catalog names the columns. The seat read them
     on the 2026-11-24 walk.
 
+### Step 10 is built, and owes four things on prod
+
+A GC sends their picks (#404, step 10), built on 2026-11-29 as two PRs. Neither was armed by the session
+that built them, and nothing was pushed or deployed. In this order, each on a person's own yes:
+
+1. **Push `20261129052000_document_builder_picks.sql`**, alone, once its own PR is on main. It adds
+   `document_builders.gc_picks`, the table `document_builder_picks` and `document_builder_picks_mark_read`.
+   Nothing deployed reads any of it.
+2. **A types PR**, so `src/types/database.ts` names all three. Then the cast in
+   `src/lib/documentBuilder/gcPicksIo.ts` can go.
+3. **Merge the second PR (v2.8860), then deploy `customer-portal` and `submit-portal-request`.** Before
+   the push, the new kind answers a refusal and writes nothing, and the tab's card says the table is
+   not there.
+4. **Walk it**, as walk 1l: on the Sub NDA's Share side switch **What a GC can do** to **Look, then send
+   their picks**. Open *ZZ TEST GC On Notice*'s page signed out, walk the builder, press **Send these
+   picks to** the company, and read *Sent*. Back in the tab, read the row under **Picks sent to you**
+   with *New*, press **Open**, and read *Read by* with your name. Switch back to **Look only** and read
+   their page again: the last step has no press. At 375 and 730 px on their page, 730 and 1200 px in
+   the tab. The test GC's page is off: turning it on, and the send to it, are writes of their own.
+
+**Left of step 10:** the line in **Needs you** for a dev, *A GC sent their picks*, that opens the
+Share side. Small, client only, and it reads the new table, so it follows the push.
+
+**Known limits of step 10, left on purpose:**
+
+- A GC who comes back starts the walk from the builder's start, not from the picks they sent. Their
+  page says the day they last sent.
+- A link at `/d/<code>` stays look only. A link knows no GC, so picks from it would be nobody's.
+- A GC's page says a refusal it does not know by its class, *We couldn't record that.* Four are said in
+  the function's own words: the builder is gone from their page, it is to look at, it changed since
+  they opened it, and too many sends in an hour.
+
 ### What is pushed and deployed
 
 - Every Document builder migration on main is pushed. The newest is step 6's `20261122021800`.
@@ -445,8 +477,9 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
     insurance chip beside a company, the company's record and the line that says what stops a
     company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
-    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
-    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
+    the live site. The trade's own page and its to-do lines follow in v2.8838, in English and in
+    Spanish, in a PR that is held: the two files it changes ride the edge functions' copy, so its
+    merge leaves 14 functions reading behind until each is deployed.
   - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
     minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
     service's own reason and offers **Email** the company **again**, which sends the email alone.
@@ -515,6 +548,18 @@ All seven are on main. Each was seen on a harness page only, never on the live t
 
 ## Part 4: who opened a link, the same person twice
 
+**Built on 2026-11-29, as two PRs, on the managing session's go in run 10.** The migration
+`20261129054500_document_builder_link_visitor.sql` in its own PR, then v2.8884: the mark, the function, the
+grouped card and the page's line. The try at a closed link, from part 5, is in both. Neither was pushed,
+deployed or walked by the session that built them. **Owed, in order:** the push of that one file; the
+merge of v2.8884 and one deploy of `document-builder-link`; then a walk, opening the test sheet's link
+signed out twice in one browser and once in a private window, and reading the card.
+
+The drawing was made first, on a scratch page. Its five open points were picked by the session and are
+written in the fragment for v2.8884: the chips' words, **Show each open**, the counted line for tries, the
+page's line *We note when this page is opened.*, and the line for a browser that opened another job's
+sheet. What follows is the plan as it was written, kept for the reasons.
+
 Today every open of a link is kept (v2.8187, v2.8194). An open by someone signed in names their
 account. An open by someone with no account keeps the address it came from, the browser's name for
 itself, and five details the page sends: language, time zone, screen, platform and touch
@@ -565,12 +610,15 @@ Each line names the call and its answer. The answers are of 2026-11-24, by Diane
   built one for each job. See #404, *Calls still open*.
 - **How long an open is kept.** Nothing clears one today. **Decided: keep them, as today.** Nothing
   is built.
-- **An open of a link that is off is not kept.** Someone trying an old link leaves no trace.
-  **Decided: keep it, as *tried a closed link*.**
+- ~~**An open of a link that is off is not kept.** Someone trying an old link leaves no trace.
+  **Decided: keep it, as *tried a closed link*.**~~ Built with part 4, v2.8884: the card says how often
+  an old link was tried, and when last.
 - **A link for each person.** Each contact's email carries its own code, so an open names the
   contact. It is the only way to tie one person's phone to their laptop. It changes how a send
   makes links, so it is the biggest piece here. **Decided: build it.**
-- **Step 10, a GC sends their picks.** **Decided: yes, build it.** See #404, *Calls still open*.
+- ~~**Step 10, a GC sends their picks.** **Decided: yes, build it.** See #404, *Calls still open*.~~ Built,
+  v2.8860, after its migration's own PR. What it owes on prod, its walk and what is left of it are in part 2, under
+  *Step 10 is built*.
 - ~~**The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
   foot of the box, not beside itself (v2.8099). **Decided: beside the press.**~~ Built, v2.8821: a
   sent row's **Send it again** or **Tell them it changed** that cannot go says why in a line right

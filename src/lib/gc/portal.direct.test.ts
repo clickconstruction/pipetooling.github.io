@@ -205,6 +205,17 @@ describe('insurance, a lost bid and what a statement of work leaves out', () => 
     expect([on('2026-12-31').words, on('2026-12-31').soon]).toEqual(['good to Dec 31', false])
   })
 
+  it('names the year of a certificate good into another year, in each language (punch list #416)', () => {
+    const on = (coiExpires: string, today: string, lang: 'en' | 'es' = 'en') => portalInsurance({ ...partner, coiExpires }, today, lang).words
+    // Filed today for a year: it read good to Nov 24, the day it was filed.
+    expect(on('2027-11-24', '2026-11-24')).toBe('good to Nov 24, 2027')
+    expect(on('2027-11-24', '2026-11-24', 'es')).toBe('vigente hasta el 24 nov 2027')
+    // Read the next January: last year's day says its year.
+    expect(on('2025-12-30', '2026-01-04')).toBe('ran out Dec 30, 2025')
+    // Running out soon across the new year.
+    expect(on('2027-01-05', '2026-12-28')).toBe('runs out Jan 5, 2027, in 8 days')
+  })
+
   it('renews a year on, and a leap day the day before', () => {
     expect([aYearFrom('2026-10-02'), aYearFrom('2028-02-29')]).toEqual(['2027-10-02', '2029-02-28'])
   })

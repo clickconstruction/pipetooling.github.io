@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormSchema } from './formSchema'
-import { formFacts, formFactsOneLine } from './formRecord'
+import { factSentWords, formFacts, formFactsOneLine } from './formRecord'
 
 function schema(): FormSchema {
   const s = emptyFormSchema([{ width: 612, height: 792 }])
@@ -32,5 +32,25 @@ describe('formFacts', () => {
     expect(formFactsOneLine(facts, 4)).toBe('Misses Taunya · Individual · 78640 · SSN ••••6789')
     expect(formFacts(schema(), { foreign: true }, null)).toEqual([{ key: 'foreign', label: 'Has foreign partners', value: 'Yes', sensitive: false }])
     expect(formFacts(schema(), null, null)).toEqual([])
+  })
+})
+
+describe('factSentWords', () => {
+  const fact = (key: string, sensitive = false) => ({ key, label: key, value: 'x', sensitive })
+
+  it('says how an answer stands beside what was sent', () => {
+    const sent = { legal_name: 'Harbor Line Supply', title: 'Branch manager' }
+    const values = { legal_name: 'Harbor Line Supply Company, LLC', title: 'Branch manager', address: '410 Quarry Road' }
+    expect(factSentWords(fact('legal_name'), sent, values)).toBe('they changed it')
+    expect(factSentWords(fact('title'), sent, values)).toBe('as we sent it')
+    expect(factSentWords(fact('address'), sent, values)).toBe('they typed it')
+  })
+
+  it('says nothing for a paper that kept nothing it was sent with, a sensitive answer, or a line that is no box’s own', () => {
+    const values = { legal_name: 'Harbor Line Supply' }
+    expect(factSentWords(fact('legal_name'), null, values)).toBeNull()
+    expect(factSentWords(fact('legal_name'), undefined, values)).toBeNull()
+    expect(factSentWords(fact('number', true), { number: 'x' }, { number: 'x' })).toBeNull()
+    expect(factSentWords(fact('classification'), { legal_name: 'x' }, values)).toBeNull()
   })
 })

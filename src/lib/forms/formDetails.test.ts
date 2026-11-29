@@ -14,6 +14,7 @@ import {
   detailOf,
   detailPatch,
   detailProblem,
+  detailInputHints,
   detailProblems,
   formatPhone,
   knownDetails,
@@ -24,6 +25,7 @@ import {
   type DetailBox,
 } from './formDetails'
 import { FIELD_KIND_GROUPS, fieldKind, placeKind, type FieldKindId } from './formKinds'
+import { fillErrors, reviewRows } from './formFillState'
 
 const PAGE = { width: 612, height: 792 }
 
@@ -285,5 +287,77 @@ describe('the rail’s kinds', () => {
     const r = two.schema.boxes[1]!.rect
     expect(r.x + r.w).toBeLessThanOrEqual(PAGE.width)
     expect(r.y).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('what a browser is told about a box', () => {
+  it('a phone and an email get their own keyboard and the browser’s own fill', () => {
+    expect(detailInputHints(box({ detail: 'phone' }))).toEqual({ type: 'tel', inputMode: 'tel', autoComplete: 'tel' })
+    expect(detailInputHints(box({ detail: 'email' }))).toEqual({ type: 'email', inputMode: 'email', autoComplete: 'email' })
+    expect(detailInputHints(box({ detail: 'legal_name' })).autoComplete).toBe('organization')
+    expect(detailInputHints(box({ detail: 'signer_name' })).autoComplete).toBe('name')
+  })
+
+  it('a plain box and a sensitive one are offered nothing', () => {
+    expect(detailInputHints(box({})).autoComplete).toBe('off')
+    expect(detailInputHints(box({ detail: 'number', sensitive: true })).autoComplete).toBe('off')
+    expect(detailInputHints(box({ detail: 'email', sensitive: true }))).toEqual({ type: 'text', inputMode: 'text', autoComplete: 'off' })
+  })
+})
+
+describe('check your answers', () => {
+  const S: FormSchema = {
+    ...schemaOf([
+      box({ key: 'legal_name', order: 10, label: 'Legal name of the company', labelEs: 'Nombre legal de la empresa', detail: 'legal_name', required: true }),
+      box({ key: 'address', order: 20, label: 'Mailing address', detail: 'address', required: true }),
+      box({ key: 'phone', order: 30, label: 'Phone', detail: 'phone' }),
+      box({ key: 'email', order: 40, label: 'Email', detail: 'email', required: true }),
+      box({ key: 'number', order: 50, label: 'Number', detail: 'number', sensitive: true }),
+      box({ key: 'may', order: 60, type: 'checkbox', label: 'I may sign for this company', required: true }),
+      box({ key: 'cls_a', order: 70, type: 'checkbox', label: 'A company', group: 'cls' }),
+      box({ key: 'cls_b', order: 71, type: 'checkbox', label: 'One person', group: 'cls' }),
+      box({ key: 'signature', order: 80, type: 'signature', label: 'Signature' }),
+      box({ key: 'date', order: 90, type: 'date', label: 'Date', dateMode: 'today' }),
+      box({ key: 'ours', order: 95, type: 'constant', label: '', text: 'Tall Pine Plumbing (sample)' }),
+    ]),
+    groups: [{ key: 'cls', label: 'What signs', exactlyOne: true, required: true }],
+  }
+
+  it('lists what is answered and what is still needed, and never an empty line that may stay empty', () => {
+    const rows = reviewRows(S, { legal_name: 'Harbor Line Supply Company, LLC', number: 'TX-448812', cls_b: true }, 'en')
+    expect(rows).toEqual([
+      { key: 'legal_name', label: 'Legal name of the company', value: 'Harbor Line Supply Company, LLC', missing: false },
+      { key: 'address', label: 'Mailing address', value: '', missing: true },
+      { key: 'email', label: 'Email', value: '', missing: true },
+      { key: 'number', label: 'Number', value: '••-••••12', missing: false },
+      { key: 'may', label: 'I may sign for this company', value: '', missing: true },
+      { key: 'cls_b', label: 'What signs', value: 'One person', missing: false },
+    ])
+  })
+
+  it('a set of tick boxes with none ticked is one line still needed, and a tick reads Yes', () => {
+    const rows = reviewRows(S, { may: true }, 'es')
+    expect(rows.find((r) => r.key === 'may')).toEqual({ key: 'may', label: 'I may sign for this company', value: 'Sí', missing: false })
+    expect(rows.find((r) => r.label === 'What signs')).toEqual({ key: 'cls_a', label: 'What signs', value: '', missing: true })
+    expect(rows.find((r) => r.key === 'legal_name')?.label).toBe('Nombre legal de la empresa')
+  })
+
+  it('a one-of set is one line: the member filled, or the set while it is still needed', () => {
+    const tin: FormSchema = {
+      ...schemaOf([box({ key: 'ssn', order: 10, type: 'digits', label: 'SSN', mask: '###-##-####', sensitive: true, oneOf: 'tin' }), box({ key: 'ein', order: 20, type: 'digits', label: 'EIN', mask: '##-#######', sensitive: true, oneOf: 'tin' })]),
+      oneOfs: [{ key: 'tin', label: 'Taxpayer number', required: true }],
+    }
+    expect(reviewRows(tin, {}, 'en')).toEqual([{ key: 'ssn', label: 'Taxpayer number', value: '', missing: true }])
+    expect(reviewRows(tin, { ein: '123456789' }, 'en')).toEqual([{ key: 'ein', label: 'EIN', value: '••-•••••89', missing: false }])
+  })
+
+  it('marks what must be filled and an answer whose shape is wrong', () => {
+    const marks = fillErrors(S, { legal_name: 'Harbor Line', address: '410 Quarry Road', email: 'dana at harborline', may: true, cls_a: true })
+    expect(marks.address).toBe('Add the city.')
+    expect(marks.email).toMatch(/email/)
+    expect(marks.legal_name).toBeUndefined()
+    expect(Object.keys(fillErrors(S, { legal_name: 'Harbor Line', address: composeAddress(QUARRY), email: 'dana@harborline.example', may: true, cls_a: true }))).toEqual([])
+    // What must be filled says so first.
+    expect(fillErrors(S, { address: composeAddress(QUARRY), email: 'x@y.example', may: true, cls_a: true }).legal_name).toMatch(/required/)
   })
 })

@@ -9,8 +9,8 @@
 # scenario, inside one transaction that rolls back: one set of cases runs through the database (which way a change of
 # picks goes, the picks in plain words, the seal), and the same cases run through the kernel in
 # src/lib/contracts/jobPaperSettings.cases.test.ts, which reads them out of the scenario file. Then a job with no
-# settings behaves as before, a paper built from settings is required with its picks and refused without, only a ZZ
-# Test job takes a paper no attorney has read, only the office sets a job's settings and never a twin, training or
+# settings behaves as before, a paper built from settings is required with its picks and refused without, any job
+# takes a paper no attorney has read (the rule was lifted by *_job_paper_unread_warns), only the office sets a job's settings and never a twin, training or
 # someone who left, a copy is made for the job and never bare, a copy is signed only with the paper frozen as the
 # database reads it, the row locks at the first signature, a change after it, tighter or looser, makes a new row, a
 # later clause edit leaves the signed words as they were, and the ground under step 4: the shape of a choice's breach
@@ -26,6 +26,8 @@ IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 WRITES="$(ls supabase/migrations/*_settings_on_the_job.sql)"
 # The ground under step 4 replaces two of that file's functions. It is applied after it, as prod has them.
 GROUND="$(ls supabase/migrations/*_settings_page_ground.sql)"
+# The lift of the read-revision rule restates one more. It is applied last, as prod has it.
+LIFT="$(ls supabase/migrations/*_job_paper_unread_warns.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -45,6 +47,7 @@ pgtest_migrate
 # A second run must change nothing: the columns, the check, the trigger and the functions are there, with the same grants.
 psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 psql_as postgres -f - < "$GROUND" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $GROUND"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+psql_as postgres -f - < "$LIFT" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $LIFT"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/job_paper_settings/20_scenario.sql 2>&1 || true)"
 if ! grep -q "job_paper_settings PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

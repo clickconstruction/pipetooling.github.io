@@ -2,7 +2,7 @@
 name: "Every supply house bill's lines as rows: what we buy, how often, at what price"
 number: 298
 group: ready
-status: asked 2026-11-09 · researched in the code and in prod the same day · the owner said build it, so the mock-up was drawn the same day as nine frames A to I · a measurement run on real bills the same evening answered the Drive question and reshaped the reader's checks and the order of the PRs · the owner approved the frames and the two gating calls stand on their defaults · PR 1 (v2.6817) and PR 1b (v2.6819) on main 2026-11-09 · step 0 done 2026-11-10 (the bills' folder shared with the app's account as a viewer) · PR 2 (v2.6882) on main, its migration pushed and `bill-lines-sweep` deployed 2026-11-10 · the backfill ran the same evening: lines read on 469 of 539 bills, 433 of them adding up, 51 held, 19 with no PDF · the measure is on the card (*The measure*, below) · the suffix match (v2.6897, the owner's yes) merged and deployed the same night, and the 23 bills it was for took their papers: lines read on 492 of 539 bills, 28 held · PR 1c (v2.7103) live 2026-11-13: the four check rules and a fifth the measure found again, its migration pushed and the sweep's functions deployed; the sweep checked the 44 off bills again on prod and turned 23 green, so 475 of 496 bills read add up and 21 wait for a person, as the read-only measure said · PR 3 (v2.7110) live 2026-11-13: one line under Accounts payable and the window *Bill lines*, every waiting bill by reason with its door · PR 4a (v2.7114) live 2026-11-13: Materials → What we buy, on the house's code, checked to the dollar against a hand sum · PR 4b (v2.7116) live 2026-11-13: Price over time, a row's purchases as points with the book's price beside them · PR 4c (v2.7118) live 2026-11-13: What to stock, ranked by trips, with the two limits on the page · PR 2a (v2.7121) live 2026-11-13: Codes with no part on the Parts Book, by dollars, with the book's offers and the four presses · left: the price offered from a bill (2b), the estimator's read of the views (call 7), then stage 5's joins · call 7 answered 2026-11-25 (UTC) in the managing session: estimators too, which overturns the office-only default as built; not built
+status: asked 2026-11-09 · researched in the code and in prod the same day · the owner said build it, so the mock-up was drawn the same day as nine frames A to I · a measurement run on real bills the same evening answered the Drive question and reshaped the reader's checks and the order of the PRs · the owner approved the frames and the two gating calls stand on their defaults · PR 1 (v2.6817) and PR 1b (v2.6819) on main 2026-11-09 · step 0 done 2026-11-10 (the bills' folder shared with the app's account as a viewer) · PR 2 (v2.6882) on main, its migration pushed and `bill-lines-sweep` deployed 2026-11-10 · the backfill ran the same evening: lines read on 469 of 539 bills, 433 of them adding up, 51 held, 19 with no PDF · the measure is on the card (*The measure*, below) · the suffix match (v2.6897, the owner's yes) merged and deployed the same night, and the 23 bills it was for took their papers: lines read on 492 of 539 bills, 28 held · PR 1c (v2.7103) live 2026-11-13: the four check rules and a fifth the measure found again, its migration pushed and the sweep's functions deployed; the sweep checked the 44 off bills again on prod and turned 23 green, so 475 of 496 bills read add up and 21 wait for a person, as the read-only measure said · PR 3 (v2.7110) live 2026-11-13: one line under Accounts payable and the window *Bill lines*, every waiting bill by reason with its door · PR 4a (v2.7114) live 2026-11-13: Materials → What we buy, on the house's code, checked to the dollar against a hand sum · PR 4b (v2.7116) live 2026-11-13: Price over time, a row's purchases as points with the book's price beside them · PR 4c (v2.7118) live 2026-11-13: What to stock, ranked by trips, with the two limits on the page · PR 2a (v2.7121) live 2026-11-13: Codes with no part on the Parts Book, by dollars, with the book's offers and the four presses · left: the price offered from a bill (2b), the estimator's read of the views (call 7), then stage 5's joins · call 7 answered 2026-11-25 (UTC) in the managing session: estimators too, which overturns the office-only default as built · the estimator's read built 2026-11-29 as v2.8850, its migration held for a push
 mockup: to-dos/supply-bill-lines/mockup.html
 summary: >
   A supply house bill is recorded with its total, its job and a link to its PDF. The lines on the
@@ -14,12 +14,12 @@ summary: >
   backfill reads the 539 bills on file, about 520 of which link a PDF. Three views follow: what we
   buy by month, price over time, and what to stock. Deliveries on a job and the order log join in
   later stages.
-next: The estimator's read of What we buy (S to M), which widens the bill lines' read policy to an estimator with a migration and shows the tab. Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. Then PR 2b, the price offered from a bill, which the card holds to an offer for its first month. The two calls left open in *The calls the measure raises* were built on their defaults. The office works the held bills from PR 3's list (v2.7110). What we buy (v2.7114) came before the matching list (v2.7121).
+next: Push `20261129050800_estimator_reads_bill_lines.sql` right after its PR merges (the estimator's read of What we buy, built as v2.8850 and held for the push). Beside it, someone who keeps the Parts Book presses *Match 105 offered codes* and works the first forty rows of *Codes with no part*, about a third of the dollars. Then PR 2b, the price offered from a bill, which the card holds to an offer for its first month. The two calls left open in *The calls the measure raises* were built on their defaults. The office works the held bills from PR 3's list (v2.7110). What we buy (v2.7114) came before the matching list (v2.7121).
 ask: office · use · Press Match 105 offered codes, then work the first forty rows of Codes with no part.
 size: XL as a train of about nine (PR 1 M · PR 2 M · then measure · 1b M · 2a M · 2b S · 4a M · 4b M · 4c S), the parsers optional and the joins of stage 5 apart
 blocker: None. The sweep runs every ten minutes and reads a new bill within minutes of Save.
 opinion: the reader is good enough to build on (nine bills of nine matched their PDFs, no part code was misread, no parser is needed) and the tail of codes is long, so draw What we buy on the house's own code first and teach the crosswalk the top two hundred codes after
-ver: v2.6817 · v2.6819 · v2.6882 (PR 1, 1b and 2) · v2.6897 (the suffix match) · v2.7103 (PR 1c) · v2.7110 (PR 3) · v2.7114 (PR 4a) · v2.7116 (PR 4b) · v2.7118 (PR 4c) · v2.7121 (PR 2a) · v2.6088 · v2.6095 (the bill reader this builds on)
+ver: v2.6817 · v2.6819 · v2.6882 (PR 1, 1b and 2) · v2.6897 (the suffix match) · v2.7103 (PR 1c) · v2.7110 (PR 3) · v2.7114 (PR 4a) · v2.7116 (PR 4b) · v2.7118 (PR 4c) · v2.7121 (PR 2a) · v2.8850 (the estimator's read, held for its push) · v2.6088 · v2.6095 (the bill reader this builds on)
 ---
 
 # Every supply house bill's lines as rows
@@ -460,6 +460,10 @@ Gating:
 2. **Does a bill change the book's price by itself?** *Default:* no, for the first month: the
    price is offered, with the bill beside it, because the book feeds bid pricing. After a month of
    offers the owner may switch small moves to automatic.
+   **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29:** no. The price is
+   offered, with the bill beside it. So PR 2b is free to build. Read for it in run 10: it may need no migration, since
+   `price_row_file` (`20261111080000_price_sheet_filing.sql`) already files a paper's line by `line_id`, a bill's among
+   them, and holds a move past a quarter for a person.
 
 Later:
 
@@ -475,7 +479,7 @@ Later:
    **Answered 2026-11-25 (UTC) in the managing session:** should an estimator see What we buy, *Estimators too*.
    It is quoted from that session's record of the user's answers.
    It overturns the office-only default as built, and it widens who reads the bill lines.
-   Not built: see *PR 4a* under *Where it stands*.
+   Built as v2.8850 and held for its push: see the head of *Where it stands*.
    The question named What we buy, and Price over time and What to stock read the same bill lines.
 8. **Ship tickets, quotes and acknowledgements.** *Default:* bills and credits only through stage
    4. The other papers are read in stage 5.
@@ -669,6 +673,15 @@ read back here after the deploy.
 So **49 bills need a person**: 28 held and 21 off. PR 3's list is where they are seen.
 
 ## Where it stands
+
+**The estimator's read of What we buy (v2.8850) is built and waits on its push** (2026-11-29). Call 7's answer,
+*Estimators too*, is two read policies in `20261129050800_estimator_reads_bill_lines.sql`: an estimator who is not a
+digital twin reads a bill's or a credit's paper and its lines. The tab is theirs in `materialsTabs.ts`. **The
+migration is not on prod.** Its page lists three read-only statements to run first, and the bed was not run locally,
+so the PR's SQL beds leg is its proof. Three things are left as they were, each a call nobody has made. **Which job
+a bill was for** stays the office's, so an estimator's page has no Job filter and What to stock has no Jobs column.
+**A counter trip** is told for an estimator by the bill's size alone, since the PO code is on the bill's own row.
+**A digital twin** reads no bill and is told so on the tab.
 
 **PR 2a (v2.7121) is live** (2026-11-13): **Codes with no part**, a press on the Parts Book for the office. On the
 live data that day it listed 1,968 codes, the first forty of them 35 percent of the dollars, and the book offered a

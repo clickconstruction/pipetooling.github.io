@@ -52,6 +52,8 @@ async function inChunks(ids: string[], read: (chunk: string[]) => PromiseLike<{ 
 export interface BillsPaidRead extends BillsPaidInput {
   /** True when the span held a full page of payments: older ones in it were not read. */
   more: boolean
+  /** False when the open return cases did not read: no payment is marked *Came back*, and the page says so. Unset reads as read. */
+  returnsRead?: boolean
 }
 
 /**
@@ -131,7 +133,9 @@ export async function readBillsPaid(span: { from: string; to: string }): Promise
     if (!text(r.id)) continue
     jobs.set(text(r.id), { id: text(r.id), hcp_number: text(r.hcp_number) || null, click_number: text(r.click_number) || null, job_name: text(r.job_name) || null, customer_name: text(r.customer_name) || null })
   }
-  return { payments, bills, jobs, numbers, firstSent, sentTo, more: payments.length >= BILLS_PAID_PAGE }
+  // The payments an open return case still carries (punch list #440, piece 2): Money in's own list. It fails soft, and the page says when it did.
+  const returned = await readOpenReturnCaseRows(supabase).then(returnedPaymentIdsOfCases, () => null)
+  return { payments, bills, jobs, numbers, firstSent, sentTo, ...(returned ? { returnedPaymentIds: returned } : {}), returnsRead: returned != null, more: payments.length >= BILLS_PAID_PAGE }
 }
 
 /** What Stripe said of its next payout, in the three answers `billsPaidPayoutOf` tells apart. It never throws. */

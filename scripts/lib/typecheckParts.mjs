@@ -5,23 +5,39 @@
  *
  * Why parts (punch list #434). One tsc over all of `src` needed 12.3 GB of heap on 2026-11-24 and grew about
  * 190 MB a day, and a GitHub runner can give about 13.3 GB. A program is its `include` list and everything
- * that list imports, so the same files checked as three programs by plain `include` lists, with no project
- * references, need 8.1, 6.5 and 8.6 GB. App code that tests import is checked again in the test programs:
- * that costs time and not correctness. `tsconfig.json` stays the whole program, for editors.
+ * that list imports, so the same files checked as three programs by plain `include` lists needed 8.1, 6.5 and
+ * 8.6 GB. `tsconfig.json` stays the whole program, for editors.
+ *
+ * Why a project under them (the split's step 4a). The memory follows the lines of source one program holds,
+ * and all three held the lowest layer whole: `src/lib`, `src/utils`, `src/types`, `src/constants` and the edge
+ * kernels they import, 746,000 lines. So that layer is a project of its own (`tsconfig.lowest.json`), checked
+ * first and once, and it writes a declaration for each of its files under `.cache/typecheck/lowest`. The
+ * three name it in `references`, and TypeScript then hands them the declaration wherever they import one of
+ * its files, or name one in their own `include`. A program with `references` refuses to run before the
+ * declarations are written (TS6305), which is why the project runs first and why the three do not run at all
+ * when it left one unwritten. App code that tests import is still checked again in the test programs: that
+ * costs time and not correctness.
  *
  * Every `.ts` and `.tsx` file under `src` is a root file of at least one part; the test holds that against
  * `tsconfig.json`'s own list, so a new folder cannot fall outside the check.
  */
 
-/** In the order they run. `name` is the handle in the words, `config` the tsconfig at the repo root. */
+/**
+ * In the order they run. `name` is the handle in the words, `config` the tsconfig at the repo root.
+ * `declarations` marks the project the parts after it read as declarations.
+ */
 export const PARTS = [
+  { name: 'lowest', config: 'tsconfig.lowest.json', what: 'src/lib, utils, types and constants with the edge kernels they read, written out as declarations', declarations: true },
   { name: 'app', config: 'tsconfig.app.json', what: 'src without its tests' },
   { name: 'tests-lib', config: 'tsconfig.tests-lib.json', what: 'the tests under src/lib and what they import' },
   { name: 'tests-rest', config: 'tsconfig.tests-rest.json', what: 'the tests outside src/lib and what they import' },
 ]
 
-/** The part the build's `tsc -b` checks: the tests do not ship, and the merge queue has checked them. */
-export const BUILD_PART = PARTS[0]
+/**
+ * The part the build's `tsc -b` checks: the tests do not ship, and the merge queue has checked them.
+ * Build mode builds what a config names in `references` first, so the one command checks the lowest project too.
+ */
+export const BUILD_PART = PARTS.find((p) => p.name === 'app')
 
 /** The line before a part runs. */
 export function partWords({ index, part, total = PARTS.length }) {
@@ -42,6 +58,34 @@ export function stoppedByHand(code) {
 /** A tsc exit of 0, 1 or 2 is an answer; anything else (a signal's 128 + n) is no verdict. */
 function answered(code) {
   return code === 0 || code === 1 || code === 2
+}
+
+/**
+ * True when the parts after this one have not all they read: it is the project they read as declarations, and
+ * it ended with a declaration unwritten. tsc exits 0 when it wrote them all clean and 2 when it wrote them all
+ * and found type errors, so the rest still runs past type errors in the lowest layer. It exits 1 when it left
+ * one out: a file whose export a declaration cannot name (TS7056, TS4023) is skipped, and a config it cannot
+ * read writes none. A heap death writes none either. On a cold machine the rest would then answer with one
+ * TS6305 for every import of a file left out; on a warm one they would check against an older tree's
+ * declaration. Both exit codes were read off real runs on 2026-11-29.
+ */
+export function leavesNothingToRead({ part, code }) {
+  return part.declarations === true && code !== 0 && code !== 2
+}
+
+/** True when no later part starts after this one: stopped by hand, or a declaration they read is unwritten. */
+export function stopsTheRest({ part, code }) {
+  return stoppedByHand(code) || leavesNothingToRead({ part, code })
+}
+
+/**
+ * The line after the declarations' project ends with errors, or null. A file the project imports and its config
+ * does not name is refused with TS6307. The edge kernels it imports are written into its list before tsc runs
+ * (scripts/lib/lowestKernels.mjs), so such a file is something else: most likely a file of a folder above.
+ */
+export function listHintWords({ part, code }) {
+  if (part.declarations !== true || code === 0 || stoppedByHand(code) || !answered(code)) return null
+  return `typecheck: if tsc named TS6307 above, a file of ${part.name} imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/lib, src/utils, src/types or src/constants.`
 }
 
 /**

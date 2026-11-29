@@ -9,6 +9,7 @@
  */
 
 import { askedBoxes, formatDigitsWithMask, isFilled, onlyDigits, validateFormValues, type FormBox, type FormSchema, type FormValidationError, type FormValues } from './formSchema'
+import { detailProblems } from './formDetails'
 
 export type FillLang = 'en' | 'es'
 
@@ -145,6 +146,64 @@ export function errorsByBox(schema: FormSchema, values: FormValues): Record<stri
   return out
 }
 
+/**
+ * Everything the page marks before a signing goes (punch list #452): what must be filled, and an answer whose shape
+ * is wrong for what its box is about, an email with no @ or half an address. The first says why when both apply.
+ */
+export function fillErrors(schema: FormSchema, values: FormValues, lang: FillLang = 'en'): Record<string, string> {
+  return { ...detailProblems(schema, values, lang), ...errorsByBox(schema, values) }
+}
+
+export function isRequiredBox(schema: FormSchema, box: FormBox): boolean {
+  if (box.required) return true
+  if (box.group) return schema.groups.find((g) => g.key === box.group)?.required ?? false
+  if (box.oneOf) return schema.oneOfs.find((o) => o.key === box.oneOf)?.required ?? false
+  return false
+}
+
+/** One line of **Check your answers**: what was asked, what was answered, and the box a press on Change goes to. */
+export type ReviewRow = { key: string; label: string; value: string; missing: boolean }
+
+/**
+ * The answers as a list to read before signing (punch list #452). The page is small on a phone, so this is where a
+ * signer sees what they typed. A row is drawn for every answer given and for everything still needed, and never for
+ * an empty line that may stay empty. A set of tick boxes is one row. A sensitive answer stays dots.
+ */
+export function reviewRows(schema: FormSchema, values: FormValues, lang: FillLang): ReviewRow[] {
+  const rows: ReviewRow[] = []
+  const seen = new Set<string>()
+  for (const b of fillableBoxes(schema)) {
+    if (b.type === 'checkbox' && b.group) {
+      if (seen.has(`g:${b.group}`)) continue
+      seen.add(`g:${b.group}`)
+      const g = schema.groups.find((x) => x.key === b.group)
+      const members = schema.boxes.filter((x) => x.type === 'checkbox' && x.group === b.group)
+      const ticked = members.filter((m) => values[m.key] === true)
+      if (ticked.length === 0 && !g?.required) continue
+      rows.push({ key: (ticked[0] ?? b).key, label: g?.label || boxLabel(b, lang), value: ticked.map((m) => boxLabel(m, lang)).join(', '), missing: ticked.length === 0 })
+      continue
+    }
+    if (b.oneOf) {
+      const o = schema.oneOfs.find((x) => x.key === b.oneOf)
+      const members = schema.boxes.filter((x) => x.oneOf === b.oneOf)
+      const anyFilled = members.some((m) => isFilled(values[m.key]))
+      if (!isFilled(values[b.key])) {
+        if (anyFilled || !o?.required || seen.has(`o:${b.oneOf}`)) continue
+        seen.add(`o:${b.oneOf}`)
+        rows.push({ key: b.key, label: o.label || boxLabel(b, lang), value: '', missing: true })
+        continue
+      }
+    }
+    const v = values[b.key]
+    const filled = isFilled(v)
+    const required = isRequiredBox(schema, b)
+    if (!filled && !required) continue
+    const value = b.type === 'checkbox' ? (v === true ? fillString(lang, 'yes') : '') : displayValue(b, v, false)
+    rows.push({ key: b.key, label: boxLabel(b, lang), value, missing: !filled })
+  }
+  return rows
+}
+
 /** Fit a page to a container width; never upscale past 1.6 px/pt. */
 export function fitScale(containerWidth: number, pageWidth: number): number {
   if (!(containerWidth > 0) || !(pageWidth > 0)) return 1
@@ -176,6 +235,27 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     language: 'Español',
     pinch: 'Pinch to zoom the page.',
     signatureHere: 'Your signature will appear here',
+    skip: 'Skip',
+    done: 'Done',
+    yes: 'Yes',
+    filledAhead: 'We filled this in. Change it if it is wrong.',
+    checkAnswers: 'Check my answers',
+    checkTitle: 'Check your answers',
+    checkIntro: 'This is what goes onto the form. Press Change to fix a line.',
+    checkEmpty: 'Nothing is filled in yet.',
+    change: 'Change',
+    needed: 'Still needed',
+    stillNeeded: '{n} still needed',
+    street: 'Street',
+    suite: 'Suite or unit',
+    city: 'City',
+    state: 'State',
+    zip: 'ZIP',
+    country: 'Country',
+    addressTap: 'Press to fill in the address',
+    readWords: 'Read the words',
+    hideWords: 'Hide the words',
+    wordsNote: 'The same words as the page below, in type a phone can read.',
   },
   es: {
     officeRegion: 'Esta parte la completa la oficina',
@@ -201,6 +281,27 @@ const STRINGS: Record<FillLang, Record<string, string>> = {
     language: 'English',
     pinch: 'Pellizque para ampliar la página.',
     signatureHere: 'Su firma aparecerá aquí',
+    skip: 'Omitir',
+    done: 'Listo',
+    yes: 'Sí',
+    filledAhead: 'Lo llenamos nosotros. Cámbielo si está mal.',
+    checkAnswers: 'Revisar mis respuestas',
+    checkTitle: 'Revise sus respuestas',
+    checkIntro: 'Esto es lo que va en el formulario. Oprima Cambiar para corregir una línea.',
+    checkEmpty: 'Todavía no hay nada lleno.',
+    change: 'Cambiar',
+    needed: 'Falta',
+    stillNeeded: 'Faltan {n}',
+    street: 'Calle',
+    suite: 'Suite o unidad',
+    city: 'Ciudad',
+    state: 'Estado',
+    zip: 'Código postal',
+    country: 'País',
+    addressTap: 'Oprima para llenar la dirección',
+    readWords: 'Leer el texto',
+    hideWords: 'Ocultar el texto',
+    wordsNote: 'El mismo texto de la página de abajo, en letra que se lee en un teléfono.',
   },
 }
 
