@@ -241,13 +241,20 @@ SELECT bedt.ok('the row says the price changed since',
 SELECT bedt.ok('and leaves the typed price', (SELECT price = 21.00 FROM public.material_part_prices WHERE part_id = '00000000-0000-0000-0000-00000000e001'));
 RESET ROLE;
 
--- 15 · a bill's paper stays with the office: the estimator reads quotes only.
-INSERT INTO public.supply_papers (id, supply_house_id, kind, number) VALUES ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000d001', 'invoice', 'INV-1');
-INSERT INTO public.supply_paper_lines (paper_id, line_no, description) VALUES ('00000000-0000-0000-0000-00000000f001', 1, 'A BILL LINE');
+-- 15 · a bill's paper: since v2.8850 (punch list #298 call 7, *_estimator_reads_bill_lines) the estimator reads a bill
+-- and its lines, for What we buy. A ship ticket stays the office's.
+INSERT INTO public.supply_papers (id, supply_house_id, kind, number) VALUES
+  ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000d001', 'invoice', 'INV-1'),
+  ('00000000-0000-0000-0000-00000000f002', '00000000-0000-0000-0000-00000000d001', 'ship_ticket', 'TKT-1');
+INSERT INTO public.supply_paper_lines (paper_id, line_no, description) VALUES
+  ('00000000-0000-0000-0000-00000000f001', 1, 'A BILL LINE'),
+  ('00000000-0000-0000-0000-00000000f002', 1, 'A TICKET LINE');
 SELECT bedt.as_user('00000000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
-SELECT bedt.ok('the estimator reads no bill', (SELECT count(*) = 0 FROM public.supply_papers WHERE kind = 'invoice'));
-SELECT bedt.ok('the estimator reads no bill line', (SELECT count(*) = 0 FROM public.supply_paper_lines WHERE description = 'A BILL LINE'));
+SELECT bedt.ok('the estimator reads the bill', (SELECT count(*) = 1 FROM public.supply_papers WHERE id = '00000000-0000-0000-0000-00000000f001'));
+SELECT bedt.ok('the estimator reads the bill line', (SELECT count(*) = 1 FROM public.supply_paper_lines WHERE description = 'A BILL LINE'));
+SELECT bedt.ok('the estimator reads no ship ticket', (SELECT count(*) = 0 FROM public.supply_papers WHERE kind = 'ship_ticket'));
+SELECT bedt.ok('the estimator reads no ship ticket line', (SELECT count(*) = 0 FROM public.supply_paper_lines WHERE description = 'A TICKET LINE'));
 SELECT bedt.ok('the estimator reads the quote lines', (SELECT count(*) >= 1 FROM public.supply_paper_lines));
 RESET ROLE;
 
