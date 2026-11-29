@@ -44,6 +44,7 @@ import {
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
   COPY_SIGNING_LINK_LABEL,
+  agreementPressName,
   SEND_AGAIN_LABEL,
   SEND_LABEL,
   agreementCanBeSent,
@@ -567,6 +568,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                       // The site the paper names, on its own line: the list is not always asked for one site.
                       const siteWords = agreementSiteWords(row)
                       const name = agreementName(row)
+                      // Finding 529: each press of the line says its paper and who it is with, after the words on the press.
+                      const pressName = (words: string) => agreementPressName(words, name, row.with_name)
                       // A reader's signed line opens its record, and every other line of theirs is plain words.
                       const door = canAct ? agreementDoor(row) : agreementReaderDoor(row, readerOpensRecords)
                       const chip = agreementStateChip(row, today)
@@ -635,7 +638,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                             <span style={{ ...stateChip, background: chipColors.background, color: chipColors.color }}>{chip.words}</span>
                             {dayWords ? <span style={day}>{dayWords}</span> : null}
                             {canAct && agreementNeedsAList(row) ? (
-                              <button type="button" style={{ ...addPress, ...pressFloor }} disabled={busyAct != null} onClick={() => setAddToList(row.source_id)}>
+                              <button type="button" aria-label={pressName(ADD_TO_A_LIST_LABEL)} style={{ ...addPress, ...pressFloor }} disabled={busyAct != null} onClick={() => setAddToList(row.source_id)}>
                                 {ADD_TO_A_LIST_LABEL}
                               </button>
                             ) : null}
@@ -645,27 +648,33 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                               </span>
                             ) : null}
                             {reminder.kind === 'on' || reminderTurnsOn ? (
-                              <button type="button" style={{ ...(reminding ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void switchReminders(row, reminderTurnsOn)}>
+                              <button
+                                type="button"
+                                aria-label={pressName(reminding ? 'Saving…' : reminderTurnsOn ? TURN_REMINDERS_ON_LABEL : TURN_REMINDERS_OFF_LABEL)}
+                                style={{ ...(reminding ? actBusy : documentsQuietButton), ...pressFloor }}
+                                disabled={busyAct != null}
+                                onClick={() => void switchReminders(row, reminderTurnsOn)}
+                              >
                                 {reminding ? 'Saving…' : reminderTurnsOn ? TURN_REMINDERS_ON_LABEL : TURN_REMINDERS_OFF_LABEL}
                               </button>
                             ) : null}
                             {firstSend ? (
-                              <button type="button" style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, false)}>
+                              <button type="button" aria-label={pressName(sending ? 'Opening…' : SEND_LABEL)} style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, false)}>
                                 {sending ? 'Opening…' : SEND_LABEL}
                               </button>
                             ) : null}
                             {acts ? (
                               <>
-                                <button type="button" style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, true)}>
+                                <button type="button" aria-label={pressName(sending ? 'Opening…' : SEND_AGAIN_LABEL)} style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, true)}>
                                   {sending ? 'Opening…' : SEND_AGAIN_LABEL}
                                 </button>
-                                <button type="button" style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void copySigningLink(row)}>
+                                <button type="button" aria-label={pressName(linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL)} style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void copySigningLink(row)}>
                                   {linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL}
                                 </button>
                               </>
                             ) : null}
                             {canTakeBack ? (
-                              <button type="button" style={{ ...(takingBack ? actBusy : takeBackPress), ...pressFloor }} disabled={busyAct != null} onClick={() => void takeBack(row)}>
+                              <button type="button" aria-label={pressName(takingBack ? 'Taking it back…' : TAKE_BACK_LABEL)} style={{ ...(takingBack ? actBusy : takeBackPress), ...pressFloor }} disabled={busyAct != null} onClick={() => void takeBack(row)}>
                                 {takingBack ? 'Taking it back…' : TAKE_BACK_LABEL}
                               </button>
                             ) : null}

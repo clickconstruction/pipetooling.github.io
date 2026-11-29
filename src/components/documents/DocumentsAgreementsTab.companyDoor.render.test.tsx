@@ -89,7 +89,7 @@ describe('DocumentsAgreementsTab · a trade company’s line', () => {
     expect(screen.getByRole('button', { name: 'Trade agreement' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Statement of work · Electrical' }).getAttribute('href')).toBe('/gc')
     // A company's line carries no act of its own: its send is on its company's row.
-    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Send again(,|$)/ })).toBeNull()
   })
 
   it('gives an estimator’s waiting line no press', async () => {
