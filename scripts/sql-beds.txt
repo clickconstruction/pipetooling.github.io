@@ -186,6 +186,7 @@ stripe-paid-day
 ready-to-bill-notice-zz
 voided-test-bills
 license-roll-notes
+license-roll-finds
 people-hours-recorded
 deleted-test-person-put-back
 dev-query-plan
