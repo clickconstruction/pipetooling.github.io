@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSPropertie
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
+import { paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
 import { SEND_A_PAPER_LABEL, papersMatching, sendablePapers } from '../../lib/documents/agreementsSend'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
@@ -91,7 +91,8 @@ export function AgreementsSendPaper({
 }) {
   const { user } = useAuth()
   /** A phone: Send a paper stands a fingertip tall. A desk adds nothing. */
-  const pressFloor = paperPressFloor(useNarrowViewport640())
+  const narrow = useNarrowViewport640()
+  const pressFloor = paperPressFloor(narrow)
   const { showToast } = useToastContext()
   const [data, setData] = useState<AgreementsSendBook | null>(null)
   const [step, setStep] = useState<Step | null>(null)
@@ -396,7 +397,8 @@ export function AgreementsSendPaper({
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1rem', lineHeight: 1.35 }}>{SEND_A_PAPER_LABEL}</h3>
-              <button type="button" onClick={close} aria-label="Close" style={{ padding: '0.1rem 0.3rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.15rem', lineHeight: 1, color: 'var(--text-muted)', flexShrink: 0 }}>
+              {/* Finding 434: this × stood 21 by 22 on a phone. It is drawn as the party picker's is, so it takes that one's thumb square. */}
+              <button type="button" onClick={close} aria-label="Close" style={{ padding: '0.1rem 0.3rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.15rem', lineHeight: 1, color: 'var(--text-muted)', flexShrink: 0, ...partyPickerClosePress(narrow) }}>
                 ×
               </button>
             </div>
