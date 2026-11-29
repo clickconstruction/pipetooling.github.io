@@ -7164,6 +7164,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 .vipWorked[data-tone='green'] { color: var(--text-green-700); }
 /* The wait chip by a name on Messages (v2.8773, `OurMoveChip`): the number keeps the chip's own amber, and stands a step heavier than the chip's 600. */
 .waitChip .vipWorked { color: inherit; font-weight: 800; }
+/* The Lien desk's notice pane (punch list #399): a value inside a line whose colour is the message (a correction's amber, a hold's red, a promise's green, the letter chip's blue) keeps that colour. */
+.lienNoticeTone .vipWorked { color: inherit; }
 .vipLocked { font-weight: 600; color: var(--text-base); border-bottom: 1px dashed var(--border-strong); }
 .vipTag { padding: 0 0.35rem; border: 1px dashed var(--border-strong); border-radius: 3px; color: var(--text-muted); font-size: 0.65625rem; font-weight: 700; line-height: 1.6; white-space: nowrap; }
 .vipDefaultWord { color: var(--text-muted); font-size: 0.8em; }
