@@ -1,7 +1,7 @@
 ---
 name: "The pace card, shown: stages as a rail, fewer words, and presses of its own"
 number: 396
-group: ready
+group: close
 status: asked 2026-11-18 at the look for #384 · drawn four times with the owner the same day (two bars, three additions, then the stages stood up as a rail) · his word *Build the entire PR train* · PR 1 built as v2.7797, the card's new face · PR 2 built as v2.7803, Ask a master · PR 3a built as v2.7807, the table · PR 3b built as v2.7808, My finish date · PR 3c built as v2.7811, his date on the Projects board · all five PRs merged and live 2026-11-19 · walked live the same day as the Sample superintendent, both new presses pressed for real on the ZZ test project · the walk's finding fixed as v2.7910 on the owner's word *Yes, fold them*
 summary: >
   The owner looked at the superintendent's pace card on the short Job Mode page and did not like it:

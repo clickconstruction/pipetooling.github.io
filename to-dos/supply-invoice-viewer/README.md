@@ -2,7 +2,7 @@
 name: "Supply house invoices: flip through them in place, share one by a link, search them"
 number: 431
 group: close
-status: asked 2026-11-23 · built the same day as a train of ten PRs · nine are on main, the last (#9569, bills in the header search) is armed · the migration is pushed, the three functions and the dev seat are deployed, the sweep is keeping each bill's words · walked on real bills on a local server on 2026-11-24 · left: the owner's own look on the live app · looked at live 2026-11-24 on one job's list, where it holds · the card's own recipe walked clean on two made-up ZZ bills the same day, at 1280 and 375 px in dark · left: light, the link signed out, a bill with no PDF, and the owner's own look
+status: asked 2026-11-23 · built the same day as a train of ten PRs · all ten are on main, the last (#9569, bills in the header search) merged 2026-11-24 · the migration is pushed, the three functions and the dev seat are deployed, the sweep is keeping each bill's words · walked on real bills on a local server on 2026-11-24 · left: the owner's own look on the live app · looked at live 2026-11-24 on one job's list, where it holds · the card's own recipe walked clean on two made-up ZZ bills the same day, at 1280 and 375 px in dark · left: light, the link signed out, a bill with no PDF, and the owner's own look
 mockup: to-dos/supply-invoice-viewer/mockup.html
 summary: >
   The Job Summary lists every supply house invoice on a job, and each invoice number opens its PDF
@@ -200,7 +200,7 @@ calls it: the bill door ahead of the viewer, and the search function ahead of th
 | PR 4: the viewer on the supply house's bills, the aging window and Link invoices | #9565, v2.8403 | merged |
 | The types and the dev seat's catalog | #9566 | merged, `dev-mcp` redeployed |
 | PR 5, the screen: **Search every bill** | #9567, v2.8409 | merged |
-| PR 7: bills in the header search | #9569, v2.8414 | armed, the last of the train |
+| PR 7: bills in the header search | #9569, v2.8414 | merged later on 2026-11-24, the last of the train |
 
 **By hand, done.** `drive-link` and `bill-lines-sweep` deployed from main. The migration pushed and
 the ledger checked against the repo. Ten more functions bundle `_shared/driveLink.ts`, which the

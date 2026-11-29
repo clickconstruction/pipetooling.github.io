@@ -1,7 +1,7 @@
 ---
 name: "Permits: a Market page — who builds, and who to call"
 number: 405
-group: ready
+group: waiting
 status: Go 2026-11-19 · steps one and two built, v2.7978, v2.7982 and v2.7993 (the page's five parts) · the owner answered the four calls 2026-11-20, built in v2.8112, v2.8114 and v2.8121 · step three built in its smallest form, v2.8118 and v2.8121, with the first 25 San Antonio companies looked up · the audit's three lines built 2026-11-20, v2.8134, v2.8138 with v2.8147, and v2.8149 · the skim card's word and the Answered line fixed, v2.8181 and v2.8207 · Austin's clock runs to a job's first plumbing permit, v2.8252 and v2.8254 · San Antonio's applications read again by issued day, v2.8256, `permit-pull` deployed 2026-11-22 · San Antonio's clock says how many still wait, v2.8260 · the pull's second reading starts from the days held before the run and looks back 30 days, v2.8328, `permit-pull` deployed 2026-11-23 · four of the five walks done on the live site 2026-11-22, see Left to do and to walk · the Ask for block is on the builder's sheet too, v2.8732 (2026-11-27) · the owner makes the calls
 summary: >
   The only way into commercial work today is to ask a company to let us bid. A Market view on
@@ -19,6 +19,8 @@ opinion: build — start with step one, which needs no research and is the table
 ---
 
 # Permits: a Market page — who builds, and who to call
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The lookups stay at the first 25 names of one city. The audit's picks stand: a Pursue pressed twice is left until it is seen on a real lead; the small presses grow on a phone only, in one PR for the whole Permits tab; a city's second tile is left out where the city has no applications; the read that stops at 1,000 pull runs is left; an application a city takes off its feed is left. The Monday note is not picked here: it is with the managing session. Each pick can still be changed.
 
 Mock-up: [`mockup.html`](./mockup.html). Every company, person, address and number on it is made up.
 

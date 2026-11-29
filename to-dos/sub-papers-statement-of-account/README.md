@@ -1,7 +1,7 @@
 ---
 name: "Sub papers: a work statement per sheet, a payment record per sending and a statement of account, as PDFs that add up"
 number: 350
-group: ready
+group: gated
 status: asked 2026-11-13 · the card and the mock-up the same day · read on the code and on prod through the dev seat, nothing written · the kernels built 2026-11-15 (v2.7401) · Taunya picked the card 2026-11-15 (*build the entire PR train*) · step 1, the window, live 2026-11-16 (v2.7453): a statement of account and a work statement to print or save, no numbers · step 2, the numbers' migration, on prod 2026-11-16 (v2.7474), its types following · Taunya kept the names 2026-11-16 (call 1) · step 4, the payment record, live 2026-11-16 (v2.7475) · step 5's function `send-sub-paper-email` merged 2026-11-16 (v2.7506), live since 2026-11-17 on the owner's word · step 3, the numbers on the papers, built 2026-11-16 (v2.7552) · step 5's press, the Send press, built 2026-11-19 (v2.7983) on Grace's go of that day · the press walked 2026-11-19 on Grace's yes, one work statement `WS-1113-1` to the mail service's test address, its sent copy on the sub and the job · the paper presses gated to the office 2026-11-20 (v2.8025), so a superintendent keeps Print · audited 2026-11-20 by a Fable 5.2 session, with four faults fixed as v2.8089, v2.8094, v2.8100 and v2.8106, the last on the owner's word (see *Audited 2026-11-20*) · the three faults that audit confirmed and left built 2026-11-21 (v2.8217): the first send's subject names the number, the office's payment record reads Got it, and the last press's line goes on a move · on the owner's word of 2026-11-21 (*Please do*): the audit's three open lines (v2.8262: papers past 12 get their own email, a failed read draws no sheet as unpaid, the window's presses take a thumb), a door for a sub with no email on the send step's To line (v2.8265), a payment typed late carried to the next statement on the owner's call of that day (v2.8269), and confirming a work statement built and switched off (v2.8273), with the dev seat's *since_last* brought to the same rule (v2.8274) · counsel's words are what is left (see *Where it stands*)
 summary: >
   The owner wants to make part payments to a sub and hand them a paper that shows what is
@@ -16,7 +16,7 @@ summary: >
 next: counsel's words for sentence 2, then the confirm's switch (`SUB_PAPER_CONFIRM_LIVE`) and a walk on the test sub's page · a walk of the To line's save and of a send in two emails, on the test sub with the mail service's test address
 ask: counsel · decide · Give the words for sentence 2, on a confirmed work statement.
 size: L as a train of seven (S · S · M · S · M · M · M)
-blocker: a real door for a sub with no email waits on Grace's word about the function, since it means a redeploy; PR 7 waits on counsel's words
+blocker: PR 7 waits on counsel's words. The door for a sub with no email is built as v2.8265, on the send step's To line, with no change to the function.
 opinion: build PR 1 now, it is the paper he asked for and reads rows the Pay view already holds; settle the names before PR 3 prints a number under one; do not let a paper say invoice, receipt or owed until counsel has read the six marked sentences
 mockup: to-dos/sub-papers-statement-of-account/mockup.html
 ---

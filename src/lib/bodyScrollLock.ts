@@ -51,6 +51,25 @@ export interface ScrollLockBodyStyle {
 
 const state: { depth: number; scrollY: number } = { depth: 0, scrollY: 0 }
 
+/** Whoever reads whether the page is held, told when that changes: the first lock taken, the last let go. */
+const listeners = new Set<() => void>()
+
+function tell(): void {
+  for (const cb of listeners) cb()
+}
+
+/**
+ * Listen for the page starting to be held and being let go. The sentinel holds the lock while any blocking window is
+ * on screen, hand-made or not, so this is the one place that knows *a window is open*: the *new version* bar reads it
+ * (findings 408 and 440). The shape `useSyncExternalStore` wants, with `isBodyScrollLockHeld` as the read.
+ */
+export function subscribeBodyScrollLock(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => {
+    listeners.delete(cb)
+  }
+}
+
 function lift(root: ScrollLockRoot): void {
   root.classList.remove(SCROLL_LOCK_CLASS)
   root.style.removeProperty(SCROLL_LOCK_TOP_VAR)
@@ -73,6 +92,7 @@ export function acquireBodyScrollLock(root: ScrollLockRoot, win: ScrollLockWindo
     root.classList.add(SCROLL_LOCK_CLASS)
   }
   state.depth += 1
+  if (state.depth === 1) tell()
 
   let released = false
   return () => {
@@ -82,6 +102,7 @@ export function acquireBodyScrollLock(root: ScrollLockRoot, win: ScrollLockWindo
     if (state.depth > 0) return
     lift(root)
     win.scrollTo(0, state.scrollY)
+    tell()
   }
 }
 
@@ -124,6 +145,8 @@ export function healStrayScrollLock(root: ScrollLockRoot, bodyStyle: ScrollLockB
 
 /** Test-only escape hatch — the counter is module state shared across tests. */
 export function resetBodyScrollLockForTests(): void {
+  const wasHeld = state.depth > 0
   state.depth = 0
   state.scrollY = 0
+  if (wasHeld) tell()
 }

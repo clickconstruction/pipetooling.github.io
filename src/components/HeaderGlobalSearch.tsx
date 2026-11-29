@@ -47,6 +47,9 @@ import { supabaseBillSearchIo } from '../lib/materials/bills/billSearchIo'
 import { useLedgerDisplayPrefixes } from '../contexts/LedgerDisplayPrefixContext'
 import { effectiveJobLedgerNumber } from '../lib/ledgerDisplayPrefixes'
 import { buildFieldJobLookupCard, officeTelHref, type FieldJobLookupCard } from '../lib/fieldJobLookup'
+import { rereadJobsClosedToMe, useJobsClosedToMe } from '../hooks/useJobsClosedToMe'
+import { jobPapersPromptOnlyRole } from '../lib/jobs/jobPapers'
+import { JobPapersGateModal } from './jobs/JobPapersGateModal'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
 import type { LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 import {
@@ -85,6 +88,9 @@ type HeaderSearchResult = UnifiedSearchResult | HeaderBillResult
 
 const HEADER_ROW_MIN_HEIGHT = 'calc(1rem + 1.25em)'
 const MIN_HEADER_SEARCH_CHARS = 2
+/** The signing card stands over the search's own layers, as it does over the clock's. */
+const PAPERS_CARD_Z_INDEX = 1150
+const NO_LOCKED_JOBS: ReadonlySet<string> = new Set()
 
 /** When search is closed, skip ⌘K / Ctrl+K (and plain "s" on the dashboard) so we do not hijack typing in other fields. */
 function isTypingSurface(target: EventTarget | null): boolean {
@@ -207,6 +213,12 @@ export function HeaderGlobalSearchProvider({
   const [snapshotCustomerId, setSnapshotCustomerId] = useState<string | null>(null)
   /** Field lookup card (T5-01); opened on selecting a job result in field mode. */
   const [lookupCard, setLookupCard] = useState<FieldJobLookupCard | null>(null)
+  // A job this person must sign for first answers a search by its number alone (punch list #439, finding 9): its
+  // pick opens the signing card, never the read-only card, which would say the job has no address.
+  // Only a field login's box follows the lock: the office's box opens the job window, which prompts by itself.
+  const { closed: closedJobs } = useJobsClosedToMe(fieldLookup)
+  const lockedJobs = fieldLookup && !jobPapersPromptOnlyRole(authRole) ? closedJobs : NO_LOCKED_JOBS
+  const [papersJob, setPapersJob] = useState<string | null>(null)
   const [serviceTypes, setServiceTypes] = useState<Array<{ id: string; name: string }>>([])
   const [enabledBidServiceTypeIds, setEnabledBidServiceTypeIds] = useState<string[]>([])
   const [subcontractorServiceTypeIds, setSubcontractorServiceTypeIds] = useState<string[] | null>(null)
@@ -407,7 +419,8 @@ export function HeaderGlobalSearchProvider({
       // A supply house bill opens in the bill viewer, on the page its own link goes to (punch list #431).
       if (r.source === 'bill') navigate(fileHref('bills', r.id))
       else if (r.source === 'job' && fieldLookup) {
-        setLookupCard(buildFieldJobLookupCard(r, effectiveJobLedgerNumber(r.hcp_number, r.click_number)))
+        if (lockedJobs.has(r.id)) setPapersJob(r.id)
+        else setLookupCard(buildFieldJobLookupCard(r, effectiveJobLedgerNumber(r.hcp_number, r.click_number)))
       } else if (r.source === 'job') {
         const h = effectiveJobLedgerNumber(r.hcp_number, r.click_number) || '—'
         const n = (r.job_name ?? '').trim() || 'Job'
@@ -423,7 +436,7 @@ export function HeaderGlobalSearchProvider({
       } else navigate(`/estimates/${r.estimate_number}`)
       closeSearch()
     },
-    [navigate, closeSearch, bidPreview, jobDetailModal, fieldLookup],
+    [navigate, closeSearch, bidPreview, jobDetailModal, fieldLookup, lockedJobs],
   )
 
   /**
@@ -705,6 +718,17 @@ export function HeaderGlobalSearchProvider({
         onClose={() => setSnapshotCustomerId(null)}
       />
       {lookupCard ? <FieldJobLookupCardModal card={lookupCard} onClose={() => setLookupCard(null)} /> : null}
+      {papersJob ? (
+        <JobPapersGateModal
+          jobId={papersJob}
+          role={authRole}
+          zIndex={PAPERS_CARD_Z_INDEX}
+          onClose={() => setPapersJob(null)}
+          onOpenJob={() => {
+            void rereadJobsClosedToMe().then(() => setPapersJob(null))
+          }}
+        />
+      ) : null}
     </HeaderGlobalSearchContext.Provider>
   )
 }

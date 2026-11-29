@@ -22,6 +22,8 @@ mockup: to-dos/people-subs-what-we-owe/mockup.html
 
 # People → Subs shows what makes up what we owe each sub (#346)
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 4: the two teammates stay on the Subs roster with their chip, left out of the Active count. Call 5: the scoreboard keeps splitting a sheet by its names, and counts one person once when a sheet writes them twice. The clean-up press and call 6, whether a crew sheet is extra pay, are not picked: both are the owner's alone. Each pick can still be changed.
+
 ## The ask
 
 The owner, 2026-11-13, with a screenshot of People → **Subs**:
