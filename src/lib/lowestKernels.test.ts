@@ -95,6 +95,48 @@ describe('lowestKernels: the list as it should be', () => {
     expect(() => k.readLowestKernels(root)).toThrow(/tsconfig\.middle\.json/)
   })
 
+  it('follows every way a file reads another, one file at a time, and nothing a string only mentions', () => {
+    put(
+      'tsconfig.json',
+      JSON.stringify({
+        compilerOptions: { target: 'ES2020', module: 'ESNext', moduleResolution: 'bundler', jsx: 'react-jsx', strict: true, noEmit: true, skipLibCheck: true, baseUrl: '.', paths: { '@/*': ['src/*'] } },
+      }),
+    )
+    put(
+      'src/lib/ways.tsx',
+      [
+        '/// <reference path="../../supabase/functions/_shared/byReference.d.ts" />',
+        "export { again } from '../../supabase/functions/_shared/byExport'",
+        "import aliased from '@/lib/aliased'",
+        "import pkg from 'some-package'",
+        "export type T = import('../../supabase/functions/_shared/byType').T",
+        "export const later = () => import('../../supabase/functions/_shared/byCall')",
+        "export const words = \"import('../../supabase/functions/_shared/onlyWords')\"",
+        "export const drawn = <p>import x from '../../supabase/functions/_shared/onlyWords'</p>",
+        'export const all = [aliased, pkg]',
+        '',
+      ].join('\n'),
+    )
+    put('src/lib/aliased.ts', "import { viaAlias } from '../../supabase/functions/_shared/viaAlias'\nexport default viaAlias\n")
+    put('src/lib/adds.ts', "import './a'\ndeclare module '../../supabase/functions/_shared/addedTo' {\n  interface Added {\n    more: 1\n  }\n}\n")
+    put('node_modules/some-package/package.json', JSON.stringify({ name: 'some-package', version: '1.0.0', types: 'index.d.ts' }))
+    put('node_modules/some-package/index.d.ts', "import { inside } from '../../supabase/functions/_shared/onlyAPackage'\ndeclare const pkg: typeof inside\nexport default pkg\n")
+    for (const name of ['byExport', 'byType', 'byCall', 'viaAlias', 'addedTo', 'onlyWords', 'onlyAPackage']) {
+      put(`supabase/functions/_shared/${name}.ts`, 'export const again = 1\nexport type T = 1\nexport const viaAlias = 1\nexport const inside = 1\nexport interface Added {}\n')
+    }
+    put('supabase/functions/_shared/byReference.d.ts', 'declare const byReference: number\n')
+    expect(k.readLowestKernels(root).files).toEqual([
+      'supabase/functions/_shared/addedTo.ts',
+      'supabase/functions/_shared/byCall.ts',
+      'supabase/functions/_shared/byExport.ts',
+      'supabase/functions/_shared/byReference.d.ts',
+      'supabase/functions/_shared/byType.ts',
+      'supabase/functions/_shared/j.ts',
+      'supabase/functions/_shared/k.ts',
+      'supabase/functions/_shared/viaAlias.ts',
+    ])
+  })
+
   it('writes the list when it is behind, and then reads it as current', () => {
     k.writeLowestKernels(root)
     expect(list()).toBe(asList('../supabase/functions/_shared/j.ts', '../supabase/functions/_shared/k.ts'))

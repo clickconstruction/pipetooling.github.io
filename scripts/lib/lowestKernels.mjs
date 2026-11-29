@@ -26,7 +26,10 @@
  * They are written into this one list, so the lowest project holds every kernel and the middle one reads a
  * kernel as it reads any lowest file, by its declaration.
  *
- * It reads the two programs and checks no types: about six seconds.
+ * It reads one file at a time and checks no types: about four seconds, in a few hundred MB. Until 2026-11-29 it
+ * built one TypeScript program over both projects' files, which held every file's tree at once: about 1.9 GB
+ * on a pull request's own run and past Node's default 2 GB heap on the merge queue's build of the same pull
+ * request, where it took the type check down with it (an abort, which no `catch` sees).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
@@ -92,13 +95,8 @@ export function readLowestKernels(root) {
     }
     rootNames.push(...above.fileNames)
   }
-  const program = ts.createProgram({
-    rootNames,
-    options: { ...parsed.options, composite: false, incremental: false, tsBuildInfoFile: undefined, noEmit: true },
-  })
-  const files = program
-    .getSourceFiles()
-    .map((f) => posix(relative(root, f.fileName)))
+  const files = filesReadFrom(rootNames, parsed.options, root)
+    .map((f) => posix(relative(root, f)))
     .filter((f) => f.startsWith(KERNELS))
     .sort()
 
@@ -112,6 +110,78 @@ export function readLowestKernels(root) {
     added: files.filter((f) => !was.has(f)),
     gone: listed.filter((f) => !now.has(f)),
   }
+}
+
+/** A file TypeScript parses for its imports; a `.json` a file imports is named and not opened. */
+const PARSED = /\.(?:[cm]?tsx?|[cm]?jsx?)$/
+const SAYS_IMPORT = /\bimport\b\s*\(/
+
+/**
+ * Every file the roots read, the roots included, followed all the way down: what `ts.createProgram` would hold
+ * but for the libraries, which it reads and nothing here follows. One file is parsed, its imports are resolved
+ * as tsc resolves them (`ts.resolveModuleName`, the config's own options, `paths` included), and its tree is
+ * let go before the next is read, so the most held is one file's tree and the set of names.
+ *
+ * What counts as an import is what the compiler's own program counts: an `import` or `export … from` at the
+ * top of a file, an `import x = require('…')`, a `declare module '…'` that adds to a module, an `import('…')`
+ * call or an `import('…')` type anywhere in the file, and a `/// <reference path>`. A name that resolves into
+ * a package is not followed: no package reads a kernel.
+ */
+export function filesReadFrom(rootNames, options, root) {
+  const host = ts.sys
+  const cache = ts.createModuleResolutionCache(root, (f) => (host.useCaseSensitiveFileNames ? f : f.toLowerCase()), options)
+  const seen = new Set()
+  const queue = []
+  const take = (file) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    queue.push(file)
+  }
+  for (const file of rootNames) take(file)
+
+  while (queue.length) {
+    const file = queue.pop()
+    if (!PARSED.test(file)) continue
+    const text = host.readFile(file)
+    if (text === undefined) continue
+    const source = ts.createSourceFile(file, text, options.target ?? ts.ScriptTarget.ESNext, false)
+    const names = []
+    const fromStatements = (statements, nested) => {
+      for (const node of statements) {
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+          names.push(node.moduleSpecifier.text)
+        } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) {
+          names.push(node.moduleReference.expression.text)
+        } else if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) {
+          // In a module, `declare module './x'` adds to that file and tsc reads it. In a script it declares a
+          // module of that name, and only what its body imports is read.
+          if (!nested && ts.isExternalModule(source)) names.push(node.name.text)
+          else if (!nested && node.body && ts.isModuleBlock(node.body)) fromStatements(node.body.statements, true)
+        }
+      }
+    }
+    fromStatements(source.statements, false)
+    if (SAYS_IMPORT.test(text)) {
+      const visit = (node) => {
+        if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments.length >= 1 && ts.isStringLiteralLike(node.arguments[0])) {
+          names.push(node.arguments[0].text)
+        } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+          names.push(node.argument.literal.text)
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+    }
+    for (const name of names) {
+      const found = ts.resolveModuleName(name, file, options, host, cache).resolvedModule
+      if (found && !found.isExternalLibraryImport) take(found.resolvedFileName)
+    }
+    for (const ref of source.referencedFiles) {
+      const path = resolve(dirname(file), ref.fileName)
+      if (host.fileExists(path)) take(path)
+    }
+  }
+  return [...seen]
 }
 
 /** The same, and the file written again when it is behind. */
