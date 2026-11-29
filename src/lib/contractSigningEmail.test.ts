@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ORANGE_UNDER_WORDS, WORDS_ON_ORANGE } from './orangeUnderWords'
 import {
   buildContractSigningEmail,
   clampContractEmailIntro,
@@ -8,6 +9,7 @@ import {
   portalUrlForDisplay,
   splitIntroParagraphs,
   type ContractSigningEmailInput,
+  CONTRACT_SIGNING_EMAIL_PRESS,
 } from './contractSigningEmail'
 
 const base: ContractSigningEmailInput = {
@@ -41,7 +43,10 @@ describe('buildContractSigningEmail', () => {
     expect(html).toContain('For Misses Taunya &lt;TESTING&gt;')
     expect(html).toContain('Read the agreement (about 2 minutes)')
     expect(html).toContain('Type or draw your signature')
-    expect(html).toContain('bgcolor="#16283c"')
+    // Read and sign is safety orange's deep shade under white words (the owner's word, 2026-11-29). Navy is gone from it.
+    expect(html).toContain('bgcolor="#c75000"')
+    expect(html).not.toContain('<td bgcolor="#16283c"')
+    expect(html).toMatch(/<a href="[^"]+" style="[^"]*color:#ffffff;[^"]*background:#c75000;[^"]*">Read and sign<\/a>/)
     expect(html).toContain('>Read and sign</a>')
     expect(html).toContain('works until Sep 18, 2026')
     expect(html).toContain('it stays on your page.</strong> my.clickplumbing.com/misses-taunya-testing keeps your jobs')
@@ -110,5 +115,12 @@ describe('helpers', () => {
     expect(formatYmdForContractEmail('nope')).toBeNull()
     expect(portalUrlForDisplay('https://my.clickplumbing.com/dv-mechanical/')).toBe('my.clickplumbing.com/dv-mechanical')
     expect(splitIntroParagraphs('a\r\n\r\nb\nc\n\n\n')).toEqual(['a', 'b\nc'])
+  })
+})
+
+describe('Read and sign is the app’s safety orange (the owner’s word, 2026-11-29)', () => {
+  it('is the very shade the app fills an orange press with under white words, so the two cannot drift', () => {
+    expect(CONTRACT_SIGNING_EMAIL_PRESS.toLowerCase()).toBe(ORANGE_UNDER_WORDS.toLowerCase())
+    expect(WORDS_ON_ORANGE).toBe('#ffffff')
   })
 })
