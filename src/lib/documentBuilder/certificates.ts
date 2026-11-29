@@ -148,3 +148,24 @@ export function certificateBackEmail(job: string, missing: ReadonlyArray<string>
     lines: [`We checked your certificate of insurance against what ${job} asks.`, { title: 'It did not show:', items: [...missing] }, 'Please ask your insurance agent for a certificate that shows these. Then send it from your page.'],
   }
 }
+
+/**
+ * A send-back whose email did not go (punch list #416, walk 1j): the record stands, the card says why the email did
+ * not go, and a press sends the email alone again. `reason` is the email's own refusal, with the mail service's
+ * words when it gave any. A reason that already says the email did not go is not said twice.
+ */
+export function certificateBackUnsentWords(reason: string, turn: 'first' | 'again'): string {
+  const record = turn === 'first' ? 'It is marked as sent back.' : 'It is still marked as sent back.'
+  const why = reason.trim()
+  return /^The email did not go\b/.test(why) ? `${record} ${why}` : `${record} The email to them did not go. ${why}`.trim()
+}
+
+/** The press that sends the email alone again. It names the company, so it says who it reaches. */
+export function certificateEmailAgainLabel(company: string): string {
+  return `Email ${company} again`
+}
+
+/** The line once the email went on a later try. */
+export function certificateEmailWentWords(company: string): string {
+  return `The email went to ${company}.`
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { formatCompactNoteDateTime } from '../../utils/dateUtils'
@@ -795,6 +796,9 @@ function UnifiedNewCustomerRow({
 
 export type UnifiedNotesAddingKind = null | 'bid' | 'customer'
 
+/** **+ bid note** and **+ customer note** stood 21 to 25.5 px (punch list #426): a fingertip at a phone's width, as drawn at a desk. */
+const ADD_NOTE_TALL = phoneTall(0)
+
 export function UnifiedBidCustomerNotesActionButtons({
   addingKind,
   onAddingKindChange,
@@ -813,6 +817,7 @@ export function UnifiedBidCustomerNotesActionButtons({
         onClick={() => onAddingKindChange(addingKind === 'bid' ? null : 'bid')}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: ADD_NOTE_TALL,
           background: addingKind === 'bid' ? '#1d4ed8' : '#2563eb',
           color: 'white',
           border: 'none',
@@ -833,6 +838,7 @@ export function UnifiedBidCustomerNotesActionButtons({
         }}
         style={{
           padding: '0.25rem 0.65rem',
+          minHeight: ADD_NOTE_TALL,
           background: !customerId ? DEAD_PRESS_FILL : addingKind === 'customer' ? '#15803d' : '#15803d',
           color: !customerId ? DEAD_PRESS_TEXT : 'white',
           border: 'none',
