@@ -8,17 +8,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import type { DrawBill } from '../lib/subWorkOrders/drawTie'
+import type { DrawBill } from '../../lib/subWorkOrders/drawTie'
 
 const { io } = vi.hoisted(() => ({ io: { loadDrawTieSheet: vi.fn(), loadDrawTies: vi.fn(), saveDrawBill: vi.fn() } }))
 
-vi.mock('../lib/supabase', async () => {
-  const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
+vi.mock('../../lib/supabase', async () => {
+  const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
   return { supabase: makeSupabaseStub() }
 })
-vi.mock('../lib/subWorkOrders/drawTieIo', () => io)
+vi.mock('../../lib/subWorkOrders/drawTieIo', () => io)
 
-import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
+import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
 import { useDrawBillPick, type DrawBillAnswer } from './useDrawBillPick'
 
 installDomShims()

@@ -1,6 +1,6 @@
 /**
- * Types `components/jobs/useJobFormAutosaveSlice.ts` draws from, at home under `src/lib` so a hook can name them without
- * reading a component (punch list #434). The component exports them again.
+ * The types of the job form's autosave slice (`src/hooks/useJobFormAutosaveSlice.ts`), at home under `src/lib` so
+ * any hook can name them (punch list #434). The hook exports them again.
  */
 import type { CloseFlushOutcome } from './jobFormCloseFlush'
 

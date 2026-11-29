@@ -1,15 +1,4 @@
 # The imports that reach up a layer today (punch list #434). One a row: the file, an arrow, the file it reads.
 # `npm run check:layers` refuses any import that reaches up and is not here. The rule is in scripts/lib/layers.mjs.
-# This list only shrinks. `npm run check:layers -- --write` takes off the rows that are mended.
-# A row is added by hand alone, and only when a listed file was renamed.
-src/hooks/useDrawBillPick.tsx -> src/components/jobs/SubSheetDrawBillModal.tsx
-src/hooks/useScheduleDispatchAddBlockModal.ts -> src/components/schedule/ScheduleDispatchAddBlockModal.tsx
-src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskFinishSheet.tsx
-src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPercentSheet.tsx
-src/hooks/useTaskCardSheets.ts -> src/components/checklist/TaskPhotoSheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskChoiceSheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskDropSheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskHandOnSheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskMoveDaySheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskPassSheet.tsx
-src/hooks/useTaskDoerActs.tsx -> src/components/checklist/TaskStuckSheet.tsx
+# This list only shrinks, and since 2026-11-29 it is empty: no file reads a layer above it.
+# It stays empty (src/lib/layers.test.ts): an import that reaches up is mended, never listed.
