@@ -2,7 +2,7 @@
 name: "Intro to electrical: what is live, what the panel does, and where our work touches it"
 number: 120
 group: gated
-status: BUILT 2026-10-18 — the owner read the outline and said build it, with six changes written in below (the water heater's scope line, the jumper lesson moved up into Part 1, the hot wire in the plain ink, the shock numbers from the refresher, the final check at twenty and fourteen, the seven calls decided); PR 0 (the drawing language, Start here and all of Power in, ten lessons, three drawn, the seed row off and offered) is v2.5614; PR 1 (Power in drawn, the seven held-back figures) is v2.5615; PR 2 (The devices, lessons 11 to 18 and eight figures) is v2.5616; PR 3 (The two together, lessons 19 to 25 as seven strips) is v2.5617; PR 4 (On the job, lessons 26 to 30, the course whole at thirty) is v2.5618; four more drawings (the subpanel, the three-way, the stud setback, the heater bond) are v2.5620; the fourteen-year-old pass (every trade word given its plain words where it is first met, no word first met in a quiz option or a caption, one subject and three Numbers a lesson, the measurement in its fragment) is v2.5622; the plumbing pass's term-first-use rule extended to fifty-five electrical terms is v2.5623; the reader was named 2026-11-01, Brian Helbrow, the licensed electrician; every `from:` cites the published page or the owner until his read-through, and the first page's blank waits for his name and the code cycle
+status: BUILT 2026-10-18 — the owner read the outline and said build it, with six changes written in below (the water heater's scope line, the jumper lesson moved up into Part 1, the hot wire in the plain ink, the shock numbers from the refresher, the final check at twenty and fourteen, the seven calls decided); PR 0 (the drawing language, Start here and all of Power in, ten lessons, three drawn, the seed row off and offered) is v2.5614; PR 1 (Power in drawn, the seven held-back figures) is v2.5615; PR 2 (The devices, lessons 11 to 18 and eight figures) is v2.5616; PR 3 (The two together, lessons 19 to 25 as seven strips) is v2.5617; PR 4 (On the job, lessons 26 to 30, the course whole at thirty) is v2.5618; four more drawings (the subpanel, the three-way, the stud setback, the heater bond) are v2.5620; the fourteen-year-old pass (every trade word given its plain words where it is first met, no word first met in a quiz option or a caption, one subject and three Numbers a lesson, the measurement in its fragment) is v2.5622; the plumbing pass's term-first-use rule extended to fifty-five electrical terms is v2.5623; the reader was named 2026-11-01, Brian Helbrow, the licensed electrician; every `from:` cites the published page or the owner until his read-through; the first page's *Read by* blank was taken off in v2.8239 (2026-11-21), so the line names no reader until one has read the course
 summary: >
   The third training course: thirty five-minute lessons on how a house's electrical system
   works, for the plumbing crew that works beside it. Understanding, not doing. Part 1 is power
@@ -274,7 +274,7 @@ own, checked by the reader, with no question that asks how to do electrical work
 
 **`course.md`**: `title: Intro to electrical`, `line: An introduction, not a licence. Nothing here
 lets anyone do electrical work. Read by: (the reader's name and the code cycle go here)` until Brian
-Helbrow has read it (the owner named him 2026-11-01), then his name and the cycle in its place, `final_draw: 20`, `final_pass: 14`,
+Helbrow has read it (the owner named him 2026-11-01), then his name and the cycle in its place (the blank was taken off in v2.8239, so the line ends at *…do electrical work.* until then), `final_draw: 20`, `final_pass: 14`,
 `lessons: 30`, `minutes: 165`, and `## Parts` as `0. Start here`, `1. Power in`,
 `2. The devices`, `3. The two together`, `4. On the job`.
 
@@ -354,7 +354,8 @@ Not drawn, on purpose: a figure inside a check question (#116's open call 3), th
 1. **Who reads it.** Both: a published source for every number and a licensed reader for the
    result, whose name and the code cycle go on the course's first page. Until the owner names the
    reader, `course.md`'s `line` carries *Read by: (the reader's name and the code cycle go here)*
-   and every `from:` cites the published page or the owner.
+   and every `from:` cites the published page or the owner. The blank was taken off in v2.8239,
+   and a name and a code cycle go back on the line once a licensed person has read the course.
 2. **Who must take it.** Offered to every role and required of nobody for the first version. The
    owner flips helpers to required after the reader signs off.
 3. **The office.** Offered.

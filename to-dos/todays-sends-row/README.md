@@ -20,6 +20,8 @@ opinion: build — the row is picked and small; the window is client-only; the r
 
 # Today's sends and The office's round: two Dashboard cards that say what is wanted
 
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The window behind the press is built as drawn, section 3 of the mock-up (M, client only). The name changes to *Texts to send*, as its own PR after the window, and its two function deploys take their turn on the managing session's slot. The Customers row has no pick on this card, so it is not picked here: it is with the managing session. Each pick can still be changed.
+
 The mock-up is [`mockup.html`](mockup.html). Vite dev serves it at `/to-dos/todays-sends-row/mockup.html`.
 Every name, text, phone number and count on it is made up. The repo is public, so nothing from the owner's
 screenshot is copied here: no count, no figure and no picture.

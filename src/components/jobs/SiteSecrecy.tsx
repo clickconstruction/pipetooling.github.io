@@ -326,7 +326,7 @@ export function SiteSecrecy({ site, role, outside = null, io = supabaseSiteSecre
               ) : papers == null ? (
                 <p style={muted}>Loading…</p>
               ) : papers.length === 0 ? (
-                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={W.noPapersTail} {...(canBuild ? { orNext: { label: KEPT_WINDOW_WORDS.open, onPress: () => setBuilderOpen(true) } } : {})} />
+                <EmptyState compact finger main={W.noPapers} next={{ label: W.openLibrary, onPress: () => setLibraryOpen(true) }} tail={canBuild ? W.noPapersTailOr : W.noPapersTail} {...(canBuild ? { orNext: { label: KEPT_WINDOW_WORDS.open, onPress: () => setBuilderOpen(true) } } : {})} />
               ) : (
                 <div role="radiogroup" aria-label={W.pickPaper} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   {papers.map((p) => {

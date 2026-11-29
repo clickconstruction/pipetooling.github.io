@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
-import { LIBRARY_DELETE_PRESS, libraryPressName } from '../../lib/contracts/libraryPressName'
+import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
@@ -174,6 +174,11 @@ export function ContractBookModal({
       return a.sequence_order - b.sequence_order
     })
   }, [templateDocuments, templateById])
+
+  // A paper the list draws once a packet: its presses say the packet too, so no two read alike (finding 461).
+  const repeatedNames = useMemo(() => repeatedPaperNames(sortedRows.map((r) => r.document_name)), [sortedRows])
+  const pressName = (press: string, row: { document_name: string; template_id: string }): string =>
+    libraryPressName(press, row.document_name, repeatedNames.has(paperNameKey(row.document_name)) ? templateById.get(row.template_id)?.name : null)
 
   useEffect(() => {
     if (!open) {
@@ -753,7 +758,7 @@ export function ContractBookModal({
                         {onQuickSend && hasLoadableContent ? (
                           <button
                             type="button"
-                            aria-label={libraryPressName('Send to…', row.document_name)}
+                            aria-label={pressName('Send to…', row)}
                             onClick={() => onQuickSend(row.document_name)}
                             title={`Send ${row.document_name} to a person`}
                             style={{
@@ -802,7 +807,7 @@ export function ContractBookModal({
                               ? 'Open a full-page preview in a new tab'
                               : 'Add a library body to enable preview'
                           }
-                          aria-label={libraryPressName('Preview', row.document_name)}
+                          aria-label={pressName('Preview', row)}
                             onClick={() => openContractBookEntryPreview(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
@@ -822,7 +827,7 @@ export function ContractBookModal({
                           id={`contract-book-view-trigger-${row.id}`}
                           aria-expanded={viewingId === row.id}
                           aria-controls={`contract-book-view-${row.id}`}
-                          aria-label={libraryPressName('View', row.document_name)}
+                          aria-label={pressName('View', row)}
                             onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
                           style={{
                             padding: '0.25rem 0.55rem',
@@ -838,7 +843,7 @@ export function ContractBookModal({
                         </button>
                         <button
                           type="button"
-                          aria-label={libraryPressName('Edit', row.document_name)}
+                          aria-label={pressName('Edit', row)}
                             onClick={() => startEdit(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
@@ -1121,7 +1126,7 @@ export function ContractBookModal({
                               type="button"
                               onClick={() => setBookEntryDeleteConfirmOpen(true)}
                               disabled={saving || deleting}
-                              aria-label={libraryPressName(LIBRARY_DELETE_PRESS, row.document_name)}
+                              aria-label={pressName(LIBRARY_DELETE_PRESS, row)}
                               style={{
                                 padding: '0.4rem 0.85rem',
                                 fontWeight: 600,

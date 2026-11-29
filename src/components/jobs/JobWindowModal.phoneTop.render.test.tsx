@@ -101,6 +101,8 @@ describe('JobWindowModal · the top on a phone', () => {
     for (const b of pins) expect(parseFloat(String(b.style.width))).toBe(44)
     const strip = screen.getByRole('tablist', { name: 'Job window tabs' })
     expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Job', 'Edit', 'Bill', 'Costs', 'History', 'Documents', 'Materials', 'Map'])
+    // Finding 464: each tab stood 40 px. A thumb's 44 now.
+    for (const t of within(strip).getAllByRole('tab')) expect(parseFloat(t.style.minHeight), t.textContent ?? '').toBe(44)
     expect(strip.getAttribute('data-navtrack')).toBe('job-window')
     expect(strip.style.overflowX).toBe('auto')
     expect(within(strip).queryByRole('button', { name: /what this window holds/i })).toBeNull()

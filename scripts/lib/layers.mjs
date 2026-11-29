@@ -13,6 +13,10 @@
  *
  * A test may import anything: the tests are programs of their own and read every project.
  * `src/contexts` is not ruled for the hooks yet: 50 hooks read 8 contexts, and where each context sits is undecided.
+ *
+ * The components and the contexts have a rule since the split's step 6a: with the hooks they are to be one project
+ * under the pages, and on 2026-11-29 two components read a type of `src/pages/Jobs.tsx` and nothing else reached
+ * up. Those two are mended, so this rule starts with no row on the list.
  */
 
 /** Lowest first. `from` holds the folders a rule speaks for, `above` the folders its files may not read. */
@@ -23,6 +27,7 @@ export const LAYER_RULES = [
     above: ['src/hooks/', 'src/contexts/', 'src/components/', 'src/pages/', 'src/test/'],
   },
   { name: 'hooks', from: ['src/hooks/'], above: ['src/components/', 'src/pages/', 'src/test/'] },
+  { name: 'components', from: ['src/components/', 'src/contexts/'], above: ['src/pages/', 'src/test/'] },
 ]
 
 /** Where the list lives, from the repo root. */
@@ -34,7 +39,7 @@ const DECLARATION = /\.d\.ts$/
 /** A file straight under `src` (App.tsx, main.tsx, sw.ts): the top of the app, above every layer. */
 const ROOT_FILE = /^src\/[^/]+$/
 
-/** The rule a file answers to, or undefined: a test, a declaration file and a file of an upper folder answer to none. */
+/** The rule a file answers to, or undefined: a test, a declaration file, a page and a file straight under `src` answer to none. */
 export function ruleFor(file) {
   if (!CODE.test(file) || TEST.test(file) || DECLARATION.test(file)) return undefined
   return LAYER_RULES.find((rule) => rule.from.some((dir) => file.startsWith(dir)))
@@ -140,8 +145,8 @@ export function outcomeLines({ added, mended, kept }) {
       '',
       'The rule: a file under src/lib, src/utils, src/types, src/constants or src/content reads nothing from src/hooks,',
       'src/contexts, src/components, src/pages or src/test, a type included. A hook reads nothing from src/components,',
-      'src/pages or src/test. The type check is being cut into projects by layer (punch list #434), and a project',
-      'cannot read one above it. A test may import anything.',
+      'src/pages or src/test, and a component or a context nothing from src/pages or src/test. The type check is being',
+      'cut into projects by layer (punch list #434), and a project cannot read one above it. A test may import anything.',
       '',
       'The mend: give the type or the constant its home in the lower layer, and import it from there. The upper file',
       'can export it again, so nothing else changes. When a file on the list was only renamed, change its path in',

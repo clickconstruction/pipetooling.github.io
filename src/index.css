@@ -5921,6 +5921,11 @@ tr.gcNoticeBandRow[data-flash='yes'] > td:first-child {
 .messagesTopBar.isControls {
   position: static;
 }
+/* The search glass is a 30 px circle (finding 477). In the phone's controls row it reaches 7 px past its edge on
+   every side, a thumb's 44 px, without moving the circle or the row: 8 px from inside its 1 px line. The row's own gap
+   is 8 px, so the reach lies over no neighbour. */
+.messagesTopBar.isControls .messagesGlass { position: relative; }
+.messagesTopBar.isControls .messagesGlass::after { content: ''; position: absolute; inset: -8px; }
 .messagesTopTitle {
   margin: 0 0.15rem;
   font-size: 1rem;
@@ -7164,6 +7169,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 .vipWorked[data-tone='green'] { color: var(--text-green-700); }
 /* The wait chip by a name on Messages (v2.8773, `OurMoveChip`): the number keeps the chip's own amber, and stands a step heavier than the chip's 600. */
 .waitChip .vipWorked { color: inherit; font-weight: 800; }
+/* The Lien desk's notice pane (punch list #399): a value inside a line whose colour is the message (a correction's amber, a hold's red, a promise's green, the letter chip's blue) keeps that colour. */
+.lienNoticeTone .vipWorked { color: inherit; }
 .vipLocked { font-weight: 600; color: var(--text-base); border-bottom: 1px dashed var(--border-strong); }
 .vipTag { padding: 0 0.35rem; border: 1px dashed var(--border-strong); border-radius: 3px; color: var(--text-muted); font-size: 0.65625rem; font-weight: 700; line-height: 1.6; white-space: nowrap; }
 .vipDefaultWord { color: var(--text-muted); font-size: 0.8em; }
@@ -7931,6 +7938,23 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   .contractLibraryTabs { gap: 0; flex-wrap: wrap; }
   .contractLibraryTab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0.5rem 0.3rem; font-size: 0.8125rem; white-space: nowrap; }
 }
+/* The Contract library's Packets and Scope tabs (punch list #376, findings 436 to 438, 456 and 457). Each has two
+   parts, a list to pick from and what is picked. At a desk they stand side by side. Side by side at 375 px the second
+   part was 47 px wide, a word a line, and the window slid sideways under rows that could not fit. Under 640 px the
+   two parts stack. A Scope item's words take a whole line there and its presses go under them. */
+.contractLibraryTwoParts { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 1rem; }
+.contractScopeRow { display: flex; }
+.contractScopeRowWords { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .contractLibraryTwoParts { grid-template-columns: minmax(0, 1fr); }
+  .contractScopeRow { flex-wrap: wrap; justify-content: flex-end; }
+  .contractScopeRowWords { flex: 1 1 100%; }
+}
+/* The library's presses and boxes for a thumb: none under 44 px, and a tick's whole line is its press. */
+@media (pointer: coarse), (max-width: 640px) {
+  .contractLibraryPress, .contractLibraryField, .contractLibraryTick { min-height: 44px; }
+  .contractScopePress { min-height: 44px; min-width: 44px; }
+}
 /* The Pay calendar's word press (punch list #323): a line of small words that opens the window. The underline alone
    marks it, in the colour of the words beside it; dotted at rest, solid on hover, thicker for the keyboard. */
 .payCalendarPress {
@@ -7966,7 +7990,9 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
    types at 16 px so a phone does not zoom in, a tick's whole line is its press, and the two pairs stack: the pay day
    over *of* and its month, the clause number over the clause's words. The door on a job's Pay calendar row
    (`.payCalendarDoor`, finding 430) reaches 44 px above and below its line without moving its words, as a value's
-   press does. Only that door: other word presses stand one under the other, where a reach would lie over a neighbour. */
+   press does. Its row lets the value wrap (`valueWraps` on `JobFormFactRow`), since a box that hides what runs past it
+   cuts the reach to the words. Only that door: other word presses stand one under the other, where a reach would lie
+   over a neighbour. */
 @media (pointer: coarse), (max-width: 640px) {
   .payCalPress, .payCalField, .payCalTick { min-height: 44px; }
   .payCalField { font-size: 16px; }
@@ -7976,6 +8002,9 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   .payCalOf { display: flex; align-items: center; gap: 6px; }
   .payCalOf > select { flex: 1 1 auto; min-width: 0; }
   .payCalClauseWords { flex: none; }
+  /* A pick box takes a height (finding 454). A phone's Safari writes its own min-height on a native pick box whose
+     height is auto, over the 44 px above, so the three pick boxes stood 36 px beside type boxes of 44. */
+  select.payCalField { height: 44px; }
   .payCalendarDoor { position: relative; }
   .payCalendarDoor::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 }
