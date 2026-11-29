@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened
+keywords: document builder, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
 The Document builder is a tab on Documents that holds builders. A builder makes one kind of paper from a few settings.
@@ -140,7 +140,7 @@ A GC here is a customer who is the GC on a job with you. The card **Send it to a
 
 The GC gets an email with a link to their own page. The builder is on that page. One about a job sits under that job's name. One about all their jobs sits at the top.
 
-A GC can look only. The GC walks the builder and reads each level. Nothing they pick comes back to you.
+A GC can look only, until you say otherwise. The GC walks the builder and reads each level. Nothing they pick comes back to you. To change that, see [Let a GC send their picks](#let-a-gc-send-their-picks).
 
 To see both before you send, open [What customers see](/settings?tab=settings-what-customers-see) and find the general contractor strip. *Secrecy on their jobs: the email* is the email. *Secrecy on their jobs: on their portal* is their page. Both are samples with made-up names, and nothing pressed there is sent.
 
@@ -170,6 +170,31 @@ Under the button, the card says who it held and why. Many GCs held for one reaso
 **Send it again** and **Tell them it changed** go grey when they cannot send. The line under the button says why, and what to do first. When their page is off, that line has {{button:outline-blue|Turn their page on}}.
 
 Each send is kept under [Sent copies](/documents?tab=sent) on Documents.
+
+## Let a GC send their picks
+
+The card **What a GC can do** sits under **Send it to a GC**, on the **Share** side. It has two choices.
+
+- **Look only** is how every builder starts. The GC walks the builder and nothing comes back to you.
+- **Look, then send their picks** gives the GC one more button. The last step of their walk reads *Send these picks*, with your company's name.
+
+Press a choice to switch. The switch is for every GC you sent this builder to. It changes no words and makes no new revision.
+
+A GC's picks are the level they put each topic on. The picks set nothing. No paper, no job and no send changes. You read them and decide what to do.
+
+The picks land under **Picks sent to you**, newest first.
+
+- The row names the GC and the day they sent.
+- {{chip:gray|Elevated, 1 page off it}} is their basis, and how many topics they moved off it.
+- {{chip:blue|New}} shows until someone opens the row.
+
+Press {{button:outline-blue|Open}} to read where they put each topic. A topic off their basis says so. Opening a row marks it as read, with your name and the day.
+
+A GC who sends again leaves a second row. The first one stays.
+
+Picks made on an older revision say which one. Read them against the builder as it is published now.
+
+On the GC's page, the button goes grey once their picks are sent. It wakes when they move a topic. The sample page and a preview send nothing.
 
 ## Walk the Sub NDA
 
