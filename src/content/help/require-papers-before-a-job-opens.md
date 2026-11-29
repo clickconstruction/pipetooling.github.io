@@ -183,6 +183,8 @@ The paper may not be written yet. Press **Open the Contract library** in the pan
 
 With nothing to pick, the panel says *Nothing in the Contract library can be picked yet*. The same press sits in that line. How to write a paper is in [manage the contract library and packets](/help/manage-the-contract-library-and-packets).
 
+A job at the same address may not be in the development. Such a job is not shut. The panel says how many there are, above the blue button. Press **Put the N in** there to put them in first. While secrecy is on, the block says the same of any job still outside.
+
 Every job in the development now carries the paper. Each person signs once, and that signature covers every job there. A job added to the development later takes the paper too.
 
 A sub is an outside company and is not asked this paper. The sub's row in a job's table reads *not asked*.

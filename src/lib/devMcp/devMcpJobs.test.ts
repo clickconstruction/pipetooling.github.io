@@ -289,10 +289,10 @@ describe('newJobDryRun — the plan', () => {
     expect(newJobDryRun(p({ bill_to_party: 'gc', gc_customer_id: GC }), world())).toMatchObject({ ok: false, refused: expect.stringContaining('GC customer') })
   })
   it('refuses a live job already wearing the name unless allow_duplicate_name, naming the jobs', () => {
-    const w = world({ sameName: [{ id: 'j1', job_name: 'ZZ TEST seat walk', status: 'working', click_number: '972', hcp_number: '' }] })
-    expect(newJobDryRun(p(), w)).toMatchObject({ ok: false, refused: expect.stringContaining('JP972 (working)') })
+    const w = world({ sameName: [{ id: 'j1', job_name: 'ZZ TEST seat walk', status: 'working', click_number: '9003', hcp_number: '' }] })
+    expect(newJobDryRun(p(), w)).toMatchObject({ ok: false, refused: expect.stringContaining('JP9003 (working)') })
     const dry = newJobDryRun(p({ allow_duplicate_name: true }), w)
-    expect(dry).toMatchObject({ ok: true, reply: { same_name_live_jobs: [{ id: 'j1', label: 'JP972', status: 'working' }] } })
+    expect(dry).toMatchObject({ ok: true, reply: { same_name_live_jobs: [{ id: 'j1', label: 'JP9003', status: 'working' }] } })
   })
   it('hashes the payload with the row and the owner, so a changed customer email or owner refuses the apply', async () => {
     const a = newJobDryRun(p(), world())
@@ -309,7 +309,7 @@ describe('newJobDryRun — the plan', () => {
 
 describe('the words after', () => {
   it('names the job by its number, else its name, and says the next press', () => {
-    expect(jobShortLabel({ click_number: '972' })).toBe('JP972')
+    expect(jobShortLabel({ click_number: '9003' })).toBe('JP9003')
     expect(jobShortLabel({ hcp_number: 'HCP-12' })).toBe('HCP-12')
     expect(jobShortLabel({ job_name: 'ZZ TEST seat walk' })).toBe('ZZ TEST seat walk')
     const words = jobAppliedWords({ id: 'j9', job_name: 'ZZ TEST seat walk', click_number: '', hcp_number: '' }, { asked: 'service', saved: true })
@@ -361,7 +361,7 @@ describe('the update verbs (v2.6793, PR 2)', () => {
     expect(jobUpdateInput('plan_job_update', { update: { job_id: JOBID, set: { customer_id: 'robert' } } })).toMatchObject({ ok: false, error: expect.stringContaining('find_customer') })
     expect(jobUpdateInput('plan_job_update', { update: { job_id: JOBID, set: { kind: 'repair' } } })).toMatchObject({ ok: false, error: expect.stringContaining('kind') })
     expect(jobUpdateInput('plan_job_update', { update: { job_id: JOBID, status: 'done' } })).toMatchObject({ ok: false, error: expect.stringContaining('status is one of') })
-    expect(jobUpdateInput('plan_job_update', { update: { job_id: 'JP972', status: 'working' } })).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
+    expect(jobUpdateInput('plan_job_update', { update: { job_id: 'JP9003', status: 'working' } })).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
     expect(jobUpdateInput('apply_job_update', { update: { job_id: JOBID, status: 'working' } })).toMatchObject({ ok: false, error: expect.stringContaining('plan_hash') })
     expect(writeRpcBody('apply_job_update', { update: { job_id: JOBID, status: 'working' }, plan_hash: HASH })).toMatchObject({ ok: true, rpc: null, step: 'apply', planHash: HASH, target: JOBID })
   })

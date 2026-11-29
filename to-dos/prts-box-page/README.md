@@ -130,7 +130,7 @@ What a web app cannot do, so the design does not try: Brother's b-PAC kit is Win
 
 The owner's third ask, 2026-11-09: the printed code should read `PRTS.CO/B/4F2A-9C18`, four characters, a dash, four characters, so a person can relay it over the phone, while `4F2A9C18` keeps working and the QR stays as small as possible.
 
-Two facts make this cheap. **The reader already takes the dash**: `normalizeBoxCode` strips everything that is not a letter or a digit before it checks for eight, and its test already holds `7D75-9246` → `7D759246`, so `/b/4f2a-9c18` opens the box today, and the Cloudflare rule passes a dash through untouched. **The dash would not grow the QR**: the labels draw the code at level M, where a 21-module code holds 20 characters, and `PRTS.CO/B/4F2A-9C18` is 19. The design still keeps the QR bare as asked, since the camera never reads the dash and 18 characters leaves the most room for error correction; the card notes that the dashed form would fit so the choice is on record.
+Two facts make this cheap. **The reader already takes the dash**: `normalizeBoxCode` strips everything that is not a letter or a digit before it checks for eight, and its test already holds `1A2B-3C4D` → `1A2B3C4D`, so `/b/4f2a-9c18` opens the box today, and the Cloudflare rule passes a dash through untouched. **The dash would not grow the QR**: the labels draw the code at level M, where a 21-module code holds 20 characters, and `PRTS.CO/B/4F2A-9C18` is 19. The design still keeps the QR bare as asked, since the camera never reads the dash and 18 characters leaves the most room for error correction; the card notes that the dashed form would fit so the choice is on record.
 
 So the change is one pure function and the places people read the code: `boxCodeWords(id)` → `4F2A-9C18` and `boxAddressWords(id)` → `prts.co/b/4F2A-9C18` in `labels.ts`, used by the sheet label's line under the QR and its address sentence, the manifest's code and foot, the tape strip, the Copy the label code press (the clipboard gets the dashed form, since a person pastes it into Brother's app and the printer's own QR reads either), the public page's words (*4F2A-9C19 is not a box on any job*) and the typed-code box on the bare `/b` page, which puts the dash in as the person types and takes it back out before asking. The QR's value stays `boxUrl`, the bare capitals. `box-read` strips the dash before its eight-hex check, so both forms open the box and the dashed form never counts as a miss.
 
@@ -185,7 +185,7 @@ Designed 2026-11-09 from the owner's ask of that morning; the tape labels and th
 
 | PR | What | Landed |
 |---|---|---|
-| 1 · #7469 · v2.6796 | `/b` on the three field allow-lists; the code reads `7D75-9246` on the sheet label and the manifest | 2026-11-09 |
+| 1 · #7469 · v2.6796 | `/b` on the three field allow-lists; the code reads `1A2B-3C4D` on the sheet label and the manifest | 2026-11-09 |
 | 2 · #7473 · v2.6797 | `box-read` (the code, the lines from `on_site_job_summary`, the newest photo streamed from Drive, the guess guard, the view row) and the public page; `/b/:code` out of the Layout; Sign in to change a count | 2026-11-09, `box-read` and `dev-mcp` deployed |
 | 3 · #7474 · v2.6799 | `?find=` scoped to the scanned box's job; Find a part on this site; `/b` Scan a label; the second Cloudflare rule mirrored | 2026-11-09, `box-read` redeployed; the rule made live 2026-11-17 (`scripts/cloudflare/prts-co-redirect.md`) |
 | 4 · #7475 · v2.6800 | Export the labels as a CSV; Copy the label code on the phone | 2026-11-09 |
