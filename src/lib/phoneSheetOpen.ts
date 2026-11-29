@@ -6,9 +6,18 @@
  *
  * `PhoneSheet` marks itself here for as long as it is drawn as a sheet. Pure module state with a subscribe, the
  * shape of `modalStack.ts`; `useSyncExternalStore` is the React glue.
+ *
+ * A window that fills a phone has no free band at all (finding 351, the owner's pick of 2026-11-28). The task window
+ * (`TaskWindowShell`) docks to the top and keeps its sentence and Send at its foot. The On site tab's sheet (`Sheet` in
+ * `OnSiteSheet.tsx`) takes the whole room with the keys up. A thread (`ThreadWindow`) is the whole screen. At the
+ * bottom the pill covered each one's last press, and at the top it covered the task window's title and its ×
+ * (finding 348's trade). Each marks itself here as such a window, a second count beside the sheets', and the pill
+ * waits: it is not drawn while one is open and shows at the bottom the moment the last one closes. The cost is that a
+ * person who keeps a thread open on a phone is not told of a new version until they close it.
  */
 
 let open = 0
+let windows = 0
 const listeners = new Set<() => void>()
 
 function tell(): void {
@@ -32,6 +41,23 @@ export function isPhoneSheetOpen(): boolean {
   return open > 0
 }
 
+/** A window that fills a phone is on the screen from this call until the returned function is called. Calling it twice counts once. */
+export function markPhoneWindowOpen(): () => void {
+  windows += 1
+  tell()
+  let closed = false
+  return () => {
+    if (closed) return
+    closed = true
+    windows = Math.max(0, windows - 1)
+    tell()
+  }
+}
+
+export function isPhoneWindowOpen(): boolean {
+  return windows > 0
+}
+
 export function subscribePhoneSheetOpen(cb: () => void): () => void {
   listeners.add(cb)
   return () => {
@@ -51,8 +77,30 @@ export function updatePillPlace(sheetOpen: boolean): { top: string } | { bottom:
   return sheetOpen ? { top: UPDATE_PILL_TOP } : { bottom: UPDATE_PILL_BOTTOM }
 }
 
+export type UpdatePillStand = 'bottom' | 'top' | 'wait'
+
+/**
+ * Pure: where the pill stands, or that it waits. A window that fills a phone wins over a sheet opened on it, since
+ * the window still holds the top. `held` is a pill the person is in the middle of answering, the warning over typed
+ * words or *Updating…*: that one never goes from under their hand, and stands where it would with no such window.
+ *
+ * `pageHeld` is a phone whose page is held still, which is while any window is open (`bodyScrollLock.ts`). Only three
+ * windows mark themselves above, and some 670 files draw one by hand: a tall one stands its last press where the pill
+ * is (the Contract library's list, a signed paper's **Open the PDF**, findings 408 and 440). So on a phone the pill
+ * waits for any window to close (picked on the default, run 10). A sheet keeps its own rule, since it leaves the top
+ * free. The cost is the one a thread already has: with a window open on a phone, a new version is not told until it
+ * closes.
+ */
+export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; pageHeld?: boolean; held?: boolean }): UpdatePillStand {
+  if (input.windowOpen && !input.held) return 'wait'
+  if (input.sheetOpen) return 'top'
+  if (input.pageHeld && !input.held) return 'wait'
+  return 'bottom'
+}
+
 /** Test seam: the store is module state. */
 export function resetPhoneSheetOpenForTests(): void {
   open = 0
+  windows = 0
   listeners.clear()
 }

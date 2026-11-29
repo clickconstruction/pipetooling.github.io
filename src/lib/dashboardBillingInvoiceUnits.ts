@@ -6,7 +6,7 @@
  * `jobs_ledger_invoices` select used by the loaders.
  */
 import type { Database } from '../types/database'
-import type { InvoiceWithJobLike } from '../components/jobs/BilledPaymentConfirmationModal'
+import type { InvoiceWithJobLike } from './jobs/invoiceWithJobLike'
 import { isAssistantLike } from './subcontractorLikeRole'
 import { type JobBillingContext } from './jobBillingContext'
 import { type ReadyToBillDashboardUnit as ReadyToBillDashboardUnitBase } from './buildReadyToBillDashboardUnits'

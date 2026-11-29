@@ -267,7 +267,7 @@ export function defaultSetName(kind: PlanSetKind, existing: ReadonlyArray<Pick<P
   return `${label} ${n}`
 }
 
-/** The name an as-built starts with: *As-built · JP972 · 2026-11-01*. */
+/** The name an as-built starts with: *As-built · JP9003 · 2026-11-01*. */
 export function defaultAsBuiltName(jobLabel: string, ymd: string): string {
   return `As-built · ${jobLabel} · ${ymd}`
 }

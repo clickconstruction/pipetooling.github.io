@@ -58,3 +58,30 @@ describe('JobFormFactRow: the press count', () => {
     expect(opened).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * A value is held to one line and cut with an ellipsis. A value that carries its own press is not: at 380 px the
+ * clamp cut the Pay calendar door's reach to the 23 px of its words, and hid the door behind a payer's name of 25
+ * letters (finding 430, seen again on a phone). `valueWraps` lets such a value run onto more lines, whole.
+ */
+describe('JobFormFactRow: a value that wraps', () => {
+  const valueBox = (view: ReturnType<typeof render>, label: string) =>
+    view.container.querySelector(`[data-fact-row="${label}"] [data-testid="door"]`)!.parentElement as HTMLElement
+
+  it('holds a plain value to one line, cut with an ellipsis', () => {
+    const view = render(<JobFormFactRow label="Customer" value={<span data-testid="door">ZZ Test Builders</span>} />)
+    expect(valueBox(view, 'Customer').style.overflow).toBe('hidden')
+    expect(valueBox(view, 'Customer').style.whiteSpace).toBe('nowrap')
+    expect(valueBox(view, 'Customer').style.textOverflow).toBe('ellipsis')
+  })
+
+  it('cuts nothing of a value that wraps, and breaks a word too long for its line', () => {
+    const view = render(<JobFormFactRow label="Pay calendar" valueWraps value={<button type="button" data-testid="door">Set a pay calendar…</button>} />)
+    const box = valueBox(view, 'Pay calendar')
+    expect(box.style.overflow).toBe('')
+    expect(box.style.whiteSpace).toBe('')
+    expect(box.style.textOverflow).toBe('')
+    expect(box.style.overflowWrap).toBe('anywhere')
+    expect(parseFloat(box.style.minWidth)).toBe(0)
+  })
+})

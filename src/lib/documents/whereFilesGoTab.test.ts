@@ -55,8 +55,8 @@ const answer = {
 }
 
 const job = (over: Partial<WhereFilesGoJob>): WhereFilesGoJob => ({
-  id: '7d759246-8476-4a37-884f-ed1562d5663f',
-  hcp_number: '972',
+  id: '1a2b3c4d-0000-4000-8000-000000009003',
+  hcp_number: '9003',
   job_name: 'Oak Hollow Bldg C',
   customer_name: 'Oak Hollow HOA',
   job_address: '14 Oak Hollow Dr',
@@ -125,8 +125,8 @@ describe('the People card (the People → Paperwork spike)', () => {
 describe('the live example', () => {
   it('reads the job as the function does, the year in the app’s calendar', () => {
     const facts = jobFolderFacts(job({}))
-    expect(facts).toEqual({ id: '7d759246-8476-4a37-884f-ed1562d5663f', number: '972', name: 'Oak Hollow Bldg C', customer: 'Oak Hollow HOA', address: '14 Oak Hollow Dr', year: '2026' })
-    expect(folderName(['number', 'name'], facts)).toBe('972 · Oak Hollow Bldg C')
+    expect(facts).toEqual({ id: '1a2b3c4d-0000-4000-8000-000000009003', number: '9003', name: 'Oak Hollow Bldg C', customer: 'Oak Hollow HOA', address: '14 Oak Hollow Dr', year: '2026' })
+    expect(folderName(['number', 'name'], facts)).toBe('9003 · Oak Hollow Bldg C')
     expect(folderName(['year', 'customer'], facts)).toBe('2026 · Oak Hollow HOA')
     // New Year's Eve in Chicago is still the old year, though UTC has turned.
     expect(jobFolderFacts(job({ created_at: '2027-01-01T03:00:00Z' })).year).toBe('2026')
@@ -148,9 +148,9 @@ describe('the live example', () => {
   })
 
   it('labels a job for the lists under the cards', () => {
-    expect(jobLabel(job({}))).toBe('972 · Oak Hollow Bldg C')
-    expect(jobLabel(job({ job_name: null }))).toBe('972 · Oak Hollow HOA')
-    expect(jobLabel(job({ hcp_number: null, job_name: null, customer_name: null }))).toBe('job 7d759246')
+    expect(jobLabel(job({}))).toBe('9003 · Oak Hollow Bldg C')
+    expect(jobLabel(job({ job_name: null }))).toBe('9003 · Oak Hollow HOA')
+    expect(jobLabel(job({ hcp_number: null, job_name: null, customer_name: null }))).toBe('job 1a2b3c4d')
   })
 })
 
@@ -189,7 +189,7 @@ describe('the presses under the cards', () => {
   })
 
   it('sends the picker’s look-up the typed words alone (v2.6073)', () => {
-    expect(pickerQuery('  972 ')).toBe('972')
+    expect(pickerQuery('  9003 ')).toBe('9003')
     expect(pickerQuery('Oak  Hollow,(Bldg) C*')).toBe('Oak Hollow Bldg C')
     expect(pickerQuery(' , ')).toBe('')
   })

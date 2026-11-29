@@ -66,6 +66,11 @@ export default function PayCalendarLine({
   const onSaved = () => void read()
   const open = () => opener.openPayCalendar({ id: payerId, name: payerName }, job ? { onSaved, job } : { onSaved })
   const style = variant === 'row' ? undefined : ({ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 } as const)
+  // Finding 430: on a job's Pay calendar row the line's one press is the row's door, 23 px tall at 380 px. There it
+  // wears the door's mark and the stylesheet gives it a thumb's 44 px reach. Only where it is the line's one press,
+  // and only in a row: on a board's line two word presses stand one under the other, and a reach would lie over the
+  // press above it.
+  const doorPress = variant === 'row' ? 'payCalendarPress payCalendarDoor' : 'payCalendarPress'
 
   if (job) {
     const source = calendarSourceFor(indexPayCalendars(rows), { payerId, jobId: job.id })
@@ -87,7 +92,7 @@ export default function PayCalendarLine({
           ) : null}
           <span data-testid="pay-calendar-line-offer">
             From {from.replace(/^The draft$/, 'the draft')} · <span title={payCalendarWords(offered.terms.calendar)}>{payCalendarShort(offered.terms.calendar)}</span> ·{' '}
-            <button type="button" className="payCalendarPress" data-testid="pay-calendar-line-offer-press" title="Opens the pay calendar filled in, with their record against it" onClick={openOffer}>
+            <button type="button" className={words && source.from !== 'none' ? 'payCalendarPress' : doorPress} data-testid="pay-calendar-line-offer-press" title="Opens the pay calendar filled in, with their record against it" onClick={openOffer}>
               Check and use
             </button>
           </span>
@@ -98,7 +103,7 @@ export default function PayCalendarLine({
     return (
       <span data-testid="pay-calendar-line" style={style}>
         {words.lead ? <span data-testid="pay-calendar-line-lead">{words.lead} · </span> : null}
-        <button type="button" className="payCalendarPress" data-testid="pay-calendar-line-press" title={payTermsTitleAsOffered(words.title)} onClick={open}>
+        <button type="button" className={doorPress} data-testid="pay-calendar-line-press" title={payTermsTitleAsOffered(words.title)} onClick={open}>
           {words.press}
         </button>
         {words.tail ? <span style={{ color: 'var(--text-muted)' }}> · {words.tail}</span> : null}

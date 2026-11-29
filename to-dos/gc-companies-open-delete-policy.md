@@ -1,8 +1,8 @@
 ---
 name: "Trade partners: the table lets the office delete a company that the Remove press refuses"
 number: 449
-group: ready
-status: found 2026-11-27 while reading finding 318 for card #443 · read in the migrations only, prod not read · nothing built · the person asked for this card the same day
+group: close
+status: built 2026-11-28 as v2.8792, merged and pushed 2026-11-29 · prod read before and after the push, as the migration's page expects · left: one look at Trade partners as an office role, then retire
 summary: >
   Remove from the bench refuses a company with history, and it is the only press that takes a
   company off Trade partners. But the table under it still carries the policy it was made with:
@@ -10,9 +10,10 @@ summary: >
   pass that policy, skip the press's rule and take the company's asks, call log and promises
   with it by cascade. No screen sends one. The mend is one small migration that leaves the
   office SELECT, INSERT and UPDATE and takes DELETE away, so the function is the only way out.
-next: Build the one migration and its bed case, in a PR that stays unarmed until its push is asked by name. Read prod's policy and privilege list first, since this card was written from the migrations alone.
+next: A person in the office opens Trade partners and sees the companies list, with no press made. Then delete this card. The other nine Board tables (step 4) are not built, and nobody has asked for them.
 size: S
-blocker: None to build. The push is a write on prod and takes its own yes.
+blocker: None. The push is made.
+ver: v2.8792
 opinion: build — the rule the owner gave on 2026-11-08 is held by a function today and by nothing under it, and the fix removes a privilege no screen uses
 mockup: not required — no screen changes; a privilege and a policy on one table
 ---
@@ -41,7 +42,19 @@ Read at `origin/main` on 2026-11-27. **Prod was not read.** A later hand change 
 
 ## The decision
 
-Not made. The person asked for the card. The build waits on a word, and its push on its own yes.
+Build it, unarmed. Asked on 2026-11-28 whether to *build card #449's migration, unarmed*, the person's words were *Picks stand*, on a pick of yes. The push still waits on its own yes.
+
+## Where it stands
+
+Built on 2026-11-28 as v2.8792: `supabase/migrations/20261128213100_gc_companies_no_direct_delete.sql`, steps 1 and 2 of *The smallest mend* below, with step 3 checked in the bed and step 4 left out. Its page is `docs/migrations/20261128213100_gc_companies_no_direct_delete.md`.
+
+- **Proved in a bed.** `npm run test:pg:gc-companies-no-direct-delete`, 30 assertions on the whole schema, every case of *How to verify* below.
+- **Read on prod before the push.** The four reads of the migration's page were made on 2026-11-28 at 23:02 UTC and again on 2026-11-29 at 04:08 UTC. Each answered as the page expects.
+- **Merged and pushed, on the person's own typed line.** PR #10151 merged on 2026-11-29 at 04:34 UTC. `20261128213100` was pushed at 04:35 UTC with `bash scripts/db-push.sh`, after a dry run that named this file alone. The ledger then read every migration applied.
+- **Read on prod after the push.** The same four reads, at 04:35 UTC. The signed-in role holds INSERT, REFERENCES, SELECT, TRIGGER and UPDATE on the table, with DELETE and TRUNCATE gone. The three policies stand and `gc_companies_team` is gone. The owners, the seven restrictive policies and the two triggers are as before.
+- **Read through the dev seat on 2026-11-29.** The table still answers a dev's read.
+- **Left to do.** One look, with no press: a person in the office opens Trade partners and sees the companies list. Then delete this card. No types PR, no deploy and no client step follow.
+- **Not built.** Step 4, the other nine Board tables.
 
 ## The smallest mend
 
@@ -56,7 +69,7 @@ One migration, no client change, no deploy.
 
 - New: `supabase/migrations/<stamp>_gc_companies_no_direct_delete.sql` and its page under `docs/migrations/`.
 - Amended: `docs/ACCESS_CONTROL.md`, the line that says what the office holds on the Board's tables.
-- The bed `gc-take-ask-back` already plays `gc_remove_bench_company` for a company that stays and one that goes. `gc-papers`, `gc-back-charges` and `messages-spine` each try a raw delete of a company and expect the key's refusal (`23503`). After the mend those three cases meet the privilege first (`42501`), so each bed changes with the migration.
+- The bed `gc-take-ask-back` already plays `gc_remove_bench_company` for a company that stays and one that goes. `gc-papers`, `gc-back-charges` and `messages-spine` each try a raw delete of a company and expect the key's refusal (`23503`). Each runs that delete as the bed's owner and not as a signed-in role, so none meets the revoke: all four ran whole with the migration on 2026-11-28 and pass unchanged. The card first expected the three to change.
 
 ## How to verify
 

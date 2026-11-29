@@ -2,17 +2,17 @@
 title: look up a licensed plumber on the state roll
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: state roll, everyone, licensed plumber, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
+keywords: state roll, everyone, licensed plumber, company phone, company address, responsible master, permits we hold, phone on a permit, look up a plumber, search a license, license number, journeyman, master, tradesman, medical gas, lapsed, our notes, add a note, leave off, put back on the list, person's sheet, what changed, hiring, recruit
 where: /prospects?tab=roll&roll=everyone
 order: 128
 ---
 The Everyone view lists every licensed plumber the app keeps for our counties. Press a name to see that person's sheet with our notes.
 
-The list comes from the state plumbing board's public files. The app reads them every Monday morning. The list has no phone, street address or email. The state does not publish those.
+The list comes from the state plumbing board's public files. The app reads them every Monday morning. The list has no home address, home phone or email. The state does not publish those.
 
 ## Who sees it
 
-You see it when you hold the Hiring switch. It sits on the State roll tab of [Prospects](/prospects?tab=roll&roll=everyone).
+You see it when you hold the Hiring switch. It sits under **Hires** on [Prospects](/prospects?tab=roll&roll=everyone), as **1 Identify**.
 
 ## Open it
 
@@ -24,29 +24,56 @@ Type in the box that says **Search a name or a license number**. The list narrow
 
 You can type a first name, a last name or part of a license number. Two words find people who match both.
 
-The chips narrow the list too.
+The box sits on one line with **Our own**, **Everyone** and **Pulls**.
 
+The filters narrow the list too. On a computer they sit on the top edge of the list. On a phone they sit under the search. Slide that line sideways to see them all.
+
+- **Current** and **Lapsed** are the two halves of one switch. Each half shows its count.
 - **Current** shows licenses that are in force. The list opens on it.
-- **Lapsed** shows licenses that have ended. Press **Current** again to see both.
+- **Lapsed** shows licenses that have ended. Press the lit half again to see both.
 - **Master**, **Journeyman** and **Tradesman** pick the ranks. A responsible master counts as a master.
 - **Medical gas** shows people with that endorsement.
 - **Has our notes** shows people the office wrote a note on.
 
-The count on a chip is for the whole roll. The line under the chips says how many match.
+The count on a filter is for the whole roll. **Showing** says how many match. On a computer it sits at the right end of the filters. On a phone it sits under them.
 
-:::example One row
-**Pat Sample** · Journeyman **J-00000**
-
-Since **2014** · Expires **Mar 31, 2027** · **Bexar** {{chip:green|Current}}
-
-{{chip:blue|Medical gas}} {{chip:gray|2 notes}}
+:::example One row on a computer
+**Pat Sample** · Journeyman **J-00000** {{chip:blue|Medical gas}} · **2014** · **Mar 31, 2027** · **Bexar** · {{chip:gray|2 notes}}
 :::
+
+A license in force shows its date alone. A license that has ended shows {{chip:yellow|Lapsed}} beside its date.
 
 The list shows fifty people at a time. Press **Show 50 more** at the bottom to see the next ones.
 
 ## Read a person's sheet
 
 Press a row to open the sheet. The top lists what the state says. That is the license, its number, its dates, the county and the endorsements.
+
+A responsible master plumber answers for a company. Their sheet names it. It also shows **Company phone** and **Company address** when the state lists them.
+
+:::example A responsible master's sheet
+**Company** Sample Plumbing LLC
+
+**Company phone** (830) 555-0100, as the state lists it
+
+**Company address** 12 Sample Rd, Sample City, TX 78000, as the state lists it. It may be a home.
+:::
+
+These two lines come from the state's file. Nobody here has checked them. For a one-person shop the address may be the owner's home.
+
+A journeyman, a tradesman and a plain master show no phone and no address. The state names no company for them.
+
+**On permits we hold** lists the plumbing permits under that company's name. You see it when you can open Permits. It shows how many permits each city holds, the newest day, and a phone when a city's feed lists one.
+
+:::example On permits we hold
+**Plumbing permits** 12 in San Antonio, 2 in Austin
+
+**Newest** Nov 16, 2026
+
+**Phone on a permit** (512) 555-0177
+:::
+
+The match is by the company's name alone. No permit carries a license number. So check the name before you rely on it.
 
 **What changed, as we saw it** lists what each Monday read found. That can be a renewal, a lapse or a move to another county. The state keeps no history. So the list starts on the day of our first read.
 
@@ -59,6 +86,16 @@ Everyone who holds the Hiring switch reads the note. Nobody outside the company 
 A note stays when the person drops off the list and comes back. A note also follows a journeyman who makes master. The sheet marks a note written on their other license.
 
 Press **Delete** to take back a note you wrote. Only you can delete your own note.
+
+## Put a person on the Hiring board
+
+Press {{button:blue|Add to Screen}} at the bottom of the sheet. The person gets a card on the Hiring board, on **Screen**, under **Unsorted**. The card holds their name, their license and what the state says of it.
+
+The card holds no phone number. The state's file gives no cell for anyone. Type one on the card when you have it.
+
+A person who has a card already shows no button. The sheet says where the card stands, with **Open Screen** beside it. One of our own licenses shows no button either.
+
+To take the card back, open it on the Hiring board and delete it there.
 
 ## Leave off a person who asks
 

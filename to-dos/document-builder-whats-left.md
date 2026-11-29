@@ -10,7 +10,7 @@ summary: >
   loose ends: PRs not merged, a migration not pushed, the test rows the walks left. Then the builds
   that are ready now, a way to see that the same person opened a link twice, and the builds that
   wait on one of Taunya's calls.
-next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24 and no call is open. First see PR #9724 and the names branch to their merge. Then the live looks, the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
+next: Start at *Pick up here*. Everything left is approved to build since 2026-11-24. One call is open since 2026-11-29: what a certificate sent back after it was marked good counts as, under *Faults seen and not fixed*. The live looks come first, then the small faults, part 4 and part 5, in the order given there. Walk 1f, a real phone for 1k and the two test certificates wait on a person's hands.
 size: L as five parts (M · S · M · M · L), each alone
 blocker: Walk 1f waits on a way to set and clear a billing job. None for 1k. The Sub NDA was published as revision 1 on 2026-11-23, on the owner's go. Parts 4 and 5 wait on nothing: their calls were answered on 2026-11-24. An attorney's read of the Sub NDA and an insurance agent's read of the sheet come before anything goes to a real GC or a real trade.
 opinion: build — the walks first, since each one proves code that is already live
@@ -35,13 +35,10 @@ her, and each answer is on its line. No call is open. Nothing below is started u
 
 Do it in this order. Each line is one PR or a few, cut from fresh `main`.
 
-1. **See what is in flight to its merge.** Another session built part 3 and has ended.
-   - PR #9724, the Sub NDA's Edit / Share switch (v2.8468), is open and armed.
-   - The Sub NDA's title, job, company and party as fields (v2.8469) is built on the pushed branch
-     `claude/builder-paper-names-fields`, with no PR. It sits on #9724's head. Once #9724 merges:
-     `git rebase --onto origin/main 0d95ac3e9c claude/builder-paper-names-fields`, run the checks,
-     open it and arm it. See part 3.
-   - PR #9718 marks v2.8511 and v2.8515 on this card.
+1. **Nothing is in flight.** Part 3 is whole on main: the Sub NDA's Edit / Share switch (v2.8468,
+   PR #9724), its title, job, company and party as fields (v2.8469, PR #10109), and the marks of
+   v2.8511 and v2.8515 on this card (PR #9718). The branch `claude/builder-paper-names-fields`
+   still stands on the remote and can be deleted.
 2. **The live looks owed**, in part 1 under *Fixes merged and not yet seen live*. No build.
 3. **The small faults**, in part 2 under *Faults seen and not fixed*. Each is small and alone.
 4. **Part 4, the same visitor twice.** A drawing first, then one column, then the page and the
@@ -439,23 +436,44 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
 - ~~**The GC card's held list runs long.** Under the one press it is one line for each GC with no page, which is most of them.~~ Fixed by v2.8435: a reason that holds more than three GCs reads as one line with its count, and a press on it opens the names. Three or fewer keep a line each. Seen live on 2026-11-24, in the walk under 1g to 1i.
 - **The faults the walks named**, each with its notes under its walk in part 1. All are open and
   approved to build. A pick here is the session's suggestion, not the owner's word.
-  - **A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
-    only inside the send box, which a dead press cannot open.
-  - **A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
+  - ~~**A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
+    only inside the send box, which a dead press cannot open.~~ Fixed by v2.8826: the line under a
+    sent row's dead press says the page is off and carries **Turn their page on**. Seen on a
+    scratch page with made-up rows, not on the live tab.
+  - ~~**A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
     Nov 24*, on the sheet's card, the trade's page and the company's record. The pick: say the year
-    when it is not this year.
-  - **A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
-    minute*, and the function's own reason is not shown.
+    when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
+    insurance chip beside a company, the company's record and the line that says what stops a
+    company. A day in this year reads as before. Seen on a scratch page with made-up rows, not on
+    the live site. **Left:** the trade's own page and its emails, whose days come from the portal's
+    two-language writer. That file rides the edge functions' copy, so its change owes a deploy.
+  - ~~**A send-back whose email failed has no press to try again** (1j). The card says *Try again in a
+    minute*, and the function's own reason is not shown.~~ Fixed by v2.8824: the card says the mail
+    service's own reason and offers **Email** the company **again**, which sends the email alone.
+    `gc-trade-email` already took a second send and already passed the reason on, so nothing is
+    owed on prod. Seen on a scratch page with a made-up answer, not on the live tab. The press
+    lasts while the card is open: nothing records that an email did not go.
   - **A certificate marked good and then sent back keeps `status` `signed`** (1j). So the trade's
     page reads it as good and being checked, and the company's record still offers **Mark it good**.
+    **It needs a call first**, read in the code on 2026-11-29. A company's own insurance is its
+    newest signed certificate, and GC mode's start gate reads it. So what a sent-back certificate
+    counts as is a rule to pick, not a mend. The choices: it stops counting and the one before it
+    counts again, or it keeps counting until a new one is marked good. The mend is one migration.
   - **The bench row offers *Remove from the bench…* on a company we emailed** (1c), and says *no
     contact logged* first. The office cannot read the emails we sent, so only the function knows.
   - **The ask-back window says the company has not heard from us about it** (1c), after the sheet
     for that job was emailed to it.
-  - **A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
-    deleted under that customer. The pick: say so in the remove window.
-  - **A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
-    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.
+  - ~~**A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
+    deleted under that customer. The pick: say so in the remove window.~~ Fixed by v2.8822: the
+    remove window ends *Putting them back also puts back anything else removed from this customer
+    in that time.* The restore itself is as wide as it was. Seen on a scratch page, not on the
+    live site.
+  - ~~**A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
+    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.~~
+    Fixed by v2.8828, on the person's answer of 2026-11-29 to *which press is filled?*, with the
+    pick *the safe press filled, the act outlined*: "Picks stand". It reaches the 15 confirms that
+    name Cancel as the safe answer and are not red. The 9 red ones keep their own rule. Seen on a
+    scratch page in light and in dark, not on the live site.
 - **Not builds.** Revision 1 of the Sub NDA names the company *Acme Plumbing*, the placeholder. Its
   words are Taunya's and the attorney's, and v2.8469 makes the company a field but rewrites no line.
 - **Step 6 leaves four things**, as its own fragment will say:
@@ -481,18 +499,15 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
 ## Part 3: builds ready now
 
 Another session built all six on 2026-11-24, as seven PRs, since the words as fields went in two.
-Five are on main. Each was seen on a harness page only, never on the live tab.
+All seven are on main. Each was seen on a harness page only, never on the live tab.
 
 - ~~**The tab's row chip** *A sheet on N of M jobs*.~~ Built, v2.8449 (PR #9606).
-- **The Sub NDA's Edit / Share switch.** Built, v2.8468. PR #9724 is open and armed.
+- ~~**The Sub NDA's Edit / Share switch.**~~ Built, v2.8468 (PR #9724), on main.
 - ~~**The card of changed pages**: its counts, its legend, and an outline on the open cell.~~ Built,
   v2.8456 (PR #9656). A count on the map's cell is left out on purpose: it would crowd the square.
-- **The rest of the Sub NDA's words as fields.** The words the flow already drew are fields since
-  v2.8460 (PR #9680). The title, the job, the company and the party are built as v2.8469 on the
-  pushed branch `claude/builder-paper-names-fields`, with no PR yet. The branch sits on #9724's
-  head, `0d95ac3e9c`. After #9724 merges, rebase it with `--onto origin/main 0d95ac3e9c`, run the
-  builder's tests, the release-note test and the help-guide tests, then open and arm it. It also
-  cuts the glossary's sentence that says those four names are not fields.
+- ~~**The rest of the Sub NDA's words as fields.**~~ The words the flow already drew are fields since
+  v2.8460 (PR #9680). The title, the job, the company and the party are fields since v2.8469
+  (PR #10109), on main.
 - ~~**The GC send on Settings → What customers see**: a sample email and a sample page.~~ Built,
   v2.8444 (PR #9601).
 - ~~**A refusal key of its own for *sent, not recorded*** in `document-builder-send`.~~ Built,
@@ -556,8 +571,11 @@ Each line names the call and its answer. The answers are of 2026-11-24, by Diane
   contact. It is the only way to tie one person's phone to their laptop. It changes how a send
   makes links, so it is the biggest piece here. **Decided: build it.**
 - **Step 10, a GC sends their picks.** **Decided: yes, build it.** See #404, *Calls still open*.
-- **The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
-  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**
+- ~~**The reason beside a dead press.** Today a dead second press says why on its row's chip or at the
+  foot of the box, not beside itself (v2.8099). **Decided: beside the press.**~~ Built, v2.8821: a
+  sent row's **Send it again** or **Tell them it changed** that cannot go says why in a line right
+  under itself, and a screen reader hears that line with the press. Seen on a scratch page with
+  made-up rows, not on the live tab.
 - **Opening the tab to the office.** The tab is a dev's. See #404, *Who fills a job's sheet*.
   **Decided: open it to the office.** With it, the GC send list takes `hidesZzTestJobs(role)`, and
   *Send it anyway* becomes a hard stop for a real customer, as #404 says of both. The gate is in

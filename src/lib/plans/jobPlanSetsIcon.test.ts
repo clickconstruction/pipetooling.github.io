@@ -28,7 +28,7 @@ function set(over: Partial<PlanSetRow> & { id: string }): PlanSetRow {
 }
 const issued = set({ id: 's1', dated: '2026-08-11' })
 const permit = set({ id: 's2', name: 'Permit set', kind: 'permit', dated: '2026-10-14', link: 'https://drive.google.com/drive/folders/permit' })
-const asBuilt = set({ id: 's3', name: 'As-built · JP972 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', link: 'https://drive.google.com/drive/folders/asbuilt', came_at: '2026-11-01T18:00:00Z' })
+const asBuilt = set({ id: 's3', name: 'As-built · JP9003 · 2026-11-01', kind: 'as_built', source: 'ours', marks_up_set_id: 's2', job_id: 'j1', link: 'https://drive.google.com/drive/folders/asbuilt', came_at: '2026-11-01T18:00:00Z' })
 const waiting = set({ id: 's4', name: 'Addendum 1', kind: 'addendum', link: '' })
 
 describe('jobPlansPress', () => {

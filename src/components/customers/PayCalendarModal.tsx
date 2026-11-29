@@ -310,6 +310,7 @@ export default function PayCalendarModal({
         aria-checked={on}
         disabled={!loaded || saving}
         onClick={() => pickScope(key)}
+        className="payCalPress"
         style={{ flex: '1 1 150px', minWidth: 0, textAlign: 'left', padding: '0.4rem 0.6rem', fontSize: '0.8125rem', fontWeight: on ? 700 : 400, border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: 'var(--text-base)', borderRadius: 8, cursor: 'pointer' }}
       >
         {words}
@@ -361,8 +362,8 @@ export default function PayCalendarModal({
                 <p data-testid="pay-calendar-payer-words" style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   {payerRow?.calendar ? `${payerName} on every other job: ${payCalendarShort(payerRow.calendar)}.` : `${payerName} has no pay calendar of their own.`}
                 </p>
-                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.875rem', marginTop: '0.6rem', cursor: ready ? 'pointer' : 'default' }}>
-                  <input type="checkbox" checked={jobOff} disabled={!ready} onChange={(e) => setJobOff(e.target.checked)} style={{ marginTop: 3 }} />
+                <label className="payCalTick" style={{ fontSize: '0.875rem', marginTop: '0.6rem', cursor: ready ? 'pointer' : 'default' }}>
+                  <input type="checkbox" checked={jobOff} disabled={!ready} onChange={(e) => setJobOff(e.target.checked)} />
                   <span>This job has no pay calendar</span>
                 </label>
               </>
@@ -390,8 +391,8 @@ export default function PayCalendarModal({
         )}
 
         {onJob && others > 0 ? (
-          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.875rem', marginTop: '0.8rem', cursor: ready ? 'pointer' : 'default' }}>
-            <input type="checkbox" checked={alsoOthers} disabled={!ready} onChange={(e) => setAlsoOthers(e.target.checked)} style={{ marginTop: 3 }} />
+          <label className="payCalTick" style={{ fontSize: '0.875rem', marginTop: '0.8rem', cursor: ready ? 'pointer' : 'default' }}>
+            <input type="checkbox" checked={alsoOthers} disabled={!ready} onChange={(e) => setAlsoOthers(e.target.checked)} />
             <span>
               Also set on the other {others} {others === 1 ? 'job' : 'jobs'} in {where}
             </span>
@@ -429,17 +430,18 @@ export default function PayCalendarModal({
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginTop: '1rem' }}>
           {canSet && stored ? (
-            <button type="button" onClick={() => void remove()} disabled={dead} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8125rem', background: 'none', color: onJob ? 'var(--text-700)' : 'var(--text-red-600)', border: '1px solid var(--border)', borderRadius: 6, cursor: dead ? 'default' : 'pointer' }}>
+            <button type="button" className="payCalPress" onClick={() => void remove()} disabled={dead} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8125rem', background: 'none', color: onJob ? 'var(--text-700)' : 'var(--text-red-600)', border: '1px solid var(--border)', borderRadius: 6, cursor: dead ? 'default' : 'pointer' }}>
               {onJob ? `Follow ${payerName} again` : 'Remove the pay calendar'}
             </button>
           ) : null}
           <span style={{ flex: 1 }} />
-          <button type="button" onClick={onClose} disabled={saving} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8125rem', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}>
+          <button type="button" className="payCalPress" onClick={onClose} disabled={saving} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8125rem', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}>
             {canSet ? 'Cancel' : 'Close'}
           </button>
           {canSet ? (
             <button
               type="button"
+              className="payCalPress"
               onClick={() => void save()}
               disabled={dead}
               style={{ padding: '0.4rem 0.85rem', fontSize: '0.8125rem', fontWeight: 600, background: dead ? DEAD_PRESS_FILL : '#2563eb', color: dead ? DEAD_PRESS_TEXT : 'white', border: 'none', borderRadius: 6, cursor: dead ? 'default' : 'pointer' }}

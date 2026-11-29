@@ -8,7 +8,7 @@
  * an architect's on GC projects' Messages, where the GC office works them (`gc/links.ts`), and everyone else's, the
  * job's customer first, on this page.
  */
-import { THREAD_AT_PARAM, THREAD_PARAM } from '../../components/gc/messages/useThreadWindow'
+import { THREAD_AT_PARAM, THREAD_PARAM } from './threadParams'
 import type { ContactKind } from '../contacts/kernel'
 import { messagesThreadHref as gcMessagesThreadHref } from '../gc/links'
 

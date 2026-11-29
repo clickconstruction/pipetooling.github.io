@@ -292,7 +292,7 @@ const SIGN_IN_DOORS: ReadonlyArray<{ door: string; address: string; kept: 'gate'
   { door: "a lien sheet's Scan for the full guide, after its share page", address: helpGuideAppPath('file-a-lien-and-never-miss-its-deadlines'), kept: 'gate' },
   { door: "Today's mail's guide code, after its share page", address: helpGuideAppPath('send-lien-notices-from-the-lien-desk'), kept: 'gate' },
   { door: "a machine's label", address: '/m/A1B2C3D4', kept: 'gate' },
-  { door: "a box label or a sticker, from its public page's Sign in press", address: boxPagePath('7D759246'), kept: 'own page' },
+  { door: "a box label or a sticker, from its public page's Sign in press", address: boxPagePath('1A2B3C4D'), kept: 'own page' },
   { door: 'a kept file link', address: '/files/messages/att-1', kept: 'own page' },
   { door: 'the Add Task icon', address: '/task', kept: 'own page' },
 ]

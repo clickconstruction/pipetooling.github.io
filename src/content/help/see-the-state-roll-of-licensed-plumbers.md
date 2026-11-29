@@ -6,7 +6,7 @@ keywords: state roll, license roll, licensed plumbers, plumbing board, journeyma
 where: /prospects?tab=roll
 order: 127
 ---
-The State roll tab keeps the state's public list of licensed plumbers who live near us. The tab shows when the list was last read and what changed.
+The State roll keeps the state's public list of licensed plumbers who live near us. It shows when the list was last read and what changed. It is **1 Identify** under **Hires** on Prospects.
 
 The state plumbing board publishes who holds a license. The app reads that list every Monday morning. The app keeps the plumbers who live in our counties. The app also keeps our own team's licenses, wherever they live.
 
@@ -27,7 +27,7 @@ The top line names the counties the app keeps. Four counts sit under that line.
 - Tradesmen kept.
 - How many of them hold a lapsed license.
 
-Each person's row has a name, a license, its dates, a county and a ZIP. A row has no phone, street address or email. The state does not publish those.
+Each person's row has a name, a license, its dates, a county and a ZIP. A row has no home address, home phone or email. The state does not publish those. A responsible master's row also keeps the company phone and address the state lists.
 
 ## Read the pulls
 

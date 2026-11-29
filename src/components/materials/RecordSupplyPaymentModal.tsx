@@ -42,6 +42,7 @@ import {
 } from '../../lib/materials/payments/supplyPaymentWindow'
 import type { HousePayments, RecordSupplyPaymentResult, SupplyPaymentsIo } from '../../lib/materials/payments/supplyPaymentsIo'
 import { MoneyText } from '../Money'
+import type { RecordSupplyPaymentBill } from '../../lib/materials/supplyHouseBillRows'
 
 /**
  * Record a payment to a supply house (the owner's ask of 2026-11-16): the People pay window's pieces, with the
@@ -54,17 +55,8 @@ import { MoneyText } from '../Money'
  * again when a payment is recorded.
  */
 
-export type RecordSupplyPaymentBill = {
-  id: string
-  invoice_number: string
-  due_date: string | null
-  amount: number
-  is_paid: boolean
-  /** What the bill is for, as the card names it: the job, or the PO's words. */
-  title: string
-  /** It is interest or a late fee itself, so it is never the bill that ran late. */
-  is_interest?: boolean | null
-}
+/** A bill as this window lists it. The type lives in `src/lib/materials/supplyHouseBillRows.ts`, beside the kernel that builds the list (punch list #434). */
+export type { RecordSupplyPaymentBill }
 
 const quiet: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8125rem', lineHeight: 1.4 }
 const linkPress: CSSProperties = { font: 'inherit', fontSize: '0.8125rem', fontWeight: 600, padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer' }

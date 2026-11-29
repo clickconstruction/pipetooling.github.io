@@ -15,11 +15,13 @@ next: >
   Decide where a helper in Job Mode is told of a tag outside the Inbox tab, and build it. Then walk what the walk of 2026-11-24 left: a person who cannot open the job, the superintendent's side, and the keyboard. Taunya's own look at the tag that waits on her still stands.
 size: L as a train of six (S · M · M · M · S · M)
 blocker: >
-  A call on where a helper is told. The card said the Dashboard line is there for a helper, and in Job Mode it is not.
+  None for the build. Where a helper is told is picked on the default in run 10: a count on Job Mode's Inbox tab. The card said the Dashboard line is there for a helper, and in Job Mode it is not.
 opinion: build, it is the cheapest way to make a job note reach a person, and the notes are already where the team writes about a job
 ---
 
 # Tag a teammate in a job note (#363)
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Where a helper in Job Mode is told of a tag: the Inbox tab of Job Mode's bottom bar carries the count of tags that wait, the card's pick (S, client only). The walks the walk of 2026-11-24 left still stand. Each pick can still be changed.
 
 ## Where it stands (2026-11-16)
 

@@ -29,7 +29,7 @@ const openedJobs: Array<{ id: string; tab: string | undefined }> = []
 vi.mock('../../contexts/JobFormModalContext', () => ({ useJobFormModal: () => ({ openEditJob: (id: string, o?: { initialTab?: string }) => openedJobs.push({ id, tab: o?.initialTab }) }) }))
 
 function jobState(over: Partial<BidJobPlanState> & { job_id: string }): BidJobPlanState {
-  return { bid_id: 'b1', hcp_number: null, click_number: '972', job_name: 'Harlow Ranch gas test', part_id: 'p1', part_name: 'The Lodge', set_id: 's1', set_name: 'Issued set', set_kind: 'issued', set_dated: '2026-09-14', set_link: 'https://drive.google.com/drive/folders/issued', set_came_at: '2026-10-20T15:00:00Z', ...over }
+  return { bid_id: 'b1', hcp_number: null, click_number: '9003', job_name: 'Harlow Ranch gas test', part_id: 'p1', part_name: 'The Lodge', set_id: 's1', set_name: 'Issued set', set_kind: 'issued', set_dated: '2026-09-14', set_link: 'https://drive.google.com/drive/folders/issued', set_came_at: '2026-10-20T15:00:00Z', ...over }
 }
 function fakePricedOnIo(states: BidJobPlanState[] = []): BidPricedOnIo & { pinned: Array<string | null> } {
   const pinned: Array<string | null> = []
@@ -206,8 +206,8 @@ describe('BidPlanSetsField', () => {
     expect(rows[1]!.querySelector('[data-testid="bid-plan-set-priced"]')).toBeTruthy()
     const notes = await screen.findAllByTestId('bid-plan-sets-moved-on')
     expect(notes).toHaveLength(1)
-    expect(notes[0]!.textContent).toContain('On The Lodge, JP972 now builds from Addendum 2, dated Oct 14, 2026. This bid was priced on Issued set.')
-    fireEvent.click(screen.getByRole('button', { name: 'Open JP972 ›' }))
+    expect(notes[0]!.textContent).toContain('On The Lodge, JP9003 now builds from Addendum 2, dated Oct 14, 2026. This bid was priced on Issued set.')
+    fireEvent.click(screen.getByRole('button', { name: 'Open JP9003 ›' }))
     expect(openedJobs).toEqual([{ id: 'j1', tab: 'documents' }])
   })
 })

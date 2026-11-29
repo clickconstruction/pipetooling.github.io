@@ -12,8 +12,9 @@
  * the device's kept read under the stamp *Who was waiting at 7:52 AM · reading again…*, the root carries
  * `data-kept-read` so the counts mute, every press that writes on a row is held, and the two desks wait; once every
  * read landed the live queue replaces it and is written back for next time. A failed read over a kept queue keeps it
- * with the stamp's Retry; with nothing kept, `OfflineRetryPanel` names the failure by its class. Either way a lost
- * signal reads again by itself when it is back, and a refusal shows its reason with no read of its own.
+ * with the stamp's Retry; with no kept queue up, `OfflineRetryPanel` names the failure by its class, over the live rows
+ * as over none (finding 333, `queueTroubleLook`). Either way a lost signal reads again by itself when it is back, a
+ * request the sign-in lock never sent offers Retry, and a refusal shows its reason with no read of its own.
  */
 import { PUT_BACK_WORDS } from '../../lib/followUp/setAsideFold'
 import { reopenedWords } from '../../lib/followUp/doneFold'
@@ -26,6 +27,7 @@ import { supabaseNewLaneCardIo, type NewLaneCardIo } from '../../lib/followUp/ne
 import type { FollowUpContact } from '../../lib/followUp/followUpRows'
 import { CALL_WORDS } from '../../lib/calls/callTasks'
 import { anotherDay, BACK_CLEARED_TOAST, hasToast, QUEUE_READ_OFFLINE_WORDS, stateToast, type FollowUpQueue, type OnPortal } from '../../lib/followUp/queue'
+import { queueTroubleLook } from '../../lib/followUp/queueTrouble'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { useFollowUpQueue } from '../../hooks/useFollowUpQueue'
 import { useKeptRead } from '../../hooks/useKeptRead'
@@ -43,6 +45,7 @@ import { bidHref } from './useNewLaneThreadSlots'
 import { AnswerAllDesk, type AnswerAllDeskProps, type AnswerThread } from './AnswerAllDesk'
 import type { OpenThreadMore } from '../gc/messages/useThreadWindow'
 import type { Teammate } from './WhoHasItPill'
+import { NO_PUSH_HOURS, type PushHoursByUser } from '../../lib/messages/pushHours'
 
 const DEFAULT_IO = supabaseFollowUpIo()
 const DEFAULT_SORT_IO = supabaseNewLaneCardIo()
@@ -134,10 +137,28 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
   const source = keptSource ?? liveSource
   const count = source?.queue.count
   const reload = () => void q.reload()
+  // Who is off (v2.8768): the team's own Push me hours, read once the team is known, for the moon on a row's face.
+  const [pushHours, setPushHours] = useState<PushHoursByUser>(NO_PUSH_HOURS)
+  const teamIds = useMemo(() => [...new Set([...team.map((t) => t.id), me.id])].filter(Boolean).sort().join(' '), [team, me.id])
+  useEffect(() => {
+    if (!enabled || !teamIds || !io.loadPushHours) return
+    let live = true
+    void io
+      .loadPushHours(teamIds.split(' '))
+      .then((hours) => {
+        if (live) setPushHours(hours)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [enabled, teamIds, io])
   // v2.5572: a new line or a teammate's press elsewhere re-reads the queue, one read after the settle.
   useMessagesLive(enabled, reload)
-  // A lost signal reads again by itself once it is back. With nothing on screen `OfflineRetryPanel` does that; this is the same over rows already drawn.
-  const lostSignal = q.readFailure?.kind === 'network' && source != null
+  // What went wrong, and where it draws: a failed read on the retry panel unless the kept queue is up, a refused press on its own line.
+  const trouble = queueTroubleLook({ readFailure: q.readFailure, problem: q.problem, problemFrom: q.problemFrom, held })
+  // A lost signal reads again by itself once it is back. `OfflineRetryPanel` does that where it draws; this is the same over the kept queue.
+  const lostSignal = trouble.listens
   const readAgain = q.reload
   useEffect(() => {
     if (!lostSignal) return
@@ -218,20 +239,15 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
     ...(answerAll ? { answerAll: () => answerAll.onChange(true) } : {}),
   }
 
-  // The read failed with nothing kept: the failure by its class, with Retry when the signal was the trouble.
-  const readBroken = q.readFailure != null && !drawn
   return (
     <div style={{ display: 'grid', gap: '0.6rem' }} data-kept-read={held ? '' : undefined} data-follow-up-panel>
       {held && keptAt != null && <KeptReadStamp readAt={keptAt} lead={MESSAGES_KEPT_LEAD} failed={kept.failed} onRetry={reload} className="keptReadStampTight" />}
-      {readBroken && q.readFailure ? (
-        <OfflineRetryPanel failure={q.readFailure} onRetry={reload} surface="messages-queue" idempotent busy={q.loading} offlineMessage={QUEUE_READ_OFFLINE_WORDS} />
-      ) : (
-        // Over a kept queue a lost signal needs no line of its own: the stamp and the strip say it. Any other failure keeps its reason.
-        q.problem && !(held && q.readFailure?.kind === 'network') && (
-          <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem' }}>
-            {q.problem}
-          </div>
-        )
+      {/* The read failed with no kept queue up: the failure by its class, with Retry when the signal was the trouble or the request was never sent. Over rows already drawn too (finding 333). */}
+      {trouble.panel && <OfflineRetryPanel failure={trouble.panel} onRetry={reload} surface="messages-queue" idempotent busy={q.loading} offlineMessage={QUEUE_READ_OFFLINE_WORDS} />}
+      {trouble.line && (
+        <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem' }}>
+          {trouble.line}
+        </div>
       )}
       {drawn && source ? (
         <FollowUpSections<C, N>
@@ -247,6 +263,7 @@ export function FollowUpPanel<C = never, N extends { contactId: string } = never
           pressing={q.pressing}
           laneLook={laneLook}
           held={held}
+          pushHours={pushHours}
           {...(clauses ? { renderClauses: clauses.render } : {})}
           {...(nudges ? { renderNudges: nudges.render } : {})}
         />

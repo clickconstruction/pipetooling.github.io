@@ -4,7 +4,7 @@ import { readPartyShortLists, searchPartyCustomers, type PartyShortLists } from 
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { paperChipFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 
 /**
  * Send a paper's second window: **Who is it with?** (punch list #403, step 3). It finds a person or a company: the
@@ -132,7 +132,7 @@ export function PaperPartyPicker({
           placeholder="Find a person or a company"
           aria-label="Find a person or a company"
           autoFocus
-          style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)' }}
+          style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)', ...paperBoxFloor(narrow) }}
         />
         <div role="group" aria-label="Who to list" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', margin: '0.5rem 0 0.35rem' }}>
           {PARTY_CHIPS.map((c) => (

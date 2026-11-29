@@ -1,23 +1,12 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { readJobChargesTimelineInputs, type JobChargesTimelineInputs, type JobChargesTimelineJob } from '../lib/jobs/jobChargesTimelineReads'
 import type { JobWithDetails } from '../types/jobWithDetails'
+import { loadJobChargesTimelineInputs, type JobChargesTimelineInputsState } from '../lib/jobs/jobChargesTimelineInputsIo'
 
 export type { JobChargesTimelineInputs, JobChargesTimelineJob } from '../lib/jobs/jobChargesTimelineReads'
 
-export type JobChargesTimelineInputsState =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'ready'; inputs: JobChargesTimelineInputs }
-
-/**
- * One job's cost events, reports and payments (the hook's body, lifted out in v2.5046 so Bids → Bid
- * Costs → Bid vs actual loads each linked job exactly as its Costs tab does). Throws on a failed read. The reads
- * live in `lib/jobs/jobChargesTimelineReads.ts` with the client passed in (punch list #360, PR 4); this binds the app's.
- */
-export function loadJobChargesTimelineInputs(job: JobChargesTimelineJob, includeTeamLabor: boolean): Promise<JobChargesTimelineInputs> {
-  return readJobChargesTimelineInputs(supabase, job, includeTeamLabor)
-}
+/** The read bound to the app's client, and the state a screen holds while it runs. Both live in `src/lib/jobs/jobChargesTimelineInputsIo.ts`, so the kernels can name them without reading this hook (punch list #434). */
+export { loadJobChargesTimelineInputs }
+export type { JobChargesTimelineInputsState }
 
 /**
  * One job's cost events, reports and payments — the inputs the Cost Timeline

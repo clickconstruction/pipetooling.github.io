@@ -12,10 +12,10 @@ summary: >
   and downloads a sample: the same paper with made-up names. A GC that requires its own form uses that
   form and the builder steps aside. Later the same engine makes the secrecy papers the company sends for
   itself. No model writes or changes a clause at any point. No attorney has read any wording yet.
-next: The two walks left in *Left to do and to walk*, each a person's, with a real phone: a person's own Read and sign, and a finger on the sliders. Three were walked on 2026-11-24 and passed. Before a real job, the real wording in the Contract Book's entry, with its breach and site lines, and an attorney's read of it: until a revision is marked as read only a ZZ Test job takes the paper. Step 5 was walked on the live site on 2026-11-24 and passed: the GC's page, its sample's address, and the office's setting for what a GC sees. Steps 1 to 5 are built, and step 6's first part: a GC proposes a stricter setting and the office takes it or declines. Its migration was pushed and its three functions deployed on 2026-11-24, so nothing of it waits on prod. The office hears of a proposal on Needs you (v2.8558). Step 7 is built on the answer of the same day, settled 15, a tick on the form's line (v2.8571): its migration was pushed and its three functions deployed on 2026-11-25, so nothing of it waits on prod, and it is not walked. Walk A (a GC proposes, the office answers), walk B (a take after a signature) and step 7's tick were walked on the live site on 2026-11-25 and passed. Left unseen of step 7: the tick cleared and set again on a required row, and its look at 375 px. Beside them, the last steps of the Document builder tab, #404, and Taunya's read, box by box, of the grid in this card's mock-up. Then the open calls below, with the wider calls still open in *The wider look*.
+next: The two walks left in *Left to do and to walk*, each a person's, with a real phone: a person's own Read and sign, and a finger on the sliders. Three were walked on 2026-11-24 and passed. Before a real job, the real wording in the Contract Book's entry, with its breach and site lines, and an attorney's read of it. The owner's call of 2026-11-29 lifts the hold on an unread revision for a warning: "yes lift it, replace with a warning". The settings page warns since v2.8842, and the database's refusal goes with a held migration. Step 5 was walked on the live site on 2026-11-24 and passed: the GC's page, its sample's address, and the office's setting for what a GC sees. Steps 1 to 5 are built, and step 6's first part: a GC proposes a stricter setting and the office takes it or declines. Its migration was pushed and its three functions deployed on 2026-11-24, so nothing of it waits on prod. The office hears of a proposal on Needs you (v2.8558). Step 7 is built on the answer of the same day, settled 15, a tick on the form's line (v2.8571): its migration was pushed and its three functions deployed on 2026-11-25, so nothing of it waits on prod, and it is not walked. Walk A (a GC proposes, the office answers), walk B (a take after a signature) and step 7's tick were walked on the live site on 2026-11-25 and passed. Left unseen of step 7: the tick cleared and set again on a required row, and its look at 375 px. Beside them, the last steps of the Document builder tab, #404, and Taunya's read, box by box, of the grid in this card's mock-up. Then the open calls below, with the wider calls still open in *The wider look*.
 ver: v2.8014 · v2.8019 · v2.8020 · v2.8145 · v2.8154 · v2.8156 · v2.8182 · v2.8183 · v2.8184 · v2.8229 · v2.8275 · v2.8462 · v2.8467 · v2.8503 · v2.8506 · v2.8533 · v2.8553 · v2.8558 · v2.8571 · v2.8613 · v2.8614 · v2.8620 · v2.8629
 size: L as a train of eight (M · S · M · M · M · M · S · M)
-blocker: The owner's calls on the look. An attorney's read of the clause wording before any real job.
+blocker: The owner's calls on the look. An attorney's read of the clause wording is asked for before any real job and no longer held by the app, on the owner's call of 2026-11-29.
 opinion: your call — the engine is small and sits on what the Contract Book already does; what is open is how the settings are drawn and named, and that is yours to settle before a screen is built
 ---
 
@@ -677,7 +677,7 @@ Step 4 was walked live on prod on 2026-11-21, at 1100 px and 375 px, with real p
 The flow, the one page and three saves passed.
 The small presses the walk found were fixed in v2.8229 and v2.8275, and v2.8229's were measured again on the live build.
 What it still needs before a real job: the real settings list and wording in the Book's entry, and an
-attorney's read of that revision. Until then only a ZZ Test job takes the paper.
+attorney's read of that revision. Until then the settings page warns in amber, since v2.8842. The database still refuses a real job until the held migration that lifts the rule is pushed.
 The sign path's functions, `accept-contract` and `get-contract-for-signer`, were deployed on
 2026-11-21 on Taunya's go, with `gc-trade-portal`. A ZZ Test paper was then signed on prod, on a ZZ
 Test job: read in both languages, signed only at the seal the page showed, frozen with its settings,
@@ -874,7 +874,7 @@ The words, from the Document builder's send session (2026-11-22). They live in T
 Taunya's calls:
 
 - The real settings list and its wording in the Contract Book entry, with its breach and site lines.
-- An attorney's read of that revision, and of the master agreement. Until a revision is marked as read, only a ZZ Test job takes the paper.
+- An attorney's read of that revision, and of the master agreement. Until a revision is marked as read, the page warns and holds nothing (the owner, 2026-11-29: "yes lift it, replace with a warning"). The database's own refusal goes with its held migration.
 - Her read of the grid in this card's mock-up, box by box, before any wording goes to an attorney.
 - Whether the GC and the project owner may enforce the Sub NDA directly, by default.
 - A Spanish version of both papers.

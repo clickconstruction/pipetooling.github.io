@@ -2,7 +2,7 @@
 name: "State roll: who holds a license near us"
 number: 411
 group: ready
-status: Go 2026-11-21 · Taunya said build it as drawn · step one built and live, v2.8159, v2.8164 and v2.8198 (the tab with its Pulls view) · step two built and live, v2.8202 (the read keeps our own licenses, redeployed and pulled), v2.8233 (the Our own view) and v2.8317 (`check_license` reads a plumbing number) · step three built, not merged, v2.8380 (the notes table and Leave off, PR #9511) and v2.8390 (Everyone and the person's sheet), approved by the owner 2026-11-23 · the Our own view not yet walked on the live site
+status: Go 2026-11-21 · Taunya said build it as drawn · step one built and live, v2.8159, v2.8164 and v2.8198 (the tab with its Pulls view) · step two built and live, v2.8202 (the read keeps our own licenses, redeployed and pulled), v2.8233 (the Our own view) and v2.8317 (`check_license` reads a plumbing number) · step three built and merged, v2.8380 (the notes table and Leave off, PR #9511, its migration pushed) and v2.8390 (Everyone and the person's sheet, PR #9529), approved by the owner 2026-11-23, neither walked on the live site · the Our own view not yet walked on the live site
 summary: >
   Taunya cannot find experienced plumbers, and they must be licensed. The state publishes the roll
   of every licensed plumber as free files, and of every electrician and A/C license on its open
@@ -12,15 +12,17 @@ summary: >
   is no score. The state gives no phone, address or email, so how to reach a person is added by
   the office by hand.
 next: >
-  Merge v2.8380 (PR #9511), push its migration, regenerate the types, then arm v2.8390 and walk Everyone and the sheet on the live site. Walk the Our own view too. Then step four: Call this week.
+  Walk Everyone and the sheet on the live site. v2.8380 and v2.8390 are both merged, the migration is pushed and the types are regenerated. Walk the Our own view too. Then step four: Call this week.
 ask: office · decide · Say whether to press Use the state's date on the real license cards.
 size: L as a train of five (M · M · M · M · S)
-ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390
+ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390 · 8769 · 8771 · 8785
 blocker: None. A lawyer's answer is wanted before the first call from the list, which is step four.
 opinion: build — start with the pull and Our own, which are worth having with no outreach at all
 ---
 
 # State roll: who holds a license near us
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Apprentices stay off, and the list stays at the five counties the permits cover. Whether **Use the state's date** is pressed on the real license cards is not picked: it is the office's alone. Each pick can still be changed.
 
 Mock-up: [`mockup.html`](./mockup.html). Every person, license number, company, phone and day on it is made up.
 
@@ -41,7 +43,7 @@ Read from the sources on 2026-11-20. Nothing was written anywhere, and the sampl
 | Who | Texas State Board of Plumbing Examiners | Texas Department of Licensing and Regulation |
 | How | Six free CSV files at `tsbpe.texas.gov/free-licensee-list/`, said to be updated daily | The open list `data.texas.gov/resource/7358-krk7`, which `licenseText.ts` already reads one number at a time |
 | A person's row | Rank, number, status (Current or Expired), license date, expiry, name, ZIP, county, endorsements | Type, subtype, number, name, expiry, county |
-| Phone, street address, email | None | None |
+| Phone, street address, email | None for a person. The company's, on about half the responsible master rows | None |
 | Recently licensed | Reads off the license date | No license date: only by keeping a pull and comparing the next |
 | Just lapsed | Reads off the status and the expiry; a lapsed row stays about two years | Reads off the expiry; a lapsed row stays about 18 months |
 | Employer, sponsor, hours, discipline | None | None |
@@ -49,7 +51,8 @@ Read from the sources on 2026-11-20. Nothing was written anywhere, and the sampl
 
 - **The plumbing files.** Responsible master, master, tradesman and inspector are made on request at `/download-csv/{RMP|MP|TP|PI}/`. Journeyman and apprentice are zips under `/wp-content/uploads/2015/03/{JP|PA}.csv.zip`, and ran up to a week behind the other four.
 - **The columns.** `RANK, LICENSE_NBR, LIC_STATUS, LICENSE_DATE, EXPIRATION_DTE, LAST_NAME, FIRST_NAME, MIDDLE_NAME, SUFFIX, ZIP, COUNTY`, then endorsements as Yes or No: `MEDGAS_ENDR`, `MRF_ENDR` (residential fire sprinkler) and `WS_ENDR` (water supply protection) on a journeyman or master, `TDC_ENDR` (drain cleaner) on a tradesman.
-- **The responsible master file adds** a company, a business address and phone on about half its rows, and the day the insurance on file with the board ends. Those are the people who contract with the public: subs and competitors, not hires.
+- **The responsible master file adds** a company, a business address and phone on about half its rows, and the day the insurance on file with the board ends. Those are the people who contract with the public: subs and competitors, not hires. The address and phone are kept since [v2.8771](../../docs/recent-features/v2.8771.md), on the owner's go of 2026-11-28, and the sheet shows them as the state's.
+- **Permits under a company.** Since [v2.8785](../../docs/recent-features/v2.8785.md) a responsible master's sheet shows the plumbing permits we hold under the company's name, a city, with the newest day and a phone when a feed lists one. No feed carries a license number, so it is a match by name, to check.
 - **A step up shows in one pull, journeyman to master only.** The board lets a person hold both, so a new master row matches a journeyman row on name and ZIP. License numbers differ per rank.
 - **A/C endorsements are visible.** A contractor's subtype gives class A or B with E (environmental air conditioning) or R (commercial refrigeration). A technician reads `REG` or `CER`. A plumbing license carries no A/C endorsement.
 - **Why there is no phone.** Texas Government Code § 552.11765, in force since 2023-09-01, keeps a license holder's home address, home phone and email confidential. Name, number and status stay public. A records request would not get them.
@@ -74,7 +77,7 @@ Taunya's go of 2026-11-21 was to build it as drawn. The drawing's choices stand 
 - **Counties:** the five the permits cover: Bexar, Travis, Hays, Comal and Guadalupe. A county can be added on the page.
 - **Apprentices: off.** The state's file gives no age, and an apprentice can be 16. The pull reads the apprentice file only to check a teammate's own number, and keeps no other row of it.
 - **A lapse waits three months before the list shows it.** Most people who lapse renew late.
-- **Nobody is looked up.** The app never searches for a person's phone or address. A number is one a person here adds.
+- **Nobody is looked up.** The app never searches for a person's phone or address. A number is one a person here adds, or since v2.8771 the company's own that the state's file lists.
 - **No text without a yes.** *OK to text* starts as *Not asked*, the rule Prospects already keeps.
 - **A name match stays grey until a person checks it**, the way a looked-up fact does on Market.
 
@@ -141,7 +144,7 @@ After they run, check by counts:
 - **No sub shows on Our own.** No person record holds a license today. The view reads one and tags a sub's when it does. The drawing's Teammates and Subs chips wait for the first.
 - **The apprentice file is not on Pull 4 files.** It is read on its Monday job only, so a new apprentice's license reads *Not on the roll* until then.
 - **Our date on a card is 28 px tall on a phone.** It is the app's shared in-place field (`ChangeableValue`), so it was left as it is. Every other press on the view is 44 px.
-- **Leave off is written by the sheet** since step three ([v2.8380](../../docs/recent-features/v2.8380.md) and [v2.8390](../../docs/recent-features/v2.8390.md)), once both are merged and the migration is pushed. Until then nobody can add to `license_roll_left_off`.
+- **Leave off is written by the sheet** since step three ([v2.8380](../../docs/recent-features/v2.8380.md) and [v2.8390](../../docs/recent-features/v2.8390.md)), Both are merged and the migration is pushed.
 - **The cards that need a look are real.** Some licenses read *The state has a later date*, *Lapsed* or *Not on the roll*. A license *Not on the roll* may be a number typed wrong, or one the state's file no longer lists. These are the office's to check on People → Licenses, not code.
 - **Steps four and five are not built.** Four: Call this week, with its tags, Pursue to Hiring, Not for us and the Reach block. Five: electrical and A/C over TDLR's open list, where an A/C contractor's class and endorsement and a technician's `REG` or `CER` are visible.
 
@@ -159,13 +162,13 @@ One change a PR. A migration merges alone and is pushed before the code that cal
 
 1. **The tables and the pull.** `license_roll` (one row a license), `license_roll_changes` (what a pull saw change, growing only), `license_roll_pulls` (the ledger), `license_roll_counties` and `license_roll_left_off`. Then `license-roll-pull`, a function on a Monday cron that reads the plumbing files, keeps our counties, honours Leave off and writes what changed. **Built, v2.8159 and v2.8164**, and the first pull is in. The Pulls view shipped with the tab, v2.8198.
 2. **Our own.** The match of our people's and subs' numbers against the state. `check_license` reads a plumbing number. **Built, v2.8202, v2.8233 and v2.8317**: the pull keeps a row whose number is ours whatever the county, and reads the apprentice file for our own apprentices alone. The Our own view lays each license beside its state row. The dev seat's `check_license` reads a plumbing number off the board's files. What is left is under [Left to do and to walk](#left-to-do-and-to-walk-2026-11-22).
-3. **Everyone and the person's sheet.** Search, the line of history, notes, Leave off. **Built, not merged, v2.8380 and v2.8390**, the owner's go of 2026-11-23. See [Step three, as built](#step-three-as-built-2026-11-23).
+3. **Everyone and the person's sheet.** Search, the line of history, notes, Leave off. **Built and merged, v2.8380 and v2.8390**, the owner's go of 2026-11-23. Not walked on the live site. See [Step three, as built](#step-three-as-built-2026-11-23).
 4. **Call this week.** The tags, the order, Pursue to Hiring, Not for us, the Reach block.
 5. **Electrical and A/C.** The same four views over TDLR's open list.
 
 ## Step three, as built (2026-11-23)
 
-Two PRs, neither armed when this was written. Every name in their tests and looks is made up.
+Two PRs, both merged since (#9511 and #9529). Every name in their tests and looks is made up.
 
 - **v2.8380, the migration** (PR #9511, `20261123185500_license_roll_notes`). `license_roll_notes` holds our notes, kept by the license's number and by name and ZIP, so a note outlives the roll row and follows a new rank. A trigger stamps the author and the time. `license_roll_leave_off()` writes the left-off row and takes the person's rows off at once, by number and by name and ZIP. It refuses a person who holds one of our own licenses. `license_roll_left_off` gains `shown_as`, `noted_by_name` and a delete for Put back. A new SQL bed covers it.
 - **v2.8390, the client**, stacked on v2.8380. The Everyone view between Our own and Pulls: a search box, the seven chips, the six columns on a desk and two lines a person on a phone, fifty rows a page. A row opens the person's sheet, kept on the address as `person=<id>`. The sheet has the state's facts, **What changed, as we saw it**, **Our notes**, **Add a note**, **Delete** on one's own note and **Leave off**. Leave off asks first with a press that names the person, and the toast after it offers **Put back**. At the foot of Everyone, **Left off at their asking** lists each with **Put back on the list**. Guide `look-up-a-licensed-plumber-on-the-state-roll`.
@@ -175,8 +178,8 @@ Two PRs, neither armed when this was written. Every name in their tests and look
 
 ### Left for step three
 
-1. **The parent's steps after v2.8380 merges.** `supabase db push`, a types PR for `src/types/database.ts`, and a `dev-mcp` deploy if its catalog moves. Then arm v2.8390.
-2. **A walk on the live site** once v2.8390 is deployed, as a Hiring holder at 375 px and 1100 px, light and dark. Search a name, light each chip, open a sheet, read its history. Press nothing that writes on a real person's row. A note and Leave off are walked on a row only with Taunya's go, since every row is a real person.
+1. **The parent's steps after v2.8380 merged are done.** Its migration is pushed, and #9566 regenerated `src/types/database.ts` and the dev seat's catalog. v2.8390 merged after it.
+2. **A walk on the live site**, as a Hiring holder at 375 px and 1100 px, light and dark. Search a name, light each chip, open a sheet, read its history. Press nothing that writes on a real person's row. A note and Leave off are walked on a row only with Taunya's go, since every row is a real person.
 3. **The walk as a holder without People → Licenses.** The strip should show Everyone and Pulls, and no row should say One of ours.
 4. **Has our notes counts every note's number.** A note on a person who is now left off still counts on the chip until they come back. It is a small count, read in one go, and fine at the size the office will write.
 

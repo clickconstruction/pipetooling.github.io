@@ -8,15 +8,15 @@ const job = (over: Partial<DeskPhoneJob> & Pick<DeskPhoneJob, 'id'>): DeskPhoneJ
 
 // A site with two jobs, a site with one, and a job on no site: the owner's own desk on the day this was drawn.
 const JOBS: DeskPhoneJob[] = [
-  job({ id: '224', name: 'ZZ Test phase 2 draws', boxes: 94, places: 2, due: 12, dueWords: '12 due a count · A1, A7, A8…' }),
-  job({ id: '1091', name: 'ZZ Test lift stations', boxes: 3 }),
+  job({ id: '9001', name: 'ZZ Test phase 2 draws', boxes: 94, places: 2, due: 12, dueWords: '12 due a count · A1, A7, A8…' }),
+  job({ id: '9002', name: 'ZZ Test lift stations', boxes: 3 }),
   job({ id: '1113', name: 'ZZ Test walk project', boxes: 3, due: 1, dueWords: 'ZZ1 due a count' }),
-  job({ id: '972', name: 'ZZ Test gas test', boxes: 3, missingLines: 2, missingMoney: 85 }),
+  job({ id: '9003', name: 'ZZ Test gas test', boxes: 3, missingLines: 2, missingMoney: 85 }),
 ]
 const GROUPS: DeskGroup[] = [
-  { kind: 'site', siteId: 's1', name: 'ZZ Test Ridge', jobIds: ['224', '1091'] },
+  { kind: 'site', siteId: 's1', name: 'ZZ Test Ridge', jobIds: ['9001', '9002'] },
   { kind: 'site', siteId: 's2', name: 'ZZ Test development', jobIds: ['1113'] },
-  { kind: 'job', jobId: '972' },
+  { kind: 'job', jobId: '9003' },
 ]
 const build = (filter: 'all' | 'due' | 'missing' = 'all', jobs = JOBS, groups = GROUPS) => buildDeskPhone({ jobs, groups, filter })
 const tile = (m: ReturnType<typeof build>, key: string) => m.tiles.find((t) => t.key === key)!
@@ -68,9 +68,9 @@ describe('the sections', () => {
   it('a section for each site with its jobs under it, then the jobs on no site', () => {
     const m = build()
     expect(m.sections.map((s) => [s.heading, s.siteId, s.rows.map((r) => r.id)])).toEqual([
-      ['ZZ Test Ridge', 's1', ['224', '1091']],
+      ['ZZ Test Ridge', 's1', ['9001', '9002']],
       ['ZZ Test development', 's2', ['1113']],
-      [DESK_PHONE_NOT_ON_A_SITE, null, ['972']],
+      [DESK_PHONE_NOT_ON_A_SITE, null, ['9003']],
     ])
   })
 
@@ -93,7 +93,7 @@ describe('the sections', () => {
 
   it('a job the groups name and the desk did not read is left out, never drawn as zeros', () => {
     const m = build('all', JOBS.slice(1))
-    expect(m.sections[0]!.rows.map((r) => r.id)).toEqual(['1091'])
+    expect(m.sections[0]!.rows.map((r) => r.id)).toEqual(['9002'])
   })
 })
 
@@ -101,12 +101,12 @@ describe('a row', () => {
   const rowOf = (id: string, m = build()) => m.sections.flatMap((s) => s.rows).find((r) => r.id === id)!
 
   it('says what the job holds on one line, and each thing it needs on a line of its own', () => {
-    expect(rowOf('224')).toMatchObject({ number: '224', name: 'ZZ Test phase 2 draws', label: '224 · ZZ Test phase 2 draws', facts: '94 boxes · 2 places', needs: ['12 due a count · A1, A7, A8…'], marked: true, failed: null })
-    expect(rowOf('972')).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: ['$85.00 missing this week · 2 lines'], marked: true })
+    expect(rowOf('9001')).toMatchObject({ number: '9001', name: 'ZZ Test phase 2 draws', label: '9001 · ZZ Test phase 2 draws', facts: '94 boxes · 2 places', needs: ['12 due a count · A1, A7, A8…'], marked: true, failed: null })
+    expect(rowOf('9003')).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: ['$85.00 missing this week · 2 lines'], marked: true })
   })
 
   it('a job with nothing due and nothing short is quiet and says all counted', () => {
-    expect(rowOf('1091')).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: [], marked: false })
+    expect(rowOf('9002')).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: [], marked: false })
   })
 
   it('one place is not worth a word, credits are, and a job with no box says no count', () => {
@@ -116,8 +116,8 @@ describe('a row', () => {
   })
 
   it('a job that did not load says so with its reason, and no figure stands in for it', () => {
-    const m = build('all', [{ ...JOBS[0]!, failed: 'No connection. Check your signal.' }], [{ kind: 'job', jobId: '224' }])
-    expect(rowOf('224', m)).toMatchObject({ facts: '', needs: [], marked: true, failed: 'Did not load. No connection. Check your signal.' })
+    const m = build('all', [{ ...JOBS[0]!, failed: 'No connection. Check your signal.' }], [{ kind: 'job', jobId: '9001' }])
+    expect(rowOf('9001', m)).toMatchObject({ facts: '', needs: [], marked: true, failed: 'Did not load. No connection. Check your signal.' })
   })
 
   it('a job with no number is named by its name alone, and one with neither still has a label to be pressed by', () => {
@@ -132,7 +132,7 @@ describe('narrowing the list', () => {
   it('Due a count keeps the jobs with a box due, under their sites', () => {
     const m = build('due')
     expect(m.filter).toBe('due')
-    expect(ids(m)).toEqual(['224', '1113'])
+    expect(ids(m)).toEqual(['9001', '1113'])
     expect(m.sections.map((s) => s.heading)).toEqual(['ZZ Test Ridge', 'ZZ Test development'])
     expect(m.tiles.map((t) => t.on)).toEqual([false, true, false])
   })
@@ -143,19 +143,19 @@ describe('narrowing the list', () => {
 
   it('Missing this week keeps the jobs that came up short', () => {
     const m = build('missing')
-    expect(ids(m)).toEqual(['972'])
+    expect(ids(m)).toEqual(['9003'])
     expect(m.sections[0]!.heading).toBe(DESK_PHONE_NOT_ON_A_SITE)
   })
 
   it('a job that did not load stays in every list, with its press to read it again', () => {
     const m = build('missing', [{ ...JOBS[0]!, failed: 'No connection.' }, ...JOBS.slice(1)])
-    expect(ids(m)).toEqual(['224', '972'])
+    expect(ids(m)).toEqual(['9001', '9003'])
   })
 
   it('a filter with nothing left behind it falls back to every job', () => {
     const m = build('due', JOBS.map((j) => ({ ...j, due: 0, dueWords: '' })))
     expect(m.filter).toBe('all')
-    expect(ids(m)).toEqual(['224', '1091', '1113', '972'])
+    expect(ids(m)).toEqual(['9001', '9002', '1113', '9003'])
     expect(m.tiles.map((t) => t.on)).toEqual([true, false, false])
   })
 
@@ -187,20 +187,20 @@ describe('a desk with no money, for the roles that read none', () => {
   })
 
   it('a row says nothing about what came up short or about credits', () => {
-    const m = quiet('all', JOBS.map((j) => (j.id === '972' ? { ...j, credits: 2 } : j)))
-    expect(rowOf('972', m)).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: [], marked: false })
+    const m = quiet('all', JOBS.map((j) => (j.id === '9003' ? { ...j, credits: 2 } : j)))
+    expect(rowOf('9003', m)).toMatchObject({ facts: '3 boxes · all counted this fortnight', needs: [], marked: false })
     expect(JSON.stringify(m)).not.toMatch(/\$|missing|credit/i)
   })
 
   it('a row still names its boxes due a count', () => {
-    expect(rowOf('224')).toMatchObject({ needs: ['12 due a count · A1, A7, A8…'], marked: true })
+    expect(rowOf('9001')).toMatchObject({ needs: ['12 due a count · A1, A7, A8…'], marked: true })
   })
 
   it('Due a count narrows the list, and a narrowing to what came up short is every job', () => {
-    expect(quiet('due').sections.flatMap((s) => s.rows.map((r) => r.id))).toEqual(['224', '1113'])
+    expect(quiet('due').sections.flatMap((s) => s.rows.map((r) => r.id))).toEqual(['9001', '1113'])
     const m = quiet('missing')
     expect(m.filter).toBe('all')
-    expect(m.sections.flatMap((s) => s.rows.map((r) => r.id))).toEqual(['224', '1091', '1113', '972'])
+    expect(m.sections.flatMap((s) => s.rows.map((r) => r.id))).toEqual(['9001', '9002', '1113', '9003'])
   })
 
   it('money is drawn unless it is turned off', () => {

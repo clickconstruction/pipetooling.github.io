@@ -3,6 +3,7 @@ import { useToastContext } from '../../../../contexts/ToastContext'
 import { useOptionalAuth } from '../../../../hooks/useAuth'
 import { useCloseOnOutsideClick } from '../../../../hooks/useCloseOnOutsideClick'
 import { openFlowStep, useFlowNow } from '../../../../hooks/useFlowNow'
+import { useNarrowViewport640 } from '../../../../hooks/useNarrowViewport640'
 import { SEED_FLOWS } from '../../../../lib/flows/seed'
 import { NOTE_BACK_PRESS, NOTE_BACK_TIP, noteBackToast } from '../../../../lib/followUp/queue'
 import { dayKept, OWED_DONE_NEEDS_A_NOTE, OWED_DONE_PLACEHOLDER, OWED_DONE_SEND, OWED_DONE_TOAST, owedMarkedToast, readDay, type DayKept } from '../../../../lib/messages/owed'
@@ -69,6 +70,7 @@ import { Btn } from '../../gcUi'
 import { JobPickerWindow } from '../JobPickerWindow'
 import { useOpenThread } from '../openThread'
 import { showReplyFoot } from '../replyFoot'
+import { watchSmallPresses } from '../../../jobs/jobWindowPressPad'
 import { boxGreyWords, replyBoxFolded } from '../../../../lib/messages/replyFold'
 import { useMessagesReread } from '../useMessagesReread'
 import { AttachPicker } from './AttachPicker'
@@ -320,10 +322,34 @@ export function ReplyBox({
     wasFolded.current = folded
     if (opened) showReplyFoot(rootRef.current)
   }, [folded])
+  // Finding 415: a kind pick makes the box taller (Text adds the Send them presses, two lines on a small phone).
+  // With the keyboard down the room did not fall, the box did not wake, and a tapped chip takes no focus on an
+  // iPhone, so nothing brought the taller box's foot up. A pick is the person's own press in the box: the column
+  // follows the foot after each one, once the new kind is drawn.
+  const [kindPicks, setKindPicks] = useState(0)
+  useEffect(() => {
+    if (kindPicks > 0) showReplyFoot(rootRef.current, { ownPress: true })
+  }, [kindPicks])
   const foldOnPressOut = useCallback(() => {
     setPressedOut(true)
     setWoke(false)
   }, [])
+  // Finding 352: on a phone the kind chips, Attach and the send press stood 31, 34 and 30 px and no pad reached them.
+  // Each gets the shared pad to a thumb's 44 px square, as the job window's presses do. Nothing moves:
+  // `watchSmallPresses` marks each small press and one rule in `index.css` draws the pad over the mark. The walk
+  // runs on those two rows alone. Over the whole box the pad of one row lay over the press of the next: on a scratch
+  // page the Quick replies line's pad took the lower third of every kind chip. Tie to and a note's day sit in the send
+  // row and are left as they were (`data-press-pad-skip`), since their pad would reach into the field above them.
+  const phone = useNarrowViewport640()
+  const kindsRef = useRef<HTMLDivElement>(null)
+  const sendRowRef = useRef<HTMLDivElement>(null)
+  const kindsShown = offered.length > 1
+  const sendRowShown = !folded && !textWaits
+  useEffect(() => {
+    if (!phone) return
+    const stops = [kindsRef.current, sendRowRef.current].filter((row): row is HTMLDivElement => row !== null).map(watchSmallPresses)
+    return () => stops.forEach((stop) => stop())
+  }, [phone, kindsShown, sendRowShown])
   useCloseOnOutsideClick(rootRef, Boolean(open) && !folded && replyBoxFolded({ ...foldFacts, foldedByPress: true, woke: false }), foldOnPressOut, { escape: false, capture: true })
   const sendLabel = settling.active ? OWED_DONE_SEND : (REPLY_KINDS.find((k) => k.kind === shown)?.send ?? 'Send')
   const orange = Boolean(job) && contact.kind === 'customer' && goesOut(shown)
@@ -713,7 +739,7 @@ export function ReplyBox({
   // The kinds row and the three presses, drawn together at the top of the box (below).
   const kindsRow =
     offered.length > 1 ? (
-      <div role="radiogroup" aria-label="Reply as" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div ref={kindsRef} role="radiogroup" aria-label="Reply as" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {offered.map((k) => (
           <button
             key={k.kind}
@@ -725,6 +751,7 @@ export function ReplyBox({
               if (settling.active) return
               setKind(k.kind)
               setWoke(true)
+              setKindPicks((n) => n + 1)
             }}
             style={{ ...KIND_LOOK[k.kind], borderWidth: 1, borderStyle: 'solid', borderRadius: 6, padding: '0.2rem 0.7rem', fontSize: '0.82rem', cursor: settling.active ? 'not-allowed' : 'pointer', ...(shown === k.kind ? RING : null) }}
           >
@@ -772,6 +799,7 @@ export function ReplyBox({
     <div
       ref={rootRef}
       data-reply-box
+      data-reply-box-phone={phone ? '' : undefined}
       data-reply-fold={folded ? 'folded' : undefined}
       style={{
         // In a job's window the panel's card holds it, so it takes no foot of its own.
@@ -1043,8 +1071,8 @@ export function ReplyBox({
         </div>
       )}
 
-      {!folded && !textWaits && (
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      {sendRowShown && (
+        <div ref={sendRowRef} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {job ? (
             <span style={{ fontSize: '0.8rem', color: 'var(--text-600)' }}>
               Tie to: <span data-reply-tie>{job.name}</span>
@@ -1055,6 +1083,7 @@ export function ReplyBox({
               <button
                 type="button"
                 data-reply-tie
+                data-press-pad-skip
                 title={`${TIE_TIP.title}. ${TIE_TIP.does} ${TIE_TIP.changes}`}
                 onClick={() => setPicking(true)}
                 style={{ border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface)', padding: '0.15rem 0.5rem', cursor: 'pointer', fontSize: '0.8rem' }}
@@ -1069,6 +1098,7 @@ export function ReplyBox({
             <button
               type="button"
               data-reply-back
+              data-press-pad-skip
               title={NOTE_BACK_TIP}
               onClick={() => setBackOpen(true)}
               style={{ border: 'none', background: 'transparent', color: 'var(--text-blue-700)', cursor: 'pointer', fontSize: '0.8rem' }}

@@ -8,7 +8,8 @@ import { TYPED_SHOWN_ATTR, TYPED_TOUR_SETTLE_MS, TYPED_TOUR_SHOWN_MS } from '../
 import { UPDATE_PILL_DOUBLE_PRESS_MS, UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT, UPDATE_PILL_WARNED_TOP } from '../lib/updatePillWarn'
 import { AUTO_RELOAD_KEY } from '../lib/autoReload'
 import { __resetUnsavedWorkForTests, holdUnsavedWork, wrapFetchCountingWrites } from '../lib/unsavedWork'
-import { markPhoneSheetOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
+import { markPhoneSheetOpen, markPhoneWindowOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
+import { acquireBodyScrollLock, resetBodyScrollLockForTests } from '../lib/bodyScrollLock'
 
 type SWOpts = { onNeedRefresh?: () => void; onRegisteredSW?: (url: string, reg: unknown) => void }
 const swOpts: { current: SWOpts | null } = { current: null }
@@ -122,6 +123,124 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
     expect(pill.getAttribute('data-update-pill')).toBe('bottom')
     expect(pill.style.bottom).toBe(UPDATE_PILL_BOTTOM)
     expect(pill.style.top).toBe('')
+  })
+
+  describe('any window on a phone (findings 408 and 440, picked on the default, run 10)', () => {
+    /** The page is held while any window is open: the app's one scroll lock, taken by the sentinel for a hand-made window too. */
+    const openAWindow = () => acquireBodyScrollLock(document.documentElement, { scrollY: 0, scrollTo: () => {} })
+    const standAs = (phone: boolean) => {
+      window.matchMedia = ((q: string) => ({ matches: phone && q === '(max-width: 640px)', media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    }
+    const originalMatchMedia = window.matchMedia
+    beforeEach(() => {
+      resetPhoneSheetOpenForTests()
+      resetBodyScrollLockForTests()
+    })
+    afterEach(() => {
+      resetBodyScrollLockForTests()
+      document.documentElement.classList.remove('scroll-locked')
+      window.matchMedia = originalMatchMedia
+    })
+
+    it('on a phone the pill waits while a window is open, and shows at the bottom the moment the last one closes', () => {
+      standAs(true)
+      mount()
+      fireEvent.pointerDown(window)
+      let close = () => {}
+      act(() => {
+        close = openAWindow()
+      })
+      act(() => swOpts.current?.onNeedRefresh?.())
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(updateSW).not.toHaveBeenCalled()
+      // A second window over the first, closed again: the first still holds the page.
+      let closeSecond = () => {}
+      act(() => {
+        closeSecond = openAWindow()
+      })
+      act(() => closeSecond())
+      expect(screen.queryByRole('status')).toBeNull()
+      act(() => close())
+      const pill = screen.getByRole('status')
+      expect(pill.getAttribute('data-update-pill')).toBe('bottom')
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+      // And a window that opens over a pill already up takes it away until it closes.
+      act(() => {
+        close = openAWindow()
+      })
+      expect(screen.queryByRole('status')).toBeNull()
+      act(() => close())
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    })
+
+    it('a phone sheet keeps its own rule: the pill goes to the top while it is open, though the page is held', () => {
+      standAs(true)
+      mount()
+      fireEvent.pointerDown(window)
+      act(() => swOpts.current?.onNeedRefresh?.())
+      let closeLock = () => {}
+      let closeSheet = () => {}
+      act(() => {
+        closeSheet = markPhoneSheetOpen()
+        closeLock = openAWindow()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('top')
+      act(() => {
+        closeSheet()
+        closeLock()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    })
+
+    it('at a desk a window changes nothing: the pill stays at the bottom', () => {
+      standAs(false)
+      mount()
+      fireEvent.pointerDown(window)
+      act(() => swOpts.current?.onNeedRefresh?.())
+      let close = () => {}
+      act(() => {
+        close = openAWindow()
+      })
+      expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+      act(() => close())
+    })
+  })
+
+  it('waits while a window that fills a phone is open, and shows at the bottom the moment it closes (finding 351)', () => {
+    resetPhoneSheetOpenForTests()
+    mount()
+    fireEvent.pointerDown(window)
+    // The window is open before the new version lands: no pill is drawn over its title or its send press.
+    let close = () => {}
+    act(() => {
+      close = markPhoneWindowOpen()
+    })
+    act(() => swOpts.current?.onNeedRefresh?.())
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('A new version is ready.')).toBeNull()
+    expect(updateSW).not.toHaveBeenCalled()
+    // It closes: the pill is there at once, at the bottom as always, with both presses.
+    act(() => close())
+    const pill = screen.getByRole('status')
+    expect(pill.getAttribute('data-update-pill')).toBe('bottom')
+    expect(pill.style.bottom).toBe(UPDATE_PILL_BOTTOM)
+    expect(screen.getByText('A new version is ready.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+    // And a window that opens over a pill already up takes it away until it closes again.
+    act(() => {
+      close = markPhoneWindowOpen()
+    })
+    expect(screen.queryByRole('status')).toBeNull()
+    // A sheet over that window does not bring it back at the top: the window still holds the top.
+    let closeSheet = () => {}
+    act(() => {
+      closeSheet = markPhoneSheetOpen()
+    })
+    expect(screen.queryByRole('status')).toBeNull()
+    act(() => closeSheet())
+    act(() => close())
+    expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
+    resetPhoneSheetOpenForTests()
   })
 
   it('a route change with nothing open reloads; with a dialog open it only shows the pill', () => {
@@ -378,6 +497,24 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
         const notNow = screen.getByRole('button', { name: /Dismiss update notice/ })
         expect(notNow.style.minHeight).toBe(`${UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT}px`)
         expect(screen.getByRole('button', { name: 'Reload anyway' }).style.minHeight).toBe(`${UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT}px`)
+      })
+
+      it('a warning the person is in the middle of stays when a window that fills a phone opens over it (finding 351)', async () => {
+        resetPhoneSheetOpenForTests()
+        pillWaiting()
+        const note = leaveAMessage()
+        place(note, 200)
+        fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+        expect(screen.getByText('Reloading clears what you typed.')).toBeTruthy()
+        let close = () => {}
+        act(() => {
+          close = markPhoneWindowOpen()
+        })
+        // The plain pill would wait. This one is their own press half answered, so it never goes from under their hand.
+        expect(screen.getByText('Reloading clears what you typed.')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Reload anyway' })).toBeTruthy()
+        act(() => close())
+        resetPhoneSheetOpenForTests()
       })
 
       it('Reload anyway, once the place was shown, reloads: the person saw what goes and said yes', async () => {

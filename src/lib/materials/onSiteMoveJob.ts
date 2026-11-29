@@ -235,7 +235,7 @@ export function planHeadWords(plan: OnSiteMovePlan): string {
 }
 
 /**
- * The confirm button: the verb with its counts — *Move 91 boxes and 284 presses to JP1091* — and the target, so the
+ * The confirm button: the verb with its counts — *Move 40 boxes and 120 presses to JP9002* — and the target, so the
  * press says exactly what it does. A job with rows in the four tables alone reads *Move everything on site to …*.
  */
 export function movePressLabel(plan: OnSiteMovePlan): string {

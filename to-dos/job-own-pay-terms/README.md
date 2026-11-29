@@ -2,7 +2,7 @@
 name: "A job's own pay terms: the override is built, the door to it is hidden, and four kinds of terms have no home"
 number: 341
 group: close
-status: asked 2026-11-13 by the owner · read the same day from the code and from prod through the dev seat (reads only) · the owner's *Yes, build both* the same day · PR 1, the door, and PR 2, the mark, built the same day (v2.7151, v2.7153) · Taunya's *build the entire PR train* 2026-11-15 · PR 3, the job's own record, built that day (v2.7339) on the card's first pick for call 2 · PR 4, one bill's own due day, built that day (v2.7341, migration 20261115170000) as carded, call 3 unanswered · PR 5, a number of days after the bill, built that day (v2.7343, migration 20261115190000) as carded, call 4 unanswered · the train is built · the morning run's two reads built 2026-11-16 on the owner's ask of that day (v2.7452) and deployed that day at 10:52 AM Central on Taunya's go · call 4 answered 2026-11-25 (UTC) in the managing session: no big job pays a set number of days after the bill, and the terms in days choice can be hidden until a contract needs it; hidden 2026-11-27 (v2.8714)
+status: asked 2026-11-13 by the owner · read the same day from the code and from prod through the dev seat (reads only) · the owner's *Yes, build both* the same day · PR 1, the door, and PR 2, the mark, built the same day (v2.7151, v2.7153) · Taunya's *build the entire PR train* 2026-11-15 · PR 3, the job's own record, built that day (v2.7339) on the card's first pick for call 2 · PR 4, one bill's own due day, built that day (v2.7341, migration 20261115170000) as carded, call 3 unanswered · PR 5, a number of days after the bill, built that day (v2.7343, migration 20261115190000) as carded, call 4 unanswered · the train is built · the morning run's two reads built 2026-11-16 on the owner's ask of that day (v2.7452) and deployed that day at 10:52 AM Central on Taunya's go · call 4 answered 2026-11-25 (UTC) in the managing session: no big job pays a set number of days after the bill, and the terms in days choice can be hidden until a contract needs it; hidden 2026-11-27 (v2.8714) · 2026-11-29: asked with five other cards that wait only on a first real use, the person at the keyboard answered *Picks stand* to *Retire all six*, so this card is retired on one reads-only look of the Pay calendar window and no longer waits on the first real calendar · no calendar was set anywhere that day (a count through the dev seat)
 summary: >
   The owner asked what it would take to set one job's payment terms so they win over its GC's or its
   customer's. Most of it shipped with the Pay calendar (#323): a job can carry its own calendar, or
@@ -12,10 +12,9 @@ summary: >
   sheet. No row says a job is on its own calendar, and a job switched off has no door back. Past
   that, four kinds of terms have no home: one bill due on a named date, a number of days after the
   bill, a real date for pay when paid, and dated draws not yet billed.
-next: Someone sets the first real calendars, since none is set: the first real save on a job and on a bill is the live walk, and *The live walk* below is its recipe. The terms in days choice is hidden since v2.8714, on the answer to call 4. The owner can still change calls 2 and 3, and each fragment says how. The morning run (`messages-nudge-dispatch`) reads a bill's own day and terms in days since v2.7452, deployed 2026-11-16 at 10:52 AM Central on Taunya's go, so nothing here waits on a deploy.
-size: M as a train of five (S · S · S · M · M) and the morning run's two reads (XS); built and deployed, and the terms in days choice hidden (XS, v2.8714). Left: the live walk (XS)
-blocker: the live walk waits on the first real calendar, and only the owner knows which jobs are on their own terms and what each contract says.
-ask: owner · use · Set the first real pay calendar on a job that is on its own terms, and say what its contract says.
+next: Two phone fits land and a simulator reads them, then this card is retired. The reads-only look is made: Part 1 of *The live walk* passed at a desk on 2026-11-29 (the walking thread, sitting 38, steps 1 to 4) and at 380 px in the browser pane (sittings 39 and 40, on v2.8834 and v2.8839). Step 5 is reworded to what is built: from a job's own row with nothing set the switch stands on *Every job <the payer> pays*. Kept as built on 2026-11-29, picked on the default in run 10, and one line changes it to **Only <the job>** if the owner wants that. A phone's own browser then read three faults the pane did not (the simulator, sitting 9, and a scratch page): the window's three pick boxes stood 36 points tall, the row above took the top of the job row's door, and a long payer name cut the door away. Their mends are v2.8853 and v2.8855, open on 2026-11-29. Answered 2026-11-29 by the person at the keyboard, *Picks stand* to *Retire all six*, the six being cards that wait only on a first real use. So the first real save, Part 2, is no longer what the card waits on: the owner sets a calendar when a job is on its own terms, and a fault met then is a finding. No calendar was set on any payer or job on 2026-11-29 (a count through the dev seat). The terms in days choice is hidden since v2.8714, on the answer to call 4. The owner can still change calls 2 and 3, and each fragment says how.
+size: M as a train of five (S · S · S · M · M) and the morning run's two reads (XS); built and deployed, and the terms in days choice hidden (XS, v2.8714). left: a simulator's read of two phone fits (XS)
+blocker: none. The two phone fits of 2026-11-29, v2.8853 and v2.8855, merged and read on the simulator.
 opinion: set one real calendar on the biggest GC job and walk it; nothing more to build here until that says something reads wrong
 ver: v2.7036 · v2.7039 · v2.7040 · v2.7127 · v2.7151 · v2.7153 · v2.7339 · v2.7341 · v2.7343 · v2.7452 · v2.8714
 ---
@@ -307,8 +306,9 @@ on Taunya: which job is on its own terms, and what its contract says.
    *A number of days after the bill*.
 4. Change a choice and read the blue box say the calendar back in dates. Do not press
    **Save pay calendar**. Close the window with Cancel.
-5. Open a job's window and press its **Pay calendar** row. The same window opens with the switch
-   at the top on that job. Close it the same way.
+5. Open a job's window and press its **Pay calendar** row. The same window opens. With nothing
+   set, the switch at the top stands on *Every job <the payer> pays*, and **Only <the job>** is the
+   press beside it. Close it the same way.
 6. At 380 px wide the fields stack, and no press is under 44 px tall.
 
 **Part 2, the first real save. It writes, so it needs Taunya's yes by name and her facts.**

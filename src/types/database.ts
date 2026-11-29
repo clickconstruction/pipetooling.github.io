@@ -27484,6 +27484,10 @@ export type Database = {
       }
       license_roll: {
         Row: {
+          business_address: string
+          business_city: string
+          business_phone: string
+          business_state: string
           company: string
           county: string
           created_at: string
@@ -27510,6 +27514,10 @@ export type Database = {
           zip: string
         }
         Insert: {
+          business_address?: string
+          business_city?: string
+          business_phone?: string
+          business_state?: string
           company?: string
           county?: string
           created_at?: string
@@ -27536,6 +27544,10 @@ export type Database = {
           zip?: string
         }
         Update: {
+          business_address?: string
+          business_city?: string
+          business_phone?: string
+          business_state?: string
           company?: string
           county?: string
           created_at?: string
@@ -47670,6 +47682,10 @@ export type Database = {
       contact_for_customer: { Args: { p_customer_id: string }; Returns: string }
       contact_for_job: { Args: { p_job_id: string }; Returns: string }
       contact_for_prospect: { Args: { p_prospect_id: string }; Returns: string }
+      contact_for_team_prospect: {
+        Args: { p_team_prospect_id: string }
+        Returns: string
+      }
       contact_holds_paper: { Args: { p_contact_id: string }; Returns: boolean }
       contact_job_check: {
         Args: { p_job_id: string; p_job_kind: string }

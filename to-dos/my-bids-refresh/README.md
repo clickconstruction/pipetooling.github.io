@@ -1,7 +1,7 @@
 ---
 name: "My Bids and Recent Reports on the Dashboard: one swipe to put a row away"
 number: 426
-group: ready
+group: close
 status: claude/my-bids-refresh-c526b6 · asked 2026-11-23 in two asks, each with a phone screenshot · read and drawn the same day · the owner's go the same day, as recommended, with one press per bid · all six steps merged and live (v2.8337, v2.8340, v2.8344, v2.8349, v2.8351, v2.8369 with its column pushed 2026-11-23, v2.8370) · My Bids walked on clicktooling.com in the lens frame 2026-11-24, read only, and it held · the walk's two small presses and the frame's lost page mended in v2.8464, the bid window's own small presses in v2.8496 · Recent Reports' swipe walked on clicktooling.com as a sample account 2026-11-24, and it held · tried on a real iPhone 2026-11-25 by the person who runs the session, and the swipe held · that try asked for two more things, a sign that a row can be swiped and a swipe back for a put-away row, both drawn the same day in `swipe-sign-and-back.html` · their pick the same day, *A and no press* · the swipe back built on both cards (v2.8603) and the sign (v2.8604), neither walked on a phone · a hide on a second device not walked · picks 3 and 4 answered 2026-11-26: keep both as built · the swipe back and the sign walked in an iPhone simulator 2026-11-26 in the lens frame and hold; left: the signed-in checks that write, Recent Reports' swipe and the dark theme
 summary: >
   The owner wants the eye icon on each My Bids row replaced by a swipe and the bids grouped by state.
@@ -150,7 +150,12 @@ recipe expected.
    at 430 px the same day, not on a phone. That look found the window's *Open in Bids* tabs at 26.5 px,
    **Show all fields** at 18.7, the GC's name at 22.8 and **Map** at 16. Since v2.8496 those, the *Files &
    links* chips and the development's line take a thumb at a phone's width too. The window's questions and
-   notes, pieces it shares with other screens, still have presses of 21 to 30 px.
+   notes, pieces it shares with other screens, had presses of 21 to 30 px. Since v2.8825 **Ask the
+   estimators**, **Ask Dispatch**, **+ bid note**, **+ customer note** and the four note filters stand 44 px
+   tall at a phone's width, measured at 430 px on a scratch page, and keep 30 and 25.5 px at a desk. Not
+   seen in the window itself on the live site. The four note filters stand 44 px where the job window's
+   filter pills stand 32. Asked on 2026-11-29 *keep 44?*, with the pick *keep 44*, the person's answer to the
+   round-6 sheet, relayed by the managing session, was "Picks stand". They stay 44.
 5. **A desk has no strip to drag**, as said above. The recipe asked for the drag at both widths.
 6. **The bundle check from inside the page can pass on an old build.** `fetch('/index.html', { cache:
    'no-store' })` was answered with the worker's saved copy, which named the page's own old bundle, while `curl`

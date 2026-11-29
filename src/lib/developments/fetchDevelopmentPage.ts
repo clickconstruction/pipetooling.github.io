@@ -17,7 +17,7 @@ import { loadInvoiceAcceptances, loadPayCalendars } from '../jobs/payCalendarIo'
 import { paySpeedPayerIds } from './siteMoney'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { addressSearchPattern, memberAddressKeys, splitMembers, type MemberBid, type MemberJob, type MemberRequest, type Members } from './overview'
-import { parseDevelopmentOverview, stripBidMoney, type DevelopmentDoor, type DevelopmentOverview } from './readDoor'
+import { DEVELOPMENT_NOT_HERE_WORDS, parseDevelopmentOverview, stripBidMoney, type DevelopmentDoor, type DevelopmentOverview } from './readDoor'
 
 const BID_COLUMNS =
   'id, bid_number, project_name, address, customer_id, estimator_id, account_manager_id, development_id, outcome, outcome_at, bid_value, agreed_value, priced_revenue_usd, bid_date_sent, bid_due_date, estimated_job_start_date, plans_link, design_drawing_plan_date, gc_contact_name, gc_contact_phone, gc_contact_email, created_at, updated_at, working_board_archived_at, working_board_archived_by, service_type_id, last_contact, notes'
@@ -362,7 +362,7 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
     ) as unknown as Promise<DevelopmentRow | null>,
     readMembers(developmentId, door),
   ])
-  if (!devRow) throw new Error('This development is not here. It may have been deleted, or it belongs to another company.')
+  if (!devRow) throw new Error(`${DEVELOPMENT_NOT_HERE_WORDS} It may have been deleted, or it belongs to another company.`)
   const development = devRow
 
   const { inIt, atAddress, overview } = members

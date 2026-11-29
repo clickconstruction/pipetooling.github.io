@@ -9,6 +9,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FollowUpIo } from '../../lib/followUp/followUpIo'
 import type { ContactOwedRow, FollowUpContactRow, FollowUpMessageRow, FollowUpRows, MessagePromiseRow } from '../../lib/followUp/followUpRows'
+import { OUR_MOVE_WHY } from '../../lib/followUp/waitChip'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { DatabaseError } from '../../utils/errorHandling'
 import { FollowUpPanel, type FollowUpPanelProps, type PlanQuestionWrites } from './FollowUpPanel'
@@ -219,6 +220,8 @@ describe('FollowUpPanel', () => {
     const reply = screen.getByRole('region', { name: 'Needs a reply' })
     expect([...reply.querySelectorAll('[data-follow-up-row]')].map((r) => r.getAttribute('data-follow-up-row'))).toEqual(['greg', 'priya'])
     expect(rowIn('Needs a reply', 'greg').getByRole('button', { name: 'Rosa has this' })).toBeTruthy()
+    // The wait chip, counted from their last message (the one piece New's rows draw too, v2.8773).
+    expect(rowIn('Needs a reply', 'greg').getByTitle(OUR_MOVE_WHY).textContent).toBe('Our move · 1 d')
     expect(rowIn('Needs a reply', 'priya').getByRole('button', { name: 'Rosa has this' })).toBeTruthy()
     expect((rowIn('Needs a reply', 'priya').getByRole('button', { name: 'Call back' }) as HTMLButtonElement).disabled).toBe(true)
     // The address nobody has named waits in New, first, and not in Needs a reply.
@@ -226,9 +229,9 @@ describe('FollowUpPanel', () => {
     // One control on the row (v2.5793): the question, nothing repeating it under the words.
     expect(rowIn('New', 'unk1').getAllByRole('button', { name: 'Who is this?' })).toHaveLength(1)
     expect(rowIn('New', 'unk1').getByRole('button', { name: 'Who is this?' }).getAttribute('data-new-lane-press')).toBe('who')
-    // The question sits before the name (v2.6191), and the address the line came from after it.
+    // The question sits before the name (v2.6191), the address the line came from after it, then the wait chip (v2.8773).
     const head = rowIn('New', 'unk1').getByRole('button', { name: 'Who is this?' }).parentElement!
-    expect([...head.children].map((el) => el.textContent)).toEqual(['Who is this? ›', 'Nolan Tresco', 'nolan@ridgeway.example'])
+    expect([...head.children].map((el) => el.textContent)).toEqual(['Who is this? ›', 'Nolan Tresco', 'nolan@ridgeway.example', 'Our move · 2 h'])
 
     const needsYou = within(screen.getByRole('region', { name: 'Needs you' }))
     expect(needsYou.getByText('Call Elena about the gate code.')).toBeTruthy()
@@ -358,7 +361,7 @@ describe('FollowUpPanel', () => {
     const { say, io } = renderPanel()
     await loaded()
     fireEvent.click(rowIn('Needs a reply', 'greg').getByRole('button', { name: 'Rosa has this' }))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /^I'll take it/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^I'll take it/ }))
     await waitFor(() => expect(say).toHaveBeenLastCalledWith('You have Greg Paulk.', 'success'))
     expect(io.takeIt).toHaveBeenCalledWith('greg')
 
@@ -457,6 +460,14 @@ describe('FollowUpPanel', () => {
     expect([...lane.querySelectorAll('[data-follow-up-row]')].map((r) => r.getAttribute('data-follow-up-row'))).toEqual(['greg', 'priya', 'unk1'])
     expect(rowIn('New', 'greg').getByText('Email to bids@', { exact: false })).toBeTruthy()
     expect(rowIn('New', 'priya').getByText('Voicemail on the team number', { exact: false })).toBeTruthy()
+    // The wait is a chip by the name (v2.8773), the one Needs a reply has, counted from the row's own line with its
+    // number drawn apart. The grey line under the name ends at how the line came in: it says the wait no more.
+    const wait = (id: string) => rowIn('New', id).getByTitle(OUR_MOVE_WHY)
+    expect(['greg', 'priya', 'unk1'].map((id) => wait(id).textContent)).toEqual(['Our move · 1 d', 'Our move · 21 h', 'Our move · 2 h'])
+    expect(wait('priya').querySelector('b[data-value="worked-out"]')?.textContent).toBe('21 h')
+    expect(rowIn('New', 'greg').getByText('Email to bids@', { exact: false }).textContent).toMatch(/Email to bids@$/)
+    expect(rowIn('New', 'priya').getByText('Voicemail on the team number', { exact: false }).textContent).toMatch(/Voicemail on the team number$/)
+    expect(lane.textContent).not.toMatch(/yesterday|today at/)
     fireEvent.click(rowIn('New', 'priya').getByRole('button', { name: 'Which job?' }))
     expect(onOpenThread).toHaveBeenLastCalledWith('priya', 'm-priya')
     fireEvent.click(rowIn('New', 'greg').getByRole('button', { name: 'Who has it?' }))

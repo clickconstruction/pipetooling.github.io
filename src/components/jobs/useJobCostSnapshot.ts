@@ -9,8 +9,10 @@ import {
 import type { CardChargeExclusions } from '../../lib/jobs/cardChargeAllocationFilter'
 import type { JobCardCostLine } from '../../lib/jobs/jobCardCostLines'
 import type { CategoryTagRow } from '../../lib/banking/categoryTags'
+import type { MaterialsAccordionKey } from '../../lib/jobs/jobMoneyTable'
 
-export type MaterialsAccordionKey = 'supply' | 'mercury' | 'tally' | 'billed'
+/** The accordion's keys live in `src/lib/jobs/jobMoneyTable.ts`, beside the kernel that names which one a row opens (punch list #434). */
+export type { MaterialsAccordionKey }
 
 /**
  * Loads and holds the Edit-Job "Parts / Materials cost" snapshot (supply

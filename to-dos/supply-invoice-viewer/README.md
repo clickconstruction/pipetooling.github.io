@@ -2,7 +2,7 @@
 name: "Supply house invoices: flip through them in place, share one by a link, search them"
 number: 431
 group: close
-status: asked 2026-11-23 · built the same day as a train of ten PRs · nine are on main, the last (#9569, bills in the header search) is armed · the migration is pushed, the three functions and the dev seat are deployed, the sweep is keeping each bill's words · walked on real bills on a local server on 2026-11-24 · left: the owner's own look on the live app · looked at live 2026-11-24 on one job's list, where it holds · the card's own recipe walked clean on two made-up ZZ bills the same day, at 1280 and 375 px in dark · left: light, the link signed out, a bill with no PDF, and the owner's own look
+status: asked 2026-11-23 · built the same day as a train of ten PRs · all ten are on main, the last (#9569, bills in the header search) merged 2026-11-24 · the migration is pushed, the three functions and the dev seat are deployed, the sweep is keeping each bill's words · walked on real bills on a local server on 2026-11-24 · left: the owner's own look on the live app · looked at live 2026-11-24 on one job's list, where it holds · the card's own recipe walked clean on two made-up ZZ bills the same day, at 1280 and 375 px in dark · left: light, the link signed out, a bill with no PDF, and the owner's own look
 mockup: to-dos/supply-invoice-viewer/mockup.html
 summary: >
   The Job Summary lists every supply house invoice on a job, and each invoice number opens its PDF
@@ -12,9 +12,9 @@ summary: >
   a share icon left of the invoice number that copies an app link, a search box on the list, and
   bills joining the search the app already has: the lines read from each bill, the file index, the
   search by meaning and the header search.
-next: The owner looks at a job's Invoices from Supply Houses, opens a bill, copies its link and tries Search every bill on the live app, then says whether the card closes. The seven calls built on a default are listed under Where it stands. Checked 2026-11-27: the last of the ten PRs, #9569, merged on 2026-11-24, so all ten are on main. Looked at in the walking thread's sitting 35 of 2026-11-27, reads only, at 1280 px in light, which this card had left to walk: clean on the viewer, **Next ›**, the arrow keys, the bill's own page and Search every bill. One finding beside it, with the fixing thread: the viewer's copy-link press answered with no words in the pane, twice. Not made: the link opened signed out, and a bill with no PDF. The seven default calls are still the owner's.
-size: L as a train of ten, built; left: a look (XS)
-blocker: A look by the owner. Nothing in the code.
+next: Two reads by the walking thread, then this card is retired: a bill with no PDF, which should say so and offer **Open the bill**, and a bill's link opened signed out, which should read *Sign in to open this file.* Answered 2026-11-29 by the person at the keyboard, in the closing thread of run 9, *Picks stand* to the pick *Yes, a clean look closes each*, to *May a walker's clean look stand in for the owner's own on #376, #431 and #414?* So the owner's own look is no longer what the card waits on, and the seven calls built on a default, listed under Where it stands, stay as built. Checked 2026-11-27: the last of the ten PRs, #9569, merged on 2026-11-24, so all ten are on main. Looked at in the walking thread's sitting 35 of 2026-11-27, reads only, at 1280 px in light, which this card had left to walk: clean on the viewer, **Next ›**, the arrow keys, the bill's own page and Search every bill. One finding beside it, with the fixing thread: the viewer's copy-link press answered with no words in the pane, twice. Not made: the link opened signed out, and a bill with no PDF.
+size: L as a train of ten, built; left: two reads (XS)
+blocker: none. Two reads by the walking thread: a bill with no PDF, and a link opened signed out.
 opinion: your call — it is built and walked on real bills; the look and the seven default calls are yours
 ---
 
@@ -200,7 +200,7 @@ calls it: the bill door ahead of the viewer, and the search function ahead of th
 | PR 4: the viewer on the supply house's bills, the aging window and Link invoices | #9565, v2.8403 | merged |
 | The types and the dev seat's catalog | #9566 | merged, `dev-mcp` redeployed |
 | PR 5, the screen: **Search every bill** | #9567, v2.8409 | merged |
-| PR 7: bills in the header search | #9569, v2.8414 | armed, the last of the train |
+| PR 7: bills in the header search | #9569, v2.8414 | merged later on 2026-11-24, the last of the train |
 
 **By hand, done.** `drive-link` and `bill-lines-sweep` deployed from main. The migration pushed and
 the ledger checked against the repo. Ten more functions bundle `_shared/driveLink.ts`, which the

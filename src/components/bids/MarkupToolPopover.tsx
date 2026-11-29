@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ToolFooter, ToolPopover } from './RowScopePicker'
-import { useRowScope, type ScopedRow } from '../../hooks/useRowScope'
+import { useRowScope } from '../../hooks/useRowScope'
+import type { MarkupToolRow } from '../../lib/bids/rowMarkToolRows'
 
-export type MarkupToolRow = ScopedRow & {
-  /** True when the row carries a markup of its own (typed on its Material line or by this tool). */
-  own: boolean
-  /** The markup the row's material is sold at now, 0.60 for 60%. */
-  markup: number
-  /** False for an Equipment row or one with no material — the tool skips it. */
-  hasMaterial: boolean
-}
+/** The tool's row type lives in `src/lib/bids/rowMarkToolRows.ts`, beside the kernel that builds the rows (punch list #434). */
+export type { MarkupToolRow }
 
 type Props = {
   rows: ReadonlyArray<MarkupToolRow>

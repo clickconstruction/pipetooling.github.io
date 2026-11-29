@@ -24,4 +24,4 @@ When a prospect is linked, Save creates the customer **and** marks the prospect 
 
 - **Customers → Add customer** with **Started as a prospect?** is the everyday way. Adding the customer is the conversion.
 - **Prospects → Follow Up → {{button:purple|Converted ✓}}** is for mid-call, when the prospect on your card says yes. It opens this same form prefilled with the prospect already linked.
-- **Prospects → Convert** is the long form. Use it for a prospect who arrives with several contact people and bids to set up at once. It opens on a search box, and recently answered prospects are suggested. Saving marks the prospect the same way.
+- **Prospects → Jobs → Ours** is the long form, named Convert until v2.8772. Use it for a prospect who arrives with several contact people and bids to set up at once. It opens on a search box, and recently answered prospects are suggested. Saving marks the prospect the same way.

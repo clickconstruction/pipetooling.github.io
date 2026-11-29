@@ -13,7 +13,8 @@ import { materializeQuickSendRow, readKeptSigner, readPortalSlugIfLive, sendPers
 import { useToastContext } from '../../contexts/ToastContext'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
+import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 
 /**
  * Send for signature: the one window that emails a person's paper to sign. People → Contracts opens it from a paper's
@@ -43,6 +44,7 @@ export function ContractSendWindow({
   party = null,
   preparePartyPaper,
   siteSlot = null,
+  rowSite,
   onClose,
   onRowWritten,
   onSent,
@@ -76,13 +78,16 @@ export function ContractSendWindow({
   preparePartyPaper?: (input: PartySendInput) => Promise<string>
   /** The line that says which site the paper names, with its presses, drawn under who it is with (punch list #439). The caller owns it. */
   siteSlot?: ReactNode
+  /** The site a roster sub's new paper names (punch list #439): written with the row, right before the email goes. */
+  rowSite?: PaperSiteColumns
   onClose: () => void
   onRowWritten?: (docId: string) => void
   onSent: (sent: { docId: string; emailed: boolean; planKind: QuickSendPlan['kind'] | null }) => void
 }) {
   const { showToast } = useToastContext()
   /** A phone: Cancel and Send email stand a fingertip tall. A desk adds nothing. */
-  const pressFloor = paperPressFloor(useNarrowViewport640())
+  const narrow = useNarrowViewport640()
+  const pressFloor = paperPressFloor(narrow)
   const [email, setEmail] = useState(initialEmail)
   const [signerName, setSignerName] = useState(() => signerNameToOpenOn(initialSignerName, target?.personName))
   const [signerTitle, setSignerTitle] = useState(initialSignerTitle ?? '')
@@ -233,7 +238,7 @@ export function ContractSendWindow({
         setWrittenDocId(id)
         onRowWritten?.(id)
       } else if (!writtenDocId && target && quickSendPlan && quickSendPlanWrites(quickSendPlan)) {
-        id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: quickSendPlan })
+        id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: quickSendPlan, ...(rowSite ? { site: rowSite } : {}) })
         setWrittenDocId(id)
         onRowWritten?.(id)
       }
@@ -262,7 +267,8 @@ export function ContractSendWindow({
     }
   }
 
-  const field = { display: 'block', width: '100%', marginTop: '0.25rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', fontWeight: 400 } as const
+  // On a phone a box stands a fingertip tall and types at 16 px (finding 439: 38 px at 375).
+  const field = { display: 'block', width: '100%', marginTop: '0.25rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', fontWeight: 400, ...paperBoxFloor(narrow) } as const
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 714, paddingTop: 'var(--app-top-chrome, 0px)' }}>

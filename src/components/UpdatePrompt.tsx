@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { shouldResurfaceUpdatePill } from '../lib/updatePillResurface'
-import { isPhoneSheetOpen, subscribePhoneSheetOpen, updatePillPlace } from '../lib/phoneSheetOpen'
+import { isPhoneSheetOpen, isPhoneWindowOpen, subscribePhoneSheetOpen, updatePillPlace, updatePillStands } from '../lib/phoneSheetOpen'
+import { isBodyScrollLockHeld, subscribeBodyScrollLock } from '../lib/bodyScrollLock'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import {
   IDLE_HIDDEN_MIN_MS,
   decideAutoReload,
@@ -125,6 +127,12 @@ export function UpdatePrompt() {
   const { pathname, search } = useLocation()
   // A phone sheet keeps its last press at the bottom of the screen, so the pill moves to the top while one is open (v2.8507).
   const sheetOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneSheetOpen, () => false)
+  // A window that fills a phone leaves no band free, top or foot, so the pill waits until it closes (finding 351).
+  const windowOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneWindowOpen, () => false)
+  // Any other window on a phone holds the page still while it is open, and may stand its last press where the pill is:
+  // there the pill waits too (findings 408 and 440). At a desk a window leaves the foot of the screen free.
+  const phone = useNarrowViewport640()
+  const pageHeld = useSyncExternalStore(subscribeBodyScrollLock, isBodyScrollLockHeld, () => false) && phone
   /** v2.4214: a move is a new page or a new `?tab=` — a tab switch is a quiet moment too. */
   const moveKey = routeMoveKey(pathname, search)
 
@@ -408,14 +416,17 @@ export function UpdatePrompt() {
   if (!needRefresh || (typeof window !== 'undefined' && window.self !== window.top)) return null
 
   const view = updatePillView(warn)
+  // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
+  const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, held: view.warned || autoUpdating })
+  if (stands === 'wait') return null
 
   return (
     <div
       role="status"
-      data-update-pill={sheetOpen ? 'top' : 'bottom'}
+      data-update-pill={stands}
       style={{
         position: 'fixed',
-        ...updatePillPlace(sheetOpen),
+        ...updatePillPlace(stands === 'top'),
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 9998,

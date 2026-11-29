@@ -14,13 +14,13 @@ const run = (id: string, first: number, count: number, over: Partial<StickerRun>
   }
 }
 const day = () => 'Nov 16'
-const job = { hcp_number: '224', click_number: null, job_name: 'Materials: Phase 2 draws, Jul 2025' }
+const job = { hcp_number: '9001', click_number: null, job_name: 'Materials: sample draws' }
 
 describe('the Print sheet with a job open', () => {
   it('is titled by the job’s number with its name under it', () => {
     const sheet = jobPrintSheet({ job, boxCount: 91, runs: [], role: 'dev', dayWords: day })
-    expect(sheet.title).toBe('Print for job 224')
-    expect(sheet.sub).toBe('Materials: Phase 2 draws, Jul 2025')
+    expect(sheet.title).toBe('Print for job 9001')
+    expect(sheet.sub).toBe('Materials: sample draws')
     // a job with no number, and a job the page could not read
     expect(jobPrintSheetTitle({ hcp_number: '', click_number: '', job_name: 'A walk' })).toBe('Print for this job')
     expect(jobPrintSheet({ job: undefined, boxCount: 0, runs: [], role: 'dev', dayWords: day })).toMatchObject({ title: 'Print for this job', sub: '' })

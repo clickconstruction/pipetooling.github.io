@@ -129,7 +129,7 @@ describe('billInput — the shape', () => {
     expect(make({ send: undefined })).toMatchObject({ send: { text: null, email: null } })
     expect(billInput('plan_bill', { bill: { job_id: JOB } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('stripe_mode is required') })
     expect(billInput('plan_bill', { bill: { job_id: JOB, stripe_mode: 'sandbox' } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('test or live') })
-    expect(billInput('plan_bill', { bill: { job_id: 'JP972', stripe_mode: 'test' } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
+    expect(billInput('plan_bill', { bill: { job_id: 'JP9003', stripe_mode: 'test' } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('find_job') })
     expect(billInput('plan_bill', { bill: { job_id: JOB, stripe_mode: 'test', due_date: 'Dec 1' } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('YYYY-MM-DD') })
     expect(billInput('plan_bill', { bill: { job_id: JOB, stripe_mode: 'test', send: { text: 5 } } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('send.text') })
     expect(billInput('plan_bill', { bill: { job_id: JOB, stripe_mode: 'test', send: 'text' } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining('send is') })
@@ -373,8 +373,8 @@ describe('the bill’s number (v2.6826, found on the first seat walk)', () => {
   it('reads the number create-stripe-invoice reads: the HCP number, else the Click number', () => {
     expect(CSI).toContain("((jobRow.hcp_number ?? '').trim() || (jobRow.click_number ?? '').trim()) || null")
     expect(CSI).toContain('buildPipetoolingStripeInvoiceNumber(effectiveJobNumber, due_date.trim(), issuedAtMs)')
-    expect(stripeJobNumber({ hcp_number: ' 4411 ', click_number: '972' })).toBe('4411')
-    expect(stripeJobNumber({ hcp_number: '', click_number: '972' })).toBe('972')
+    expect(stripeJobNumber({ hcp_number: ' 4411 ', click_number: '9003' })).toBe('4411')
+    expect(stripeJobNumber({ hcp_number: '', click_number: '9003' })).toBe('9003')
     expect(stripeJobNumber({ hcp_number: null, click_number: null })).toBeNull()
   })
   it('refuses in the plan a job with no number in digits, naming the press that fixes it', () => {
@@ -383,7 +383,7 @@ describe('the bill’s number (v2.6826, found on the first seat walk)', () => {
     expect(none).toMatchObject({ ok: false, refused: expect.stringContaining('plan_job_update { job_id, set: { click_number } }') })
     expect(none).toMatchObject({ ok: false, refused: expect.stringContaining(PIPETOOLING_STRIPE_INVOICE_NUMBER_HCP_ERROR) })
     // An HCP number with no digits wins over a Click number that has some, as the function reads it.
-    expect(billDryRun(make(), world({ job: { ...world().job!, hcp_number: 'TBD', click_number: '972' } }))).toMatchObject({ ok: false })
+    expect(billDryRun(make(), world({ job: { ...world().job!, hcp_number: 'TBD', click_number: '9003' } }))).toMatchObject({ ok: false })
     expect(billDryRun(make(), world({ job: { ...world().job!, hcp_number: '', click_number: '9293' } }))).toMatchObject({ ok: true, reply: { job: { label: 'JP9293' } } })
   })
   it('says another numbering refusal in the function’s words', () => {

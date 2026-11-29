@@ -116,4 +116,22 @@ describe('PersonContractSignedRecordModal · the form’s layout and the signatu
     expect(screen.getByRole('button', { name: 'Open signed PDF' })).toBeTruthy()
     expect(screen.getByText(/An estimator opens an outside company’s\./)).toBeTruthy()
   })
+
+  it('on a phone Close and Open the PDF stand a fingertip tall, and at a desk they are as they were (finding 434)', async () => {
+    const media = (narrow: boolean) => {
+      window.matchMedia = ((query: string) => ({ matches: narrow && query === '(max-width: 640px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+    }
+    media(true)
+    const phone = renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    const pdf = await screen.findByRole('button', { name: 'Open the PDF' })
+    expect(pdf.style.minHeight).toBe('44px')
+    expect(screen.getByRole('button', { name: 'Close' }).style.minHeight).toBe('44px')
+    phone.unmount()
+
+    media(false)
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    expect((await screen.findByRole('button', { name: 'Open the PDF' })).style.minHeight).toBe('')
+    expect(screen.getByRole('button', { name: 'Close' }).style.minHeight).toBe('')
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia
+  })
 })

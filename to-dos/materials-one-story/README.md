@@ -2,7 +2,7 @@
 name: "Materials under one story: the whole life of a part on the Materials page"
 number: 304
 group: close
-status: asked 2026-11-10 with a screenshot of the Parts Book and the empty right end of its tab strip circled · four directions drawn the same day, D being the owner's own idea (three named groups) · the owner's go the same day (good enough for a pass with live users, build it all) · built the same day as two client-only PRs on the card's picks, v2.6851 the Materials page (the three groups, On site as a tab with one search across jobs, Print labels, Scan a label) and v2.6852 the phone (This job · Every job, an empty job naming the other jobs, Scan a label, the prints in place) · the labels window's tape choice drawn and built the same day on his yes · left: the owner's word on the third word and the order after his pass with live users, the badges on Plan and Purchase, Jobs → Materials as a door, Where it is now on a Parts Book row · 2026-11-16 the owner's ask for a more informative *Which job?* window on Print labels: the mock-up `print-labels-which-job.html` and his yes the same day, built as v2.7482
+status: asked 2026-11-10 with a screenshot of the Parts Book and the empty right end of its tab strip circled · four directions drawn the same day, D being the owner's own idea (three named groups) · the owner's go the same day (good enough for a pass with live users, build it all) · built the same day as two client-only PRs on the card's picks, v2.6851 the Materials page (the three groups, On site as a tab with one search across jobs, Print labels, Scan a label) and v2.6852 the phone (This job · Every job, an empty job naming the other jobs, Scan a label, the prints in place) · the labels window's tape choice drawn and built the same day on his yes · left: the owner's pass with live users, the badges on Plan and Purchase, Jobs → Materials as a door, Where it is now on a Parts Book row · 2026-11-16 the owner's ask for a more informative *Which job?* window on Print labels: the mock-up `print-labels-which-job.html` and his yes the same day, built as v2.7482 · 2026-11-27 the third word and the order answered, *picks stand*: Track and Plan first stay as built
 mockup: to-dos/materials-one-story/mockup.html
 summary: >
   The word Materials names three places: the Materials page (price, buy, pay), Jobs → Materials
@@ -16,11 +16,11 @@ summary: >
   page: every job's boxes, one search across them, and Print labels and Scan a label as presses.
   The phone's On site tab gets a Scan a label press, a search that reaches every job and an
   empty job that says where the boxes are. A's doors ship first.
-next: The owner's pass with live users. The third word reads Track and Plan comes first, both the card's picks and each one line to change. Then the leftovers under Where it stands, one small PR each.
+next: The owner's pass with live users. The third word stays Track and Plan stays first, both answered 2026-11-27. Then the leftovers under Where it stands, one small PR each.
 size: L, shipped as two PRs (M · M); each leftover is S or M
 blocker: none. The owner's pass with live users.
 ver: v2.6851 · 6852 · 7482 · 7492 · 7518 · 7519
-opinion: your call — the build is live on the card's picks; say the word on Track against Sort and on the order
+opinion: your call — the build is live, and the third word and the order are answered; the pass with live users is yours
 ---
 
 # Materials under one story (#304)
@@ -67,7 +67,7 @@ press points an estimator at `/jobs` (it lands once Jobs → Materials is a door
 
 **Left**, each a small PR on the owner's word after his pass with live users:
 
-1. The third word and the order, if he wants Sort or today's order.
+1. ~~The third word and the order.~~ Answered 2026-11-27: Track and Plan first stay as built.
 2. Badges on Plan (prices checked over 90 days ago) and Purchase (invoices to move onto a job
    account). Only the third group wears one today.
 3. Jobs → Materials becomes a door to `/materials?tab=on-site` (call 2, after a release; the
@@ -451,7 +451,7 @@ groups kernel.
 - **Roles**: the sample account of each role through the dev seat's `view_as`, or the twins'
   dev-login (`/dev-login?as=twin:<role>`), at 1,400 wide and at 375. Each of the nine roles opens
   only doors that land: no press ends on the Dashboard or on Reports.
-- **Data**: test job 972 holds the real boxes of #209's week of use, read only. Anything written
+- **Data**: test job 9003 holds the real boxes of #209's week of use, read only. Anything written
   is a `ZZ Test` job with a `ZZ Test` container, deleted before the session ends
   (`AGENTS.md` → *ZZ test rows need no approval*).
 - **Labels**: from `/materials`, count the presses to the print dialog. A window that prints is

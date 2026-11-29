@@ -2,7 +2,7 @@
 title: group bids and jobs into a development
 category: Office
 roles: dev, master_technician, assistant, estimator
-keywords: development, subdivision, group jobs, group bids, neighborhood, builder development, phase, lots, house icon, stages, bid board, address, put it in
+keywords: take a job out, secrecy on, keep it in, development, subdivision, group jobs, group bids, neighborhood, builder development, phase, lots, house icon, stages, bid board, address, put it in
 order: 74
 ---
 You put bids and jobs from one site into a development, a named group. Then you find and review them as one unit.
@@ -15,6 +15,17 @@ When one site has many moving pieces, the bids and jobs belong together. Same bu
 2. Click the **Project | Plans | Bid | Development** row to expand it.
 3. Under **Development**, pick one from the list. Or click {{button:outline|+ New development}}, type a name like *Sagemoor Phase 2*, and hit **Create**. The new development is selected automatically.
 4. It saves automatically. Pick **None** to take the job back out.
+
+## Take a job out while secrecy is on
+
+Secrecy can be on for a development. Each job in it then stays shut to a person until that person signs the site's paper.
+
+A job you take out opens to everyone at once, signed or not. So the form asks first.
+
+- Press **Keep it in** to leave the job as it is.
+- Press {{button:red|Take it out and open the job}} to go on. The site's paper comes off that job.
+
+Moving the job to another development asks the same way. How secrecy is turned on is in [require papers before a job opens](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
 
 ## Put a bid in a development
 
@@ -37,14 +48,14 @@ The match reads the address alone. Spelling, capitals and a zip code do not matt
 
 ## Where the development shows up
 
-- **Jobs → Pipeline**: under the customer name in the Job column, marked with a house icon. When the GC, the general contractor, is also set, the house sits next to the GC's hard hat. Press the development name on any row to open the development's page. To see only one development's jobs, use the house dropdown by the search.
-- **Job Detail**: under the customer name in the Customer block.
+- **Jobs → Pipeline**: under the customer name in the Job column, marked with a house icon. When the GC, the general contractor, is also set, the house sits next to the GC's hard hat. Press the development name on any row to open the development in a window. To see only one development's jobs, press the grey house in the search bar.
+- **Job Detail**: under the customer name in the Customer block. Press the name to open the development in a window.
 - **Pipeline search**: typing a development's name surfaces every job in it. Paid in Full jobs come up too. If you hid the development, a line above the board offers {{button:outline|Show them}}.
-- **Pipeline development filter**: once any job has a development, a house-icon dropdown appears next to the search. Pick a development to see only its jobs. Every section and total follows. Pick **No development set** to see the jobs still needing one.
-- **Bids → Bid Board**: under the GC on the row, marked with the same house icon. Open the row and the development reads beside the GC.
+- **Pipeline development filter**: a grey house sits in the search bar, beside the clock and the **#**. Press the house and pick a development to see only its jobs. Each row of the menu shows how many jobs it holds. Every section and total follows. The house then turns into a blue chip with the development's name. Press the chip's name to pick another. Press the **×** on the chip to see every job again. Pick **No development set** to see the jobs still needing one. With a development picked, the foot of the menu opens it in a window. The address keeps your pick, so you can send the link to a teammate.
+- **Bids → Bid Board**: under the GC on the row, marked with the same house icon. Open the row and the development reads beside the GC. Press the name in either place to open the development in a window.
 - **Bid Board search**: typing a development's name surfaces every bid in it.
-- **Bid Board development filter**: once any bid has a development, a house-icon dropdown appears next to the search. Pick a development to see only its bids. Pick **No development set** to see the bids still needing one.
-- **Bid window**: under the bid number on the Bid tab.
+- **Bid Board development filter**: once any bid has a development, a grey house appears next to the search. Press the house and pick a development to see only its bids. Each row of the menu shows how many bids it holds. The house then turns into a blue chip with the development's name. Press the **×** on the chip to see every bid again. Pick **No development set** to see the bids still needing one. With a development picked, the foot of the menu opens it in a window. The address keeps your pick, so you can send the link to a teammate.
+- **Bid window**: under the bid number on the Bid tab. Press the name to open the development in a window.
 
 ## Review money by development
 

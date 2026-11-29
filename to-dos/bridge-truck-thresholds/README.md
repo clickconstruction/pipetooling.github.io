@@ -114,6 +114,8 @@ What is new:
 
 The next action is a spike, not a PR.
 
+**Answered 2026-11-29: yes, if the owner will walk it this week.** The round-6 sheet asked *build the truck thresholds as a spike on the Bridge for the owner to walk?* with that pick, and the person's answer to the sheet, relayed by the managing session, was "Picks stand". The spike is not started. The managing session says when a thread opens for it.
+
 1. **Spike.** Start a worktree session with `/design-spike`. Build the kernel and all three places on
    the real Bridge, reading live data and writing nothing. Commit nothing and claim nothing.
 2. **The owner's walk.** The owner opens `/bridge` on the spike and looks at how the three places sit

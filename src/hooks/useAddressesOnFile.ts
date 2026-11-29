@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
 import { addressesOnFile, type AddressOnFile, type AddressRow } from '../lib/addresses/addressesOnFile'
+import { everyRow } from '../lib/supabaseEveryRow'
 
 /**
  * The addresses the company already has, for the job form's address box (punch list #439, piece 1). One read of
@@ -15,29 +14,13 @@ export type AddressesRead = { rows: AddressRow[]; developments: Map<string, stri
 type Read = AddressesRead
 
 const FRESH_MS = 60_000
-const PAGE = 1000
 const NOTHING: Read = { rows: [], developments: new Map() }
 
 let kept: { at: number; read: Read } | null = null
 let reading: Promise<Read> | null = null
 
-type Page = { data: unknown; error: unknown }
-
-/** Every row of a table, a thousand at a time, since one read answers a thousand at most. */
-export async function everyRow(table: string, select: string, orderBy = 'id'): Promise<Record<string, unknown>[]> {
-  const out: Record<string, unknown>[] = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = (await (supabase as unknown as SupabaseClient)
-      .from(table)
-      .select(select)
-      .order(orderBy, { ascending: true })
-      .range(from, from + PAGE - 1)) as Page
-    if (error) throw error
-    const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
-    out.push(...rows)
-    if (rows.length < PAGE) return out
-  }
-}
+// `everyRow` lives in `src/lib/supabaseEveryRow.ts` so a lib file can read with it (the layer rule); exported again here.
+export { everyRow }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
 

@@ -17,17 +17,17 @@ summary: >
   mark that keeps who set it and why. A nudge asks the Leader first and the team after two days,
   and one count says whether any of it turns into bids. The first build is eight small PRs, all
   built, then two weeks of use before more.
-next: Two weeks of use, then a look at the count on Permits and the pass reasons before anything held is built. The owner's six calls stand on the picks drawn until he overturns one; call 4's pick (a general contractor's lead on the Customers deck) was built last, as v2.6907.
+next: The look at the count on Permits and the pass reasons, before anything held is built. The two weeks of use ended 2026-11-24, since the build went live 2026-11-10. The owner's six calls stand on the picks drawn until he overturns one; call 4's pick (a general contractor's lead on the Customers deck) was built last, as v2.6907.
 ask: owner · look · Look at the count on Permits and the pass reasons.
-size: XL as a train of eight (S · M · S · M · S · M · M · S); shipped: PR 1 to 8; left: two weeks of use, then the look at the count
+size: XL as a train of eight (S · M · S · M · S · M · M · S); shipped: PR 1 to 8; left: the look at the count, now the two weeks of use are over
 blocker: None. The owner said build it all on the picks drawn.
 opinion: build the skim small and measure it — PR 2 needs no migration, since Keep and Pass are two of the four verdicts the table already holds, and the count in PR 8 says after a month whether permits become bids or the skim is busywork
 ---
 
 # Permits: skim, then dig in, and know the builders (#302)
 
-The Permits tab came from #292 ([`to-dos/permit-research/`](../permit-research/README.md)), which
-stays the home of the feed, the cities and revision 4. This card is what the office does with a
+The Permits tab came from #292 (`permit-research`; closed 2026-11-27, its card lives in git history at the deleting commit), which
+was the home of the feed, the cities and revision 4. This card is what the office does with a
 permit once it has arrived.
 
 ## The ask, in the owner's words
@@ -280,7 +280,7 @@ Then two weeks of use, and a look at the count and the reasons before anything e
 **Held until use asks for it:** the stack for one site (frame C); the first-day card (frame E);
 joining two names into one builder; people kept on the calling deck's record of a company, which
 would serve every deck and is its own card; rules that pass a permit by themselves; calling and
-texting a builder's person through the app. More cities and the weekly file stay with #292.
+texting a builder's person through the app. More cities and the weekly file stayed with #292, which closed 2026-11-27 with its weekly digest answered *Not now*.
 
 ## What the owner settles
 

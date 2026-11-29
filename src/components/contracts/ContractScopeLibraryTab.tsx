@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -6,6 +6,7 @@ import { EmptyState } from '../EmptyState'
 import { generalConditionsCoverage, type SubScopeItem, type SubScopeItemKind } from '../../lib/subWorkOrders/subWorkOrder'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
 
 /**
  * Scope tab of the Contract library (Sub Work Orders train, PR 3 — v2.2787).
@@ -42,7 +43,7 @@ const fmtYmd = (ymd: string | null) => {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend: (documentName: string) => void; canEdit: boolean }) {
+export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend?: (documentName: string) => void; canEdit: boolean }) {
   const { showToast } = useToastContext()
   const [items, setItems] = useState<SubScopeItem[]>([])
   const [serviceTypes, setServiceTypes] = useState<ServiceTypeRow[]>([])
@@ -156,7 +157,10 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
     })
   }
 
-  const rowStyle = { display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.35rem 0.45rem', borderBottom: '1px dotted var(--border)', fontSize: '0.875rem' } as const
+  const listPartRef = useRef<HTMLDivElement>(null)
+  // The row's own layout (a flex row, its words taking the room) is in the stylesheet, `.contractScopeRow` and
+  // `.contractScopeRowWords`: on a narrow screen the words take the whole line and the presses go under them.
+  const rowStyle = { alignItems: 'center', gap: '0.45rem', padding: '0.35rem 0.45rem', borderBottom: '1px dotted var(--border)', fontSize: '0.875rem' } as const
   const tinyBtn = (title: string, disabled = false) =>
     ({
       border: '1px solid var(--border)',
@@ -170,7 +174,7 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
     }) as const
 
   return (
-    <div role="tabpanel" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 240px) minmax(0, 1fr)', gap: '1rem' }}>
+    <div role="tabpanel" className="contractLibraryTwoParts">
       <div>
         <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
           One list per trade. A sheet ticks from <strong>All trades</strong> plus its job&rsquo;s trade.
@@ -182,7 +186,11 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
             <button
               key={l.id ?? 'all'}
               type="button"
-              onClick={() => setSelected(l.id)}
+              onClick={() => {
+                setSelected(l.id)
+                // Stacked on a narrow screen, the picked list is drawn under this one: bring it into view.
+                showStackedPart(listPartRef.current)
+              }}
               style={{
                 display: 'block',
                 width: '100%',
@@ -205,7 +213,7 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
         })}
       </div>
 
-      <div style={{ minWidth: 0 }}>
+      <div ref={listPartRef} style={{ minWidth: 0 }}>
         {loading ? (
           <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>Loading…</p>
         ) : (
@@ -226,7 +234,7 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                         <EmptyState compact main={canEdit ? 'Nothing here yet. Type one in the box below and press Add.' : 'Nothing here yet.'} />
                       ) : (
                         list.map((item, idx) => (
-                          <div key={item.id} style={rowStyle}>
+                          <div key={item.id} className="contractScopeRow" style={rowStyle}>
                             {editingId === item.id ? (
                               <input
                                 autoFocus
@@ -237,11 +245,13 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                                   if (e.key === 'Enter') void saveLabel(item)
                                   if (e.key === 'Escape') setEditingId(null)
                                 }}
-                                style={{ flex: 1, minWidth: 0, padding: '0.25rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem' }}
+                                className="contractScopeRowWords contractLibraryField"
+                                style={{ padding: '0.25rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem' }}
                               />
                             ) : (
                               <span
-                                style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', cursor: canEdit ? 'text' : 'default' }}
+                                className="contractScopeRowWords"
+                                style={{ overflowWrap: 'anywhere', cursor: canEdit ? 'text' : 'default' }}
                                 title={canEdit ? 'Click to edit the wording' : undefined}
                                 onClick={() => {
                                   if (!canEdit) return
@@ -258,6 +268,7 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                                 disabled={busy || !canEdit}
                                 onClick={() => void toggleDefault(item)}
                                 title={item.is_default ? 'Pre-ticked on new work orders — click to make it an "ask"' : 'Shown unticked — click to make it a default'}
+                                className="contractScopePress"
                                 style={{
                                   ...tinyBtn(''),
                                   fontWeight: 650,
@@ -271,9 +282,9 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                             )}
                             {canEdit && (
                               <>
-                                <button type="button" disabled={busy || idx === 0} onClick={() => void move(item, -1)} style={tinyBtn('Move up', idx === 0)} aria-label="Move up">↑</button>
-                                <button type="button" disabled={busy || idx === list.length - 1} onClick={() => void move(item, 1)} style={tinyBtn('Move down', idx === list.length - 1)} aria-label="Move down">↓</button>
-                                <button type="button" disabled={busy} onClick={() => void archive(item)} style={{ ...tinyBtn('Remove from the library'), color: 'var(--text-red-700)' }} aria-label="Remove">×</button>
+                                <button type="button" disabled={busy || idx === 0} onClick={() => void move(item, -1)} className="contractScopePress" style={tinyBtn('Move up', idx === 0)} aria-label="Move up">↑</button>
+                                <button type="button" disabled={busy || idx === list.length - 1} onClick={() => void move(item, 1)} className="contractScopePress" style={tinyBtn('Move down', idx === list.length - 1)} aria-label="Move down">↓</button>
+                                <button type="button" disabled={busy} onClick={() => void archive(item)} className="contractScopePress" style={{ ...tinyBtn('Remove from the library'), color: 'var(--text-red-700)' }} aria-label="Remove">×</button>
                               </>
                             )}
                           </div>
@@ -289,12 +300,14 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                             }}
                             placeholder={KIND_PLACEHOLDER[kind]}
                             disabled={busy}
+                            className="contractLibraryField"
                             style={{ flex: 1, minWidth: 0, padding: '0.35rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem' }}
                           />
                           <button
                             type="button"
                             disabled={busy || !newLabel[kind].trim()}
                             onClick={() => void addItem(kind)}
+                            className="contractLibraryPress"
                             style={{ padding: '0.35rem 0.7rem', fontSize: '0.8125rem', fontWeight: 600, border: 'none', borderRadius: 6, background: newLabel[kind].trim() ? '#2563eb' : DEAD_PRESS_FILL, color: newLabel[kind].trim() ? '#fff' : DEAD_PRESS_TEXT, cursor: newLabel[kind].trim() ? 'pointer' : 'not-allowed' }}
                           >
                             Add
@@ -330,10 +343,11 @@ export function ContractScopeLibraryTab({ onQuickSend, canEdit }: { onQuickSend:
                         {cov.behind > 0 ? ` · ${cov.behind} behind` : ''}
                         {cov.unsigned > 0 ? ` · ${cov.unsigned} never signed` : ''}
                       </span>
-                      {cov.behind + cov.unsigned > 0 && (
+                      {onQuickSend && cov.behind + cov.unsigned > 0 && (
                         <button
                           type="button"
                           onClick={() => onQuickSend(d.document_name)}
+                          className="contractLibraryPress"
                           style={{ padding: '0.25rem 0.55rem', fontSize: '0.78rem', fontWeight: 600, border: 'none', borderRadius: 6, background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, cursor: 'pointer' }}
                         >
                           Send to…

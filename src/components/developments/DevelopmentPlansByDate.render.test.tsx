@@ -114,6 +114,10 @@ describe('DevelopmentPlansByDate', () => {
     const card = screen.getByTestId('pbd-card')
     expect(card.getAttribute('data-pinned')).toBe('true')
     expect(within(card).getByTestId('pbd-card-facts').textContent).toContain('On the sheetsMay 20, 2025')
+    // Values in place (punch list #399): each value is bold, apart from its label, with no press of its own.
+    const values = Array.from(within(card).getByTestId('pbd-card-facts').querySelectorAll('[data-value="worked-out"]')).map((v) => v.textContent)
+    expect(values.slice(0, 2)).toEqual(['May 20, 2025', 'May 22, 2025'])
+    expect(card.querySelector('[data-value="changeable"]')).toBeNull()
     expect(within(card).getByTestId('pbd-card-act-open-link').getAttribute('href')).toBe('https://drive.example/a1')
     fireEvent.click(within(card).getByRole('button', { name: 'Build from this set' }))
     expect(acted).toEqual([{ kind: 'build-from', label: 'Build from this set', partId: 'pA', setId: 'a1', message: 'Build ZZ Building A from Issued set? Every job on ZZ Building A follows the set its part builds from.', confirmLabel: 'Build from Issued set' }])

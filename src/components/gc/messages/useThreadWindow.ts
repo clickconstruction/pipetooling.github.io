@@ -11,11 +11,10 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { nudgeKindOf, type NudgeKind } from '../../../lib/messages/nudgeDraft'
 import type { ReplyKind } from '../../../lib/messages/compose'
+import { THREAD_PARAM, THREAD_AT_PARAM, THREAD_NUDGE_PARAM, THREAD_REPLY_PARAM } from '../../../lib/messages/threadParams'
 
-export const THREAD_PARAM = 'thread'
-export const THREAD_AT_PARAM = 'at'
-export const THREAD_NUDGE_PARAM = 'nudge'
-export const THREAD_REPLY_PARAM = 'reply'
+/** The URL names live in `src/lib/messages/threadParams.ts`, so a kernel that writes a thread's link can read them without this hook (punch list #434). */
+export { THREAD_PARAM, THREAD_AT_PARAM, THREAD_NUDGE_PARAM, THREAD_REPLY_PARAM }
 
 /** The kinds a press may open the box on: a text or an email, the two that go to a number or an address. */
 export type StartReplyKind = Extract<ReplyKind, 'text' | 'email'>

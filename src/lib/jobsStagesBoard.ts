@@ -437,20 +437,13 @@ export function filterJobsByGcCustomer(jobs: JobWithDetails[], gcFilter: string 
   return jobs.filter((j) => j.gcCustomer?.id === gcFilter)
 }
 
-/** Sentinel for the Stages development filter: only jobs WITHOUT a development (the fill-them-in worklist). */
+/**
+ * Sentinel for the Stages development filter: only jobs WITHOUT a development (the fill-them-in worklist).
+ * It holds the shared filter's own value (`DEVELOPMENT_FILTER_NONE`, pinned by this file's test): the bar's round
+ * house (`DevelopmentFilterPress`) and the Bid Board's square one read one kernel,
+ * `developments/developmentFilterMenu.ts`, which lists and counts the developments.
+ */
 export const STAGES_DEVELOPMENT_FILTER_NONE = 'no-development'
-
-/** Distinct developments among loaded jobs, name-sorted, for the Stages filter dropdown. */
-export function developmentFilterOptionsFromJobs(jobs: JobWithDetails[]): Array<{ id: string; name: string }> {
-  const byId = new Map<string, string>()
-  for (const j of jobs) {
-    const d = j.development
-    if (d?.id && !byId.has(d.id)) byId.set(d.id, (d.name ?? '').trim() || '—')
-  }
-  return [...byId.entries()]
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-}
 
 /** '' / null = all jobs; STAGES_DEVELOPMENT_FILTER_NONE = jobs without a development; else exact development id. */
 export function filterJobsByDevelopment(jobs: JobWithDetails[], developmentFilter: string | null): JobWithDetails[] {

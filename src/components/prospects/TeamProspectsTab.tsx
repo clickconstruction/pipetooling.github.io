@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { CandidateThreadPress } from './CandidateThreadPress'
 import LinkifiedText from './LinkifiedText'
 import { COMMENT_KEY_BY_RATING, RATING_DEFS, RatingSliders, type RatingKey } from './ratingDimensions'
 import TeamReviewSection from './TeamReviewSection'
@@ -27,7 +28,7 @@ import { isHelperColumn, trialSinceLabel, tryOutBlocker } from '../../lib/prospe
 import { buildTrialTally, trialVerdictMark, type TrialTally, type TrialTallyRow } from '../../lib/hiring/trialTally'
 import { shareableAccounts, sharedWithChip, sharesForColumn, type ColumnShare, type ShareableAccount } from '../../lib/hiring/columnShares'
 import ShareColumnDialog from './ShareColumnDialog'
-import { boardIntro, coerceStage, hiringTabPowers, stageAllowed, type HiringStage } from '../../lib/hiring/sharedHiringTab'
+import { boardIntro, coerceStage, hiringTabPowers, stageAllowed, stagesBesideStage, type HiringStage } from '../../lib/hiring/sharedHiringTab'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { HIRE_ROSTER_KINDS, isHireRosterKind, suggestRosterKind, type HireRosterKind } from '../../lib/prospects/hireRosterKinds'
@@ -137,6 +138,8 @@ type Props = {
   resolveMasterId: () => Promise<string | null>
   /** v2.3805: the viewer holds a column share, not the board — Screen / Interview / Try-out of their columns, no office powers (sharedHiringTab.ts). */
   shared?: boolean
+  /** The page draws Prospects' step row over the board (punch list #450): the stage row then shows only the stages that share the step on screen. */
+  withStepRow?: boolean
 }
 
 type CandidateDraft = {
@@ -782,7 +785,7 @@ function RoleColumn({
 }
 
 /** Prospects → Team: prospective hires on a board — one drag-ranked column per role being hired for. */
-export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding = false, resolveMasterId, shared = false }: Props) {
+export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding = false, resolveMasterId, shared = false, withStepRow = false }: Props) {
   const { showToast } = useToastContext()
   const powers = hiringTabPowers(shared)
   const confirmDialog = useConfirmDialog()
@@ -803,25 +806,35 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
   const [confirmDeleteRoleId, setConfirmDeleteRoleId] = useState<string | null>(null)
 
   /** Which stage sub-tab is showing: Screen (board) / Interview (calls+reviews) / Hire / Review (current team, v2.948). */
-  const [stage, setStage] = useState<'screen' | 'interview' | 'tryout' | 'hire' | 'review'>('screen')
+  // The stage rides the address as `?stage=` (punch list #450), so Prospects' step row over the board lights the
+  // step on screen and a reload comes back to the stage. Until v2.8776 it was applied once and stripped. A stage
+  // the viewer may not open, or none, reads as Screen.
   const [searchParams, setSearchParams] = useSearchParams()
+  const stage: HiringStage = coerceStage(searchParams.get('stage'), shared) ?? 'screen'
+  const setStage = useCallback(
+    (next: HiringStage) => {
+      setSearchParams(
+        (p) => {
+          const params = new URLSearchParams(p)
+          params.set('stage', next)
+          return params
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
 
-  // Deep link (v2.960): ?stage=review (etc.) lands on that stage — used by the
-  // "Team reviews due" banner. v2.1564: ?rate=<userId> rides along so the
-  // Rate deck opens ON the overdue person. Applied once, then stripped so
-  // tab-hopping afterwards doesn't snap back.
+  // Deep link (v2.1564): ?rate=<userId> rides along with ?stage=review so the Rate deck opens ON the overdue
+  // person. Applied once, then stripped, so the deck does not snap back to them.
   const [rateUserIdFromUrl, setRateUserIdFromUrl] = useState<string | null>(null)
   useEffect(() => {
-    const wanted = coerceStage(searchParams.get('stage'), shared)
-    if (wanted) {
-      setStage(wanted)
-      const rate = searchParams.get('rate')
-      if (wanted === 'review' && rate) setRateUserIdFromUrl(rate)
-      const next = new URLSearchParams(searchParams)
-      next.delete('stage')
-      next.delete('rate')
-      setSearchParams(next, { replace: true })
-    }
+    const rate = searchParams.get('rate')
+    if (!rate) return
+    if (stage === 'review') setRateUserIdFromUrl(rate)
+    const next = new URLSearchParams(searchParams)
+    next.delete('rate')
+    setSearchParams(next, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
   const [activeUserCount, setActiveUserCount] = useState(0)
@@ -1602,12 +1615,14 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
     { key: 'hire', label: 'Hire', count: hired.length },
     { key: 'review', label: 'Review', count: activeUserCount },
   ]
-  const stageTabs = allStageTabs.filter((t) => stageAllowed(t.key, shared))
+  // Under Prospects' step row the stage row is the step's own: the stages that share it, or none.
+  const besideStage = stagesBesideStage(stage, shared)
+  const stageTabs = allStageTabs.filter((t) => (withStepRow ? besideStage.includes(t.key) : stageAllowed(t.key, shared)))
 
   return (
     <div>
       {/* Stage sub-tabs: the hiring flow left to right with live counts; the active stage gets the blue box. */}
-      <div
+      {stageTabs.length > 0 && <div
         role="tablist"
         aria-label="Hiring stages"
         style={{ display: 'flex', alignItems: 'stretch', justifyContent: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1rem' }}
@@ -1647,7 +1662,7 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
             </span>
           )
         })}
-      </div>
+      </div>}
       {stage === 'screen' && (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.875rem' }}>
@@ -1813,6 +1828,8 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
                               <button type="button" disabled={busy} onClick={() => markContacted(c)} title="Stamp last contact as now" style={smallButtonStyle(busy)}>
                                 Talked today
                               </button>
+                              {/* Their Messages thread (punch list #450): the board's holders alone, who may read a candidate's lines. */}
+                              {!shared && <CandidateThreadPress candidateId={c.id} style={smallButtonStyle(false)} />}
                               <button type="button" disabled={busy} onClick={() => setStatus(c, 'active')} title="Send back to the Screen board" style={smallButtonStyle(busy)}>
                                 Back to Screen
                               </button>
@@ -1893,6 +1910,7 @@ export default function TeamProspectsTab({ authUserId, isDev, canEditOnboarding 
                               Talked today
                             </button>
                           )}
+                          {!shared && <CandidateThreadPress candidateId={c.id} style={smallButtonStyle(false)} />}
                           {powers.canHire && (
                             <button type="button" disabled={busy} onClick={() => endTryOut(c, 'passed')} style={{ ...smallButtonStyle(busy), color: 'var(--text-red-600)', marginLeft: 'auto' }}>
                               Pass

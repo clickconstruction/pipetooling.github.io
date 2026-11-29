@@ -8,6 +8,10 @@ import type { JobOverheadDayInput } from '../lib/jobChargesTimeline'
 import { todayYmdInAppTz, ymdAddDays } from '../utils/dateUtils'
 import { useAuth } from './useAuth'
 import { useOverheadAllocationSettings } from './useOverheadAllocationSettings'
+import type { JobBurnOverheadState } from '../lib/jobs/jobBurnForVerdict'
+
+/** The state itself lives in `src/lib/jobs/jobBurnForVerdict.ts`, beside the kernel that reads it (punch list #434). */
+export type { JobBurnOverheadState }
 
 /**
  * This job's overhead day-share to date and per field day (v2.3189) — Job
@@ -18,15 +22,6 @@ import { useOverheadAllocationSettings } from './useOverheadAllocationSettings'
  * Timeline's amber band (v2.3271). Fail-soft: any error or an empty window
  * yields null and the projection simply omits overhead.
  */
-export type JobBurnOverheadState = {
-  loading: boolean
-  overhead: JobBurnOverheadInput | null
-  /** The share's day lines (v2.3271) — the Cost Timeline's amber band; null with `overhead`. */
-  days: JobOverheadDayInput[] | null
-  /** When the window's floor cut off part of the job's history: the first day charged (v2.3289). Null when nothing was cut. */
-  sinceYmd: string | null
-}
-
 export function useJobBurnOverhead(enabled: boolean, jobId: string | null, firstEventYmd: string | null): JobBurnOverheadState {
   const [loading, setLoading] = useState(false)
   const [overhead, setOverhead] = useState<JobBurnOverheadInput | null>(null)

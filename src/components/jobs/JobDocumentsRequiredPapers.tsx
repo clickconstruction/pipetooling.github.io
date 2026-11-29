@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { useConfirmDialog, usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { jobPapersChanged } from '../../hooks/useJobsClosedToMe'
@@ -9,8 +10,13 @@ import {
   type JobPaperPerson,
   type JobPapersRoster,
   type PickablePaper,
+  ALL_PAPERS_ON_JOB,
+  FROM_LIBRARY,
+  FROM_LIBRARY_FORM,
   GC_OWN_FORM,
   NO_PAPERS_WORDS,
+  OPEN_LIBRARY,
+  PICK_FROM_LIBRARY,
   SITE_PAPER_WORDS,
   canBeGcOwn,
   cellFor,
@@ -20,6 +26,7 @@ import {
   lockStageNote,
   noLinkReason,
   owedPapers,
+  peopleWhoCannotSign,
   personRoleLabel,
   pickablePapers,
   requireButton,
@@ -30,6 +37,7 @@ import {
 } from '../../lib/jobs/jobPapers'
 import type { JobPaperRemovedDeleteIo } from '../../lib/jobs/jobPaperRemovedDeleteIo'
 import { supabaseJobPapersIo, type JobPapersIo } from '../../lib/jobs/jobPapersIo'
+import { NO_FILE_WORDS, cannotSignWords, deskHrefForLogin } from '../../lib/jobs/jobPapersNoFile'
 import { supabaseJobPaperProposalsIo, type JobPaperProposal, type JobPaperProposalsIo } from '../../lib/jobs/jobPaperProposalsIo'
 import { supabaseJobPaperSettingsIo, type JobPaperSettingsIo, type JobSettingsPaper } from '../../lib/jobs/jobPaperSettingsIo'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -39,6 +47,12 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { documentsHeading, documentsQuietButton, documentsTd, documentsTh } from './jobDocumentsStyles'
 import { JobPaperProposalCard } from './JobPaperProposalCard'
 import { JobPaperSettingsWindow, type JobPaperSettingsTarget } from './JobPaperSettingsWindow'
+import { JobBuildDoorWindow } from './JobBuildDoorWindow'
+import { JOB_BUILD_DOOR_WORDS, jobBuildDoor, type JobBuildDoor } from '../../lib/jobs/jobBuildDoor'
+import { JOB_PICK_WORDS, jobPaperPick, type JobPickGroupKey } from '../../lib/jobs/jobPaperPick'
+import { SECRECY_TICK_WORDS } from '../../lib/contracts/secrecyTag'
+import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrary'
 import { JobPapersTakenOff } from './JobPapersTakenOff'
 
 const muted: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)', margin: 0 }
@@ -65,7 +79,7 @@ function OwnTick({ paperName, checked, disabled, onChange }: { paperName: string
 
 /**
  * Papers before this job opens (step 2 of seven): on the job window's Documents tab the office picks papers from
- * the Contract Book and saves, and everyone signs each one, the office too. The save button names its count and the
+ * the Contract library and saves, and everyone signs each one, the office too. The save button names its count and the
  * line under it says how many people it reaches. Below, the roster: each person against each paper, with a press
  * that copies their signing links to text them. Whoever saves owes the papers too: the job's prompt asks them at once
  * (`JobPapersGateModal`). Taking a paper off keeps every signature. Office only: the caller draws it for an office role.
@@ -85,6 +99,7 @@ export function JobDocumentsRequiredPapers({
   removedIo,
   onOverlayOpenChange,
   reloadKey = 0,
+  onSitePapers,
 }: {
   /** The job's names say whether it is a ZZ test job. A caller that knows only the id hands only the id. */
   job: { id: string; job_name?: string | null; customer_name?: string | null }
@@ -99,6 +114,8 @@ export function JobDocumentsRequiredPapers({
   onOverlayOpenChange?: (open: boolean) => void
   /** A number the tab raises when a neighbour changed the job's papers: the site's secrecy turned on or off. */
   reloadKey?: number
+  /** Told the sites whose secrecy put a paper on this job, each time the roster reads (punch list #439, finding 45). */
+  onSitePapers?: (siteSecrecyIds: string[]) => void
 }) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -108,7 +125,13 @@ export function JobDocumentsRequiredPapers({
   const [loading, setLoading] = useState(false)
   const [book, setBook] = useState<BookPaperRow[] | null>(null)
   const [bookFailure, setBookFailure] = useState<OfflineRecoveryLastError | null>(null)
+  // The two doors under the list (punch list #439): the library in place, and the builder.
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [buildDoor, setBuildDoor] = useState<Exclude<JobBuildDoor, { kind: 'open' }> | null>(null)
   const [adding, setAdding] = useState(false)
+  // Finding a paper in a long list (punch list #439): what is typed, and the groups whose Show press was used.
+  const [findTyped, setFindTyped] = useState('')
+  const [openedGroups, setOpenedGroups] = useState<JobPickGroupKey[]>([])
   const [pending, setPending] = useState<PickablePaper[]>([])
   // The unsaved forms ticked as the GC's own, by Book entry, and the required forms that carry the mark. Null: not read.
   const [pendingOwn, setPendingOwn] = useState<string[]>([])
@@ -159,6 +182,13 @@ export function JobDocumentsRequiredPapers({
     void reload()
   }, [reload, reloadKey])
 
+  // The sites whose secrecy put a paper here, told to the tab each time the roster reads (finding 45).
+  const tellSitePapers = useRef(onSitePapers)
+  tellSitePapers.current = onSitePapers
+  useEffect(() => {
+    if (roster) tellSitePapers.current?.([...new Set(roster.papers.map((p) => p.siteSecrecyId).filter((id): id is string => !!id))])
+  }, [roster])
+
   const openSettings = (target: JobPaperSettingsTarget) => {
     setError(null)
     setSettingsTarget(target)
@@ -187,7 +217,7 @@ export function JobDocumentsRequiredPapers({
       setBook(rows)
       setBookFailure(null)
     } catch (e) {
-      if (live.current) setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract Book'))
+      if (live.current) setBookFailure(recoveryFailureFromError(e, 'Couldn’t read the Contract library'))
     }
   }, [io])
 
@@ -198,7 +228,10 @@ export function JobDocumentsRequiredPapers({
   }
 
   const pickable = useMemo(() => (book && roster ? pickablePapers(book, roster.papers, pending.map((p) => p.bookDocumentId)) : []), [book, roster, pending])
+  const pick = useMemo(() => jobPaperPick({ pickable, book: book ?? [], typed: findTyped, opened: openedGroups }), [pickable, book, findTyped, openedGroups])
   const summary = useMemo(() => (roster && roster.papers.length > 0 ? rosterSummary(roster) : null), [roster])
+  // The people who owe a paper and cannot sign it yet, said over the table by name.
+  const stuckWords = useMemo(() => (roster && roster.papers.length > 0 ? cannotSignWords(peopleWhoCannotSign(roster).map((p) => p.name)) : null), [roster])
 
   const told = () => jobPapersChanged(job.id)
 
@@ -356,7 +389,7 @@ export function JobDocumentsRequiredPapers({
                 <Fragment key={p.id}>
                 <div style={paperRow} data-job-paper="live">
                   <b style={{ color: 'var(--text-strong)', fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
-                  <span style={muted} data-job-paper-from="">{set ? 'Built from this job’s settings' : own ? GC_OWN_FORM.from : p.isForm ? 'A form from the Contract Book' : 'From the Contract Book'}</span>
+                  <span style={muted} data-job-paper-from="">{set ? 'Built from this job’s settings' : own ? GC_OWN_FORM.from : p.isForm ? FROM_LIBRARY_FORM : FROM_LIBRARY}</span>
                   {/* The row's presses wrap together on a narrow screen, never one alone on a line of its own. */}
                   <span style={rowPresses}>
                     {ownIds && !set && p.isForm ? <OwnTick paperName={p.paperName} checked={own} disabled={busy != null} onChange={(next) => void markOwn(p, next)} /> : null}
@@ -427,8 +460,16 @@ export function JobDocumentsRequiredPapers({
               {adding ? (
                 <div data-job-paper-picker="" style={{ border: '1px solid var(--border-strong)', borderRadius: 7, padding: '0.5rem 0.6rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', background: 'var(--bg-subtle)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ ...muted, flex: 1, fontWeight: 600, color: 'var(--text-700)' }}>Pick a paper from the Contract Book</span>
-                    <button type="button" style={linkPress} onClick={() => setAdding(false)}>
+                    <span style={{ ...muted, flex: 1, fontWeight: 600, color: 'var(--text-700)' }}>{PICK_FROM_LIBRARY}</span>
+                    <button
+                      type="button"
+                      style={linkPress}
+                      onClick={() => {
+                        setAdding(false)
+                        setFindTyped('')
+                        setOpenedGroups([])
+                      }}
+                    >
                       Close the list
                     </button>
                   </div>
@@ -437,40 +478,97 @@ export function JobDocumentsRequiredPapers({
                   ) : book == null ? (
                     <p style={muted}>Loading…</p>
                   ) : pickable.length === 0 ? (
-                    <EmptyState compact main="Every paper in the Contract Book is already on this job." next={{ label: 'Open the Contract Book', to: '/people?tab=contracts' }} tail="to write a new one." />
+                    <EmptyState compact finger main={ALL_PAPERS_ON_JOB} next={{ label: OPEN_LIBRARY, to: '/people?tab=contracts' }} tail="to write a new one." />
                   ) : (
                     <>
-                    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      {pickable.map((p) => (
-                        // A line is one whole press, so a form's tick sits beside it and never inside it.
-                        <li key={p.bookDocumentId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.1rem 0.4rem' }}>
-                          <button
-                            type="button"
-                            disabled={!p.hasWords}
-                            onClick={() => (p.built ? openSettings({ kind: 'first', bookDocumentId: p.bookDocumentId, paperName: p.paperName }) : setPending((cur) => [...cur, p]))}
-                            style={{ ...paperRow, flex: '1 1 14rem', textAlign: 'left', cursor: p.hasWords ? 'pointer' : 'not-allowed', font: 'inherit', ...(p.hasWords ? {} : { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT }) }}
-                          >
-                            <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
-                            <span style={muted}>{p.from}</span>
-                          </button>
-                          {canBeGcOwn(p) ? (
-                            <OwnTick
-                              paperName={p.paperName}
-                              checked={false}
-                              disabled={busy != null}
-                              onChange={() => {
-                                // The tick picks the form already marked: it moves up to the unsaved rows with its tick on.
-                                setPending((cur) => [...cur, p])
-                                setPendingOwn((cur) => [...cur.filter((x) => x !== p.bookDocumentId), p.bookDocumentId])
-                              }}
-                            />
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                    {pickable.some((p) => canBeGcOwn(p)) ? <p style={muted}>{GC_OWN_FORM.fine}</p> : null}
+                    {pick.findBox ? (
+                      <input
+                        type="search"
+                        value={findTyped}
+                        onChange={(e) => setFindTyped(e.target.value)}
+                        placeholder={JOB_PICK_WORDS.findShort}
+                        aria-label={JOB_PICK_WORDS.find}
+                        data-job-paper-find=""
+                        style={{ minHeight: 44, padding: '0 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 7, background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '1rem', width: '100%', boxSizing: 'border-box' }}
+                      />
+                    ) : null}
+                    {pick.groups.length === 0 ? (
+                      <EmptyState compact finger {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: findTyped }), { onPress: () => setFindTyped('') })} />
+                    ) : null}
+                    {pick.groups.map((g) => (
+                      <div key={g.key} data-job-paper-group={g.key} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        {pick.heads ? (
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.3rem' }}>
+                            <b style={{ fontSize: '0.75rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-700)' }}>{g.title}</b>
+                            <span style={muted}>{g.total}</span>
+                          </div>
+                        ) : null}
+                        {g.rows.length > 0 ? (
+                          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                            {g.rows.map(({ paper: p, facts, tone, secrecy }) => (
+                              // A line is one whole press, so a form's tick sits beside it and never inside it.
+                              <li key={p.bookDocumentId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.1rem 0.4rem' }}>
+                                <button
+                                  type="button"
+                                  disabled={!p.hasWords}
+                                  onClick={() => (p.built ? openSettings({ kind: 'first', bookDocumentId: p.bookDocumentId, paperName: p.paperName }) : setPending((cur) => [...cur, p]))}
+                                  style={{ ...paperRow, flex: '1 1 14rem', textAlign: 'left', cursor: p.hasWords ? 'pointer' : 'not-allowed', font: 'inherit', ...(p.hasWords ? {} : { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT }) }}
+                                >
+                                  <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
+                                  {secrecy ? <span style={{ ...stateChip, background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>{SECRECY_TICK_WORDS.chip}</span> : null}
+                                  <span data-job-paper-facts={tone ?? ''} style={{ ...muted, ...(p.hasWords && tone ? { color: tone === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' } : {}) }}>
+                                    {facts}
+                                  </span>
+                                </button>
+                                {canBeGcOwn(p) ? (
+                                  <OwnTick
+                                    paperName={p.paperName}
+                                    checked={false}
+                                    disabled={busy != null}
+                                    onChange={() => {
+                                      // The tick picks the form already marked: it moves up to the unsaved rows with its tick on.
+                                      setPending((cur) => [...cur, p])
+                                      setPendingOwn((cur) => [...cur.filter((x) => x !== p.bookDocumentId), p.bookDocumentId])
+                                    }}
+                                  />
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {g.more ? (
+                          <p style={{ ...muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 0.4rem' }}>
+                            <button type="button" style={linkPress} onClick={() => setOpenedGroups((cur) => [...cur, g.key])}>
+                              {g.more}
+                            </button>
+                            {g.key === 'forms' ? <span>{JOB_PICK_WORDS.formsHint}</span> : null}
+                          </p>
+                        ) : null}
+                      </div>
+                    ))}
+                    {pick.groups.some((g) => g.rows.some((r) => canBeGcOwn(r.paper))) ? <p style={muted}>{GC_OWN_FORM.fine}</p> : null}
                     </>
                   )}
+                  {/* The paper may not be written yet, or may be one to build: the library opens in place, and the builder has its own press. */}
+                  {book != null && !bookFailure ? (
+                    <p style={{ ...muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 0.6rem' }} data-job-paper-doors="">
+                      <span>{JOB_BUILD_DOOR_WORDS.notHere}</span>
+                      <button type="button" style={{ ...linkPress, minHeight: 44 }} onClick={() => setLibraryOpen(true)}>
+                        {OPEN_LIBRARY}
+                      </button>
+                      <button
+                        type="button"
+                        style={{ ...linkPress, minHeight: 44 }}
+                        onClick={() => {
+                          const door = jobBuildDoor(book, pickable)
+                          if (door.kind === 'open') openSettings({ kind: 'first', bookDocumentId: door.paper.bookDocumentId, paperName: door.paper.paperName })
+                          else setBuildDoor(door)
+                        }}
+                      >
+                        {JOB_BUILD_DOOR_WORDS.open}
+                      </button>
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <div>
@@ -503,6 +601,25 @@ export function JobDocumentsRequiredPapers({
               {error}
             </p>
           ) : null}
+          {/* The Contract library, in place: the window People and Documents open. The list reads again after a save and when it closes. */}
+          <AgreementsContractLibrary
+            open={libraryOpen}
+            onClose={() => {
+              setLibraryOpen(false)
+              void loadBook()
+            }}
+            onChanged={() => void loadBook()}
+          />
+          {buildDoor ? (
+            <JobBuildDoorWindow
+              door={buildDoor}
+              onClose={() => setBuildDoor(null)}
+              onPick={(paper) => {
+                setBuildDoor(null)
+                openSettings({ kind: 'first', bookDocumentId: paper.bookDocumentId, paperName: paper.paperName })
+              }}
+            />
+          ) : null}
           {settingsTarget ? (
             <JobPaperSettingsWindow
               job={job}
@@ -530,6 +647,12 @@ export function JobDocumentsRequiredPapers({
 
           {papers.length > 0 ? (
             <>
+              {/* Who cannot sign yet, said to the office before anybody calls from a locked job (punch list #439). */}
+              {stuckWords ? (
+                <p role="status" data-job-papers-cannot-sign="" style={{ ...muted, color: 'var(--text-amber-800)', margin: '0 0 0.35rem' }}>
+                  {stuckWords}
+                </p>
+              ) : null}
               <style>{`@media (max-width: 600px) {
   [data-job-papers-roster] thead { display: none; }
   [data-job-papers-roster], [data-job-papers-roster] tbody, [data-job-papers-roster] tr, [data-job-papers-roster] td { display: block; }
@@ -573,7 +696,15 @@ export function JobDocumentsRequiredPapers({
                         })}
                         <td style={{ ...documentsTd, textAlign: 'right' }}>
                           {owed.length === 0 ? null : why ? (
-                            <span style={muted}>{why}</span>
+                            <span style={muted}>
+                              {why}
+                              {/* The door: their desk on People, in a new tab so this roster stays. It reads again when the office comes back. */}
+                              {deskHrefForLogin(person.userId) ? (
+                                <Link to={deskHrefForLogin(person.userId)!} target="_blank" rel="noopener noreferrer" style={{ ...linkPress, textDecoration: 'none' }} data-job-papers-desk-door="">
+                                  {NO_FILE_WORDS.openTheirDesk}
+                                </Link>
+                              ) : null}
+                            </span>
                           ) : (
                             <button type="button" style={linkPress} disabled={busy != null} onClick={() => void copyLinks(person)}>
                               {busy === `links:${person.key}` ? 'Copying…' : copyLinksLabel(owed.length)}

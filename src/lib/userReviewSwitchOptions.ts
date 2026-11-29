@@ -1,4 +1,4 @@
-import type { SearchableSelectSelectableOption } from '../components/SearchableSelect'
+import type { SearchableSelectSelectableOption } from './searchableSelectOptions'
 
 export type SwitchableUser = {
   id: string

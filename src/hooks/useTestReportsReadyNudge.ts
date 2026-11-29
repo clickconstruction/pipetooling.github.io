@@ -4,21 +4,10 @@ import { testReportSendBlockers, testReportShortLabel, type TestReportData } fro
 import { testReportDataFromRow, type TestReportRow } from '../lib/jobs/testReportRow'
 import { loadZzTestJobIds } from '../lib/jobs/zzTestJobRows'
 import { isZzTestJob } from '../lib/jobs/zzTestJobSweep'
+import type { TestReportsReady } from '../lib/dashboardNeedsYou'
 
-/**
- * The Dashboard's "N test reports ready to send" (v2.3301, dial A): every
- * draft `job_test_reports` row the caller can read, split into complete
- * (nothing but the recipient missing) and incomplete (a verdict or findings
- * still owed). RLS scopes the rows; the office roles are the callers.
- */
-export type TestReportsReady = {
-  ready: number
-  incomplete: number
-  /** Newest complete draft first, else the newest incomplete one — the card opens it. */
-  first: { reportId: string; jobId: string; jobLabel: string; reportLabel: string } | null
-  /** Up to three job labels for the detail line. */
-  jobLabels: string[]
-}
+/** The count behind the Dashboard's test reports line. The type lives in `src/lib/dashboardNeedsYou.ts`, beside the kernel that words the line (punch list #434). */
+export type { TestReportsReady }
 
 type DraftRow = TestReportRow & { jobs_ledger: { hcp_number: string | null; job_name: string | null } | null }
 

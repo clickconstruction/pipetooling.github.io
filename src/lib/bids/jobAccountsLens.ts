@@ -6,7 +6,7 @@
  * `list_bid_job_account_strip` read (v2.3520) joined to the bids' start
  * dates. Pure; the hook, the sheet and the email stay outside.
  */
-import type { BidJobAccountRow } from '../../hooks/useBidJobAccountStrip'
+import type { BidJobAccountRow } from './bidJobAccountRow'
 import { chipStateOf, housesOnJob, stripJob } from './bidBoardJobAccounts'
 
 /** What the lens needs from a bid row — the page maps `BidWithBuilder` to this. */

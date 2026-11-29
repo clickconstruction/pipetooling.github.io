@@ -17,3 +17,12 @@ export const TOAST_FILLS: Readonly<Record<ToastKind, { readonly bg: string; read
   error: { bg: '#dc2626', border: '#b91c1c' },
   success: { bg: '#15803d', border: '#166534' },
 }
+
+/**
+ * A toast's one press, **Undo** say (finding 355). Its words are the toast's white. It stood on a white wash of the
+ * fill, which lifted the ground under the words to 3.62 to 3.89 to 1 while the toast's own words read 4.83 to 5.17 on
+ * the bare fill. The wash is dark now, so it deepens the fill and the press reads better than the toast, never worse.
+ * The pale edge is as it was and still says it is a press. `toastFills.test.ts` holds the words at 4.5 to 1 and the
+ * edge at 3 to 1 on every kind.
+ */
+export const TOAST_PRESS = { wash: 'rgba(0, 0, 0, 0.18)', border: 'rgba(255, 255, 255, 0.7)' } as const

@@ -52,6 +52,7 @@ function show(opts: { certs?: CertRow[]; parties?: SendParty[]; revision?: numbe
     readCertificates: vi.fn(async () => opts.certs ?? [cert()]),
     markGood: vi.fn(async () => ({ ok: true as const, value: true as const })),
     sendBack: vi.fn(async () => ({ ok: true as const, value: { emailed: true, emailWords: '' } })),
+    emailBack: vi.fn(async () => ({ emailed: true, reason: '' })),
     ...opts.io,
   }
   render(
@@ -130,6 +131,32 @@ describe('SheetCertificatesCard (Documents → Document builder → a job\'s she
     fireEvent.click(within(check).getAllByRole('checkbox')[0]!)
     fireEvent.click(within(check).getByRole('button', { name: /^Send it back/ }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('The email to them did not go.'))
+  })
+
+  it('offers the email again after it did not go, and says so once it went (punch list #416)', async () => {
+    const unsent = { ok: true as const, value: { emailed: false, emailWords: 'It is marked as sent back. The email did not go out. The mail service said: a made-up reason.' } }
+    const emailBack = vi.fn<SheetCertificatesIo['emailBack']>(async () => ({ emailed: false, reason: 'The email did not go out. Try again.' }))
+    const io = show({ io: { sendBack: vi.fn(async () => unsent), emailBack } })
+    await waitFor(() => expect(row('capped')).toBeTruthy())
+    // No press before anything failed.
+    expect(screen.queryByRole('button', { name: 'Email Capped Concrete again' })).toBeNull()
+    fireEvent.click(within(row('capped')).getByRole('button', { name: 'Check it against the sheet, Capped Concrete' }))
+    const check = screen.getByTestId('certificate-check')
+    fireEvent.click(within(check).getAllByRole('checkbox')[0]!)
+    fireEvent.click(within(check).getByRole('button', { name: /^Send it back/ }))
+    const again = await screen.findByRole('button', { name: 'Email Capped Concrete again' })
+    expect(screen.getByTestId('certificate-unsent').textContent).toContain('The mail service said: a made-up reason.')
+    // It does not go again: the reason is the new one, and the press stays.
+    fireEvent.click(again)
+    await waitFor(() => expect(screen.getByTestId('certificate-unsent').textContent).toContain('It is still marked as sent back. The email did not go out. Try again.'))
+    expect(emailBack).toHaveBeenCalledWith({ paperId: 'c1', projectId: 'cedar', companyId: 'capped', job: 'Cedar Park Medical Office', missing: ASKS.slice(1) })
+    expect(io.sendBack).toHaveBeenCalledTimes(1)
+    // It goes: the press leaves, and one line says so.
+    emailBack.mockResolvedValueOnce({ emailed: true, reason: '' })
+    fireEvent.click(screen.getByRole('button', { name: 'Email Capped Concrete again' }))
+    await waitFor(() => expect(screen.getByText('The email went to Capped Concrete.')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Email Capped Concrete again' })).toBeNull()
+    expect(screen.queryByTestId('certificate-unsent')).toBeNull()
   })
 
   it('keeps the check open and says the reason when a press is refused', async () => {

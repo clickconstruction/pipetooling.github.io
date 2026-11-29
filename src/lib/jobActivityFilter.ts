@@ -1,4 +1,4 @@
-import type { JobThreadActivityItem } from '../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem } from './jobThreadActivityItem'
 import { bucketForEvent } from './jobActivityEvent'
 
 /** Segmented filter buckets for the Job activity / notes panel. */

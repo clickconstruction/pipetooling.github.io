@@ -177,7 +177,7 @@ Each copy is its own line under **Outside companies**. Escape closes the window 
 
 ## Name the site a paper is for
 
-A paper for an outside company can name one site. A site is an address a job or a bid already has.
+A paper for an outside company can name one site. A site is an address a job or a bid already has. A sub on your roster is an outside company too, so a sub's own paper can name a site.
 
 The email window reads *This paper names no site.* Leave it that way for a paper about no one place.
 
@@ -201,6 +201,10 @@ A company holds a paper once for each site, and once more for no site.
 Two addresses answered **Same place** are one site. See [answer addresses that look alike](/help/answer-addresses-that-look-alike).
 
 The site is kept when **Send email** is pressed, and not before. Someone on your own team is not asked for a site here.
+
+A sub's paper for a site shows where the site's papers show. The row is filed under the company the sub works for. A sub with no company shows under the sub's own name.
+
+A sub who signed for one site can be sent the same paper for another site.
 
 ## Print the site's address on the paper
 

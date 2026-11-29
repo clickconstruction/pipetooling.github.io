@@ -44,7 +44,8 @@ vi.mock('../../lib/addresses/siteSecrecyIo', () => ({
     },
     readCounts: async () => ({ jobs: 2, signed: null }),
     preview: async () => ({ jobs: 2, people: 5 }),
-    readBook: async () => [{ id: 'book-sec', document_name: 'Sample site secrecy paper', book_body_html: '<p>Say nothing.</p>', book_body_format: 'html', audience: 'staff' }],
+    // Ticked Secrecy agreement, since a site's panel lists only such papers (v2.8811).
+    readBook: async () => [{ id: 'book-sec', document_name: 'Sample site secrecy paper', book_body_html: '<p>Say nothing.</p>', book_body_format: 'html', audience: 'staff', tags: ['secrecy'] }],
     turnOn: async (site: unknown, bookDocumentId: string) => {
       io.wrote.push(`secrecy on ${JSON.stringify(site)} ${bookDocumentId}`)
       io.secrecy = { id: 's1', development_id: null, address_key: 'k', address: 'a', book_document_id: bookDocumentId, paper_name: 'Sample site secrecy paper', turned_on_at: '2026-11-27T18:00:00Z', turned_off_at: null }

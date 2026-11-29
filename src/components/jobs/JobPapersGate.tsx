@@ -1,11 +1,18 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { PORTAL_COMPANY } from '../../../supabase/functions/_shared/portalCompany'
+import { useOptionalAuth } from '../../hooks/useAuth'
 import { useMyJobPapers } from '../../hooks/useJobsClosedToMe'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
-import { JOB_PAPERS_RETURN_KEY, LOCKED_ROW_NAME, jobPapersGateView, lockedJobWords } from '../../lib/jobs/jobPapers'
+import { isOfficeRole } from '../../lib/doorRoles'
+import { officeTelHref } from '../../lib/fieldJobLookup'
+import { JOB_PAPERS_RETURN_KEY, LOCKED_ROW_NAME, jobPapersGateView, lockedJobWords, lockedSheetWords } from '../../lib/jobs/jobPapers'
 import { supabaseJobPapersIo, type JobPapersIo } from '../../lib/jobs/jobPapersIo'
+import { NO_FILE_WORDS, deskHrefForLogin } from '../../lib/jobs/jobPapersNoFile'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import OfflineRetryPanel from '../OfflineRetryPanel'
+import { JobLockedSheet } from './JobLockedSheet'
 
 const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '0.9rem', display: 'grid', gap: '0.65rem' }
 const title: CSSProperties = { margin: 0, fontSize: '1.0625rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-strong)' }
@@ -14,6 +21,8 @@ const paper: CSSProperties = { display: 'flex', gap: '0.55rem', alignItems: 'cen
 const dot: CSSProperties = { flex: '0 0 22px', height: 22, borderRadius: 999, border: '2px solid var(--border-strong)', display: 'grid', placeItems: 'center', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }
 const bigPress: CSSProperties = { font: 'inherit', fontWeight: 700, fontSize: '0.9375rem', minHeight: 46, borderRadius: 9, border: '1px solid #2563eb', background: '#2563eb', color: '#fff', padding: '0.5rem 0.9rem', textAlign: 'center', lineHeight: 1.2, cursor: 'pointer', width: '100%' }
 const quiet: CSSProperties = { margin: 0, fontSize: '0.78125rem', color: 'var(--text-muted)' }
+// The door of a person who cannot sign yet: a finger tall, outlined, never the blue of Read and sign.
+const doorPress: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, padding: '0.4rem 0.9rem', borderRadius: 9, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontWeight: 700, fontSize: '0.875rem', textDecoration: 'none', width: '100%', boxSizing: 'border-box' }
 
 /** Remember where the signing page sends this person back to, then leave for it. */
 function leaveToSign(url: string, jobId: string, path: string) {
@@ -37,6 +46,7 @@ export function JobPapersGate({
   onOpenJob,
   returnPath,
   footer,
+  frame = false,
   io = supabaseJobPapersIo,
 }: {
   jobId: string
@@ -45,12 +55,27 @@ export function JobPapersGate({
   /** The in-app path to come back to after signing. Defaults to the page the prompt is on. */
   returnPath?: string
   footer?: ReactNode
+  /** Draw a job that still waits on a paper locked: the sheet, the lock and its words, with this card on top. */
+  frame?: boolean
   io?: JobPapersIo
 }) {
   const read = useMyJobPapers(jobId)
+  const auth = useOptionalAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setError(null), [jobId])
+  // A login with no file is fixed on People, in another tab. Coming back reads the papers again, so the card that
+  // said the login has no file offers Read and sign without being closed and opened.
+  const noFile = read.mine != null && !read.mine.linked
+  const reload = read.reload
+  useEffect(() => {
+    if (!noFile) return
+    const onBack = () => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    document.addEventListener('visibilitychange', onBack)
+    return () => document.removeEventListener('visibilitychange', onBack)
+  }, [noFile, reload])
 
   if (read.failure && !read.mine) {
     return (
@@ -69,6 +94,9 @@ export function JobPapersGate({
   }
 
   const view = jobPapersGateView(read.mine, todayYmdInAppTz())
+  // Who can open People opens their own desk. Everyone else is handed the office's number.
+  const ownDesk = isOfficeRole(auth?.role) ? deskHrefForLogin(auth?.user?.id) : null
+  const officeTel = officeTelHref(PORTAL_COMPANY.phone)
   const sign = async () => {
     if (busy || !view.next) return
     setBusy(true)
@@ -82,7 +110,8 @@ export function JobPapersGate({
     }
   }
 
-  return (
+  const locked = frame ? lockedSheetWords(read.mine) : null
+  const theCard = (
     <div style={card} data-job-papers-gate={view.allSigned ? 'signed' : 'owed'}>
       <h4 style={title}>{view.title}</h4>
       <p style={lead}>{view.lead}</p>
@@ -98,9 +127,21 @@ export function JobPapersGate({
         </div>
       ))}
       {view.blocked ? (
-        <p style={{ ...lead, color: 'var(--text-red-700)' }} role="alert">
-          {view.blocked}
-        </p>
+        <>
+          <p style={{ ...lead, color: 'var(--text-red-700)' }} role="alert">
+            {ownDesk ? NO_FILE_WORDS.office : view.blocked}
+          </p>
+          {/* The door: the office's own desk, in a new tab so this card stays; for anyone else, a call to the office. */}
+          {ownDesk ? (
+            <Link to={ownDesk} target="_blank" rel="noopener noreferrer" style={doorPress} data-job-papers-gate-door="desk">
+              {NO_FILE_WORDS.openYourDesk}
+            </Link>
+          ) : officeTel ? (
+            <a href={officeTel} style={doorPress} data-job-papers-gate-door="call">
+              {NO_FILE_WORDS.callOffice}
+            </a>
+          ) : null}
+        </>
       ) : null}
       {view.next && view.nextLabel ? (
         <button type="button" style={busy ? { ...bigPress, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'not-allowed' } : bigPress} disabled={busy} onClick={() => void sign()}>
@@ -120,6 +161,15 @@ export function JobPapersGate({
       {view.hidden ? <p style={quiet}>{view.hidden}</p> : null}
       {footer}
     </div>
+  )
+  // A job that still waits on a paper is drawn locked where the card stands in place of the job. With nothing left
+  // to sign the sheet is gone, and the card offers the job.
+  return locked ? (
+    <JobLockedSheet title={locked.title} line={locked.line}>
+      {theCard}
+    </JobLockedSheet>
+  ) : (
+    theCard
   )
 }
 

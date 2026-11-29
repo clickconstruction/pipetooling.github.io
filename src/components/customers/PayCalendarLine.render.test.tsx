@@ -96,6 +96,38 @@ describe('PayCalendarLine on a job (punch list #341)', () => {
   })
 })
 
+describe('PayCalendarLine’s door on a job’s row (finding 430)', () => {
+  const CAL = { cutoffDay: 25, payDay: 10, monthsAfter: 1, payWhenPaid: false, clause: '§ 5.2', words: '' }
+  const OFFER = { terms: { scope: 'job' as const, calendar: CAL }, from: 'Dana Whitfield' }
+
+  it('in a row the line’s one press wears the door’s mark, which the stylesheet gives a thumb’s reach', async () => {
+    renderWithProviders(<PayCalendarLine payerId={PAYER.id} payerName={PAYER.name} job={JOB} variant="row" />)
+    await waitFor(() => expect(press().textContent).toBe('Set a pay calendar…'))
+    expect(press().classList.contains('payCalendarDoor')).toBe(true)
+    expect(press().classList.contains('payCalendarPress')).toBe(true)
+  })
+
+  it('on a board’s line, where word presses stand on lines close together, it does not', async () => {
+    renderWithProviders(<PayCalendarLine payerId={PAYER.id} payerName={PAYER.name} job={JOB} />)
+    await waitFor(() => expect(press().textContent).toBe('Set a pay calendar…'))
+    expect(press().classList.contains('payCalendarDoor')).toBe(false)
+  })
+
+  it('in a row with a draft’s terms offered: Check and use is the door when it is the one press, and neither is when there are two', async () => {
+    const lone = renderWithProviders(<PayCalendarLine payerId={PAYER.id} payerName={PAYER.name} job={JOB} variant="row" offer={OFFER} />)
+    await waitFor(() => expect(screen.getByTestId('pay-calendar-line-offer-press')).toBeTruthy())
+    expect(screen.queryByTestId('pay-calendar-line-press')).toBeNull()
+    expect(screen.getByTestId('pay-calendar-line-offer-press').classList.contains('payCalendarDoor')).toBe(true)
+    lone.unmount()
+
+    io.loadPayerPayCalendars.mockResolvedValue([PAYER_ROW])
+    renderWithProviders(<PayCalendarLine payerId={PAYER.id} payerName={PAYER.name} job={JOB} variant="row" offer={OFFER} />)
+    await waitFor(() => expect(screen.getByTestId('pay-calendar-line-press')).toBeTruthy())
+    expect(screen.getByTestId('pay-calendar-line-press').classList.contains('payCalendarDoor')).toBe(false)
+    expect(screen.getByTestId('pay-calendar-line-offer-press').classList.contains('payCalendarDoor')).toBe(false)
+  })
+})
+
 describe('PayCalendarLine on a payer', () => {
   it('names the payer’s calendar and opens the payer’s window, with no job', async () => {
     io.loadPayerPayCalendars.mockResolvedValue([PAYER_ROW, JOB_OWN])

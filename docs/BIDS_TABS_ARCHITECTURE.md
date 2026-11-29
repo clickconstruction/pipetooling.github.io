@@ -8,7 +8,7 @@ covers:
   - src/pages/Bids.tsx
 mapped_at: f423bd6e5
 audience: Developers, AI Agents
-last_updated: 2026-11-13
+last_updated: 2026-11-28
 ---
 
 > **v2.5520 (after `mapped_at`) — CountTooling projects on the bid:** `Bids.tsx` reads `bid_count_sources` once for every bid on the board (`useBidCountSourcesByBid`, chunked) and hands the projects to the board's links cluster and to the Counts tab's *From* tile and column (`BidsCountsTab.tsx`, `sheetFromFilter`, `countRowFrom`), both drawn only once the bid has a project (`docs/recent-features/v2.5520.md`).
@@ -18,6 +18,8 @@ last_updated: 2026-11-13
 > **v2.6225 (after `mapped_at`) — two doors to the robot's fixtures:** `Bids.tsx` keeps a `robotFixturesRequest` counter and `plansPanelPage`; `BidsRobotOverlays` gets `openRobotFixtures`, which selects the bid on the Counts tab and bumps the counter the Counts tab reads as `openRobotFixturesRequest` (the Robot status sheet's **Review them**), and the Counts tab's `onOpenPlansAt` opens `BidPlansPanel` at a page through its `openAtPage` prop (`docs/recent-features/v2.6225.md`).
 
 > **v2.6236 (after `mapped_at`) — the Plans panel knows when fixtures are ready:** the page hands `BidPlansPanel` a `fixturesReady` flag from `robotProgressRowFor(plansBid.id)` through `buildRobotStage` (`lib/bids/robotStage.ts`, `fixturesOpen`), so the panel's footer says the robot's fixtures are on the Counts tab only once a sealed run's pull waits there (`docs/recent-features/v2.6236.md`).
+
+> **v2.8829 (after `mapped_at`) — the gate says there is no signal:** R17's early return reads `bidsClosedWords(role, online)` (`lib/bids/bidsTabAccess.ts`) in place of one fixed refusal: a role that may not open Bids still reads *You do not have access to Bids.*, a role that was not read with no signal reads that there is no signal and the page opens by itself when it is back, and a role not read with a signal is asked to reload; `Bids.tsx` reads the role again on the browser's `online` event while the role was never read (punch list #306; `docs/recent-features/v2.8829.md`).
 
 ## Overview
 
@@ -29,7 +31,7 @@ This map is **coupling/refactor-oriented** — for feature/workflow/DB behavior 
 
 **Hook census (fact sheet @ f423bd6e5):** 42 `useState` · 0 `useReducer` · 17 `useEffect` · 8 `useMemo` · 7 `useCallback` · 2 `useRef` · 29 custom hooks · 104 local imports (it was 54 · 0 · 15 · 5 · 6 · 4 · 27 · 106 at `4833712a0`, before the Edit Bid train, and 106 · 32 · 18 · 25 · 16 · 24 · 117 at `a05cef4c4`, before the second pass). Tables the page itself touches: `fixture_types`, `bids`, `projects`. It calls no RPC. The rest of what it used to read moved into `useBidsPageData`, `useBidBoardScope`, `useBidRobotLayer`, `useBidsDeepLinks`, `useBidEditController` and `useBidTradeSwitch`.
 
-The tabs are switched on a single `activeTab` state (195), typed `BidsTabKey` from the 26 keys of `BIDS_TABS` in [`lib/bids/bidsTabAccess.ts`](../src/lib/bids/bidsTabAccess.ts) (v2.3903) — `robot-shadows` is a redirect alias, not a rendered tab:
+The tabs are switched on a single `activeTab` state (195), typed `BidsTabKey` from the 28 keys of `BIDS_TABS` in [`lib/bids/bidsTabAccess.ts`](../src/lib/bids/bidsTabAccess.ts) (26 at v2.3903; `money` joined in v2.5651 and `permit-news` in v2.7941) — `robot-shadows` is a redirect alias, not a rendered tab:
 
 ```
 'bid-board' | 'robot-board' | 'audits' | 'robot-shadows' | 'robot-queue' | 'robot-scoreboard' | 'robot-console'
@@ -158,6 +160,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 - **Props from R5/R6:** `bids={peopleBids}`, `sentScope`, `jobsByBidId`, `budgetChips`, `jobAccountStrips` + `onOpenJobAccountsLens`, `onLinkJobToBid` (gated by `canSeeBidBoardJobLinks`), `gcNoteCounts`/`gcPacketsByBid`/`roomStatesByBid`/`recipientsByBidId`, and a `robotReadiness` bundle (`twinBidBySourceId`, `inputFor: robotRowInputFor`, status/needs/compare/grade openers).
 - **Callbacks:** `onEditBid`, `onOpenGcBuilderOrCustomer`, `onLastContactClick` (undefined unless `bidsTabOpenFor('submission-followup', role)`), `onOpenBidTab`, `onOpenBidFlowDoor`, lost-summary open/close/save, `onReloadBids`, `onReloadCustomerContacts`, `onError`.
 - **Deep link:** `applyBidBoardDeepLinkToBid` (in `useBidsDeepLinks`) routes a twin's bid to `robot-board` (`isRobotBid`) and writes the landing tab into the URL (v2.2533 fix). It reads `getSubmissionSectionKey` (v2.3923). The Scoreboard's two bid doors call it too (1756–1763).
+- **Development window (v2.8766):** a row's house line is `DevelopmentLinePress`, which asks `developmentWindowDoor`; the Layout's `DevelopmentWindowHost` answers, so neither the board nor `Bids.tsx` holds state for it, and the board's Escape (fold the opened row) waits while a window is on the modal stack → `GLOSSARY.md`, *Development window*.
 - **Status:** extracted; the child regrew to 2,165 lines → **[`BIDS_BOARD_FORM_ARCHITECTURE.md`](./BIDS_BOARD_FORM_ARCHITECTURE.md)** (with `BidFormModal`). The evaluate checklist modal is no longer a board door — only `BidFormModal` opens it.
 
 ### 🤖 Robots group — `robot-board` · `audits` · `robot-queue` · `robot-scoreboard` · `robot-console`

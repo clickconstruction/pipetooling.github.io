@@ -8,7 +8,8 @@
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { readAnswers } from '../../hooks/useAddressLookAlikes'
+import { readAnswers } from './placeAnswersIo'
+import { normalizeAddressKey } from '../developments/notInIt'
 import type { PlaceAnswer } from './lookAlikes'
 import { siteKeysToRead } from './sitePapers'
 import type { BookPaperRow } from '../jobs/jobPapers'
@@ -28,6 +29,12 @@ export interface SiteSecrecyIo {
   turnOn(site: SecrecySite, bookDocumentId: string): Promise<{ id: string; jobs: number }>
   /** Turn it off. The jobs open at once and every signature is kept. */
   turnOff(siteSecrecyId: string): Promise<void>
+  /**
+   * For an address: the row of a development whose secrecy is on and that has a job or a bid at this address, or null
+   * (finding 43). Turning on the address as a site of its own would put a second paper on those jobs. A fake may leave
+   * it out: the block then asks nothing more.
+   */
+  readHolder?(site: SecrecySite): Promise<SiteSecrecyRow | null>
 }
 
 type Answer<T> = { data: T | null; error: unknown; count?: number | null }
@@ -35,6 +42,31 @@ type Answer<T> = { data: T | null; error: unknown; count?: number | null }
 const siteArgs = (site: SecrecySite) => ('developmentId' in site ? { p_development_id: site.developmentId, p_address: null } : { p_development_id: null, p_address: site.address })
 
 export const supabaseSiteSecrecyIo: SiteSecrecyIo = {
+  async readHolder(site) {
+    if ('developmentId' in site) return null
+    // Every development whose secrecy is on. Few, and most days none, so the common answer is this one read.
+    const live = (await supabase.from('site_secrecy' as never).select(SITE_SECRECY_SELECT).is('turned_off_at', null).not('development_id', 'is', null).limit(50)) as unknown as Answer<SiteSecrecyRow[]>
+    if (live.error) {
+      if (secrecyNotThereYet(live.error)) return null
+      throw live.error
+    }
+    const rows = (live.data ?? []).filter((r) => r.development_id)
+    if (rows.length === 0) return null
+    const keys = new Set(siteKeysToRead({ job_address: site.address, development_id: null }, await readAnswers().catch(() => [] as PlaceAnswer[])))
+    if (keys.size === 0) return null
+    const ids = rows.map((r) => r.development_id as string)
+    const [jobs, bids] = await Promise.all([
+      supabase.from('jobs_ledger').select('development_id, job_address').in('development_id', ids).limit(2000) as unknown as Promise<Answer<Array<{ development_id: string | null; job_address: string | null }>>>,
+      supabase.from('bids').select('development_id, address').in('development_id', ids).limit(2000) as unknown as Promise<Answer<Array<{ development_id: string | null; address: string | null }>>>,
+    ])
+    if (jobs.error) throw jobs.error
+    if (bids.error) throw bids.error
+    const at = (address: string | null): boolean => keys.has(normalizeAddressKey(address))
+    const holding = new Set<string>()
+    for (const j of jobs.data ?? []) if (j.development_id && at(j.job_address)) holding.add(j.development_id)
+    for (const b of bids.data ?? []) if (b.development_id && at(b.address)) holding.add(b.development_id)
+    return rows.find((r) => r.development_id != null && holding.has(r.development_id)) ?? null
+  },
   async readLive(site) {
     const base = supabase.from('site_secrecy' as never).select(SITE_SECRECY_SELECT).is('turned_off_at', null)
     // An address is one site with every spelling kept as the same place, as the database's own rule has it. The

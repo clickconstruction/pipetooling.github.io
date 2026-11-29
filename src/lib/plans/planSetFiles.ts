@@ -88,7 +88,7 @@ function extensionOf(f: Pick<PickedFile, 'name' | 'type'>): string {
 }
 
 /**
- * The name a crew's photo lands under: *As-built · JP972 · 2026-11-02 · 1 of 3.jpg*. A PDF keeps its own name
+ * The name a crew's photo lands under: *As-built · JP9003 · 2026-11-02 · 1 of 3.jpg*. A PDF keeps its own name
  * when it has one worth keeping; a phone's *IMG_4411.jpg* does not.
  */
 export function asBuiltFileName(jobLabel: string, ymd: string, index1: number, total: number, f: Pick<PickedFile, 'name' | 'type'>): string {

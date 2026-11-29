@@ -291,7 +291,7 @@ describe('read_on_site (v2.6367, punch list #209)', () => {
     mv('m5', { reason: 'delivered', quantity: 2, at: '2026-10-29T10:00:00Z', to_container_id: UNSORTED, part_id: null, part_name: '50 gal water heater', manufacturer: null, by_name: 'the receiving robot · MCP as Stephen', source: 'INV-10500' }),
   ]
   const rows = {
-    jobs_ledger: [{ id: JOB, hcp_number: '972', click_number: '', job_name: 'ZZ Test job', job_address: '1 Test Way', service_type_id: 'st1' }],
+    jobs_ledger: [{ id: JOB, hcp_number: '9003', click_number: '', job_name: 'ZZ Test job', job_address: '1 Test Way', service_type_id: 'st1' }],
     service_types: [{ id: 'st1', ledger_job_prefix: 'J', ledger_bid_prefix: 'B' }],
     job_places: [{ id: PLACE, job_id: JOB, name: 'Level 2', created_at: '2026-10-24T00:00:00Z' }],
     job_containers: [
@@ -307,7 +307,7 @@ describe('read_on_site (v2.6367, punch list #209)', () => {
     const out = (await getOnSite(reader, JOB, new Date('2026-11-02T17:00:00Z'))) as Loose
     expect(noErrors(out)).toEqual([])
     expect(reader.asked).toEqual(expect.arrayContaining(['rows:jobs_ledger', 'rows:job_containers', 'rows:job_places', 'rows:job_material_movements']))
-    expect(out.job.label).toBe('J972')
+    expect(out.job.label).toBe('J9003')
     expect(out.summary).toMatchObject({ containers: 1, retired: 1, lines_on_site: 2, waiting_in_unsorted: 1, due_a_count: [], missing_last_30_days: 1, ledger_rows: 5 })
     expect(out.summary.ledger_capped).toBeUndefined()
     const a2 = out.boxes.find((b: Loose) => b.container === 'A2')
