@@ -42,7 +42,8 @@ const topicAt = (def: PaperDef, key: string | undefined): PaperTopic | undefined
 export function paperWordsAt(def: PaperDef, path: string): string | null {
   const p = path.split('.')
   const [head, a, b, c, d] = p
-  if (head === 'words' && a != null && a in def.words) return def.words[a as WordKey]
+  // A word a walk leaves out, as the last step's own name, is a path that names nothing.
+  if (head === 'words' && a != null && a in def.words) return def.words[a as WordKey] ?? null
   if (head === PAPER_NAMES_PAGE) return has(PAPER_NAME_KEYS, a) ? def[a] : null
   if (head === 'notice') {
     if (a === 'lines') return def.notice.lines[Number(b)] ?? null
