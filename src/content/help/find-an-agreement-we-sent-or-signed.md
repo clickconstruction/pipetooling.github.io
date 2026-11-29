@@ -428,6 +428,16 @@ The copy goes to the address the paper was sent to. A paper signed in person, wi
 
 An hours statement, a W-9 and a certificate are never emailed.
 
+## You are told when an outside company signs
+
+You email a paper to a supply house, a customer or another outside company. When they sign, the app emails you.
+
+The email names the company, the paper, who signed and the day. It names the site when the paper is for an address. Its link opens the Agreements tab, where the signed line is.
+
+The email goes to whoever pressed **Send email** on that paper. A paper sent again tells whoever sent it last.
+
+Nobody is emailed for a paper you handed over as a link alone. Nobody is emailed for a paper whose email did not go. Look for those on the tab.
+
 ## One paper over several jobs
 
 A signed paper filed for several jobs is one line. It names the first job and says how many more it covers.
