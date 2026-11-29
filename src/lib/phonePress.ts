@@ -8,6 +8,14 @@ import type { CSSProperties } from 'react'
 /** Every daily press a tech makes stands at least this tall: a fingertip. */
 export const PHONE_PRESS_MIN_HEIGHT = 44
 
+/**
+ * A pick box (`select`) a fingertip tall, by an inline style (finding 482). It takes a height, never a floor alone:
+ * Safari on an iPhone gives a pick whose height is left to it a least height of its own, over the page's, so a pick
+ * with `minHeight: 44` and no height stood 36 px there while a desk's browser read 44 (findings 335 and 454). The
+ * floor stays for a browser that honours it, and the box's own padding and border count inside the height.
+ */
+export const PICK_BOX_THUMB = { minHeight: PHONE_PRESS_MIN_HEIGHT, height: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' } as const
+
 /** A filter pill a tech presses perhaps once a week stands at least this tall on a phone. */
 export const PHONE_PILL_MIN_HEIGHT = 32
 
