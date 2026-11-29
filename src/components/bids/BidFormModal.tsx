@@ -54,7 +54,7 @@ import { useDevelopmentPicker } from '../../hooks/useDevelopmentPicker'
 import { useDevelopmentAddressSuggestion } from '../../hooks/useDevelopmentAddressSuggestion'
 import { DevelopmentAddressSuggestionLine } from '../developments/DevelopmentAddressSuggestionLine'
 import { Money, MoneyText } from '../Money'
-import { DATE_BOX_FIT, PHONE_ONE_COLUMN } from '../../lib/dateBoxFit'
+import { DATE_BOX_FIT, DATE_BOX_FIT_CLASS, PHONE_ONE_COLUMN } from '../../lib/dateBoxFit'
 
 type Customer = Database['public']['Tables']['customers']['Row']
 
@@ -872,6 +872,7 @@ export function BidFormModal(props: BidFormModalProps) {
                     <input
                       id="bid-form-bid-due-date"
                       type="date"
+                      className={DATE_BOX_FIT_CLASS}
                       value={bidDueDate}
                       onChange={(e) => {
                         setBidDueDate(e.target.value)
@@ -905,6 +906,7 @@ export function BidFormModal(props: BidFormModalProps) {
                         <input
                           id="bid-form-bid-due-time"
                           type="time"
+                          className={DATE_BOX_FIT_CLASS}
                           aria-label="Bid due time"
                           value={bidDueTime}
                           onChange={(e) => setBidDueTime(e.target.value)}
@@ -954,6 +956,7 @@ export function BidFormModal(props: BidFormModalProps) {
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Bid Date Sent</label>
                     <input
                       type="date"
+                      className={DATE_BOX_FIT_CLASS}
                       value={bidDateSent}
                       onChange={handleBidDateSentInputChange}
                       onBlur={handleBidDateSentBlur}
@@ -994,7 +997,7 @@ export function BidFormModal(props: BidFormModalProps) {
                       // unsaved bids only (no bid id to attach entries to yet).
                       <BidLogContactControl bidId={editingBid.id} lastContactLocal={lastContact} onLogged={setLastContact} onOpenChange={setLoggingContact} />
                     ) : (
-                      <input type="datetime-local" value={lastContact} onChange={(e) => setLastContact(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                      <input type="datetime-local" className={DATE_BOX_FIT_CLASS} value={lastContact} onChange={(e) => setLastContact(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                     )}
                   </div>
                 </div>
@@ -1083,7 +1086,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   {outcome === 'won' && (
                     <div style={{ flex: 1, minWidth: '12rem' }}>
                       <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Start Date</label>
-                      <input type="date" value={estimatedJobStartDate} onChange={(e) => setEstimatedJobStartDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                      <input type="date" className={DATE_BOX_FIT_CLASS} value={estimatedJobStartDate} onChange={(e) => setEstimatedJobStartDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                     </div>
                   )}
                   {outcome === 'won' && editingBid && letterOptionVersions(bidVersionRows).length >= 2 ? (() => {
@@ -1327,7 +1330,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   </div>
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Design Drawing Plan Date</label>
-                    <input type="date" value={designDrawingPlanDate} onChange={(e) => setDesignDrawingPlanDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                    <input type="date" className={DATE_BOX_FIT_CLASS} value={designDrawingPlanDate} onChange={(e) => setDesignDrawingPlanDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                   </div>
                 </div>
               </div>
