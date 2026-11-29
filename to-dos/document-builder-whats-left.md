@@ -452,8 +452,11 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     contact logged* first. The office cannot read the emails we sent, so only the function knows.
   - **The ask-back window says the company has not heard from us about it** (1c), after the sheet
     for that job was emailed to it.
-  - **A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
-    deleted under that customer. The pick: say so in the remove window.
+  - ~~**A contact cannot be put back alone** (the five-fix walk). Recently deleted restores everything
+    deleted under that customer. The pick: say so in the remove window.~~ Fixed by v2.8822: the
+    remove window ends *Putting them back also puts back anything else removed from this customer
+    in that time.* The restore itself is as wide as it was. Seen on a scratch page, not on the
+    live site.
   - **A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
     other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.
 - **Not builds.** Revision 1 of the Sub NDA names the company *Acme Plumbing*, the placeholder. Its
