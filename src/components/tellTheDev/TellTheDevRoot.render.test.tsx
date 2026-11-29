@@ -108,6 +108,34 @@ describe('TellTheDevRoot', () => {
     expect(recordNavClick).toHaveBeenCalledWith(expect.any(String), 'assistant', 'tell_the_dev_sent', '/confusing')
   })
 
+  it('at a desk the box takes the cursor, closes on Escape with the words kept, and hands the cursor back (finding 567)', async () => {
+    renderWithProviders(<TellTheDevRoot isMobile={false} modes={[]} fixMode />, { route: ROUTE })
+    const wrench = screen.getByRole('button', { name: 'Tell the dev' })
+    wrench.focus()
+    fireEvent.click(wrench)
+    await settle()
+    const box = screen.getByRole('dialog', { name: 'Tell the dev' })
+    const field = box.querySelector('textarea') as HTMLTextAreaElement
+    // The cursor is in the note's box, so a keyboard is in the window and Escape reaches it.
+    expect(document.activeElement).toBe(field)
+    fireEvent.change(field, { target: { value: 'the Save press is hard to find' } })
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'Tell the dev' })).toBeNull()
+    expect(document.activeElement).toBe(wrench)
+    // Nothing typed is dropped: the next open has the words.
+    fireEvent.click(wrench)
+    await settle()
+    expect((screen.getByRole('dialog', { name: 'Tell the dev' }).querySelector('textarea') as HTMLTextAreaElement).value).toBe('the Save press is hard to find')
+    // Its own Close is a press a pointer can find: 32 px at a desk, where it stood 21.
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close.style.minWidth).toBe('32px')
+    expect(close.style.minHeight).toBe('32px')
+    fireEvent.click(close)
+    await settle()
+    expect(document.activeElement).toBe(wrench)
+  })
+
   it('drops its words once the person has opened it', async () => {
     const r = renderWithProviders(<TellTheDevRoot isMobile={false} modes={[]} fixMode />, { route: ROUTE })
     fireEvent.click(screen.getByRole('button', { name: 'Tell the dev' }))
