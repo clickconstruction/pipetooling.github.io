@@ -84,7 +84,7 @@ not checked line by line; each PR reads that first.
 | `LienDeskAffidavitPane.tsx` | The owner's answers (`ownerCallWords`) |
 | `src/lib/jobs/lienGateRow.ts` and its rows | Each gate's date and state |
 | `src/lib/jobs/lienTimeline.ts` and its timeline | Every date on the timeline. The strip draws every day since v2.8222. Left: the counts that are not days, money, and the timeline's other readers |
-| `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word. **Built, v2.8880**: each person, their hours, who asked and a job's hours are bold. The two tables of figures keep their own weights |
+| `DevelopmentTripsLook.tsx` (`OpenTrip`) | A trip's days, its job and its billing word |
 | `src/lib/plans/plansByDateCards.ts`, `PlansByDateItemCard.tsx` | A plan's date and who it is for |
 
 ### Jobs and billing (6)
