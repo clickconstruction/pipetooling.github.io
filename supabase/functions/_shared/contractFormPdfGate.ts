@@ -14,7 +14,8 @@
  *   "May the office open a signed form's file, when it asks for no hidden number?"). The office here is an assistant,
  *   and a leader who is not pay-approved. A form asks for a hidden number when its layout has a box marked sensitive,
  *   or when the signed row keeps a hint of one: a W-9, a direct deposit form, an I-9. Those stay as they were. A
- *   vendor's NDA made into a form asks for none, so the office that sent it can open what came back.
+ *   vendor's NDA made into a form asks for none, so the office that sent it can open what came back. A training
+ *   account is refused on this road, as an estimator in training is: it reads the line and not the file.
  * - Everyone else is refused.
  * - A signed hours statement is payroll data and opens for a dev and the controller alone (the call of 2026-11-02).
  */
@@ -87,8 +88,12 @@ export function formAsksNoHiddenNumber(schema: unknown, hints: unknown): boolean
   return typeof hints === 'object' && !Array.isArray(hints) && Object.keys(hints as Record<string, unknown>).length === 0
 }
 
-/** The office's own rule: never a signed hours statement, and a form only when it asks for no hidden number. */
-function officeRefusal(facts: FormPdfFacts): FormPdfRefusal | null {
+/**
+ * The office's own rule: never a training account, never a signed hours statement, and a form only when it asks for
+ * no hidden number. The training rule is the owner's of 2026-11-22 for an estimator, kept for the road this opens.
+ */
+function officeRefusal(caller: FormPdfCaller | null | undefined, facts: FormPdfFacts): FormPdfRefusal | null {
+  if (caller?.read_only) return refuse(FORM_PDF_REFUSALS.training)
   if (facts.hoursStatement) return refuse(FORM_PDF_REFUSALS.hoursStatement)
   return facts.noHiddenNumber === true ? null : refuse(FORM_PDF_REFUSALS.hidden)
 }
@@ -107,10 +112,10 @@ export function formPdfRefusal(caller: FormPdfCaller | null | undefined, facts: 
   }
   if (opener === 'master') {
     // A leader who is not pay-approved opens what the office opens.
-    if (!facts.payApprovedMaster) return officeRefusal(facts)
+    if (!facts.payApprovedMaster) return officeRefusal(caller, facts)
     return facts.hoursStatement ? refuse(FORM_PDF_REFUSALS.hoursStatement) : null
   }
-  if (opener === 'office') return officeRefusal(facts)
+  if (opener === 'office') return officeRefusal(caller, facts)
   // An estimator: only a paper the database says is an outside company's, and never a signed hours statement. The
   // paper's own refusal comes first, so a paper they cannot read is never named as a statement.
   if (facts.estimatorReads !== true) return refuse(FORM_PDF_REFUSALS.estimator)

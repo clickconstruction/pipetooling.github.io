@@ -1034,6 +1034,7 @@ Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words 
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
 Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.
+A training account is refused on that road, as an estimator in training is.
 The signer's copy is emailed by `accept-contract` as the service role, to the address the paper kept, and to nobody else.
 
 **Hours statements** (v2.6097, `20261030030000_hours_statements.sql`, punch list #212): `hours_statements` — **read / insert / update / delete** through `can_touch_hours_statement(with_pay)`: a dev or the controller (`is_dev() OR is_controller()`, since v2.6450's `20261103063000_hours_statement_payroll_roles.sql` — the paper is payroll data, Diane's call of 2026-11-02;

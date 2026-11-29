@@ -90,9 +90,17 @@ describe('formPdfRefusal', () => {
     expect(formPdfRefusal({ role: 'dev', read_only: true }, {})).toBeNull()
     expect(formPdfRefusal({ role: 'controller', read_only: true }, {})).toBeNull()
     expect(formPdfRefusal({ role: 'master_technician', read_only: true }, { payApprovedMaster: true })).toBeNull()
-    // And a training assistant is answered as an assistant is, never as a training account.
-    expect(formPdfRefusal({ role: 'assistant', read_only: true }, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.hidden))
-    expect(formPdfRefusal({ role: 'assistant', read_only: true }, { noHiddenNumber: true })).toBeNull()
+  })
+
+  it('refuses a training account on the office’s road, whatever the form asks (punch list #439)', () => {
+    // An assistant in training, and a leader in training who is not pay-approved, read the line and not the file.
+    for (const role of ['assistant', 'master_technician']) {
+      expect(formPdfRefusal({ role, read_only: true }, { noHiddenNumber: true })).toEqual(refused(FORM_PDF_REFUSALS.training))
+      expect(formPdfRefusal({ role, read_only: true }, {})).toEqual(refused(FORM_PDF_REFUSALS.training))
+      expect(formPdfRefusal({ role, read_only: false }, { noHiddenNumber: true })).toBeNull()
+    }
+    // A leader's pay approval opens nothing for an assistant, in training or not.
+    expect(formPdfRefusal({ role: 'assistant', read_only: true }, EVERY_YES)).toEqual(refused(FORM_PDF_REFUSALS.training))
   })
 
   it('opens for the office a signed form that asks for no hidden number, and no other (punch list #439)', () => {
