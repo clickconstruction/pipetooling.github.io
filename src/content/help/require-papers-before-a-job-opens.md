@@ -67,7 +67,7 @@ The button stays grey while a blank is empty. A line under it names the blank. P
 The paper joins the job at once. It does not wait for the blue count button.
 
 :::example A paper no attorney has read
-A real job takes such a paper only after an attorney has read it. The page says so at the top and holds the last press. A ZZ Test job takes any version.
+The page says so at the top, in amber. The page holds no press for it. Ask before you require such a paper on a real job.
 :::
 
 ## Change a job's settings
