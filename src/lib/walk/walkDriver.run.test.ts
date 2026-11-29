@@ -85,6 +85,8 @@ interface Fake {
 }
 
 interface FakeOpts {
+  /** A run anyone can read (GitHub Actions on this public repo): the report names nobody. */
+  namesOut?: boolean
   /** Whether the estimate email ever arrives in bids@. */
   arrives?: boolean
   /** A kept kit: setup answers made false with an older stamp, the thread already holds the seed and the owner's press, the estimate is sent. */
@@ -154,6 +156,7 @@ function fake(opts: FakeOpts = {}): Fake {
     now: () => clock,
     sleep: async (ms) => void (clock += ms),
     log: (l) => f.printed.push(l),
+    namesOut: opts.namesOut ?? false,
     writeReport: (r) => ((f.written = r), '/tmp/walk/report.json'),
     signIn: async () => ({ jwt: JWT, reads }),
     call: async (name, body, auth) => {
@@ -398,5 +401,25 @@ describe('npm run walk (punch list #142 PR 8)', () => {
     expect(report.steps.map((s) => `${s.key}:${s.ok}`)).toEqual(['setup:false', 'cleanup:true'])
     expect(report.held).toEqual(['Set up the kit: The walk kit cannot be set up: contacts abc carries bids@.'])
     expect(f.calls.map((c) => c.body.action)).toEqual(['cleanup'])
+  })
+
+  it('a run anyone can read names nobody: the lanes are counts in the log and in the written report (finding 500)', async () => {
+    // The control: on a person's own machine the customer's name is in the report and in the log.
+    const own = fake()
+    const named = await runWalk(flagsOf(), own.io)
+    expect(named.lanes?.wentOut).toEqual(['ZZ Walk Messages Desk: text 9:02 AM · ZZ Walk tester ✓ delivered'])
+    expect(named.lanes?.counts).toBeUndefined()
+    expect(own.printed.join('\n')).toContain('ZZ Walk Messages Desk')
+
+    const f = fake({ namesOut: true })
+    const report = await runWalk(flagsOf(), f.io)
+    expect(report.ok).toBe(true)
+    expect(report.steps.map((s) => `${s.key}:${s.ok}`)).toEqual(named.steps.map((s) => `${s.key}:${s.ok}`))
+    expect(report.lanes).toEqual({ needsReply: [], newLane: [], waitingOnThem: [], wentOut: [], kitIn: 'in New', counts: { needsReply: 0, newLane: 1, waitingOnThem: 0, wentOut: 1 } })
+    const everything = `${f.printed.join('\n')}\n${JSON.stringify(f.written)}`
+    expect(everything).not.toContain('ZZ Walk Messages Desk')
+    expect(everything).not.toContain('ZZ Walk tester')
+    expect(f.printed).toContain('  Needs a reply: 0 · New: 1 · Waiting on them: 0 · Went out: 1')
+    expect(f.printed).toContain('  ZZ Walk is in New.')
   })
 })

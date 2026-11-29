@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Tile } from '../messages/weekStrip'
 import type { WalkKit } from './kit'
@@ -12,6 +14,8 @@ import {
   finishReport,
   inboundLine,
   isSeedLine,
+  kitInWords,
+  lanesWithoutNames,
   openedLine,
   outboundCount,
   outboundLine,
@@ -20,6 +24,7 @@ import {
   pressWindowStart,
   reportKit,
   reportLines,
+  runIsPublic,
   secretsOut,
   seedLine,
   stepHeld,
@@ -280,6 +285,50 @@ describe('the report', () => {
     const kept = finishReport({ ...emptyReport('2026-10-22T14:00:00.000Z', { ...flags, keep: true }), steps: [stepWent('setup')], strays: [] }, '2026-10-22T14:01:00.000Z')
     expect(kept.ok).toBe(true)
     expect(reportLines(kept)).toContain('Kept: the kit’s rows stay (--keep). Run `npm run walk -- --cleanup-only` to remove them.')
+  })
+})
+
+describe('a run anyone can read names nobody (finding 500)', () => {
+  const lanes = { needsReply: ['Ada Example'], newLane: ['Bo Example', 'Cy Example'], waitingOnThem: ['Di Example (2 days)'], wentOut: [], kitIn: 'in New' }
+
+  it('a run on GitHub Actions is public, and nothing else is', () => {
+    expect(runIsPublic({ GITHUB_ACTIONS: 'true' })).toBe(true)
+    expect(runIsPublic({ GITHUB_ACTIONS: 'false' })).toBe(false)
+    expect(runIsPublic({ CI: 'true' })).toBe(false)
+    expect(runIsPublic({})).toBe(false)
+  })
+
+  it('the kit’s place says who has it by name on your own machine, and "somebody" where anyone reads', () => {
+    expect(kitInWords({ newHead: 'Who has it?', inReply: false, holder: null }, true)).toBe('in New (Who has it?)')
+    expect(kitInWords({ newHead: 'Who has it?', inReply: false, holder: null }, false)).toBe('in New')
+    expect(kitInWords({ newHead: null, inReply: true, holder: 'Ada' }, true)).toBe('in Needs a reply, Ada has it')
+    expect(kitInWords({ newHead: null, inReply: true, holder: 'Ada' }, false)).toBe('in Needs a reply, somebody has it')
+    expect(kitInWords({ newHead: null, inReply: true, holder: null }, false)).toBe('in Needs a reply, nobody has it')
+    expect(kitInWords({ newHead: null, inReply: false, holder: 'Ada' }, false)).toBe('in no lane')
+  })
+
+  it('the lanes become counts, and the report prints the counts and no name', () => {
+    const counted = lanesWithoutNames(lanes)
+    expect(counted).toEqual({ needsReply: [], newLane: [], waitingOnThem: [], wentOut: [], kitIn: 'in New', counts: { needsReply: 1, newLane: 2, waitingOnThem: 1, wentOut: 0 } })
+    const r = { ...emptyReport('2026-10-22T14:00:00.000Z', parseWalkFlags([]).flags), steps: [stepWent('setup')], strays: [], cleanup: { cleaned: true } }
+    const named = reportLines(finishReport({ ...r, lanes }, '2026-10-22T14:20:00.000Z'))
+    expect(named).toContain('  Needs a reply: Ada Example')
+    expect(named).toContain('  New: Bo Example, Cy Example')
+    const lines = reportLines(finishReport({ ...r, lanes: counted }, '2026-10-22T14:20:00.000Z'))
+    expect(lines).toContain('  Needs a reply: 1 · New: 2 · Waiting on them: 1 · Went out: 0')
+    expect(lines.join('\n')).not.toMatch(/Example/)
+    // Everything but the lanes' own lines is the same report.
+    expect(lines.filter((l) => !l.startsWith('  Needs a reply') && !l.startsWith('  Counts alone'))).toEqual(named.filter((l) => !/^ {2}(Needs a reply|New|Waiting on them|Went out):/.test(l)))
+  })
+
+  it('the workflow uploads nothing, and the real io reads the run’s own environment', () => {
+    const repo = join(__dirname, '..', '..', '..')
+    const workflow = readFileSync(join(repo, '.github', 'workflows', 'walk.yml'), 'utf8')
+    expect(workflow).not.toMatch(/upload-artifact/)
+    expect(workflow).toContain('run: npm run walk')
+    const driver = readFileSync(join(repo, 'scripts', 'walk', 'run.ts'), 'utf8')
+    expect(driver).toContain('namesOut: runIsPublic(process.env),')
+    expect(driver).toContain('report.lanes = io.namesOut ? lanesWithoutNames(lanes) : lanes')
   })
 })
 
