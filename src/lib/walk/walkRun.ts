@@ -398,6 +398,36 @@ export interface LaneReport {
   wentOut: string[]
   /** Where ZZ Walk is, and who has it. */
   kitIn: string
+  /** Set on a run whose log anyone can read (`lanesWithoutNames`): how many each lane held. The four lists are then empty. */
+  counts?: { needsReply: number; newLane: number; waitingOnThem: number; wentOut: number }
+}
+
+/**
+ * True when what this run prints and writes can be read by anyone: a run on GitHub Actions. The repo is public, so
+ * its run logs and artifacts are too (finding 500). Such a run names nobody: the lanes are counts, and the kit's
+ * place leaves out who has it. The tester's address stays: it is a made-up one this repo already holds.
+ */
+export function runIsPublic(env: Readonly<Record<string, string | undefined>>): boolean {
+  return env.GITHUB_ACTIONS === 'true'
+}
+
+/** Where the kit's customer sits. Without names it says that somebody has it, and leaves the New lane's head out. */
+export function kitInWords(at: { newHead: string | null; inReply: boolean; holder: string | null }, names: boolean): string {
+  if (at.newHead !== null) return names ? `in New (${at.newHead})` : 'in New'
+  if (at.inReply) return `in Needs a reply${at.holder ? `, ${names ? at.holder : 'somebody'} has it` : ', nobody has it'}`
+  return 'in no lane'
+}
+
+/** The lanes with nobody's name: each list is empty and `counts` says how many it held. `kitIn` is the caller's, made without names. */
+export function lanesWithoutNames(lanes: LaneReport): LaneReport {
+  return {
+    needsReply: [],
+    newLane: [],
+    waitingOnThem: [],
+    wentOut: [],
+    kitIn: lanes.kitIn,
+    counts: { needsReply: lanes.needsReply.length, newLane: lanes.newLane.length, waitingOnThem: lanes.waitingOnThem.length, wentOut: lanes.wentOut.length },
+  }
 }
 
 export interface WalkReport {
@@ -468,10 +498,16 @@ export function reportLines(report: WalkReport): string[] {
     out.push('')
     out.push('The office’s view')
     out.push(`  ZZ Walk is ${report.lanes.kitIn}.`)
-    out.push(`  Needs a reply: ${report.lanes.needsReply.length ? report.lanes.needsReply.join(', ') : 'nobody'}`)
-    out.push(`  New: ${report.lanes.newLane.length ? report.lanes.newLane.join(', ') : 'nobody'}`)
-    out.push(`  Waiting on them: ${report.lanes.waitingOnThem.length ? report.lanes.waitingOnThem.join(', ') : 'nobody'}`)
-    out.push(`  Went out: ${report.lanes.wentOut.length ? report.lanes.wentOut.join('; ') : 'nothing'}`)
+    const counts = report.lanes.counts
+    if (counts) {
+      out.push(`  Needs a reply: ${counts.needsReply} · New: ${counts.newLane} · Waiting on them: ${counts.waitingOnThem} · Went out: ${counts.wentOut}`)
+      out.push('  Counts alone: anyone can read this run, so it names nobody. Run `npm run walk` on your own machine for the names.')
+    } else {
+      out.push(`  Needs a reply: ${report.lanes.needsReply.length ? report.lanes.needsReply.join(', ') : 'nobody'}`)
+      out.push(`  New: ${report.lanes.newLane.length ? report.lanes.newLane.join(', ') : 'nobody'}`)
+      out.push(`  Waiting on them: ${report.lanes.waitingOnThem.length ? report.lanes.waitingOnThem.join(', ') : 'nobody'}`)
+      out.push(`  Went out: ${report.lanes.wentOut.length ? report.lanes.wentOut.join('; ') : 'nothing'}`)
+    }
   }
   if (report.strip) {
     out.push('')
