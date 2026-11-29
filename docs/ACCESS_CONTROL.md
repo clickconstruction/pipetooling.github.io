@@ -978,6 +978,7 @@ The training-mode blocks, the twin fence and the archived seal hold on it as on 
 Since v2.8352 a party's line that was never sent carries **Send**, the window and the function **Send again** uses, so it is the four roles' under the same rule.
 Since v2.7937 **Send a paper** writes a person's copy as People → Contracts' quick send does, under `person_contract_documents`' own write policy, and reads the Contract Book and the roster under theirs.
 Since v2.7938 the tab's **Contract library** door opens People's library with one copy of its role rules (`contractLibraryRoles.ts`): the owner and a dev delete, and the controller and a dev see the Forms tab.
+Since v2.8911 (punch list #453) the tab's **Upload a document** is drawn for a dev alone (`canUploadDocuments`), since the `contract-form-templates` bucket's one policy stores a file for a dev and the table's own policies decide the row.
 Since v2.7726 a person's copy of a paper a job requires is in it with its job, under the same read as every person's agreement: the office.
 `primary` and `superintendent` open `/documents` without the tab, and an old link to `?tab=agreements` shows them Estimates.
 Since v2.8175 (punch list #403, the owner's call 8) an `estimator` has the tab to read, and an old link to it lands them on it: the kind chips are the ones their role reads (*All*, *Outside companies*, *Work orders*), with no **Send a paper**, no **Contract library**, and no act on a line, and since v2.8668 with **Find by site…**, which narrows the same read by `site_address_key`.

@@ -79,6 +79,8 @@ import type { PaperSite } from '../../lib/addresses/paperSite'
 import { samePlaceKeys } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { AgreementsContractLibrary } from './AgreementsContractLibrary'
+import { UploadDocument } from './UploadDocument'
+import { canUploadDocuments } from '../../lib/documents/uploadFile'
 import { EmptyState } from '../EmptyState'
 import JobContractModal from '../jobs/JobContractModal'
 import { buildJobContractRecordHtml } from '../jobs/JobContractRecordModal'
@@ -476,6 +478,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
               <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setLibraryOpen(true)}>
                 Contract library
               </button>
+              {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
+              {canUploadDocuments(role) ? <UploadDocument pressStyle={documentsQuietButton} onChanged={retry} /> : null}
             </>
           ) : null}
           <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setSitePicking(true)}>

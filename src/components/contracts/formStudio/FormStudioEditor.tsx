@@ -53,6 +53,7 @@ export function FormStudioEditor({
   onBack,
   onSaved,
   onPdfReplaced,
+  backLabel = '‹ Forms',
 }: {
   row: FormTemplateRow
   pdf: ArrayBuffer
@@ -61,6 +62,8 @@ export function FormStudioEditor({
   onBack: () => void
   onSaved: (row: FormTemplateRow) => void
   onPdfReplaced: (row: FormTemplateRow, pdf: ArrayBuffer) => void
+  /** The way out, in the words of the door that opened the editor: Documents → Agreements' Upload a document closes it (punch list #453). */
+  backLabel?: string
 }) {
   const [schema, setSchema] = useState<FormSchema>(row.schema)
   const [name, setName] = useState(row.name)
@@ -312,7 +315,7 @@ export function FormStudioEditor({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button type="button" onClick={onBack} style={btn}>
-          ‹ Forms
+          {backLabel}
         </button>
         <input value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} aria-label="Form name" style={{ ...inp, width: 220, fontWeight: 700 }} />
         <input value={revision} onChange={(e) => (setRevision(e.target.value), setDirty(true))} aria-label="Revision label" placeholder="Revision, e.g. Rev. March 2024" style={{ ...inp, width: 190 }} />

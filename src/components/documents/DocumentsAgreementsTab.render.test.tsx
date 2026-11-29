@@ -651,6 +651,22 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByTestId('send-window')).toBeNull()
   })
 
+  it('Upload a document stands beside Contract library for a dev, and for nobody else yet', async () => {
+    // Punch list #453: the templates' bucket stores a file for a dev alone until the office's roles are let in.
+    io.role = 'dev'
+    const first = renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByRole('button', { name: 'Contract library' })
+    expect(screen.getByRole('button', { name: 'Upload a document' })).toBeTruthy()
+    first.unmount()
+    for (const role of ['master_technician', 'assistant', 'controller']) {
+      io.role = role
+      const r = renderWithProviders(<DocumentsAgreementsTab />)
+      await screen.findByRole('button', { name: 'Contract library' })
+      expect(screen.queryByRole('button', { name: 'Upload a document' }), role).toBeNull()
+      r.unmount()
+    }
+  })
+
   it('Take back on a paper that was never sent says nobody holds a link', async () => {
     io.role = 'dev'
     io.notSent = 1
