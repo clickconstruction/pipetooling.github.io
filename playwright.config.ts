@@ -28,11 +28,15 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: process.env.CI ? 2 : 0,
   workers: 2,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  // On CI the log is public: the quiet list prints no words of the live page (finding 484). The HTML report is whole.
+  reporter: process.env.CI ? [['./src/test/smokeQuietReporter.ts'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: process.env.E2E_BASE_URL || 'https://pipetooling.com',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    // Finding 489: the suite is signed in to the live site, and this public repo's run artifacts are open to anyone.
+    // So a run on CI keeps no picture and no trace of a page, and the workflow uploads no report. To see a failure,
+    // run the spec on your own machine, where both are kept as before.
+    trace: process.env.CI ? 'off' : 'on-first-retry',
+    screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
   projects: [
     // No trace for the sign-in: it records the typed password, and this public repo's run artifacts are open to anyone.

@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/database'
 import { makeConsoleRowCapReporter, wrapFetchWithRowCapTripwire } from './supabaseRowCapTripwire'
 import { wrapFetchCountingWrites } from './unsavedWork'
@@ -28,7 +28,9 @@ if (!url || !anonKey) {
 // refused (punch list #380, src/lib/tellTheDev/trouble.ts); a call with no answer never is.
 // Outermost of all, every request is counted while in flight (punch list #365, v2.8616, src/lib/supabaseInFlight.ts),
 // so a page can tell when the client is quiet and its counts are whole.
-export const supabase = createClient<Database>(url, anonKey, {
+// The type is written out, not inferred: a declaration file cannot hold the inferred one, which is the
+// whole database's shape spelled in full (TS7056), and the lowest project emits declarations (punch list #434).
+export const supabase: SupabaseClient<Database> = createClient<Database>(url, anonKey, {
   db: { schema: 'public' },
   global: {
     fetch: wrapFetchCountingInFlight(
