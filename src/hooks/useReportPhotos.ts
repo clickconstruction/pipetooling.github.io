@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { useToastContext } from '../contexts/ToastContext'
-import type { ReportPhotoStage } from '../components/reports/ReportPhotoTiles'
+import type { ReportPhotoStage } from '../lib/reports/reportPhotoStage'
 import { photosInFlight, reportPhotoCaption, ridingTiles, sentTiles, tilesOnStage, type ReportPhotoTile } from '../lib/photos/reportPhotos'
 import { attachReportPhotos, discardReportPhotos, sendReportPhoto } from '../lib/photos/reportPhotosIo'
 import type { ShotIo } from '../lib/photos/jobPhotoNotesIo'

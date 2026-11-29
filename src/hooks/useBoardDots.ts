@@ -7,7 +7,7 @@
  * hook per board and no channel per row), so a row's dot lights without a reload of the board; the newest read wins.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useMessagesLive } from '../components/gc/messages/useMessagesLive'
+import { useMessagesLive } from './useMessagesLive'
 import type { BoardDotHover } from '../lib/flows/stageSends'
 import { boardDotsByJob, pipelineDotsByJobId } from '../lib/messages/boardDots'
 import { loadBoardDotRows, type BoardDotRows } from '../lib/messages/boardDotsIo'

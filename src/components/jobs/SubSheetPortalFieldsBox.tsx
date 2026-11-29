@@ -16,7 +16,7 @@ import { useHoldsUnsavedWork } from '../../hooks/useHoldsUnsavedWork'
 import { useReloadDraft } from '../../hooks/useReloadDraft'
 import { DRAFT_RESTORED_TOAST, draftStorageKey } from '../../lib/reloadDraft'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
-import { useDrawBillPick, type DrawBillAnswer } from '../../hooks/useDrawBillPick'
+import { useDrawBillPick, type DrawBillAnswer } from './useDrawBillPick'
 
 /**
  * "Shown on the sub's portal" box — the stage the sheet is at (v2.2767:

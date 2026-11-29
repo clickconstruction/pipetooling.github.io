@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { JobThreadNoteRow } from '../components/JobThreadNotesPanel'
+import type { JobThreadNoteRow } from '../lib/jobThreadActivityItem'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import { EMPTY_JOB_THREAD_STATS, type JobThreadNoteStats } from './useJobThreadNotes'
 

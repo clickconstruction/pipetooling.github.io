@@ -46,7 +46,7 @@ import {
   isDashboardTeamReadyToBillRole,
   type DashboardTeamAssignedJobRow,
 } from '../lib/dashboardTeamAssignedJobRow'
-import type { DetailJobModalAssignedJobRow } from '../components/jobs/DetailJobModal'
+import type { DetailJobModalAssignedJobRow } from '../lib/jobs/detailJobModalRows'
 import type { UserRole } from './useAuth'
 import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { useZzTestJobIds } from './useZzTestJobIds'

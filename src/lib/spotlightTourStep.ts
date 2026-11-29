@@ -42,3 +42,8 @@ export type SpotlightTourStep = {
    */
   guide?: { href: string; label: string }
 }
+
+/** The steps whose anchors are actually on the page right now, plus the ones that carry a `missingBody`. */
+export function spotlightTourStepsPresent(steps: SpotlightTourStep[]): SpotlightTourStep[] {
+  return steps.filter((s) => s.center === true || s.missingBody != null || document.querySelector(`[data-tour="${s.anchor}"]`) != null)
+}

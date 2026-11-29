@@ -3,10 +3,10 @@ import {
   overheadLensRateWithExtraDenominator,
   overheadLensSensitivity,
   type OverheadLensKey,
-  type OverheadLensSeries,
 } from '../../lib/overheadLensSeries'
 import { OVERHEAD_METHOD_INKS } from '../../lib/overheadMethodInks'
 import { MoneyText } from '../Money'
+import type { OverheadLensDetail } from '../../lib/overheadLensDetail'
 
 /**
  * People → Overhead lens modal (v2.2674): the arithmetic behind Method A / B /
@@ -16,14 +16,7 @@ import { MoneyText } from '../Money'
  * it what its 90-day effect already computed.
  */
 
-export type OverheadLensDetail = {
-  series: Record<OverheadLensKey, OverheadLensSeries>
-  denominators: { fieldHours: number; invoicedRevenueUsd: number; fieldLaborUsd: number }
-  /** Closed field-session hours in the window still awaiting approval — counted as recorded time since v2.3261; shown so someone reviews them. */
-  pendingFieldHours: number
-  /** Recorded sessions on a non-office job that ALSO carry a bid — counted in the pool and the field denominators. */
-  overlapSessions: number
-}
+export type { OverheadLensDetail }
 
 type Pool = { officeLaborUsd: number; bidLaborUsd: number; officePartsUsd: number; totalUsd: number }
 

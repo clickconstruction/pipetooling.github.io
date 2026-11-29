@@ -3,7 +3,7 @@ import { splitLetterTotalsByAlternate, type LetterTotalsByAlternate } from '../l
 import { coverLetterTotalsFromPricingRows, type ComputeBidPricingRowsResult } from '../lib/bidPricingRowCalculations'
 import { scenarioPricingRows } from '../lib/bids/scenarioPricingRows'
 import { sharePackageRows } from '../lib/bids/starAwareShare'
-import type { PackageAndSendPricingRowInput } from '../components/bids/PackageAndSendBidPricingModal'
+import type { PackageAndSendPricingRowInput } from '../lib/bids/packageAndSendPricingRow'
 import type { BidWithBuilder } from '../types/bidWithBuilder'
 import type { BidCountRow } from '../types/bids'
 import type {

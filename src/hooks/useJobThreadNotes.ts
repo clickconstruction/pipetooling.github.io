@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { onJobActivityChanged } from '../lib/jobs/jobActivityChanged'
 import { noteTagsChanged, notifyNoteTag } from '../lib/jobs/noteTagsIo'
-import type { JobThreadActivityItem, JobThreadNoteRow } from '../components/JobThreadNotesPanel'
+import type { JobThreadActivityItem, JobThreadNoteRow } from '../lib/jobThreadActivityItem'
 import {
   OperationTimeoutError,
   appendToastRefreshHint,

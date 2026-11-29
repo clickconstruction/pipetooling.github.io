@@ -1,17 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { supabase } from '../lib/supabase'
-import { useToastContext } from '../contexts/ToastContext'
-import { formatErrorMessage } from '../utils/errorHandling'
-import SubSheetDrawBillModal from '../components/jobs/SubSheetDrawBillModal'
-import { DRAW_BILL_REQUEST_PRESS, DRAW_BILL_SAVE_PRESS, drawBillOptions, drawTieOnArrival, type DrawBillOption } from '../lib/subWorkOrders/drawTie'
-import { loadDrawTieSheet, saveDrawBill } from '../lib/subWorkOrders/drawTieIo'
+import { supabase } from '../../lib/supabase'
+import { useToastContext } from '../../contexts/ToastContext'
+import { formatErrorMessage } from '../../utils/errorHandling'
+import SubSheetDrawBillModal from './SubSheetDrawBillModal'
+import { DRAW_BILL_REQUEST_PRESS, DRAW_BILL_SAVE_PRESS, drawBillOptions, drawTieOnArrival, type DrawBillOption } from '../../lib/subWorkOrders/drawTie'
+import { loadDrawTieSheet, saveDrawBill } from '../../lib/subWorkOrders/drawTieIo'
+import type { DrawBillAnswer } from '../../lib/jobs/drawBillAnswer'
 
-/**
- * What the office answered before a sheet moves to Waiting on customer. `go: false` is Cancel: the sheet
- * does not move. `pick` is there only when the office picked in the window, a bill's id or `null` for No
- * bill; without it the database decides, tying the job's one open bill when it has exactly one.
- */
-export type DrawBillAnswer = { go: false } | { go: true; pick?: string | null }
+export type { DrawBillAnswer }
 
 type Pending =
   | { mode: 'arrival'; subName: string; options: DrawBillOption[]; initial: string | null | undefined; resolve: (a: DrawBillAnswer) => void }

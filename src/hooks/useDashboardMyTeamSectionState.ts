@@ -17,7 +17,7 @@ import { defaultAvailabilityIo } from '../lib/people/availabilityIo'
 import type { AvailableHoursAnswer } from '../lib/people/utilization'
 import { workingDayForClock } from '../lib/people/workingHours'
 import { calendarYmdInAppTzFromIso, denverCalendarDayKey, localCalendarDayKey, todayYmdInAppTz } from '../utils/dateUtils'
-import type { AssignSessionJobSavedPatch } from '../components/clock-sessions/AssignSessionJobPopover'
+import type { AssignSessionJobSavedPatch } from '../lib/clock/assignSessionJobPatch'
 import {
   fetchSalariedUserIdSetFromUserIds,
   filterSessionsToSalariedSalaryOrigin,
