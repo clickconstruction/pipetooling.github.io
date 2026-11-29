@@ -10,7 +10,7 @@ import { supabase } from '../../lib/supabase'
 import { activeUsersQuery } from '../../lib/people/fetchActiveUsers'
 import { loginAsUser } from '../../lib/loginAsUser'
 import { humanRoleLabel } from '../../lib/roleLabels'
-import { filterViewAsPeople, sampleAccountsByRole, switchChipsFor, VIEW_AS_ROLE_ORDER, type ViewAsSwitches } from '../../lib/viewAs'
+import { sampleAccountsByRole, searchViewAs, switchChipsFor, VIEW_AS_ROLE_ORDER, type ViewAsSwitches } from '../../lib/viewAs'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -51,7 +51,8 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
   }, [])
 
   const sampleByRole = useMemo(() => sampleAccountsByRole(samples), [samples])
-  const found = useMemo(() => filterViewAsPeople(people, query), [people, query])
+  // The search reads the sample accounts too (finding 550): typing *Sample* found nobody.
+  const found = useMemo(() => searchViewAs(people, samples, query), [people, samples, query])
 
   const go = async (u: AccountRow) => {
     if (!u.email) return
@@ -104,10 +105,11 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
                   <EmptyState compact main="Nobody on the roster yet." />
                 )
               ) : null}
-              {found.slice(0, 60).map((p) => (
+              {found.slice(0, 60).map(({ row: p, sample }) => (
                 <button key={p.id} type="button" disabled={busy != null || !p.email} onClick={() => void go(p)} style={rowBtn} title={p.email ? `View this page as ${p.name ?? p.email}` : 'No email on this account'}>
                   <span style={{ fontWeight: 600 }}>{p.name ?? p.email}</span>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{humanRoleLabel(p.role)}</span>
+                  {sample ? <span style={chip}>sample account</span> : null}
                   {switchChipsFor(p).map((c) => <span key={c} style={chip}>{c}</span>)}
                   {busy === p.id ? <span style={{ ...muted, marginLeft: 'auto', fontSize: '0.75rem' }}>opening…</span> : null}
                 </button>

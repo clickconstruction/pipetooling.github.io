@@ -30,10 +30,10 @@ if (!check) {
   process.exit(0)
 }
 if (!result.behind) {
-  console.log(`gen-lowest-project: ${KERNEL_LIST} names all ${result.files.length} edge kernels the lowest folders read.`)
+  console.log(`gen-lowest-project: ${KERNEL_LIST} names all ${result.files.length} edge kernels the lowest project’s folders and the middle project’s read.`)
   process.exit(0)
 }
-console.error(`gen-lowest-project: ${KERNEL_LIST} is behind what src/lib, src/utils, src/types and src/constants import.`)
+console.error(`gen-lowest-project: ${KERNEL_LIST} is behind what the lowest project’s folders and the middle project’s import.`)
 for (const f of result.added) console.error(`  to add: ${f}`)
 for (const f of result.gone) console.error(`  to take off: ${f}`)
 if (!result.added.length && !result.gone.length) console.error('  the list is right and the file is not as this script writes it.')

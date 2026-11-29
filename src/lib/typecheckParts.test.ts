@@ -8,13 +8,14 @@ import * as kernel from '../../scripts/lib/typecheckParts.mjs'
 import * as nearKernel from '../../scripts/lib/nearTests.mjs'
 
 /**
- * scripts/lib/typecheckParts.mjs names the four programs `npm run typecheck` checks `src` in (punch list
- * #434): the lowest project, which writes its declarations, and the three that read them. These hold that no
- * file under `src` falls outside the four, that each part checks under the whole program's own options, that
- * the three read the lowest project and nothing reads its list of edge kernels as a config, the words and the
- * exit code, and the wiring of the wrapper, the build and the two workflows' cache key.
+ * scripts/lib/typecheckParts.mjs names the five programs `npm run typecheck` checks `src` in (punch list
+ * #434): the lowest project and the middle one over it, which write their declarations, and the three that read
+ * them. These hold that no file under `src` falls outside the five, that each part checks under the whole
+ * program's own options, that each project is read by everything after it and nothing reads the list of edge
+ * kernels as a config, the words and the exit code, and the wiring of the wrapper, the build and the two
+ * workflows' cache key.
  */
-type Part = { name: string; config: string; what: string; declarations?: boolean }
+type Part = { name: string; config: string; what: string; declarations?: boolean; homes?: string }
 type Result = { part: Part; code: number }
 const k = kernel as {
   PARTS: Part[]
@@ -56,15 +57,20 @@ const KERNELS = 'supabase/functions/'
 const KERNEL_LIST = 'scripts/lowest-kernels.json'
 const whole = parsed('tsconfig.json')
 const parts = k.PARTS.map((part) => ({ part, ...parsed(part.config) }))
-const [lowest, app, testsLib, testsRest] = parts as [(typeof parts)[number], (typeof parts)[number], (typeof parts)[number], (typeof parts)[number]]
+type Parsed = (typeof parts)[number]
+const [lowest, middle, app, testsLib, testsRest] = parts as [Parsed, Parsed, Parsed, Parsed, Parsed]
 const readers = [app, testsLib, testsRest]
+const MIDDLE_FOLDERS = ['src/components/', 'src/hooks/', 'src/contexts/']
+const inMiddleFolders = (f: string) => MIDDLE_FOLDERS.some((d) => f.startsWith(d))
 
-describe('typecheckParts: the four programs cover src', () => {
-  it('there are four, in the order they run: the project that writes declarations, then the three that read them; the build checks the app', () => {
-    expect(k.PARTS.map((p) => p.name)).toEqual(['lowest', 'app', 'tests-lib', 'tests-rest'])
-    expect(k.PARTS.map((p) => p.config)).toEqual(['tsconfig.lowest.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json'])
-    expect(k.PARTS.map((p) => p.declarations === true)).toEqual([true, false, false, false])
-    expect(k.BUILD_PART).toBe(k.PARTS[1])
+describe('typecheckParts: the five programs cover src', () => {
+  it('there are five, in the order they run: the two projects that write declarations, lowest first, then the three that read them; the build checks the app', () => {
+    expect(k.PARTS.map((p) => p.name)).toEqual(['lowest', 'middle', 'app', 'tests-lib', 'tests-rest'])
+    expect(k.PARTS.map((p) => p.config)).toEqual(['tsconfig.lowest.json', 'tsconfig.middle.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json'])
+    expect(k.PARTS.map((p) => p.declarations === true)).toEqual([true, true, false, false, false])
+    // A project that writes declarations says where a file it may read lives; the three name none.
+    expect(k.PARTS.map((p) => typeof p.homes === 'string')).toEqual([true, true, false, false, false])
+    expect(k.BUILD_PART).toBe(k.PARTS[2])
     expect(k.BUILD_PART.name).toBe('app')
   })
 
@@ -110,7 +116,7 @@ describe('typecheckParts: the four programs cover src', () => {
   }, 120_000)
 
   it("each part extends tsconfig.json and checks under its options, with a build-info file of its own", () => {
-    // What the lowest project sets to write declarations and nothing else. Every other option is the whole program's.
+    // What a project sets to write declarations and nothing else. Every other option is the whole program's.
     const emits = { composite: true, noEmit: false, declaration: true, emitDeclarationOnly: true }
     const same = (o: ts.CompilerOptions) => {
       const { tsBuildInfoFile: _info, configFilePath: _path, composite: _c, noEmit: _n, declaration: _d, emitDeclarationOnly: _e, outDir: _o, ...rest } = o
@@ -124,10 +130,17 @@ describe('typecheckParts: the four programs cover src', () => {
       expect(p.options.composite, p.part.config).toBeUndefined()
       expect(p.options.outDir, p.part.config).toBeUndefined()
     }
-    for (const [name, value] of Object.entries(emits)) expect(lowest.options[name], name).toBe(value)
+    for (const project of [lowest, middle]) for (const [name, value] of Object.entries(emits)) expect(project.options[name], `${project.part.config} ${name}`).toBe(value)
     // Inside .cache, which both workflows save and restore whole: the declarations ride with the build info that names them.
     expect(relative(repo, String(lowest.options.outDir))).toBe('.cache/typecheck/lowest')
-    expect(infos).toEqual(['.cache/typecheck/lowest.tsbuildinfo', '.cache/typecheck/app.tsbuildinfo', '.cache/typecheck/tests-lib.tsbuildinfo', '.cache/typecheck/tests-rest.tsbuildinfo'])
+    expect(relative(repo, String(middle.options.outDir))).toBe('.cache/typecheck/middle')
+    expect(infos).toEqual([
+      '.cache/typecheck/lowest.tsbuildinfo',
+      '.cache/typecheck/middle.tsbuildinfo',
+      '.cache/typecheck/app.tsbuildinfo',
+      '.cache/typecheck/tests-lib.tsbuildinfo',
+      '.cache/typecheck/tests-rest.tsbuildinfo',
+    ])
     expect(infos).not.toContain(relative(repo, String(whole.options.tsBuildInfoFile)))
   })
 })
@@ -141,8 +154,9 @@ describe('typecheckParts: the lowest project and who reads it', () => {
     expect(lowest.files.filter((f) => f.startsWith(KERNELS)).length).toBeGreaterThan(300)
   })
 
-  it('each of the three names it in references and nothing else, and it references nothing', () => {
-    for (const p of readers) expect(p.references, p.part.config).toEqual(['tsconfig.lowest.json'])
+  it('each of the three names both projects in references, lowest first; the middle names the lowest; the lowest names nothing', () => {
+    for (const p of readers) expect(p.references, p.part.config).toEqual(['tsconfig.lowest.json', 'tsconfig.middle.json'])
+    expect(middle.references).toEqual(['tsconfig.lowest.json'])
     expect(lowest.references).toEqual([])
     // The whole program is for editors and reads source: a reference there would have an editor ask for built declarations.
     expect(whole.references).toEqual([])
@@ -180,15 +194,41 @@ describe('typecheckParts: the lowest project and who reads it', () => {
   })
 })
 
+describe('typecheckParts: the middle project', () => {
+  it('it holds every file of the components, the hooks and the contexts that is not a test, every declaration file under src, and nothing else', () => {
+    expect(middle.files.filter(isTest)).toEqual([])
+    expect(middle.files.filter((f) => !inMiddleFolders(f) && !f.endsWith('.d.ts'))).toEqual([])
+    expect(new Set(middle.files)).toEqual(new Set(whole.files.filter((f) => !isTest(f) && (inMiddleFolders(f) || f.endsWith('.d.ts')))))
+    expect(middle.files.length).toBeGreaterThan(3000)
+    // It names no edge kernel itself: those it imports are the lowest project's files, by the one generated list.
+    expect(middle.extendsFrom).toBe('./tsconfig.json')
+    expect((JSON.parse(read('tsconfig.middle.json')) as { files?: string[] }).files).toBeUndefined()
+  })
+
+  it('the two projects share no source file, so each file under them is checked once', () => {
+    const low = new Set(lowest.files.filter((f) => !f.endsWith('.d.ts')))
+    expect(middle.files.filter((f) => low.has(f))).toEqual([])
+  })
+
+  it('the layering check holds its folders under the pages, the tests’ helpers and the files straight under src', () => {
+    const layers = read('scripts', 'lib', 'layers.mjs')
+    expect(layers).toContain("{ name: 'hooks', from: ['src/hooks/'], above: ['src/components/', 'src/pages/', 'src/test/'] },")
+    expect(layers).toContain("{ name: 'components', from: ['src/components/', 'src/contexts/'], above: ['src/pages/', 'src/test/'] },")
+  })
+})
+
 describe('typecheckParts: the words and the exit code', () => {
-  const [low, a, b, c] = k.PARTS as [Part, Part, Part, Part]
+  const [low, mid, a, b, c] = k.PARTS as [Part, Part, Part, Part, Part]
 
   it('names the part before it runs', () => {
     expect(k.partWords({ index: 0, part: low })).toBe(
-      'typecheck: part 1 of 4, src/lib, utils, types and constants with the edge kernels they read, written out as declarations (tsconfig.lowest.json).',
+      'typecheck: part 1 of 5, src/lib, utils, types and constants with the edge kernels they read, written out as declarations (tsconfig.lowest.json).',
     )
-    expect(k.partWords({ index: 1, part: a })).toBe('typecheck: part 2 of 4, src without its tests (tsconfig.app.json).')
-    expect(k.partWords({ index: 3, part: c })).toBe('typecheck: part 4 of 4, the tests outside src/lib and what they import (tsconfig.tests-rest.json).')
+    expect(k.partWords({ index: 1, part: mid })).toBe('typecheck: part 2 of 5, src/components, hooks and contexts, written out as declarations (tsconfig.middle.json).')
+    expect(k.partWords({ index: 2, part: a })).toBe(
+      'typecheck: part 3 of 5, the rest of src without its tests: the pages, the content and the files straight under src (tsconfig.app.json).',
+    )
+    expect(k.partWords({ index: 4, part: c })).toBe('typecheck: part 5 of 5, the tests outside src/lib and what they import (tsconfig.tests-rest.json).')
   })
 
   it("the exit code is the worst part's, and 0 only when every part is clean", () => {
@@ -206,80 +246,91 @@ describe('typecheckParts: the words and the exit code', () => {
     for (const code of [0, 1, 2, 134, 137]) expect(k.stoppedByHand(code)).toBe(false)
   })
 
-  it('the three do not run when the lowest project left a declaration unwritten; its type errors do not stop them', () => {
-    // tsc exits 0 when it wrote them all clean and 2 when it wrote them all beside type errors.
-    for (const code of [0, 2]) {
-      expect(k.leavesNothingToRead({ part: low, code }), String(code)).toBe(false)
-      expect(k.stopsTheRest({ part: low, code }), String(code)).toBe(false)
-    }
-    // 1 is a declaration left out (an export no declaration can name) or none written, 134 a heap death, 137 a kill.
-    for (const code of [1, 134, 137]) {
-      expect(k.leavesNothingToRead({ part: low, code }), String(code)).toBe(true)
-      expect(k.stopsTheRest({ part: low, code }), String(code)).toBe(true)
+  it('the rest do not run when a project left a declaration unwritten; its type errors do not stop them', () => {
+    for (const project of [low, mid]) {
+      // tsc exits 0 when it wrote them all clean and 2 when it wrote them all beside type errors.
+      for (const code of [0, 2]) {
+        expect(k.leavesNothingToRead({ part: project, code }), `${project.name} ${code}`).toBe(false)
+        expect(k.stopsTheRest({ part: project, code }), `${project.name} ${code}`).toBe(false)
+      }
+      // 1 is a declaration left out (an export no declaration can name) or none written, 134 a heap death, 137 a kill.
+      for (const code of [1, 134, 137]) {
+        expect(k.leavesNothingToRead({ part: project, code }), `${project.name} ${code}`).toBe(true)
+        expect(k.stopsTheRest({ part: project, code }), `${project.name} ${code}`).toBe(true)
+      }
     }
     // A part nobody reads never stops the next, whatever it answered.
     for (const part of [a, b, c]) for (const code of [0, 1, 2, 134, 137]) expect(k.stopsTheRest({ part, code }), `${part.name} ${code}`).toBe(false)
     for (const part of k.PARTS) for (const code of [130, 143]) expect(k.stopsTheRest({ part, code }), `${part.name} ${code}`).toBe(true)
   })
 
-  it('errors in the lowest project come with the one line that says what a TS6307 means once the list is written', () => {
+  it('errors in a project come with the one line that says what a TS6307 means once the list is written', () => {
     const words =
       'typecheck: if tsc named TS6307 above, a file of lowest imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/lib, src/utils, src/types or src/constants.'
     expect(k.listHintWords({ part: low, code: 2 })).toBe(words)
     expect(k.listHintWords({ part: low, code: 1 })).toBe(words)
-    for (const code of [0, 130, 134]) expect(k.listHintWords({ part: low, code }), String(code)).toBeNull()
+    expect(k.listHintWords({ part: mid, code: 2 })).toBe(
+      'typecheck: if tsc named TS6307 above, a file of middle imports a file its project does not hold and that is no edge kernel: give what it reads a home under src/components, src/hooks or src/contexts, or lower, under src/lib, src/utils, src/types or src/constants.',
+    )
+    for (const project of [low, mid]) for (const code of [0, 130, 134]) expect(k.listHintWords({ part: project, code }), `${project.name} ${code}`).toBeNull()
     for (const part of [a, b, c]) expect(k.listHintWords({ part, code: 2 }), part.name).toBeNull()
   })
 
   it('the last line says which parts were clean, which had errors, which gave no verdict and how many never ran', () => {
     const ok = { part: low, code: 0 }
-    expect(k.outcomeWords([ok, { part: a, code: 0 }, { part: b, code: 0 }, { part: c, code: 0 }])).toBe('typecheck: all 4 parts are clean.')
-    expect(k.outcomeWords([ok, { part: a, code: 0 }, { part: b, code: 2 }, { part: c, code: 0 }])).toBe('typecheck: 3 of 4 parts clean; with errors: tests-lib.')
-    expect(k.outcomeWords([ok, { part: a, code: 134 }, { part: b, code: 0 }, { part: c, code: 2 }])).toBe(
-      'typecheck: 2 of 4 parts clean; with errors: tests-rest; NO VERDICT: app (exit 134).',
+    const okMid = { part: mid, code: 0 }
+    expect(k.outcomeWords([ok, okMid, { part: a, code: 0 }, { part: b, code: 0 }, { part: c, code: 0 }])).toBe('typecheck: all 5 parts are clean.')
+    expect(k.outcomeWords([ok, okMid, { part: a, code: 0 }, { part: b, code: 2 }, { part: c, code: 0 }])).toBe('typecheck: 4 of 5 parts clean; with errors: tests-lib.')
+    expect(k.outcomeWords([ok, okMid, { part: a, code: 134 }, { part: b, code: 0 }, { part: c, code: 2 }])).toBe(
+      'typecheck: 3 of 5 parts clean; with errors: tests-rest; NO VERDICT: app (exit 134).',
     )
-    expect(k.outcomeWords([ok, { part: a, code: 0 }, { part: b, code: 130 }])).toBe('typecheck: 2 of 4 parts clean; NO VERDICT: tests-lib (exit 130); not run: 1.')
-    // The lowest project died of its heap, so the three had no declarations to read.
-    expect(k.outcomeWords([{ part: low, code: 134 }])).toBe('typecheck: 0 of 4 parts clean; NO VERDICT: lowest (exit 134); not run: 3.')
-    expect(k.outcomeWords([{ part: low, code: 2 }, { part: a, code: 0 }, { part: b, code: 0 }, { part: c, code: 0 }])).toBe('typecheck: 3 of 4 parts clean; with errors: lowest.')
+    expect(k.outcomeWords([ok, okMid, { part: a, code: 0 }, { part: b, code: 130 }])).toBe('typecheck: 3 of 5 parts clean; NO VERDICT: tests-lib (exit 130); not run: 1.')
+    // The lowest project died of its heap, so nothing after it had its declarations to read.
+    expect(k.outcomeWords([{ part: low, code: 134 }])).toBe('typecheck: 0 of 5 parts clean; NO VERDICT: lowest (exit 134); not run: 4.')
+    // The middle project left a declaration unwritten, so the three did not run.
+    expect(k.outcomeWords([ok, { part: mid, code: 1 }])).toBe('typecheck: 1 of 5 parts clean; with errors: middle; not run: 3.')
+    expect(k.outcomeWords([{ part: low, code: 2 }, okMid, { part: a, code: 0 }, { part: b, code: 0 }, { part: c, code: 0 }])).toBe('typecheck: 4 of 5 parts clean; with errors: lowest.')
   })
 })
 
 describe('typecheckParts: the build runs', () => {
-  it('builds the lowest project by itself, then the app part, so no one tsc holds both programs', () => {
+  it('builds each project by itself, lowest first, then the app part, so no one tsc holds two programs', () => {
     const runs = k.buildRuns()
-    expect(runs.map((r) => r.part.name)).toEqual(['lowest', 'app'])
+    expect(runs.map((r) => r.part.name)).toEqual(['lowest', 'middle', 'app'])
     expect(runs.map((r) => r.args)).toEqual([
       ['-b', 'tsconfig.lowest.json'],
+      ['-b', 'tsconfig.middle.json'],
       ['-b', 'tsconfig.app.json'],
     ])
-    expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, false])
-    // The first run is every project the app part reads as declarations, and the app names each in `references`.
+    expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, false, false])
+    // The runs before the last are every project the app part reads as declarations, as it names them in `references`.
     expect(runs.slice(0, -1).map((r) => r.part.config)).toEqual(app.references)
     expect(runs[runs.length - 1]?.part).toBe(k.BUILD_PART)
   })
 
-  it('passes extra arguments to both', () => {
+  it('passes extra arguments to each', () => {
     expect(k.buildRuns(['--verbose', '--pretty', 'false']).map((r) => r.args)).toEqual([
       ['-b', 'tsconfig.lowest.json', '--verbose', '--pretty', 'false'],
+      ['-b', 'tsconfig.middle.json', '--verbose', '--pretty', 'false'],
       ['-b', 'tsconfig.app.json', '--verbose', '--pretty', 'false'],
     ])
   })
 
-  it('--force goes to the first run alone: in the second it would build the lowest project again beside the app', () => {
+  it('--force goes to the first run alone: in a later one it would build the projects before it again in the same process', () => {
     for (const flag of ['--force', '-f']) {
       const runs = k.buildRuns(['--verbose', flag])
       expect(runs.map((r) => r.args)).toEqual([
         ['-b', 'tsconfig.lowest.json', '--verbose', flag],
+        ['-b', 'tsconfig.middle.json', '--verbose'],
         ['-b', 'tsconfig.app.json', '--verbose'],
       ])
-      // The app is forced by its build info removed.
-      expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, true])
+      // Each later run is forced by its own build info removed.
+      expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, true, true])
     }
   })
 
   it('says so when a run that did not end clean stops the one after it, and nothing after the last', () => {
-    const [low, a] = k.PARTS as [Part, Part]
+    const [low, , a] = k.PARTS as [Part, Part, Part]
     expect(k.buildStopWords({ part: low, code: 1, left: 1 })).toBe('build: lowest (tsconfig.lowest.json) did not end clean (exit 1), so the run after it did not start.')
     expect(k.buildStopWords({ part: low, code: 134, left: 2 })).toBe('build: lowest (tsconfig.lowest.json) did not end clean (exit 134), so the 2 runs after it did not start.')
     expect(k.buildStopWords({ part: low, code: 0, left: 1 })).toBeNull()

@@ -337,7 +337,10 @@ describe('the Schedule look', () => {
     expect(db.rows.asks.map((a) => `${a.fixture_id} ${a.bullet_id} ${a.how}`).sort()).toEqual(['top t1 text', 'under u1 text', 'under u2 text'])
     await waitFor(() => expect(document.querySelector('[data-start-check-ask]')).toBeNull())
     // Every open bullet was asked today, so a stage that waits on them no longer offers the ask as what comes next.
-    expect((document.querySelector('[data-schedule-banner]') as HTMLElement).textContent).toContain('Ray owes us 3 answers on 2 stages.')
+    // Neither does the banner (finding 474): it says what is owed and that it was asked, with no second Ask press.
+    const banner = document.querySelector('[data-schedule-banner]') as HTMLElement
+    await waitFor(() => expect(banner.textContent).toContain('Ray owes us 3 answers on 2 stages. Asked today. No answer yet.'))
+    expect(within(banner).queryByRole('button', { name: /^Ask Ray/ })).toBeNull()
   })
 
   it('an open stage asks about its own open bullets', async () => {

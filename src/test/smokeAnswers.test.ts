@@ -47,6 +47,15 @@ describe('how a smoke test’s requests ended (finding 483)', () => {
     expect(answersLine(tally)).toBe('site: 200 ×1')
   })
 
+  it('says what the suite did itself: files it handed back from its own copy, and asks it made again', () => {
+    const tally = emptyTally()
+    noteSent(tally, 'site')
+    noteEnded(tally, 'site', '200')
+    expect(answersLine(tally, { kept: 0, askedAgain: 0 })).toBe('site: 200 ×1')
+    expect(answersLine(tally, { kept: 296, askedAgain: 3 })).toBe("site: 200 ×1 · handed back from the runner's own copy ×296 · asked again after being held back ×3")
+    expect(answersLine(tally, { kept: 0, askedAgain: 2 })).toBe('site: 200 ×1 · asked again after being held back ×2')
+  })
+
   it('an end with no send before it (a request the listener joined late) never counts below nothing', () => {
     const tally = emptyTally()
     noteEnded(tally, 'site', '200')
@@ -64,7 +73,7 @@ describe('the smoke suite’s wiring for finding 483', () => {
     expect(fixtures).toContain("context.on('request', onSent)")
     expect(fixtures).toContain("context.on('requestfinished', onFinished)")
     expect(fixtures).toContain("context.on('requestfailed', onFailed)")
-    expect(fixtures).toContain('if (testInfo.status !== testInfo.expectedStatus) testInfo.annotations.push({ type: ANSWERS_ANNOTATION, description: answersLine(tally) })')
+    expect(fixtures).toContain('if (testInfo.status !== testInfo.expectedStatus) testInfo.annotations.push({ type: ANSWERS_ANNOTATION, description: answersLine(tally, ownCounts) })')
     expect(fixtures).toMatch(/howRequestsEnded: \[[\s\S]*\{ auto: true \},\n {2}\],/)
   })
 

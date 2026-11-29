@@ -420,8 +420,10 @@ all eleven PRs were on main by 2026-11-21.
     card is the natural home, beside PR 10.~~ Mended in v2.8918 (finding 473): the job window's **Before we start**
     section stands in Job Mode's job details for a superintendent, under **Is it as told?**, with the stages ahead.
     The server's rule was read first and is unchanged. Not yet walked as a superintendent on a job's team.
-  - The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
-    hold.
+  - ~~The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
+    hold.~~ Mended in v2.8946 (finding 474): while every answer owed was asked for in the last two days, the banner
+    says what is owed and the day it was asked, with no Ask press. It owes two function deploys, since the rule's file
+    has a copy for the edge functions. Not yet looked at on the live site.
   - ~~Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.~~
     Mended in v2.8906 (finding 475): a card names its job too where another card shares its part and its stage. Not
     yet looked at on the live site.

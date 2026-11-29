@@ -353,15 +353,28 @@ export const answersOwed = (stages: readonly Stage[], site: Site, today: string)
 /** The days they have moved on this site, across every stage ahead. */
 export const siteMovedDays = (stages: readonly Stage[]): number => stagesAhead(stages).reduce((n, s) => n + movedDays(s), 0)
 
-/** The banner over the site's stages: what they owe us, as one sentence. */
+/**
+ * The banner over the site's stages: what they owe us, as one sentence, and the press that asks for it.
+ *
+ * While every answer owed was asked for in the last two days, the ask is still out. The banner then says what is owed
+ * and the day it was asked, and offers no second ask, as a stage's own card moves on to Go or hold
+ * (`ASKED_FRESH_DAYS`; finding 474, the walk of 2026-11-20, where the banner offered **Ask** right after an ask was
+ * kept). One answer not asked for, or asked longer ago, brings the press back for all of them. The count is not
+ * changed: an answer asked for and not given is still owed, here and on Needs you.
+ */
 export function siteBanner(stages: readonly Stage[], site: Site, today: string): { sentence: string; askLabel: string | null } {
   const toAsk = stagesToAsk(stages, site, today)
-  const n = toAsk.reduce((sum, s) => sum + openOnThem(s).length, 0)
+  const owed = toAsk.flatMap((s) => openOnThem(s))
+  const n = owed.length
   if (!n) return { sentence: `Nothing to ask ${mark('contact', site.contact)} right now.`, askLabel: null }
-  return {
-    sentence: `${mark('contact', site.contact)} owes us ${mark('count', countWords(n, 'answer', 'answers'))} on ${mark('count', countWords(toAsk.length, 'stage', 'stages'))}.`,
-    askLabel: n === 1 ? `Ask ${site.contact} about 1` : `Ask ${site.contact} about all ${n}`,
+  const owes = `${mark('contact', site.contact)} owes us ${mark('count', countWords(n, 'answer', 'answers'))} on ${mark('count', countWords(toAsk.length, 'stage', 'stages'))}.`
+  const askDays = owed.map((b) => lastAsk(b)?.day ?? null)
+  const stillOut = askDays.every((day) => day != null && daysBetween(day, today) <= ASKED_FRESH_DAYS)
+  if (stillOut) {
+    const newest = (askDays as string[]).reduce((a, b) => (b > a ? b : a))
+    return { sentence: `${owes} Asked ${mark('day', newest === today ? 'today' : monthDay(newest))}. No answer yet.`, askLabel: null }
   }
+  return { sentence: owes, askLabel: n === 1 ? `Ask ${site.contact} about 1` : `Ask ${site.contact} about all ${n}` }
 }
 
 /** A stage as a message names it: Lodge top out, or top out when the site is one part. */

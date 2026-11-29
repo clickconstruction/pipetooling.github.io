@@ -21,13 +21,27 @@
  * `npm run typecheck` and the build's `tsc -b` write the list before tsc reads it, and a list one kernel
  * behind never fails a run. The committed copy is what a plain `tsc -p` reads, and CI warns when it is behind.
  *
- * It reads the program and checks no types: a few seconds.
+ * Why the project above is read too (step 6a). The middle project, the components, hooks and contexts, is
+ * composite as well and imports kernels of its own, five of them on 2026-11-29 that no lowest folder reads.
+ * They are written into this one list, so the lowest project holds every kernel and the middle one reads a
+ * kernel as it reads any lowest file, by its declaration.
+ *
+ * It reads one file at a time and checks no types: about four seconds, in a few hundred MB. Until 2026-11-29 it
+ * built one TypeScript program over both projects' files, which held every file's tree at once: about 1.9 GB
+ * on a pull request's own run and past Node's default 2 GB heap on the merge queue's build of the same pull
+ * request, where it took the type check down with it (an abort, which no `catch` sees).
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
 export const LOWEST_CONFIG = 'tsconfig.lowest.json'
+/**
+ * The composite projects above the lowest one (the split's step 6a). Their folders import edge kernels too, some
+ * of them kernels no lowest folder reads, and a composite project refuses those the same way. They join the one
+ * list: a kernel is the lowest project's file whoever reads it, and a project above reads its declaration.
+ */
+export const READER_CONFIGS = ['tsconfig.middle.json']
 export const KERNEL_LIST = 'scripts/lowest-kernels.json'
 const KERNELS = 'supabase/functions/'
 
@@ -69,13 +83,20 @@ export function readLowestKernels(root) {
   if (parsed.errors.length) {
     throw new Error(parsed.errors.map((e) => ts.flattenDiagnosticMessageText(e.messageText, '\n')).join('\n'))
   }
-  const program = ts.createProgram({
-    rootNames: parsed.fileNames,
-    options: { ...parsed.options, composite: false, incremental: false, tsBuildInfoFile: undefined, noEmit: true },
-  })
-  const files = program
-    .getSourceFiles()
-    .map((f) => posix(relative(root, f.fileName)))
+  // And the files of each project above, where there is one: what they import of the kernels is listed too.
+  const rootNames = [...parsed.fileNames]
+  for (const reader of READER_CONFIGS) {
+    const readerPath = resolve(root, reader)
+    if (!existsSync(readerPath)) continue
+    const raw = ts.readConfigFile(readerPath, ts.sys.readFile)
+    const above = raw.error ? { errors: [raw.error], fileNames: [] } : ts.parseJsonConfigFileContent({ ...raw.config, references: undefined }, ts.sys, root, undefined, readerPath)
+    if (above.errors.length) {
+      throw new Error(`${reader}: ${above.errors.map((e) => ts.flattenDiagnosticMessageText(e.messageText, '\n')).join('\n')}`)
+    }
+    rootNames.push(...above.fileNames)
+  }
+  const files = filesReadFrom(rootNames, parsed.options, root)
+    .map((f) => posix(relative(root, f)))
     .filter((f) => f.startsWith(KERNELS))
     .sort()
 
@@ -91,6 +112,78 @@ export function readLowestKernels(root) {
   }
 }
 
+/** A file TypeScript parses for its imports; a `.json` a file imports is named and not opened. */
+const PARSED = /\.(?:[cm]?tsx?|[cm]?jsx?)$/
+const SAYS_IMPORT = /\bimport\b\s*\(/
+
+/**
+ * Every file the roots read, the roots included, followed all the way down: what `ts.createProgram` would hold
+ * but for the libraries, which it reads and nothing here follows. One file is parsed, its imports are resolved
+ * as tsc resolves them (`ts.resolveModuleName`, the config's own options, `paths` included), and its tree is
+ * let go before the next is read, so the most held is one file's tree and the set of names.
+ *
+ * What counts as an import is what the compiler's own program counts: an `import` or `export … from` at the
+ * top of a file, an `import x = require('…')`, a `declare module '…'` that adds to a module, an `import('…')`
+ * call or an `import('…')` type anywhere in the file, and a `/// <reference path>`. A name that resolves into
+ * a package is not followed: no package reads a kernel.
+ */
+export function filesReadFrom(rootNames, options, root) {
+  const host = ts.sys
+  const cache = ts.createModuleResolutionCache(root, (f) => (host.useCaseSensitiveFileNames ? f : f.toLowerCase()), options)
+  const seen = new Set()
+  const queue = []
+  const take = (file) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    queue.push(file)
+  }
+  for (const file of rootNames) take(file)
+
+  while (queue.length) {
+    const file = queue.pop()
+    if (!PARSED.test(file)) continue
+    const text = host.readFile(file)
+    if (text === undefined) continue
+    const source = ts.createSourceFile(file, text, options.target ?? ts.ScriptTarget.ESNext, false)
+    const names = []
+    const fromStatements = (statements, nested) => {
+      for (const node of statements) {
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+          names.push(node.moduleSpecifier.text)
+        } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)) {
+          names.push(node.moduleReference.expression.text)
+        } else if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) {
+          // In a module, `declare module './x'` adds to that file and tsc reads it. In a script it declares a
+          // module of that name, and only what its body imports is read.
+          if (!nested && ts.isExternalModule(source)) names.push(node.name.text)
+          else if (!nested && node.body && ts.isModuleBlock(node.body)) fromStatements(node.body.statements, true)
+        }
+      }
+    }
+    fromStatements(source.statements, false)
+    if (SAYS_IMPORT.test(text)) {
+      const visit = (node) => {
+        if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments.length >= 1 && ts.isStringLiteralLike(node.arguments[0])) {
+          names.push(node.arguments[0].text)
+        } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+          names.push(node.argument.literal.text)
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+    }
+    for (const name of names) {
+      const found = ts.resolveModuleName(name, file, options, host, cache).resolvedModule
+      if (found && !found.isExternalLibraryImport) take(found.resolvedFileName)
+    }
+    for (const ref of source.referencedFiles) {
+      const path = resolve(dirname(file), ref.fileName)
+      if (host.fileExists(path)) take(path)
+    }
+  }
+  return [...seen]
+}
+
 /** The same, and the file written again when it is behind. */
 export function writeLowestKernels(root) {
   const result = readLowestKernels(root)
@@ -104,7 +197,7 @@ export function writeLowestKernels(root) {
  */
 export function kernelListWords({ who, behind, added, gone }) {
   if (!behind) return null
-  const lead = `${who}: ${KERNEL_LIST} was behind what src/lib, src/utils, src/types and src/constants import, so it is written again before tsc reads it`
+  const lead = `${who}: ${KERNEL_LIST} was behind what the lowest project’s folders and the middle project’s import, so it is written again before tsc reads it`
   if (!added && !gone) return `${lead}: the same kernels, written as the script writes them. Commit it with your change.`
   const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`
   return `${lead}: ${counted(added, 'kernel', 'kernels')} added, ${counted(gone, 'kernel', 'kernels')} taken off. Commit it with your change.`
