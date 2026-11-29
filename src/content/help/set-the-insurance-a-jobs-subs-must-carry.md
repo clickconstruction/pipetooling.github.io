@@ -207,7 +207,7 @@ A trade that was asked for a price and not awarded is held from the one press. P
 
 A reminder goes to the person the sheet was sent to. The line under the buttons names that person and their email.
 
-**Send it again** and **Tell them it changed** go grey when they cannot send. The line under the button says why, and what to do first.
+**Send it again** and **Tell them it changed** go grey when they cannot send. The line under the button says why, and what to do first. When their page is off, that line has {{button:outline-blue|Turn their page on}}.
 
 That person may have left the company record. The two buttons then go grey, and the line says so. Press **Take it off their page**, then send the sheet to someone who is on the record.
 

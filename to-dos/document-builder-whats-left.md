@@ -439,8 +439,10 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
 - ~~**The GC card's held list runs long.** Under the one press it is one line for each GC with no page, which is most of them.~~ Fixed by v2.8435: a reason that holds more than three GCs reads as one line with its count, and a press on it opens the names. Three or fewer keep a line each. Seen live on 2026-11-24, in the walk under 1g to 1i.
 - **The faults the walks named**, each with its notes under its walk in part 1. All are open and
   approved to build. A pick here is the session's suggestion, not the owner's word.
-  - **A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
-    only inside the send box, which a dead press cannot open.
+  - ~~**A sent row whose trade's page is off offers no *Turn their page on*** (1d). The press shows
+    only inside the send box, which a dead press cannot open.~~ Fixed by v2.8826: the line under a
+    sent row's dead press says the page is off and carries **Turn their page on**. Seen on a
+    scratch page with made-up rows, not on the live tab.
   - ~~**A certificate's day reads with no year** (1j, 1a): *Certificate good to Nov 24* and *Insured to
     Nov 24*, on the sheet's card, the trade's page and the company's record. The pick: say the year
     when it is not this year.~~ Fixed by v2.8818 on the office's screens: the sheet's card, the
