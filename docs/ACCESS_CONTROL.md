@@ -2199,6 +2199,8 @@ Under the count alone the function sends no business, and it sends the signers o
 It refuses picks that loosen any topic or change nothing, and it writes `job_paper_proposals` and never the paper.
 `job_paper_proposal_decide(proposal, take, why)` is the office's alone, never a twin, an archived account or training, and a take saves through `job_paper_set_settings` under that function's own rules.
 The office reads `job_paper_proposals` and writes it only through that function, and no other role reads a row.
+A GC's picks from a walked builder go through the same door since v2.8860 (punch list #404, step 10): `submit-portal-request` kind `builder_picks`, from a GC's or a merged link only.
+The function holds the picks to the link's own customer's live send, to the revision that is live, and to a builder whose `gc_picks` a dev switched on, and it writes `document_builder_picks` with the service role and nothing else.
 The Needs You line for a waiting proposal (v2.8558, the source `jobPaperProposals`) is the same office set's, and it reads the table under that policy, so no other role has the line.
 **The GC's own form** (v2.8571, `20261125180000_job_paper_gc_own.sql`): `job_paper_set_gc_own(required paper, own)` is the office's alone, never a twin, an archived account or training, and the row keeps who set it and when.
 It refuses a paper that is not a form, and a check on the table holds the mark to a form whatever writes the row.

@@ -7189,6 +7189,9 @@ Someone outside reads the Sub NDA as **Secrecy on your jobs**: *Sub NDA* is the 
 A **send to a GC** (v2.8151) puts the published Sub NDA on the customer portal of a customer who is the GC on a job with us, **about** one job or all their jobs, with the day it went and the day they opened it ([`send.ts`](../src/lib/documentBuilder/send.ts), [`customerPageBuilders.ts`](../src/lib/documentBuilder/customerPageBuilders.ts)).
 Since v2.8444 Settings → What customers see draws that send for a made-up GC, the email and the block on their page, both made in the browser with no function read ([`gcSendSample.ts`](../src/lib/documentBuilder/gcSendSample.ts)).
 A **send** (`document_builder_sends`, v2.8009) is a job's published sheet put on one trade's own page, with an email to one person there: it keeps the revision that went and the revision they opened ([`send.ts`](../src/lib/documentBuilder/send.ts)).
+A **GC's picks** (v2.8860, punch list #404 step 10) are the levels a GC put each topic on while walking a builder on their own page, sent with the walk's last press, **Send these picks to** the company ([`gcPicks.ts`](../src/lib/documentBuilder/gcPicks.ts)).
+The picks set nothing: a row lands in `document_builder_picks` and the office reads it under **Picks sent to you** on the builder's Share side, *New* until someone opens it.
+**What a GC can do** is the builder's switch between **Look only**, how every builder starts, and **Look, then send their picks** (`document_builders.gc_picks`).
 A send reads **changed** when they opened an older revision and have not been told of the new one.
 A send never turns a page back on, a trade with no page gets one only from a send to that trade alone, and a send **taken off** leaves the trade's page.
 The one press for every trade that is ready reaches only a trade awarded on the job, and a trade asked and not awarded is sent to from its own row (v2.8192).
