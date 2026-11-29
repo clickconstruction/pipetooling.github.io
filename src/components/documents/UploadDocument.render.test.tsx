@@ -220,7 +220,7 @@ describe('UploadDocument', () => {
     await screen.findByText('Read. 2 pages.')
     fireEvent.click(markPress())
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('row-level security')
+    expect(alert.textContent).toBe('Your account may not keep a document here yet. The app kept nothing.')
     expect(screen.queryByTestId('editor')).toBeNull()
     await waitFor(() => expect(markPress().disabled).toBe(false))
     expect(io.changed).toBe(0)
@@ -297,7 +297,7 @@ describe('UploadDocument', () => {
     io.keepFail = { message: 'new row violates row-level security policy for table "contract_templates"' }
     await toTheCheck()
     fireEvent.click(screen.getByRole('button', { name: 'Keep it and send…' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('row-level security')
+    expect((await screen.findByRole('alert')).textContent).toBe('Your account may not keep a document here yet. The app kept nothing.')
     expect(screen.getByRole('list', { name: 'The check' })).toBeTruthy()
     expect(io.sends).toEqual([])
   })

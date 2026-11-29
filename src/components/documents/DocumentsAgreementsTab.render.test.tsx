@@ -660,27 +660,29 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByTestId('send-window')).toBeNull()
   })
 
-  it('Upload a document stands beside Contract library for a dev, and for nobody else yet', async () => {
-    // Punch list #453: the templates' bucket stores a file for a dev alone until the office's roles are let in.
-    io.role = 'dev'
-    const first = renderWithProviders(<DocumentsAgreementsTab />)
-    await screen.findByRole('button', { name: 'Contract library' })
-    expect(screen.getByRole('button', { name: 'Upload a document' })).toBeTruthy()
-    // With nothing uploaded the list draws nothing. With one document it stands over the ledger.
-    expect(screen.queryByTestId('uploaded-documents')).toBeNull()
-    first.unmount()
+  it('Upload a document stands beside Contract library for the office’s four roles, with their list over the ledger', async () => {
+    // Punch list #453: the person's pick of 2026-11-29. An estimator reads the tab and has neither.
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller']) {
+      io.role = role
+      const r = renderWithProviders(<DocumentsAgreementsTab />)
+      await screen.findByRole('button', { name: 'Contract library' })
+      expect(screen.getByRole('button', { name: 'Upload a document' }), role).toBeTruthy()
+      // With nothing uploaded the list draws nothing.
+      expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+      r.unmount()
+    }
+    io.role = 'assistant'
     io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
     const second = renderWithProviders(<DocumentsAgreementsTab />)
     expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
     second.unmount()
+    io.role = 'estimator'
+    const third = renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByRole('button', { name: /Find by site/ })
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
+    expect(screen.queryByTestId('uploaded-documents')).toBeNull()
+    third.unmount()
     io.uploaded = []
-    for (const role of ['master_technician', 'assistant', 'controller']) {
-      io.role = role
-      const r = renderWithProviders(<DocumentsAgreementsTab />)
-      await screen.findByRole('button', { name: 'Contract library' })
-      expect(screen.queryByRole('button', { name: 'Upload a document' }), role).toBeNull()
-      r.unmount()
-    }
   })
 
   it('Take back on a paper that was never sent says nobody holds a link', async () => {

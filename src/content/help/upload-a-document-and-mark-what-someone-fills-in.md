@@ -1,7 +1,7 @@
 ---
 title: upload a document and mark what someone fills in
 category: Office
-roles: dev
+roles: dev, master_technician, assistant, controller
 keywords: upload, document, pdf, photo, scan, mark, fields, fill in, fill out, sign, signature, agreements, form, form studio, vendor form, their paper, our own paper, send for signature, word file, too big, check it, see it as they will, keep it and send, save for later, four steps, documents you uploaded, draft, ready to send, out with, signed by, delete a draft, open again
 where: /documents?tab=agreements
 ---

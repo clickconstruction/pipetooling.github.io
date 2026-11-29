@@ -4,7 +4,7 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useToastContext } from '../../contexts/ToastContext'
 import { paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
-import { UPLOAD_ACCEPT, UPLOAD_A_DOCUMENT_LABEL, UPLOAD_HINT, UPLOADED_DOC_TYPE, documentNameFromFile, megabytes, ownFieldsLabel, uploadReadWords } from '../../lib/documents/uploadFile'
+import { UPLOAD_ACCEPT, UPLOAD_A_DOCUMENT_LABEL, UPLOAD_HINT, UPLOADED_DOC_TYPE, documentNameFromFile, keepFailureWords, megabytes, ownFieldsLabel, uploadReadWords } from '../../lib/documents/uploadFile'
 import { readBookForForms, readUpload, type UploadRead } from '../../lib/documents/uploadFileIo'
 import { emptyFormSchema, hasOfficeBoxes, schemaForParty, type FormValues } from '../../lib/forms/formSchema'
 import { partyRegions } from '../../lib/forms/formParties'
@@ -156,7 +156,7 @@ export function UploadDocument({
       close()
       onChanged?.()
     } catch (e) {
-      setFailed(formatErrorMessage(e, 'The document was not kept.'))
+      setFailed(keepFailureWords(formatErrorMessage(e, 'The document was not kept.')))
     } finally {
       setKeeping(false)
     }
@@ -203,7 +203,7 @@ export function UploadDocument({
       if (onSend) onSend(out.documentName)
       else showToast(`${out.documentName} is kept. Send it from Send a paper.`, 'success')
     } catch (e) {
-      setSendFailed(formatErrorMessage(e, 'The document was not kept.'))
+      setSendFailed(keepFailureWords(formatErrorMessage(e, 'The document was not kept.')))
     } finally {
       setSending(false)
     }

@@ -10,6 +10,7 @@ import {
   UPLOAD_PHOTO_MAX_BYTES,
   UPLOAD_REFUSALS,
   canUploadDocuments,
+  keepFailureWords,
   checkUploadFile,
   documentNameFromFile,
   megabytes,
@@ -164,8 +165,14 @@ describe('photoDrawSize', () => {
 })
 
 describe('canUploadDocuments', () => {
-  it('is a dev’s until the office is let into the bucket', () => {
-    expect(canUploadDocuments('dev')).toBe(true)
-    for (const role of ['master_technician', 'assistant', 'controller', 'estimator', 'subcontractor', 'helpers', 'primary', 'superintendent', null, undefined]) expect(canUploadDocuments(role), String(role)).toBe(false)
+  it('is the office’s four roles, and no other', () => {
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller']) expect(canUploadDocuments(role), role).toBe(true)
+    for (const role of ['estimator', 'subcontractor', 'helpers', 'primary', 'superintendent', null, undefined]) expect(canUploadDocuments(role), String(role)).toBe(false)
+  })
+
+  it('tells a role the database turns away so in plain words, and passes any other reason on', () => {
+    expect(keepFailureWords('Could not store the PDF: new row violates row-level security policy')).toBe('Your account may not keep a document here yet. The app kept nothing.')
+    expect(keepFailureWords('permission denied for table contract_form_templates')).toBe('Your account may not keep a document here yet. The app kept nothing.')
+    expect(keepFailureWords('The network went away.')).toBe('The network went away.')
   })
 })

@@ -29,11 +29,21 @@ export const UPLOAD_HINT = `A PDF, or a photo of a page as JPG or PNG. Up to ${m
 export const UPLOADED_DOC_TYPE = 'agreement'
 
 /**
- * Who has the press. The templates' bucket stores a file for a dev alone today (read on prod, 2026-11-29), so the
- * press shows for a dev until the office's roles are let in by their own migration (the card's PR 4).
+ * Who has the press, and the list under it: the office, who act on Agreements. The person's pick of 2026-11-29, let in
+ * by migration `20261129164317`: the owner and an assistant write an agreement form beside the controller and a dev,
+ * and the four store its file. An estimator reads the tab and uploads nothing.
  */
 export function canUploadDocuments(role: string | null | undefined): boolean {
-  return role === 'dev'
+  return role === 'dev' || role === 'master_technician' || role === 'assistant' || role === 'controller'
+}
+
+/**
+ * Why a document was not kept, in the office's words. A role the database turns away is told so plainly: that is what
+ * a person meets if the app is ahead of the migration that lets the office in.
+ */
+export function keepFailureWords(reason: string): string {
+  if (/row-level security|permission denied|not authorized|unauthorized|access denied/i.test(reason)) return 'Your account may not keep a document here yet. The app kept nothing.'
+  return reason
 }
 
 export type UploadFileKind = 'pdf' | 'photo' | 'word' | 'heic' | 'other'
