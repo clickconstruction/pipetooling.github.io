@@ -266,6 +266,8 @@ describe('ContractSendWindow', () => {
     fireEvent.change(screen.getByLabelText('Signer email'), { target: { value: 'wren@tallgrasshomes.example' } })
     const tick = screen.getByRole('checkbox', { name: /Keep Wren Castillo with Tallgrass Homes/ }) as HTMLInputElement
     expect(tick.checked).toBe(true)
+    // Finding 523: the tick says its own name outright, for a reader that does not take a name from the label around a box.
+    expect(tick.getAttribute('aria-label')).toBe('Keep Wren Castillo with Tallgrass Homes')
     expect(screen.getByTestId('contract-send-says').textContent).toBe('The paper will say: Wren Castillo, Owner, signing for Tallgrass Homes.')
     fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
     await waitFor(() => expect(prepare).toHaveBeenCalledWith({ signerName: 'Wren Castillo', signerEmail: 'wren@tallgrasshomes.example', typedCompany: '', keep: true }))

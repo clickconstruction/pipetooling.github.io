@@ -28,6 +28,37 @@ export function builtPaperSendRefusal(documentName: string): string {
   return `${documentName.trim() || 'This paper'} is built from settings, so it goes from a job. Keep its words as a paper first, then send that.`
 }
 
+/**
+ * The paper step's own words. The window that keeps the papers has been the **Contract library** since v2.1411, and
+ * the step's press to it says so, so its lead, its empty line and its failed read say that name too (finding 522).
+ */
+export const SEND_A_PAPER_WORDS = {
+  lead: 'Pick a paper from the Contract library. You pick who it is with next.',
+  /** The noun of the empty line, *No papers to send yet.*, which the press **Contract library** follows. */
+  emptyNoun: 'papers to send',
+  unread: 'The Contract library did not read.',
+} as const
+
+/**
+ * The day a paper was signed, as its row keeps it (finding 548). `person_contract_documents.signed_at` is a day with
+ * no time. Read as an instant it is midnight UTC, which is the evening before in the company's zone, so the
+ * site hold said the day before the paper's row and its record did. The first ten characters are the day.
+ */
+export function signedDayYmd(signedAt: string | null | undefined): string {
+  const day = (signedAt ?? '').trim().slice(0, 10)
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''
+}
+
+/**
+ * A row of a list under a find box, on a phone with the keyboard up (finding 509). A tap on a row took the cursor out
+ * of the box first: the keyboard went down, the list moved under the finger, and the tap picked nothing. A row that
+ * spreads this keeps the cursor in the box when it is pressed, so the first tap picks. Scrolling the list by a row
+ * still scrolls: the pick stays on the click.
+ */
+export const KEEPS_THE_KEYBOARD = {
+  onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),
+} as const
+
 /** What the paper step offers: one entry per named paper in the Contract Book, its newest copy. */
 export function sendablePapers(book: readonly BookPaperRow[]): PickablePaper[] {
   return pickablePapers(book, []).map((p) => (p.built ? { ...p, from: BUILT_PAPER_SEND_WORDS.why } : p))

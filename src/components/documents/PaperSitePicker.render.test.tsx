@@ -110,6 +110,48 @@ describe('PaperSitePicker on a phone', () => {
   })
 })
 
+describe('PaperSitePicker · a site that cannot be taken (finding 549)', () => {
+  const words = 'Tallgrass Supply Co. signed Vendor NDA for this site on Nov 12. One signature covers a site.'
+
+  it('says the caller’s reason under the row that was pressed, and holds that row alone', async () => {
+    screenIs(false)
+    const onPick = vi.fn()
+    const view = render(<PaperSitePicker busy={false} onPick={onPick} onClose={() => undefined} />)
+    fireEvent.change(await screen.findByLabelText('Find an address on file'), { target: { value: 'old quarry' } })
+    const rows = await screen.findAllByTestId('paper-site-row')
+    expect(rows).toHaveLength(2)
+    fireEvent.click(rows[0]!)
+    expect(onPick).toHaveBeenCalledTimes(1)
+    // The caller answers that the site is held.
+    view.rerender(<PaperSitePicker busy={false} hold={words} onPick={onPick} onClose={() => undefined} />)
+    const hold = screen.getByTestId('paper-site-hold')
+    expect(hold.textContent).toBe(words)
+    expect(hold.getAttribute('role')).toBe('alert')
+    const [held, free] = screen.getAllByTestId('paper-site-row') as [HTMLElement, HTMLElement]
+    expect(held.nextElementSibling).toBe(hold)
+    expect(held.getAttribute('aria-disabled')).toBe('true')
+    expect(free.getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(held)
+    expect(onPick).toHaveBeenCalledTimes(1)
+    fireEvent.click(free)
+    expect(onPick).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the reason on the screen when the held row is typed out of the list, and draws none with no hold', async () => {
+    screenIs(false)
+    const view = render(<PaperSitePicker busy={false} onPick={() => undefined} onClose={() => undefined} />)
+    const box = await screen.findByLabelText('Find an address on file')
+    fireEvent.change(box, { target: { value: '118 old' } })
+    fireEvent.click((await screen.findAllByTestId('paper-site-row'))[0]!)
+    expect(screen.queryByTestId('paper-site-hold')).toBeNull()
+    view.rerender(<PaperSitePicker busy={false} hold={words} onPick={() => undefined} onClose={() => undefined} />)
+    fireEvent.change(box, { target: { value: '240 old' } })
+    expect(screen.getAllByTestId('paper-site-row')).toHaveLength(1)
+    expect(screen.getByTestId('paper-site-hold').textContent).toBe(words)
+    expect(screen.getByTestId('paper-site-row').getAttribute('aria-disabled')).toBeNull()
+  })
+})
+
 describe('PaperSitePicker at a desk', () => {
   it('is pinned to the page as it was, whatever the browser says shows, and gives nothing up', async () => {
     screenIs(false)

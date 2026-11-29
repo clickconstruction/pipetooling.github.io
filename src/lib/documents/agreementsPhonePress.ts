@@ -50,11 +50,15 @@ export const PARTY_PICKER_CLOSE_DRAWN = { width: 21, height: 22 } as const
 /**
  * The party picker's ×: a thumb's square on a phone. The margins give back what it grew by on every side, as a phone
  * sheet's × does (`PhoneSheet.tsx`), so the title row is as tall as it was and the × is drawn where it was.
+ *
+ * The square reaches 11 px under its row, where the window's next line begins. That line is drawn after the ×, so it
+ * lay over the foot of the square and took the tap (finding 496: a tap 17 points under the ×'s middle closed
+ * nothing). The × is lifted over what follows it, so the whole square is its own.
  */
 export function partyPickerClosePress(narrow: boolean): CSSProperties {
   if (!narrow) return DESK
   const side = -(PHONE_PRESS_MIN_HEIGHT - PARTY_PICKER_CLOSE_DRAWN.width) / 2
-  return { ...thumbInLine(PARTY_PICKER_CLOSE_DRAWN.height), minWidth: PHONE_PRESS_MIN_HEIGHT, marginLeft: side, marginRight: side }
+  return { ...thumbInLine(PARTY_PICKER_CLOSE_DRAWN.height), minWidth: PHONE_PRESS_MIN_HEIGHT, marginLeft: side, marginRight: side, position: 'relative', zIndex: 1 }
 }
 
 /**

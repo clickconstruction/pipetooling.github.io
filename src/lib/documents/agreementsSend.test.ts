@@ -3,7 +3,8 @@
  * keeps, and who can be picked. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { BUILT_PAPER_SEND_WORDS, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers, sendRoster, sendRosterNames, sendRosterWithCompanies } from './agreementsSend'
+import { BUILT_PAPER_SEND_WORDS, KEEPS_THE_KEYBOARD, SEND_A_PAPER_WORDS, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers, sendRoster, sendRosterNames, sendRosterWithCompanies, signedDayYmd } from './agreementsSend'
+import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
 import { plainWordsFailures } from '../plainWords'
 import { quickSendNoContentWords, quickSendPickPlan, type QuickSendPersonRow } from '../contractsQuickSend'
 
@@ -64,6 +65,45 @@ describe('a paper built from settings in Send a paper (punch list #439)', () => 
 
   it('passes the plain-words rules', () => {
     for (const line of [BUILT_PAPER_SEND_WORDS.why, BUILT_PAPER_SEND_WORDS.door, builtPaperSendRefusal('Sample paper')]) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})
+
+describe('the paper step’s own words (finding 522)', () => {
+  it('call the window the Contract library, the name on its press, and never the Contract Book', () => {
+    for (const words of Object.values(SEND_A_PAPER_WORDS)) expect(words).not.toContain('Contract Book')
+    expect(SEND_A_PAPER_WORDS.unread).toBe('The Contract library did not read.')
+    expect(SEND_A_PAPER_WORDS.emptyNoun).toBe('papers to send')
+    expect(SEND_A_PAPER_WORDS.lead).toBe('Pick a paper from the Contract library. You pick who it is with next.')
+  })
+
+  it('pass the plain-words rules', () => {
+    expect(plainWordsFailures(SEND_A_PAPER_WORDS.lead)).toEqual([])
+    expect(plainWordsFailures(SEND_A_PAPER_WORDS.unread)).toEqual([])
+  })
+})
+
+describe('signedDayYmd (finding 548)', () => {
+  it('is the day the row keeps: a signed day has no time, so it is never moved to another zone', () => {
+    expect(signedDayYmd('2026-11-29')).toBe('2026-11-29')
+    expect(formatWorkDateYmdMonthDayShort(signedDayYmd('2026-11-29'))).toBe('Nov 29')
+    // The fault: the same day read as an instant is midnight UTC, the evening before in the company's zone.
+    expect(formatWorkDateYmdMonthDayShort(calendarYmdInAppTzFromIso('2026-11-29'))).toBe('Nov 28')
+  })
+
+  it('takes the day off an instant too, and answers nothing for no day', () => {
+    expect(signedDayYmd('2026-11-12T18:00:00Z')).toBe('2026-11-12')
+    expect(signedDayYmd(null)).toBe('')
+    expect(signedDayYmd('')).toBe('')
+    expect(signedDayYmd('soon')).toBe('')
+  })
+})
+
+describe('a row under a find box keeps the keyboard up (finding 509)', () => {
+  it('stops the press from taking the cursor out of the box, and leaves the pick to the click', () => {
+    let stopped = 0
+    KEEPS_THE_KEYBOARD.onMouseDown({ preventDefault: () => stopped++ })
+    expect(stopped).toBe(1)
+    expect(Object.keys(KEEPS_THE_KEYBOARD)).toEqual(['onMouseDown'])
   })
 })
 
