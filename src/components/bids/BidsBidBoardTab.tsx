@@ -38,6 +38,8 @@ import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
 import { CameraGlyph } from '../materials/PhotoPress'
 import { BidFilesModal } from './BidFilesModal'
 import { BID_LINK_ICON_PATHS } from '../../lib/bids/bidLinkIconPaths'
+import { BID_PAIR_LETTER, JOB_PAIR_LETTER, JOB_PAIR_SLOTS, jobCameraSlot, jobFolderSlot, type BidJobDoor } from '../../lib/bids/bidBoardJobDoors'
+import { JobPhotosWindow } from '../photos/JobPhotosWindow'
 import { formatBidDueTime } from '../../lib/bids/formatBidDueTime'
 import { bidBoardDueCellParts, bidBoardLastContactParts, bidBoardNoDueDateParts, bidBoardSentLabel, DUE_SOON_WINDOW_DAYS, UNSENT_NO_DUE_DATE_RED_AFTER_DAYS, type BidBoardDateCellParts } from '../../lib/bids/bidBoardDateCells'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
@@ -153,6 +155,11 @@ type BidsBidBoardTabProps = {
   planSetsByBid?: ReadonlyMap<string, ReadonlyArray<BidPlanSetRow>>
   /** Punch list #306: how many photos each bid has, for the photos icon; null while the count has not read. Left out, the icon is not drawn. */
   photoCountsByBid?: ReadonlyMap<string, number> | null
+  /**
+   * Punch list #306, PR 6: the job each bid became, for the J camera and the J folder beside the bid's own B pair.
+   * Null while it reads or when the read failed: the J slots then stand empty. Left out, no pair and no letters are drawn.
+   */
+  jobDoorsByBid?: ReadonlyMap<string, BidJobDoor> | null
   /** The photos window added a photo: the page reads the counts again. */
   onBidPhotosChanged?: () => void
   /** The Files window set a link, added a set of plans or made the folder: the page reads the bids and their plan sets again. */
@@ -297,6 +304,7 @@ export function BidsBidBoardTab({
   countSourcesByBid,
   planSetsByBid,
   photoCountsByBid,
+  jobDoorsByBid,
   onBidPhotosChanged,
   onBidFilesChanged,
   onLinkJobToBid,
@@ -429,6 +437,9 @@ export function BidsBidBoardTab({
   /** The bid's Files window (punch list #306, PR 5): the bid, and the row whose icon was pressed. */
   const [filesWindow, setFilesWindow] = useState<{ bid: BidWithBuilder; startOn: BidFileKind } | null>(null)
   const drawPhotosIcon = photoCountsByBid !== undefined
+  /** The job's pair and the letters (PR 6) ride with the photos icon, on a page that hands the doors in. */
+  const drawJobPair = drawPhotosIcon && jobDoorsByBid !== undefined
+  const [jobPhotosDoor, setJobPhotosDoor] = useState<BidJobDoor | null>(null)
   const robotKeyButton = (
     <button
       type="button"
@@ -995,6 +1006,21 @@ export function BidsBidBoardTab({
     const chipBase: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.1rem 0.45rem', borderRadius: 9999, fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap', lineHeight: 1.3, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)' }
     const { slots, extra } = boardLinkSlots(links)
     const slotBox: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', width: touch ? 44 : 28, minHeight: touch ? 40 : 24 }
+    /** An icon wearing its pair's letter at its corner, in the icon's own colour: B the bid's, J the job's. */
+    const lettered = (letter: string, icon: React.ReactNode) =>
+      drawJobPair ? (
+        <span style={{ position: 'relative', display: 'inline-flex' }}>
+          {icon}
+          <span aria-hidden data-pair-letter={letter} style={{ position: 'absolute', left: -5, top: -5, fontSize: '0.56rem', fontWeight: 800, lineHeight: 1 }}>
+            {letter}
+          </span>
+        </span>
+      ) : (
+        icon
+      )
+    const door = drawJobPair ? (jobDoorsByBid?.get(bid.id) ?? null) : null
+    const jobCamera = door ? jobCameraSlot(door) : null
+    const jobFolder = door ? jobFolderSlot(door) : null
     const drawLink = (l: (typeof links)[number]) =>
           l.pick ? (
             <button
@@ -1020,7 +1046,7 @@ export function BidsBidBoardTab({
             onClick={(e) => { e.preventDefault(); openInExternalBrowser(l.href) }}
             style={{ color: 'var(--text-blue-500)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <BidBoardIcon d={l.d} />
+            {l.kind === 'folder' ? lettered(BID_PAIR_LETTER, <BidBoardIcon d={l.d} />) : <BidBoardIcon d={l.d} />}
           </a>
           )
     const hasChips = Boolean(budgetChip || job)
@@ -1086,7 +1112,7 @@ export function BidsBidBoardTab({
         ) : null}
           </span>
         ) : null}
-        <span data-bid-board-link-slots="" style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', width: boardLinkSlotCount(Boolean(photos)) * (touch ? 44 : 28) }}>
+        <span data-bid-board-link-slots="" style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', width: (boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0)) * (touch ? 44 : 28) }}>
           {photos ? (
             <span style={slotBox}>
           <button
@@ -1098,7 +1124,7 @@ export function BidsBidBoardTab({
             onClick={(e) => { e.stopPropagation(); setFilesWindow({ bid, startOn: 'photos' }) }}
             style={{ color: photos.state === 'blue' ? 'var(--text-blue-500)' : 'var(--text-faint)', opacity: photos.state === 'blue' ? 1 : 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.1rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', width: '100%', minHeight: touch ? 40 : 24 }}
           >
-            <CameraGlyph size={touch ? 24 : 20} />
+            {lettered(BID_PAIR_LETTER, <CameraGlyph size={touch ? 24 : 20} />)}
             {photos.count ? <span style={{ fontSize: '0.66rem', fontWeight: 700, lineHeight: 1, color: 'var(--text-blue-700)' }}>{photos.count}</span> : null}
           </button>
             </span>
@@ -1106,7 +1132,8 @@ export function BidsBidBoardTab({
           {slots.map((l, at) => {
             const kind = BOARD_LINK_ORDER[at]!
             return (
-              <span key={at} style={slotBox}>
+              <Fragment key={at}>
+              <span style={slotBox}>
                 {l ? (
                   drawLink(l)
                 ) : drawPhotosIcon ? (
@@ -1119,10 +1146,52 @@ export function BidsBidBoardTab({
                     onClick={(e) => { e.stopPropagation(); setFilesWindow({ bid, startOn: kind }) }}
                     style={{ color: 'var(--text-faint)', opacity: 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', width: '100%', minHeight: touch ? 40 : 24 }}
                   >
-                    <BidBoardIcon d={BID_LINK_ICON_PATHS[kind]} size={touch ? 24 : 20} />
+                    {kind === 'folder' ? lettered(BID_PAIR_LETTER, <BidBoardIcon d={BID_LINK_ICON_PATHS[kind]} size={touch ? 24 : 20} />) : <BidBoardIcon d={BID_LINK_ICON_PATHS[kind]} size={touch ? 24 : 20} />}
                   </button>
                 ) : null}
               </span>
+              {/* The job's pair sits right after the bid's own camera and folder (PR 6). With no job the two slots stand empty. */}
+              {kind === 'folder' && drawJobPair ? (
+                <>
+                  <span style={slotBox} data-job-pair-slot="camera">
+                    {door && jobCamera ? (
+                      <button
+                        type="button"
+                        title={jobCamera.title}
+                        aria-label={jobCamera.title}
+                        data-testid="bid-board-job-photos-press"
+                        data-photos-state={jobCamera.state}
+                        onClick={(e) => { e.stopPropagation(); setJobPhotosDoor(door) }}
+                        style={{ color: jobCamera.state === 'blue' ? 'var(--text-blue-500)' : 'var(--text-faint)', opacity: jobCamera.state === 'blue' ? 1 : 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.1rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', width: '100%', minHeight: touch ? 40 : 24 }}
+                      >
+                        {lettered(JOB_PAIR_LETTER, <CameraGlyph size={touch ? 24 : 20} />)}
+                        {jobCamera.count ? <span style={{ fontSize: '0.66rem', fontWeight: 700, lineHeight: 1, color: 'var(--text-blue-700)' }}>{jobCamera.count}</span> : null}
+                      </button>
+                    ) : null}
+                  </span>
+                  <span style={slotBox} data-job-pair-slot="folder">
+                    {jobFolder?.href ? (
+                      <a
+                        href={jobFolder.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={jobFolder.title}
+                        aria-label={jobFolder.title}
+                        data-testid="bid-board-job-folder-link"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); openInExternalBrowser(jobFolder.href as string) }}
+                        style={{ color: 'var(--text-blue-500)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        {lettered(JOB_PAIR_LETTER, <BidBoardIcon d={BID_LINK_ICON_PATHS.folder} size={touch ? 24 : 20} />)}
+                      </a>
+                    ) : jobFolder ? (
+                      <span title={jobFolder.title} role="img" aria-label={jobFolder.title} data-testid="bid-board-job-folder-none" style={{ color: 'var(--text-faint)', opacity: 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {lettered(JOB_PAIR_LETTER, <BidBoardIcon d={BID_LINK_ICON_PATHS.folder} size={touch ? 24 : 20} />)}
+                      </span>
+                    ) : null}
+                  </span>
+                </>
+              ) : null}
+              </Fragment>
             )
           })}
           {extra.map((l) => (
@@ -2396,6 +2465,7 @@ export function BidsBidBoardTab({
             )
           })()
         : null}
+      {jobPhotosDoor ? <JobPhotosWindow job={{ id: jobPhotosDoor.jobId, hcp_number: jobPhotosDoor.hcpNumber, google_drive_link: jobPhotosDoor.driveLink }} onClose={() => setJobPhotosDoor(null)} /> : null}
       {planSetsModalBid ? (
         <BidPlanSetsModal
           bid={planSetsModalBid}

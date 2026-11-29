@@ -110,6 +110,8 @@ You see the bid's photos only when you can open that bid. The office and the est
 
 A bid's photo is looked at here and changed on the bid. Its viewer has no **Edit the words**. See [add photos to a bid](/help/add-photos-to-a-bid).
 
+The Bid Board opens a job's photos too. A bid that has a job shows a camera with a small **J**. See [the job's photos from the Bid Board](/help/add-photos-to-a-bid#see-the-job-s-photos-from-the-bid-board).
+
 ## Open one photo
 
 1. Press a tile. The photo opens at full size with its words as the title.

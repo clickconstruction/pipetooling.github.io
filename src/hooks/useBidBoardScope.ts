@@ -13,6 +13,7 @@ import { useConfirmDialog } from '../contexts/ConfirmDialogContext'
 import { partitionBidsByScope } from '../lib/bidBoardScope'
 import { countBidsMissingAccounts } from '../lib/bids/bidBoardJobAccounts'
 import { canSeeBidBoardJobLinks, indexJobsByBidId, type BidBoardJobLink } from '../lib/bids/bidBoardJobLinks'
+import { useBidJobDoorsByBid } from './useBidJobDoorsByBid'
 import { bidSentCounts, type BidSentScope } from '../lib/bids/bidSentCounts'
 import { landedBidPhotos } from '../lib/bids/bidPhotoWindow'
 import { JOB_CREATED_FROM_BID_EVENT } from '../lib/bids/wonMomentActions'
@@ -81,6 +82,9 @@ export function useBidBoardScope(input: {
   const [bidPhotoCountsGen, setBidPhotoCountsGen] = useState(0)
   const bidBoardPhotoCounts = useBidPhotoCountsByBid(useMemo(() => [...peopleBids, ...robotBids].map((b) => b.id), [peopleBids, robotBids]), true, bidPhotoCountsGen)
   const refreshBidPhotoCounts = useCallback(() => setBidPhotoCountsGen((g) => g + 1), [])
+  // The job each bid became (punch list #306, PR 6): the J camera and the J folder beside the bid's own pair, for
+  // every role that reads the board. It reads again when a job is opened from a bid or linked to one.
+  const bidBoardJobDoors = useBidJobDoorsByBid(useMemo(() => [...peopleBids, ...robotBids].map((b) => b.id), [peopleBids, robotBids]), true, jobsByBidGen)
   // An Add press kept with no signal landed from the phone's queue (PR 8): the counts are behind until read again.
   useEffect(() => {
     const onLanded = (e: Event) => {
@@ -160,6 +164,7 @@ export function useBidBoardScope(input: {
     bidBoardCountSources,
     bidBoardPlanSets,
     bidBoardPhotoCounts,
+    bidBoardJobDoors,
     refreshBidPhotoCounts,
     refreshBidFiles,
     jobAccountStrips,
