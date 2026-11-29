@@ -7976,6 +7976,9 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
   .payCalOf { display: flex; align-items: center; gap: 6px; }
   .payCalOf > select { flex: 1 1 auto; min-width: 0; }
   .payCalClauseWords { flex: none; }
+  /* A pick box takes a height (finding 454). A phone's Safari writes its own min-height on a native pick box whose
+     height is auto, over the 44 px above, so the three pick boxes stood 36 px beside type boxes of 44. */
+  select.payCalField { height: 44px; }
   .payCalendarDoor { position: relative; }
   .payCalendarDoor::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 }
