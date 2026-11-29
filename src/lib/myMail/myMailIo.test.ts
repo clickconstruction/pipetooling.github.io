@@ -8,7 +8,9 @@ import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { errorKindOf } from '../../utils/errorHandling'
 import type { MyMailListOk, MyMailRefusal } from './contract'
-import { isMyMailRefusal, loadMyMailSetting, myMailSavedOf, myMailSettingOf, saveMyMailSetting, supabaseMyMailIo } from './myMailIo'
+import { MY_MAIL_REFUSALS_BY_DESIGN, isMyMailRefusal, loadMyMailSetting, myMailRefusalDrawn, myMailSavedOf, myMailSettingOf, saveMyMailSetting, supabaseMyMailIo } from './myMailIo'
+import { MY_MAIL_REFUSAL_STATUS } from './mineFunction'
+import { troubleMemory } from '../tellTheDev/trouble'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 
@@ -141,5 +143,33 @@ describe('the person’s own switch', () => {
     expect(myMailSavedOf({ is_on: false, hidden_labels: ['A', 'a'] }, { on: true, hiddenLabels: null })).toEqual({ on: false, hiddenLabels: ['A'] })
     expect(myMailSavedOf(null, { on: true, hiddenLabels: ['Personal'] })).toEqual({ on: true, hiddenLabels: ['Personal'] })
     expect(myMailSavedOf([], { on: false, hiddenLabels: null }, ['Receipts'])).toEqual({ on: false, hiddenLabels: ['Receipts'] })
+  })
+})
+
+describe('myMailRefusalDrawn (finding 511)', () => {
+  const kept = () => troubleMemory.recent().refused.map((r) => `${r.what} ${r.status}`)
+  const refusedBy = (status: number) => troubleMemory.noteRefusedCall({ method: 'POST', url: 'https://x.supabase.co/functions/v1/gmail-mine', status })
+
+  it('the refusals by design are the ones that answer 403', () => {
+    const forbidden = Object.entries(MY_MAIL_REFUSAL_STATUS).filter(([, status]) => status === 403).map(([error]) => error)
+    expect([...MY_MAIL_REFUSALS_BY_DESIGN].sort()).toEqual(forbidden.sort())
+  })
+
+  it('a drawn refusal by design is not kept for Tell the dev', () => {
+    troubleMemory.clear()
+    refusedBy(403)
+    expect(kept()).toEqual(['gmail-mine (edge function) 403'])
+    myMailRefusalDrawn({ ok: false, error: 'offWorkspace', words: 'Google will not read this address for the app.' })
+    expect(kept()).toEqual([])
+  })
+
+  it('a fault is kept though the screen drew it: Google failing, a mail that is gone, a bad request', () => {
+    troubleMemory.clear()
+    refusedBy(502)
+    myMailRefusalDrawn({ ok: false, error: 'google', words: 'Google did not answer.' })
+    refusedBy(404)
+    myMailRefusalDrawn({ ok: false, error: 'notFound', words: 'That mail is gone.' })
+    expect(kept()).toEqual(['gmail-mine (edge function) 404', 'gmail-mine (edge function) 502'])
+    troubleMemory.clear()
   })
 })

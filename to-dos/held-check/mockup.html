@@ -153,15 +153,24 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 </head>
 <body>
 <div class="wrap">
-<p class="eyebrow">Punch list #437 · plan and mock-up · nothing is built</p>
+<p class="eyebrow">Punch list #437 · plan and mock-up · pieces 1 and 2 are built · redrawn 2026-11-29 on the bank’s named day</p>
 <h1>A held check: recorded the day it comes, counted the day the bank makes it good</h1>
-<p class="lede">A paper check is not money until the bank says so. Today the app counts it the moment someone types it. This plan lets the office say what a check is for the day it arrives, and counts it only when the bank posts it. A lien is released after that, never before. Every name and number here is made up.</p>
+<p class="lede">A paper check is not money until the bank says so. Today the app counts it the moment someone types it. This plan lets the office say what a check is for the day it arrives, and counts it only when the check has cleared: the bank has posted it, and the day the bank named has come. A lien is released after that, never before. Every name and number here is made up.</p>
 
 <ol class="three">
   <li><b class="n">1</b><span><b>The door is the bank’s own row.</b> When a check is deposited, the Dashboard says so and names the bills it fits. One press holds it for those bills. Nobody types the check.</span></li>
   <li><b class="n">2</b><span><b>A held check counts nowhere.</b> Its bills stay open, each marked with the check and the day the bank expects it. Chasing stops for those bills. The lien clocks keep running.</span></li>
-  <li><b class="n">3</b><span><b>The bank’s answer does the rest.</b> When the bank posts it, the app counts it and tells the office which liens to release. When the bank fails it, nothing has to be undone.</span></li>
+  <li><b class="n">3</b><span><b>The bank’s answer does the rest.</b> When the bank has posted it and the bank’s named day has come, the app counts it and tells the office which liens to release. When the bank fails it, nothing has to be undone.</span></li>
 </ol>
+
+<h2 id="two-days">The bank’s two days</h2>
+<p>The bank does two things to a check, on two days. It posts the check within a day or three. It also names a later day, about a week after the deposit. The owner’s answer of 2026-11-24: a check has cleared when both are true. Every screen below is drawn on that rule.</p>
+<ul class="track" aria-label="One check, three days">
+  <li><b>Tue, Nov 24 · deposited</b><small>The bank shows it pending and names <b>Wed, Dec 2</b>. The office holds it for its bills.</small></li>
+  <li class="now"><b>Wed, Nov 25 · the bank posts it</b><small>The money shows in the account. Nothing is counted yet, and no release is offered.</small></li>
+  <li class="done"><b>Wed, Dec 2 · the bank’s day</b><small>Cleared. The app counts it on its bills, dated this day, and names the liens to release.</small></li>
+</ul>
+<p class="note">Sometimes the bank clears a check at once. Then the two are one day, and the check counts that day. A check that comes back between the two days was never counted, so nothing has to be undone.</p>
 
 <h2 id="why">Why not just record the payment</h2>
 <p>A check typed on a bill today counts at once. Only three things in the app wait for the bank.</p>
@@ -191,31 +200,31 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 <thead><tr><th>The word</th><th>What is true</th><th>What the app does</th></tr></thead>
 <tbody>
 <tr><td class="k">In the drawer</td><td>The office has the paper. It is not deposited.</td><td>Holds it for its bills. Asks for the deposit after three days.</td></tr>
-<tr><td class="k">At the bank</td><td>It is deposited. The bank shows it as pending and names the day it expects it.</td><td>Holds it for its bills. Shows the bank’s day. Counts nothing.</td></tr>
-<tr><td class="k">Cleared</td><td>The bank posted it.</td><td>Counts it on its bills that day. Tells the office what to release.</td></tr>
-<tr><td class="k">Came back</td><td>The paying bank refused it, before or after posting.</td><td>Ends the hold. The bills chase again. After posting, the returned-check case takes over.</td></tr>
+<tr><td class="k">At the bank</td><td>It is deposited. The bank shows it as pending, then posts it within a day or three. It names the day the check clears.</td><td>Holds it for its bills. Shows the bank’s day. Counts nothing, posted or not.</td></tr>
+<tr><td class="k">Cleared</td><td>The bank posted it, and the day the bank named has come.</td><td>Counts it on its bills, dated the bank’s day. Tells the office what to release.</td></tr>
+<tr><td class="k">Came back</td><td>The paying bank refused it, before the check cleared or after.</td><td>Before: ends the hold, and the bills chase again. After it was counted: the returned-check case takes over.</td></tr>
 </tbody></table></div>
 
 <h2 id="badge">The badge on the Pipeline card</h2>
-<p>A job’s card says which of three things is true, in the section where the card already lives. A held check never moves the card. Only money the bank posted does.</p>
+<p>A job’s card says which of three things is true, in the section where the card already lives. A held check never moves the card. Only a check that has cleared does.</p>
 <div class="frame" aria-label="Three Pipeline cards">
   <div class="bar"><b>Jobs</b><span class="crumb">Pipeline</span></div>
   <div class="body"><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
     <div class="card"><h4>Billed Awaiting Payment</h4>
       <div class="pile">J2041 Okafor main house <span class="ct"><span class="num">$7,420<span class="c">.00</span></span> open</span></div>
-      <dl class="lines" style="margin-top:8px"><dt>Billed</dt><dd>Nov 2</dd><dt><b>Check at the bank</b></dt><dd><span class="val">Dec 2</span> <span class="chip blue">check 1184 · not paid yet</span></dd><dt>Lien</dt><dd>filed Nov 9</dd></dl>
-      <p class="small" style="margin:8px 0 0">Not paid, and a check is held for it. No reminder is due. The line takes the place of <i>Expected</i> or <i>They say paid</i>.</p></div>
+      <dl class="lines" style="margin-top:8px"><dt>Billed</dt><dd>Nov 2</dd><dt><b>Check at the bank</b></dt><dd>clears <span class="val">Dec 2</span> <span class="chip blue">check 1184 · not paid yet</span></dd><dt>Lien</dt><dd>filed Nov 9</dd></dl>
+      <p class="small" style="margin:8px 0 0">Not paid, and a check is held for it. The badge reads the same before and after the bank posts it, until Dec 2. No reminder is due. The line takes the place of <i>Expected</i> or <i>They say paid</i>.</p></div>
     <div class="card"><h4>Paid in Full</h4>
       <div class="pile">J2058 Okafor service visit <span class="ct"><span class="num">$5,160<span class="c">.50</span></span> paid</span></div>
-      <dl class="lines" style="margin-top:8px"><dt>Paid</dt><dd>Dec 2 by check 1184</dd><dt><b>Check clearing</b></dt><dd><span class="val">until Dec 8</span> <span class="chip amber">can still come back</span></dd></dl>
-      <p class="small" style="margin:8px 0 0">Counted, because the bank posted it. The badge stays for the six days a posted check can still come back, then goes.</p></div>
-    <div class="card"><h4>Billed Awaiting Payment, after a return</h4>
+      <dl class="lines" style="margin-top:8px"><dt>Paid</dt><dd><span class="val">Dec 2</span> by check 1184</dd></dl>
+      <p class="small" style="margin:8px 0 0">Counted on the bank’s day, a week after the bank posted it. The card wears no badge once it is paid. The first draw of this card kept a <i>Check clearing</i> badge for six days after posting. Those days now pass before the count. See the redraw’s call.</p></div>
+    <div class="card"><h4>Billed Awaiting Payment, after it came back</h4>
       <div class="pile">J2063 Okafor shower valves <span class="ct"><span class="num">$3,875<span class="c">.00</span></span> open</span></div>
       <dl class="lines" style="margin-top:8px"><dt>Billed</dt><dd>Aug 18</dd><dt><b>Check came back</b></dt><dd><span class="val">Nov 30</span> <span class="chip red">insufficient funds</span></dd><dt>Lien</dt><dd>filed Nov 9, on record</dd></dl>
       <div class="foot"><div class="say">Chased again from today.</div><button type="button">Open the case ›</button></div></div>
   </div></div>
 </div>
-<p class="note">Each section’s head counts them: <i>Billed Awaiting Payment (12) · 1 with a check at the bank</i>, <i>Paid in Full (40) · 2 clearing</i>.</p>
+<p class="note">The section’s head counts them: <i>Billed Awaiting Payment (12) · 1 with a check at the bank</i>. Paid in Full counts none, since a counted check wears no badge.</p>
 
 <h2 id="fails">When a check fails</h2>
 <p>The bank can fail a check three ways. They are different problems, and the app’s returned-check work already tells the first from the second.</p>
@@ -223,8 +232,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 <thead><tr><th>What happened</th><th>What is true</th><th>What the app does by itself</th><th>What the office presses</th></tr></thead>
 <tbody>
 <tr><td class="k">The bank could not read it</td><td>The deposit failed with no reason from the paying bank. The check never reached it. This is the usual failure, and the check is usually deposited again.</td><td>Puts the check back <i>in the drawer</i>. The hold stands and its bills stay marked. The Dashboard says <i>Deposit check 1184 again</i>. A new deposit of the same amount takes the hold back.</td><td>Nothing in the app. Deposit it again, or <b>Let it go</b> if a new check is coming.</td></tr>
-<tr><td class="k">It came back before it was counted</td><td>The paying bank refused it: no funds, a stop, a closed account.</td><td>Ends the hold. Nothing was counted, so no bill, job, page or email has to be undone. The card’s badge turns red, the bills are chased again, and the liens read on record. The payer is marked as one whose check came back.</td><td><b>Open the case ›</b>: add the returned-check fee to a bill, write down what they say, and hold the new check when it comes.</td></tr>
-<tr><td class="k">It came back after it was counted</td><td>The bank posted it, the app counted it, and within about six days the bank took it back.</td><td>Opens the returned-check case that exists today and tells the office once. The card’s <i>Check clearing</i> badge turns red where it sits.</td><td><b>Take it off the job</b>: the payments come off, the bills read open, and the card moves back to Billed. The case names any release made on that check.</td></tr>
+<tr><td class="k">It came back before it was counted</td><td>The paying bank refused it: no funds, a stop, a closed account. The bank may already have posted it. Every failed check counted so far came back within six days of posting, and the bank’s day is about a week out, so this is nearly every return.</td><td>Ends the hold. Nothing was counted, so no bill, job, page or email has to be undone. The card’s badge turns red, the bills are chased again, and the liens read on record. The payer is marked as one whose check came back.</td><td><b>Open the case ›</b>: add the returned-check fee to a bill, write down what they say, and hold the new check when it comes.</td></tr>
+<tr><td class="k">It came back after it was counted</td><td>The check cleared, the app counted it on the bank’s day, and the bank took it back later. With the count on the bank’s day this should be rare.</td><td>Opens the returned-check case that exists today and tells the office once. The card in Paid in Full reads <i>Check came back</i> in red where it sits.</td><td><b>Take it off the job</b>: the payments come off, the bills read open, and the card moves back to Billed. The case names any release made on that check.</td></tr>
 </tbody></table></div>
 <p class="note">Three gaps in the last row need building. The Collections mark a job lost when it read paid does not come back. A sub told <i>Customer paid</i> is not told otherwise. A release made on the check is not named on the case.</p>
 
@@ -258,17 +267,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   <li><span class="pin">5</span><span><b>The old way still counts at once.</b> <i>Record payment</i> on the same bill takes a check and marks it paid. Two rules for one check, and it can be counted twice.</span></li>
   <li><span class="pin">6</span><span><b>Quiet where it must not be.</b> If a held bill drops out of everything, the lien’s own clocks drop out with it. A check is not a reason to miss a filing day.</span></li>
 </ul>
-<p>The second draw answers each. The door is the bank’s row, on the Dashboard, for any check. The bank’s posting counts it, with no second press. Every screen says <i>the bank expects it</i> and acts on the fact, never the date. The bill’s own payment press knows the check is held. Lien days stay in view beside the bank’s day.</p>
+<p>The second draw answers each. The door is the bank’s row, on the Dashboard, for any check. The bank’s day counts it once the bank has posted it, with no second press. Every screen acts on both facts, and a day alone never counts a check. The bill’s own payment press knows the check is held. Lien days stay in view beside the bank’s day.</p>
 <h2 id="second-draw">The second draw: the bank’s row is the door</h2>
-<p>Press a stop, or change what the bank does. There are four things it can do. Every name, address, job, check number and amount is made up.</p>
+<p>Press a stop, or change what the bank does. There are four things it can do. The check is deposited Tue, Nov 24. The bank posts it Wed, Nov 25, and names Wed, Dec 2. Every name, address, job, check number and amount is made up.</p>
 
 <ul class="stops" id="stops" aria-label="Stops of a held check"></ul>
 <div class="chips" role="group" aria-label="What the bank does">
   <span>The bank</span>
-  <button type="button" data-case="posts" aria-pressed="true">posts it</button>
+  <button type="button" data-case="posts" aria-pressed="true">clears it</button>
   <button type="button" data-case="late" aria-pressed="false">is late</button>
   <button type="button" data-case="unread" aria-pressed="false">cannot read it</button>
-  <button type="button" data-case="fails" aria-pressed="false">sends it back</button>
+  <button type="button" data-case="fails" aria-pressed="false">sends it back after posting</button>
 </div>
 <p class="cap" id="cap"></p>
 <div class="frame" id="frame" aria-live="polite"></div>
@@ -288,9 +297,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   var STOPS = [
     ['The Dashboard', 'The day the check is deposited. The app holds the bank’s row, so it says what came in and what it fits. One press holds it. Nobody types the check.'],
     ['The hold', 'The same hold with its lines open, for a check that fits more than one way. It opens from the Dashboard, from Accounts Receivable and from the Lien desk’s Payoffs.'],
-    ['While it waits', 'Nothing is counted. Each place a bill shows says the check is at the bank. The bill’s own payment press knows it, and the lien’s days stay in view.'],
-    ['The bank answers', 'The app acts on what the bank does, never on the day it guessed. Posting counts the check with no second press.'],
-    ['The liens', 'Only money the bank has posted offers a release. The release itself stays a person’s press.']
+    ['While it waits', 'Nothing is counted, before the bank posts the check and after. Each place a bill shows says the check is at the bank and the day it clears. The bill’s own payment press knows it, and the lien’s days stay in view.'],
+    ['The bank answers', 'The app acts on what the bank does. A check counts on the bank’s named day, once the bank has posted it, with no second press.'],
+    ['The liens', 'Only a check that has cleared offers a release. The release itself stays a person’s press.']
   ];
   var state = { stop: 0, kase: 'posts' };
 
@@ -306,10 +315,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   function sDash() {
     return bar('Dashboard', 'Taunya · Tue, Nov 24') + '<div class="body">' +
       '<div class="card"><h4>Needs you</h4>' +
-      '<div class="strip amber"><b>A check is at the bank.</b> ' + money(CHECK) + ', check <span class="val">1184</span>, from <span class="val">Marisol Okafor</span>. The bank expects it <span class="val">Wed, Dec 2</span>.<br>' +
+      '<div class="strip amber"><b>A check is at the bank.</b> ' + money(CHECK) + ', check <span class="val">1184</span>, from <span class="val">Marisol Okafor</span>. The bank says it clears <span class="val">Wed, Dec 2</span>.<br>' +
       'It fits <span class="val">4</span> bills at <span class="val">212 Larkspur Court</span> to the cent. Those bills sit behind <span class="val">3</span> filed liens.</div>' +
       '<div class="foot"><div class="say"><button type="button" class="link">See the check ›</button> &nbsp; <button type="button" class="link" data-go="1">It is for something else ›</button></div><button type="button" class="ok" data-go="2">Hold it for these 4 bills</button></div></div>' +
-      moneyIn('the bank expects it Wed, Dec 2') + '</div>';
+      moneyIn('the bank’s day is Wed, Dec 2') + '</div>';
   }
 
   function sHold() {
@@ -327,47 +336,51 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
       '<dt>Check number</dt><dd><span class="val">1184</span></dd>' +
       '<dt>From</dt><dd><span class="val">Marisol Okafor</span></dd>' +
       '<dt>Deposited</dt><dd><span class="val">Tue, Nov 24</span></dd>' +
-      '<dt>The bank expects it</dt><dd><span class="val">Wed, Dec 2</span></dd></dl>' +
+      '<dt>The bank’s day</dt><dd><span class="val">Wed, Dec 2</span></dd></dl>' +
       '<p class="small" style="margin:10px 0 0">The bank wrote these. Nothing here is typed. <button type="button" class="link">See the check ›</button></p></div>' +
       '<div class="card"><h4>What this check is for</h4><div class="bill head"><div></div><div class="r">Open</div><div class="r">Holds</div></div>' + rows + loose +
       '<div class="sum"><div><small>The check</small><b>' + money(CHECK) + '</b></div><div><small>Held for bills</small><b>' + money(CHECK) + '</b></div><div><small>Left</small><b>' + money(0) + '</b></div></div>' +
-      '<div class="foot"><div class="say"><b>Nothing counts until the bank posts it.</b> The bills stay open. They are marked with this check and stop being chased.</div><button type="button" class="ok" data-go="2">Hold this check for 4 bills</button></div></div></div></div>';
+      '<div class="foot"><div class="say"><b>Nothing counts until the check clears.</b> That is the bank’s day, Wed, Dec 2, once the bank has posted it. The bills stay open. They are marked with this check and stop being chased.</div><button type="button" class="ok" data-go="2">Hold this check for 4 bills</button></div></div></div></div>';
   }
 
   function sWait() {
-    var chip = '<span class="chip blue">check 1184 at the bank · expected Dec 2</span>';
-    return bar('Four screens, one fact', 'Tue, Nov 24 to Wed, Dec 2') + '<div class="body"><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">' +
+    var chip = '<span class="chip blue">check 1184 at the bank · clears Dec 2</span>';
+    return bar('Four screens, one fact', 'Tue, Nov 24 to Tue, Dec 1') + '<div class="body"><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">' +
       '<div class="card"><h4>The job’s Bill tab</h4><div class="row" style="border-top:0;grid-template-columns:minmax(0,1fr)"><div class="who"><b>Bill sent Nov 2</b> ' + money(4420) + ' open<small>' + chip + '</small></div></div>' +
-      '<div class="foot"><div class="say"><b>Record payment</b> on this bill says: <i>Check 1184 is held for this bill. It counts when the bank posts it.</i></div><button type="button" class="link">Count it now… <span class="small" style="display:inline">a leader, with a reason</span></button></div></div>' +
-      '<div class="card"><h4>Bills sent</h4><div class="row" style="border-top:0"><div class="who"><b>J2041</b> Okafor main house<small>sent Mon, Nov 2</small></div><div>' + money(4420) + '</div><div><span class="chip blue">Check at the bank</span></div></div><p class="small" style="margin:6px 0 0">Not <i>Paid</i>, and not <i>Not paid</i>. The day’s totals leave it out.</p></div>' +
+      '<div class="foot"><div class="say"><b>Record payment</b> on this bill says: <i>Check 1184 is held for this bill. It counts on Wed, Dec 2, the day the bank says it clears.</i></div><button type="button" class="link">Count it now… <span class="small" style="display:inline">a leader, a controller or a dev, with a reason</span></button></div></div>' +
+      '<div class="card"><h4>Bills sent</h4><div class="row" style="border-top:0"><div class="who"><b>J2041</b> Okafor main house<small>sent Mon, Nov 2</small></div><div>' + money(4420) + '</div><div><span class="chip blue">Check at the bank</span></div></div><p class="small" style="margin:6px 0 0">Not <i>Paid</i>, and not <i>Not paid</i>. The day’s totals leave it out. On Dec 2 it joins that day’s.</p></div>' +
       '<div class="card"><h4>Pipeline, Billed Awaiting Payment</h4><div class="row" style="border-top:0;grid-template-columns:minmax(0,1fr)"><div class="who"><b>J2041</b> Okafor main house · ' + money(7420) + ' open<small>' + chip + ' · no reminder, statement or call is due</small></div></div><p class="small" style="margin:6px 0 0">The job stays here. It does not move to Paid in Full.</p></div>' +
-      '<div class="card"><h4>Lien desk, Payoffs</h4><div class="row" style="border-top:0;grid-template-columns:minmax(0,1fr)"><div class="who"><b>J2041</b> Okafor main house · lien 2026-0412207<small>Check 1184 is at the bank. The bank expects it Wed, Dec 2. The release waits for it.</small></div></div>' +
+      '<div class="card"><h4>Lien desk, Payoffs</h4><div class="row" style="border-top:0;grid-template-columns:minmax(0,1fr)"><div class="who"><b>J2041</b> Okafor main house · lien 2026-0412207<small>Check 1184 is at the bank. It clears Wed, Dec 2. The release waits for it.</small></div></div>' +
       '<div class="foot"><div class="say"><span class="chip amber">still running</span> The lien stays on every list, with its own days.</div><span class="chip">no release press</span></div></div>' +
+      '<div class="card" style="grid-column:1/-1"><h4>Wed, Nov 25 · the bank posts it</h4>' +
+      '<div class="row" style="border-top:0"><div class="who"><b>Money in: landed</b><small>Check 1184 · Marisol Okafor</small></div><div>' + money(CHECK) + '</div><div><span class="chip blue">clears Wed, Dec 2</span></div></div>' +
+      '<p class="small" style="margin:6px 0 0">The money shows in the account a week before the bank’s day. <b>Nothing changes on the four screens above.</b> The check is still held, its bills are still open, and no release is offered. If the bank takes it back before Dec 2, it was never counted.</p></div>' +
       '</div></div>';
   }
 
   function sBank() {
     if (state.kase === 'late') {
       return bar('Dashboard', 'Taunya · Thu, Dec 3') + '<div class="body"><div class="card"><h4>Needs you</h4>' +
-        '<div class="strip amber"><b>Check 1184 is late at the bank.</b> The bank expected it Wed, Dec 2. It is still pending. Nothing is counted and no release is offered.</div>' +
-        '<div class="foot"><div class="say">The hold stands. This line stays until the bank posts the check or fails it.</div><button type="button">See it at the bank ›</button></div></div>' + moneyIn('late · expected Wed, Dec 2') + '</div>';
+        '<div class="strip amber"><b>Check 1184 is late at the bank.</b> The bank named Wed, Dec 2. That day has come and the bank has not posted the check. Nothing is counted and no release is offered.</div>' +
+        '<div class="foot"><div class="say">The hold stands. This line stays until the bank posts the check or fails it. A check the bank posts late counts the day it posts.</div><button type="button">See it at the bank ›</button></div></div>' + moneyIn('late · the bank named Wed, Dec 2') + '</div>';
     }
     if (state.kase === 'unread') {
       return bar('Dashboard', 'Taunya · Wed, Nov 25') + '<div class="body"><div class="card"><h4>Needs you</h4>' +
         '<div class="strip amber"><b>The bank could not read check 1184.</b> It never reached the payer’s bank. It is back in the drawer. Deposit it again.</div>' +
-        '<div class="foot"><div class="say">The hold stands for its 4 bills. A new deposit of ' + money(CHECK) + ' takes it back by itself.</div><button type="button">Let it go…</button></div></div>' +
+        '<div class="foot"><div class="say">The hold stands for its 4 bills. A new deposit of ' + money(CHECK) + ' takes it back by itself, with a new day from the bank.</div><button type="button">Let it go…</button></div></div>' +
         '<div class="card"><h4>Money in, this week</h4><div class="row" style="border-top:0"><div class="who"><b>In the drawer</b><small>Check 1184 · Marisol Okafor</small></div><div>' + money(CHECK) + '</div><div><span class="chip amber">deposit it again</span></div></div></div></div>';
     }
     if (state.kase === 'fails') {
       return bar('Dashboard', 'Taunya · Mon, Nov 30') + '<div class="body"><div class="card"><h4>Needs you</h4>' +
-        '<div class="strip red"><b>Check 1184 came back: insufficient funds.</b> It was never counted, so nothing has to be undone.<br>4 bills are open again and are chased again. 3 liens stay on record.</div>' +
+        '<div class="strip red"><b>Check 1184 came back: insufficient funds.</b> The bank posted it Wed, Nov 25 and took it back today, two days before the day it named. It was never counted, so nothing has to be undone.<br>4 bills are open again and are chased again. 3 liens stay on record.</div>' +
         '<div class="foot"><div class="say">The hold has ended. The case offers the returned-check fee, their word, and a hold for the new check.</div><button type="button" data-go="4">Open the case ›</button></div></div>' +
-        '<div class="card"><h4>Money in, this week</h4><div class="row" style="border-top:0"><div class="who"><b>Came back</b><small>Check 1184 · Marisol Okafor</small></div><div>' + money(CHECK) + '</div><div><span class="chip red">not counted</span></div></div></div></div>';
+        '<div class="card"><h4>Money in, this week</h4><div class="row" style="border-top:0"><div class="who"><b>Came back</b><small>Check 1184 · Marisol Okafor · landed Nov 25</small></div><div>' + money(CHECK) + '</div><div><span class="chip red">not counted</span></div></div></div></div>';
     }
     return bar('Dashboard', 'Taunya · Wed, Dec 2') + '<div class="body"><div class="card"><h4>Needs you</h4>' +
-      '<div class="strip green"><b>Check 1184 cleared.</b> The bank posted it today. It is counted on 4 bills, ' + money(CHECK) + '.<br><b>3 liens are paid and still on record.</b> Release them.</div>' +
-      '<div class="foot"><div class="say">A check can still come back for about six days after it posts. The release tab says so until Tue, Dec 8.</div><button type="button" class="go" data-go="4">Release 3 liens ›</button></div></div>' +
-      '<div class="card"><h4>Money in, this week</h4><div class="row" style="border-top:0"><div class="who"><b>Landed</b><small>Check 1184 · Marisol Okafor · 4 bills</small></div><div>' + money(CHECK) + '</div><div><span class="chip green">Wed, Dec 2</span></div></div></div></div>';
+      '<div class="strip green"><b>Check 1184 cleared.</b> The bank posted it Wed, Nov 25, and today is the day the bank named. It is counted on 4 bills, ' + money(CHECK) + ', dated today.<br><b>3 liens are paid and still on record.</b> Release them.</div>' +
+      '<div class="foot"><div class="say">Nobody pressed anything. The office chose the bills on Nov 24, and the bank’s day did the rest.</div><button type="button" class="go" data-go="4">Release 3 liens ›</button></div></div>' +
+      '<div class="card"><h4>Bills sent, By day paid</h4><div class="row" style="border-top:0"><div class="who"><b>Wed, Dec 2</b><small>Check 1184 · Marisol Okafor · 4 bills</small></div><div>' + money(CHECK) + '</div><div><span class="chip green">paid</span></div></div>' +
+      '<p class="small" style="margin:6px 0 0">The check is shown on the bank’s day, the owner’s answer of 2026-11-25. Money in showed the deposit on Wed, Nov 25, the day it landed. Whether Money in moves is card #440’s to weigh.</p></div></div>';
   }
 
   function sLiens() {
@@ -381,10 +394,13 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
       return '<div class="row"><div class="who"><b>' + l[0] + '</b> ' + l[1] + '<small>Filed lien · instrument ' + l[2] + ' · ' + money(l[3]) + '</small></div><div>' + say + '</div><div>' + press + '</div></div>';
     }).join('');
     var strip = k === 'posts' ? '<b>3</b> liens are paid and still on record.' : k === 'late' ? '<b>3</b> liens wait on a check at the bank.' : k === 'unread' ? '<b>3</b> liens wait on a check in the drawer.' : '<b>3</b> filed liens on record.';
+    var foot = k === 'posts'
+      ? '<div class="foot"><div class="say"><b>A payer whose check came back before waits six more days.</b> Their rows would read <i>Paid Dec 2 by check 1184. The release is offered Tue, Dec 8.</i> A leader, a controller or a dev may release sooner with a typed reason.</div></div>'
+      : k === 'late' || k === 'unread' ? '<div class="foot"><div class="say">A leader, a controller or a dev may release before the check clears, with a typed reason. Nobody else is offered the press.</div></div>' : '';
     return bar('Lien desk', k === 'posts' ? 'Wed, Dec 2' : k === 'late' ? 'Thu, Dec 3' : k === 'unread' ? 'Wed, Nov 25' : 'Mon, Nov 30') + '<div class="body">' +
       '<div class="card" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><b>Payoffs</b><span style="flex:1 1 12rem">' + strip + '</span><button type="button" class="go">Someone paid ›</button></div>' +
       '<div class="card"><div class="pile">212 Larkspur Court, Austin <span class="ct">Marisol Okafor</span></div>' + rows +
-      '<div class="foot"><div class="say">' + money(640) + ' more is open here on J2071. It is not liened.</div></div></div></div>';
+      '<div class="foot"><div class="say">' + money(640) + ' more is open here on J2071. It is not liened.</div></div>' + foot + '</div></div>';
   }
 
   var DRAW = [sDash, sHold, sWait, sBank, sLiens];
@@ -414,57 +430,62 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 <div class="scroll"><table>
 <thead><tr><th>The screen</th><th>Today, once a check is typed</th><th>With a held check</th></tr></thead>
 <tbody>
-<tr><td class="k">The job’s Bill tab</td><td><i>Paid</i></td><td>The bill stays open with a chip: the check, <i>at the bank</i>, the day the bank expects it. <b>Record payment</b> says the check is held for this bill.</td></tr>
+<tr><td class="k">The job’s Bill tab</td><td><i>Paid</i></td><td>The bill stays open with a chip: the check, <i>at the bank</i>, the day it clears. <b>Record payment</b> says the check is held for this bill.</td></tr>
 <tr><td class="k">Pipeline</td><td>The job moves to <i>Paid in Full</i>.</td><td>The job stays in Billed with the chip. No reminder is due.</td></tr>
-<tr><td class="k">Bills sent</td><td><i>Paid</i>, with the day typed.</td><td><i>Check at the bank</i>. The day’s paid totals leave it out until the bank posts it.</td></tr>
+<tr><td class="k">Bills sent</td><td><i>Paid</i>, with the day typed.</td><td><i>Check at the bank</i>. The day’s paid totals leave it out until it clears, then count it on the bank’s day.</td></tr>
 <tr><td class="k">Chasing and statements</td><td>Stop, for good.</td><td>Stop for the held bills only, and start again if the check comes back.</td></tr>
-<tr><td class="k">The customer’s page</td><td><i>You’re all paid up</i></td><td>The bill stays listed, with <i>We have your check 1184. It is clearing.</i> The pay page says the same, so nobody pays twice.</td></tr>
-<tr><td class="k">The sub’s page</td><td><i>Customer paid</i></td><td>Nothing, until the bank posts it.</td></tr>
-<tr><td class="k">Paid in full emails</td><td>Sent.</td><td>Sent the day the bank posts it.</td></tr>
-<tr><td class="k">The Stripe invoice</td><td>Closes seven days after the day typed.</td><td>Stays open while held. Closes seven days after the bank posts, as it does for a deposit today.</td></tr>
+<tr><td class="k">The customer’s page</td><td><i>You’re all paid up</i></td><td>The bill stays listed, with <i>We have your check. It is clearing.</i> The pay page says the same, so nobody pays twice.</td></tr>
+<tr><td class="k">The sub’s page</td><td><i>Customer paid</i></td><td>Nothing, until it clears.</td></tr>
+<tr><td class="k">Paid in full emails</td><td>Sent.</td><td>Sent the day it clears.</td></tr>
+<tr><td class="k">The Stripe invoice</td><td>Closes seven days after the day typed.</td><td>Stays open while held. Closes seven days after the day it is counted, the bank’s day.</td></tr>
 <tr><td class="k">The lien lists</td><td>The job leaves them.</td><td>The job stays, with the chip. No lien day is hidden.</td></tr>
-<tr><td class="k">Payoffs and the release tab</td><td>Offer the release, with an amber line.</td><td>Offer nothing until the bank posts it. A leader may release sooner with a typed reason.</td></tr>
+<tr><td class="k">Payoffs and the release tab</td><td>Offer the release, with an amber line.</td><td>Offer nothing until it clears. A leader, a controller or a dev may release sooner with a typed reason.</td></tr>
 </tbody></table></div>
 
 <h2 id="never">What must never happen</h2>
 <div class="scroll"><table>
 <thead><tr><th>The mistake</th><th>The guard</th></tr></thead>
 <tbody>
-<tr><td class="k">A lien is released on a check the bank has not made good</td><td>The release reads the bank’s fact. It is offered only when the paying deposit has posted. A check typed the old way, with no deposit, waits its seven days as now.</td></tr>
+<tr><td class="k">A lien is released on a check the bank has not made good</td><td>The release reads the bank’s two facts. It is offered only when the paying deposit has posted and the bank’s named day has come. A check typed the old way, with no deposit, waits its seven days as now.</td></tr>
 <tr><td class="k">One check is counted twice</td><td>A held bill refuses a second check payment and says which check holds it. A held deposit is not offered to other bills in Accounts Receivable.</td></tr>
 <tr><td class="k">A payer is chased for money the office holds a check for</td><td>One rule, <i>this bill has a check held for it</i>, read by the chase list, the statements and the reminders.</td></tr>
 <tr><td class="k">A lien day is missed because a check came in</td><td>A hold never takes a job off a lien list and never holds a lien paper by itself. The desk shows the lien’s day beside the bank’s day.</td></tr>
-<tr><td class="k">A hold that never ends</td><td>A check in the drawer asks for its deposit after three days. A check past the bank’s day reads <i>late</i> until the bank posts or fails it.</td></tr>
+<tr><td class="k">A hold that never ends</td><td>A check in the drawer asks for its deposit after three days. A check the bank has not posted by its own day reads <i>late</i> until the bank posts or fails it.</td></tr>
 <tr><td class="k">A check comes back and nobody notices</td><td>The hold ends itself. The Dashboard says so in red, the card’s badge turns red, the bills chase again, and the liens read on record.</td></tr>
 <tr><td class="k">A check the bank could not read is treated as a bad check</td><td>The app tells the two apart by the bank’s reason, as the returned-check work does today. An unread check goes back in the drawer with its hold. No fee, no mark on the payer.</td></tr>
-<tr><td class="k">It was held for the wrong bills</td><td><b>Let it go</b> ends a hold any time before the bank posts. After that, a payment moves as it does today.</td></tr>
-<tr><td class="k">The bank posts it, then takes it back</td><td>The returned-check case that exists today takes the payments off. The case names any release made on that check.</td></tr>
+<tr><td class="k">It was held for the wrong bills</td><td><b>Let it go</b> ends a hold any time before the check clears. After that, a payment moves as it does today.</td></tr>
+<tr><td class="k">The bank posts it, then takes it back</td><td>Before the bank’s day: the hold ends, and nothing was counted. After the count: the returned-check case that exists today takes the payments off, and names any release made on that check.</td></tr>
 </tbody></table></div>
 
 <h2 id="build">The build, as small pieces in order</h2>
 <div class="scroll"><table>
 <thead><tr><th>#</th><th>The piece</th><th>Size</th><th>Kernel and tests</th><th>Migration</th><th>What proves it</th></tr></thead>
 <tbody>
-<tr><td class="k">1</td><td><b>No release before the bank.</b> Payoffs and the release tab hold while the paying check has not cleared. The Lien desk’s check pane refuses a check that is still pending at the bank. A leader’s <i>Release it anyway</i> keeps its typed reason.</td><td>S</td><td>The two gates read one new rule, <code>checkCleared</code>: the linked deposit has posted, else the typed day plus seven. Tests for each.</td><td>None</td><td>Kernel and render tests</td></tr>
-<tr><td class="k">2</td><td><b>The bank’s own day.</b> The app reads the day the bank expects a pending check, and its check number. Money in shows that day in place of its guess.</td><td>S</td><td><code>bankCheckFacts</code> beside the bank kernel. Tests on a pending, a posted and a failed row.</td><td>None</td><td>Kernel tests, the line on the Dashboard</td></tr>
-<tr><td class="k">3</td><td><b>The held check.</b> The Dashboard’s <i>A check is at the bank</i> with what it fits, the hold with its lines, <i>Let it go</i>, the count when the bank posts, the three Dashboard lines, and Payoffs’ waiting step.</td><td>M</td><td><code>heldCheck.ts</code>: what a check fits, the states, the lines, what each screen says. The count is a database function with a bed.</td><td>One table for a held check and its lines, and the function that counts it when the bank’s row posts</td><td>Kernel tests, a database bed, a walk on test jobs with a made-up bank row</td></tr>
+<tr><td class="k">1</td><td><b>No release before the bank.</b> Payoffs and the release tab hold while the paying check has not cleared. The Lien desk’s check pane refuses a check that is still pending at the bank. A leader’s <i>Release it anyway</i> keeps its typed reason.</td><td>S</td><td><b>Built, v2.8525.</b> The gates read one rule, <code>checkCleared</code>: the paying deposit has posted and the bank’s named day has come. A check with no deposit waits seven days from the typed day.</td><td>None</td><td>Kernel and render tests</td></tr>
+<tr><td class="k">2</td><td><b>The bank’s own day.</b> The app reads the day the bank expects a pending check, and its check number. Money in shows that day in place of its guess.</td><td>S</td><td><b>Built, v2.8737.</b> <code>bankCheckFacts</code> beside the bank kernel. Tests on a pending, a posted and a failed row.</td><td>None</td><td>Kernel tests, the line on the Dashboard</td></tr>
+<tr><td class="k">3</td><td><b>The held check.</b> The Dashboard’s <i>A check is at the bank</i> with what it fits, the hold with its lines, <i>Let it go</i>, the count on the bank’s day, the three Dashboard lines, and Payoffs’ waiting step.</td><td>M</td><td><code>heldCheck.ts</code>: what a check fits, the states, the lines, what each screen says. The count is a database function with a bed.</td><td>One table for a held check and its lines, and the function that counts a check once its row has posted and its day has come. It runs when the row posts, and once a day for a day that comes later.</td><td>Kernel tests, a database bed, a walk on test jobs with a made-up bank row</td></tr>
 <tr><td class="k">4</td><td><b>Billing says so.</b> The badge on the Pipeline card, in its dates, with the count on the section’s head. The chip on the Bill tab and Bills sent. Chasing and statements skip a held bill. <b>Record payment</b> steers a check to a hold.</td><td>M</td><td>One rule, <code>billHeldCheck</code>, read by each screen. Tests beside each reader.</td><td>None</td><td>Render tests on each screen</td></tr>
 <tr><td class="k">5</td><td><b>The customer’s page and the pay page</b> say the check is held.</td><td>S</td><td>The page’s kernel gains the line.</td><td>None</td><td>The owner’s look at the words</td></tr>
 <tr><td class="k">6</td><td><b>A check in the drawer.</b> A paper check not yet deposited is held by hand and takes its bank row when the deposit appears. A check the bank could not read falls back here.</td><td>S</td><td><code>heldCheck.ts</code> pairs a drawer check with a pending row, as Money in does.</td><td>None</td><td>Kernel tests</td></tr>
-<tr><td class="k">7</td><td><b>When it comes back after it was counted.</b> The card’s <i>Check clearing</i> badge in Paid in Full. On a return, the Collections mark comes back, a sub told <i>Customer paid</i> is told otherwise, and the case names any release made on the check.</td><td>M</td><td>The returned-check kernel gains the three. Tests beside it.</td><td>A small one, to put the Collections mark back when the payments come off</td><td>Kernel tests, a played-back return on a test job</td></tr>
+<tr><td class="k">7</td><td><b>When it comes back after it was counted.</b> The card in Paid in Full reads <i>Check came back</i>. On a return, the Collections mark comes back, a sub told <i>Customer paid</i> is told otherwise, and the case names any release made on the check.</td><td>M</td><td>The returned-check kernel gains the three. Tests beside it.</td><td>A small one, to put the Collections mark back when the payments come off</td><td>Kernel tests, a played-back return on a test job</td></tr>
 </tbody></table></div>
-<p class="note">Piece 1 is the safety fix for what was built on 2026-11-24, and can land before anything else. Pieces 2 and 3 are the plan itself. Pieces 4 to 7 follow in any order.</p>
+<p class="note">Pieces 1 and 2 are built. Piece 3 is next, and pieces 4 to 7 follow it in any order. The screens of pieces 3 to 7 above are the redraw of 2026-11-29.</p>
 
 <h2 id="calls">The calls</h2>
 <div class="cols">
   <div class="box"><b>For the company’s owner</b>
     <ol>
-      <li><b>What does cleared mean?</b> Pick: the day the bank posts it. Most failed checks fail before that. The rest came back within six days after, so the release tab carries a caution for those days and does not block.</li>
-      <li><b>Does the count need a press?</b> Pick: no. The office chose the bills on day one. The bank’s posting counts the check, and the Dashboard says it did.</li>
-      <li><b>Every check, or only where a lien waits?</b> Pick: every check. One rule is easier to keep than two. A leader keeps <i>Count it now</i> with a reason, for a cashier’s check or a payer who is always good.</li>
-      <li><b>Who may release before the bank posts?</b> Pick: a leader only, with a typed reason.</li>
-      <li><b>What does the payer’s page say?</b> Pick: <i>We have your check. It is clearing.</i></li>
-      <li><b>A payer whose check came back before.</b> Pick: their next check still counts when the bank posts it. The release waits the six days after, unless a leader releases sooner with a reason.</li>
+      <li><b>What does cleared mean?</b> <b>Answered 2026-11-24:</b> the bank’s day. A check has cleared when the bank posted it and the day the bank named has come. The pick set aside was the day the bank posts it.</li>
+      <li><b>Does the count need a press?</b> <b>Answered 2026-11-25:</b> no press. The office chose the bills on day one, and call 1 names the day.</li>
+      <li><b>Every check, or only where a lien waits?</b> <b>Answered 2026-11-25:</b> every check. <i>Count it now</i> stays, with a reason, for a cashier’s check or a payer who is always good.</li>
+      <li><b>Who may release before the check clears?</b> <b>Answered 2026-11-25:</b> a leader, a controller or a dev, with a typed reason. The same three hold every early press on a held check.</li>
+      <li><b>What does the payer’s page say?</b> <b>Answered 2026-11-25:</b> <i>We have your check. It is clearing.</i></li>
+      <li><b>A payer whose check came back before.</b> <b>Answered 2026-11-25:</b> six more days before a release, unless it is released with a reason. Their next check still counts on the bank’s day.</li>
+      <li><b>Which day is a counted check shown on?</b> <b>Answered 2026-11-25:</b> the day the bank names.</li>
+    </ol></div>
+  <div class="box"><b>The redraw’s own call</b> <span class="note">new, 2026-11-29</span>
+    <ol>
+      <li><b>Does a counted check still wear a badge on the Pipeline card?</b> Pick: no. The first draw counted a check the day the bank posted it, and kept <i>Check clearing</i> on the card for the six days a posted check came back in. With the count on the bank’s day, those days pass while the check is still held. The other choice keeps an amber badge for some days after the count.</li>
     </ol></div>
   <div class="box"><b>For Taunya and Grace</b>
     <ol>
@@ -479,7 +500,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
       <li>May the payer be told in writing that the release follows once the check clears?</li>
     </ol></div>
 </div>
-<p class="note" style="margin-top:28px">Drawn 2026-11-24 for punch list #437. It follows #435, a lien payoff, and builds on the returned-check work and the Money in line. Nothing here is copied from the live app.</p>
+<p class="note" style="margin-top:28px">Drawn 2026-11-24 for punch list #437. Redrawn 2026-11-29 on the bank’s named day: the bank’s two days, the badge, the failed checks, stops 3 to 5 and the tables under them. It follows #435, a lien payoff, and builds on the returned-check work and the Money in line. Nothing here is copied from the live app.</p>
 </div>
 </body>
 </html>

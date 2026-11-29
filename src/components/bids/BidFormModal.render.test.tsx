@@ -206,6 +206,35 @@ describe('BidFormModal footer (v2.3130)', () => {
   })
 })
 
+describe('BidFormModal date boxes on a phone (finding 498)', () => {
+  // On a phone at 375 points Bid Due Date and Bid Date Sent ran past the right edge of the screen: iOS Safari gives a
+  // date box a least width of its own, and `width: 100%` alone does not hold it. jsdom lays nothing out, so this
+  // holds the two facts that keep a box in its column. The simulator's look proves the fit.
+  it('every date and time box is held to its column, and the phone’s one column cannot grow with a box', async () => {
+    const props = baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave() })
+    const { container } = renderWithProviders(<BidFormModal {...props} />)
+    await settle()
+    // The window's own boxes. The schedule's two are `BidScheduleFields`', which already held theirs and were not seen wide.
+    const boxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="datetime-local"], input[type="time"]')).filter(
+      (box) => !box.closest('[data-testid="bid-form-schedule"]'),
+    )
+    const due = container.querySelector<HTMLInputElement>('#bid-form-bid-due-date')!
+    const sent = screen.getByText('Bid Date Sent').parentElement!.querySelector<HTMLInputElement>('input[type="date"]')!
+    expect(boxes).toContain(due)
+    expect(boxes).toContain(sent)
+    expect(boxes.length).toBeGreaterThanOrEqual(2)
+    for (const box of boxes) {
+      expect(parseFloat(box.style.minWidth), box.id || box.type).toBe(0)
+      expect(box.style.maxWidth, box.id || box.type).toBe('100%')
+    }
+    const rules = Array.from(container.querySelectorAll('style')).map((el) => el.textContent ?? '').join('\n')
+    expect(rules).toContain('.bid-form-grid-3 { grid-template-columns: minmax(0, 1fr) !important; }')
+    expect(rules).toContain('.bid-form-grid-2 { grid-template-columns: minmax(0, 1fr) !important; }')
+    // A bare 1fr is as wide as its widest box at the least: the rule that let a box push the column out.
+    expect(rules).not.toMatch(/grid-template-columns: 1fr !important/)
+  })
+})
+
 describe('BidFormModal footer — Archive from board (v2.4266)', () => {
   it('an archivable bid gets the live button, and a press asks the parent to confirm', async () => {
     const onRequestArchiveFromUnsentWorking = vi.fn()

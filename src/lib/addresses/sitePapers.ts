@@ -12,7 +12,7 @@
 import { pluralNoun } from '../batchWords'
 import { partyPaperLine, replacedPaperIds, type PartyPaperLine, type PartyPaperRow } from '../contracts/partyPapers'
 import { val } from '../valuesInPlace'
-import { siteKeysOfAddress } from './paperSite'
+import { siteKeysOfAddress, type PaperSite } from './paperSite'
 import type { PlaceAnswer } from './lookAlikes'
 
 /** A job as the list reads it. */
@@ -51,6 +51,16 @@ export function developmentSiteScope(developmentId: string | null | undefined, a
     }
   }
   return { keys, developmentId: developmentId || null }
+}
+
+/**
+ * A development's site as a send holds it, with the address keys that are its place (punch list #439). The window
+ * that asks every outside company reads the site's papers by it, so a company that signed a paper sent from **Send a
+ * paper**, which names an address, is not asked a second time. An address is itself and is handed back as it came.
+ */
+export function siteWithItsAddresses(site: PaperSite, addresses: ReadonlyArray<string | null | undefined>, answers: ReadonlyArray<PlaceAnswer> = []): PaperSite {
+  if (site.kind !== 'development' || addresses.length === 0) return site
+  return { kind: 'development', developmentId: site.developmentId, name: site.name, addressKeys: developmentSiteScope(site.developmentId, addresses, answers).keys }
 }
 
 /** True when a paper's row is for a site: it names the site's development, or one of its address keys. */

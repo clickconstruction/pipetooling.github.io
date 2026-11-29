@@ -8,7 +8,8 @@ import { applyEditRegeneration } from '../lib/checklistEditRegenerate'
 import { dailyFromScope, dayBeforeApplicable, scopeFromDaily } from '../lib/checklistReminderOptions'
 import { isAssistantLike } from '../lib/subcontractorLikeRole'
 import { todayYmdInAppTz } from '../utils/dateUtils'
-import { formatErrorMessage } from '../utils/errorHandling'
+import { checkSupabaseError, formatErrorMessage } from '../utils/errorHandling'
+import { editTaskHalfSavedWords, type EditTaskHalfSavedStep } from '../lib/tasks/newTaskHalfSent'
 import { parseLines, type TaskCriterion } from '../lib/taskCriteria'
 import { loadItemLines, syncItemLines } from '../lib/taskLinesIo'
 import { useAuth } from '../hooks/useAuth'
@@ -371,31 +372,48 @@ export function ChecklistItemEditModal({
       // Task cards (#273, PR 2): the Done when… lines follow the edit; a ticked line gone is retired, never deleted.
       const lineErr = await syncItemLines(itemId, existingLines, parseLines(form.lines))
       if (lineErr) throw new Error(lineErr)
-      await supabase.from('checklist_item_assignees').delete().eq('checklist_item_id', itemId)
-      if (form.assigned_to_user_ids.length > 0) {
-        const nextOrders = await getNextDisplayOrders(form.assigned_to_user_ids)
-        await supabase.from('checklist_item_assignees').insert(
-          form.assigned_to_user_ids.map((uid) => ({
-            checklist_item_id: itemId,
-            user_id: uid,
-            display_order: nextOrders.get(uid) ?? 1,
-          }))
+      // The task's own row is saved. Its people and its day rows follow, and each write's answer is read (finding
+      // 505): until then the two writes of the people threw their answers away, so with the first landed and the
+      // second refused an edit took everybody off the task and closed as saved.
+      let step: EditTaskHalfSavedStep = 'peopleOff'
+      try {
+        const off = await supabase.from('checklist_item_assignees').delete().eq('checklist_item_id', itemId)
+        checkSupabaseError(off, 'save task people')
+        if (form.assigned_to_user_ids.length > 0) {
+          step = 'peopleOn'
+          const nextOrders = await getNextDisplayOrders(form.assigned_to_user_ids)
+          const on = await supabase.from('checklist_item_assignees').insert(
+            form.assigned_to_user_ids.map((uid) => ({
+              checklist_item_id: itemId,
+              user_id: uid,
+              display_order: nextOrders.get(uid) ?? 1,
+            }))
+          )
+          checkSupabaseError(on, 'save task people')
+        }
+        step = 'days'
+        // v2.2057: make the occurrences follow the edit — before this, changing
+        // days/dates/people updated the template only and every occurrence kept
+        // the old schedule and roster.
+        const regen = await applyEditRegeneration(
+          itemId,
+          {
+            repeat_type: effRepeatType,
+            repeat_days_of_week: effRepeatType === 'day_of_week' ? form.repeat_days_of_week : null,
+            start_date: effStartDate,
+            repeat_end_date: effRepeatType === 'day_of_week' ? form.repeat_end_date || null : null,
+          },
+          form.assigned_to_user_ids,
         )
+        if (!regen.ok) throw new Error(regen.error ?? 'Failed to update occurrences')
+      } catch (e) {
+        // The window stays open and says what was saved and what was not. The lists behind read again: the row changed.
+        const why = editTaskHalfSavedWords(step, e)
+        setError(why)
+        setSaveError(why)
+        window.dispatchEvent(new Event('checklist-item-saved'))
+        return
       }
-      // v2.2057: make the occurrences follow the edit — before this, changing
-      // days/dates/people updated the template only and every occurrence kept
-      // the old schedule and roster.
-      const regen = await applyEditRegeneration(
-        itemId,
-        {
-          repeat_type: effRepeatType,
-          repeat_days_of_week: effRepeatType === 'day_of_week' ? form.repeat_days_of_week : null,
-          start_date: effStartDate,
-          repeat_end_date: effRepeatType === 'day_of_week' ? form.repeat_end_date || null : null,
-        },
-        form.assigned_to_user_ids,
-      )
-      if (!regen.ok) throw new Error(regen.error ?? 'Failed to update occurrences')
       window.dispatchEvent(new Event('checklist-item-saved'))
       onSaved()
       onClose()

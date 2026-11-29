@@ -27,6 +27,14 @@ A W-9 needs one or the other, not both. Type the digits and the dashes are added
 
 **Show rarely-needed lines** shows lines most people leave blank. **Hide rarely-needed lines** tucks them away again. Exempt-payee codes and account numbers are examples. Open it only if the office asked you to.
 
+## Read the page larger
+
+On a phone the page is small. Press {{button:outline|Read the page larger}} under the page.
+
+The page is drawn at twice the size. Drag to move across the page. The box you are on stays lit.
+
+Press {{button:outline|Back to the whole page}} to see the whole page again.
+
 ## Read the words of an agreement
 
 Some forms are an agreement to read before you sign. The page is small on a phone. So the words are also shown as text above it, in type you can read.

@@ -46,3 +46,52 @@ describe('openWindowTitle', () => {
     expect(openWindowTitle(document, () => false)).toBeNull()
   })
 })
+
+describe('openWindowTitle, the tab a window stands on (finding 512)', () => {
+  // A note written over a job's window on its Documents tab named the page behind it and the window, not the tab.
+  it('adds the tab that is lit to the window’s title', () => {
+    document.body.innerHTML = `
+      <div role="dialog" aria-modal="true" aria-labelledby="t"><h2 id="t">JP1042 Oak Hollow C</h2>
+        <div role="tablist">
+          <button role="tab" aria-selected="false">Job</button>
+          <button role="tab" aria-selected="true"> Documents </button>
+          <button role="tab" aria-selected="false">Costs</button>
+        </div>
+      </div>`
+    expect(openWindowTitle(document, shown)).toBe('JP1042 Oak Hollow C, Documents tab')
+  })
+
+  it('reads the window’s own row first, and a tab’s label over its words', () => {
+    document.body.innerHTML = `
+      <div role="dialog" aria-label="Edit Job">
+        <div role="tablist"><button role="tab" aria-selected="true" aria-label="Billing">Billing 3</button></div>
+        <section><div role="tablist"><button role="tab" aria-selected="true">Paid</button></div></section>
+      </div>`
+    expect(openWindowTitle(document, shown)).toBe('Edit Job, Billing tab')
+  })
+
+  it('a window with no tabs, or with none lit, keeps its title alone', () => {
+    document.body.innerHTML = '<div role="dialog" aria-label="Add a photo"><div role="tablist"><button role="tab" aria-selected="false">One</button></div></div>'
+    expect(openWindowTitle(document, shown)).toBe('Add a photo')
+  })
+
+  it('takes no tab from the page behind, from a window under the top one, or from a window inside it', () => {
+    document.body.innerHTML = `
+      <main><div role="tablist"><button role="tab" aria-selected="true">Stages</button></div></main>
+      <div role="dialog" aria-label="Edit Job"><div role="tablist"><button role="tab" aria-selected="true">Costs</button></div></div>
+      <div role="dialog" aria-label="Pick the GC">
+        <div role="dialog" data-tell-the-dev><div role="tablist"><button role="tab" aria-selected="true">Notes</button></div></div>
+      </div>`
+    expect(openWindowTitle(document, shown)).toBe('Pick the GC')
+  })
+
+  it('a lit tab that is not drawn is not the one they stand on', () => {
+    document.body.innerHTML = `
+      <div role="dialog" aria-label="Edit Job"><div role="tablist">
+        <button role="tab" aria-selected="true" data-hidden>Phone row</button>
+        <button role="tab" aria-selected="true">Documents</button>
+      </div></div>`
+    expect(openWindowTitle(document, (el) => !el.hasAttribute('data-hidden'))).toBe('Edit Job, Documents tab')
+  })
+})
+

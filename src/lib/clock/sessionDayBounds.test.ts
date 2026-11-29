@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
 import {
+  ADD_SESSION_NO_JOB_WORDS,
   clampYmdToBounds,
   dateInputBounds,
   datetimeLocalBounds,
@@ -84,5 +86,12 @@ describe('input bounds', () => {
   it('datetime-local gets the whole first and last day', () => {
     expect(datetimeLocalBounds(assistant)).toEqual({ min: '2026-09-13T00:00', max: '2026-09-30T23:59' })
     expect(datetimeLocalBounds(unlimited)).toEqual({ min: undefined, max: '2026-09-30T23:59' })
+  })
+})
+
+describe('ADD_SESSION_NO_JOB_WORDS (finding 490)', () => {
+  it('says the session is on no job, and names the press that gives it one by its exact words', () => {
+    expect(ADD_SESSION_NO_JOB_WORDS).toBe('This session is on no job yet. After you save, press Assign on its row under Pending sessions.')
+    expect(plainWordsFailures(ADD_SESSION_NO_JOB_WORDS)).toEqual([])
   })
 })

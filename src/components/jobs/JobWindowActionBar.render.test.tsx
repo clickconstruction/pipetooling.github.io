@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 const TAGGABLE = [
   { user_id: 'u-alv', name: 'Chris Alvarez', role: 'helpers', on_job: true },
@@ -35,6 +35,84 @@ import { crewJobWindowBar, tabbedJobWindowBar } from '../../lib/jobs/jobWindowBa
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 
 const minHeightPx = (el: HTMLElement) => parseFloat(el.style.minHeight)
+
+/**
+ * A phone's keyboard, stood in for: jsdom has no visual viewport. `up` shortens the visible page by `by` px and tells
+ * the listeners, as a keyboard that rises does; `down` gives the page back.
+ */
+function phoneKeyboard() {
+  const listeners = new Set<() => void>()
+  const vv = {
+    height: window.innerHeight,
+    scale: 1,
+    addEventListener: (_: string, f: () => void) => void listeners.add(f),
+    removeEventListener: (_: string, f: () => void) => void listeners.delete(f),
+  }
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv })
+  const tell = () => act(() => listeners.forEach((f) => f()))
+  return {
+    up: (by = 300) => {
+      vv.height = window.innerHeight - by
+      tell()
+    },
+    down: () => {
+      vv.height = window.innerHeight
+      tell()
+    },
+    remove: () => {
+      delete (window as { visualViewport?: unknown }).visualViewport
+    },
+  }
+}
+
+describe('JobWindowActionBar and the phone’s keyboard (finding 507)', () => {
+  // On a job's Documents → Add a paper the bar rode above the keyboard and stood over the find box's results.
+  it('gives way and gives its room back while the keyboard is up, and is back when it goes down', () => {
+    const keys = phoneKeyboard()
+    try {
+      renderWithProviders(<JobWindowActionBar buttons={tabbedJobWindowBar({ label: 'Ready to bill', tone: 'blue', target: 'status' }, 'arrived')} onPress={vi.fn()} />)
+      const bar = () => screen.queryByRole('toolbar', { name: 'Job actions', hidden: true })
+      expect(bar()).toBeTruthy()
+      keys.up()
+      // Not drawn at all: a hidden bar would keep its 60 points over the keyboard.
+      expect(bar()).toBeNull()
+      keys.down()
+      expect(bar()).toBeTruthy()
+      expect(within(bar()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Status ▾', 'Ready to bill', 'Arrived', 'Note'])
+    } finally {
+      keys.remove()
+      cleanup()
+    }
+  })
+
+  it('a pinch that zooms the page, or a browser bar that folds, is not a keyboard: the bar stays', () => {
+    const keys = phoneKeyboard()
+    try {
+      renderWithProviders(<JobWindowActionBar buttons={crewJobWindowBar({ stamp: 'arrived', canLeaveReport: true, canNote: true })} onPress={vi.fn()} />)
+      // Under the 150 px a keyboard takes at the least.
+      keys.up(100)
+      expect(screen.queryByRole('toolbar', { name: 'Job actions' })).toBeTruthy()
+    } finally {
+      keys.remove()
+      cleanup()
+    }
+  })
+
+  it('a bar that stands down for a sheet keeps its room with the keyboard up, so nothing moves behind the sheet', () => {
+    const keys = phoneKeyboard()
+    try {
+      renderWithProviders(<JobWindowActionBar buttons={crewJobWindowBar({ stamp: 'arrived', canLeaveReport: true, canNote: true })} onPress={vi.fn()} standsDown />)
+      keys.up()
+      // Hidden from a reader too, so it is found by its mark.
+      const bar = document.querySelector<HTMLElement>('[role="toolbar"][data-stands-down]')
+      expect(bar).toBeTruthy()
+      expect(bar!.style.visibility).toBe('hidden')
+    } finally {
+      keys.remove()
+      cleanup()
+    }
+  })
+})
 
 describe('JobWindowActionBar', () => {
   it('draws the tabbed row at 48 px, Status ▾ and Note opening sheets, and hands back each press by its key', () => {

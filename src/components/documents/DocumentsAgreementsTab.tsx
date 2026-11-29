@@ -44,6 +44,7 @@ import {
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
   COPY_SIGNING_LINK_LABEL,
+  agreementPressName,
   SEND_AGAIN_LABEL,
   SEND_LABEL,
   agreementCanBeSent,
@@ -79,6 +80,10 @@ import type { PaperSite } from '../../lib/addresses/paperSite'
 import { samePlaceKeys } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { AgreementsContractLibrary } from './AgreementsContractLibrary'
+import { UploadDocument } from './UploadDocument'
+import { UploadedDocumentsList } from './UploadedDocumentsList'
+import type { FormTemplateRow } from '../../lib/forms/formTemplateRepo'
+import { canUploadDocuments } from '../../lib/documents/uploadFile'
 import { EmptyState } from '../EmptyState'
 import JobContractModal from '../jobs/JobContractModal'
 import { buildJobContractRecordHtml } from '../jobs/JobContractRecordModal'
@@ -218,6 +223,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const [signedNeedsAList, setSignedNeedsAList] = useState(false)
   /** The Contract library, opened in place; and the paper its Send to… named, which starts Send a paper at the person. */
   const [libraryOpen, setLibraryOpen] = useState(false)
+  /** Punch list #453: the list of uploaded documents reads again when this moves, and a line's Open hands its form to the window. */
+  const [uploadsVersion, setUploadsVersion] = useState(0)
+  const [uploadReopen, setUploadReopen] = useState<{ row: FormTemplateRow } | null>(null)
   const [sendStart, setSendStart] = useState<{ documentName: string } | null>(null)
   /** The one act in flight, `<act>:<line id>`, so a second press waits for the first. */
   const [busyAct, setBusyAct] = useState<string | null>(null)
@@ -476,6 +484,18 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
               <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setLibraryOpen(true)}>
                 Contract library
               </button>
+              {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
+              {canUploadDocuments(role) ? (
+                <UploadDocument
+                  pressStyle={documentsQuietButton}
+                  reopen={uploadReopen}
+                  onChanged={() => {
+                    retry()
+                    setUploadsVersion((n) => n + 1)
+                  }}
+                  onSend={(documentName) => setSendStart({ documentName })}
+                />
+              ) : null}
             </>
           ) : null}
           <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setSitePicking(true)}>
@@ -495,6 +515,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
       ) : null}
       {sitePicking ? (
         <PaperSitePicker busy={siteBusy} onPick={(picked) => void pickSite(picked)} onClose={() => setSitePicking(false)} lead={AGREEMENTS_SITE_WORDS.lead} none={{ label: AGREEMENTS_SITE_WORDS.every, hint: AGREEMENTS_SITE_WORDS.everyHint }} closesOnEscape />
+      ) : null}
+      {!embedded && canAct && canUploadDocuments(role) ? (
+        <UploadedDocumentsList version={uploadsVersion} onOpen={(row) => setUploadReopen({ row })} onSend={(documentName) => setSendStart({ documentName })} onChanged={retry} />
       ) : null}
       {quietEmbed ? (
         <p style={quiet} data-testid="documents-agreements-embed-hint">
@@ -567,6 +590,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                       // The site the paper names, on its own line: the list is not always asked for one site.
                       const siteWords = agreementSiteWords(row)
                       const name = agreementName(row)
+                      // Finding 529: each press of the line says its paper and who it is with, after the words on the press.
+                      const pressName = (words: string) => agreementPressName(words, name, row.with_name)
                       // A reader's signed line opens its record, and every other line of theirs is plain words.
                       const door = canAct ? agreementDoor(row) : agreementReaderDoor(row, readerOpensRecords)
                       const chip = agreementStateChip(row, today)
@@ -635,7 +660,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                             <span style={{ ...stateChip, background: chipColors.background, color: chipColors.color }}>{chip.words}</span>
                             {dayWords ? <span style={day}>{dayWords}</span> : null}
                             {canAct && agreementNeedsAList(row) ? (
-                              <button type="button" style={{ ...addPress, ...pressFloor }} disabled={busyAct != null} onClick={() => setAddToList(row.source_id)}>
+                              <button type="button" aria-label={pressName(ADD_TO_A_LIST_LABEL)} style={{ ...addPress, ...pressFloor }} disabled={busyAct != null} onClick={() => setAddToList(row.source_id)}>
                                 {ADD_TO_A_LIST_LABEL}
                               </button>
                             ) : null}
@@ -645,27 +670,33 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                               </span>
                             ) : null}
                             {reminder.kind === 'on' || reminderTurnsOn ? (
-                              <button type="button" style={{ ...(reminding ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void switchReminders(row, reminderTurnsOn)}>
+                              <button
+                                type="button"
+                                aria-label={pressName(reminding ? 'Saving…' : reminderTurnsOn ? TURN_REMINDERS_ON_LABEL : TURN_REMINDERS_OFF_LABEL)}
+                                style={{ ...(reminding ? actBusy : documentsQuietButton), ...pressFloor }}
+                                disabled={busyAct != null}
+                                onClick={() => void switchReminders(row, reminderTurnsOn)}
+                              >
                                 {reminding ? 'Saving…' : reminderTurnsOn ? TURN_REMINDERS_ON_LABEL : TURN_REMINDERS_OFF_LABEL}
                               </button>
                             ) : null}
                             {firstSend ? (
-                              <button type="button" style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, false)}>
+                              <button type="button" aria-label={pressName(sending ? 'Opening…' : SEND_LABEL)} style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, false)}>
                                 {sending ? 'Opening…' : SEND_LABEL}
                               </button>
                             ) : null}
                             {acts ? (
                               <>
-                                <button type="button" style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, true)}>
+                                <button type="button" aria-label={pressName(sending ? 'Opening…' : SEND_AGAIN_LABEL)} style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, true)}>
                                   {sending ? 'Opening…' : SEND_AGAIN_LABEL}
                                 </button>
-                                <button type="button" style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void copySigningLink(row)}>
+                                <button type="button" aria-label={pressName(linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL)} style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void copySigningLink(row)}>
                                   {linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL}
                                 </button>
                               </>
                             ) : null}
                             {canTakeBack ? (
-                              <button type="button" style={{ ...(takingBack ? actBusy : takeBackPress), ...pressFloor }} disabled={busyAct != null} onClick={() => void takeBack(row)}>
+                              <button type="button" aria-label={pressName(takingBack ? 'Taking it back…' : TAKE_BACK_LABEL)} style={{ ...(takingBack ? actBusy : takeBackPress), ...pressFloor }} disabled={busyAct != null} onClick={() => void takeBack(row)}>
                                 {takingBack ? 'Taking it back…' : TAKE_BACK_LABEL}
                               </button>
                             ) : null}

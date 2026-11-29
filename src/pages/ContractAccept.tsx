@@ -13,7 +13,7 @@ import type { EstimateAcceptSubmitPayload } from '../components/estimates/Estima
 import { ContractFormFill } from '../components/contracts/formFill/ContractFormFill'
 import { applyPrefill, schemaForParty, type FormPerson, type FormSchema, type FormValues, validateFormValues } from '../lib/forms/formSchema'
 import { partyRegions, type PartyRegion } from '../lib/forms/formParties'
-import { fillErrors, fillString, type FillLang } from '../lib/forms/formFillState'
+import { fillErrors, fillString, holdLineWords, type FillLang } from '../lib/forms/formFillState'
 import { esignConsentText, type EsignAudience } from '../lib/esignConsent'
 import { paperSaysLine } from '../lib/contracts/paperParty'
 import { SITE_PRINT_LABEL } from '../../supabase/functions/_shared/paperSitePrint'
@@ -26,6 +26,7 @@ import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailur
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
+import { SIGNER_DONE_WORDS, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -127,6 +128,8 @@ export default function ContractAccept() {
   const [formSeeded, setFormSeeded] = useState<FormValues>({})
 
   const showThankYou = done || alreadySigned
+  // Finding 516: an outside signer has no login and no dashboard, so the thank-you offers no press into the app.
+  const noAppDoor = signerHasNoAppDoor(payload?.audience ?? null, inPerson)
 
   useEffect(() => {
     if (!showThankYou) {
@@ -269,7 +272,8 @@ export default function ContractAccept() {
       const marked = fillErrors(payload.form.schema, formValues, formLang)
       if (problems.length > 0 || Object.keys(marked).length > 0) {
         setFormErrors(marked)
-        setError(fillString(formLang, 'fixFirst'))
+        // The line names the boxes it waits on (finding 528): on a phone the marks are on a page too small to read.
+        setError(holdLineWords(payload.form.schema, formValues, formLang))
         return
       }
       setFormErrors({})
@@ -373,6 +377,10 @@ export default function ContractAccept() {
                 <Link to={jobReturn.path} onClick={() => (isSubPortalPath(jobReturn.path) ? endJobPapersReturn() : armJobPapersBack(jobReturn.jobId))} style={contractThankYouPrimaryLinkStyle} data-testid="contract-thank-you-back-to-job">
                   {jobPapersBackLabel(jobReturn.path)}
                 </Link>
+              ) : noAppDoor && !(thankYouCta.status === 'signed_in' && officePendingDocId) ? (
+                <p data-testid="contract-thank-you-done" style={{ margin: '0.5rem 0 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                  {SIGNER_DONE_WORDS}
+                </p>
               ) : thankYouCta.status === 'waiting_auth' || thankYouCta.status === 'fetching' ? (
                 <p style={{ margin: '0.5rem 0 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
                   Checking for more contracts…

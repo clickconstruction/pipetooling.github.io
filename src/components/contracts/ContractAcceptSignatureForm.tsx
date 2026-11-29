@@ -244,7 +244,10 @@ export function ContractAcceptSignatureForm({
       </div>
 
       {(formError || fieldHint) ? (
-        <p style={{ color: 'var(--text-red-700)', marginTop: '0.75rem', textAlign: 'center' }}>{formError || fieldHint}</p>
+        // Announced (finding 528): the line lands under the press that was held, where a screen reader was told nothing.
+        <p role="alert" style={{ color: 'var(--text-red-700)', marginTop: '0.75rem', textAlign: 'center' }}>
+          {formError || fieldHint}
+        </p>
       ) : null}
 
       <button

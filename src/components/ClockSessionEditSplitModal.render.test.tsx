@@ -43,7 +43,7 @@ import { todayYmdInAppTz, ymdAddDays } from '../utils/dateUtils'
 const TODAY = todayYmdInAppTz()
 const PEOPLE = [{ value: 'u-mike', label: 'Michael A' }]
 
-async function mountCreate(props: { dayLocked?: boolean; people?: typeof PEOPLE; workDate?: string } = {}) {
+async function mountCreate(props: { dayLocked?: boolean; people?: typeof PEOPLE; workDate?: string; saysJobComesAfter?: boolean } = {}) {
   const onSaved = vi.fn()
   const onClose = vi.fn()
   await renderSettled(
@@ -51,6 +51,7 @@ async function mountCreate(props: { dayLocked?: boolean; people?: typeof PEOPLE;
       createFor={{ userId: props.people ? '' : 'u-mike', workDate: props.workDate ?? TODAY }}
       people={props.people}
       dayLocked={props.dayLocked}
+      saysJobComesAfter={props.saysJobComesAfter}
       onClose={onClose}
       onSaved={onSaved}
     />,
@@ -141,5 +142,18 @@ describe('ClockSessionEditSplitModal — the days a session may be typed onto', 
     const floor = assistantHoursWindowFloorYmd(TODAY, 3)!
     await waitFor(() => expect((screen.getByLabelText('Clocked in') as HTMLInputElement).min).toBe(`${floor}T00:00`))
     expect((screen.getByLabelText('Clocked out') as HTMLInputElement).max).toBe(`${TODAY}T23:59`)
+  })
+})
+
+describe('ClockSessionEditSplitModal — a session made here is on no job (finding 490)', () => {
+  // The window has no job field by design. From People → Hours' + Add session it says so, and where the job is given.
+  it('says so from the door that asks, with the press named by its own words', async () => {
+    await mountCreate({ people: PEOPLE, saysJobComesAfter: true })
+    expect(screen.getByTestId('clock-create-job-note').textContent).toBe('This session is on no job yet. After you save, press Assign on its row under Pending sessions.')
+  })
+
+  it('says nothing from a door with no Pending sessions list behind it', async () => {
+    await mountCreate({ dayLocked: true })
+    expect(screen.queryByTestId('clock-create-job-note')).toBeNull()
   })
 })

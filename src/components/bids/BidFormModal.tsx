@@ -54,6 +54,7 @@ import { useDevelopmentPicker } from '../../hooks/useDevelopmentPicker'
 import { useDevelopmentAddressSuggestion } from '../../hooks/useDevelopmentAddressSuggestion'
 import { DevelopmentAddressSuggestionLine } from '../developments/DevelopmentAddressSuggestionLine'
 import { Money, MoneyText } from '../Money'
+import { DATE_BOX_FIT, PHONE_ONE_COLUMN } from '../../lib/dateBoxFit'
 
 type Customer = Database['public']['Tables']['customers']['Row']
 
@@ -543,8 +544,8 @@ export function BidFormModal(props: BidFormModalProps) {
                 align-items: stretch !important;
                 justify-content: stretch !important;
               }
-              .bid-form-grid-2 { grid-template-columns: 1fr !important; }
-              .bid-form-grid-3 { grid-template-columns: 1fr !important; }
+              .bid-form-grid-2 { grid-template-columns: ${PHONE_ONE_COLUMN} !important; }
+              .bid-form-grid-3 { grid-template-columns: ${PHONE_ONE_COLUMN} !important; }
               .bid-form-savebar {
                 margin: 1rem -1rem -1rem !important;
                 padding: 0.75rem 1rem !important;
@@ -879,7 +880,7 @@ export function BidFormModal(props: BidFormModalProps) {
                           setDueTimeOpen(false)
                         }
                       }}
-                      style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
+                      style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
                     />
                     {bidDueTime === '' && !dueTimeOpen ? (
                       <button
@@ -907,7 +908,7 @@ export function BidFormModal(props: BidFormModalProps) {
                           aria-label="Bid due time"
                           value={bidDueTime}
                           onChange={(e) => setBidDueTime(e.target.value)}
-                          style={{ flex: 1, minWidth: 0, padding: '0.35rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
+                          style={{ flex: 1, ...DATE_BOX_FIT, padding: '0.35rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
                         />
                         <button
                           type="button"
@@ -956,7 +957,7 @@ export function BidFormModal(props: BidFormModalProps) {
                       value={bidDateSent}
                       onChange={handleBidDateSentInputChange}
                       onBlur={handleBidDateSentBlur}
-                      style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
+                      style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
                     />
                     {bidDateSent.trim() &&
                       (() => {
@@ -993,7 +994,7 @@ export function BidFormModal(props: BidFormModalProps) {
                       // unsaved bids only (no bid id to attach entries to yet).
                       <BidLogContactControl bidId={editingBid.id} lastContactLocal={lastContact} onLogged={setLastContact} onOpenChange={setLoggingContact} />
                     ) : (
-                      <input type="datetime-local" value={lastContact} onChange={(e) => setLastContact(e.target.value)} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                      <input type="datetime-local" value={lastContact} onChange={(e) => setLastContact(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                     )}
                   </div>
                 </div>
@@ -1082,7 +1083,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   {outcome === 'won' && (
                     <div style={{ flex: 1, minWidth: '12rem' }}>
                       <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Start Date</label>
-                      <input type="date" value={estimatedJobStartDate} onChange={(e) => setEstimatedJobStartDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                      <input type="date" value={estimatedJobStartDate} onChange={(e) => setEstimatedJobStartDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                     </div>
                   )}
                   {outcome === 'won' && editingBid && letterOptionVersions(bidVersionRows).length >= 2 ? (() => {
@@ -1326,7 +1327,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   </div>
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Design Drawing Plan Date</label>
-                    <input type="date" value={designDrawingPlanDate} onChange={(e) => setDesignDrawingPlanDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
+                    <input type="date" value={designDrawingPlanDate} onChange={(e) => setDesignDrawingPlanDate(e.target.value)} style={{ width: '100%', ...DATE_BOX_FIT, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }} />
                   </div>
                 </div>
               </div>

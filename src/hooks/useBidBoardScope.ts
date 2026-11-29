@@ -141,9 +141,9 @@ export function useBidBoardScope(input: {
     let cancelled = false
     const ids = boardBidIdsKey.split(',')
     void (async () => {
-      const out: Array<{ id: string; hcp_number: string | null; bid_id: string | null; created_at: string | null }> = []
+      const out: Array<{ id: string; hcp_number: string | null; click_number: string | null; bid_id: string | null; created_at: string | null }> = []
       for (let i = 0; i < ids.length; i += 200) {
-        const { data } = await supabase.from('jobs_ledger').select('id, hcp_number, bid_id, created_at').in('bid_id', ids.slice(i, i + 200))
+        const { data } = await supabase.from('jobs_ledger').select('id, hcp_number, click_number, bid_id, created_at').in('bid_id', ids.slice(i, i + 200))
         if (data) out.push(...(data as typeof out))
       }
       if (!cancelled) setJobsByBidId(indexJobsByBidId(out))

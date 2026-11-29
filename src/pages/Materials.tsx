@@ -35,6 +35,8 @@ import { WhatWeBuyTab } from '../components/materials/WhatWeBuyTab'
 import { supabasePurchaseLinesIo } from '../lib/materials/lines/purchaseLinesIo'
 import { WHAT_WE_BUY_TWIN_WORDS } from '../lib/materials/lines/whatWeBuy'
 import { supabaseHeldBillsIo } from '../lib/materials/lines/heldBillsIo'
+import { filePriceRow, takeBackPriceRow } from '../lib/materials/priceSheet/priceRowIo'
+import type { PriceFiling } from '../components/materials/PriceOverTime'
 import { MaterialsPurchaseOrdersTab } from '../components/materials/MaterialsPurchaseOrdersTab'
 import { MaterialsPartsBookTab } from '../components/materials/MaterialsPartsBookTab'
 import { MATERIAL_PRICES_CHANGED_EVENT } from '../components/materials/MaterialPricesCard'
@@ -75,6 +77,8 @@ interface ServiceType {
 /** What we buy's reads (punch list #298 PR 4a). Each opens the client when first called, so one of each serves the page. */
 const purchaseLinesIo = supabasePurchaseLinesIo()
 const heldBillsIo = supabaseHeldBillsIo()
+// The two writes behind Use $… on Price over time's book card (punch list #298 PR 2b), handed to the office alone.
+const bookPriceFiling: PriceFiling = { file: (input) => filePriceRow(supabase, input), takeBack: (lineId) => takeBackPriceRow(supabase, lineId) }
 
 export default function Materials() {
   const { user: authUser, profileName: authProfileName } = useAuth()
@@ -2023,7 +2027,7 @@ export default function Materials() {
         isTwin && !isMaterialsOfficeRole(myRole) ? (
           <p data-testid="what-we-buy-twin" style={{ color: 'var(--text-muted)' }}>{WHAT_WE_BUY_TWIN_WORDS}</p>
         ) : (
-          <WhatWeBuyTab io={purchaseLinesIo} heldIo={isMaterialsOfficeRole(myRole) ? heldBillsIo : undefined} />
+          <WhatWeBuyTab io={purchaseLinesIo} heldIo={isMaterialsOfficeRole(myRole) ? heldBillsIo : undefined} filing={isMaterialsOfficeRole(myRole) ? bookPriceFiling : undefined} />
         )
       )}
 

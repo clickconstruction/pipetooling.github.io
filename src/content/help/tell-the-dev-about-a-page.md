@@ -54,7 +54,7 @@ The box lists what it sends under **Goes with your note**. You see the list befo
 **Last error line** None in the last 5 minutes
 :::
 
-The note carries the page, the open window, your name and role, and your screen. It carries the app version and the last error line you saw. It never carries a picture of your screen.
+The note carries the page, the open window, your name and role, and your screen. When the open window has tabs, the note names the tab you are on. It carries the app version and the last error line you saw. It never carries a picture of your screen.
 
 ## Who reads it
 

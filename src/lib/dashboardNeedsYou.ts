@@ -58,6 +58,7 @@ import { nudgeWords } from './research/permitBuilders'
 import { lookAlikeNudgeWords } from './research/lookAlikeWorklist'
 import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone } from './needsYou/stagesDone'
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
+import { GC_PICKS_UNREAD_ACTION, gcPicksUnreadDetail, gcPicksUnreadTitle, type GcPicksUnread } from './needsYou/gcPicksUnread'
 import { START_OWED_ACTION, startOwedDetail, startOwedTitle, type StartAnswersOwed } from './needsYou/startAnswersOwed'
 
 /**
@@ -153,6 +154,7 @@ export type NeedsYouItem = {
     | 'tagged-notes'
     | 'job-papers'
     | 'job-paper-proposals'
+    | 'gc-picks-unread'
     | 'rating-low'
     | 'gc-review-weekly'
     | 'bulk-delete'
@@ -310,6 +312,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'job-papers': 30,
   // A GC waits on the office's answer to a proposal for a job's paper (punch list #389, step 6), beside the customers who wait.
   'job-paper-proposals': 40,
+  // A GC's picks to read (punch list #404, step 10): a read, not a wait. The picks set nothing, so it sits with the hygiene lines.
+  'gc-picks-unread': 60,
   // The same tier: a customer who gave three stars or fewer and nobody has called (the review ask, v2.5946).
   'rating-low': 40,
   // Revenue chasing tier: a call somebody promised a GC for a day, due or missed.
@@ -887,6 +891,9 @@ export type NeedsYouInputs = {
   /** A GC's proposals of stricter settings that wait on the office, the longest wait first (punch list #389, step 6). */
   jobPaperProposalsEnabled?: boolean
   jobPaperProposals?: Pick<PaperProposalsWaiting, 'rows'> | null
+  /** The picks GCs sent from a walked builder that nobody has read, the longest wait first (punch list #404, step 10). */
+  gcPicksUnreadEnabled?: boolean
+  gcPicksUnread?: GcPicksUnread | null
   /**
    * The review ask (v2.5946, punch list #185): the answers at three stars or fewer that nobody has called, inside thirty
    * days, as `useLowRatings` reads them (`ratings/ratingsOffice.ts` → `lowRatingsNeed`). The GC office team, as Today's
@@ -1671,6 +1678,22 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
 
   // A GC proposed stricter settings for a job's paper (punch list #389, step 6): amber, the GC waits on the office.
   // The press opens the job, where a person takes it or declines. Nothing changes on the paper until then.
+  // A GC sent their picks from a walked builder (punch list #404, step 10): blue, since the picks set nothing and
+  // nobody waits on an answer. The press opens the builder's Share side, where a person opens them. It marks none read.
+  if (inputs.gcPicksUnreadEnabled && (inputs.gcPicksUnread?.rows.length ?? 0) > 0) {
+    const d = inputs.gcPicksUnread!
+    const n = d.rows.length
+    items.push({
+      key: 'gc-picks-unread',
+      severity: 'blue',
+      kicker: 'Document builder',
+      title: gcPicksUnreadTitle(n),
+      detail: gcPicksUnreadDetail(d),
+      figure: n > 99 ? '99+' : String(n),
+      actionLabel: GC_PICKS_UNREAD_ACTION,
+    })
+  }
+
   if (inputs.jobPaperProposalsEnabled && (inputs.jobPaperProposals?.rows.length ?? 0) > 0) {
     const d = inputs.jobPaperProposals!
     const n = d.rows.length

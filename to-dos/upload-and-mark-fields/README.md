@@ -1,8 +1,8 @@
 ---
 name: "Documents: upload a document, mark the places someone fills in, and send it to be filled and signed"
 number: 453
-group: gated
-status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · nothing built · waits on the seven calls below
+group: close
+status: asked 2026-11-29 · read in the code and on prod the same day, in run 11 · designed and drawn the same day as a working mock-up · every pick taken by the person the same day, *Yes, every pick* · building as a train of five · all five PRs built (v2.8911, v2.8925, v2.8929, PR 4 as a migration in its own PR, #10335, and its client, v2.8933, and v2.8935) · not yet walked on the live site
 summary: >
   A person uploads a document of their own, marks the places a recipient would fill in, and sends
   it off to be filled and signed. The engine is in the app already: the Form Studio draws an
@@ -11,10 +11,9 @@ summary: >
   library, shows for a dev and the controller, and on prod only a dev can store the file. The road
   from the file to a sent paper crosses four places. This card puts one press on Documents →
   Agreements, one window with four steps, and a list of what was uploaded with where each stands.
-next: The seven calls, then PR 1, the door and the upload, which is client only.
-ask: owner · decide · Build it as the mock-up draws it, on the seven picks?
-size: M as a train of six (S · M · S · S · S · S)
-blocker: The calls. PR 4 owes one push and PR 6 one deploy, both the database lane's.
+next: The live walk on ZZ Test rows, the seven steps under How to verify, once the push and the deploy are in.
+size: M as a train of five (S · M · S · S · S), built; left: the live walk (S)
+blocker: The push of migration 20261129164317, the database lane's, before the office's roles can keep a document.
 opinion: build — the engine is there and is live, and this is a door, a window and a list on top of it
 ---
 
@@ -152,6 +151,13 @@ records and nothing is saved until the office presses.
 
 ## The calls that are the owner's
 
+**Picked by the person, 2026-11-29.** The managing session put the seven calls on a sheet with the picks
+and the mock-up and asked *Take every pick on the sheet of six?* The answer: "Yes, every pick". Call 5
+was asked on its own row, *May the office open a signed form's file, when it asks for no hidden number?*,
+and its pick, yes, was taken with the rest. So each pick below stands as *picked by the person,
+2026-11-29*. Call 5's build is the `nda-flow` thread's, as its gap G12, since
+`open-contract-form-pdf` is on the NDA road. It is no longer a PR of this card.
+
 1. **Where does the door sit?** Pick: on Agreements, as a third press. A tab of its own is one more
    tab on a page with twelve. The Document builder is a dev's.
 2. **Who may upload and mark?** Pick: the office, who act on Agreements today: the owner, an
@@ -197,25 +203,36 @@ records and nothing is saved until the office presses.
 
 ## The plan
 
-Six PRs, smallest shippable first. Each carries its release note, its fragment, and the guide and
+Five PRs, smallest shippable first. Each carries its release note, its fragment, and the guide and
 docs its change touches. *Owes* says what the PR needs on prod after its merge.
 
-1. **The door and the upload (S).** **Upload a document** on Agreements, the file kernel with its
+1. **The door and the upload (S). Built, v2.8911.** **Upload a document** on Agreements, the file kernel with its
    tests, a photo made into a page, the limit, and the editor opened in place on the new document.
    Shown to who can store a file today. The scanned file's signing time is measured here. Client only.
    *Owes:* nothing.
-2. **One window, four steps (M).** The strip, the editor's plain mode, the check kernel, **See it as
+2. **One window, four steps (M). Built, v2.8925.** The strip, the editor's plain mode, the check kernel, **See it as
    they will**, and **Keep it and send…** into Send a paper. The guide *upload a document and mark
-   what they fill in* ships here. Client only. *Owes:* nothing.
-3. **Documents you uploaded (S).** The list on Agreements, its state kernel, **Open**, **Send to…**
-   and **Archive**. Client only. *Owes:* nothing.
-4. **The office is let in (S).** One migration: the table's insert, update and delete, and the
+   what someone fills in* shipped with PR 1 and is amended here. Client only. *Owes:* nothing.
+3. **Documents you uploaded (S). Built, v2.8929.** The list on Agreements, its state kernel, **Open**, **Send to…**
+   and **Delete…** on a draft. **Archive** was left out: a retired form means nothing to the app today. Client only. *Owes:* nothing.
+4. **The office is let in (S). Built: the migration in its own PR, #10335, and the press as v2.8933.** One migration: the table's insert, update and delete, and the
    bucket's policy, for the owner and an assistant beside the controller and a dev. The client works
    on either side of the push, since a refused store says its reason. *Owes:* one `supabase db push`.
-5. **Read the page larger (S).** On the signer's page, under 760 px. Client only. *Owes:* nothing.
-6. **The office opens the signed file (S).** The gate's kernel and `open-contract-form-pdf`: a form
-   with no hidden number opens for the four office roles. Only on a yes to call 5. *Owes:* one
-   function deploy.
+5. **Read the page larger (S). Built, v2.8935.** On the signer's page, under 760 px. Client only. *Owes:* nothing.
+
+Dropped from this train: **the office opens the signed file**, call 5's build. The person said yes to
+it, and the `nda-flow` thread builds it as its gap G12.
+
+**Drawn on the card and left out of the build, each a small step later:**
+
+- ***Not here? Upload a document…*** under Send a paper's list. It was left out so the train changes nothing in the
+  send's own window, where the `nda-flow` thread builds.
+- **Archive** on a kept document. A retired form means nothing to the app today, so a kept document stays on the
+  list. A draft nobody was sent has **Delete…**.
+- **A HEIC photo.** It is turned away with *Save it as a JPG and upload that.*
+
+**Not checked on prod, each for the first sitting:** the push's read-back by role, that a phone's camera roll hands
+the picker a JPG, and the size at which a signer's phone draws 25 scanned pages without a wait.
 
 Not in this train: a Word file made into a PDF, a value of ours locked at the send, a second outside
 signer, and a tab of its own.
@@ -223,6 +240,10 @@ signer, and a tab of its own.
 The `nda-flow` thread builds in the same folders. PRs 1 and 2 change `FormStudioEditor.tsx` by one
 prop and add files under `src/components/documents/`. PR 5 changes `ContractFormFill.tsx`. No PR
 changes the field model.
+
+**Measured in PR 1.** A scanned file of 14 pages and 9.5 MB takes 15 to 30 ms of CPU to fill, lock and
+save, and one of 25 pages and 17 MB about 50 ms, with pdf-lib in Node on a Mac. So the limit of 10 MB
+and 25 pages stands well under what the signing can take. It was not timed on the edge itself.
 
 ## How to verify
 

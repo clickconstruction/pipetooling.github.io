@@ -21,6 +21,45 @@ describe('the job a bid became, for the board', () => {
   })
 })
 
+describe('a job numbered by Click (findings 501 and 502)', () => {
+  it('is named by its Click number when it has no HCP number, in both titles', () => {
+    const door = indexJobDoors([{ bid_id: 'b1', job_id: 'j-new', hcp_number: '', click_number: '1139', drive_link: 'https://drive.google.com/drive/folders/ZzTest', photo_count: 0 }]).get('b1')!
+    expect(door.hcpNumber).toBe('1139')
+    // Where both titles read *the job*.
+    expect(jobCameraSlot(door).title).toBe('Job photos: none yet on job J1139')
+    expect(jobFolderSlot(door).title).toBe('Job folder: job J1139')
+    expect(jobFolderSlot({ ...door, driveLink: null }).title).toBe('Job folder: job J1139 has no Drive folder yet')
+  })
+
+  it('the HCP number wins where a job has both, and a blank HCP number is no number', () => {
+    const doors = indexJobDoors([
+      { bid_id: 'b1', job_id: 'j1', hcp_number: '9102', click_number: '1113', drive_link: null, photo_count: 2 },
+      { bid_id: 'b2', job_id: 'j2', hcp_number: '  ', click_number: ' 1139 ', drive_link: null, photo_count: 0 },
+      { bid_id: 'b3', job_id: 'j3', hcp_number: null, click_number: null, drive_link: null, photo_count: 0 },
+    ])
+    expect(doors.get('b1')!.hcpNumber).toBe('9102')
+    expect(doors.get('b2')!.hcpNumber).toBe('1139')
+    // Neither number: the title still falls back to *the job*.
+    expect(doors.get('b3')!.hcpNumber).toBe('')
+    expect(jobCameraSlot(doors.get('b3')!).title).toBe('Job photos: none yet on the job')
+  })
+
+  it('a read from before the function answered the column names the job as it did', () => {
+    const doors = indexJobDoors([
+      { bid_id: 'b1', job_id: 'j1', hcp_number: '9102', drive_link: null, photo_count: 1 },
+      { bid_id: 'b2', job_id: 'j2', hcp_number: '', drive_link: null, photo_count: 0 },
+    ])
+    expect(jobCameraSlot(doors.get('b1')!).title).toBe('Job photos: 1 photo on job J9102')
+    expect(jobFolderSlot(doors.get('b2')!).title).toBe('Job folder: the job has no Drive folder yet')
+  })
+
+  it('a bid with two jobs draws the newer one’s pair, and the titles say which job that is', () => {
+    // The function answers one row a bid, the newer job’s. The pair names it, so the row says whose doors they are.
+    const door = indexJobDoors([{ bid_id: 'b1', job_id: 'j-new', hcp_number: '', click_number: '1139', drive_link: null, photo_count: 4 }]).get('b1')!
+    expect(jobCameraSlot(door).title).toBe('Job photos: 4 photos on job J1139')
+  })
+})
+
 describe('the J camera', () => {
   const door = { jobId: 'j1', hcpNumber: '9102', driveLink: null, photoCount: 0 }
 
