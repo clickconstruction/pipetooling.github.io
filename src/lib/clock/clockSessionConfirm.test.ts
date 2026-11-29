@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockSessionHoursWords, clockSessionNamed, deleteSessionConfirm, rejectSessionConfirm, type ClockSessionToName } from './clockSessionConfirm'
+import { clockSessionHoursWords, clockSessionNamed, deleteSessionConfirm, rejectSessionConfirm, sessionPressName, type ClockSessionToName } from './clockSessionConfirm'
 
 // A made-up session on 2026-11-25 in the company's zone: in at 8:23 PM (02:23 UTC the next day), out a minute later.
 const session = (over: Partial<ClockSessionToName> = {}): ClockSessionToName => ({
@@ -40,5 +40,13 @@ describe('the confirm windows on a clock session (punch list #443)', () => {
       confirmLabel: 'Delete the session',
       danger: true,
     })
+  })
+
+  it('a row’s press takes its session into its name, after the words on the press (finding 493)', () => {
+    expect(sessionPressName('Reject', session())).toBe("Reject ZZ Test Learner's clock session of Wed, Nov 25, 8:23 PM to 8:24 PM")
+    expect(sessionPressName('Force clock out', session({ clocked_out_at: null }))).toBe("Force clock out ZZ Test Learner's clock session of Wed, Nov 25, 8:23 PM, still open")
+    // Two people on one day read apart, and so do one person's two sessions of a day.
+    expect(sessionPressName('Reject', session({ users: { name: 'ZZ Test Hand' } }))).not.toBe(sessionPressName('Reject', session()))
+    expect(sessionPressName('Reject', session({ clocked_in_at: '2026-11-26T03:00:00Z', clocked_out_at: '2026-11-26T04:00:00Z' }))).not.toBe(sessionPressName('Reject', session()))
   })
 })
