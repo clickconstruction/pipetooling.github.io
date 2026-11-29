@@ -1,63 +1,41 @@
 #!/usr/bin/env node
 /**
- * The edge kernels the lowest project reads, written into `tsconfig.lowest.json` as its `files` list
- * (punch list #434, the split's step 4a).
+ * The edge kernels the lowest project reads, written into `scripts/lowest-kernels.json` (punch list #434, the
+ * split's step 4a). Why there is a list, why it is a file of its own and why the type check writes it too:
+ * scripts/lib/lowestKernels.mjs.
  *
- *   node scripts/gen-lowest-project.mjs           # rewrites the list
- *   node scripts/gen-lowest-project.mjs --check   # exits 1 when the list is behind, and names what moved
+ *   npm run gen:lowest-project     # rewrites the list
+ *   npm run check:lowest-project   # exits 1 when the list is behind, and names what moved (CI warns on it)
  *
- * Why a list. The lowest project is `src/lib`, `src/utils`, `src/types` and `src/constants` without their
- * tests, and it emits declarations, so it is `composite`. A composite project refuses a file it imports
- * that its own config does not name (TS6307). The lowest folders import about 340 of the files under
- * `supabase/functions`, and the folder as a whole cannot be named: most of it runs on Deno alone. So the
- * list is what the folders import, followed all the way down, as TypeScript itself resolves it.
- *
- * It reads the program and checks no types: about 20 seconds.
+ * `npm run typecheck` and the build's `tsc -b` write the list themselves before tsc reads it, so a run never
+ * fails on it. This is for committing the list with the change that moved it.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { KERNEL_LIST, readLowestKernels, writeLowestKernels } from './lib/lowestKernels.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const configPath = resolve(root, 'tsconfig.lowest.json')
-const KERNELS = 'supabase/functions/'
+const check = process.argv.includes('--check')
 
-const text = readFileSync(configPath, 'utf8')
-const config = JSON.parse(text)
-const { files: listed = [], ...withoutFiles } = config
-
-// The folders' own files are the roots; `files` is left out so a kernel nobody imports any more falls off.
-// A copy goes to the parser, which writes its own keys into what it is handed.
-const parsed = ts.parseJsonConfigFileContent(structuredClone(withoutFiles), ts.sys, root, undefined, configPath)
-const program = ts.createProgram({
-  rootNames: parsed.fileNames,
-  options: { ...parsed.options, composite: false, incremental: false, tsBuildInfoFile: undefined, noEmit: true },
-})
-const files = program
-  .getSourceFiles()
-  .map((f) => relative(root, f.fileName).split('\\').join('/'))
-  .filter((f) => f.startsWith(KERNELS))
-  .sort()
-
-const next = `${JSON.stringify({ ...withoutFiles, files }, null, 2)}\n`
-
-if (process.argv.includes('--check')) {
-  if (next === text) {
-    console.log(`gen-lowest-project: tsconfig.lowest.json names all ${files.length} edge kernels the lowest folders read.`)
-    process.exit(0)
-  }
-  const was = new Set(listed)
-  const now = new Set(files)
-  const added = files.filter((f) => !was.has(f))
-  const gone = listed.filter((f) => !now.has(f))
-  console.error('gen-lowest-project: tsconfig.lowest.json is behind what the lowest folders import.')
-  for (const f of added) console.error(`  to add: ${f}`)
-  for (const f of gone) console.error(`  to take off: ${f}`)
-  if (!added.length && !gone.length) console.error('  the list is right and the file is not as this script writes it.')
-  console.error('Run: node scripts/gen-lowest-project.mjs')
+let result
+try {
+  result = check ? readLowestKernels(root) : writeLowestKernels(root)
+} catch (e) {
+  console.error(`gen-lowest-project: ${e && e.message ? e.message : String(e)}`)
   process.exit(1)
 }
 
-writeFileSync(configPath, next)
-console.log(`gen-lowest-project: wrote ${files.length} edge kernels into tsconfig.lowest.json.`)
+if (!check) {
+  console.log(`gen-lowest-project: wrote ${result.files.length} edge kernels into ${KERNEL_LIST}.`)
+  process.exit(0)
+}
+if (!result.behind) {
+  console.log(`gen-lowest-project: ${KERNEL_LIST} names all ${result.files.length} edge kernels the lowest folders read.`)
+  process.exit(0)
+}
+console.error(`gen-lowest-project: ${KERNEL_LIST} is behind what src/lib, src/utils, src/types and src/constants import.`)
+for (const f of result.added) console.error(`  to add: ${f}`)
+for (const f of result.gone) console.error(`  to take off: ${f}`)
+if (!result.added.length && !result.gone.length) console.error('  the list is right and the file is not as this script writes it.')
+console.error(`Run: npm run gen:lowest-project, and commit ${KERNEL_LIST}. npm run typecheck writes it for its own run either way.`)
+process.exit(1)
