@@ -10,7 +10,12 @@
  *   the same rule the estimator's read policy follows. A digital twin reads as an estimator and opens none.
  * - An estimator in training opens none either (punch list #403, the owner's second decision of 2026-11-22): a
  *   training account reads the line and is refused the signed file. The other openers are as they were.
- * - Everyone else is refused, an assistant among them, who reads the row and not the file.
+ * - The office opens a signed form that asks for no hidden number (punch list #439, the person's yes of 2026-11-29:
+ *   "May the office open a signed form's file, when it asks for no hidden number?"). The office here is an assistant,
+ *   and a leader who is not pay-approved. A form asks for a hidden number when its layout has a box marked sensitive,
+ *   or when the signed row keeps a hint of one: a W-9, a direct deposit form, an I-9. Those stay as they were. A
+ *   vendor's NDA made into a form asks for none, so the office that sent it can open what came back.
+ * - Everyone else is refused.
  * - A signed hours statement is payroll data and opens for a dev and the controller alone (the call of 2026-11-02).
  */
 
@@ -33,10 +38,12 @@ export interface FormPdfRefusal {
  * What the caller is to the gate, from their account row alone: `always` opens every signed form, `master` needs the
  * pay-approved list, `estimator` needs the paper to be an outside company's, and `none` is refused whatever the paper.
  */
-export type FormPdfOpener = 'always' | 'master' | 'estimator' | 'none'
+export type FormPdfOpener = 'always' | 'master' | 'office' | 'estimator' | 'none'
 
 export const FORM_PDF_REFUSALS = {
-  role: 'Only a dev, controller, or pay-approved master can open a signed form.',
+  role: 'Only the office opens a signed form.',
+  /** For the office, on a form that asks for a hidden number. */
+  hidden: 'This form holds a hidden number. It opens for a dev, the controller or a pay-approved master.',
   twin: 'A digital twin cannot open a signed form.',
   hoursStatement: 'A signed hours statement opens for a dev or the controller alone.',
   estimator: 'An estimator opens a signed form of an outside company, and no other.',
@@ -50,6 +57,7 @@ export function formPdfOpener(caller: FormPdfCaller | null | undefined): FormPdf
   const role = caller?.role ?? ''
   if (role === 'dev' || role === 'controller') return 'always'
   if (role === 'master_technician') return 'master'
+  if (role === 'assistant' && !caller?.is_digital_twin) return 'office'
   if (role === 'estimator' && !caller?.is_digital_twin && !caller?.read_only) return 'estimator'
   return 'none'
 }
@@ -62,6 +70,27 @@ export interface FormPdfFacts {
   hoursStatement?: boolean
   /** The database's answer for an estimator: the paper is with an outside company (`estimator_reads_paper`). */
   estimatorReads?: boolean
+  /** The form asks for no hidden number (`formAsksNoHiddenNumber`). Only a plain yes opens for the office. */
+  noHiddenNumber?: boolean
+}
+
+/**
+ * True when a signed form asks for no hidden number: its layout is on file with no box marked sensitive, and the
+ * signed row keeps no hint of a hidden answer. The hints are the row's own record of what was typed, so a layout
+ * changed after the signing cannot open an older file that holds a number. A layout that did not read is no yes.
+ */
+export function formAsksNoHiddenNumber(schema: unknown, hints: unknown): boolean {
+  const boxes = (schema as { boxes?: unknown } | null | undefined)?.boxes
+  if (!Array.isArray(boxes)) return false
+  if (!boxes.every((b) => b != null && typeof b === 'object' && (b as { sensitive?: unknown }).sensitive !== true)) return false
+  if (hints == null) return true
+  return typeof hints === 'object' && !Array.isArray(hints) && Object.keys(hints as Record<string, unknown>).length === 0
+}
+
+/** The office's own rule: never a signed hours statement, and a form only when it asks for no hidden number. */
+function officeRefusal(facts: FormPdfFacts): FormPdfRefusal | null {
+  if (facts.hoursStatement) return refuse(FORM_PDF_REFUSALS.hoursStatement)
+  return facts.noHiddenNumber === true ? null : refuse(FORM_PDF_REFUSALS.hidden)
 }
 
 /**
@@ -77,9 +106,11 @@ export function formPdfRefusal(caller: FormPdfCaller | null | undefined, facts: 
     return refuse(caller.is_digital_twin ? FORM_PDF_REFUSALS.twin : caller.read_only ? FORM_PDF_REFUSALS.training : FORM_PDF_REFUSALS.role)
   }
   if (opener === 'master') {
-    if (!facts.payApprovedMaster) return refuse(FORM_PDF_REFUSALS.role)
+    // A leader who is not pay-approved opens what the office opens.
+    if (!facts.payApprovedMaster) return officeRefusal(facts)
     return facts.hoursStatement ? refuse(FORM_PDF_REFUSALS.hoursStatement) : null
   }
+  if (opener === 'office') return officeRefusal(facts)
   // An estimator: only a paper the database says is an outside company's, and never a signed hours statement. The
   // paper's own refusal comes first, so a paper they cannot read is never named as a statement.
   if (facts.estimatorReads !== true) return refuse(FORM_PDF_REFUSALS.estimator)

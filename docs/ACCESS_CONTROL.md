@@ -1033,6 +1033,7 @@ The switch for all is the `app_settings` row `person_paper_reminders_v1`, which 
 Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words or clauses for the four roles that send a paper, and only for a row the caller's own policy reads: an archived account is refused.
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
+Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.
 The signer's copy is emailed by `accept-contract` as the service role, to the address the paper kept, and to nobody else.
 
 **Hours statements** (v2.6097, `20261030030000_hours_statements.sql`, punch list #212): `hours_statements` — **read / insert / update / delete** through `can_touch_hours_statement(with_pay)`: a dev or the controller (`is_dev() OR is_controller()`, since v2.6450's `20261103063000_hours_statement_payroll_roles.sql` — the paper is payroll data, Diane's call of 2026-11-02;
@@ -2175,6 +2176,7 @@ the row keeps `form_values` (non-sensitive) and `form_hints` (last four).
 The row stays readable to the contracts roles as before.
 **Opening the PDF** goes only through `open-contract-form-pdf`: `dev`, `controller`, or a `master_technician` present in `pay_approved_masters`;
 since v2.8108 an `estimator` too, for a paper that is with an outside company and no other (punch list #403, above under Documents → Agreements);
+since v2.8934 an `assistant` and a `master_technician` who is not pay-approved too, for a form that asks for no hidden number (no sensitive box in its layout, no `form_hints` on its row) and no other;
 each open is logged in `contract_form_pdf_opens`, which a dev and the controller read and nobody signed in can write, and since v2.8108 the link is handed over only once that line is kept.
 Since v2.8323 (punch list #403, the owner's fourth decision of 2026-11-22, `20261123030000_form_pdf_opens_outlive_paper.sql`) a line of that log outlives its paper: deleting a paper empties the line's link and leaves the line, with the paper's name and who it was with kept on it, and who reads the log is unchanged.
 No client-side storage policy exists on that bucket.
@@ -2184,6 +2186,7 @@ the signer page receives a 15-minute signed URL from `get-contract-for-signer`.
 **Enter from paper** (v2.2801): `contract-form-paper-entry` lets dev · master_technician · assistant · controller key a hand-filled form into a person's row as signed on paper (the roles that may insert person copies);
 it files the scan alongside the flattened PDF in `contract-form-pdfs`.
 Opening the scan goes through `open-contract-form-pdf` with `which: 'scan'` — the same dev / controller / pay-approved-master gate and the same `contract_form_pdf_opens` log.
+Since v2.8934 the scan follows the gate's office rule as the PDF does.
 
 **Two-party forms** (v2.2802): `complete-contract-form-office` lets dev · master_technician · assistant · controller fill a form's `party: 'office'` boxes on the filed PDF and flatten it (the I-9's Section 2), provided the row is readable under their own RLS.
 The signer never sees office boxes;
