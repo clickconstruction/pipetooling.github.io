@@ -12,8 +12,8 @@ summary: >
   the call it needs, then proposes one rule for a day's money that both screens draw from.
 next: Piece 3, a typed-in check's day, once #437's piece 3 is on main. Pieces 1 and 2 are built. Piece 4 follows piece 3.
 size: L as a train of four (S · S · M · M)
-blocker: Piece 3 waits on #437's piece 3. Calls 2 to 4 are taken on the card's picks.
-ask: owner · look · Calls 2 to 4 were taken on the card's own picks in run 10. Say so if one should go the other way.
+blocker: Piece 3 waits on #437's piece 3. Calls 2 to 4 are picked on the default by the managing session, run 10.
+ask: owner · look · Calls 2 to 4 were picked on the default by the managing session in run 10, on your word of 2026-11-29. Say so if one should go the other way.
 opinion: pieces 1 and 2 are built; build piece 3 when #437's piece 3 lands, then piece 4
 ---
 
@@ -46,9 +46,9 @@ A Stripe payment, a bank transfer typed by hand and a credit in kind already agr
 ## The four calls
 
 1. **Which day does a check count on?** The day it was typed in, or the day the bank posts it. Diane's rule of 2026-11-24 for a held check (#437) is that a check counts when the bank posts it. If that rule holds here, By day paid moves a typed-in check to its deposit's day and shows it apart until then, as Money in's drawer does. **Answered 2026-11-25 (UTC) in the managing session:** *The day the bank posts it, the same rule as #437.* That is quoted from that session's record of the user's answers. One question was left open by it: #437's rule has had two days since its own call 1, the day the bank posts a check and the later day the bank names, on which the check is counted. Once a check is counted, does By day paid show it on the day the bank posted it, where Money in shows the deposit, or on the named day? The same question is on [#437](./held-check/README.md). **Answered later on 2026-11-25 (UTC) in the managing session, and it amends the answer above.** Asked *Once a check counts, which day does By day paid show it on?*, the answer was typed, quoted from that session's record of the user's answers: "The day the bank names because sometimes checks clear instantly". The two answers side by side: the first, *The day the bank posts it, the same rule as #437*, and the later one, the day the bank names. They differ, and the later one stands: By day paid shows a counted check on the bank's named day, the day #437's call 1 counts it. A check the bank clears at once has one day, so the two agree there. Left open by it: the question was asked of By day paid alone, and Money in shows a deposit on the day it posts, so between the two days the screens can still differ. Pieces 3 and 4 weigh that before one rule feeds both.
-2. **Does a payment whose check came back leave a day's figure?** Suggested: By day paid keeps the line, marks it *Came back*, and takes it out of the figure while the return case is open. **Picked on the default, run 10, and built (v2.8865).**
-3. **One day for the week to start?** Money in's week runs Monday to Sunday. By day paid's **This week** tile starts on Sunday. Suggested: leave both, since each matches the screen around it, and keep the sentence in the guide that says so. **Picked on the default, run 10.** Nothing to build.
-4. **Should Money in name what By day paid leaves out, the way By day paid now names deposits?** Suggested: no. Once the cases above are closed there is nothing left to name. **Picked on the default, run 10.** Nothing to build.
+2. **Does a payment whose check came back leave a day's figure?** Suggested: By day paid keeps the line, marks it *Came back*, and takes it out of the figure while the return case is open. **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29, and built (v2.8865).**
+3. **One day for the week to start?** Money in's week runs Monday to Sunday. By day paid's **This week** tile starts on Sunday. Suggested: leave both, since each matches the screen around it, and keep the sentence in the guide that says so. **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29.** Nothing to build.
+4. **Should Money in name what By day paid leaves out, the way By day paid now names deposits?** Suggested: no. Once the cases above are closed there is nothing left to name. **Picked on the default by the managing session, run 10, on the person's word of 2026-11-29.** Nothing to build.
 
 ## The pieces
 
