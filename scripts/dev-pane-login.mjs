@@ -16,28 +16,25 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { envFileOrder, mergeEnvTexts } from './lib/envFiles.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SITE = 'https://clicktooling.com'
 const EMAIL = 'robert@douglasmining.com'
 
-function readEnvLocal() {
-  // A worktree symlinks or copies .env.local from the main checkout; fall back to the main checkout's own file.
-  const candidates = [join(ROOT, '.env.local'), join(ROOT, '..', '..', '..', '.env.local')]
-  const file = candidates.find((p) => existsSync(p))
-  if (!file) throw new Error('.env.local not found beside the repo or in the main checkout')
-  return Object.fromEntries(
-    readFileSync(file, 'utf8')
-      .split('\n')
-      .filter((l) => l.includes('=') && !l.trim().startsWith('#'))
-      .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '')]),
-  )
+// Vite layers `.env` and `.env.local`, and a checkout may keep the project's address in the first and the secret in
+// the second (finding 468). A worktree falls back to the main checkout's two files for whatever its own do not hold.
+function readEnv() {
+  const worktree = ROOT.includes('/.claude/worktrees/')
+  const files = envFileOrder(ROOT, worktree ? join(ROOT, '..', '..', '..') : null).filter((p) => existsSync(p))
+  if (files.length === 0) throw new Error('no .env or .env.local beside the repo or in the main checkout')
+  return mergeEnvTexts(files.map((p) => readFileSync(p, 'utf8')))
 }
 
-const env = readEnvLocal()
+const env = readEnv()
 const need = (k) => {
   if (!env[k]) {
-    console.error(`${k} is not in .env.local`)
+    console.error(`${k} is not in .env or .env.local`)
     process.exit(1)
   }
   return env[k]
