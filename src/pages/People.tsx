@@ -12,6 +12,7 @@ import { isControllerOrDev } from '../lib/doorRoles'
 import { canManageActivityGrants, canPickOfficeJob, canSeePayrollViews, canSeeReviewTab, canSeeScoreboardTab, canUseUsersTags } from '../lib/people/peopleDoorGates'
 import {
   PEOPLE_TAB_GROUP_MEMORY_KEY,
+  fallbackViewFor,
   groupOfTab,
   isPeopleTab,
   landingViewForGroup,
@@ -810,6 +811,19 @@ export default function People() {
         setActiveTab('users')
         return
       }
+      // HR is a dev's alone, and its render site is gated. A link to it opened by anyone else drew Paperwork with no
+      // section chosen and an empty page (punch list #315). Once the role is read it lands on the group's first
+      // section that person may open, and the file's person and theme leave the address with it.
+      if (accessResolved && tab === 'hr' && !isDev) {
+        const target = fallbackViewFor('hr', { contracts: canAccessContracts, licenses: canAccessLicenses, writeups: canAccessContracts })
+        setSearchParams((p) => {
+          const next = new URLSearchParams(p)
+          next.set('tab', target)
+          return dropHrPersonParams(next)
+        }, { replace: true })
+        setActiveTab(target)
+        return
+      }
       setActiveTab(tab)
     } else if (!tab) {
       setSearchParams((p) => {
@@ -818,7 +832,7 @@ export default function People() {
         return next
       }, { replace: true })
     }
-  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessOverheadTab, canAccessPay, canOpenHoursTab, accessResolved, roleGateBounce, setSearchParams])
+  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessLicenses, canAccessOverheadTab, canAccessPay, canOpenHoursTab, accessResolved, isDev, roleGateBounce, setSearchParams])
 
   useEffect(() => {
     if (searchParams.get('tab') !== 'contracts') return

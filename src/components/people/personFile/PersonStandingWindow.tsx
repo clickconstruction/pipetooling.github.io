@@ -4,18 +4,24 @@
  * a question about a past month had no answer on the file. Each stretch has its first day, its last day while it is
  * closed, and where the fact comes from. A stretch is closed by its last day and taken off with a reason, never
  * deleted. Every write goes through `dev_engagement_write`; the words come from `lib/people/personEngagements.ts`.
+ *
+ * A stretch on file draws one fact a line, its days apart from the words around them (v2.8959, the audit's fault:
+ * the days stood inside a sentence). On a phone every press in the window stands a fingertip tall, by the app's one
+ * rule for a shell.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import { EmptyState } from '../../EmptyState'
+import { ValueLine, ValueLines, WorkedOutValue } from '../../valuesInPlace/ValuesInPlace'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
+import { phoneThumbPressesCss } from '../../../lib/phonePress'
 import {
   ENGAGEMENT_KINDS,
   ENGAGEMENT_SOURCES,
   engagementChangePayload,
   engagementClosePayload,
+  engagementDayLabel,
   engagementDraftProblem,
   engagementKindWords,
-  engagementLineWords,
   engagementOpenPayload,
   engagementWithdrawPayload,
   liveEngagements,
@@ -52,6 +58,9 @@ const SOURCE_LABEL: Record<EngagementSource, string> = {
   record: 'A record on file',
   other: 'Another source',
 }
+
+/** On a phone every press in the window stands a fingertip tall (the audit of 2026-11-20 read them under 44 px). */
+const STANDING_THUMB_CSS = phoneThumbPressesCss('[data-person-standing]')
 
 type Form = 'record' | 'change' | 'end' | null
 const EMPTY = { kind: 'employee' as string, startedOn: '', endedOn: '', source: 'contract' as string, sourceRef: '', note: '' }
@@ -173,7 +182,8 @@ export function PersonStandingWindow({
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 760, padding: 'calc(var(--app-top-chrome, 0px) + 1.5rem) 0.75rem 1.5rem', overflowY: 'auto' }} onClick={() => (busy ? null : onClose())}>
-      <div role="dialog" aria-modal="true" aria-labelledby="person-standing-title" data-testid="person-standing-window" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 12, padding: '1.1rem 1.2rem 1rem', width: '100%', maxWidth: 560, boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="person-standing-title" data-testid="person-standing-window" data-person-standing onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 12, padding: '1.1rem 1.2rem 1rem', width: '100%', maxWidth: 560, boxShadow: '0 12px 40px rgba(0,0,0,0.25)' }}>
+        <style>{STANDING_THUMB_CSS}</style>
         <h3 id="person-standing-title" style={{ margin: '0 0 0.15rem', fontSize: '1.05rem' }}>
           Standing
         </h3>
@@ -195,8 +205,22 @@ export function PersonStandingWindow({
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.45rem' }}>
               {[...stretches].reverse().map((e) => (
                 <li key={e.id} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.5rem 0.65rem' }}>
-                  <div style={{ fontSize: '0.84rem' }}>{engagementLineWords(e)}</div>
-                  {e.sourceRef.trim() || e.note.trim() ? <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>{[e.sourceRef.trim(), e.note.trim()].filter(Boolean).join(' · ')}</div> : null}
+                  <div style={{ fontSize: '0.84rem' }}>
+                    <ValueLines>
+                      <ValueLine label="As">
+                        <WorkedOutValue>{engagementKindWords(e.kind)}</WorkedOutValue>
+                      </ValueLine>
+                      <ValueLine label="First day">
+                        <WorkedOutValue>{engagementDayLabel(e.startedOn)}</WorkedOutValue>
+                      </ValueLine>
+                      <ValueLine label="Last day">{e.endedOn === null ? 'Still engaged' : <WorkedOutValue>{engagementDayLabel(e.endedOn)}</WorkedOutValue>}</ValueLine>
+                      <ValueLine label="The fact comes from">
+                        {SOURCE_LABEL[e.source]}
+                        {e.sourceRef.trim() ? ` · ${e.sourceRef.trim()}` : ''}
+                      </ValueLine>
+                      {e.note.trim() ? <ValueLine label="Note">{e.note.trim()}</ValueLine> : null}
+                    </ValueLines>
+                  </div>
                   {canWrite && takingOff !== e.id ? (
                     <button
                       type="button"

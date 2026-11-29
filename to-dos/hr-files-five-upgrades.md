@@ -260,7 +260,7 @@ A second session read every PR of the train, checked the live policies and grant
 **Found, waiting on the owner.** Each needs a migration or his choice.
 **Answered 2026-11-25 (UTC) in the managing session:** fix the leak and the audit's smaller faults, *Fix all of them; the leak closed by revoking the direct grants.*
 It is quoted from that session's record of the user's answers.
-The first of the nine below is fixed in v2.8727, v2.8730 and v2.8739, built on 2026-11-27; see its bullet for which migration is pushed. The other eight are not fixed.
+The first of the nine below is fixed in v2.8727, v2.8730 and v2.8739, built on 2026-11-27; see its bullet for which migration is pushed. Three more are mended in v2.8959, each struck through below: the press heights, Standing…'s dates and what *Waiting on you* reads. The rest are not fixed.
 The leak is the first bullet, and of the two fixes it names the answer takes the first, to revoke the direct grants.
 **v2.8730 (#10075, merged 2026-11-27) is the leak's first step, the correction links' half.** The HR tab writes a correction link, and takes one off, through the HR door `dev_hr_entry_write`. It is the client alone. The second step is its own migration, which revokes INSERT and UPDATE on the links from the signed-in role.
 
@@ -275,15 +275,15 @@ The leak is the first bullet, and of the two fixes it names the answer takes the
 - The kept-plan door skips its counsel-only document check for a document id with a stray space. The seat's call log keeps the words of the older HR verbs, counsel-only ones too; the log is a dev's alone.
 - The fact strip reads a change dated ahead as today's standing. The kernel is the seat's too, so the fix needs a deploy.
 - `apply_engagement` answers *already applied* when a stretch is recorded, taken off and recorded again alike. `search_case` hides a failed read of the links.
-- The words on a refused write are the database's own. The presses in Standing… and the Case view are under 44 px tall. Standing… draws its dates inside sentences.
-- *Waiting on you* reads the oldest 200 waiting and stale plans, and a stale plan is never removed. Past 200, the newest waiting plans would fall off the list. Three plans exist today. (From v2.8071.)
+- The words on a refused write are the database's own. ~~The presses in Standing… and the Case view are under 44 px tall. Standing… draws its dates inside sentences.~~ The last two are mended in v2.8959: on a phone every press in both stands 44 px, and a stretch reads one fact a line with its days apart. Not yet looked at on the live site.
+- ~~*Waiting on you* reads the oldest 200 waiting and stale plans, and a stale plan is never removed. Past 200, the newest waiting plans would fall off the list. Three plans exist today. (From v2.8071.)~~ Mended in v2.8959: the list reads every waiting plan by itself, up to 200, and the stale ones of the last days apart. Past 200 waiting, a line says how many more wait.
 - The entry composer keeps its typed words when another person's file is opened with the composer open. Clearing them is a choice, and the fault is older than this train. (From v2.8082.)
 
 **Walked on 2026-11-23** (the two walks recorded on 2026-11-22 as still owed). Each on `ZZ Test Hand` only, with made-up words.
 
 - **The plan hash on a long log row (v2.8102): holds.** On the seat, as a dev, a `plan_hr_entry` of 4,174 characters, one long made-up entry, was applied at 18:39:37 UTC. Its `dev_mcp_calls` row keeps `args` as `{ preview, plan_hash, truncated: true }`. The same apply sent 20 seconds later was refused: *Nothing written: this plan was already applied on this person …*.
 - **Waiting on you, live (v2.7125, v2.8071): holds.** A plan kept with `keep: true` showed on clicktooling.com, People → Paperwork → HR, as **Waiting on you (1)**. The row read the name as a press, *an HR entry*, the chip *waiting today*, who kept it and when, and the plan's words. The name opened the file, which showed the plan too. After `drop_kept_plan`, a reload showed no *Waiting on you*.
-- **The assistant sees no HR (v2.7125): holds.** Under Settings → View as the Sample assistant, People → Paperwork shows Contracts, Licenses and Writeups, and no HR. A cold load of `/people?tab=hr` as the assistant draws Paperwork with none of its sections chosen and an empty page below, with no HR words. Nothing leaks, but the page names no next press: see *Loose ends*.
+- **The assistant sees no HR (v2.7125): holds.** Under Settings → View as the Sample assistant, People → Paperwork shows Contracts, Licenses and Writeups, and no HR. A cold load of `/people?tab=hr` as the assistant draws Paperwork with none of its sections chosen and an empty page below, with no HR words. Nothing leaks, but the page names no next press: see *Loose ends*, mended in v2.8959.
 - Left on production by these walks: the long made-up entry on `ZZ Test Hand`'s file, its log rows, and the dropped kept plan `ff8956d7-cf58-4ee9-b7c8-e6bc82e2f37e`. All three sit on the test person only.
 
 **Loose ends** (recorded 2026-11-22). None of them is the owner's call.
@@ -291,7 +291,7 @@ The leak is the first bullet, and of the two fixes it names the answer takes the
 - The words of `plan_hr_entry` and `plan_person_doc` said to take `person_id` from `find_person`. That verb answers a login's `users.id`, and the doors take the roster row's `people.id`. Seen 2026-11-20. v2.8316 (server 0.127.0) makes both say what `plan_case` and `plan_engagement` say, in the two descriptions and the two refusals. Three more lines carry the same pointer and belong to other threads: the `tag.person` refusal in `devMcpMailTag.ts` and two lines of `devMcpTrips.ts`.
 - v2.8061 and v2.8082 are held by render tests alone. A live walk of v2.8061 needs a read that fails. One of v2.8082 needs a second test file, which this card's rule does not allow.
 - ~~A cold load of `/people?tab=hr&person=<people.id>` dropped the person on 2026-11-13, and again twice on 2026-11-23.~~ Fixed by v2.8387 on the owner's word of 2026-11-23 to fix the small faults, not walked live yet.
-- As the assistant, a cold load of `/people?tab=hr` draws an empty Paperwork page with no section chosen (2026-11-23). It shows nothing it should not, but an empty state names the next press, so the page could fall back to Contracts.
+- ~~As the assistant, a cold load of `/people?tab=hr` draws an empty Paperwork page with no section chosen (2026-11-23). It shows nothing it should not, but an empty state names the next press, so the page could fall back to Contracts.~~ Mended in v2.8959: once the role is read, the link lands on the first section of Paperwork that person may open, else on Users, and the file's person leaves the address. Not yet looked at on the live site.
 - The branch `claude/315-hr-seat-section-freshness` is still on GitHub. Its work is on main as v2.8197, so it can be deleted.
 
 ## How to verify each PR

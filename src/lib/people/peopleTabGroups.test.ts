@@ -3,6 +3,7 @@ import {
   PEOPLE_TABS,
   PEOPLE_TAB_GROUPS,
   PEOPLE_TAB_LABELS,
+  fallbackViewFor,
   groupOfTab,
   isPeopleTab,
   landingViewForGroup,
@@ -65,6 +66,18 @@ describe('peopleTabGroups', () => {
     const groups = visibleTabGroups(assistant)
     expect(groups.find((g) => g.id === 'pay')?.views).toEqual(['hours'])
     expect(groups.find((g) => g.id === 'fleet')?.views).toEqual(['vehicles'])
+  })
+
+  it('a cold link to a view the user may not open lands on its group’s first open view, else on Users (punch list #315)', () => {
+    // The assistant, sent a link to HR: Paperwork's first section.
+    expect(fallbackViewFor('hr', { contracts: true, licenses: true, writeups: true })).toBe('contracts')
+    // A person with Licenses alone lands there, never on a section they cannot open.
+    expect(fallbackViewFor('hr', { licenses: true })).toBe('licenses')
+    // Nothing open in the group: Users. A view never falls back to itself.
+    expect(fallbackViewFor('hr', {})).toBe('users')
+    expect(fallbackViewFor('hr', { hr: true })).toBe('users')
+    // A view of another group is never the answer.
+    expect(fallbackViewFor('hr', { hours: true, vehicles: true })).toBe('users')
   })
 
   it('landing on a group uses the remembered view when still visible, else the first visible view', () => {
