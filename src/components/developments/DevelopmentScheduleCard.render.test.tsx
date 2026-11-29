@@ -78,10 +78,10 @@ function seeded(over: Partial<MemoryStart> = {}): MemoryStart {
 }
 
 let mayDecide = true
-function Harness({ db, far = true }: { db: MemoryStart; far?: boolean }) {
+function Harness({ db, far = true, jobs = JOBS }: { db: MemoryStart; far?: boolean; jobs?: typeof JOBS }) {
   // The io is made once a mount, so a press reads the same rows it wrote and the read is not asked for again on every draw.
   const [io] = useState(() => memoryStartChecksIo(db))
-  const read = useSiteStartChecks({ developmentId: 'dev-1', jobs: JOBS, contact: 'Ray', far, enabled: true, io })
+  const read = useSiteStartChecks({ developmentId: 'dev-1', jobs, contact: 'Ray', far, enabled: true, io })
   return (
     <>
       <span data-testid="shows">{String(read.shows)}</span>
@@ -89,8 +89,8 @@ function Harness({ db, far = true }: { db: MemoryStart; far?: boolean }) {
     </>
   )
 }
-async function mount(db: MemoryStart, far = true) {
-  renderWithProviders(<Harness db={db} far={far} />)
+async function mount(db: MemoryStart, far = true, jobs = JOBS) {
+  renderWithProviders(<Harness db={db} far={far} jobs={jobs} />)
   await settle()
   await settle()
 }
@@ -181,6 +181,24 @@ describe('the Schedule look', () => {
     expect((card('top').querySelector('[data-schedule-sentence]') as HTMLElement).textContent).toBe('Waiting on Ray for 1 thing. We decide by Sat Nov 21, in 4 days.')
     expect((card('rough').querySelector('[data-schedule-sentence]') as HTMLElement).textContent).toBe('1 thing open. Nothing to do until Dec 19.')
     expect((card('trim').querySelector('[data-schedule-sentence]') as HTMLElement).textContent).toBe('Nobody has written what must be true before this stage.')
+  })
+
+  it('v2.8906 · two jobs on one part with the same stage each name their job, and every other card keeps the short head', async () => {
+    const head = (id: string) => (card(id).querySelector('[data-schedule-head]') as HTMLElement).textContent
+    // One job a part: no card names its job.
+    await mount(seeded())
+    await waitFor(() => expect(cards().length).toBe(4))
+    expect(['under', 'top', 'rough', 'trim'].map(head)).toEqual(['Bunkhouse · Underground', 'Lodge · Top Out', 'Bunkhouse · Rough In', 'Lodge · Trim Set'])
+    cleanup()
+    // A third job stands on the Lodge too, with a Top Out of its own.
+    const base = seeded()
+    const db = memoryStart({ lines: [...base.lines, line('top3', 'j3', 'Top Out', ['2026-12-15', '2026-12-19'])], rows: base.rows })
+    await mount(db, true, [...JOBS, { id: 'j3', label: 'J2103', part: 'Lodge' }])
+    await waitFor(() => expect(cards().length).toBe(5))
+    expect(head('top')).toBe('Lodge · Top Out · J2101')
+    expect(head('top3')).toBe('Lodge · Top Out · J2103')
+    // The Lodge's other stage and the Bunkhouse's stages read as before.
+    expect(['under', 'rough', 'trim'].map(head)).toEqual(['Bunkhouse · Underground', 'Bunkhouse · Rough In', 'Lodge · Trim Set'])
   })
 
   it('names the one press by what comes next', async () => {
