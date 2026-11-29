@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { indexMatters, type LegalEntryRow, type LegalFirmRow, type LegalMatterJobRow, type LegalMatterRow, type LegalRecipientRow } from '../lib/legal/legalMatters'
 import { countiesByFirm as countiesByFirmOf, savedCoverage, type CountyCover, type LegalFirmCountyRow } from '../lib/legal/firmCounties'
 import { classifyLegalRead, legalReadRetryDelay, type LegalReadState } from '../lib/legal/legalTablesRead'
+import { legalRpcData, legalRpc } from '../lib/legal/legalRpc'
 
 // The legal_* tables land with the v2.3313 migration; until the generated types
 // catch up (and on a checkout ahead of the push) the reads go through an untyped client.
@@ -157,18 +158,6 @@ export function useLegalMatters(enabled: boolean): LegalMattersData {
   }
 }
 
-/** Like `legalRpc`, with the RPC's own answer (e.g. `matter_id` from `legal_mark_attorney_ready`). */
-export async function legalRpcData(fn: string, args: Record<string, unknown>): Promise<{ error: string | null; data: Record<string, unknown> | null }> {
-  const { data, error } = await db.rpc(fn, args)
-  if (error) return { error: error.message, data: null }
-  const rec = (data ?? null) as Record<string, unknown> | null
-  return rec && typeof rec.error === 'string' ? { error: rec.error, data: rec } : { error: null, data: rec }
-}
+/** The two calls every legal write goes through. Both live in `src/lib/legal/legalRpc.ts`, so a person's matter can write without reading this hook (punch list #434). */
+export { legalRpcData, legalRpc }
 
-/** Typed wrappers over the PR 2 RPCs; each resolves to an error message or null. */
-export async function legalRpc(fn: string, args: Record<string, unknown>): Promise<string | null> {
-  const { data, error } = await db.rpc(fn, args)
-  if (error) return error.message
-  const rec = (data ?? null) as { error?: string } | null
-  return rec && typeof rec.error === 'string' ? rec.error : null
-}

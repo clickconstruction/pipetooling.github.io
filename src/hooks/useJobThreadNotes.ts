@@ -31,22 +31,14 @@ import { jobActivityEventsFromRpc } from '../lib/jobActivityEventsFromRpc'
 import { parsePaymentPromisesRpc, promisesOnJob } from '../lib/jobs/paymentPromises'
 import { paymentPromisesToActivityEvents } from '../lib/jobs/promiseActivityEvents'
 import { sortJobThreadActivity } from '../lib/jobThreadActivitySort'
+import type { JobThreadNoteStats } from '../lib/jobs/jobActivityBoxFeed'
 
 export type { JobThreadStampKind } from '../lib/jobThreadNoteStampBody'
 
 type ToastFn = (message: string, type: 'success' | 'info' | 'warning' | 'error') => void
 
-export type JobThreadNoteStats = {
-  note_count: number
-  last_note_at: string | null
-  last_note_body: string | null
-  last_note_author_name: string | null
-  report_count: number
-  last_report_at: string | null
-  last_report_author_name: string | null
-  last_report_template_name: string | null
-  last_report_preview: string | null
-}
+/** A job's note and report counts with the newest of each. The type lives in `src/lib/jobs/jobActivityBoxFeed.ts`, beside the kernel that reads them (punch list #434). */
+export type { JobThreadNoteStats }
 
 function rpcNum(v: unknown): number {
   if (typeof v === 'number' && !Number.isNaN(v)) return v

@@ -1,4 +1,4 @@
-import type { LienDeskData } from '../../hooks/useLienDeskData'
+import type { LienDeskData } from './lienDeskData'
 import type { LienCalendarJob } from './lienCalendar'
 import type { LienDeskEntry, LienDeskPile } from './lienDesk'
 import type { LienAffidavitGateKey, LienAffidavitPile } from './lienDeskAffidavits'
