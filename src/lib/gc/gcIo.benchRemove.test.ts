@@ -5,23 +5,39 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const next = vi.hoisted(() => ({ answer: { data: null as unknown, error: null as unknown, status: 200 }, calls: [] as { fn: string; args: Record<string, unknown> }[] }))
+const next = vi.hoisted(() => ({
+  answer: { data: null as unknown, error: null as unknown, status: 200 },
+  calls: [] as { fn: string; args: Record<string, unknown> | undefined }[],
+  /** The list’s read, a page at a time: what `gc_bench_holds` answers for each range asked. */
+  pages: [] as { company_id: string; hold: string | null }[][],
+  ranges: [] as { order: string; from: number; to: number }[],
+}))
 
 vi.mock('../supabase', () => ({
   supabase: {
-    rpc: (fn: string, args: Record<string, unknown>) => {
+    rpc: (fn: string, args?: Record<string, unknown>) => {
       next.calls.push({ fn, args })
-      return Promise.resolve(next.answer)
+      // The remove is awaited as it stands; the list’s read is ordered and paged first.
+      return Object.assign(Promise.resolve(next.answer), {
+        order: (column: string) => ({
+          range: (from: number, to: number) => {
+            next.ranges.push({ order: column, from, to })
+            return Promise.resolve(next.answer.error ? next.answer : { data: next.pages[next.ranges.length - 1] ?? [], error: null, status: 200 })
+          },
+        }),
+      })
     },
   },
 }))
 
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { BENCH_REMOVE_FAILED, BenchRemoveRefused } from './benchRemove'
-import { removeGcBenchCompany } from './gcIo'
+import { loadGcBenchHolds, removeGcBenchCompany } from './gcIo'
 
 beforeEach(() => {
   next.calls.length = 0
+  next.pages = []
+  next.ranges.length = 0
   next.answer = { data: null, error: null, status: 200 }
 })
 
@@ -47,5 +63,37 @@ describe('removeGcBenchCompany', () => {
     next.answer = { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }
     const lost = await removeGcBenchCompany('zz-walk').catch((e: unknown) => e)
     expect(lost).not.toBeInstanceOf(BenchRemoveRefused)
+  })
+})
+
+describe('loadGcBenchHolds (finding 338, part 3)', () => {
+  it('reads the function’s hold for every company on the bench, by company', async () => {
+    next.pages = [
+      [
+        { company_id: 'zz-clean', hold: null },
+        { company_id: 'zz-walk', hold: 'we emailed them' },
+      ],
+    ]
+    expect(await loadGcBenchHolds()).toEqual({ 'zz-clean': null, 'zz-walk': 'we emailed them' })
+    expect(next.calls).toEqual([{ fn: 'gc_bench_holds', args: undefined }])
+    // A stable order, so a second page never repeats or skips a company.
+    expect(next.ranges).toEqual([{ order: 'company_id', from: 0, to: 999 }])
+  })
+
+  it('reads past the first thousand companies', async () => {
+    const full = Array.from({ length: 1000 }, (_, i) => ({ company_id: `c${i}`, hold: null }))
+    next.pages = [full, [{ company_id: 'zz-last', hold: 'they were asked to quote' }]]
+    const holds = await loadGcBenchHolds()
+    expect(Object.keys(holds)).toHaveLength(1001)
+    expect(holds['zz-last']).toBe('they were asked to quote')
+    expect(next.ranges.map((r) => [r.from, r.to])).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ])
+  })
+
+  it('throws on a failed read, so the page keeps the screen’s own count', async () => {
+    next.answer = { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 }
+    await expect(loadGcBenchHolds()).rejects.toBeTruthy()
   })
 })

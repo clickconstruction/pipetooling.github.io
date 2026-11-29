@@ -8,7 +8,7 @@ import GcProjects from './GcProjects'
 import { renderSettled, settle, installDomShims } from '../test/renderSmokeMocks'
 import { recordNavClick } from '../lib/navClickTelemetry'
 import { GC_NEW_HERE_SEEN_KEY } from '../lib/gc/tour'
-import { askGcCompanies, carryGcTrade, loadGcBoardRows, loadGcProjects, logGcAskContact, markGcBidSent, setGcProjectMoney } from '../lib/gc/gcIo'
+import { askGcCompanies, carryGcTrade, loadGcBenchHolds, loadGcBoardRows, loadGcProjects, logGcAskContact, markGcBidSent, setGcProjectMoney } from '../lib/gc/gcIo'
 import { clinicBoardRows } from '../lib/gc/boardTestRows'
 import { boardStateFromRows } from '../lib/gc/boardRows'
 import { keepRoughAt, loadSchedule, loadScheduleWithHolds } from '../lib/gc/scheduleIo'
@@ -144,6 +144,7 @@ vi.mock('../lib/gc/gcIo', async () => {
     addGcCompany: vi.fn(),
     vetGcCompany: vi.fn(),
     setGcCompanyCoverage: vi.fn(),
+    loadGcBenchHolds: vi.fn(() => Promise.resolve({})),
     logGcAskContact: vi.fn(() => Promise.resolve()),
     logGcCustomerContact: vi.fn(() => Promise.resolve()),
     recordGcTradePromise: vi.fn(() => Promise.resolve('pr1')),
@@ -520,6 +521,23 @@ describe('GcProjects: the Project Board', () => {
     expect(document.querySelector('[data-gc-vet="hillside"]')).toBeTruthy()
     expect(document.querySelector('[data-gc-board-row="p1"]')).toBeNull()
     expect(document.querySelector('[data-gc-project="p1"]')).toBeTruthy()
+  })
+
+  it('v2.8899 · Trade partners reads the remove function’s own hold once it is open, and a held company shows no Remove press', async () => {
+    const base = clinicBoardRows()
+    // Alamo has nothing on its row, so the screen’s own count would offer the press.
+    const rows = clinicBoardRows({ companies: [...base.companies, { ...base.companies[0]!, id: 'alamo', name: 'Alamo Concrete', trades: ['Concrete'], address: '9 Main St, Boerne', vetting_status: 'new' }] })
+    vi.mocked(loadGcProjects).mockResolvedValueOnce(rows.projects)
+    vi.mocked(loadGcBoardRows).mockResolvedValueOnce(rows)
+    vi.mocked(loadGcBenchHolds).mockClear()
+    vi.mocked(loadGcBenchHolds).mockResolvedValueOnce({ alamo: 'we emailed them' })
+    await renderSettled(<GcProjects />, { loaded: () => screen.findByRole('navigation', { name: 'Jump to a stage' }) })
+    // Not read while the board is the view.
+    expect(loadGcBenchHolds).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Trade partners' }))
+    await waitFor(() => expect(loadGcBenchHolds).toHaveBeenCalledTimes(1))
+    expect(document.querySelector('[data-gc-partner="alamo"]')).toBeTruthy()
+    await waitFor(() => expect(document.querySelector('[data-gc-remove="alamo"]')).toBeNull())
   })
 
   it('a dev switches to Customers, which opens on its list (v2.5557) with By step one press away (Messages cut 4)', async () => {

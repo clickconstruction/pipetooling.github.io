@@ -941,17 +941,29 @@ export async function vetGcCompany(companyId: string, status: 'approved' | 'decl
  * their portal, an email we sent, a Messages thread, its form, an opened portal), puts the sub it came from back on
  * Prospects → Subs, and deletes the row. The client never
  * deletes `gc_companies` itself, and since v2.8792 (migration 20261128213100, punch list #449) the table refuses a
- * direct delete: before it the office's policy let one through, and the asks went with the row. The function's
- * name goes through `as never` until the types regen after the push, as `contact_for_prospect` did.
+ * direct delete: before it the office's policy let one through, and the asks went with the row.
  */
 export async function removeGcBenchCompany(companyId: string): Promise<void> {
   try {
-    taken(await supabase.rpc('gc_remove_bench_company' as never, { p_company_id: companyId } as never), 'remove the company from the bench')
+    taken(await supabase.rpc('gc_remove_bench_company', { p_company_id: companyId }), 'remove the company from the bench')
   } catch (e) {
     // The function's own refusal is passed on in its own words (finding 338): the row says the reason alone.
     if (e instanceof DatabaseError && e.code === 'P0001' && e.serverMessage) throw new BenchRemoveRefused(e.serverMessage)
     throw e
   }
+}
+
+/**
+ * The bench's one hold, as the list reads it (v2.8899, finding 338 part 3): `gc_bench_holds()` (migration
+ * 20261127165916) answers a row a company on the bench, its id and why `gc_remove_bench_company` would refuse it, null
+ * where the remove would work. It is the same hold the remove reads, so the press shows only where it would work. The
+ * office team reads it; anyone else reads no row, and a company with no row keeps the screen's own count
+ * (`canRemoveFromBench`). Paged in a stable order, as the companies' own read is. Throws on a failed read: the page
+ * falls back to the screen's count.
+ */
+export async function loadGcBenchHolds(): Promise<Record<string, string | null>> {
+  const rows = await fetchAllRows((from, to) => supabase.rpc('gc_bench_holds').order('company_id').range(from, to), 'load which companies can leave the bench')
+  return Object.fromEntries(rows.map((r) => [r.company_id, r.hold ?? null]))
 }
 
 /** Where a company's crews drive from and how far they go. Empty miles: no limit. */
