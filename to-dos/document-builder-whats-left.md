@@ -409,8 +409,8 @@ that built them, and nothing was pushed or deployed. In this order, each on a pe
 1. **Push `20261129052000_document_builder_picks.sql`**, alone, once its own PR is on main. It adds
    `document_builders.gc_picks`, the table `document_builder_picks` and `document_builder_picks_mark_read`.
    Nothing deployed reads any of it.
-2. **A types PR**, so `src/types/database.ts` names all three. Then the cast in
-   `src/lib/documentBuilder/gcPicksIo.ts` can go.
+2. **A types PR**, so `src/types/database.ts` names all three. Done: #10289 carries them, and
+   `src/lib/documentBuilder/gcPicksIo.ts` reads them with no cast.
 3. **Merge the second PR (v2.8860), then deploy `customer-portal` and `submit-portal-request`.** Before
    the push, the new kind answers a refusal and writes nothing, and the tab's card says the table is
    not there.
