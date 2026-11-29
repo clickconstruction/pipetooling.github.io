@@ -2303,7 +2303,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **Who**: whoever approves hours — `list_bulk_hours_alerts()` is `SECURITY DEFINER` with `WHERE is_dev() OR has_payroll_access() OR is_assistant()`;
   anyone else gets zero rows.
   Surfaced as the red **Hours added in bulk** item on the Dashboard's Needs You card (snooze / dismiss like the deletion notice);
-  thresholds on the dev-only **Settings → People & teams → Bulk hours alert** block.
+  thresholds on the **Settings → People & teams → Bulk hours alert** block, the owner's with a dev since v2.6755.
 - **What**: a read-side aggregate over `clock_typed_entries` (`kind = 'added'`, the typed-hours ledger below), one `(typist, time-bucket)` per burst with at least `bulk_hours_alert_days_v1` distinct **(person, day)** pairs — days, not sessions.
   **Look at them** opens the approvals queue on *Typed by hand* narrowed to that typist (`&typist=`).
 - **Scope**: **excludes the caller's own typing** by design — everyone else who approves hours sees it, so no burst is invisible to everyone.
