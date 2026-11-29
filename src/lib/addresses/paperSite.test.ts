@@ -19,6 +19,16 @@ describe('paperSiteOfEntry', () => {
     expect(paperSiteOfEntry({ key: key(QUARRY), address: `  ${QUARRY}  ` })).toEqual({ kind: 'address', key: key(QUARRY), address: QUARRY })
   })
 
+  it('carries the address’s development, by its id and its name together', () => {
+    expect(paperSiteOfEntry({ key: key(QUARRY), address: QUARRY, developmentId: 'd1', developmentName: ' Old Quarry  Ranch ' })).toEqual({ kind: 'address', key: key(QUARRY), address: QUARRY, development: { id: 'd1', name: 'Old Quarry Ranch' } })
+    // One without the other is no development: a line could not name it.
+    expect(paperSiteOfEntry({ key: key(QUARRY), address: QUARRY, developmentId: 'd1', developmentName: null })).toEqual({ kind: 'address', key: key(QUARRY), address: QUARRY })
+    expect(paperSiteOfEntry({ key: key(QUARRY), address: QUARRY, developmentId: null, developmentName: 'Old Quarry Ranch' })).toEqual({ kind: 'address', key: key(QUARRY), address: QUARRY })
+    // The row a send writes is the address's own, with or without a development beside it.
+    const inOne = paperSiteOfEntry({ key: key(QUARRY), address: QUARRY, developmentId: 'd1', developmentName: 'Old Quarry Ranch' })
+    expect(paperSiteColumns(inOne)).toEqual({ site_development_id: null, site_address_key: key(QUARRY), site_address: QUARRY, site_prints_address: false })
+  })
+
   it('refuses a key the row cannot keep, and cuts an address to what it takes', () => {
     expect(paperSiteOfEntry({ key: 'a'.repeat(SITE_KEY_MAX + 1), address: QUARRY })).toBeNull()
     expect(paperSiteOfEntry({ key: '', address: QUARRY })).toBeNull()

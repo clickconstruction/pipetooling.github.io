@@ -61,6 +61,14 @@ describe('addressesOnFile', () => {
     expect(find('11704')?.developmentName).toBeNull()
   })
 
+  it('carries the development’s id beside its name, and never one without the other', () => {
+    expect(find('90 Example')).toMatchObject({ developmentName: 'Sample Flats', developmentId: 'd2' })
+    // Two developments at one address name neither, and so does one the list of names does not hold.
+    expect(addressesOnFile([job('a', '5 A St', 'd1'), job('b', '5 A St', 'd2')], DEVS)[0]?.developmentId).toBeNull()
+    expect(addressesOnFile([job('a', '5 A St', 'gone')], DEVS)[0]).toMatchObject({ developmentName: null, developmentId: null })
+    expect(find('11704')?.developmentId).toBeNull()
+  })
+
   it('does not count the job being edited at its own address', () => {
     const without = addressesOnFile(ROWS, DEVS, { kind: 'job', id: 'j5' })
     expect(without.some((a) => a.address.startsWith('11704'))).toBe(false)

@@ -300,6 +300,8 @@ The Agreements tab can show one site's papers alone.
 
 A line over the list then reads *Papers for the site at* with the address. The list holds the papers that name that site, and no others.
 
+An address can be in a development. The list then holds that development's papers too. A paper sent from the development's page covers every address in it. The line over the list names the development after the address.
+
 The chips and the find box still work on that shorter list. Press **Clear the site** to see every paper again. **Every site**, in the window, does the same.
 
 Two addresses answered **Same place** are one site here too.
