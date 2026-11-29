@@ -56,18 +56,17 @@ FROM pg_class c WHERE c.oid = 'public.bid_job_doors'::regclass;
 
 Expected: `bid_id, job_id, hcp_number, drive_link, photo_count`, and options `security_invoker=false, security_barrier=true`.
 
-3. The grants on both:
+3. The grants on both, read from the catalog (the management API's read-only reader is shown nothing by `information_schema`'s grant views):
 
 ```sql
-SELECT 'view' AS what, grantee, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
-FROM information_schema.role_table_grants WHERE table_schema = 'public' AND table_name = 'bid_job_doors' GROUP BY grantee
+SELECT 'view' AS what, c.relacl::text AS acl, pg_get_userbyid(c.relowner) AS owner FROM pg_class c WHERE c.oid = 'public.bid_job_doors'::regclass
 UNION ALL
-SELECT 'function', grantee, string_agg(privilege_type, ', ' ORDER BY privilege_type)
-FROM information_schema.routine_privileges WHERE routine_schema = 'public' AND routine_name = 'bid_board_job_doors' GROUP BY grantee
-ORDER BY 1, 2;
+SELECT 'function', p.proacl::text, pg_get_userbyid(p.proowner) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bid_board_job_doors';
 ```
 
-Expected: the view `SELECT` for `authenticated` and `service_role` (and all for its owner), no `anon`; the function `EXECUTE` for `authenticated`, `service_role` and its owner, no `anon` and no `PUBLIC`.
+Expected: the view owned by `postgres`, `authenticated=r`, every privilege for `postgres` and `service_role`, and no `anon`; the function owned by `postgres`, `X` for `postgres`, `authenticated` and `service_role`, and no `anon` and no empty grantee (`PUBLIC`).
+
+**Read on prod 2026-11-29 16:01 UTC, before the push:** all three as expected. One definition answering five columns, not a definer, no dependent. The view's five columns and both options. The grants as written above.
 
 ## Read after the push
 
