@@ -37,6 +37,11 @@ CREATE POLICY "Office deletes draft agreement form templates" ON public.contract
 -- 2) The bucket. A file is stored before its row is written, and a deleted draft's row goes before its file, so a
 --    file's policy cannot ask for its row. It asks the other way round: the office reads every template and stores a
 --    new one, and replaces or removes a file unless a form of another paperwork type stands on it.
+--
+--    Training mode. The read-only sweep covers the public schema and not storage.objects (20260713090000), whose
+--    one restrictive fence is the archived caller's. So each policy here that writes a file says so itself, as the
+--    person-photos bucket's do (20261111200000): an office account flagged users.read_only reads the templates and
+--    stores, replaces and removes none. The table's own fences already refuse such an account's row.
 DROP POLICY IF EXISTS "Office reads contract form templates" ON storage.objects;
 CREATE POLICY "Office reads contract form templates" ON storage.objects
   FOR SELECT TO authenticated
@@ -45,7 +50,7 @@ CREATE POLICY "Office reads contract form templates" ON storage.objects
 DROP POLICY IF EXISTS "Office stores contract form templates" ON storage.objects;
 CREATE POLICY "Office stores contract form templates" ON storage.objects
   FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'contract-form-templates' AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant())));
+  WITH CHECK (bucket_id = 'contract-form-templates' AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant())) AND NOT (SELECT public.is_read_only()));
 
 DROP POLICY IF EXISTS "Office replaces agreement form template files" ON storage.objects;
 CREATE POLICY "Office replaces agreement form template files" ON storage.objects
@@ -53,11 +58,12 @@ CREATE POLICY "Office replaces agreement form template files" ON storage.objects
   USING (
     bucket_id = 'contract-form-templates'
     AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant()))
+    AND NOT (SELECT public.is_read_only())
     AND ((SELECT public.is_dev()) OR (SELECT public.is_controller()) OR NOT EXISTS (
       SELECT 1 FROM public.contract_form_templates t WHERE t.pdf_storage_path = storage.objects.name AND t.doc_type <> 'agreement'
     ))
   )
-  WITH CHECK (bucket_id = 'contract-form-templates' AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant())));
+  WITH CHECK (bucket_id = 'contract-form-templates' AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant())) AND NOT (SELECT public.is_read_only()));
 
 DROP POLICY IF EXISTS "Office removes agreement form template files" ON storage.objects;
 CREATE POLICY "Office removes agreement form template files" ON storage.objects
@@ -65,6 +71,7 @@ CREATE POLICY "Office removes agreement form template files" ON storage.objects
   USING (
     bucket_id = 'contract-form-templates'
     AND ((SELECT public.is_master_or_dev()) OR (SELECT public.is_assistant()))
+    AND NOT (SELECT public.is_read_only())
     AND ((SELECT public.is_dev()) OR (SELECT public.is_controller()) OR NOT EXISTS (
       SELECT 1 FROM public.contract_form_templates t WHERE t.pdf_storage_path = storage.objects.name AND t.doc_type <> 'agreement'
     ))
