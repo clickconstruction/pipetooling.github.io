@@ -98,6 +98,9 @@ export const countWords = (n: number, noun: readonly [string, string]): string =
 
 export const SITE_SECRECY_WORDS = {
   heading: 'Secrecy on this site',
+  /** The chip in a development page's head while secrecy is on. A press on it goes to the block (finding 20). */
+  chip: 'Secrecy is on',
+  chipTitle: 'Go to Secrecy on this site, further down this page',
   off: 'Off',
   on: 'On',
   /** Under the off state: what turning it on does, in two short sentences. */
@@ -208,3 +211,6 @@ export function turnedOnToast(jobs: number): string {
 }
 
 export const TURNED_OFF_TOAST = 'Secrecy is off. The jobs here are open and every signature is kept.'
+
+/** The block's own place on a page, for the chip that jumps to it. */
+export const SITE_SECRECY_ANCHOR = 'site-secrecy-block'
