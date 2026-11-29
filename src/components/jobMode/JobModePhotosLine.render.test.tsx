@@ -14,6 +14,10 @@ vi.mock('../../hooks/useJobLineProgress', () => ({ useJobLineProgress: () => ({ 
 vi.mock('../../lib/photos/reportPhotosIo', () => ({ loadReportPhotoSize: () => Promise.resolve('medium'), jobHasDriveFolder: () => Promise.resolve(true) }))
 
 import { JobModePhotosLine } from './JobModePhotosLine'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../photos/JobPhotosWindow'))
 
 const windowIo: JobPhotosWindowIo = {
   rows: () => Promise.resolve([]),

@@ -11,6 +11,10 @@ import { customerBuildersFrom, type CustomerBuilder } from '../../lib/documentBu
 import { WALKED_LINK_WORDS } from '../../lib/documentBuilder/linkPage'
 import { SECRECY_PAPER_FIXTURE } from '../../lib/documentBuilder/secrecyPaper.fixture'
 import { PICKS_PREVIEW_NOTE, PortalBuilders } from './PortalBuilders'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../documentBuilder/DocumentBuilderFlow'))
 
 vi.mock('../../lib/publicFunctionStaffHeaders', () => ({ staffAwarePublicHeaders: async () => ({ apikey: 'anon' }) }))
 
