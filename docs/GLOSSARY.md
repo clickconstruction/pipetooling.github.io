@@ -1818,7 +1818,7 @@ Since v2.8889 (finding 466) the wrench that `ResponsiveModalShell` draws in a wi
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
 the start is the note's `kind` (`want`, `confusing`, `broken`), and the last two may be sent with no words.
-**Goes with your note** lists everything a note carries before the press: the page, the open window, the role, the screen, the modes on, the version, the last error line shown and the calls the server refused.
+**Goes with your note** lists everything a note carries before the press: the page, the open window with the tab it stands on, the role, the screen, the modes on, the version, the last error line shown and the calls the server refused.
 The version is the newest release note in the build, on the note from the moment the box opens since v2.7742 (`APP_VERSION` in `lib/appVersion.ts`, built into `virtual:app-version`): before it the box read the version by a lazy import, and a note sent in that half second went without one.
 A note never carries a picture of the screen.
 A lost signal is never part of a note: the outbox keeps that press, so the no-connection line and a call with no answer are left out (`isLostSignalLine`).
