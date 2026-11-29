@@ -53,6 +53,23 @@ describe('showReplyFoot (finding 319)', () => {
     expect(t.column.scrollTop).toBe(0)
   })
 
+  it('a press of the person’s own in the box brings the foot up with the focus somewhere else (finding 415)', () => {
+    const t = thread({ scrolls: true, columnBottom: 300, boxBottom: 380 })
+    t.column.scrollTop = 120
+    expect(showReplyFoot(t.box, { ownPress: true })).toBe(true)
+    expect(t.column.scrollTop).toBe(200)
+  })
+
+  it('a press of the person’s own still never scrolls up, and moves nothing at a desk (finding 415)', () => {
+    const shows = thread({ scrolls: true, columnBottom: 300, boxBottom: 250 })
+    shows.column.scrollTop = 120
+    expect(showReplyFoot(shows.box, { ownPress: true })).toBe(false)
+    expect(shows.column.scrollTop).toBe(120)
+    const desk = thread({ scrolls: false, columnBottom: 300, boxBottom: 380 })
+    expect(showReplyFoot(desk.box, { ownPress: true })).toBe(false)
+    expect(desk.column.scrollTop).toBe(0)
+  })
+
   it('moves nothing for a box outside a thread’s column, or no box', () => {
     const loose = document.createElement('div')
     document.body.append(loose)
