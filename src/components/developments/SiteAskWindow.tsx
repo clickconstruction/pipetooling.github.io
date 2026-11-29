@@ -18,6 +18,7 @@ import {
   sitePaperStates,
   type SiteAskOutcome,
   type SiteCompany,
+  type SiteCompanySeen,
 } from '../../lib/addresses/siteCompanies'
 import type { SiteReach } from '../../lib/addresses/siteCompaniesIo'
 import { isSecrecyPaper } from '../../lib/contracts/secrecyTag'
@@ -29,6 +30,8 @@ import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+
+const NO_REACH: SiteReach = { jobs: [], bidIds: [] }
 
 type Loaded = { book: AgreementsSendBook; companies: SiteCompany[]; names: Map<string, string[]>; answers: PlaceAnswer[] }
 type Read = { kind: 'reading' } | { kind: 'failed'; failure: OfflineRecoveryLastError } | { kind: 'ready'; data: Loaded }
@@ -50,7 +53,8 @@ const quietPress: CSSProperties = { fontFamily: 'inherit', fontWeight: 600, font
 export function SiteAskWindow({
   site,
   siteLabel,
-  reach,
+  reach = NO_REACH,
+  only,
   onClose,
   io = supabaseSiteAskIo,
   readPlaceAnswers = readAnswers,
@@ -58,7 +62,10 @@ export function SiteAskWindow({
 }: {
   site: PaperSite
   siteLabel: string
-  reach: SiteReach
+  /** The site's jobs and bids, whose outside companies are read. Left out when `only` is handed in. */
+  reach?: SiteReach
+  /** The companies to list, in place of the site's own (punch list #439, the hold's first cut): the ones a send found unsigned. */
+  only?: ReadonlyArray<SiteCompanySeen>
   onClose: () => void
   io?: SiteAskIo
   readPlaceAnswers?: () => Promise<PlaceAnswer[]>
@@ -77,7 +84,7 @@ export function SiteAskWindow({
     setRead({ kind: 'reading' })
     void (async () => {
       try {
-        const [book, seen, answers] = await Promise.all([io.readBook(), io.readCompanies(reach), readPlaceAnswers().catch(() => [] as PlaceAnswer[])])
+        const [book, seen, answers] = await Promise.all([io.readBook(), only ? Promise.resolve([...only]) : io.readCompanies(reach), readPlaceAnswers().catch(() => [] as PlaceAnswer[])])
         const companies = gatherSiteCompanies(seen)
         const names = new Map<string, string[]>(await Promise.all(companies.map(async (c) => [c.key, await io.paperNamesOf(c)] as [string, string[]])))
         if (live) setRead({ kind: 'ready', data: { book, companies, names, answers } })

@@ -1,29 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pairKeys, type PlaceAnswer } from './lookAlikes'
-import {
-  PAPER_SITE_WORDS,
-  SITE_ADDRESS_MAX,
-  SITE_KEY_MAX,
-  SITE_PRINTED_WORDS,
-  SITE_PRINT_BOX_LABEL,
-  SITE_PRINT_HINTS,
-  sitePrintBox,
-  sitePrintsAtSend,
-  type SitePrintReady,
-  paperSiteColumns,
-  paperSiteLabel,
-  paperSiteOfEntry,
-  paperSiteRowNote,
-  paperSiteSentence,
-  rowIsForSite,
-  rowNamesNoSite,
-  paperSiteNote,
-  rowsForSite,
-  signedForSiteWords,
-  siteKeysOfAddress,
-  type PaperSite,
-  type PaperSiteRow,
-} from './paperSite'
+import { PAPER_SITE_WORDS, SITE_ADDRESS_MAX, SITE_KEY_MAX, SITE_PRINTED_WORDS, SITE_PRINT_BOX_LABEL, SITE_PRINT_HINTS, sitePrintBox, sitePrintsAtSend, type SitePrintReady, paperSiteColumns, paperSiteLabel, paperSiteOfEntry, paperSiteRowNote, paperSiteSentence, rowIsForSite, rowNamesNoSite, paperSiteNote, rowsForSite, signedForSiteWords, siteKeysOfAddress, type PaperSite, type PaperSiteRow, personSitePlan } from './paperSite'
 import { normalizeAddressKey } from '../developments/notInIt'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
@@ -219,5 +196,34 @@ describe('the words', () => {
       plainSentence(sitePrintBox(site(QUARRY), true, 'yes')!.hint),
     ]
     for (const line of lines) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})
+
+describe('a roster sub’s own paper for a site (punch list #439)', () => {
+  const site = { kind: 'development' as const, developmentId: 'dev-1', name: 'Larkspur Row' }
+  const book = [{ id: 'b-1', document_name: 'Vendor paper', book_body_html: '<p>Placeholder.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null }]
+  const doc = (id: string, over: Record<string, unknown> = {}) => ({ id, person_name: 'Lee Tran', document_name: 'Vendor paper', status: 'unsent', lineage_version: 1, sent_at: null, signer_last_viewed_at: null, signed_at: null, url: null, signing_body_html: '<p>Placeholder.</p>', signing_body_format: 'html', canonical_document_url: null, site_development_id: null, site_address_key: null, ...over })
+  const plan = (docs: ReturnType<typeof doc>[], s: typeof site | null) => personSitePlan({ documentName: 'Vendor paper', personName: 'Lee Tran', book: book as never, personDocuments: docs as never, site: s, answers: [] })
+
+  it('with no copy for the site, a new row is planned, whatever copies stand for no site or another site', () => {
+    const out = plan([doc('none', { status: 'sent', sent_at: '2026-11-20T15:00:00Z' }), doc('other', { status: 'sent', site_development_id: 'dev-2' })], site)
+    expect(out.signed).toBeNull()
+    expect(out.existing).toBeNull()
+    expect(out.plan.kind).toBe('insert')
+  })
+  it('a copy that is out for this site goes again, and never a copy for no site', () => {
+    const out = plan([doc('none', { status: 'sent' }), doc('here', { status: 'sent', site_development_id: 'dev-1', sent_at: '2026-11-22T15:00:00Z' })], site)
+    expect(out.existing?.id).toBe('here')
+    expect(out.plan).toMatchObject({ kind: 'reuse', docId: 'here' })
+  })
+  it('a signature for this site stops the send, with the day', () => {
+    const out = plan([doc('signed', { status: 'signed', site_development_id: 'dev-1', signed_at: '2026-11-21' })], site)
+    expect(out.signed?.id).toBe('signed')
+  })
+  it('with no site named, only the copies that name no site count', () => {
+    const out = plan([doc('here', { status: 'sent', site_development_id: 'dev-1' })], null)
+    expect(out.existing).toBeNull()
+    expect(out.signed).toBeNull()
+    expect(plan([doc('none', { status: 'sent' })], null).existing?.id).toBe('none')
   })
 })

@@ -467,8 +467,12 @@ A dev can delete the two Sent copies and the contact. Delete them on the next wa
     remove window ends *Putting them back also puts back anything else removed from this customer
     in that time.* The restore itself is as wide as it was. Seen on a scratch page, not on the
     live site.
-  - **A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
-    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.
+  - ~~**A confirm's two presses are drawn alike**, both filled blue, when the safe answer is the
+    other one (the five-fix walk). It is the shared window's look, on about a dozen confirms.~~
+    Fixed by v2.8828, on the person's answer of 2026-11-29 to *which press is filled?*, with the
+    pick *the safe press filled, the act outlined*: "Picks stand". It reaches the 15 confirms that
+    name Cancel as the safe answer and are not red. The 9 red ones keep their own rule. Seen on a
+    scratch page in light and in dark, not on the live site.
 - **Not builds.** Revision 1 of the Sub NDA names the company *Acme Plumbing*, the placeholder. Its
   words are Taunya's and the attorney's, and v2.8469 makes the company a field but rewrites no line.
 - **Step 6 leaves four things**, as its own fragment will say:

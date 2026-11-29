@@ -22,6 +22,7 @@ import {
   personRoleLabel,
   pickablePapers,
   BUILT_FROM_SETTINGS_PICK,
+  blockNoteFor,
   requireButton,
   requireFoot,
   requiredToast,
@@ -282,5 +283,16 @@ describe('the locked sheet over a job that waits on a paper', () => {
     expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [paper('a', 'signed')] })).toBeNull()
     expect(lockedSheetWords({ jobNumber: 'J2391', linked: true, papers: [] })).toBeNull()
     expect(lockedSheetWords(null)).toBeNull()
+  })
+})
+
+describe('a schedule block’s dispatch note', () => {
+  it('says nothing on a job shut to the person, and reads trimmed on any other', () => {
+    const locked = new Set(['job-shut'])
+    expect(blockNoteFor(' Bring the long ladder. ', 'job-open', locked)).toBe('Bring the long ladder.')
+    expect(blockNoteFor('Bring the long ladder.', 'job-shut', locked)).toBeNull()
+    expect(blockNoteFor('A bid’s note.', null, locked)).toBe('A bid’s note.')
+    expect(blockNoteFor('   ', 'job-open', locked)).toBeNull()
+    expect(blockNoteFor(null, 'job-open', locked)).toBeNull()
   })
 })

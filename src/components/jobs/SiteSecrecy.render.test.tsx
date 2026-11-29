@@ -134,6 +134,17 @@ describe('SiteSecrecy', () => {
     await waitFor(() => expect(screen.getByTestId('site-secrecy').getAttribute('data-secrecy')).toBe('off'))
   })
 
+  it('tells its page whether it is on, and stands at the place the page’s chip jumps to (finding 20)', async () => {
+    const onOn = vi.fn()
+    const off = renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={fakeIo({ readLive: vi.fn<SiteSecrecyIo['readLive']>(async () => null) })} onOn={onOn} />)
+    const block = await screen.findByTestId('site-secrecy')
+    expect(block.id).toBe('site-secrecy-block')
+    await waitFor(() => expect(onOn).toHaveBeenLastCalledWith(false))
+    off.unmount()
+    renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={fakeIo({ readLive: vi.fn<SiteSecrecyIo['readLive']>(async () => ON) })} onOn={onOn} />)
+    await waitFor(() => expect(onOn).toHaveBeenLastCalledWith(true))
+  })
+
   it('Keep it on leaves it on', async () => {
     const io = fakeIo({ readLive: vi.fn(async () => ON) })
     renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} />)

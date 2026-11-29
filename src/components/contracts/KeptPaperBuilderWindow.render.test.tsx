@@ -148,6 +148,13 @@ describe('KeptPaperBuilderWindow', () => {
     cleanup()
     renderWithProviders(<KeptPaperBuilderWindow book={[demoKeptRow('k1', 'Kept at Strict', 'Strict', 3)]} onClose={() => {}} onKept={() => {}} io={fakeIo()} />)
     expect(await screen.findByText('No paper in the Contract library is built from settings yet.')).toBeTruthy()
+    // What one takes, the door to where it is made, in a new tab so the panel stays, and the road that works today.
+    expect(screen.getByText('A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.')).toBeTruthy()
+    expect(screen.getByText('That takes the agreement’s own wording.')).toBeTruthy()
+    const door = screen.getByRole('link', { name: 'Open Contracts and clauses' })
+    expect(door.getAttribute('href')).toBe('/settings?tab=settings-clauses')
+    expect(door.getAttribute('target')).toBe('_blank')
+    expect(screen.getByText('To turn secrecy on today, write the paper by hand. Close this window and press Open the Contract library.')).toBeTruthy()
   })
 
   it('a read that fails draws the retry panel, and a paper that is no longer built says so', async () => {

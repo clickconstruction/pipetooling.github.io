@@ -49,6 +49,21 @@ describe('DraftPayTermsPart', () => {
     expect((screen.getByLabelText('Bills must be in by') as HTMLSelectElement).value).toBe('25')
   })
 
+  it('open, its presses and its fields wear the Pay calendar’s thumb marks; the folded line’s word press does not (punch list #341)', () => {
+    const { unmount } = renderWithProviders(<DraftPayTermsPart gcName="Larkfield Construction" value={null} onChange={vi.fn()} />)
+    const add = screen.getByRole('button', { name: '+ Add their pay terms' })
+    expect(add.classList.contains('payCalPress')).toBe(false)
+    fireEvent.click(add)
+    const part = screen.getByTestId('draft-pay-terms-part')
+    const presses = [...part.querySelectorAll('button')]
+    expect(presses.map((b) => b.textContent)).toEqual(['Only this job', 'Every job Larkfield Construction pays', 'Leave it out', 'Done'])
+    for (const press of presses) expect(press.classList.contains('payCalPress')).toBe(true)
+    for (const field of part.querySelectorAll('select, input:not([type=checkbox])')) expect(field.classList.contains('payCalField')).toBe(true)
+    expect(part.querySelector('label.payCalTick')).not.toBeNull()
+    expect(part.querySelectorAll('.payCalPair')).toHaveLength(2)
+    unmount()
+  })
+
   it('Leave it out hands back nothing', () => {
     const onChange = vi.fn()
     renderWithProviders(<DraftPayTermsPart gcName="Larkfield Construction" value={TERMS} onChange={onChange} />)

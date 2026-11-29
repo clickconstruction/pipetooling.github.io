@@ -107,11 +107,14 @@ describe('SiteSecrecy, the builder’s door', () => {
     await waitFor(() => expect(screen.queryByTestId('builder-window')).toBeNull())
   })
 
-  it('with no built paper in the library there is no such press', async () => {
+  it('offers Build one from settings whatever the library holds, and opens the window with no built paper in it', async () => {
     const io = fakeIo()
     renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
     const panel = await openPanel()
     await within(panel).findByRole('radio', { name: /Written by hand/ })
-    expect(within(panel).queryByRole('button', { name: 'Build one from settings' })).toBeNull()
+    // The press is there with no paper built from settings: on the live site nobody had a way to the builder.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Build one from settings' }))
+    // The window opens, handed the library as it is. What it says with nothing to build from is its own smoke's.
+    expect((await screen.findByTestId('builder-window')).getAttribute('data-rows')).toBe('1')
   })
 })

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
-import { confirmOpensOn, confirmPressSize, type ConfirmDialogOptions } from '../lib/confirmDialogPress'
+import { confirmOpensOn, confirmPressLook, confirmPressSize, type ConfirmDialogOptions, type ConfirmPressLook } from '../lib/confirmDialogPress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 
 /**
@@ -55,6 +55,16 @@ export type PromptDialogOptions = {
 
 type ConfirmFn = (options: ConfirmDialogOptions) => Promise<boolean>
 type PromptFn = (options: PromptDialogOptions) => Promise<string | null>
+
+/**
+ * The act's three looks (`confirmPressLook`). Filled blue on a plain confirm, filled red on one that cannot be taken
+ * back, and outlined on the window's own ground beside a Cancel that is the safe answer, so the two are never drawn alike.
+ */
+const ACT_PRESS: Record<ConfirmPressLook['act'], { background: string; border: string; color: string }> = {
+  filled: { background: '#2563eb', border: 'none', color: 'white' },
+  red: { background: '#dc2626', border: 'none', color: 'white' },
+  outlined: { background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text-link)' },
+}
 
 const ConfirmDialogContext = createContext<ConfirmFn | null>(null)
 const PromptDialogContext = createContext<PromptFn | null>(null)
@@ -144,6 +154,8 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
   }, [pending, settleCancel])
 
   const safeCancel = pending?.kind === 'confirm' && pending.options.cancelIsSafe === true
+  /** How the act is drawn: filled blue, red, or outlined beside a safe Cancel (`confirmPressLook`). A prompt's act is always filled. */
+  const actLook = pending?.kind === 'confirm' ? confirmPressLook(pending.options).act : 'filled'
   /** 44 px presses at a phone's width, the desk look unchanged (`confirmPressSize`). */
   const pressSize = confirmPressSize(narrow)
   /** A required answer that holds no words yet: the confirm press is dead. */
@@ -244,10 +256,10 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                   disabled={needsWords}
                   style={{
                     ...pressSize,
-                    background: needsWords ? DEAD_PRESS_FILL : pending.kind === 'confirm' && pending.options.danger ? '#dc2626' : '#2563eb',
-                    border: 'none',
+                    background: needsWords ? DEAD_PRESS_FILL : ACT_PRESS[actLook].background,
+                    border: needsWords ? 'none' : ACT_PRESS[actLook].border,
                     borderRadius: 6,
-                    color: needsWords ? DEAD_PRESS_TEXT : 'white',
+                    color: needsWords ? DEAD_PRESS_TEXT : ACT_PRESS[actLook].color,
                     fontWeight: 600,
                     fontSize: '0.875rem',
                     cursor: needsWords ? 'not-allowed' : 'pointer',

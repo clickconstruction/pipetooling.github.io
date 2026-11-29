@@ -43,8 +43,8 @@ export function DevelopmentSitePapers({
   // The addresses as one string, so the lines are worked out again only when they change.
   const asked = addresses.map((a) => (a ?? '').trim()).filter(Boolean).join('\n')
   const scope = useMemo(() => developmentSiteScope(developmentId, asked ? asked.split('\n') : [], read.answers), [developmentId, asked, read.answers])
-  const lines = useMemo(() => sitePaperLinesInScope(read.rows ?? [], scope, today), [read.rows, scope, today])
-  const proof = useMemo(() => siteProof(read.rows ?? [], scope), [read.rows, scope])
+  const lines = useMemo(() => sitePaperLinesInScope(read.rows ?? [], scope, today, read.subs), [read.rows, scope, today, read.subs])
+  const proof = useMemo(() => siteProof(read.rows ?? [], scope, read.subs), [read.rows, scope, read.subs])
   const site = useMemo(() => ({ developmentId }), [developmentId])
   if (!read.failure && lines.length === 0) return null
   return (
