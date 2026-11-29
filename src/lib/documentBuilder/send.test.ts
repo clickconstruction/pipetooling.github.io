@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
-import { ABOUT_ALL_JOBS, HELD_NAMED_AT_MOST, SEND_LIST_FIRST_ROWS, aboutChoices, aboutJobId, batchGoesTo, heldLines, heldReason, pressName, resendPress, resendTo, shownParties, sendBatch, sendBatchOutcome, sendBox, sendChips, sendStanding, sentWords, unreadGateWords, type SendParty, type SendRecord } from './send'
+import { ABOUT_ALL_JOBS, HELD_NAMED_AT_MOST, SEND_LIST_FIRST_ROWS, aboutChoices, aboutJobId, batchGoesTo, heldLines, heldReason, pressName, resendHold, resendPress, resendTo, shownParties, sendBatch, sendBatchOutcome, sendBox, sendChips, sendStanding, sentWords, unreadGateWords, type SendParty, type SendRecord } from './send'
 
 /** Made-up trades on a made-up job. */
 const send = (over: Partial<SendRecord> = {}): SendRecord => ({ id: 's1', contactName: 'Ana Pruitt', contactEmail: 'ana@cedarfork.test', about: null, sentOn: '2026-11-12', sentRevision: 1, timesSent: 1, openedOn: null, openedRevision: null, ...over })
@@ -75,6 +75,53 @@ describe('who the second press goes to', () => {
       resendTo(party({ contacts: [], send: send({ contactEmail: '' }) })),
     ].map((r) => plainSentence(r?.words ?? '').replace(/\S+@\S+\.test/g, 'an address'))
     expect(lines.flatMap((t) => plainWordsFailures(t))).toEqual([])
+  })
+})
+
+describe('why the second press on a sent row cannot go (punch list #416, part 5)', () => {
+  const sentTo = (over: Partial<SendParty> = {}) => party({ send: send(), ...over })
+  const hold = (p: SendParty, gate = OPEN) => resendHold(p, resendTo(p), gate)
+
+  it('holds nothing when it can go', () => {
+    expect(hold(sentTo())).toBeNull()
+    // A party not sent to has no second press.
+    expect(resendHold(party(), null, OPEN)).toBeNull()
+  })
+
+  it('says to publish first while nothing is published, in the caller\'s words', () => {
+    expect(hold(sentTo(), { ...OPEN, published: false })).toEqual({ reason: 'unpublished', words: "Publish this job's sheet first." })
+  })
+
+  it('says their page is off with the day, in the words the send box uses', () => {
+    const off = sentTo({ page: { state: 'off', offOn: '2026-10-03' } })
+    expect(hold(off)).toEqual({ reason: 'page-off', words: 'Their page was turned off on Oct 3. A send never turns a page back on.' })
+    expect(sendBox(party({ page: { state: 'off', offOn: '2026-10-03' } }), party().contacts[0] ?? null, OPEN).note?.words).toBe(hold(off)?.words)
+    expect(hold(sentTo({ page: { state: 'off' } }))?.words).toBe('Their page was turned off. A send never turns a page back on.')
+  })
+
+  it('leaves the words to the goes-to line when the person it went to is gone', () => {
+    const gone = sentTo({ contacts: [] })
+    expect(resendTo(gone)?.to).toBeNull()
+    expect(hold(gone)).toEqual({ reason: 'nobody', words: null })
+  })
+
+  it('names the tick while an unread revision is not waved through, and lets go once it is', () => {
+    const unread = { ...OPEN, unread: 'Your insurance agent has not checked your usual sheet.' }
+    expect(hold(sentTo(), unread)).toEqual({ reason: 'unread', words: 'Your insurance agent has not checked your usual sheet. Tick Send it anyway first.' })
+    expect(hold(sentTo(), { ...unread, anyway: true })).toBeNull()
+  })
+
+  it('says the first thing to mend when several stand in the way', () => {
+    const unread = { ...OPEN, unread: 'Nobody has read this revision.' }
+    const off = sentTo({ page: { state: 'off' }, contacts: [] })
+    expect(hold(off, { ...unread, published: false })?.reason).toBe('unpublished')
+    expect(hold(off, unread)?.reason).toBe('page-off')
+    expect(hold(sentTo({ contacts: [] }), unread)?.reason).toBe('nobody')
+  })
+
+  it('is plain', () => {
+    const unread = { ...OPEN, unread: 'Your insurance agent has not checked your usual sheet.' }
+    for (const h of [hold(sentTo({ page: { state: 'off', offOn: '2026-10-03' } })), hold(sentTo(), unread)]) expect(plainWordsFailures(h?.words ?? '')).toEqual([])
   })
 })
 
