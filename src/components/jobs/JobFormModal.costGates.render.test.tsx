@@ -82,7 +82,7 @@ async function openCedarBend(job: Record<string, unknown> = {}) {
 
 /** Press the footer's Delete and hand back the delete window. */
 async function openDeleteWindow() {
-  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete job…' }))
   const title = await screen.findByText('Delete job from Billing?')
   return within(title.parentElement as HTMLElement)
 }
@@ -91,7 +91,7 @@ describe('Edit Job: Delete against Reassign follows the cost loads', () => {
   it('a job with no cost and every read back offers a plain Delete', async () => {
     await openCedarBend()
     const win = await openDeleteWindow()
-    expect(win.getByRole('button', { name: 'Delete' })).toBeTruthy()
+    expect(win.getByRole('button', { name: /^Delete job( |$)/ })).toBeTruthy()
     expect(win.queryByRole('button', { name: 'Reassign to another job…' })).toBeNull()
     expect(win.queryByText('This job has costs attached')).toBeNull()
   })
@@ -103,7 +103,7 @@ describe('Edit Job: Delete against Reassign follows the cost loads', () => {
     expect(win.getByText('This job has costs attached')).toBeTruthy()
     expect(win.getByText(moneyText(/Team labor \(est\.\): \$320\.00/))).toBeTruthy()
     expect(win.getByRole('button', { name: 'Reassign to another job…' })).toBeTruthy()
-    expect(win.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(win.queryByRole('button', { name: /^Delete job( |$)/ })).toBeNull()
   })
 
   it('parts and the job’s own charges are summed into the window’s two lines', async () => {
@@ -122,7 +122,7 @@ describe('Edit Job: Delete against Reassign follows the cost loads', () => {
     expect(win.getByText(/Couldn’t verify this job’s costs/)).toBeTruthy()
     expect(win.queryByText('This job has costs attached')).toBeNull()
     expect(win.getByRole('button', { name: 'Reassign to another job…' })).toBeTruthy()
-    expect(win.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(win.queryByRole('button', { name: /^Delete job( |$)/ })).toBeNull()
   })
 
   it('a cost read still in flight holds the press as Checking costs…', async () => {
@@ -131,7 +131,7 @@ describe('Edit Job: Delete against Reassign follows the cost loads', () => {
     const win = await openDeleteWindow()
     const checking = win.getByRole('button', { name: 'Checking costs…' }) as HTMLButtonElement
     expect(checking.disabled).toBe(true)
-    expect(win.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(win.queryByRole('button', { name: /^Delete job( |$)/ })).toBeNull()
     expect(win.queryByRole('button', { name: 'Reassign to another job…' })).toBeNull()
   })
 })
