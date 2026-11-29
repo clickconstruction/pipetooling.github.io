@@ -12,6 +12,13 @@ import type { AgreementRow } from '../../lib/documents/agreementsLedger'
 import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
 
 const io = vi.hoisted(() => ({ role: 'assistant' as string, rows: [] as unknown[] }))
+// Punch list #453: the office's list of uploaded documents reads through its own io, held here so this smoke reads no network.
+vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
+  readUploadedDocuments: async () => ({ rows: [], copies: [], packets: [], bookEntries: [] }),
+  keepUploadedDocument: async () => ({ documentName: '' }),
+  deleteUploadedDraft: async () => undefined,
+  readUploadedPdfFile: async () => new ArrayBuffer(8),
+}))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, readOnly: false, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }
@@ -89,7 +96,7 @@ describe('DocumentsAgreementsTab · a trade company’s line', () => {
     expect(screen.getByRole('button', { name: 'Trade agreement' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Statement of work · Electrical' }).getAttribute('href')).toBe('/gc')
     // A company's line carries no act of its own: its send is on its company's row.
-    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Send again(,|$)/ })).toBeNull()
   })
 
   it('gives an estimator’s waiting line no press', async () => {

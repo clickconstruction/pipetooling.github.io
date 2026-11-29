@@ -24,4 +24,15 @@ describe('bidBoardJobLinks (v2.2741)', () => {
     expect(m.get('b2')).toEqual({ jobId: 'y', hcpNumber: '' })
     expect(m.size).toBe(2)
   })
+  it('v2.8924 · a job numbered by Click wears its Click number, where the chip read Job', () => {
+    const m = indexJobsByBidId([
+      { id: 'older', hcp_number: '', click_number: '1113', bid_id: 'b1', created_at: '2026-11-08' },
+      { id: 'newer', hcp_number: '', click_number: '1139', bid_id: 'b1', created_at: '2026-11-18' },
+      { id: 'both', hcp_number: '9102', click_number: '1150', bid_id: 'b2', created_at: '2026-11-20' },
+    ])
+    expect(m.get('b1')).toEqual({ jobId: 'newer', hcpNumber: '1139' })
+    expect(bidBoardJobLinkLabel(m.get('b1')!.hcpNumber)).toBe('J1139')
+    // The HCP number wins where a job has both.
+    expect(m.get('b2')).toEqual({ jobId: 'both', hcpNumber: '9102' })
+  })
 })

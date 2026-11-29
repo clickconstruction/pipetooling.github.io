@@ -38,6 +38,16 @@ vi.mock('../../lib/developments/fetchDevelopmentPage', () => ({
   },
 }))
 
+// The chip's one read (punch list #439, finding 22): whether the development's secrecy is on.
+const secrecy: { on: boolean; error: unknown; calls: string[] } = { on: false, error: null, calls: [] }
+vi.mock('../../lib/addresses/developmentSecrecyOn', () => ({
+  readDevelopmentSecrecyOn: async (id: string) => {
+    secrecy.calls.push(id)
+    if (secrecy.error) throw secrecy.error
+    return secrecy.on
+  },
+}))
+
 function bid(over: Partial<MemberBid> & { id: string }): MemberBid {
   return {
     bid_number: '599', project_name: 'ZZ Test tunnel', address: '1 ZZ Test Trl', customer_id: null, estimator_id: 'u-est', account_manager_id: null, development_id: 'dev-zz',
@@ -124,6 +134,9 @@ beforeEach(() => {
   served.data = data({ bids: [bid({ id: 'b1' })], jobs: [job({ id: 'j1' })] })
   served.error = null
   authState.current = { role: 'dev' }
+  secrecy.on = false
+  secrecy.error = null
+  secrecy.calls.length = 0
   window.localStorage.clear()
   resetModalStackForTests()
 })
@@ -272,6 +285,64 @@ describe('the house line and the Development window', () => {
     await waitFor(() => expect(win.textContent).toContain('Nothing in ZZ Test development yet.'))
     expect(win.querySelector('[data-empty-state]')?.textContent).toBe('Nothing in ZZ Test development yet. Open the Development page shows how a bid or a job is put in it.')
     expect(screen.queryByTestId('development-counts')).toBeNull()
+  })
+
+  it('says nothing of secrecy while the site is off, and asks once', async () => {
+    renderWithProviders(<Board />, { route: '/bids' })
+    await openWindow()
+    await screen.findByTestId('development-counts')
+    expect(secrecy.calls).toEqual(['dev-zz'])
+    expect(screen.queryByTestId('development-window-secrecy-chip')).toBeNull()
+  })
+
+  it('draws the chip Secrecy is on in its head while the site is on, as the page does, and it is no press', async () => {
+    secrecy.on = true
+    renderWithProviders(<Board />, { route: '/bids' })
+    const win = await openWindow()
+    const chip = await screen.findByTestId('development-window-secrecy-chip')
+    expect(chip.textContent).toBe('🔒 Secrecy is on')
+    expect(chip.getAttribute('title')).toBe('Secrecy is on for this site. The paper and who has signed are on the Development page.')
+    // In the head, read out with the development's name. Neither a button nor a link.
+    expect(screen.getByRole('heading', { name: /ZZ Test development.*Secrecy is on/ })).toBeTruthy()
+    expect(chip.closest('button, a')).toBeNull()
+    expect(win.querySelector('header')?.contains(chip)).toBe(true)
+  })
+
+  it('an estimator reads the chip too, and a role the block is not drawn for is never asked', async () => {
+    secrecy.on = true
+    authState.current = { role: 'estimator' }
+    const first = renderWithProviders(<Board />, { route: '/bids' })
+    await openWindow()
+    expect(await screen.findByTestId('development-window-secrecy-chip')).toBeTruthy()
+    first.unmount()
+    secrecy.calls.length = 0
+    authState.current = { role: 'superintendent' }
+    renderWithProviders(<Board />, { route: '/bids' })
+    await openWindow()
+    await screen.findByTestId('development-counts')
+    expect(secrecy.calls).toEqual([])
+    expect(screen.queryByTestId('development-window-secrecy-chip')).toBeNull()
+  })
+
+  it('a secrecy read that fails draws no chip and leaves the look as it is', async () => {
+    secrecy.error = { code: '57014', message: 'canceling statement due to statement timeout' }
+    renderWithProviders(<Board />, { route: '/bids' })
+    const win = await openWindow()
+    await screen.findByTestId('development-counts')
+    expect(secrecy.calls).toEqual(['dev-zz'])
+    expect(screen.queryByTestId('development-window-secrecy-chip')).toBeNull()
+    expect(win.textContent).not.toContain('statement timeout')
+  })
+
+  it('a development that does not open draws no chip', async () => {
+    secrecy.on = true
+    served.error = new Error('This development is not here. It may have been deleted, or it belongs to another company.')
+    renderWithProviders(<Board />, { route: '/bids' })
+    await openWindow()
+    await screen.findByTestId('development-window-closed')
+    await settle()
+    expect(secrecy.calls).toEqual(['dev-zz'])
+    expect(screen.queryByTestId('development-window-secrecy-chip')).toBeNull()
   })
 
   it('reads once however often the page behind it draws again, and closes when the address moves on', async () => {

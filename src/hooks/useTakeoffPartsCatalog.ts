@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadPartsCatalog } from '../lib/materials/partsCatalog'
-import type { PartType } from '../components/bids/SortableRoughPartLineRow'
+import type { PartType } from '../lib/bids/roughPartType'
 import type { Database } from '../types/database'
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']

@@ -10,7 +10,7 @@ import { progressPaymentForJob } from '../../lib/jobs/progressPaymentForJob'
 import { stagesBillSentPctAlert } from '../../lib/jobs/stagesBillSentPctAlert'
 import { buildEditJobBillingBar } from '../../lib/jobs/editJobBillingBar'
 import { jobWindowVerb, tabbedJobWindowBar } from '../../lib/jobs/jobWindowBar'
-import { JOB_WINDOW_BODY_SCROLL, jobWindowBarStandsDown } from '../../lib/jobs/jobWindowSheets'
+import { JOB_WINDOW_BODY_SCROLL, jobWindowBarStandsDown, tabAfterNoteSheet } from '../../lib/jobs/jobWindowSheets'
 import { headerScrollState, jobWindowSheetRows, type HeaderScrollState, type JobWindowSheetKey } from '../../lib/jobs/jobWindowPhone'
 import { JobWindowMoreSheet } from './JobWindowMoreSheet'
 import { recordViewerNavClick } from '../../lib/navClickViewer'
@@ -287,6 +287,23 @@ export function JobWindowModal({
   // are due between the verb and Note; Arrived, Leaving and Note are answered by the pane, whose
   // handlers and composer draft they are. Null until the pane reports, and off a phone.
   const [paneBar, setPaneBar] = useState<JobPanePhoneBar | null>(null)
+  // Finding 537: the bar's Note press moves the window to its Job tab so a saved note shows behind the sheet. A sheet
+  // shut with no note saved sends the window back to the tab it stood on (`tabAfterNoteSheet`). A Save stays on Job.
+  const noteFromRef = useRef<{ tab: JobWindowTab; savesAtOpen: number } | null>(null)
+  const noteSheetWasOpen = useRef(false)
+  const noteOpen = paneBar?.noteOpen === true
+  const noteSaves = paneBar?.noteSaves ?? 0
+  useEffect(() => {
+    if (noteOpen) {
+      noteSheetWasOpen.current = true
+      return
+    }
+    if (!noteSheetWasOpen.current) return
+    noteSheetWasOpen.current = false
+    const back = tabAfterNoteSheet(noteFromRef.current, noteSaves)
+    noteFromRef.current = null
+    if (back) setTab(back)
+  }, [noteOpen, noteSaves])
   const verb = useMemo(() => {
     if (!phone || !fullJob) return null
     const status = fullJob.status ?? 'working'
@@ -766,6 +783,8 @@ export function JobWindowModal({
                   // The pane's note sheet over the Job tab, so the saved note shows in the activity
                   // behind it; before the pane reports, the composer's own box as before.
                   if (paneBar) {
+                    // Where it stood, for a sheet shut with no note saved (finding 537).
+                    noteFromRef.current = { tab, savesAtOpen: paneBar.noteSaves ?? 0 }
                     setTab('job')
                     paneBar.press('note')
                   } else compose('note')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useMessagesLive } from '../components/gc/messages/useMessagesLive'
+import { useMessagesLive } from './useMessagesLive'
 import { loadThreadSummaryFacts, type ThreadSummaryFacts, type ThreadSummaryJob } from '../lib/jobs/threadSummaryIo'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 

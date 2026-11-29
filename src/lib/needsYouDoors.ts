@@ -13,6 +13,7 @@ import { materialsNeedsHref } from './needsYou/materialsOnSite'
 import { RECEIPT_CHASE_TEAM_HREF } from './needsYou/fillInReceipts'
 import { stagesDoneHref } from './needsYou/stagesDone'
 import { paperProposalsHref } from './needsYou/paperProposals'
+import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
 import { startOwedHref } from './needsYou/startAnswersOwed'
 import type { UserRole } from '../types/userRole'
 
@@ -81,6 +82,8 @@ export type NeedsYouDoorData = {
   stagesDoneFirstJobId?: string | null
   /** The job whose paper holds the GC's proposal that has waited longest (punch list #389, step 6). */
   paperProposalFirstJobId?: string | null
+  /** The builder whose unread picks have waited longest (punch list #404, step 10): its name in the address. */
+  gcPicksFirstBuilderId?: string | null
   /** The first site that owes us answers before a stage (punch list #382, PR 6): its site, or its job when it is on none. */
   startOwedFirst?: { developmentId: string | null; jobId: string } | null
 }
@@ -109,6 +112,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
     case 'job-paper-proposals':
       // The job that holds the proposal, its window open on Documents (punch list #389, step 6). It answers nothing.
       return href(paperProposalsHref(d.paperProposalFirstJobId))
+    case 'gc-picks-unread':
+      // The builder's Share side, where Picks sent to you stands (punch list #404, step 10). It marks nothing read.
+      return href(gcPicksUnreadHref(d.gcPicksFirstBuilderId))
     case 'while-off':
       // While you were off (v2.6060): the first line still waiting, at the line; Messages when none was read.
       return href(d.whileOffFirst ? messagesThreadHref(d.whileOffFirst.contactId, d.whileOffFirst.messageId) : '/messages')

@@ -45,6 +45,8 @@ export function SiteHoldNotice({ ask, role, io = supabaseSiteHoldIo, zIndex }: {
       : null
   const why = ask.kind === 'bid' ? SITE_WHY.priceRequest : SITE_WHY.jobAccount
   const companies: SiteCompanySeen[] = read.unsigned.map((h) => ({ kind: 'supply_house', id: h.id, name: h.name, why, signer: h.signer }))
+  // The job's or the bid's own address is the site's too: the warning counts a paper that names it, so the window does.
+  const ownAddress = [read.site.address]
   const office = canTurnSecrecy(role)
   return (
     <div role="status" style={box} data-testid="site-hold-notice">
@@ -62,6 +64,7 @@ export function SiteHoldNotice({ ask, role, io = supabaseSiteHoldIo, zIndex }: {
         <SiteAskWindow
           site={site}
           siteLabel={site.kind === 'development' ? site.name : site.address}
+          addresses={ownAddress}
           only={companies}
           {...(zIndex != null ? { zIndex } : {})}
           onClose={() => {

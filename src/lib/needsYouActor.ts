@@ -32,6 +32,8 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'job-papers': 'anyone',
   // A GC's proposal for a job's paper (punch list #389, step 6): the office takes it or declines, whoever reads it first.
   'job-paper-proposals': 'anyone',
+  // A GC's picks to read (punch list #404, step 10): the Document builder is a dev's alone today.
+  'gc-picks-unread': 'dev',
   // The review ask (v2.5946): whoever reads it calls; the owner may want the call himself.
   'rating-low': 'anyone',
   'gc-review-weekly': 'assistant',

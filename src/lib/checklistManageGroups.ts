@@ -128,7 +128,8 @@ function byCreatedDesc(a: Pick<ManageBucketItem, 'created_at'>, b: Pick<ManageBu
 
 /**
  * The library's parts. Open one-offs come oldest open day first (a task with no day yet falls back to the day
- * it was made), and one whose first open day is still ahead waits in `scheduledOneOffs`, soonest first;
+ * it was made), and those that share a day come oldest made first, so the list reads as its head says, *oldest
+ * first*. One whose first open day is still ahead waits in `scheduledOneOffs`, soonest first;
  * repeating and finished tasks come newest made first. `incompleteItems` is every one-off not finished, newest
  * made first: the One-offs pill counts it and the Timeline draws it.
  */
@@ -142,8 +143,12 @@ export function bucketManageItems<T extends ManageBucketItem>(
   const incompleteItems = items.filter((i) => !isRepeatingItem(i) && !isComplete(i)).sort(byCreatedDesc)
   const openOneOffs = incompleteItems
     .filter((i) => !isScheduledAhead(oldestOpenByItem.get(i.id), todayYmd))
-    .sort((a, b) =>
-      compareOldestFirst(oldestOpenByItem.get(a.id) ?? a.created_at ?? undefined, oldestOpenByItem.get(b.id) ?? b.created_at ?? undefined),
+    .sort(
+      (a, b) =>
+        compareOldestFirst(oldestOpenByItem.get(a.id) ?? a.created_at ?? undefined, oldestOpenByItem.get(b.id) ?? b.created_at ?? undefined) ||
+        // Tasks that share their open day read oldest made first too (finding 541). Left to the order they came in,
+        // newest made first, five tasks sent on one day read 5, 4, 3, 2 under a head that says *oldest first*.
+        compareOldestFirst(a.created_at ?? undefined, b.created_at ?? undefined),
     )
   const scheduledOneOffs = incompleteItems
     .filter((i) => isScheduledAhead(oldestOpenByItem.get(i.id), todayYmd))

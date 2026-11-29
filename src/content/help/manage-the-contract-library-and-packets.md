@@ -37,6 +37,16 @@ The tick is not offered on a customer's contract. A site's paper is for our own 
 
 The tick is kept apart from **Tags**. The Tags box keeps every other tag.
 
+## A paper kept from a built paper
+
+Some papers are kept from a paper built from settings. **Keep these words as a paper** makes one.
+
+Its row says where its words came from. It reads like *Made from Site Secrecy Agreement, revision 4, at Strict.*
+
+The row says so if that built paper has left the library.
+
+Those facts are not in the **Tags** box, and an edit cannot take them off. The box holds only the tags you typed.
+
 A job's own **Add a paper** still lists every paper. So does **Send a paper**.
 
 ## Packets: bundles you assign as a set

@@ -19,6 +19,8 @@ type Result = { part: Part; code: number }
 const k = kernel as {
   PARTS: Part[]
   BUILD_PART: Part
+  buildRuns: (extra?: string[]) => { part: Part; args: string[]; dropBuildInfo: boolean }[]
+  buildStopWords: (o: { part: Part; code: number; left: number }) => string | null
   partWords: (o: { index: number; part: Part; total?: number }) => string
   worstExit: (codes: number[]) => number
   stoppedByHand: (code: number) => boolean
@@ -243,6 +245,48 @@ describe('typecheckParts: the words and the exit code', () => {
   })
 })
 
+describe('typecheckParts: the build runs', () => {
+  it('builds the lowest project by itself, then the app part, so no one tsc holds both programs', () => {
+    const runs = k.buildRuns()
+    expect(runs.map((r) => r.part.name)).toEqual(['lowest', 'app'])
+    expect(runs.map((r) => r.args)).toEqual([
+      ['-b', 'tsconfig.lowest.json'],
+      ['-b', 'tsconfig.app.json'],
+    ])
+    expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, false])
+    // The first run is every project the app part reads as declarations, and the app names each in `references`.
+    expect(runs.slice(0, -1).map((r) => r.part.config)).toEqual(app.references)
+    expect(runs[runs.length - 1]?.part).toBe(k.BUILD_PART)
+  })
+
+  it('passes extra arguments to both', () => {
+    expect(k.buildRuns(['--verbose', '--pretty', 'false']).map((r) => r.args)).toEqual([
+      ['-b', 'tsconfig.lowest.json', '--verbose', '--pretty', 'false'],
+      ['-b', 'tsconfig.app.json', '--verbose', '--pretty', 'false'],
+    ])
+  })
+
+  it('--force goes to the first run alone: in the second it would build the lowest project again beside the app', () => {
+    for (const flag of ['--force', '-f']) {
+      const runs = k.buildRuns(['--verbose', flag])
+      expect(runs.map((r) => r.args)).toEqual([
+        ['-b', 'tsconfig.lowest.json', '--verbose', flag],
+        ['-b', 'tsconfig.app.json', '--verbose'],
+      ])
+      // The app is forced by its build info removed.
+      expect(runs.map((r) => r.dropBuildInfo)).toEqual([false, true])
+    }
+  })
+
+  it('says so when a run that did not end clean stops the one after it, and nothing after the last', () => {
+    const [low, a] = k.PARTS as [Part, Part]
+    expect(k.buildStopWords({ part: low, code: 1, left: 1 })).toBe('build: lowest (tsconfig.lowest.json) did not end clean (exit 1), so the run after it did not start.')
+    expect(k.buildStopWords({ part: low, code: 134, left: 2 })).toBe('build: lowest (tsconfig.lowest.json) did not end clean (exit 134), so the 2 runs after it did not start.')
+    expect(k.buildStopWords({ part: low, code: 0, left: 1 })).toBeNull()
+    expect(k.buildStopWords({ part: a, code: 1, left: 0 })).toBeNull()
+  })
+})
+
 describe('typecheckParts: the wiring', () => {
   it('the wrapper runs every part through the one runner and keeps going past a part that fails', () => {
     const wrapper = read('scripts', 'typecheck-queued.mjs')
@@ -259,12 +303,21 @@ describe('typecheckParts: the wiring', () => {
     expect(wrapper).not.toMatch(/'-p', 'tsconfig\.json'/)
   })
 
-  it('the build checks the app part, in build mode, which builds the lowest project it references first', () => {
+  it('the build runs tsc twice, a process each: the lowest project, then the app part, each in build mode', () => {
     const build = read('scripts', 'tsc-build.mjs')
-    const run = build.indexOf("runTsc('build', ['-b', BUILD_PART.config, ...process.argv.slice(2)], { label: BUILD_PART.name })")
+    expect(build).toContain('const runs = buildRuns(process.argv.slice(2))')
+    const run = build.indexOf("const code = await runTsc('build', run.args, { label: run.part.name })")
     expect(run).toBeGreaterThan(-1)
-    // The deploy writes the list too, before its tsc -b: a list behind on main must not stop the deploy.
-    const keep = build.indexOf("keepKernelListCurrent({ root: resolve(dirname(fileURLToPath(import.meta.url)), '..'), who: 'build' })")
+    // One at a time: the second tsc starts after the first has exited, and not at all after one that did not end clean.
+    expect(build).toContain('for (const [index, run] of runs.entries())')
+    expect(build.indexOf('if (code !== 0) {')).toBeGreaterThan(run)
+    expect(build.indexOf('return code')).toBeGreaterThan(build.indexOf('if (code !== 0) {'))
+    // --force for the app is its build info removed, before its tsc starts.
+    const drop = build.indexOf('if (run.dropBuildInfo) dropBuildInfo(run.part.config)')
+    expect(drop).toBeGreaterThan(-1)
+    expect(drop).toBeLessThan(run)
+    // The deploy writes the list too, before its first tsc: a list behind on main must not stop the deploy.
+    const keep = build.indexOf("keepKernelListCurrent({ root: ROOT, who: 'build' })")
     expect(keep).toBeGreaterThan(-1)
     expect(keep).toBeLessThan(run)
   })

@@ -2,7 +2,7 @@
  * The Development page's Schedule look (punch list #382, PR 5): every stage ahead on the site, each saying where it
  * stands in one sentence. A banner on top says what the customer owes us and how far they have moved. Under it is one
  * card a stage, sorted by trouble: red, then amber, green and grey, and by first day inside a colour. A card has a
- * coloured dot, the stage's name, our days, the ready bar with its list, one sentence with its values in place, and
+ * coloured dot, the stage's name (with its job where another card shares the part and the stage, v2.8906), our days, the ready bar with its list, one sentence with its values in place, and
  * one press that opens it to the four lines and the two lists (`StartCheckStage`). The look draws only on a site
  * where this person is on a job's desk and a job has a stage line. Nothing here reaches the GC.
  */
@@ -19,6 +19,7 @@ import { StartCheckStage } from '../startChecks/StartCheckStage'
 import { ScheduleTimeLine } from '../startChecks/ScheduleTimeLine'
 import { printHtmlInNewWindow } from '../../lib/bidDocuments/htmlDoc'
 import { movedSheetHtml } from '../../lib/startChecks/movedSheetHtml'
+import { scheduleCardHead, stagesThatReadAlike } from '../../lib/startChecks/scheduleCardHead'
 import { TIME_LINE_WORDS, movedSheet, timeLine } from '../../lib/startChecks/timeLine'
 import { ChangeableValue, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { Card, type CardFold } from './developmentPageBits'
@@ -74,6 +75,8 @@ export function DevelopmentScheduleCard({
   const stages = useMemo(() => read.stages.map((s) => s.stage), [read.stages])
   const lineOf = useMemo(() => new Map(read.stages.map((s) => [s.stage.id, s.line])), [read.stages])
   const sorted = useMemo(() => byTrouble(stages, read.site, todayYmd), [stages, read.site, todayYmd])
+  // Two jobs on one part each have a Top Out: those cards name their job too, and no other card does (finding 475).
+  const alike = useMemo(() => stagesThatReadAlike(sorted), [sorted])
   // The same stages on a line of time, behind a link, and the days they gave as a sheet of paper for the office.
   const [onLine, setOnLine] = useState(false)
   const onTheLine = useMemo(() => (onLine ? timeLine(stages, read.site, todayYmd) : null), [onLine, stages, read.site, todayYmd])
@@ -154,8 +157,7 @@ export function DevelopmentScheduleCard({
                     <span className="scDot" data-light={st.light} role="img" aria-label={st.headline} title={st.headline} />
                     <div style={{ flex: '1 1 12rem', minWidth: 0 }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-strong)', fontSize: '1rem' }}>
-                        {stage.part ? `${stage.part} · ` : ''}
-                        {stage.name}{' '}
+                        <span data-schedule-head>{scheduleCardHead(stage, alike.has(stage.id))}</span>{' '}
                         <span style={{ fontWeight: 500, fontSize: '0.8125rem', ...muted }}>· {stage.window ? daySpan(stage.window[0], stage.window[1]) : 'no days yet'}</span>
                         <ReadyMarks list={readyList(stage)} marks={readyMarks(stage)} pct={ready.pct} urgent={st.light === 'red'} />
                       </div>

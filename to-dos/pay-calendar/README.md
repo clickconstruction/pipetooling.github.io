@@ -235,7 +235,7 @@ A development gets no level of its own. The job window offers *Also set on the o
 this development* instead. See Grace's call 6.
 
 The way into a job's own calendar, the mark that shows it, and the terms a calendar cannot hold
-are card [#341](../job-own-pay-terms/README.md).
+were card #341, which closed on 2026-11-29 (its entry is in `to-dos/README.md`).
 
 ### The clock: what "received" means
 

@@ -10,7 +10,6 @@ import {
   type PackagePriceSection,
   buildBidPricingPackageTableHtml,
   packageRowRevenueTotalCents,
-  type PackageRowInput,
 } from '../../lib/buildBidPricingPackageHtml'
 import { buildBidPricingPackageSmsText } from '../../lib/buildBidPricingPackageSmsText'
 import { bidPackageLabel } from '../../lib/bidPackageLabel'
@@ -25,6 +24,7 @@ import { type LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import BidScoreHoldLine from './BidScoreHoldLine'
 import type { ScoreReadiness } from '../../lib/scorecard/scoreReadiness'
+import type { PackageAndSendPricingRowInput } from '../../lib/bids/packageAndSendPricingRow'
 
 const MODAL_Z = 10050
 
@@ -78,7 +78,7 @@ const previewWrapStyle: CSSProperties = {
   background: 'var(--surface)',
 }
 
-export type PackageAndSendPricingRowInput = PackageRowInput
+export type { PackageAndSendPricingRowInput }
 
 export type PackageAndSendBidPricingModalProps = {
   open: boolean

@@ -111,3 +111,13 @@ export function developmentWindowFace(state: { failed: boolean; closed: boolean;
   if (!state.look) return 'reading'
   return state.look.empty ? 'empty' : 'look'
 }
+
+/**
+ * Whether the head draws the chip **Secrecy is on** (punch list #439, finding 22): the development's page has drawn it
+ * since v2.8847, and the window said nothing of a site's secrecy. For whoever reads the block on the page, the office
+ * and an estimator, while the site's secrecy is on. Never on the closed face, which says only that the development
+ * does not open. The chip is no press: the block it names is on the page, behind the window's one press.
+ */
+export function developmentWindowSecrecyChip(state: { canRead: boolean; on: boolean; face: DevelopmentWindowFace }): boolean {
+  return state.canRead && state.on && state.face !== 'closed'
+}

@@ -34,6 +34,8 @@ Press × to close the window. Escape closes it too, and so does a press outside 
 
 The window only reads. The counts in it have no cards, and nothing in it changes a record. The page has the money, the plans, the questions, the photos and the trips.
 
+While secrecy is on for the site, the top of the window shows {{chip:yellow|Secrecy is on}}. The office and the estimators see it. The paper and who has signed are on the page, under [Secrecy on this site](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
+
 The house line in a bid's window opens the same window. So does the house line in a job's window. That window closes first, and the job is in the list under Jobs & bids.
 
 An opened row on the Bid Board names the development too, and that name is the same press.
@@ -299,6 +301,8 @@ Each line leads with the company. The paper and who signs sit under the company'
 
 The papers still to sign come first. One line over the list counts the signed ones.
 
+A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
+
 The section is there only when the site has a paper. The office and an estimator see the section. Nothing is sent from the list.
 
 To name a site on a paper, see [name the site a paper is for](/help/find-an-agreement-we-sent-or-signed#name-the-site-a-paper-is-for).
@@ -330,8 +334,10 @@ The packet on the screen is the list. **Download** makes one PDF: the list first
 
 The PDF is saved by your browser. The file is named for the site. A copy of the PDF is kept under Documents → Sent copies.
 
+A signed form is attached too. Its copy is the form as the company filled and signed it.
+
 :::example A copy that is not attached
-A signed form keeps its own PDF, so a form's copy is left out. The line under the buttons names the company and the reason. The list in the PDF says the same beside that company.
+A paper that is only a link has no PDF, so its copy is left out. The line under the buttons names the company and the reason. The list in the PDF says the same beside that company.
 :::
 
 With no company signed yet, the button reads **Download the list**.

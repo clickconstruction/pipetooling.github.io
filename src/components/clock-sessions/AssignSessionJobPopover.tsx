@@ -18,14 +18,11 @@ import { useJobBidSearchEvidence } from '../../hooks/useJobBidSearchEvidence'
 import { useLedgerDisplayPrefixes } from '../../contexts/LedgerDisplayPrefixContext'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { isDraftPeopleHoursSessionId } from '../../lib/peopleHoursManualDraftSession'
+import type { AssignSessionJobSavedPatch } from '../../lib/clock/assignSessionJobPatch'
 
 export type AssignSessionJobPopoverSession = Pick<ClockSessionRow, 'id' | 'job_ledger_id' | 'bid_id'>
 
-/** After a successful assign or clear; `selection: null` means job/bid cleared. */
-export type AssignSessionJobSavedPatch = {
-  sessionId: string
-  selection: UnifiedSearchResult | null
-}
+export type { AssignSessionJobSavedPatch }
 
 type Props = {
   session: AssignSessionJobPopoverSession

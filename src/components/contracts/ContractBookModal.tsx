@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
+import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { EmptyState } from '../EmptyState'
 import {
@@ -268,8 +269,8 @@ export function ContractBookModal({
     setEditDocumentName(row.document_name)
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
-    // The Tags box holds every tag but the tick's own, which the tick shows.
-    setEditTagsStr(tagsWithoutSecrecy(row.tags).join(', '))
+    // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
+    setEditTagsStr(tagsWithoutKept(tagsWithoutSecrecy(row.tags)).join(', '))
     setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
@@ -333,7 +334,8 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
-      const tags = tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience)
+      // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
+      const tags = withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), templateDocuments.find((d) => d.id === editingId)?.tags)
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -381,7 +383,8 @@ export function ContractBookModal({
     setError(null)
     try {
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
-      const tags = tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience)
+      // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
+      const tags = withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -713,6 +716,7 @@ export function ContractBookModal({
               const hasCanonicalUrl = Boolean(row.canonical_document_url?.trim())
               const hasLoadableContent = hasLibraryBody || hasCanonicalUrl
               const canPreview = contractBodyHasRenderableDisplay(row.book_body_html, row.book_body_format)
+              const keptWords = keptRowWords(row, templateDocuments)
               const entryChips = (
                 <>
                     <span style={badgeStyle}>{tname}</span>
@@ -726,11 +730,17 @@ export function ContractBookModal({
                         {SECRECY_TICK_WORDS.chip}
                       </span>
                     ) : null}
-                    {tagsWithoutSecrecy(row.tags).map((tag) => (
+                    {tagsWithoutKept(tagsWithoutSecrecy(row.tags)).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
                     ))}
+                    {/* A kept paper: where its words came from, in words, in place of its three tags. */}
+                    {keptWords ? (
+                      <span data-kept-words style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {keptWords}
+                      </span>
+                    ) : null}
                     {hasCanonicalUrl ? (
                       <span
                         style={{

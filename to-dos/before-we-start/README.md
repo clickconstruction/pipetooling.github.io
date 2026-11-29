@@ -415,14 +415,20 @@ all eleven PRs were on main by 2026-11-21.
   reads is the owner's call. Its version note goes in `docs/dev-mcp/SERVER_NOTES.md`.
 - **Found on the walk against prod** (2026-11-20, a ZZ Test job, the office and a sample superintendent). Notes for
   Grace, none of them built:
-  - A superintendent is on a job's desk and may press Go by the table's rules (call 3). No screen reaches them yet:
+  - ~~A superintendent is on a job's desk and may press Go by the table's rules (call 3). No screen reaches them yet:
     the job window's Documents tab and the Development page do not open for that role. Job Mode's superintendent
-    card is the natural home, beside PR 10.
+    card is the natural home, beside PR 10.~~ Mended in v2.8918 (finding 473): the job window's **Before we start**
+    section stands in Job Mode's job details for a superintendent, under **Is it as told?**, with the stages ahead.
+    The server's rule was read first and is unchanged. Not yet walked as a superintendent on a job's team.
   - The Schedule look's banner still offers Ask right after an ask is kept. The stage's own card moves on to Go or
     hold.
-  - Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.
-  - The Needs you line takes its contact job by job. A site whose GC is named only on the development reads *The
-    customer owes us…* there, while the Schedule look names the GC.
+  - ~~Two jobs on one part of a site read alike on the Schedule look, since a card names the part and not the job.~~
+    Mended in v2.8906 (finding 475): a card names its job too where another card shares its part and its stage. Not
+    yet looked at on the live site.
+  - ~~The Needs you line takes its contact job by job. A site whose GC is named only on the development reads *The
+    customer owes us…* there, while the Schedule look names the GC.~~ Mended in v2.8944 (finding 476): the line and
+    the look read one rule for who we ask, and the GC named on the development comes ahead of a job's own. Not yet
+    looked at on the live site.
 - **Next:** the dev seat's verb, once the owner says what it reads. The seat has room, since its limit is 10 MB from
   v2.8126 on. The live walks under
   *Left to do and to walk*, in the Audited section below, are done.

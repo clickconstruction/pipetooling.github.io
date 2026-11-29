@@ -16,6 +16,8 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { readDevelopmentSecrecyOn } from '../../lib/addresses/developmentSecrecyOn'
+import { canReadSecrecy, SITE_SECRECY_WORDS } from '../../lib/addresses/siteSecrecy'
 import { buildDevelopmentLook, DEVELOPMENT_HISTORY_REST_WORDS, developmentHistoryMeta } from '../../lib/developments/developmentLook'
 import {
   DEVELOPMENT_PAGE_PRESS,
@@ -25,6 +27,7 @@ import {
   developmentEmptyWords,
   developmentPageHref,
   developmentWindowFace,
+  developmentWindowSecrecyChip,
   isDevelopmentClosedError,
   type DevelopmentWindowAsk,
 } from '../../lib/developments/developmentWindow'
@@ -67,7 +70,10 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
   // The reader's door, as on the page: the office reads every table and the money, an estimator the pieces with no dollar.
   const door = developmentDoorFor(role)
   const readsMail = canOpenMessages(role)
+  // Whoever reads Secrecy on this site on the page: the office and an estimator. The database answers no one else.
+  const readsSecrecy = canReadSecrecy(role)
   const [read, setRead] = useState<Read>({ data: null, failure: null, closed: false })
+  const [secrecyOn, setSecrecyOn] = useState(false)
   const [nowMs] = useState(() => Date.now())
   // Each read has a number, so an answer that lands after a newer ask is dropped.
   const readNo = useRef(0)
@@ -77,6 +83,15 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
     if (authLoading) return
     const mine = (readNo.current += 1)
     setRead((r) => ({ data: r.data, failure: null, closed: false }))
+    // The chip's one read, beside the page's and never waited on. It is a help: when it fails the head draws no chip.
+    if (readsSecrecy) {
+      readDevelopmentSecrecyOn(ask.id).then(
+        (on) => {
+          if (readNo.current === mine) setSecrecyOn(on)
+        },
+        () => {},
+      )
+    }
     try {
       const data = await fetchDevelopmentPage(ask.id, false, door, { mail: readsMail })
       if (readNo.current === mine) setRead({ data, failure: null, closed: false })
@@ -85,7 +100,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
       if (isDevelopmentClosedError(e)) setRead({ data: null, failure: null, closed: true })
       else setRead({ data: null, failure: recoveryFailureFromError(e, 'The development could not be read.'), closed: false })
     }
-  }, [ask.id, authLoading, door, readsMail])
+  }, [ask.id, authLoading, door, readsMail, readsSecrecy])
 
   useEffect(() => {
     void load()
@@ -147,6 +162,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
   const name = look?.name ?? ask.name
   const pageHref = developmentPageHref(ask.id)
   const empty = developmentEmptyWords(name)
+  const secrecyChip = developmentWindowSecrecyChip({ canRead: readsSecrecy, on: secrecyOn, face })
 
   return (
     <div
@@ -170,6 +186,11 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
             <DevelopmentHouseIcon size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
             <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{name}</span>
             {look?.archived ? <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-muted)', color: 'var(--text-muted)' }}>Archived</span> : null}
+            {secrecyChip ? (
+              <span data-testid="development-window-secrecy-chip" title={SITE_SECRECY_WORDS.windowChipTitle} style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 8px', borderRadius: 9999, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                🔒 {SITE_SECRECY_WORDS.chip}
+              </span>
+            ) : null}
           </h2>
           {face === 'closed' ? null : (
             <Link

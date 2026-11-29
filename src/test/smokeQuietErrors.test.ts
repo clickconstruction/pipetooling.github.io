@@ -82,7 +82,8 @@ describe('the quiet list reporter, driven through a run', () => {
   afterEach(() => vi.restoreAllMocks())
 
   const test = (title: string, outcome: ReturnType<TestCase['outcome']>) => ({ titlePath: () => ['', 'chromium', 'e2e/jobs-tabs.spec.ts', title], outcome: () => outcome }) as unknown as TestCase
-  const result = (status: TestResult['status'], retry: number, message?: string) => ({ status, retry, duration: 1234, errors: message ? [{ message }] : [] }) as unknown as TestResult
+  const result = (status: TestResult['status'], retry: number, message?: string, annotations: TestResult['annotations'] = []) =>
+    ({ status, retry, duration: 1234, errors: message ? [{ message }] : [], annotations }) as unknown as TestResult
 
   it('prints each test’s line, a failure’s kept lines alone, and the counts with the failed and flaky by name', () => {
     const printed: string[] = []
@@ -96,7 +97,12 @@ describe('the quiet list reporter, driven through a run', () => {
     reporter.onTestEnd(passes, result('passed', 0))
     reporter.onTestEnd(flaky, result('failed', 0, FAILED_WAIT))
     reporter.onTestEnd(flaky, result('passed', 1))
-    reporter.onTestEnd(fails, result('timedOut', 0, FAILED_WAIT))
+    // A failed test carries the fixture's count of how its requests ended, beside an annotation of another kind.
+    const notes = [
+      { type: 'How its requests ended', description: 'site: 200 ×14, 429 ×3 · never answered: site ×2' },
+      { type: 'Held back from Google', description: 'maps.googleapis.com ×2' },
+    ]
+    reporter.onTestEnd(fails, result('timedOut', 0, FAILED_WAIT, notes))
     reporter.onEnd({ status: 'failed' } as FullResult)
     const log = printed.join('\n')
 
@@ -108,6 +114,11 @@ describe('the quiet list reporter, driven through a run', () => {
     expect(log).toContain('  1 failed\n    chromium › e2e/jobs-tabs.spec.ts › tab billing cold-loads')
     expect(log).toContain('  1 flaky\n    chromium › e2e/jobs-tabs.spec.ts › tab parts cold-loads')
     expect(log).toMatch(/ {2}1 passed \(\d+\.\dm\), the run failed/)
+    // The count of how the failed test's requests ended, under its error, and no other annotation.
+    expect(printed).toContain('      How its requests ended: site: 200 ×14, 429 ×3 · never answered: site ×2')
+    expect(printed.indexOf('      How its requests ended: site: 200 ×14, 429 ×3 · never answered: site ×2')).toBeGreaterThan(printed.indexOf('  ✘ chromium › e2e/jobs-tabs.spec.ts › tab billing cold-loads (1.2s)'))
+    expect(log).not.toContain('Held back from Google')
+    expect(log.match(/How its requests ended/g)).toHaveLength(1)
     // And nothing the page said, anywhere in the log.
     for (const word of ['ZZ Test Builders', '$1,234.56', 'Loading…', 'Received', 'unexpected value', '<main']) expect(log).not.toContain(word)
   })

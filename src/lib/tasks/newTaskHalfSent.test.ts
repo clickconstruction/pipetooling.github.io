@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DatabaseError, databaseErrorFromResult } from '../../utils/errorHandling'
-import { NEW_TASK_HALF_SENT_DOOR, NEW_TASK_HALF_SENT_NO_SIGNAL, newTaskHalfSentWords } from './newTaskHalfSent'
+import { NEW_TASK_HALF_SENT_DOOR, NEW_TASK_HALF_SENT_NO_SIGNAL, editTaskHalfSavedWords, newTaskHalfSentWords } from './newTaskHalfSent'
 
 const NOTHING_LEFT = { photo: false, lines: false }
 // A result's error is a plain object, as supabase-js answers it.
@@ -40,5 +40,28 @@ describe('newTaskHalfSentWords (finding 488)', () => {
 
   it('a thrown value with no words still says something', () => {
     expect(newTaskHalfSentWords('people', null, NOTHING_LEFT)).toBe(`The task was made, but nobody was put on it. The server gave no reason. ${NEW_TASK_HALF_SENT_DOOR}`)
+  })
+})
+
+describe('editTaskHalfSavedWords (finding 505)', () => {
+  it('says what was saved and what was not, the reason, and that Save can be pressed again', () => {
+    expect(editTaskHalfSavedWords('peopleOff', refused('save task people'))).toBe(
+      "The task was saved, but its people were not changed. You don't have permission to save task people. Press Save again to finish it.",
+    )
+    expect(editTaskHalfSavedWords('peopleOn', refused('save task people'))).toBe(
+      "The task was saved, but nobody is on it now. You don't have permission to save task people. Press Save again to put its people back.",
+    )
+    // The day rows' failure comes back as the server's words alone.
+    expect(editTaskHalfSavedWords('days', new Error('new row violates row-level security policy'))).toBe(
+      'The task was saved, but not all of its days were. new row violates row-level security policy. Press Save again to finish it.',
+    )
+  })
+
+  it('a lost signal never reads as nothing saved: the task’s own row was', () => {
+    for (const lost of [lostSignal('save task people'), new Error('TypeError: Failed to fetch'), new TypeError('Failed to fetch')]) {
+      const words = editTaskHalfSavedWords('peopleOn', lost)
+      expect(words).toBe(`The task was saved, but nobody is on it now. ${NEW_TASK_HALF_SENT_NO_SIGNAL} Press Save again to put its people back.`)
+      expect(words).not.toContain('nothing was saved')
+    }
   })
 })

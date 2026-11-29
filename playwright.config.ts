@@ -32,6 +32,11 @@ export default defineConfig({
   reporter: process.env.CI ? [['./src/test/smokeQuietReporter.ts'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: process.env.E2E_BASE_URL || 'https://pipetooling.com',
+    // Finding 483: every test opens a fresh browser context, and in each one the app's service worker installed
+    // itself and began fetching the whole app ahead (1,580 files, 50 MB on 2026-11-29), about a hundred times a run
+    // from one runner's address. Pages then never came up for a whole wait, on any kind of page. A first load never
+    // goes through the worker anyway, so the suite reads the same pages without it.
+    serviceWorkers: 'block',
     // Finding 489: the suite is signed in to the live site, and this public repo's run artifacts are open to anyone.
     // So a run on CI keeps no picture and no trace of a page, and the workflow uploads no report. To see a failure,
     // run the spec on your own machine, where both are kept as before.

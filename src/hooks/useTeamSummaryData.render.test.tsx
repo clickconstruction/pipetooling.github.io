@@ -33,8 +33,8 @@ vi.mock('../lib/people/derivePersonTeamSummary', () => ({
     days,
   }),
 }))
-vi.mock('../components/people/teamSummary/formatters', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../components/people/teamSummary/formatters')>()),
+vi.mock('../lib/people/teamSummaryEnrich', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/people/teamSummaryEnrich')>()),
   enrichTeamSummaryRowsForInline: (rows: Array<{ personName: string }>) => rows.map((r) => ({ name: r.personName })),
 }))
 vi.mock('../lib/peopleDocuments/buildTeamSummaryHtml', () => ({

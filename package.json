@@ -78,6 +78,7 @@
     "test:pg:gc-award": "bash scripts/pgtest-gc-award.sh",
     "test:pg:gc-companies-no-direct-delete": "bash scripts/pgtest-gc-companies-no-direct-delete.sh",
     "test:pg:bid-board-job-doors": "bash scripts/pgtest-bid-board-job-doors.sh",
+    "test:pg:storage-training-fence": "bash scripts/pgtest-storage-training-fence.sh",
     "test:pg:gc-start": "bash scripts/pgtest-gc-start.sh",
     "test:pg:gc-owner-contract": "bash scripts/pgtest-gc-owner-contract.sh",
     "test:pg:gc-back-charges": "bash scripts/pgtest-gc-back-charges.sh",

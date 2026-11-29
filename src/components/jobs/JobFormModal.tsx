@@ -141,6 +141,7 @@ import { JobFormFixturesSection } from './JobFormFixturesSection'
 import { JobFormPeoplePicker } from './JobFormPeoplePicker'
 import { JobFormAccountManSection } from './JobFormAccountManSection'
 import { JobFormDeleteMigrateModals } from './JobFormDeleteMigrateModals'
+import { jobDeletedWords } from '../../lib/jobs/jobDeleteWords'
 import { JobFormFooter } from './JobFormFooter'
 import JobStatusStepper from './JobStatusStepper'
 import { isJobFormFactRow } from '../../lib/jobs/jobFormFocusRow'
@@ -2469,10 +2470,14 @@ export default function JobFormModal({
       setDeletingId(null)
       return false
     }
+    // The delete says it is done (finding 543): the window closed and said nothing. One line either way: the folder's
+    // own words begin *The job is deleted* when a dev's ZZ test job has one to trash, and this line stands in when not.
+    const deletedWords = jobDeletedWords(editing?.id === id ? editing : {})
     // A dev's delete of a ZZ test job sends its own Drive folder to Drive's trash. The delete never waits on it.
-    void afterDeleteJobFolder(id, folderJob, authRole).then((said) => {
-      if (said) showToast(said.words, said.tone)
-    })
+    void afterDeleteJobFolder(id, folderJob, authRole).then(
+      (said) => (said ? showToast(said.words, said.tone) : showToast(deletedWords, 'success')),
+      () => showToast(deletedWords, 'success'),
+    )
     onSavedRef.current?.()
     closeFormWithoutSaving()
     setDeletingId(null)

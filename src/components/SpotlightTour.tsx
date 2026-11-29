@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { withGuideDoor } from '../lib/guideOpenTelemetry'
 import { placeTourCard, spotlightHole, type TourRect } from '../lib/spotlightTourPlacement'
 import type { SpotlightTourStep } from '../lib/spotlightTourStep'
+import { spotlightTourStepsPresent } from '../lib/spotlightTourStep'
 
 /** A stop's type lives in `src/lib/spotlightTourStep.ts`, so a kernel can name it without reading this file (punch list #434). */
 export type { SpotlightTourStep }
@@ -266,7 +267,4 @@ export function SpotlightTour({ steps, onClose, guideHref, guideLabel, startInde
   )
 }
 
-/** The steps whose anchors are actually on the page right now, plus the ones that carry a `missingBody`. */
-export function spotlightTourStepsPresent(steps: SpotlightTourStep[]): SpotlightTourStep[] {
-  return steps.filter((s) => s.center === true || s.missingBody != null || document.querySelector(`[data-tour="${s.anchor}"]`) != null)
-}
+export { spotlightTourStepsPresent }

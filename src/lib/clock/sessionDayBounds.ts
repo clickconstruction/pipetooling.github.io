@@ -30,6 +30,13 @@ export function sessionDayWords(ymd: string): string {
   return formatWorkDateYmdWeekdayShortFriendly(ymd)
 }
 
+/**
+ * People → Hours' **+ Add session** window, under its box (finding 490, card #448's walk). The window has no job
+ * field by design: a session made there is on no job, and the job is given after, on the session's row under
+ * Pending sessions, by the press that reads **Assign** (`AssignSessionJobPopover`'s own word). The window said none of that.
+ */
+export const ADD_SESSION_NO_JOB_WORDS = 'This session is on no job yet. After you save, press Assign on its row under Pending sessions.'
+
 /** The line under the day: what days the person can pick and who to ask for the rest. */
 export function sessionDayNote(bounds: SessionDayBounds): string {
   if (bounds.lockedYmd) return `This session goes on ${sessionDayWords(bounds.lockedYmd)}.`
