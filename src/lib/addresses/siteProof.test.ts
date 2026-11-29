@@ -160,4 +160,18 @@ describe('the words', () => {
     const said = [SITE_PROOF_WORDS.lead, SITE_PROOF_WORDS.listAlone, SITE_PROOF_WORDS.downloadAdds, SITE_PROOF_WORDS.printBlocked, SITE_PROOF_WORDS.printKept, SITE_PROOF_WORDS.downloadKept, SITE_PROOF_WORDS.nobodySigned, ownPeopleWords({ kind: 'unread' })!, ownPeopleWords({ kind: 'counted', signed: 2, asked: 3 })!]
     for (const words of said) expect(plainWordsFailures(words), words).toEqual([])
   })
+
+  it('counts a roster sub’s own paper for the site as an outside company’s, under the sub’s company, and never a teammate’s', () => {
+    const subs = new Set(['Lee Tran'])
+    const proof = siteProof(
+      [
+        paper('sub-signed', { party_contact_id: null, party_name: null, person_name: 'Lee Tran', signing_for: 'Sample Tile Crew', signer_name: 'Lee Tran', signer_printed_name: 'Lee Tran', signer_title: null, status: 'signed', signed_at: '2026-11-21' }),
+        paper('teammate', { party_contact_id: null, party_name: null, person_name: 'Our Helper', status: 'signed', signed_at: '2026-11-21' }),
+      ],
+      SCOPE,
+      subs,
+    )
+    expect(proof.signed.map((l) => [l.id, l.company, l.signer])).toEqual([['sub-signed', 'Sample Tile Crew', 'Lee Tran']])
+  })
+
 })
