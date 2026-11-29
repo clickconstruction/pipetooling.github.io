@@ -17,11 +17,10 @@ summary: >
   opens the window. Half the plumbing exists: a bid's photo already has a landing folder, the
   Drive door already takes a bid, and a won bid's folder already becomes the job's folder. The
   train is nine small PRs with the photos icon first.
-next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. The owner's word on who may remove a photo (call 6) before PR 4. PR 9 left one new call, 12: whether a crew member on a won job sees the bid's photos. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
+next: PR 6 (M), B and J, the job's pair beside the bid's, with the cameras and the folders both lettered. PR 4 (S), rename and remove, is free to build since call 6 was answered on 2026-11-29, and owes a deploy of `bid-photos`. PR 9 left one new call, 12: whether a crew member on a won job sees the bid's photos. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
 size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: PRs 4 and 6 (S · M)
-blocker: Nothing for PR 6. Call 6 gates PR 4.
-ask: owner · decide · Who may remove a bid's photo: the person who added it and the office, as the card picks?
-opinion: build — PR 6 next, since call 11 is answered; call 6 still gates the removal
+blocker: Nothing for PR 6, which owes a migration and its push. Nothing for PR 4, which owes a deploy of `bid-photos`.
+opinion: build — PR 6 next, since call 11 is answered; PR 4 after it, since call 6 is answered
 ---
 
 # Bid photos, and a Links column that is always there (#306)
@@ -288,6 +287,9 @@ answered.
    a primary on their own bids included. The person who added it and the office (dev, master,
    assistant, controller) may remove. A removal goes to Drive's trash with an Undo. It would be
    the first thing the app removes from Drive.
+   **Answered 2026-11-29: the person who added it and the office.** The round-6 sheet asked *who may
+   remove a bid's photo?* with that pick, and the person's answer to the sheet, relayed by the managing
+   session, was "Picks stand". Anyone who can edit the bid may add, as built.
 7. **Is the Bid submission slot drawn on an unsent bid?** My pick: yes, grey. Five slots on every
    row keep the column straight.
 8. **Photos only, or videos too?** My pick: photos first. A video is held with its reason and can
@@ -385,7 +387,7 @@ Nine PRs, the photos icon first. Each client PR ships its release note and
 - *Left for PR 5*: the other four link icons still draw only when the link exists, so the camera does not line up
   down the column yet.
 
-**PR 4 · rename and remove (S).** Gated by call 6.
+**PR 4 · rename and remove (S).** Call 6 was answered on 2026-11-29: the person who added it and the office may remove. Nothing gates it. It owes a deploy of `bid-photos`.
 - *Edge functions*: `bid-photos` gains `rename`, `remove` (Drive's trash, `removed_at` on the row)
   and `restore`. Redeploy.
 - *Client*: rename in place, the ⋯ menu, Select with *Remove 2 photos* from `countedLabel`, the
