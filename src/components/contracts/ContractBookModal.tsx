@@ -4,6 +4,8 @@ import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
+import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
+import { useToastContext } from '../../contexts/ToastContext'
 import { EmptyState } from '../EmptyState'
 import {
   bookVersionDateIsCustom,
@@ -133,6 +135,9 @@ export function ContractBookModal({
 
   const [addPanelOpen, setAddPanelOpen] = useState(false)
   const [addTemplateId, setAddTemplateId] = useState('')
+  /** The name of a packet Add Contract makes with the paper (finding 519), typed once **New packet…** is picked. */
+  const [addNewPacketName, setAddNewPacketName] = useState('')
+  const { showToast } = useToastContext()
   const [addDocumentName, setAddDocumentName] = useState('')
   const [addTagsStr, setAddTagsStr] = useState('')
   const [addAudience, setAddAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
@@ -193,6 +198,7 @@ export function ContractBookModal({
       setSaving(false)
       setAddPanelOpen(false)
       setAddTemplateId('')
+      setAddNewPacketName('')
       setAddDocumentName('')
       setAddTagsStr('')
       setAddSecrecy(false)
@@ -236,6 +242,7 @@ export function ContractBookModal({
     setBookEntryDeleteConfirmOpen(false)
     setAddPanelOpen(false)
     setAddTemplateId('')
+    setAddNewPacketName('')
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
@@ -250,7 +257,9 @@ export function ContractBookModal({
     setBookEntryDeleteConfirmOpen(false)
     setAddPanelOpen(true)
     setError(null)
-    setAddTemplateId(sortedTemplates[0]?.id ?? '')
+    // Finding 518: the pick opened on the first packet in the list, so a paper landed in a packet nobody picked.
+    setAddTemplateId(startingPacket(sortedTemplates))
+    setAddNewPacketName('')
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
@@ -305,6 +314,7 @@ export function ContractBookModal({
       setBookEntryDeleteConfirmOpen(false)
       setViewingId((v) => (v === editingId ? null : v))
       onSaved()
+      showToast(librarySavedWords('deleted', editingRow?.document_name ?? ''), 'success')
       cancelEdit()
     } catch (e) {
       setError(formatErrorMessage(e, 'Delete failed'))
@@ -356,6 +366,8 @@ export function ContractBookModal({
         'update contract book entry audience',
       )
       onSaved()
+      // Finding 521: the form closes on a save, so the save says it is done.
+      showToast(librarySavedWords('saved', trimmedName), 'success')
       cancelEdit()
     } catch (e) {
       setError(formatErrorMessage(e, 'Save failed'))
@@ -365,23 +377,41 @@ export function ContractBookModal({
   }
 
   async function saveNew() {
-    const templateId = addTemplateId.trim()
+    const picked = addTemplateId.trim()
     const docName = addDocumentName.trim()
-    if (!templateId || !docName) {
-      setError('Choose a template and enter a document name.')
-      return
-    }
-    const dup = templateDocuments.some(
-      (d) =>
-        d.template_id === templateId && d.document_name.trim().toLowerCase() === docName.toLowerCase(),
-    )
-    if (dup) {
-      setError('A document with this name already exists for that packet.')
+    const refusal = addContractRefusal({
+      packet: picked,
+      newPacketName: addNewPacketName,
+      documentName: docName,
+      packetNames: templates.map((t) => t.name),
+      namesInPacket: templateDocuments.filter((d) => d.template_id === picked).map((d) => d.document_name),
+    })
+    if (refusal) {
+      setError(refusal)
       return
     }
     setAddSaving(true)
     setError(null)
     try {
+      // Finding 519: a paper is kept in a packet, and this form can make the packet it needs. The packet is made first
+      // and picked at once, so a paper's save that then fails is pressed again on the packet that now stands.
+      let templateId = picked
+      let packetName = templateById.get(picked)?.name ?? ''
+      if (picked === NEW_PACKET) {
+        packetName = addNewPacketName.trim()
+        const made = await withSupabaseRetry<{ id: string } | null>(
+          async () => supabase.from('contract_templates').insert({ name: packetName, sequence_order: templates.length }).select('id').single(),
+          'create contract packet',
+        )
+        if (!made?.id) {
+          setError('Could not create the packet.')
+          return
+        }
+        templateId = made.id
+        setAddTemplateId(made.id)
+        setAddNewPacketName('')
+        onSaved()
+      }
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
       const tags = withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null)
@@ -413,11 +443,10 @@ export function ContractBookModal({
         return
       }
       onSaved()
+      // Finding 521: the save says it is done and the form closes. It opened the new paper's Edit form before, which
+      // read as a form that had not saved.
+      showToast(librarySavedWords('added', docName, packetName), 'success')
       cancelAdd()
-      startEdit({
-        ...inserted,
-        tags: inserted.tags ?? [],
-      })
     } catch (e) {
       setError(formatErrorMessage(e, 'Save failed'))
     } finally {
@@ -533,10 +562,13 @@ export function ContractBookModal({
             <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>New library entry</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
-                <select
+                <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
+                <select id="contract-book-add-packet"
                   value={addTemplateId}
-                  onChange={(e) => setAddTemplateId(e.target.value)}
+                  onChange={(e) => {
+                    setAddTemplateId(e.target.value)
+                    setError(null)
+                  }}
                   disabled={addSaving}
                   style={{
                     width: '100%',
@@ -547,16 +579,42 @@ export function ContractBookModal({
                     fontSize: '0.875rem',
                   }}
                 >
+                  {/* Nothing is picked until the office picks: the first packet in the list is nobody's default (finding 518). */}
+                  {addTemplateId === '' ? (
+                    <option value="" disabled>
+                      {ADD_CONTRACT_WORDS.pickPacket}
+                    </option>
+                  ) : null}
                   {sortedTemplates.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
+                  <option value={NEW_PACKET}>{ADD_CONTRACT_WORDS.newPacket}</option>
                 </select>
               </div>
+              {addTemplateId === NEW_PACKET ? (
+                <div data-testid="contract-book-new-packet">
+                  <label htmlFor="contract-book-add-new-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                    {ADD_CONTRACT_WORDS.newPacketName}
+                  </label>
+                  <input
+                    id="contract-book-add-new-packet"
+                    type="text"
+                    value={addNewPacketName}
+                    onChange={(e) => setAddNewPacketName(e.target.value)}
+                    disabled={addSaving}
+                    aria-describedby="contract-book-add-new-packet-hint"
+                    style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box' }}
+                  />
+                  <p id="contract-book-add-new-packet-hint" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.25rem 0 0' }}>
+                    {ADD_CONTRACT_WORDS.newPacketHint}
+                  </p>
+                </div>
+              ) : null}
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
-                <input
+                <label htmlFor="contract-book-add-document-name" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
+                <input id="contract-book-add-document-name"
                   type="text"
                   value={addDocumentName}
                   onChange={(e) => setAddDocumentName(e.target.value)}
@@ -572,10 +630,10 @@ export function ContractBookModal({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                <label htmlFor="contract-book-add-canonical-document-url" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Canonical document URL (optional)
                 </label>
-                <input
+                <input id="contract-book-add-canonical-document-url"
                   type="url"
                   value={addCanonicalUrl}
                   onChange={(e) => setAddCanonicalUrl(e.target.value)}
@@ -593,8 +651,8 @@ export function ContractBookModal({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Tags (comma-separated)</label>
-                <input
+                <label htmlFor="contract-book-add-tags" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Tags (comma-separated)</label>
+                <input id="contract-book-add-tags"
                   type="text"
                   value={addTagsStr}
                   onChange={(e) => setAddTagsStr(e.target.value)}
@@ -604,8 +662,8 @@ export function ContractBookModal({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Audience</label>
-                <select value={addAudience} onChange={(e) => setAddAudience(e.target.value === 'customer' ? 'customer' : e.target.value === 'sub' ? 'sub' : 'staff')} disabled={addSaving} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit' }}>
+                <label htmlFor="contract-book-add-audience" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Audience</label>
+                <select id="contract-book-add-audience" value={addAudience} onChange={(e) => setAddAudience(e.target.value === 'customer' ? 'customer' : e.target.value === 'sub' ? 'sub' : 'staff')} disabled={addSaving} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit' }}>
                   <option value="staff">Staff — packets for people (default)</option>
                   <option value="customer">Customer — job-contract terms (Contract Desk)</option>
                   <option value="sub">Subs — General Conditions and exhibits every work order references</option>
@@ -615,19 +673,19 @@ export function ContractBookModal({
               {canBeSecrecyPaper(addAudience) ? (
                 <div data-secrecy-tick="add">
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={addSecrecy} onChange={(e) => setAddSecrecy(e.target.checked)} disabled={addSaving} style={{ marginTop: '0.2rem' }} />
+                    <input type="checkbox" checked={addSecrecy} onChange={(e) => setAddSecrecy(e.target.checked)} disabled={addSaving} aria-label={SECRECY_TICK_WORDS.label} aria-describedby="contract-book-add-secrecy-hint" style={{ marginTop: '0.2rem' }} />
                     <span>
                       <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
-                      <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                      <span id="contract-book-add-secrecy-hint" style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
                     </span>
                   </label>
                 </div>
               ) : null}
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                <label htmlFor="contract-book-add-version-date" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Version date (optional — otherwise follows the last edit)
                 </label>
-                <input
+                <input id="contract-book-add-version-date"
                   type="date"
                   value={addVersionDate}
                   onChange={(e) => setAddVersionDate(e.target.value)}
@@ -636,7 +694,7 @@ export function ContractBookModal({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                <label htmlFor="contract-book-add-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Library body (optional)
                 </label>
                 <BookBodyFormatToggle value={addBookFormat} onChange={setAddBookFormat} disabled={addSaving} />
@@ -644,7 +702,7 @@ export function ContractBookModal({
                   <strong>HTML:</strong> rich text (sanitized). <strong>Plain:</strong> exact text including angle brackets.{' '}
                   <strong>Markdown:</strong> rendered on the signing page (then sanitized).
                 </p>
-                <textarea
+                <textarea id="contract-book-add-library-body"
                   value={addBody}
                   onChange={(e) => setAddBody(e.target.value)}
                   disabled={addSaving}
@@ -968,8 +1026,8 @@ export function ContractBookModal({
                   {isEditing ? (
                     <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
-                        <input
+                        <label htmlFor="contract-book-edit-document-name" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
+                        <input id="contract-book-edit-document-name"
                           type="text"
                           value={editDocumentName}
                           onChange={(e) => setEditDocumentName(e.target.value)}
@@ -985,10 +1043,10 @@ export function ContractBookModal({
                         />
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                        <label htmlFor="contract-book-edit-canonical-document-url" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                           Canonical document URL (optional)
                         </label>
-                        <input
+                        <input id="contract-book-edit-canonical-document-url"
                           type="url"
                           value={editCanonicalUrl}
                           onChange={(e) => setEditCanonicalUrl(e.target.value)}
@@ -1006,8 +1064,8 @@ export function ContractBookModal({
                         />
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Tags (comma-separated)</label>
-                        <input
+                        <label htmlFor="contract-book-edit-tags" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Tags (comma-separated)</label>
+                        <input id="contract-book-edit-tags"
                           type="text"
                           value={editTagsStr}
                           onChange={(e) => setEditTagsStr(e.target.value)}
@@ -1016,8 +1074,8 @@ export function ContractBookModal({
                         />
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Audience</label>
-                        <select value={editAudience} onChange={(e) => setEditAudience(e.target.value === 'customer' ? 'customer' : e.target.value === 'sub' ? 'sub' : 'staff')} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit' }}>
+                        <label htmlFor="contract-book-edit-audience" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Audience</label>
+                        <select id="contract-book-edit-audience" value={editAudience} onChange={(e) => setEditAudience(e.target.value === 'customer' ? 'customer' : e.target.value === 'sub' ? 'sub' : 'staff')} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box', background: 'var(--surface)', color: 'inherit' }}>
                           <option value="staff">Staff — packets for people (default)</option>
                           <option value="customer">Customer — job-contract terms (Contract Desk)</option>
                           <option value="sub">Subs — General Conditions and exhibits every work order references</option>
@@ -1027,10 +1085,10 @@ export function ContractBookModal({
                       {canBeSecrecyPaper(editAudience) ? (
                         <div data-secrecy-tick="edit">
                           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={editSecrecy} onChange={(e) => setEditSecrecy(e.target.checked)} style={{ marginTop: '0.2rem' }} />
+                            <input type="checkbox" checked={editSecrecy} onChange={(e) => setEditSecrecy(e.target.checked)} aria-label={SECRECY_TICK_WORDS.label} aria-describedby="contract-book-edit-secrecy-hint" style={{ marginTop: '0.2rem' }} />
                             <span>
                               <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{SECRECY_TICK_WORDS.label}</span>
-                              <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
+                              <span id="contract-book-edit-secrecy-hint" style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
                             </span>
                           </label>
                         </div>
@@ -1101,7 +1159,7 @@ export function ContractBookModal({
                         </p>
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                        <label htmlFor="contract-book-edit-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                           Library body
                         </label>
                         <BookBodyFormatToggle
@@ -1113,7 +1171,7 @@ export function ContractBookModal({
                           <strong>HTML:</strong> rich text (sanitized). <strong>Plain:</strong> exact text including angle brackets.{' '}
                           <strong>Markdown:</strong> rendered on the signing page (then sanitized).
                         </p>
-                        <textarea
+                        <textarea id="contract-book-edit-library-body"
                           value={editBody}
                           onChange={(e) => setEditBody(e.target.value)}
                           rows={10}
@@ -1235,6 +1293,10 @@ export function ContractBookModal({
               style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-700)', lineHeight: 1.45 }}
             >
               Delete <strong>{editingRow?.document_name ?? 'this entry'}</strong>? This cannot be undone.
+              {/* Finding 527: what happens to the copies people hold, signed ones among them. */}
+              <span data-testid="contract-book-delete-stays" style={{ display: 'block', marginTop: '0.5rem' }}>
+                {libraryDeleteStaysWords(sentCountByDocName ? (sentCountByDocName.get(editingRow?.document_name ?? '') ?? 0) : null)}
+              </span>
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
