@@ -48,7 +48,9 @@ describe('JobFormFooter', () => {
     expect(screen.getByText('All changes saved')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Create Job' })).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
-    fireEvent.click(button('Delete'))
+    // Finding 545: the press reads Delete, and its name says what it deletes.
+    expect(button('Delete job…').textContent).toBe('Delete')
+    fireEvent.click(button('Delete job…'))
     expect(props.onDelete).toHaveBeenCalledTimes(1)
     fireEvent.click(button('Undo changes'))
     expect(props.onUndoConfirmOpenChange).toHaveBeenCalledWith(true)
@@ -76,7 +78,7 @@ describe('JobFormFooter', () => {
     expect(screen.getByText('Autosave failed — edit the field again to retry')).toBeTruthy()
     cleanup()
     renderWithProviders(<JobFormFooter {...footerProps({ migratingJob: true })} />)
-    expect(button('Delete').disabled).toBe(true)
+    expect(button('Delete job…').disabled).toBe(true)
   })
 
   it('new job: Cancel and Create Job, no Delete, Undo or autosave line; the missing fields hold Create', () => {
@@ -112,7 +114,7 @@ describe('JobFormFooter', () => {
   it('on a phone in edit mode the Undo is short and the confirm sits above the button row', () => {
     renderWithProviders(<JobFormFooter {...footerProps({ narrowViewport: true, editAutosaveAggregate: 'blocked' })} />)
     expect(button('Undo')).toBeTruthy()
-    expect(button('Delete')).toBeTruthy()
+    expect(button('Delete job…')).toBeTruthy()
     expect(button('Close')).toBeTruthy()
     expect(screen.getByText('Waiting on required fields')).toBeTruthy()
     cleanup()
