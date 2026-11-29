@@ -3,8 +3,8 @@
  * made into a one-page PDF, and a PDF is read for its pages and the fields it already has. pdf-lib is passed in, as
  * `fillFormPdf.ts` takes it, so the browser loads it only when a file is picked and vitest runs the real one.
  */
-import { readPdfFields, type FormPdfLibLike, type PdfFieldInfo } from '../forms/fillFormPdf'
-import type { FormPage } from '../forms/formSchema'
+import { readPdfFields, type FormPdfLibLike } from '../forms/fillFormPdf'
+import type { FormPage, PdfFieldInfo } from '../forms/formSchema'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { pagesRefusal, photoPage, sizeRefusal, unreadablePdfWords, UPLOAD_REFUSALS } from './uploadFile'
 

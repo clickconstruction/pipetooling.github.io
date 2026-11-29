@@ -15,10 +15,10 @@ The app keeps the page as it is. The other side fills in the real page.
 2. Press {{button:outline|Upload a document}}.
 3. Drop the file on the window, or press {{button:outline|Choose a file}}.
 4. Read what the window says. A PDF says how many pages it read. A photo is made into one page.
-5. Check the **Name**. It starts as the file's name. A photo from a camera has no name, so type one.
+5. Check the **Name**. The name starts as the file's name. A photo from a camera has no name, so type one.
 6. Press {{button:blue|Mark the places}}.
 
-Nothing is kept until you press {{button:blue|Mark the places}}.
+The app keeps nothing until you press {{button:blue|Mark the places}}.
 
 :::example A file the app turns away
 A Word file cannot be marked. In Word press File, then Save as, then PDF. Upload that file.
@@ -26,7 +26,7 @@ A Word file cannot be marked. In Word press File, then Save as, then PDF. Upload
 
 ## What files it takes
 
-The app takes a PDF. It also takes a photo of a page as a JPG or a PNG.
+The app takes a PDF. The app also takes a photo of a page as a JPG or a PNG.
 
 A PDF can be up to 10 MB and 25 pages. A bigger scan can be made smaller. Scan it in grey at 150 dpi, or split it in two.
 

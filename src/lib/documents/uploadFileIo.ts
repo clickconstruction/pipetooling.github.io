@@ -5,8 +5,8 @@
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import type { FormPdfLibLike, PdfFieldInfo } from '../forms/fillFormPdf'
-import type { FormPage } from '../forms/formSchema'
+import type { FormPdfLibLike } from '../forms/fillFormPdf'
+import type { FormPage, PdfFieldInfo } from '../forms/formSchema'
 import type { BookEntryLite } from '../forms/formTemplateRepo'
 import type { ContractBookTemplate } from '../contracts/contractsLibraryIo'
 import { UPLOAD_REFUSALS, checkUploadFile, photoDrawSize, type UploadKind } from './uploadFile'

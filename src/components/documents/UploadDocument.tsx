@@ -21,7 +21,7 @@ import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesIn
  * a draft form and opens the Form Studio's editor on it, in place: the page, the kinds of field and a field's
  * settings, as People → Contracts → Contract library → Forms opens them.
  *
- * Nothing is written until **Mark the places** is pressed. A file the upload turns away keeps nothing.
+ * The app writes nothing until **Mark the places** is pressed. A file the upload turns away keeps nothing.
  */
 
 const FormStudioEditor = lazy(() => import('../contracts/formStudio/FormStudioEditor').then((m) => ({ default: m.FormStudioEditor })))
@@ -173,7 +173,7 @@ export function UploadDocument({ pressStyle, onChanged }: { /** The look of the 
               <p role="alert" style={{ ...said, background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' }}>
                 <strong>{read.fileName}</strong>
                 <br />
-                {read.words} Nothing was kept.
+                {read.words} The app kept nothing.
               </p>
             ) : null}
             {read?.ok ? (
@@ -219,7 +219,7 @@ export function UploadDocument({ pressStyle, onChanged }: { /** The look of the 
                 {keeping ? 'Keeping it…' : 'Mark the places'}
               </button>
               {read?.ok && !name.trim() ? <span style={small}>Type a name for it first.</span> : null}
-              {!read?.ok && !reading ? <span style={small}>Nothing is kept until you press this.</span> : null}
+              {!read?.ok && !reading ? <span style={small}>The app keeps nothing until you press this.</span> : null}
             </div>
           </div>
         </div>

@@ -89,7 +89,7 @@ describe('UploadDocument', () => {
     expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
     expect(screen.getByText('A PDF, or a photo of a page as JPG or PNG. Up to 10 MB and 25 pages.')).toBeTruthy()
     expect(markPress().disabled).toBe(true)
-    expect(screen.getByText('Nothing is kept until you press this.')).toBeTruthy()
+    expect(screen.getByText('The app keeps nothing until you press this.')).toBeTruthy()
     expect(io.made).toEqual([])
   })
 
@@ -127,7 +127,7 @@ describe('UploadDocument', () => {
     open()
     pickFile('Site access agreement.docx')
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('Site access agreement.docxA Word file cannot be marked. In Word press File, then Save as, then PDF. Upload that file. Nothing was kept.')
+    expect(alert.textContent).toBe('Site access agreement.docxA Word file cannot be marked. In Word press File, then Save as, then PDF. Upload that file. The app kept nothing.')
     expect(markPress().disabled).toBe(true)
     expect(screen.queryByLabelText('Name')).toBeNull()
     expect(io.made).toEqual([])
