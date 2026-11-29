@@ -64,8 +64,9 @@ export function JobFormFactRow({
           gap: '0.5rem',
           width: '100%',
           minHeight: phone ? 44 : undefined,
-          // A value that wraps can end on its press: 11 px above and below keep that press's 44 px reach inside the row.
-          padding: phone ? (valueWraps ? '11px 0.15rem' : '0.4rem 0.15rem') : '0.5rem 0.15rem',
+          // A value that wraps can end on its press: 12 px above and below keep that press's 44 px reach inside the row,
+          // clear of the row above, whose whole body is a press on a phone (finding 455).
+          padding: phone ? (valueWraps ? '12px 0.15rem' : '0.4rem 0.15rem') : '0.5rem 0.15rem',
           borderBottom: !last || expanded ? '1px solid var(--border)' : 'none',
           cursor: toggle ? 'pointer' : 'default',
         }}
