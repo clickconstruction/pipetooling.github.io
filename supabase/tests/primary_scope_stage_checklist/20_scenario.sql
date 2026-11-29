@@ -82,7 +82,7 @@ END $$;
 CREATE FUNCTION psc.reads() RETURNS text LANGUAGE sql AS $$
   SELECT 'answers ' || coalesce((SELECT string_agg(right(job_id::text, 1) || '.' || right(question_id::text, 1), ' ' ORDER BY job_id, question_id) FROM public.stage_checklist_answers WHERE job_id IN ('00000000-0000-0000-0000-000000410f01', '00000000-0000-0000-0000-000000410f03')), 'none')
       || ' · skips ' || (SELECT count(*) FROM public.stage_checklist_skips WHERE job_id = '00000000-0000-0000-0000-000000410f03')::text
-      || ' · files ' || coalesce((SELECT string_agg(right(name, 6), ' ' ORDER BY name) FROM storage.objects WHERE bucket_id = 'stage-checklist-photos' AND name LIKE '00000000-0000-0000-0000-000000410f0%'), 'none')
+      || ' · files ' || coalesce((SELECT string_agg(right(name, 6), ' ' ORDER BY right(name, 6)) FROM storage.objects WHERE bucket_id = 'stage-checklist-photos' AND name LIKE '00000000-0000-0000-0000-000000410f0%'), 'none')
       || ' · the report''s skipped ' || (SELECT count(*) FROM public.report_checklist_skipped('00000000-0000-0000-0000-000000410f03'))::text
       || ' · report gate ' || public.can_report_stage_progress('00000000-0000-0000-0000-000000410f03')::text
 $$;
