@@ -2,17 +2,16 @@
 name: "A builder makes the paper a site asks for"
 number: 451
 group: ready
-status: asked 2026-11-28 · read in the code the same day, in run 9 · the owner's answer the same day, *Picks stand*, to test secrecy on a site with a hand-written paper now and open this card to connect the builder later · the owner's call the same day, *Yes, build it now*, for join 1 as a window inside the secrecy panel · the train of three is built: the kernel v2.8806, the window over the site's panel v2.8807, the same window from Settings v2.8808 with the mock-up page · not yet seen live
+status: asked 2026-11-28 · read in the code the same day, in run 9 · the owner's answer the same day, *Picks stand*, to test secrecy on a site with a hand-written paper now and open this card to connect the builder later · the owner's call the same day, *Yes, build it now*, for join 1 as a window inside the secrecy panel · the train of three is built: the kernel v2.8806, the window over the site's panel v2.8807, the same window from Settings v2.8808 with the mock-up page · not yet seen live · the owner's answer 2026-11-29 on a paper no attorney has read: *no never refuse a paper no attorney has read*
 summary: >
   Secrecy on a site asks our own people to sign one paper before a job there opens. The Turn on panel
   takes a paper written by hand in the Contract library, as plain words, a link or a form. The owner
   expects to build that paper in a builder. The app has two builders and neither feeds the panel: a
   paper built from settings is set one job at a time and a site refuses it, and the Document builder's
   Sub NDA is a look-only walk that holds no agreement text. This card joins one of them to a site.
-next: One sitting on ZZ Test rows, under *How to verify*. It waits on a dev's sign-in, since it writes a library entry. Then the owner's answer on a real site and an unread paper.
-ask: owner · decide · Must a real site wait for a paper an attorney has read, as a real job does?
+next: One sitting on ZZ Test rows, under *How to verify*. It waits on a dev's sign-in, since it writes a library entry.
 size: M as a train of three for the first join (S · S · S); the second join is L with a migration
-blocker: none to build. Before a real site is asked to sign, an attorney's read of the wording.
+blocker: none
 opinion: build — the smaller join is client only and stands on what the Contract library and the clause kernel already do
 ---
 
@@ -70,7 +69,7 @@ Two things changed from the first plan on the day of the call.
 - **A window in place, not a trip to Settings.** The builder's walk and its preview open in a window over the site's panel. On a keep the window closes and the panel shows the kept paper, picked.
 - **Approved, at that level.** The kept paper's line says which built paper and revision it came from, the level, and whether an attorney has read that revision. A person sees that before keeping and before picking. A paper already kept at the level is offered first, the ones an attorney read on top.
 
-The window does not refuse a paper no attorney has read. Whether a real site must wait for one is the question in this card's `ask`.
+The window does not refuse a paper no attorney has read, and the panel never holds the Turn on press for one. Asked on 2026-11-29 *Should a real site be refused a paper no attorney has read?*, the owner answered: "no never refuse a paper no attorney has read". The window and the panel say whether it was read, in green or in amber, and that is all.
 
 One PR at a time, each with its release note, fragment and guide.
 
@@ -89,4 +88,4 @@ A kept paper is a Contract library entry of plain words. The entry's tags say wh
 - Kernels first, with made-up names and placeholder words. No clause wording in a test.
 - On the live site, ZZ Test rows only: a ZZ Test built paper with two topics, kept as *ZZ Test kept paper*, then picked in the panel of *ZZ Test development* and turned on and off in one sitting. The run-9 sheet for card #439 has the turn-on's own steps (`nda-439-live-test-run9.md`, kept outside the repo).
 - At 375 px and 1200 px, in light and in dark.
-- Before a real site: an attorney's read of the wording, and the kept paper's line naming the revision that was read.
+- Before a real site: the office reads the kept paper's line, which names the revision and says whether an attorney read it. Nothing holds the press for it.
