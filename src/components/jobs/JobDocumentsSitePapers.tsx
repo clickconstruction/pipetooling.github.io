@@ -22,7 +22,7 @@ export function JobDocumentsSitePapers({ job }: { job: SiteJob }) {
   const { role } = useAuth()
   const read = useSitePapers(job, canReadPartyPapers(role))
   const today = todayYmdInAppTz()
-  const lines = useMemo(() => sitePaperLines(read.rows ?? [], job, read.answers, today), [read.rows, read.answers, job, today])
+  const lines = useMemo(() => sitePaperLines(read.rows ?? [], job, read.answers, today, read.subs), [read.rows, read.answers, read.subs, job, today])
   if (!read.failure && lines.length === 0) return null
   return (
     <section aria-labelledby="job-documents-site-papers" data-testid="job-site-papers" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
