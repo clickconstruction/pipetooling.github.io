@@ -266,6 +266,8 @@ export type BookPaperRow = QuickSendBookRow & {
   /** One up on every publish of a paper's clauses, and the revision an attorney's read is marked on. */
   revision?: number | null
   read_revision?: number | null
+  /** The name of the packet the entry sits in, for the facts on a job's list (#439). */
+  packet?: string | null
 }
 
 /**
