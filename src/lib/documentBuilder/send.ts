@@ -175,6 +175,36 @@ export function pressName(to: PartyContact): string {
   return to.name.trim().replace(/\s+/g, ' ') || to.email.trim()
 }
 
+/** A page that is off, in the words the send box and a sent row both say. */
+function pageOffWords(offOn: string | null): string {
+  const on = offOn ? ` on ${formatWorkDateYmdMonthDayShort(offOn)}` : ''
+  return `Their page was turned off${on}. A send never turns a page back on.`
+}
+
+/** The gate every send goes through: nothing goes unpublished, and an unread revision goes only once it is waved through. */
+export type SendGate = { published: boolean; unpublishedWords: string; unread: string; anyway: boolean }
+
+/**
+ * Why the second press on a sent row cannot go, and the words that sit right under it (punch list #416, part 5). Before,
+ * the row's dead press said nothing itself: a page that was off said so on a chip, and the other reasons sat at the
+ * foot of the card. `words` is null where the goes-to line under the press already says it.
+ */
+export type ResendHold = { reason: 'unpublished' | 'page-off' | 'nobody' | 'unread'; words: string | null }
+
+/**
+ * What holds *Send it again* and *Tell them it changed*, the first thing to mend first: nothing published, their page
+ * off, the person it went to gone from the record, then a revision nobody has read. Null: the press can go, or the
+ * party was never sent to and has no second press.
+ */
+export function resendHold(party: SendParty, goesTo: ResendTo | null, gate: SendGate): ResendHold | null {
+  if (!party.send) return null
+  if (!gate.published) return { reason: 'unpublished', words: gate.unpublishedWords }
+  if (party.page.state === 'off') return { reason: 'page-off', words: pageOffWords(party.page.offOn) }
+  if (!goesTo?.to) return { reason: 'nobody', words: null }
+  if (gate.unread !== '' && !gate.anyway) return { reason: 'unread', words: `${gate.unread} Tick Send it anyway first.` }
+  return null
+}
+
 export type SendBoxState = {
   /** The line of warning or help inside the box. */
   note: { tone: 'warn' | 'quiet'; words: string; turnOn?: boolean } | null
@@ -185,13 +215,10 @@ export type SendBoxState = {
  * The box under a party's row. It is dead while nothing is published, while their page is off, while nobody at the
  * party has an email, and while an unread revision has not been waved through with the box *Send it anyway*.
  */
-export function sendBox(party: SendParty, to: PartyContact | null, gate: { published: boolean; unpublishedWords: string; unread: string; anyway: boolean }): SendBoxState {
+export function sendBox(party: SendParty, to: PartyContact | null, gate: SendGate): SendBoxState {
   const label = to ? `Send to ${pressName(to)}` : 'Send'
   if (!gate.published) return { note: { tone: 'warn', words: gate.unpublishedWords }, press: { label, dead: true } }
-  if (party.page.state === 'off') {
-    const on = party.page.offOn ? ` on ${formatWorkDateYmdMonthDayShort(party.page.offOn)}` : ''
-    return { note: { tone: 'warn', words: `Their page was turned off${on}. A send never turns a page back on.`, turnOn: true }, press: { label, dead: true } }
-  }
+  if (party.page.state === 'off') return { note: { tone: 'warn', words: pageOffWords(party.page.offOn), turnOn: true }, press: { label, dead: true } }
   if (!to) return { note: { tone: 'warn', words: `${party.name} has nobody with an email to send to. Add one on their company record.` }, press: { label, dead: true } }
   const blocked = gate.unread !== '' && !gate.anyway
   if (party.page.state === 'none') return { note: { tone: 'warn', words: `${party.name} has no page yet. Sending makes one.` }, press: { label, dead: blocked } }
