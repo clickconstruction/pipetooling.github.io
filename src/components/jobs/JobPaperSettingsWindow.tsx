@@ -83,6 +83,7 @@ import {
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
 import { DocumentBuilderSlider } from '../documentBuilder/DocumentBuilderSlider'
 import OfflineRetryPanel from '../OfflineRetryPanel'
+import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
 /** What the window is opened for: a Book entry to require, or a required paper to change. */
 export type JobPaperSettingsTarget =
@@ -699,7 +700,7 @@ function OnePage({
             aria-label="The basis"
             value={basis ?? ''}
             onChange={(e) => setBasis(e.target.value || null)}
-            style={FIELD}
+            style={{ ...FIELD, ...PICK_BOX_THUMB }}
           >
             {book.def.levels.map((l) => (
               <option key={l.key} value={l.key}>
@@ -737,7 +738,7 @@ function OnePage({
                 onChange={(e) =>
                   setPicks((p) => ({ ...p, [s.key]: e.target.value }))
                 }
-                style={FIELD}
+                style={{ ...FIELD, ...PICK_BOX_THUMB }}
               >
                 {s.choices.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -766,7 +767,7 @@ function OnePage({
             aria-label={GC_VIEW_LABEL}
             value={gcView}
             onChange={(e) => setGcView(gcPaperViewOf(e.target.value))}
-            style={FIELD}
+            style={{ ...FIELD, ...PICK_BOX_THUMB }}
           >
             {gcViewChoices().map((c) => (
               <option key={c.key} value={c.key}>
