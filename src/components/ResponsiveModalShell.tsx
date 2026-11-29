@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { STICKY_MODAL_CLOSE_BUTTON_STYLE, STICKY_MODAL_INSET, stickyModalHeaderStyle } from '../lib/stickyModalHeaderStyle'
+import { STICKY_MODAL_CLOSE_BUTTON_STYLE, STICKY_MODAL_INSET, STICKY_MODAL_WRENCH_STYLE, stickyModalHeaderStyle } from '../lib/stickyModalHeaderStyle'
 import { ModalFullScreenButton, useModalFullScreen } from './ModalFullScreenToggle'
 import { TellTheDevButton } from './tellTheDev/TellTheDevButton'
 import { isTellTheDevListening } from '../lib/tellTheDev/openBox'
@@ -129,7 +129,7 @@ export default function ResponsiveModalShell({
           <h2 id={titleId} style={{ margin: 0, flex: 1, minWidth: 0 }}>{title}</h2>
           {showToggle ? <ModalFullScreenButton fullScreen={fullScreen} onToggle={toggleFullScreen} /> : null}
           {headerAction ? <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>{headerAction}</div> : null}
-          {tellTheDevDoor && isTellTheDevListening() && isPhoneWidth() ? <TellTheDevButton door="window" size={18} style={{ padding: '0.35rem', color: 'var(--text-muted)' }} /> : null}
+          {tellTheDevDoor && isTellTheDevListening() && isPhoneWidth() ? <TellTheDevButton door="window" size={18} style={STICKY_MODAL_WRENCH_STYLE} /> : null}
           <button type="button" onClick={onRequestClose} style={STICKY_MODAL_CLOSE_BUTTON_STYLE} aria-label="Close">×</button>
         </div>
         {/* Always one box around the children, so the toggle never remounts them (a typed field survives it). */}

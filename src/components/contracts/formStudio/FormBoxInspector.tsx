@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { FormBox, FormBoxType, FormSchema } from '../../../lib/forms/formSchema'
 import { DIGIT_MASK_PRESETS } from '../../../lib/forms/formStudioState'
+import { FORM_DETAILS, detailName, detailOf, detailPatch, type FormDetail } from '../../../lib/forms/formDetails'
 
 /**
  * The right-hand panel of the Form Studio: every property of the selected
@@ -52,6 +53,7 @@ export function FormBoxInspector({
   const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
   const group = box.group ? schema.groups.find((g) => g.key === box.group) : undefined
   const oneOf = box.oneOf ? schema.oneOfs.find((o) => o.key === box.oneOf) : undefined
+  const detail = detailOf(box)
 
   function setGroupKey(key: string) {
     const k = key.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_')
@@ -108,13 +110,29 @@ export function FormBoxInspector({
         </select>
       </label>
 
-      <label>
-        <span style={label}>Filled by</span>
-        <select style={input} value={box.party ?? 'signer'} onChange={(e) => onPatch({ party: e.target.value === 'office' ? 'office' : undefined })}>
-          <option value="signer">the signer (on the signing page)</option>
-          <option value="office">the office (completed from the record afterwards)</option>
-        </select>
-      </label>
+      {box.type === 'text' ? (
+        <label>
+          <span style={label}>What it is about</span>
+          <select style={input} value={detail ?? ''} onChange={(e) => onPatch({ ...detailPatch((e.target.value || null) as FormDetail | null), ...(e.target.value === 'number' ? { sensitive: true } : {}) })} aria-label="What the box is about">
+            <option value="">Nothing more. Plain text.</option>
+            {FORM_DETAILS.map((d) => (
+              <option key={d} value={d}>
+                {detailName(d)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {box.type !== 'constant' ? (
+        <label>
+          <span style={label}>Whose it is</span>
+          <select style={input} value={box.party ?? 'signer'} onChange={(e) => onPatch({ party: e.target.value === 'office' ? 'office' : undefined })} aria-label="Whose the box is">
+            <option value="signer">The signer, on the signing page</option>
+            <option value="office">Us, after they sign, from the record</option>
+          </select>
+        </label>
+      ) : null}
 
       {box.type !== 'constant' ? (
         <>

@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { TaskWindowShell } from './TaskWindowShell'
+import { TaskWindowClose, TaskWindowShell } from './TaskWindowShell'
 import { isPhoneSheetOpen, isPhoneWindowOpen, resetPhoneSheetOpenForTests, updatePillStands } from '../../../lib/phoneSheetOpen'
 
 type Listener = () => void
@@ -186,5 +186,36 @@ describe('the task window and the app’s new version pill (finding 348)', () =>
     expect(isPhoneWindowOpen()).toBe(true)
     two.unmount()
     expect(isPhoneWindowOpen()).toBe(false)
+  })
+})
+
+/** The × the three task windows share (finding 481): 23 by 32 at 375 px, a thumb's square on a phone now. */
+describe('TaskWindowClose', () => {
+  const real = window.matchMedia
+  const standAs = (phone: boolean) => {
+    window.matchMedia = ((q: string) => ({ matches: phone && q === '(max-width: 640px)', media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  }
+  afterEach(() => {
+    cleanup()
+    window.matchMedia = real
+  })
+
+  it('on a phone it is 44 by 44, and its margins give back what it grew by', () => {
+    standAs(true)
+    render(<TaskWindowClose onClose={() => {}} />)
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close.style.minHeight).toBe('44px')
+    expect(close.style.minWidth).toBe('44px')
+    expect(close.style.marginTop).toBe('-6px')
+    expect(close.style.marginRight).toBe('-10.5px')
+    expect(close.style.marginLeft).toBe('-8px')
+  })
+
+  it('at a desk it is as it was', () => {
+    standAs(false)
+    render(<TaskWindowClose onClose={() => {}} />)
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close.style.minHeight).toBe('')
+    expect(close.style.marginRight).toBe('')
   })
 })

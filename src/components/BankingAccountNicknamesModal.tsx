@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
+import { NO_ACCOUNT_IDS_WORDS } from '../lib/bankingAccess'
 import {
   accountFactsFor,
   buildAccountFacts,
@@ -42,7 +43,7 @@ export type BankingAccountNicknamesModalProps = {
   exactCountByAccount?: Record<string, number> | null
   /** Closes the modal with the Ledger filtered to the account. */
   onShowInLedger?: (mercuryAccountId: string) => void
-  /** The page's Refresh from Mercury: the empty list's press, since the accounts come from the synced rows. */
+  /** The page's Refresh from Mercury: the empty list's press, since the accounts come from the synced rows. Left out for a reader who may not refresh. */
   onRefreshFromMercury?: () => void
   /** Mercury's own account list; the Balance Sheet's read by default, a stub in the render smoke. */
   loadMercuryAccounts?: () => Promise<MercuryListedAccount[]>
@@ -279,7 +280,7 @@ export function BankingAccountNicknamesModal({
               compact
               {...(onRefreshFromMercury
                 ? { main: 'No account IDs yet.', next: { label: 'Refresh from Mercury', onPress: onRefreshFromMercury }, tail: 'pulls them in.' }
-                : { main: 'No account IDs yet. Refresh from Mercury on the page pulls them in.' })}
+                : { main: NO_ACCOUNT_IDS_WORDS })}
             />
           ) : (
             ordered.map((id) => (

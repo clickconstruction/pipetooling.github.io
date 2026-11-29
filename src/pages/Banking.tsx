@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { isControllerOrDev } from '../lib/doorRoles'
 import { useAuth } from '../hooks/useAuth'
-import { canAccessBanking as canAccessBankingRole, isStaffBankingRole } from '../lib/bankingAccess'
+import { canAccessBanking as canAccessBankingRole, canRefreshFromMercury, emptyLedgerWords, isStaffBankingRole } from '../lib/bankingAccess'
 import { useMercuryOrgNotesByTxId } from '../hooks/useMercuryOrgNotesByTxId'
 import { useToastContext } from '../contexts/ToastContext'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
@@ -299,6 +299,8 @@ export default function Banking() {
   // controller's with a dev. Cost batches and Sync / Backfill from Mercury stay a dev's (rows 111 and the Cost batches tab).
   const isBankingAdmin = isControllerOrDev(myRole)
   const isDevBanking = myRole === 'dev'
+  // Refresh from Mercury asks the bank through a function that admits a dev alone: it is offered to nobody else (finding 471).
+  const canRefreshBank = canRefreshFromMercury(myRole)
   const canAccessBanking = canAccessBankingRole(myRole)
 
   const bankingView = useMemo(() => parseBankingView(searchParams, myRole), [searchParams, myRole])
@@ -1802,7 +1804,7 @@ export default function Banking() {
                   flexShrink: 0,
                 }}
               >
-                {isBankingAdmin ? (
+                {canRefreshBank ? (
                   <button
                     type="button"
                     onClick={() => void handleSync()}
@@ -2085,7 +2087,7 @@ export default function Banking() {
                 onMenuOpenChange={setLedgerAdvancedMenuOpen}
                 syncing={syncing}
                 loading={loading}
-                onRefreshFromMercury={() => void handleSync()}
+                onRefreshFromMercury={canRefreshBank ? () => void handleSync() : undefined}
                 onReloadTable={() => void Promise.all([loadRowsForActiveView(), loadNicknames(), loadDebitCardNicknames()])}
                 onBackfillFromMercury={isDevBanking ? () => setBackfillModalOpen(true) : undefined}
                 onImportCsv={
@@ -2201,7 +2203,7 @@ export default function Banking() {
               empty={
                 rows.length > 0 && searchQueryNorm !== ''
                   ? emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'transactions', query: searchQueryNorm }), { onPress: () => setBankingSearchText('') })
-                  : { main: 'No rows yet.', next: { label: 'Refresh from Mercury', onPress: () => void handleSync() }, tail: 'pulls them in.' }
+                  : emptyWordsWithPress(emptyLedgerWords(canRefreshBank), { onPress: () => void handleSync() })
               }
               showAllocations={canAccessBanking}
               allocationsByTxId={allocationsByTxId}
@@ -2249,7 +2251,7 @@ export default function Banking() {
             setAccountFilter(id)
             setMercurySubTab('ledger')
           }}
-          onRefreshFromMercury={() => void handleSync()}
+          onRefreshFromMercury={canRefreshBank ? () => void handleSync() : undefined}
         />
       ) : null}
 

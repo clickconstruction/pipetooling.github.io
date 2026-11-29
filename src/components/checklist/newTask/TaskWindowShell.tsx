@@ -3,6 +3,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useVisualViewportBox } from '../../../hooks/useVisualViewportBox'
 import { markPhoneWindowOpen } from '../../../lib/phoneSheetOpen'
 import { scrollTopToReveal, taskWindowPhoneFrame } from '../../../lib/tasks/taskWindowFrame'
+import { taskWindowClosePress } from '../../../lib/tasks/taskThumb'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
 
 type Props = {
   /** The id of the title, which the dialog is labelled by. */
@@ -97,13 +99,15 @@ export function TaskWindowShell({ titleId, title, subtitle, headActions, childre
 
 /** The × at the top of a task window. */
 export function TaskWindowClose({ onClose }: { onClose: () => void }) {
+  // On a phone the × is a thumb's square (finding 481). It asks the width itself, so no window has to hand it down.
+  const phone = useNarrowViewport640()
   return (
     <button
       type="button"
       onClick={onClose}
       aria-label="Close"
       title="Close"
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', padding: '0.25rem', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1, flexShrink: 0 }}
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', padding: '0.25rem', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1, flexShrink: 0, ...taskWindowClosePress(phone) }}
     >
       ×
     </button>

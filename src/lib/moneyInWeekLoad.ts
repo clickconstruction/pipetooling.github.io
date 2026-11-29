@@ -12,6 +12,11 @@ import type { Database } from '../types/database'
  * with the same filter applied here. What came back is that window's open
  * return cases. The pile (every open bill against its payer's pace) is built
  * with the Collect desk's own kernel, so its GC rules ride along unchanged.
+ *
+ * A test payment is no money (punch list #440, piece 1): a payment on a bill
+ * made in Stripe's test mode, or on a ZZ test job, leaves both lists of
+ * payments by the rule By day paid reads (`moneyInTestRows.ts`). The bills in
+ * test mode are one more read, and the jobs' names ride the payers' read.
  */
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { calendarYmdInAppTzFromIso, ymdAddDays } from '../utils/dateUtils'
@@ -25,6 +30,8 @@ import { loadCollectDeskReads } from './bridge/collect/loadCollectDesk'
 import { fetchBankPaymentsSortingConfigFromAppSettings } from './bankingSortingConfig'
 import { moneyInDepositsFromRows, moneyInDepositsSince, moneyInUnlinkedFromRows, returnCaseLivePaymentIds, type MoneyInPendingDepositRow, type MoneyInPostedDepositRow, type MoneyInUnlinkedRow } from './moneyInDeposits'
 import { moneyInDepositFilterOf, readOpenReturnCaseRows, readPendingDepositRows, readPostedDepositRows, readUnlinkedPaymentRows } from './moneyInDepositsLoad'
+import { moneyInWithoutTestRows } from './moneyInTestRows'
+import type { BillsTestBill } from './billing/billTestRows'
 import type { FinancialItem } from './dashboardFinancials'
 import { MATCH_LOOKBACK_DAYS, weekMondayContaining, type MoneyInDeposit, type MoneyInPayment, type MoneyInReturn, type MoneyInStripePayout, type MoneyInUnlinkedPayment, type MoneyInWeekInput } from './moneyInWeek'
 
@@ -32,8 +39,9 @@ export type MoneyInSource = 'payments' | 'drawer' | 'bank' | 'returns' | 'pile' 
 
 export type MoneyInWeekLoad = { input: MoneyInWeekInput; failed: MoneyInSource[] }
 
-type PaymentRow = { id: string; job_id: string | null; amount: number | string | null; paid_on: string | null; payment_type: string | null; note: string | null; reference_number: string | null; mercury_transaction_id: string | null }
-type PayerJobRow = { id: string; bill_to_party: string | null; customer_id: string | null; gc_customer_id: string | null; customer: { name: string | null } | null; gc: { name: string | null } | null }
+type PaymentRow = { id: string; job_id: string | null; invoice_id: string | null; amount: number | string | null; paid_on: string | null; payment_type: string | null; note: string | null; reference_number: string | null; mercury_transaction_id: string | null }
+type PayerJobRow = { id: string; job_name: string | null; customer_name: string | null; bill_to_party: string | null; customer_id: string | null; gc_customer_id: string | null; customer: { name: string | null } | null; gc: { name: string | null } | null }
+type TestBillRow = { id: string; stripe_mode: string | null }
 type UnlinkedRow = MoneyInUnlinkedRow
 type PendingRow = MoneyInPendingDepositRow
 type PostedRow = MoneyInPostedDepositRow
@@ -90,7 +98,7 @@ export async function loadMoneyInWeek(
         async (from, to) => ({
           data: (await withSupabaseRetry(
             async () =>
-              db.from('jobs_ledger_payments').select('id, job_id, amount, paid_on, payment_type, note, reference_number, mercury_transaction_id').gte('paid_on', paymentsSince).order('id').range(from, to),
+              db.from('jobs_ledger_payments').select('id, job_id, invoice_id, amount, paid_on, payment_type, note, reference_number, mercury_transaction_id').gte('paid_on', paymentsSince).order('id').range(from, to),
             'money in payments',
           )) as PaymentRow[] | null,
           error: null,
@@ -148,7 +156,9 @@ export async function loadMoneyInWeek(
   const linkedIds = [...new Set(payRows.map((p) => p.mercury_transaction_id).filter((id): id is string => id != null))]
   const caseJobIds = caseRows.map((r) => r.last_job?.job_id ?? r.live_payments?.[0]?.job_id ?? r.recorded_payment?.job_id ?? r.stripe_case?.job_id ?? null)
   const nameJobIds = [...new Set([...payRows.map((p) => p.job_id), ...unlinkedRows.map((u) => u.job_id), ...caseJobIds].filter((id): id is string => id != null))]
-  const [linkedRows, payerJobs] = await Promise.all([
+  // The bills these payments are on that were made in Stripe's test mode: their payments are no money.
+  const paidBillIds = [...new Set(payRows.map((p) => p.invoice_id).filter((id): id is string => id != null))]
+  const [linkedRows, payerJobs, testBillRows] = await Promise.all([
     soft<LinkedDepositRow[]>('payments', [], async () =>
       linkedIds.length
         ? fetchAllRowsChunkedIn<LinkedDepositRow, string>(
@@ -170,7 +180,7 @@ export async function loadMoneyInWeek(
                 async () =>
                   db
                     .from('jobs_ledger')
-                    .select('id, bill_to_party, customer_id, gc_customer_id, customer:customers!jobs_ledger_customer_id_fkey(name), gc:customers!jobs_ledger_gc_customer_id_fkey(name)')
+                    .select('id, job_name, customer_name, bill_to_party, customer_id, gc_customer_id, customer:customers!jobs_ledger_customer_id_fkey(name), gc:customers!jobs_ledger_gc_customer_id_fkey(name)')
                     .in('id', chunk)
                     .order('id')
                     .range(from, to),
@@ -182,6 +192,18 @@ export async function loadMoneyInWeek(
           )
         : Promise.resolve([] as PayerJobRow[]),
     ),
+    soft<TestBillRow[]>('payments', [], async () =>
+      paidBillIds.length
+        ? fetchAllRowsChunkedIn<TestBillRow, string>(
+            paidBillIds,
+            async (chunk, from, to) => ({
+              data: (await withSupabaseRetry(async () => db.from('jobs_ledger_invoices').select('id, stripe_mode').in('id', chunk).eq('stripe_mode', 'test').order('id').range(from, to), 'money in test bills')) as TestBillRow[] | null,
+              error: null,
+            }),
+            'money in test bills',
+          )
+        : Promise.resolve([] as TestBillRow[]),
+    ),
   ])
   const payerByJob = payerNamesByJob(payerJobs)
   const payerFor = (jobId: string | null, fallback: string | null): string => (jobId ? payerByJob.get(jobId) : undefined) ?? ((fallback ?? '').trim() || 'Unknown payer')
@@ -189,7 +211,7 @@ export async function loadMoneyInWeek(
   const linkedDeposits = new Map<string, { postedYmd: string | null; kind: string | null }>()
   for (const r of linkedRows) linkedDeposits.set(r.id, { postedYmd: ymdOf(r.posted_at), kind: r.kind })
 
-  const payments: MoneyInPayment[] = payRows.map((p) => ({
+  const everyPayment: MoneyInPayment[] = payRows.map((p) => ({
     paymentId: p.id,
     jobId: p.job_id,
     usd: num(p.amount),
@@ -201,7 +223,17 @@ export async function loadMoneyInWeek(
     bankTransactionId: p.mercury_transaction_id,
   }))
 
-  const unlinked: MoneyInUnlinkedPayment[] = moneyInUnlinkedFromRows(unlinkedRows, (u) => payerFor(u.job_id, u.job_name))
+  const everyUnlinked: MoneyInUnlinkedPayment[] = moneyInUnlinkedFromRows(unlinkedRows, (u) => payerFor(u.job_id, u.job_name))
+
+  // A test payment is no money: off both lists by the rule By day paid reads, so the two screens give one figure for a day.
+  const { payments, unlinked } = moneyInWithoutTestRows(
+    { payments: everyPayment, unlinked: everyUnlinked },
+    {
+      billOfPayment: new Map(payRows.flatMap((p) => (p.invoice_id ? [[p.id, p.invoice_id] as const] : []))),
+      bills: new Map<string, BillsTestBill>(testBillRows.map((b) => [b.id, { stripeMode: b.stripe_mode }])),
+      jobs: new Map(payerJobs.map((j) => [j.id, { job_name: j.job_name, customer_name: j.customer_name }])),
+    },
+  )
 
   const deposits: MoneyInDeposit[] = moneyInDepositsFromRows(pendingRows, postedRows, filter)
 
