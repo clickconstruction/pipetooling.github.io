@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useAssistantHoursWindow } from '../hooks/useAssistantHoursWindow'
 import { missedSpan } from '../lib/clock/missedClockIn'
 import {
+  ADD_SESSION_NO_JOB_WORDS,
   clampYmdToBounds,
   dateInputBounds,
   datetimeLocalBounds,
@@ -53,6 +54,11 @@ export type ClockSessionEditSplitModalCreateProps = {
    * an assistant's hours window through today (v2.4271).
    */
   dayLocked?: boolean
+  /**
+   * The door is People → Hours' **+ Add session**, whose Pending sessions list is on the page behind: the window
+   * says the session is on no job yet and where the job is given (finding 490). Other doors leave it out.
+   */
+  saysJobComesAfter?: boolean
   onClose: () => void
   onSaved?: () => void
   showToast?: (message: string, variant?: 'success' | 'error') => void
@@ -65,6 +71,7 @@ function ClockSessionCreateModal({
   createFor,
   people,
   dayLocked = false,
+  saysJobComesAfter = false,
   onClose,
   onSaved,
   showToast,
@@ -220,6 +227,11 @@ function ClockSessionCreateModal({
               style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
             />
           </div>
+          {saysJobComesAfter ? (
+            <p data-testid="clock-create-job-note" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+              {ADD_SESSION_NO_JOB_WORDS}
+            </p>
+          ) : null}
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.25rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <button
