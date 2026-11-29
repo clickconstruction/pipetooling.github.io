@@ -16,6 +16,7 @@ import { SAMPLE_BANNER_TEXT, sampleStateFromToken } from '../lib/customerSampleM
 import { INSURANCE_SHEET_FIXTURE } from '../lib/documentBuilder/insuranceSheet.fixture'
 import { DOCUMENT_BUILDER_LINK_WORDS as WORDS } from '../lib/documentBuilder/link'
 import { openBuilderLink, type BuilderLinkView } from '../lib/documentBuilder/linkIo'
+import { DOCUMENT_BUILDER_LINK_VISITOR_WORDS as VISITOR_WORDS } from '../lib/documentBuilder/linkVisitors'
 import { WALKED_LINK_WORDS, walkedLinkPage } from '../lib/documentBuilder/linkPage'
 import { layOver, startJobSheet } from '../lib/documentBuilder/sheet'
 
@@ -110,6 +111,12 @@ export default function BuilderLink({ open = openBuilderLink }: Props) {
             <p className="builder-link-chrome" style={FINE}>
               This page shows what the certificate of insurance must show on this job. It is the published sheet.
             </p>
+            {/* The sample reads no link, so nothing is noted there and the line is left off. */}
+            {sample ? null : (
+              <p className="builder-link-chrome" style={FINE} data-builder-link-noted="">
+                {VISITOR_WORDS.noted}
+              </p>
+            )}
           </>
         ) : null}
         {walked ? (
@@ -121,6 +128,9 @@ export default function BuilderLink({ open = openBuilderLink }: Props) {
             {/* The frame ends at the bottom of the screen, so the slider and Next stay in reach on a phone. */}
             <DocumentBuilderFlow def={walked.def} look={{ lastStep: WALKED_LINK_WORDS.lastStep }} style={{ height: 'min(780px, calc(100dvh - 8.5rem))', minHeight: 420 }} />
             <p style={FINE}>{WALKED_LINK_WORDS.lookOnly}</p>
+            <p style={FINE} data-builder-link-noted="">
+              {VISITOR_WORDS.noted}
+            </p>
           </>
         ) : null}
         {view.kind === 'builder' && !walked ? (
