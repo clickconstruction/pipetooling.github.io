@@ -13,7 +13,7 @@ import type { EstimateAcceptSubmitPayload } from '../components/estimates/Estima
 import { ContractFormFill } from '../components/contracts/formFill/ContractFormFill'
 import { applyPrefill, schemaForParty, type FormPerson, type FormSchema, type FormValues, validateFormValues } from '../lib/forms/formSchema'
 import { partyRegions, type PartyRegion } from '../lib/forms/formParties'
-import { fillErrors, fillString, type FillLang } from '../lib/forms/formFillState'
+import { fillErrors, fillString, holdLineWords, type FillLang } from '../lib/forms/formFillState'
 import { esignConsentText, type EsignAudience } from '../lib/esignConsent'
 import { paperSaysLine } from '../lib/contracts/paperParty'
 import { SITE_PRINT_LABEL } from '../../supabase/functions/_shared/paperSitePrint'
@@ -269,7 +269,8 @@ export default function ContractAccept() {
       const marked = fillErrors(payload.form.schema, formValues, formLang)
       if (problems.length > 0 || Object.keys(marked).length > 0) {
         setFormErrors(marked)
-        setError(fillString(formLang, 'fixFirst'))
+        // The line names the boxes it waits on (finding 528): on a phone the marks are on a page too small to read.
+        setError(holdLineWords(payload.form.schema, formValues, formLang))
         return
       }
       setFormErrors({})
