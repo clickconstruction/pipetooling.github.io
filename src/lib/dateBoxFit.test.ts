@@ -50,3 +50,40 @@ describe('a date box that fits its column on an iPhone (finding 498)', () => {
     expect(DATE_BOX_FIT).toEqual({ minWidth: 0, maxWidth: '100%' })
   })
 })
+
+/**
+ * Finding 558: the same control stands in every date box of the app. `simulator` measured Add clock session 18 points
+ * past its window too. One rule of no weight takes Safari's control off them all, so no window needs the class to
+ * fit, and a box's own class or style still wins every line.
+ */
+describe('every date, time and date-and-time box fits its column on an iPhone (finding 558)', () => {
+  const ALL = ":where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])"
+
+  it('one rule takes Safari’s control off every such box and holds the page’s sizing', () => {
+    const rule = ruleOf(ALL)
+    expect(rule).toContain('-webkit-appearance: none;')
+    expect(rule).toContain('appearance: none;')
+    expect(rule).toContain('box-sizing: border-box;')
+    expect(rule).toContain('background-color: Field;')
+    expect(rule).toContain('color: FieldText;')
+  })
+
+  it('the rule has no weight, so a box’s own class or style wins every line of it', () => {
+    // A bare `input[type='date']` outweighs a class, and would paint over every styled date box in the app.
+    expect(css).not.toMatch(/(^|[},] ?)input\[type='date'\] ?[{,]/)
+    expect(ALL.startsWith(':where(')).toBe(true)
+  })
+
+  it('an empty box keeps a line of its own, and on a phone the box keeps a fingertip’s height', () => {
+    const value = ruleOf(`${ALL}::-webkit-date-and-time-value`)
+    expect(value).toContain('min-height: 1.5em;')
+    expect(value).toContain('text-align: inherit;')
+    expect(css).toContain(`@media (max-width: 640px) { ${ALL} { min-height: 44px; } }`)
+  })
+
+  it('the class still adds what a full-width box needs: no least width of its own, and its column as its most', () => {
+    const rule = ruleOf(`.${DATE_BOX_FIT_CLASS}`)
+    expect(rule).toContain('min-width: 0;')
+    expect(rule).toContain('max-width: 100%;')
+  })
+})
