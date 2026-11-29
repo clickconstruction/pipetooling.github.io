@@ -46,7 +46,7 @@ import { keepWeekOpen, readWeekOpen } from '../lib/messages/topBar'
 import { EVERYONE_WORDS } from '../lib/messages/everyone'
 import { LANE_LIST, LONG_NAME_FIT, ONE_COLUMN, SEARCH_HIT_ROW_FIT, SEARCH_HIT_WHEN_FIT, SEARCH_HIT_WORDS_FIT } from '../lib/messages/pageFit'
 import { QUEUES_FOLD_WORDS, queuesFolded } from '../lib/messages/queuesFold'
-import { queryOf, searchLines, searchListShows, SEARCH_MIN, SEARCH_WORDS, withQuery } from '../lib/messages/searchLines'
+import { queryOf, searchLines, searchListShows, SEARCH_MIN, SEARCH_WORDS, withQuery, searchBoxFloor } from '../lib/messages/searchLines'
 import { useMatchMedia } from '../hooks/useMatchMedia'
 import { peopleForPill, pillOf, pillOnFollowUp, queueForPill, withPill, type KindPill } from '../lib/messages/kindPills'
 import { keepLens, lensCounts, queueForShow, readLens, SHOW_WORDS, type ShowLens } from '../lib/messages/showLens'
@@ -275,7 +275,7 @@ export default function Messages() {
           )}
           {searchOpen && (
             <div style={{ display: 'grid', gap: '0.35rem' }}>
-              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={SEARCH_WORDS.label} placeholder={SEARCH_WORDS.placeholder} data-testid="search-lines" style={searchBox} />
+              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={SEARCH_WORDS.label} placeholder={SEARCH_WORDS.placeholder} data-testid="search-lines" style={{ ...searchBox, ...searchBoxFloor(phone) }} />
               {q.trim().length > 0 && !searching && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{SEARCH_WORDS.short}</span>}
             </div>
           )}

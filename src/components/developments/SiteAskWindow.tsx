@@ -5,7 +5,9 @@ import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { rowsForSite, type PaperSite } from '../../lib/addresses/paperSite'
 import { supabaseSiteAskIo, type SiteAskIo } from '../../lib/addresses/siteAskIo'
+import { SITE_SECRECY_WORDS } from '../../lib/addresses/siteSecrecy'
 import {
+  CONTRACT_LIBRARY_PATH,
   SITE_ASK_WORDS as W,
   gatherSiteCompanies,
   runSiteAsk,
@@ -129,7 +131,7 @@ export function SiteAskWindow({
   let body
   if (read.kind === 'failed') body = <OfflineRetryPanel failure={read.failure} onRetry={() => setAttempt((n) => n + 1)} surface="site-ask" idempotent />
   else if (read.kind === 'reading') body = <p style={muted}>Loading…</p>
-  else if (!documentName) body = <EmptyState compact main="Nothing in the Contract library is marked as a secrecy agreement yet." tail="Tick one there first, then come back." />
+  else if (!documentName) body = <EmptyState compact finger main={SITE_SECRECY_WORDS.noPapers} next={{ label: SITE_SECRECY_WORDS.openLibrary, to: CONTRACT_LIBRARY_PATH }} tail={W.noPaperTail} />
   else if (rows.length === 0) body = <EmptyState compact main={W.none} />
   else {
     const failedHead = outcome && outcome.failed.length > 0 ? siteAskOutcomeWords(outcome.done.length, outcome.failed.length).head : null

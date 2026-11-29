@@ -468,7 +468,7 @@ export function JobDocumentsRequiredPapers({
                   ) : book == null ? (
                     <p style={muted}>Loading…</p>
                   ) : pickable.length === 0 ? (
-                    <EmptyState compact main={ALL_PAPERS_ON_JOB} next={{ label: OPEN_LIBRARY, to: '/people?tab=contracts' }} tail="to write a new one." />
+                    <EmptyState compact finger main={ALL_PAPERS_ON_JOB} next={{ label: OPEN_LIBRARY, to: '/people?tab=contracts' }} tail="to write a new one." />
                   ) : (
                     <>
                     {pick.findBox ? (
@@ -483,7 +483,7 @@ export function JobDocumentsRequiredPapers({
                       />
                     ) : null}
                     {pick.groups.length === 0 ? (
-                      <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: findTyped }), { onPress: () => setFindTyped('') })} />
+                      <EmptyState compact finger {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'papers', query: findTyped }), { onPress: () => setFindTyped('') })} />
                     ) : null}
                     {pick.groups.map((g) => (
                       <div key={g.key} data-job-paper-group={g.key} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>

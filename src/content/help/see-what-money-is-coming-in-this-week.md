@@ -62,5 +62,6 @@ The bar adds up only what other screens already hold. Fix the source, and the ba
 - A check leaves the drawer once its deposit is matched at [Accounts Receivable](/accounts-receivable).
 - A promise puts a chip on its day. Record one from the call sheet in [chase late payments with call mode](/help/chase-late-payments).
 - A check typed in more than ten days ago leaves the drawer. Accounts Receivable lists it as never deposited.
+- A test payment is not counted. A test job's name, or its customer's name, starts with ZZ. A bill made in Stripe's test mode is a test too.
 
 When a source cannot be read, the line under the days names it. Everything else on the bar stays live.

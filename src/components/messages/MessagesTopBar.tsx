@@ -208,7 +208,7 @@ export function MessagesTopBar({ pill, onPick, lens, lensCount, onLens, searchOp
     </div>
   )
   const glass = (
-    <button type="button" aria-pressed={searchOpen} aria-label={searchOpen ? TOP_BAR_WORDS.searchClose : TOP_BAR_WORDS.search} title={searchOpen ? TOP_BAR_WORDS.searchClose : TOP_BAR_WORDS.search} onClick={() => onSearch(!searchOpen)} data-testid="search-glass" style={glassStyle(searchOpen)}>
+    <button type="button" aria-pressed={searchOpen} aria-label={searchOpen ? TOP_BAR_WORDS.searchClose : TOP_BAR_WORDS.search} title={searchOpen ? TOP_BAR_WORDS.searchClose : TOP_BAR_WORDS.search} onClick={() => onSearch(!searchOpen)} data-testid="search-glass" className="messagesGlass" style={glassStyle(searchOpen)}>
       <Search size={15} strokeWidth={2.2} aria-hidden="true" />
     </button>
   )

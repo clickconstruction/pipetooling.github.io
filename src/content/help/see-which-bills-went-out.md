@@ -181,6 +181,8 @@ A test bill has no stamp. It is in no day's total, no tile and neither payment c
 
 The second view, By day paid, leaves a test payment out.
 
+The Dashboard's **Money in** leaves a test payment out too.
+
 A test bill with no send is not in the yellow box.
 
 A developer who shows ZZ test jobs on the Pipeline sees those bills in a box of their own. That box has **Say how it went…** on each row.

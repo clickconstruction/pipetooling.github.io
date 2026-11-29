@@ -293,6 +293,8 @@ describe('SiteSecrecy', () => {
     const empty = await screen.findByTestId('site-secrecy-panel')
     expect(await within(empty).findByText('Nothing in the Contract library is marked as a secrecy agreement yet.')).toBeTruthy()
     expect(within(empty).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
+    // One sentence with its two presses: a comma before *or*, never a full stop (finding 442).
+    expect(within(empty).getByRole('button', { name: 'Open the Contract library' }).closest('[data-empty-state]')?.textContent).toBe('Nothing in the Contract library is marked as a secrecy agreement yet. Open the Contract library to tick a paper there, or Build one from settings')
     expect(within(empty).queryByText(/ZZ Test lien waiver/)).toBeNull()
   })
 

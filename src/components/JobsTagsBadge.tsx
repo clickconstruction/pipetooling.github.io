@@ -1,7 +1,7 @@
 import { useOptionalAuth } from '../hooks/useAuth'
 import { useMyNoteTags } from '../hooks/useMyNoteTags'
 import { canTagInJobNotes, myTagsView, tagsOfKind } from '../lib/jobs/noteTags'
-import { NAV_BADGE_STYLE, navBadgeWords } from '../lib/navBadgeStyle'
+import { ICON_BADGE_PLACE, NAV_BADGE_STYLE, navBadgeWords } from '../lib/navBadgeStyle'
 
 /**
  * Jobs in the header (punch list #363): the count on its link, drawn as the Messages count is.
@@ -20,7 +20,7 @@ export function JobsTagsBadge({ onMenuButton = false }: { onMenuButton?: boolean
     <span
       data-jobs-tags-badge
       aria-label={`${count} tagged job ${count === 1 ? 'note waits' : 'notes wait'} on you`}
-      style={onMenuButton ? { ...NAV_BADGE_STYLE, top: 0, right: 0 } : NAV_BADGE_STYLE}
+      style={onMenuButton ? { ...NAV_BADGE_STYLE, ...ICON_BADGE_PLACE } : NAV_BADGE_STYLE}
     >
       {navBadgeWords(count)}
     </span>

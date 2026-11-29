@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPlansByDate, type PlansByDateInput } from './plansByDate'
-import { PBD_CARD_ROWS, PBD_JOB_DOOR_WORDS, buildPlansByDateCards, plansByDateClusterCard, type PbdCaps, type PbdCard } from './plansByDateCards'
+import { PBD_CARD_ROWS, PBD_JOB_DOOR_WORDS, buildPlansByDateCards, pbdFactIsWords, pbdFactValues, plansByDateClusterCard, type PbdCaps, type PbdCard } from './plansByDateCards'
+import { plainSentence, sentenceParts } from '../valuesInPlace'
 
 const toYmd = (raw: string | null | undefined) => (raw && /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : null)
 const office: PbdCaps = { canWritePlans: true, canOpenJobs: true, canKeep: true, canAsk: true }
@@ -84,6 +85,17 @@ describe('buildPlansByDateCards', () => {
     expect(c.actions.map((a) => a.kind)).toEqual(['open-link', 'build-from', 'set-sheets', 'show-part', 'ask'])
     const build = c.actions.find((a) => a.kind === 'build-from')
     expect(build && build.kind === 'build-from' ? [build.message, build.confirmLabel] : null).toEqual(['Build ZZ Building A from Issued set? Every job on ZZ Building A follows the set its part builds from.', 'Build from Issued set'])
+  })
+
+  it('marks each value of a fact apart from the dot that joins two, and leaves a person’s sentence as words (punch list #399)', () => {
+    const values = (marked: string) => sentenceParts(marked).flatMap((p) => (typeof p === 'string' ? [] : [p.text]))
+    expect(values(pbdFactValues({ label: 'Came', value: 'May 22, 2025 · 543 days ago' }))).toEqual(['May 22, 2025', '543 days ago'])
+    expect(values(pbdFactValues({ label: 'On the sheets', value: 'no date' }))).toEqual(['no date'])
+    expect(pbdFactValues({ label: 'Memo', value: 'Moves the riser · see P-201.' })).toBe('Moves the riser · see P-201.')
+    expect(['Memo', 'What changed', 'What for'].every((label) => pbdFactIsWords({ label }))).toBe(true)
+    expect(pbdFactIsWords({ label: 'Added by' })).toBe(false)
+    // Every fact of every card on the site reads as its own words once the marks are taken off.
+    for (const c of cards.values()) for (const f of c.facts) expect(plainSentence(pbdFactValues(f))).toBe(f.value)
   })
 
   it('carries a set’s memo, what changed and who added it, and says when it has no link', () => {
