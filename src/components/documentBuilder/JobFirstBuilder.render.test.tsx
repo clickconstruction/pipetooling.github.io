@@ -211,6 +211,33 @@ describe('JobFirstBuilder', () => {
     expect(onPickJob).toHaveBeenCalledWith(null)
   })
 
+  it('reads every line again after an ask went, so the job a GC’s send left says Ask moved', async () => {
+    const party = { id: 'gc-1', name: 'Pennywhistle Builders', page: { state: 'on' as const }, contacts: [{ name: 'Dana Whitlock', email: 'dana@example.com' }], jobs: [{ id: 'j1', label: 'ZZ Test clubhouse' }], send: null }
+    const askIo: JobAskIo = { readGc: vi.fn(async () => ({ party, live: null })), send: vi.fn(async () => ({ ok: true as const, value: { test: true as const, email: 'dana@example.com' } })), turnPageOn: vi.fn(async () => ({ ok: true as const, value: true as const })) }
+    let read = 0
+    const readStandings = vi.fn<JobFirstIo['readStandings']>(async (_key, jobs) => {
+      read += 1
+      // Before the ask the other job was asked. After it, its GC's send moved to the picked job.
+      return new Map(jobs.map((j) => [j.id, j.id === 'j2' ? facts(read > 1 ? { askMoved: { on: '2026-11-30', to: 'ZZ Test clubhouse' } } : { askedOn: '2026-11-28' }) : facts(read > 1 ? { askedOn: '2026-11-30' } : {})]))
+    })
+    const { onPickJob } = open({ io: fakeIo({ readStandings }), picked: 'j1', askIo })
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask Pennywhistle Builders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Dana Whitlock' }))
+    await waitFor(() => expect(askIo.send).toHaveBeenCalledTimes(1))
+    // The picked job's own line says it was asked.
+    await waitFor(() => expect(document.querySelector('[data-job-first-picked="j1"]')?.textContent).toContain('Asked the GC'))
+    // The whole list was read again, not only the picked job.
+    await waitFor(() => expect(readStandings.mock.calls.filter(([, jobs]) => jobs.length === JOBS.length).length).toBeGreaterThanOrEqual(2))
+    expect(onPickJob).not.toHaveBeenCalled()
+  })
+
+  it('draws Ask moved on a job whose GC’s send went to another job, with where it went', async () => {
+    open({ io: fakeIo({ readStandings: vi.fn(async () => new Map([['j1', facts()], ['j2', facts({ askMoved: { on: '2026-11-30', to: 'ZZ Test clubhouse' } })]])) }) })
+    const chip = await screen.findByText('Ask moved')
+    expect(chip.closest('button')?.getAttribute('data-standing')).toBe('ask-moved')
+    expect(chip.closest('button')?.textContent).toContain('the GC’s ask moved to ZZ Test clubhouse Nov 30')
+  })
+
   it('opens the picked job’s own settings window once Set them myself is in the address, and Close goes back to the second step', async () => {
     const { onPickJob, onSetMine } = open({ picked: 'j1', setMine: true })
     expect(await screen.findByRole('dialog', { name: 'Sample secrecy paper, job J900' })).toBeTruthy()

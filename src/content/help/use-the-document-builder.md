@@ -46,6 +46,7 @@ A chip on each job's line says how far its paper has come. The words beside the 
 
 - {{chip:gray|Not started}} means the job has no secrecy paper yet.
 - {{chip:gray|Asked the GC}} means the builder was sent to the job's GC. The line names the day, like *asked Nov 29*.
+- {{chip:gray|Ask moved}} means the GC was asked about this job, and their builder then moved to another job. The line names that job.
 - {{chip:green|Required}} means the job requires the paper. The line counts who signed, like *2 of 3 signed*.
 
 A send about all of a GC's jobs marks each of their jobs as asked.
@@ -80,6 +81,8 @@ The GC gets an email with a link to their own page. The builder sits on that pag
 Their picks set nothing until you take them. You read them under **Picks sent to you**, on the standard words.
 
 A GC's page shows one builder under one job at a time. Asking the same GC about a second job moves it. A window says which job the builder leaves. Press **Move it and ask** to go on, or **Cancel** to leave it.
+
+The job the builder left then reads {{chip:gray|Ask moved}} on its line.
 
 A GC you already asked shows the day, with {{button:outline|Send it again}} under it.
 

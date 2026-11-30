@@ -48,6 +48,8 @@ type Props = {
   onMine: () => void
   /** The ask went: the job's line reads again. */
   onAsked: () => void
+  /** Today in the company's zone. A smoke hands its own, so its day words do not turn with the calendar. */
+  today?: string
   io?: JobAskIo
 }
 
@@ -71,7 +73,7 @@ function secondPress(dead: boolean): CSSProperties {
   return dead ? { ...SECOND_PRESS, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' } : SECOND_PRESS
 }
 
-export function JobFirstLevels({ builderKey, job, revision, unread, mineHeld, onMine, onAsked, io = JOB_ASK_IO }: Props) {
+export function JobFirstLevels({ builderKey, job, revision, unread, mineHeld, onMine, onAsked, today = todayYmdInAppTz(), io = JOB_ASK_IO }: Props) {
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
   /** The job's GC: read, gone (null), or not read yet (undefined). */
@@ -106,7 +108,7 @@ export function JobFirstLevels({ builderKey, job, revision, unread, mineHeld, on
   }, [io, builderKey, customerId, tries])
 
   const party = gc?.party ?? null
-  const ask = jobAsk(job, party, gc?.live ?? null, revision, todayYmdInAppTz())
+  const ask = jobAsk(job, party, gc?.live ?? null, revision, today)
   const gate = { published: revision > 0, unpublishedWords: 'Publish the builder’s standard words first.', unread, anyway }
   const jobLabel = party?.jobs?.find((j) => j.id === job.id)?.label ?? (job.name || jobFirstHead(job))
 

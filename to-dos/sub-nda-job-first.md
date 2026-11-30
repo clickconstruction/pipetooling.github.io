@@ -192,7 +192,7 @@ What step 2 found:
 
 What step 3 found, and left as it is:
 
-- **One live send a GC.** Asking a GC about a second job moves their builder off the first. The ask says which job it leaves and asks first. One send a GC a job owes a migration and a function deploy, and it matters most to step 4, since a GC's picks hang off the send: a GC with two jobs can hold picks for one of them at a time.
+- **One live send a GC.** Asking a GC about a second job moves their builder off the first. The ask says which job it leaves and asks first, and the job it left reads *Ask moved* on its line. One send a GC a job owes a migration and a function deploy, and it matters most to step 4, since a GC's picks hang off the send: a GC with two jobs can hold picks for one of them at a time.
 - **Every send takes *Send it anyway*.** The Sub NDA's read mark is gone from the builder, so no revision of it can be marked read, and the send's gate asks for the tick each time. Step 6 takes that prompt off.
 - **On prod, Ask the GC is the half that works today.** With no paper built from settings in the library, **Set them myself** is held, and the ask is not: it sends the builder's published words.
 

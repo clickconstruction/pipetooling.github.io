@@ -47,7 +47,7 @@ function open(opts: { io?: JobAskIo; job?: JobFirstJob; revision?: number; unrea
   const onMine = vi.fn()
   const onAsked = vi.fn()
   const io = opts.io ?? fakeIo()
-  renderWithProviders(<JobFirstLevels builderKey="sub-nda" job={opts.job ?? JOB} revision={opts.revision ?? 2} unread={opts.unread ?? ''} mineHeld={opts.mineHeld ?? null} onMine={onMine} onAsked={onAsked} io={io} />)
+  renderWithProviders(<JobFirstLevels builderKey="sub-nda" today="2026-11-30" job={opts.job ?? JOB} revision={opts.revision ?? 2} unread={opts.unread ?? ''} mineHeld={opts.mineHeld ?? null} onMine={onMine} onAsked={onAsked} io={io} />)
   return { io, onMine, onAsked }
 }
 

@@ -154,6 +154,8 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
   const [builds, setBuilds] = useState<boolean | null>(null)
   /** The picked job, read by itself when neither the list nor the find holds it: a reload on an older job. */
   const [extra, setExtra] = useState<JobFirstJob | null>(null)
+  /** Counts the asks that went from here. The list's standings read again on each. */
+  const [asks, setAsks] = useState(0)
 
   // With nothing in the library to build from, no pick opens a window. The screen says so once, before any pick.
   useEffect(() => {
@@ -210,7 +212,7 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
     return () => {
       cancelled = true
     }
-  }, [io, builderKey, jobs])
+  }, [io, builderKey, jobs, asks])
 
   // Past the list, the box looks through every job, a moment after the typing rests. What it adds gets its chips too.
   const term = typed.trim()
@@ -298,12 +300,17 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
     }
   }, [io, builderKey, pickedJobId, jobs, listed])
 
-  /** After an ask: the picked job's line reads again, so it says *Asked the GC*. */
-  const readStandingAgain = (job: JobFirstJob) =>
+  /**
+   * After an ask: the picked job's line reads again, so it says *Asked the GC*, and so does the whole list, since an
+   * ask that moved a GC's one send changes the line of the job it left.
+   */
+  const readStandingAgain = (job: JobFirstJob) => {
+    setAsks((n) => n + 1)
     void io
       .readStandings(builderKey, [job])
       .then((got) => setFacts((was) => new Map([...was, ...got])))
       .catch(() => {})
+  }
   // What waits on the reader is first, then newest first.
   const shown = useMemo(() => (jobs ? jobsWaitingFirst(jobsMatching(jobs, typed), facts) : []), [jobs, typed, facts])
   const others = useMemo(() => (jobs && found && found.typed === term ? jobsWaitingFirst(otherJobs(found.jobs, jobs), facts) : []), [jobs, found, term, facts])
@@ -402,6 +409,7 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
           mineHeld={door.kind === 'held' ? door : null}
           onMine={() => onSetMine(true)}
           onAsked={() => readStandingAgain(pickedJob)}
+          today={today}
           io={askIo}
         />
       ) : null}
