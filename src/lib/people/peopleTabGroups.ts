@@ -163,6 +163,25 @@ export function fallbackViewFor(tab: PeopleTab, visible: Partial<Record<PeopleTa
   return group?.views.find((v) => v !== tab && visible[v] === true) ?? 'users'
 }
 
+/**
+ * What the page draws under its tabs while it cannot say what this person may open (finding 582). The page reads the
+ * signed-in person's role before it lights a section that depends on it, and until then every flag is false: a cold
+ * link to HR drew the tabs with none lit and an empty body, for as long as the read took, with no word.
+ *
+ *   - `failed`: the role read failed. Said on every section, since the row of tabs is short of what they may open.
+ *   - `reading`: the role is not read yet and the section asked for is one that waits on it.
+ *   - null: the role is read, or the section asked for needs no role.
+ */
+export type PeopleRoleWait = 'reading' | 'failed' | null
+export function peopleRoleWait(args: { roleRead: boolean; failed: boolean; tabVisible: boolean }): PeopleRoleWait {
+  if (args.failed) return 'failed'
+  if (args.roleRead || args.tabVisible) return null
+  return 'reading'
+}
+
+/** The line under the tabs while the role is being read. */
+export const PEOPLE_ROLE_READING_WORDS = 'Loading what you can open…'
+
 /** localStorage key for the per-group last-view memory (a JSON object keyed by group id). */
 export const PEOPLE_TAB_GROUP_MEMORY_KEY = 'people.tabGroupMemory.v1'
 
