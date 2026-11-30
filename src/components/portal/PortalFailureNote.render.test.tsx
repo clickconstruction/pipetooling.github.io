@@ -20,6 +20,8 @@ describe('PortalFailureNote', () => {
     const onTryAgain = vi.fn()
     render(<PortalFailureNote failure={portalFailure('network', 'send', 'en', { phone: PHONE })} onTryAgain={onTryAgain} />)
     expect(screen.getByText('No connection. Nothing was sent. Check your signal and try again.')).toBeTruthy()
+    // A fingertip tall (finding 711: it stood 36 under Submit signature on a phone).
+    expect(screen.getByRole('button', { name: 'Try again' }).style.minHeight).toBe('44px')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onTryAgain).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('link', { name: 'Call the office' })).toBeNull()
