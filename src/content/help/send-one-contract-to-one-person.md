@@ -95,3 +95,11 @@ Press **Close** when you are done. The paper's line is on the list. The line sti
 :::example The one exception
 {{button:outline|+ Add document}} → {{button:outline|Save for later}} files the copy as {{chip:red|unsent}} on purpose — that path *is* the save. It counts toward **Needs attention** until you send or delete it (row ⋯ menu → Delete).
 :::
+
+## Delete a paper, and what is kept
+
+Open a paper's row menu on **People → Contracts** and press **Delete**. A window asks first.
+
+You can delete a paper that was never sent. You can delete a paper that waits for a signature. Its signing link then stops working.
+
+A signed paper is kept. Its menu has no **Delete** and says so. It is the record that someone agreed.
