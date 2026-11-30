@@ -24,7 +24,7 @@ export function usePaperAsk(input: {
   /** The Book entry's form, or null for a paper of words or a window that is not a first send to a party. */
   formTemplateId: string | null
   /** The company on file the paper is with. Null for someone on no list. */
-  business: { table: 'customers' | 'supply_houses'; id: string } | null
+  business: { table: 'customers' | 'supply_houses' | 'gc_companies'; id: string } | null
   party: SendWindowParty | null
 }): PaperAsk {
   const { formTemplateId, party } = input
