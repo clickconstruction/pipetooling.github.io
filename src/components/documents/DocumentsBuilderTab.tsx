@@ -11,10 +11,15 @@
  * There are two kinds. The Sub NDA is walked: its step-by-step flow (`DocumentBuilderFlow`) over the draft the
  * database holds, whose review press requires nothing of anyone. Insurance requirements for subs is filled: one
  * sheet with blanks for each job (`FilledBuilder`).
+ *
+ * The Sub NDA opens on the job (punch list #456, step 1): **Which job?** first (`JobFirstBuilder`), where picking a
+ * job opens that job's own settings window. Its editor is the builder's standard words, behind one quiet press at
+ * the foot, and the address keeps which of the two is open (`&words=standard`).
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { FilledBuilder } from '../documentBuilder/FilledBuilder'
+import { JobFirstBuilder } from '../documentBuilder/JobFirstBuilder'
 import { BuilderGcPicksCard } from '../documentBuilder/BuilderGcPicksCard'
 import { BuilderGcSendCard } from '../documentBuilder/BuilderGcSendCard'
 import { WalkedBuilder as WalkedEditor } from '../documentBuilder/WalkedBuilder'
@@ -33,7 +38,9 @@ import {
 import { BUILDER_SIDE_PARAM, builderSideFromSearch, withBuilderSide, type BuilderSide } from '../../lib/documentBuilder/builderSide'
 import { parsePaperDef } from '../../lib/documentBuilder/definition'
 import { loadFirstDraft, readDocumentBuilders } from '../../lib/documentBuilder/documentBuildersIo'
+import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { firstDraftOf } from '../../lib/documentBuilder/firstDrafts'
+import { BUILDER_JOB_PARAM, BUILDER_WORDS_PARAM, JOB_FIRST_WORDS, jobFirstScreenFromSearch, pickedJobFromSearch, withJobFirstScreen, withPickedJob } from '../../lib/documentBuilder/jobFirst'
 import { filledRowChips, type SheetCounts } from '../../lib/documentBuilder/sheetScreen'
 import { readSheetCounts } from '../../lib/documentBuilder/sheetsIo'
 import { builderRowPress, builderStandingChips, builderUnreadWords, type BuilderRecord } from '../../lib/documentBuilder/standing'
@@ -48,6 +55,8 @@ type Props = {
   load?: typeof loadFirstDraft
   /** How many of a filled builder's jobs have a published sheet, for its row. For a smoke. */
   readCounts?: typeof readSheetCounts
+  /** The reads of Which job?, for a builder that opens on the job. For a smoke. */
+  jobFirstIo?: JobFirstIo
 }
 
 /** A filled builder's count on its row: the numbers once read, or why they were not. Absent while the read is out. */
@@ -131,13 +140,14 @@ function LoadFirstDraft({ entry, busy, refusal, onLoad }: { entry: DocumentBuild
  * A broken rule is the Publish press's to list (`walkedPublishPress`). A draft that is not shaped like a paper is
  * never half drawn: the page lists what is wrong with it instead.
  */
-function WalkedBuilder({ entry, rec, onBack, onRecord, side, onSide }: { entry: DocumentBuilderEntry; rec: BuilderRecord; onBack: () => void; onRecord: (rec: BuilderRecord) => void; side: BuilderSide; onSide: (side: BuilderSide) => void }) {
+function WalkedBuilder({ entry, rec, onBack, backLabel, onRecord, side, onSide }: { entry: DocumentBuilderEntry; rec: BuilderRecord; onBack: () => void; backLabel?: string; onRecord: (rec: BuilderRecord) => void; side: BuilderSide; onSide: (side: BuilderSide) => void }) {
   const parsed = parsePaperDef(rec.draft)
   if (parsed.ok) {
     // What a GC walked is the published copy, so their picks are read against it and never against the draft.
     const published = rec.revision > 0 ? parsePaperDef(rec.published) : null
     return (
       <div style={{ display: 'grid', gap: 8, minWidth: 0 }}>
+        {entry.jobFirst ? <StandardWordsNote /> : null}
         {/* Step 9: on the Share side, under the link, the send of the published builder to GCs. Step 10: under it, what a GC can do and the picks they sent. The side is the address's. */}
         <BuilderSideProvider side={side} onSide={onSide}>
           <WalkedEditor
@@ -145,6 +155,7 @@ function WalkedBuilder({ entry, rec, onBack, onRecord, side, onSide }: { entry: 
             rec={rec}
             def={parsed.def}
             onBack={onBack}
+            backLabel={backLabel}
             onRecord={onRecord}
             share={
               <>
@@ -162,7 +173,7 @@ function WalkedBuilder({ entry, rec, onBack, onRecord, side, onSide }: { entry: 
   }
   return (
     <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-      <BuilderBar entry={entry} rec={rec} onBack={onBack} />
+      <BuilderBar entry={entry} rec={rec} onBack={onBack} backLabel={backLabel} />
       <div style={CARD}>
         <h2 style={CARD_TITLE}>{`${entry.name} cannot be shown`}</h2>
         <p style={MUTED}>The contents the database holds for this builder do not read as a paper. Nothing was changed.</p>
@@ -176,11 +187,24 @@ function WalkedBuilder({ entry, rec, onBack, onRecord, side, onSide }: { entry: 
   )
 }
 
-function BuilderBar({ entry, rec, onBack }: { entry: DocumentBuilderEntry; rec: BuilderRecord | null; onBack: () => void }) {
+/**
+ * Over the standard words of a builder that opens on the job (punch list #456): what the screen is, and that no
+ * job's paper reads these words yet. The two stores are not joined, so a change here reaches no job.
+ */
+function StandardWordsNote() {
+  return (
+    <div role="note" data-standard-words-note="" style={{ display: 'grid', gap: 2, padding: '8px 10px', borderLeft: '3px solid var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: '0 6px 6px 0' }}>
+      <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-strong)' }}>{JOB_FIRST_WORDS.standardTitle}</p>
+      <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-700)' }}>{JOB_FIRST_WORDS.standardNote}</p>
+    </div>
+  )
+}
+
+function BuilderBar({ entry, rec, onBack, backLabel = WORDS.back }: { entry: DocumentBuilderEntry; rec: BuilderRecord | null; onBack: () => void; backLabel?: string }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
       <button type="button" style={BACK_PRESS} onClick={onBack}>
-        {`‹ ${WORDS.back}`}
+        {`‹ ${backLabel}`}
       </button>
       <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-strong)' }}>{entry.name}</span>
       <Chips chips={entry.kind === 'filled' ? filledRowChips(entry, rec, null) : builderStandingChips(entry, rec)} />
@@ -200,7 +224,7 @@ export default function DocumentsBuilderTab(props: Props) {
   )
 }
 
-function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCounts = readSheetCounts }: Props) {
+function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCounts = readSheetCounts, jobFirstIo }: Props) {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const open = openBuilderFromSearch(location.search)
@@ -289,23 +313,45 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
     const next = new URLSearchParams(searchParams)
     if (id == null) next.delete(BUILDER_PARAM)
     else next.set(BUILDER_PARAM, id)
-    // The side belongs to the builder that was open: the list and a newly opened builder start without one.
+    // The side belongs to the builder that was open: the list and a newly opened builder start without one. So do
+    // the standard words and the picked job of a builder that opens on the job.
     next.delete(BUILDER_SIDE_PARAM)
+    next.delete(BUILDER_WORDS_PARAM)
+    next.delete(BUILDER_JOB_PARAM)
     setSearchParams(next)
   }
-  /** Edit or Share on an open walked builder, each its own step in the browser's history. */
-  const setSide = (side: BuilderSide) => setSearchParams(withBuilderSide(searchParams, side))
+  /**
+   * Edit or Share on an open walked builder, each its own step in the browser's history. A builder that opens on the
+   * job keeps its standard words' key, so Edit never lands on Which job?.
+   */
+  const setSide = (side: BuilderSide) => setSearchParams(open?.jobFirst ? withJobFirstScreen(withBuilderSide(searchParams, side), 'words') : withBuilderSide(searchParams, side))
 
   if (failure) return <OfflineRetryPanel failure={failure} onRetry={() => setTries((n) => n + 1)} surface="documents-builder" idempotent busy={reading} />
   if (!records) return <p style={MUTED}>{`${WORDS.reading}…`}</p>
 
   if (open) {
     const rec = records.get(open.id) ?? null
+    // A builder that opens on the job: Which job? first. It needs no contents of the builder's own, so it draws
+    // before the first draft is loaded too. Its standard words are the screens below, and their way back is here.
+    const toJobs = open.jobFirst ? () => setSearchParams(withJobFirstScreen(searchParams, 'jobs')) : null
+    if (toJobs && jobFirstScreenFromSearch(location.search) === 'jobs') {
+      return (
+        <JobFirstBuilder
+          bar={<BuilderBar entry={open} rec={rec} onBack={() => setOpen(null)} />}
+          pickedJobId={pickedJobFromSearch(location.search)}
+          onPickJob={(jobId) => setSearchParams(withPickedJob(searchParams, jobId))}
+          onStandardWords={() => setSearchParams(withJobFirstScreen(searchParams, 'words'))}
+          io={jobFirstIo}
+        />
+      )
+    }
+    const back = toJobs ?? (() => setOpen(null))
+    const backLabel = toJobs ? JOB_FIRST_WORDS.back : undefined
     if (rec && open.kind === 'filled') return <FilledBuilder entry={open} rec={rec} onBack={() => setOpen(null)} onRecord={(next) => setRecords((was) => new Map(was ?? []).set(open.id, next))} />
-    if (rec) return <WalkedBuilder entry={open} rec={rec} onBack={() => setOpen(null)} onRecord={(next) => setRecords((was) => new Map(was ?? []).set(open.id, next))} side={builderSideFromSearch(location.search)} onSide={setSide} />
+    if (rec) return <WalkedBuilder entry={open} rec={rec} onBack={back} backLabel={backLabel} onRecord={(next) => setRecords((was) => new Map(was ?? []).set(open.id, next))} side={builderSideFromSearch(location.search)} onSide={setSide} />
     return (
       <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-        <BuilderBar entry={open} rec={null} onBack={() => setOpen(null)} />
+        <BuilderBar entry={open} rec={null} onBack={back} backLabel={backLabel} />
         <div style={CARD}>
           <p style={MUTED}>{WORDS.notLoaded}</p>
           <LoadFirstDraft entry={open} busy={loading === open.id} refusal={refusal?.key === open.id ? refusal.words : null} onLoad={() => void loadDraft(open)} />
