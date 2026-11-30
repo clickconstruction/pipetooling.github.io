@@ -145,7 +145,7 @@ The window cannot be opened a second time on the same link. Press **Show the sig
 
 ## Let the app remind them
 
-The app can remind a person who has not signed a staff or sub paper. The owner turns this on in Settings.
+The app can remind someone who has not signed. That covers a staff or sub paper, and a paper with an outside company. The owner turns this on in Settings.
 
 1. Open **Settings** and pick **People & teams**.
 2. Find **Paper reminders by email**.
@@ -170,7 +170,9 @@ The line then reads *Reminders off*. Press **Turn reminders on** to start them a
 
 **Show the signing link** also stops that paper's reminders. You have the link, so the chase is yours.
 
-An outside company's paper is never reminded by the app. A person who left the team is not reminded.
+An outside company is reminded the same way, up to 3 times. A trade company's own paper is not: its trade email is its chase. A person who left the team is not reminded.
+
+A paper whose email did not go is not reminded. Nobody was written to, and a reminder would end the link you handed over.
 
 ## Chase a job contract
 

@@ -25,7 +25,7 @@ import { todayYmdInAppTz } from '../_shared/appTimeZone.ts'
 import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
 import { buildContractSigningEmail, CONTRACT_SIGNING_EMAIL_COMPANY } from '../_shared/contractSigningEmail.ts'
 import { hasSigningContent, withJobPaperSettings, type JobPaperSettingsReader } from '../_shared/contractSigningSend.ts'
-import { signerEmailWord } from '../_shared/paperSigner.ts'
+import { paperForWords, signerEmailWord } from '../_shared/paperSigner.ts'
 import {
   afterReminder,
   paperRemindersOn,
@@ -50,6 +50,9 @@ type DueRow = {
   id: string
   person_id: string | null
   person_name: string
+  /** An outside party's paper names its party and who signs (punch list #439): the reminder is written to them. */
+  party_name: string | null
+  signer_name: string | null
   document_name: string
   doc_type: string | null
   status: string
@@ -65,7 +68,7 @@ type DueRow = {
 }
 
 const DUE_COLUMNS =
-  'id, person_id, person_name, document_name, doc_type, status, signer_email, reminders_enabled, reminder_count, next_reminder_at, signing_body_html, canonical_document_url, url, form_template_id, job_required_paper_id'
+  'id, person_id, person_name, party_name, signer_name, document_name, doc_type, status, signer_email, reminders_enabled, reminder_count, next_reminder_at, signing_body_html, canonical_document_url, url, form_template_id, job_required_paper_id'
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -175,9 +178,11 @@ serve(async (req) => {
         continue
       }
 
+      // Who it is written to: the person, or for an outside party's paper whoever signs, never its stored name.
+      const forWords = paperForWords(c)
       const mail = buildContractSigningEmail({
         documentName: c.document_name,
-        personName: c.person_name,
+        personName: forWords,
         acceptUrl: `${origin}/contract/accept?t=${encodeURIComponent(rawToken)}`,
         expiresYmd: todayYmdInAppTz(new Date(expiresAt)),
         sentYmd: todayYmdInAppTz(),
@@ -191,7 +196,7 @@ serve(async (req) => {
       const r = await sendEmailViaResend(to, mail.subject, mail.text, mail.html, resendKey, {
         from,
         emailType: 'contract_reminder',
-        file: { kind: 'person_contract', recipientName: c.person_name, personId: c.person_id, source: { table: 'person_contract_documents', id: c.id } },
+        file: { kind: 'person_contract', recipientName: forWords, personId: c.person_id, source: { table: 'person_contract_documents', id: c.id } },
       })
       if (!r.success) {
         failed.push({ id: c.id, reason: r.error ?? 'The email service refused it.' })
