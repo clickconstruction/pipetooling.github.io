@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+/**
+ * The window that shows a signing code (punch list #458, step 6): the code on the screen with no pick before it, the
+ * paper and the site as values on their own lines, the list that fills in by itself, and the presses that end the
+ * code. Every name, company and address here is made up.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import type { BookPaperRow } from '../../lib/jobs/jobPapers'
+import type { PaperSite } from '../../lib/addresses/paperSite'
+import type { CodePaperRow } from '../../lib/contracts/signingCodeWindow'
+
+// The window reads every few seconds; the test reads every few milliseconds, on the same real timer.
+vi.mock('../../lib/contracts/signingCodeWindow', async (actual) => ({ ...(await actual<typeof import('../../lib/contracts/signingCodeWindow')>()), SIGNING_CODE_READ_MS: 15 }))
+vi.mock('../../lib/supabase', async () => ({ supabase: (await import('../../test/renderSmokeMocks')).makeSupabaseStub() }))
+
+import { SigningCodeWindow, type SigningCodeWindowIo } from './SigningCodeWindow'
+
+const SITE: PaperSite = { kind: 'address', key: '118 old quarry trl sampleton tx', address: '118 Old Quarry Trl, Sampleton, TX' }
+const book = (over: Partial<BookPaperRow> & { id: string; document_name: string }): BookPaperRow => ({ book_body_html: '<p>The words.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null, book_version_date: '2026-11-01', updated_at: '2026-11-01T00:00:00Z', tags: [], flow_kind: null, ...over }) as BookPaperRow
+const SECRECY = book({ id: 'b-secrecy', document_name: 'Site secrecy agreement', tags: ['secrecy'] })
+const NDA = book({ id: 'b-nda', document_name: 'Vendor NDA' })
+const row = (over: Partial<CodePaperRow> & { id: string }): CodePaperRow => ({ status: 'sent', created_at: '2026-11-30T20:14:00Z', signer_name: 'Lena Park', signer_printed_name: null, signing_for: null, party_name: 'Lena Park', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, witnessed_at: null, ...over })
+
+const world = {
+  book: [SECRECY, NDA] as BookPaperRow[],
+  siteAsksId: null as string | null,
+  lastShownId: null as string | null,
+  papers: [] as CodePaperRow[],
+  code: { ends_at: '', ended_at: null as string | null, papers_made: 0 },
+  made: [] as Array<{ bookDocumentId: string; site: PaperSite | null }>,
+  ended: [] as Array<{ codeId: string; leaving: boolean }>,
+  witnessed: [] as string[],
+  takenBack: [] as string[],
+  failMake: null as string | null,
+  failRead: false,
+}
+
+const io: SigningCodeWindowIo = {
+  readFacts: async () => ({ book: world.book, siteAsksId: world.siteAsksId, lastShownId: world.lastShownId }),
+  make: async (input) => {
+    if (world.failMake) throw new Error(world.failMake)
+    world.made.push(input)
+    const n = world.made.length
+    const name = world.book.find((b) => b.id === input.bookDocumentId)?.document_name ?? ''
+    return { codeId: `code-${n}`, url: `https://app.example.com/contract/code?c=token${n}`, endsAt: world.code.ends_at, paperName: name }
+  },
+  end: async (codeId, leaving = false) => {
+    world.ended.push({ codeId, leaving })
+  },
+  witness: async (codeId) => {
+    world.witnessed.push(codeId)
+    const n = world.papers.filter((p) => p.status === 'signed' && !p.witnessed_at).length
+    world.papers = world.papers.map((p) => (p.status === 'signed' ? { ...p, witnessed_at: '2026-11-30T20:30:00Z' } : p))
+    return n
+  },
+  read: async () => {
+    if (world.failRead) throw new Error('offline')
+    return { code: { ...world.code }, papers: world.papers }
+  },
+  takeBack: async (documentId) => {
+    world.takenBack.push(documentId)
+    world.papers = world.papers.filter((p) => p.id !== documentId)
+    return { kind: 'taken' }
+  },
+}
+
+function open(over: Partial<Parameters<typeof SigningCodeWindow>[0]> = {}) {
+  const onClose = vi.fn()
+  const onChanged = vi.fn()
+  const view = renderWithProviders(<SigningCodeWindow site={SITE} role="master_technician" userId="leader-1" onClose={onClose} onChanged={onChanged} io={io} {...over} />)
+  return { onClose, onChanged, view }
+}
+
+const win = () => screen.getByRole('dialog', { name: 'Signing code' })
+const shown = () => screen.findByRole('img', { name: /Signing code for / })
+
+beforeEach(async () => {
+  // The window of the test before ends its code a tick after it goes away: let that land before the slate is wiped.
+  await new Promise((r) => setTimeout(r, 5))
+  world.book = [SECRECY, NDA]
+  world.siteAsksId = null
+  world.lastShownId = null
+  world.papers = []
+  world.code = { ends_at: new Date(Date.now() + 3600_000).toISOString(), ended_at: null, papers_made: 0 }
+  world.made = []
+  world.ended = []
+  world.witnessed = []
+  world.takenBack = []
+  world.failMake = null
+  world.failRead = false
+})
+
+describe('one press, then the code', () => {
+  it('makes a code at once for the only secrecy paper and the job’s site, with no pick', async () => {
+    open()
+    expect(await shown()).toBeTruthy()
+    expect(world.made).toEqual([{ bookDocumentId: 'b-secrecy', site: SITE }])
+    const text = win().textContent ?? ''
+    expect(text).toContain('Site secrecy agreement')
+    expect(text).toContain('118 Old Quarry Trl, Sampleton, TX')
+    expect(text).toContain('Here, by push and by email')
+    expect(text).toMatch(/The signer reads nothing about the site\. The code ends when you close this window, or at \d{1,2}:\d{2} [AP]M\./)
+    expect(await screen.findByTestId('signing-code-empty')).toBeTruthy()
+  })
+
+  it('opens on the paper the site asks before the one shown last', async () => {
+    world.siteAsksId = 'b-nda'
+    world.lastShownId = 'b-secrecy'
+    open()
+    await shown()
+    expect(world.made[0]?.bookDocumentId).toBe('b-nda')
+  })
+
+  it('makes one code under a development build’s double mount, and ends none', async () => {
+    renderWithProviders(
+      <StrictMode>
+        <SigningCodeWindow site={SITE} role="master_technician" userId="leader-1" onClose={() => {}} io={io} />
+      </StrictMode>,
+    )
+    await shown()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(world.made).toHaveLength(1)
+    expect(world.ended).toEqual([])
+  })
+
+  it('asks Which paper? once when it cannot tell, and makes the code on the pick', async () => {
+    world.book = [book({ id: 'b-a', document_name: 'Mutual secrecy agreement', tags: ['secrecy'] }), SECRECY, NDA, book({ id: 'b-form', document_name: 'W-9', form_template_id: 'f', book_body_html: null })]
+    open()
+    const pick = await screen.findByTestId('signing-code-pick')
+    expect(world.made).toEqual([])
+    expect(within(pick).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mutual secrecy agreement', 'Site secrecy agreement', 'Vendor NDA'])
+    expect(pick.textContent).toContain('W-9: A form cannot be signed off a code yet. Pick a paper of words.')
+    fireEvent.click(within(pick).getByRole('button', { name: 'Vendor NDA' }))
+    await shown()
+    expect(world.made[0]?.bookDocumentId).toBe('b-nda')
+  })
+
+  it('says so when the library holds no paper a code can carry', async () => {
+    world.book = [book({ id: 'b-form', document_name: 'W-9', form_template_id: 'f', book_body_html: null })]
+    open()
+    const pick = await screen.findByTestId('signing-code-pick')
+    expect(pick.textContent).toContain('The Contract library holds no paper a code can carry.')
+  })
+
+  it('says why a code could not be made, and tries again', async () => {
+    world.failMake = 'A training account cannot send a paper for signature.'
+    open()
+    const failed = await screen.findByTestId('signing-code-failed')
+    expect(failed.textContent).toContain('A training account cannot send a paper for signature.')
+    world.failMake = null
+    fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
+    await shown()
+    expect(world.made).toHaveLength(1)
+  })
+})
+
+describe('the paper, changed in place', () => {
+  it('ends the code that shows and makes one for the new paper', async () => {
+    open()
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: /Site secrecy agreement/ }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'b-nda' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByRole('img', { name: 'Signing code for Vendor NDA' })).toBeTruthy()
+    expect(world.made.map((m) => m.bookDocumentId)).toEqual(['b-secrecy', 'b-nda'])
+    expect(world.ended).toEqual([{ codeId: 'code-1', leaving: false }])
+  })
+})
+
+describe('the list under the code', () => {
+  it('fills in by itself: started, reading, signed', async () => {
+    const { onChanged } = open()
+    await shown()
+    world.papers = [row({ id: 'p1', signer_name: 'Omar Reyes', signing_for: 'Reyes Drywall', party_name: 'Reyes Drywall' })]
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(1))
+    expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('started')
+    expect(screen.getByTestId('signing-code-line').textContent).toContain('Omar Reyes')
+    expect(screen.getByTestId('signing-code-line').textContent).toContain('Reyes Drywall')
+
+    world.papers = [{ ...world.papers[0]!, signer_last_viewed_at: '2026-11-30T20:19:00Z' }]
+    await waitFor(() => expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('reading'))
+    expect(screen.getByTestId('signing-code-counts').textContent).toBe('1 reading.')
+    expect(onChanged).not.toHaveBeenCalled()
+
+    world.papers = [{ ...world.papers[0]!, status: 'signed', signer_printed_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:21:00Z' }]
+    await waitFor(() => expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('signed'))
+    expect(screen.getByTestId('signing-code-counts').textContent).toBe('1 signed.')
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps who saw them sign, at one press that names its count', async () => {
+    world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' })]
+    open()
+    await shown()
+    fireEvent.click(await screen.findByRole('button', { name: 'I saw these 2 sign' }))
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 2 people sign.')
+    expect(world.witnessed).toEqual(['code-1'])
+    await waitFor(() => expect(screen.queryByTestId('signing-code-witness')).toBeNull())
+    expect(screen.getAllByTestId('signing-code-line')[0]!.textContent).toContain('Signed, seen')
+  })
+
+  it('offers Take it back on an unsigned line to a dev, after a confirm, and never on a signed one', async () => {
+    world.papers = [row({ id: 'p1', signer_name: 'Omar Reyes', party_name: 'Omar Reyes' }), row({ id: 'p2', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' })]
+    const { onChanged } = open({ role: 'dev' })
+    await shown()
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(2))
+    expect(screen.getAllByRole('button', { name: 'Take it back' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Take it back' }))
+    expect(await screen.findByText(/This deletes the copy of Site secrecy agreement that Omar Reyes started\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Take back the paper' }))
+    await waitFor(() => expect(world.takenBack).toEqual(['p1']))
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(1))
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('tells a Leader who can take a paper back, and draws no press for it', async () => {
+    world.papers = [row({ id: 'p1' })]
+    open({ role: 'master_technician' })
+    await shown()
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(1))
+    expect(screen.queryByRole('button', { name: 'Take it back' })).toBeNull()
+    expect(win().textContent).toContain('A dev or the controller can take an unsigned paper back.')
+  })
+
+  it('says the list is not reading when a read fails, and the code still shows', async () => {
+    world.failRead = true
+    open()
+    await shown()
+    await waitFor(() => expect(win().textContent).toContain('The list is not reading right now. The code still works.'))
+  })
+})
+
+describe('a code lives only while its window shows', () => {
+  it('ends when the window closes, by the × and by Escape', async () => {
+    const first = open()
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'Close the signing code' }))
+    expect(first.onClose).toHaveBeenCalledTimes(1)
+    expect(world.ended).toEqual([{ codeId: 'code-1', leaving: false }])
+    first.view.unmount()
+
+    const second = open()
+    await shown()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(second.onClose).toHaveBeenCalledTimes(1)
+    expect(world.ended).toHaveLength(2)
+  })
+
+  it('does not close on a press outside it', async () => {
+    const { onClose } = open()
+    await shown()
+    fireEvent.click(win().parentElement!)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(world.ended).toEqual([])
+  })
+
+  it('ends at End the code, keeps the list, and offers a new code', async () => {
+    world.papers = [row({ id: 'p1', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    fireEvent.click(screen.getByTestId('signing-code-end'))
+    const ended = await screen.findByTestId('signing-code-ended')
+    expect(ended.textContent).toContain('This code has ended.')
+    expect(ended.textContent).toContain('Everyone who typed in keeps their own signing link.')
+    expect(world.ended).toEqual([{ codeId: 'code-1', leaving: false }])
+    expect(screen.queryByRole('img', { name: /Signing code for / })).toBeNull()
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(1))
+    fireEvent.click(within(ended).getByRole('button', { name: 'Show a new code' }))
+    await shown()
+    expect(world.made).toHaveLength(2)
+    expect(world.ended).toHaveLength(1)
+  })
+
+  it('ends when the tab goes away, sent so it outlives the page', async () => {
+    open()
+    await shown()
+    window.dispatchEvent(new Event('pagehide'))
+    expect(world.ended).toEqual([{ codeId: 'code-1', leaving: true }])
+  })
+
+  it('ends when the page it sits on goes away', async () => {
+    const { view } = open()
+    await shown()
+    view.unmount()
+    await waitFor(() => expect(world.ended).toEqual([{ codeId: 'code-1', leaving: false }]))
+  })
+
+  it('says it has ended when the row says so, and ends it no second time', async () => {
+    open()
+    await shown()
+    world.code = { ...world.code, ended_at: new Date().toISOString() }
+    expect(await screen.findByTestId('signing-code-ended')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(world.ended).toEqual([])
+  })
+})
+
+describe('no signal on their phone', () => {
+  it('opens the same page on this device, marked as in person, in a tab of its own', async () => {
+    open()
+    await shown()
+    const link = screen.getByTestId('signing-code-in-person') as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://app.example.com/contract/code?c=token1&inperson=1')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.textContent).toMatch(/^Sign on this (phone|computer)$/)
+  })
+})
+
+describe('a thumb', () => {
+  it('finds every press 44 px tall or more', async () => {
+    world.papers = [row({ id: 'p1' }), row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' })]
+    open({ role: 'dev' })
+    await shown()
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-line')).toHaveLength(2))
+    const presses = [...within(win()).getAllByRole('button'), screen.getByTestId('signing-code-in-person')]
+    for (const el of presses) {
+      // A value changed in place takes its height from the app's own class, held by the values-in-place tests.
+      if (el.className.includes('vip')) continue
+      expect(Number.parseFloat((el as HTMLElement).style.minHeight || '0'), el.textContent ?? '').toBeGreaterThanOrEqual(44)
+    }
+  })
+})

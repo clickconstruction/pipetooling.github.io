@@ -63,6 +63,8 @@ You get a push and an email when they sign.
 
 The press is not there for a paper that is already out. Find that paper's line on Agreements and press **Show the signing link**. See [Let someone scan a code and sign](/help/find-an-agreement-we-sent-or-signed#let-someone-scan-a-code-and-sign).
 
+For several people at once, show one code from the job. See [Show the code](/help/let-everyone-at-the-table-sign-off-one-code#show-the-code).
+
 ## Read the paper before you send
 
 The window shows the email the signer will get. It can show the paper too.

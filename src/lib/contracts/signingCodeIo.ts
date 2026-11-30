@@ -1,0 +1,118 @@
+/**
+ * The window that shows a signing code: its calls (punch list #458, step 6). A code is made, ended and witnessed by
+ * `signing-code`, as the person signed in. The list under the code is read straight from the papers and the code's own
+ * row, under each table's row security: the four roles that send a paper read both. Browser io, not pure. The rules
+ * are `signingCodeWindow.ts`.
+ */
+import { supabase } from '../supabase'
+import { withSupabaseRetry } from '../../utils/errorHandling'
+import { supabaseSiteSecrecyIo } from '../addresses/siteSecrecyIo'
+import type { PaperSite } from '../addresses/paperSite'
+import { paperSecrecySite } from '../addresses/siteSecrecy'
+import type { BookPaperRow } from '../jobs/jobPapers'
+import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
+import { CODE_PAPER_COLUMNS, codeSiteColumns, shownCodeOf, type CodePaperRow, type ShownCode } from './signingCodeWindow'
+
+const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/signing-code`
+
+async function signedInHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession()
+  const jwt = data.session?.access_token
+  if (!jwt) throw new Error('Not signed in.')
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string }
+}
+
+async function call(body: Record<string, unknown>, keepalive = false): Promise<Record<string, unknown>> {
+  const res = await fetch(FUNCTION_URL, { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify(body), ...(keepalive ? { keepalive: true } : {}) })
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok) throw new Error(typeof json.error === 'string' && json.error.trim() ? json.error : 'That did not go through.')
+  return json
+}
+
+/** Make a code for one library paper and one site. Throws with the function's own reason. */
+export async function makeSigningCode(input: { bookDocumentId: string; site: PaperSite | null }): Promise<ShownCode> {
+  const site = codeSiteColumns(input.site)
+  const json = await call({
+    action: 'make',
+    book_document_id: input.bookDocumentId,
+    site_development_id: site.site_development_id,
+    site_address_key: site.site_address_key,
+    site_address: site.site_address,
+    public_origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+  })
+  const code = shownCodeOf(json)
+  if (!code) throw new Error('The app could not make the code.')
+  return code
+}
+
+/**
+ * End a code. `leaving` sends it so it outlives the page, for a window that closes with its tab. Never throws: a
+ * code that could not be ended still ends within its hour.
+ */
+export async function endSigningCode(codeId: string, leaving = false): Promise<void> {
+  try {
+    await call({ action: 'end', code_id: codeId }, leaving)
+  } catch (e) {
+    console.warn('signing code not ended', e)
+  }
+}
+
+/** Keep the person signed in as the witness of every signed paper off their code. Answers how many it wrote. */
+export async function witnessSigningCode(codeId: string): Promise<number> {
+  const json = await call({ action: 'witness', code_id: codeId })
+  return typeof json.witnessed === 'number' ? json.witnessed : 0
+}
+
+/** The code's own row as the window reads it: whether it still works, and how many papers it has made. */
+export type CodeRowRead = { ends_at: string; ended_at: string | null; papers_made: number }
+
+/**
+ * Read a code's row and its papers, once, with no retry of its own: the window reads again a few seconds later.
+ * `code` is null when the row could not be read by this person, which the window treats as still working.
+ */
+export async function readSigningCode(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }> {
+  const [code, papers] = await Promise.all([
+    withSupabaseRetry<CodeRowRead | null>(async () => supabase.from('signing_codes' as never).select('ends_at, ended_at, papers_made').eq('id', codeId).maybeSingle(), 'read the signing code', { maxRetries: 0 }),
+    withSupabaseRetry<CodePaperRow[]>(
+      async () =>
+        supabase
+          .from('person_contract_documents')
+          .select(CODE_PAPER_COLUMNS as never)
+          .eq('signing_code_id' as never, codeId as never)
+          .limit(60),
+      'read who scanned the code',
+      { maxRetries: 0 },
+    ),
+  ])
+  return { code: code ?? null, papers: (papers ?? []) as CodePaperRow[] }
+}
+
+/** What the window reads before it makes a code: the library, the paper the site asks and the one shown last. */
+export type CodePaperFacts = { book: BookPaperRow[]; siteAsksId: string | null; lastShownId: string | null }
+
+/**
+ * Read what a code's paper starts from. The library must read. The site's own paper and the paper shown last only
+ * pick the start, so a read of either that fails leaves it unpicked.
+ */
+export async function readCodePaperFacts(site: PaperSite | null, userId: string | null | undefined): Promise<CodePaperFacts> {
+  const secrecySite = paperSecrecySite(site)
+  const [book, siteRow, last] = await Promise.all([
+    supabaseJobPapersIo.readBook(),
+    secrecySite ? supabaseSiteSecrecyIo.readLive(secrecySite).catch(() => null) : Promise.resolve(null),
+    userId
+      ? withSupabaseRetry<Array<{ book_document_id: string | null }>>(
+          async () =>
+            supabase
+              .from('signing_codes' as never)
+              .select('book_document_id')
+              .eq('shown_by', userId)
+              .order('created_at', { ascending: false })
+              .limit(1),
+          'read the code you showed last',
+          { maxRetries: 0 },
+        ).catch(() => [])
+      : Promise.resolve([]),
+  ])
+  const siteAsksId = siteRow && siteRow !== 'not-there' ? (siteRow.book_document_id ?? null) : null
+  return { book, siteAsksId, lastShownId: (last ?? [])[0]?.book_document_id ?? null }
+}
