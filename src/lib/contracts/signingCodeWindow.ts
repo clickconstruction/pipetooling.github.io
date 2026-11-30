@@ -23,6 +23,7 @@ import { resolveQuickSendSource } from '../contractsQuickSend'
 import { normalizeAddressKey } from '../developments/notInIt'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
+import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 import { sendHoldForBlanks } from './plainPaperBlanks'
 import { isSecrecyPaper } from './secrecyTag'
 import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, signingCodePaperRefusal, signingCodeState, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
@@ -127,7 +128,9 @@ export function codePaperChoices(book: ReadonlyArray<BookPaperRow>): { usable: C
       canonical_document_url: source?.kind === 'book' ? source.canonicalDocumentUrl : null,
       settings_def: row.settings_def,
     }
-    const refusal = signingCodePaperRefusal(paper, sendHoldForBlanks(paper.book_body_html))
+    // The send's own hold for a blank: while the signer's page fills none, any blank holds. Once it does, the hold
+    // needs the site's own values, which the send reads for a row (`blankHoldForRow`): this pick has no row yet.
+    const refusal = signingCodePaperRefusal(paper, sendHoldForBlanks(paper.book_body_html, {}, PLAIN_BLANKS_ARE_FILLED))
     if (refusal) held.push({ name, why: refusal.error })
     else usable.push({ id: row.id, name, secrecy: isSecrecyPaper(row.tags) })
   }
