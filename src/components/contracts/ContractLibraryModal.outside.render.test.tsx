@@ -71,4 +71,15 @@ describe('the Contract library’s rows outside the library (finding 460)', () =
     fireEvent.click(screen.getByRole('button', { name: 'the list is back' }))
     expect(screen.getByRole('button', { name: 'Send to… ZZ Test one-off letter' })).toBeTruthy()
   })
+
+  it('the Documents tab counts the papers the list draws, and the rows outside the library count on their own heading (finding 596)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const any = (x: unknown) => x as any
+    renderWithProviders(
+      <ContractLibraryModal open onClose={() => {}} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} assignments={[]} personDocuments={any(COPIES)} canDeletePeopleContracts={false} onSaved={() => {}} canUseFormStudio={false} onQuickSend={() => {}} />,
+    )
+    // One paper is in the library, and two more live only as someone's copy.
+    expect(screen.getByRole('tab', { name: /^Documents/ }).textContent).toBe('Documents 1')
+    expect(screen.getByText(/Outside the library/).textContent).toBe('Outside the library · 2')
+  })
 })

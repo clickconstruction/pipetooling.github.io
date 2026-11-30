@@ -88,6 +88,15 @@ describe('libraryPapersMatching', () => {
     paper({ id: 'c', document_name: 'General conditions', tags: null, template_id: 'p2' }),
   ]
   const packet = (id: string) => (id === 'p2' ? 'All Teammates' : 'Outside companies')
+  it('finds a row by what else it reads in words, a copy’s Copy of line, and still not by the tag behind it (finding 638)', () => {
+    const copies = [...rows, paper({ id: 'd', document_name: 'Site rules for one job', tags: ['copy-of:a'] })]
+    const says = (r: { id: string }) => (r.id === 'd' ? 'Copy of Vendor secrecy agreement' : null)
+    expect(libraryPapersMatching(copies, 'copy of', packet, says).map((r) => r.id)).toEqual(['d'])
+    expect(libraryPapersMatching(copies, 'copy of vendor', packet, says).map((r) => r.id)).toEqual(['d'])
+    expect(libraryPapersMatching(copies, 'copy-of', packet, says).map((r) => r.id)).toEqual([])
+    // With nothing handed in, a row is found by its name, its tags and its packet alone.
+    expect(libraryPapersMatching(copies, 'copy of', packet).map((r) => r.id)).toEqual([])
+  })
   it('keeps all when nothing is typed', () => {
     expect(libraryPapersMatching(rows, '  ').map((r) => r.id)).toEqual(['a', 'b', 'c'])
   })

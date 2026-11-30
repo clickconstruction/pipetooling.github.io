@@ -106,24 +106,46 @@ describe('PersonContractSignedRecordModal · clauses', () => {
       calls.push({ url, body: JSON.parse(init.body) })
       return { ok: true, json: async () => ({ ok: true, url: 'https://files.example/signed-paper.pdf' }) }
     })
-    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const tab = { closed: false, opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() }
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window)
     renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-1" onClose={() => {}} />)
     await waitFor(() => expect(screen.getByText('The standard terms.')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Open the PDF' }))
-    await waitFor(() => expect(opened).toHaveBeenCalledWith('https://files.example/signed-paper.pdf', '_blank', 'noopener'))
+    // The tab is opened in the press itself, empty, before the door has answered (finding 624): a browser holds back
+    // one opened after. It is cut off from this page, then pointed at the link.
+    expect(opened).toHaveBeenCalledTimes(1)
+    expect(opened).toHaveBeenCalledWith('', '_blank')
+    expect(tab.opener).toBeNull()
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith('https://files.example/signed-paper.pdf'))
+    expect(screen.queryByTestId('signed-paper-pdf-held-back')).toBeNull()
     expect(calls).toHaveLength(1)
     expect(calls[0]?.url).toMatch(/\/functions\/v1\/person-paper-pdf$/)
     expect(calls[0]?.body).toEqual({ person_contract_document_id: 'pcd-1' })
   })
 
-  it('says why when the door refuses, and opens nothing', async () => {
+  it('says why when the door refuses, and closes the tab it held for the link', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, json: async () => ({ error: 'Only the office opens a signed paper’s PDF.' }) }))
-    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const tab = { closed: false, opener: {} as unknown, location: { replace: vi.fn() }, close: vi.fn() }
+    vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window)
     db.kept = KEPT
     renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-1" onClose={() => {}} />)
     await waitFor(() => expect(screen.getByText('Utilities: a locate before any dig.')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Open the PDF' }))
     expect(await screen.findByText('Only the office opens a signed paper’s PDF.')).toBeTruthy()
-    expect(opened).not.toHaveBeenCalled()
+    expect(tab.location.replace).not.toHaveBeenCalled()
+    expect(tab.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('when the browser holds the new tab back, the record says so and draws the link as a press of its own (finding 624)', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ ok: true, url: 'https://files.example/signed-paper.pdf' }) }))
+    vi.spyOn(window, 'open').mockImplementation(() => null)
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-1" onClose={() => {}} />)
+    await waitFor(() => expect(screen.getByText('The standard terms.')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF' }))
+    const said = await screen.findByTestId('signed-paper-pdf-held-back')
+    expect(said.textContent).toBe('Your browser held the new tab back. Open the PDF here')
+    const link = screen.getByRole('link', { name: 'Open the PDF here' })
+    expect(link.getAttribute('href')).toBe('https://files.example/signed-paper.pdf')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
 })

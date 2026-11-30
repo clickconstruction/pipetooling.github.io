@@ -4,6 +4,7 @@
  * went and kept nowhere (v2.8985). A refusal comes back in the function's own words. Reads only.
  */
 import { supabase } from '../supabase'
+import type { HeldPdfWindow } from './pdfWindow'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -26,12 +27,18 @@ export async function readPaperCopyPdf(copyId: string): Promise<PaperCopyPdf> {
   throw new Error(json.error || 'Its PDF could not be opened.')
 }
 
-/** Hand the reader a PDF: a link opens in a new tab, a file is saved under its name. */
-export function handPaperCopyPdf(pdf: PaperCopyPdf): void {
-  if (pdf.kind === 'link') {
-    window.open(pdf.url, '_blank', 'noopener')
-    return
-  }
+/** What became of a PDF handed to the reader. `held-back` carries the link, for the caller to draw as a press. */
+export type PaperCopyPdfHanded = { kind: 'opened' } | { kind: 'saved'; fileName: string } | { kind: 'held-back'; url: string }
+
+/**
+ * Hand the reader a PDF: a link goes to the tab that was held open for it at the press (finding 624), and a file is
+ * saved under its name. A tab opened here, after the ask was awaited, is one a browser holds back, so none is: with
+ * no tab to point, the answer is `held-back` and the caller draws the link.
+ */
+export function handPaperCopyPdf(pdf: PaperCopyPdf, held: HeldPdfWindow | null): PaperCopyPdfHanded {
+  if (pdf.kind === 'link') return held?.go(pdf.url) ? { kind: 'opened' } : { kind: 'held-back', url: pdf.url }
+  // A file needs no tab.
+  held?.close()
   const bin = atob(pdf.base64)
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i)
@@ -44,4 +51,5 @@ export function handPaperCopyPdf(pdf: PaperCopyPdf): void {
   a.remove()
   // The save has the bytes by the next turn of the loop.
   setTimeout(() => URL.revokeObjectURL(href), 1000)
+  return { kind: 'saved', fileName: pdf.fileName }
 }

@@ -6,6 +6,7 @@ import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { contractBodyHasRenderableDisplay } from '../../lib/contractBodyFormat'
+import { PDF_WINDOW_WORDS, holdPdfWindow } from '../../lib/contracts/pdfWindow'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { EstimateAcceptTypedSignatureLine } from '../estimates/EstimateAcceptTypedSignatureLine'
 import type { Tables } from '../../types/database'
@@ -115,6 +116,8 @@ export function PersonContractSignedRecordModal({
   }, [sentFor])
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pdfError, setPdfError] = useState<string | null>(null)
+  /** The link of a PDF whose new tab the browser held back: drawn as a press of its own (finding 624). */
+  const [pdfHeldBack, setPdfHeldBack] = useState<string | null>(null)
   // Messages, cut 4c (v2.5294): the clauses a paper built from clauses was signed with, frozen on the copy.
   const [signedClauses, setSignedClauses] = useState<ClausePaperView | null>(null)
   // Punch list #389 step 3: the settings a job's paper built from settings was signed with, and whether its seal holds.
@@ -241,8 +244,12 @@ export function PersonContractSignedRecordModal({
 
   async function openFormPdf(which: 'pdf' | 'scan' = 'pdf') {
     if (!row) return
+    // The tab is opened here, in the press, and pointed at the link when it comes: a browser holds back a tab opened
+    // after the answer, and the press then did nothing and said nothing (finding 624).
+    const held = holdPdfWindow()
     setPdfBusy(true)
     setPdfError(null)
+    setPdfHeldBack(null)
     try {
       const { data: sess } = await supabase.auth.getSession()
       const jwt = sess.session?.access_token
@@ -254,8 +261,9 @@ export function PersonContractSignedRecordModal({
       })
       const json = (await res.json()) as { ok?: boolean; url?: string; error?: string }
       if (!res.ok || !json.url) throw new Error(json.error || 'Could not open the PDF.')
-      window.open(json.url, '_blank', 'noopener')
+      if (!held.go(json.url)) setPdfHeldBack(json.url)
     } catch (e) {
+      held.close()
       setPdfError(formatErrorMessage(e))
     } finally {
       setPdfBusy(false)
@@ -266,8 +274,11 @@ export function PersonContractSignedRecordModal({
   // one gets it made the first time someone opens it. A form opens its own PDF below.
   async function openPaperPdf() {
     if (!row) return
+    // As a form's PDF above: the tab is opened in the press itself.
+    const held = holdPdfWindow()
     setPdfBusy(true)
     setPdfError(null)
+    setPdfHeldBack(null)
     try {
       const { data: sess } = await supabase.auth.getSession()
       const jwt = sess.session?.access_token
@@ -279,8 +290,9 @@ export function PersonContractSignedRecordModal({
       })
       const json = (await res.json()) as { ok?: boolean; url?: string; error?: string }
       if (!res.ok || !json.url) throw new Error(json.error || 'Could not open the PDF.')
-      window.open(json.url, '_blank', 'noopener')
+      if (!held.go(json.url)) setPdfHeldBack(json.url)
     } catch (e) {
+      held.close()
       setPdfError(formatErrorMessage(e, 'Could not open the PDF.'))
     } finally {
       setPdfBusy(false)
@@ -504,6 +516,14 @@ export function PersonContractSignedRecordModal({
                       {pdfError}
                     </span>
                   ) : null}
+                  {pdfHeldBack ? (
+                    <span role="status" data-testid="signed-paper-pdf-held-back" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                      {PDF_WINDOW_WORDS.heldBack}{' '}
+                      <a href={pdfHeldBack} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                        {PDF_WINDOW_WORDS.openHere}
+                      </a>
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -530,6 +550,14 @@ export function PersonContractSignedRecordModal({
                   {pdfError ? (
                     <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-red-700)' }} role="alert">
                       {pdfError}
+                    </p>
+                  ) : null}
+                  {pdfHeldBack ? (
+                    <p role="status" data-testid="signed-form-pdf-held-back" style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                      {PDF_WINDOW_WORDS.heldBack}{' '}
+                      <a href={pdfHeldBack} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                        {PDF_WINDOW_WORDS.openHere}
+                      </a>
                     </p>
                   ) : null}
                   {twoParty ? (
