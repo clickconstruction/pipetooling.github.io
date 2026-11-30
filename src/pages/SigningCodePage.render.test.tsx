@@ -15,7 +15,7 @@ import { installDomShims } from '../test/renderSmokeMocks'
 
 const TOKEN = 'a'.repeat(64)
 const LINK = 'b'.repeat(64)
-const FACTS = { company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: 'Acuerdo de confidencialidad' }
+const FACTS: Record<string, unknown> = { company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: 'Acuerdo de confidencialidad' }
 
 type Reply = { status: number; json: Record<string, unknown> }
 let readReply: Reply | Error
@@ -99,6 +99,34 @@ describe('a code that works', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}`)
     expect(posts).toEqual([{ token: TOKEN, name: 'Lena Park', company: 'Tallgrass Supply', email: 'lena@example.com', mobile: '', public_origin: window.location.origin }])
+    // A paper that prints no title asks for none.
+    expect(screen.queryByLabelText('Your title', { exact: false })).toBeNull()
+  })
+
+  it('asks for a title when the paper prints one, and sends it', async () => {
+    readReply = { status: 200, json: { ...FACTS, asks_title: true } }
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    expect(screen.getByText('Type your title. The paper prints it.')).toBeTruthy()
+    expect(posts).toEqual([])
+    type('Your title', 'Branch manager')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    await screen.findByTestId('landed')
+    expect(posts[0]).toMatchObject({ name: 'Lena Park', title: 'Branch manager' })
+  })
+
+  it('shows the title box when the function asks for one the page did not know of', async () => {
+    openReply = { status: 400, json: { code: 'bad_entry', box: 'title' } }
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    expect(await screen.findByText('Type your title. The paper prints it.')).toBeTruthy()
+    expect(screen.getByLabelText('Your title', { exact: false })).toBeTruthy()
   })
 
   it('takes a mobile in the email’s place', async () => {

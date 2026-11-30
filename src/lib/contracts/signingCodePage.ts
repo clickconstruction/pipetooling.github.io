@@ -33,6 +33,8 @@ export interface CodePageWords {
   name: string
   company: string
   companyHint: string
+  /** Asked only when the paper prints the signer's title. */
+  title: string
   email: string
   mobile: string
   reachHint: string
@@ -60,6 +62,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     name: 'Your full name',
     company: 'Your company',
     companyHint: 'Leave the company empty if you sign for yourself.',
+    title: 'Your title',
     email: 'Your email',
     mobile: 'Or your mobile number',
     reachHint: 'Give one of the two. Your signed copy goes to the email. Nobody texts you.',
@@ -67,7 +70,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     going: 'Opening the paper…',
     inPersonNamed: (who) => `You are on ${who}’s phone. Sign here, then hand the phone back.`,
     inPerson: 'You are on our phone. Sign here, then hand the phone back.',
-    box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile },
+    box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title },
     full: SIGNING_CODE_WORDS.full,
     alreadySigned: SIGNING_CODE_WORDS.alreadySigned,
     notReady: 'This paper cannot be signed right now. Tell the person who showed you the code.',
@@ -84,6 +87,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     name: 'Su nombre completo',
     company: 'Su empresa',
     companyHint: 'Deje la empresa vacía si firma por usted mismo.',
+    title: 'Su cargo',
     email: 'Su correo electrónico',
     mobile: 'O su número de celular',
     reachHint: 'Dé uno de los dos. Su copia firmada va al correo. Nadie le envía mensajes de texto.',
@@ -96,6 +100,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
       reach: 'Escriba un correo electrónico o un número de celular.',
       email: 'Ese correo electrónico no se ve bien.',
       mobile: 'Ese número de celular no se ve bien. Escriba los diez dígitos.',
+      title: 'Escriba su cargo. El documento lo muestra.',
     },
     full: 'Este código ya hizo todos los documentos que puede. Pida uno nuevo a la persona que se lo mostró.',
     alreadySigned: 'Usted ya firmó este documento. No se necesita nada más de usted.',
@@ -120,6 +125,8 @@ export interface CodePageFacts {
   shownBy: string | null
   documentName: string
   documentNameEs: string | null
+  /** True when the paper prints the signer's title: the page then asks for one. */
+  asksTitle: boolean
 }
 
 const word = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
@@ -129,7 +136,7 @@ export function codePageFacts(json: unknown): CodePageFacts | null {
   const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
   const documentName = word(bag.document_name)
   if (!documentName) return null
-  return { company: word(bag.company), shownBy: word(bag.shown_by) || null, documentName, documentNameEs: word(bag.document_name_es) || null }
+  return { company: word(bag.company), shownBy: word(bag.shown_by) || null, documentName, documentNameEs: word(bag.document_name_es) || null, asksTitle: bag.asks_title === true }
 }
 
 /** The paper's name in the page's language: its Spanish name when the library keeps one. */
@@ -192,7 +199,7 @@ export type CodeAnswer =
   | { kind: 'slow' }
   | { kind: 'failed'; status: number }
 
-const BOXES: ReadonlyArray<WalkUpBox> = ['name', 'reach', 'email', 'mobile']
+const BOXES: ReadonlyArray<WalkUpBox> = ['name', 'reach', 'email', 'mobile', 'title']
 
 export function codeAnswer(status: number, json: unknown, inPerson: boolean): CodeAnswer {
   const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
@@ -214,6 +221,6 @@ export function codeAnswer(status: number, json: unknown, inPerson: boolean): Co
 }
 
 /** The box a refusal marks as wrong: the pair marks both the email and the mobile. */
-export function codeBoxIsMarked(marked: WalkUpBox | null, box: 'name' | 'email' | 'mobile'): boolean {
-  return marked === box || (marked === 'reach' && box !== 'name')
+export function codeBoxIsMarked(marked: WalkUpBox | null, box: 'name' | 'email' | 'mobile' | 'title'): boolean {
+  return marked === box || (marked === 'reach' && (box === 'email' || box === 'mobile'))
 }

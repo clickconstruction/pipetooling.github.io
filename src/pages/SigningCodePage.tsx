@@ -63,6 +63,7 @@ export default function SigningCodePage() {
 
   const [name, setName] = useState('')
   const [company, setCompany] = useState('')
+  const [title, setTitle] = useState('')
   const [email, setEmail] = useState('')
   const [mobile, setMobile] = useState('')
   const [marked, setMarked] = useState<WalkUpBox | null>(null)
@@ -99,11 +100,17 @@ export default function SigningCodePage() {
     if (sending) return
     setSaid(null)
     setSendFailure(null)
-    const entry = { name, company, email, mobile }
+    const asksTitle = load?.kind === 'facts' && load.facts.asksTitle
+    const entry = { name, company, email, mobile, ...(title.trim() ? { title } : {}) }
     // The function's own rule, asked here first: a box that reads wrong is marked with no call made.
     const read = walkUpEntry(entry)
     if (!read.ok) {
       setMarked(read.box)
+      return
+    }
+    // A paper that prints the signer's title needs one: the function would ask for it too.
+    if (asksTitle && !read.entry.title) {
+      setMarked('title')
       return
     }
     setMarked(null)
@@ -204,6 +211,18 @@ export default function SigningCodePage() {
         <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} style={box} />
         <span style={hint}>{words.companyHint}</span>
       </label>
+
+      {facts.asksTitle || marked === 'title' ? (
+        <label style={label}>
+          {words.title}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} autoComplete={fill('organization-title')} maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'title')} style={codeBoxIsMarked(marked, 'title') ? boxWrong : box} />
+          {marked === 'title' ? (
+            <span role="alert" style={wrong}>
+              {words.box.title}
+            </span>
+          ) : null}
+        </label>
+      ) : null}
 
       <label style={label}>
         {words.email}

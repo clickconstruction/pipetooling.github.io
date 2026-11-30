@@ -21,7 +21,7 @@ export async function openSigningCode(token: string, entry: WalkUpBody): Promise
   const res = await fetch(`${supabaseUrl}/functions/v1/signing-code-open`, {
     method: 'POST',
     headers: { ...(await publicFunctionHeaders(null)), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, name: entry.name, company: entry.company, email: entry.email, mobile: entry.mobile, public_origin: typeof window !== 'undefined' ? window.location.origin : undefined }),
+    body: JSON.stringify({ token, name: entry.name, title: entry.title, company: entry.company, email: entry.email, mobile: entry.mobile, public_origin: typeof window !== 'undefined' ? window.location.origin : undefined }),
   })
   return { status: res.status, json: await res.json().catch(() => ({})) }
 }

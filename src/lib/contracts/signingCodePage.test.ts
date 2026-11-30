@@ -21,7 +21,7 @@ import {
   type CodePageFacts,
 } from './signingCodePage'
 
-const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad' }
+const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad', asksTitle: false }
 const TOKEN = 'b'.repeat(64)
 
 describe('the page’s address', () => {
@@ -44,13 +44,15 @@ describe('the first read', () => {
   it('lands on the boxes with our company, who shows the code and the paper', () => {
     expect(codeLoad(200, { company: ' Sample Plumbing ', shown_by: 'Morgan  Hale', document_name: 'Site secrecy agreement', document_name_es: null })).toEqual({
       kind: 'facts',
-      facts: { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null },
+      facts: { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false },
     })
+    expect(codePageFacts({ document_name: 'Vendor NDA', asks_title: true })?.asksTitle).toBe(true)
+    expect(codePageFacts({ document_name: 'Vendor NDA', asks_title: 'yes' })?.asksTitle).toBe(false)
   })
 
   it('reads nothing but those four from the answer', () => {
     const facts = codePageFacts({ company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Vendor NDA', site_address: '118 Old Quarry Trl', job: 'J-1' })
-    expect(Object.keys(facts ?? {}).sort()).toEqual(['company', 'documentName', 'documentNameEs', 'shownBy'])
+    expect(Object.keys(facts ?? {}).sort()).toEqual(['asksTitle', 'company', 'documentName', 'documentNameEs', 'shownBy'])
   })
 
   it('lands on ended for a code that does not work, whatever the answer says', () => {
@@ -93,7 +95,7 @@ describe('what the page says', () => {
   })
 
   it('refuses a box in the function’s own English words', () => {
-    expect(CODE_PAGE_WORDS.en.box).toEqual({ name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile })
+    expect(CODE_PAGE_WORDS.en.box).toEqual({ name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title })
     expect(CODE_PAGE_WORDS.en.ended).toBe(SIGNING_CODE_WORDS.ended)
     expect(CODE_PAGE_WORDS.en.full).toBe(SIGNING_CODE_WORDS.full)
     expect(CODE_PAGE_WORDS.en.alreadySigned).toBe(SIGNING_CODE_WORDS.alreadySigned)
@@ -102,7 +104,7 @@ describe('what the page says', () => {
   it('has every word in both languages', () => {
     const flat = (lang: 'en' | 'es'): string[] => {
       const w = CODE_PAGE_WORDS[lang]
-      return [w.other, w.loading, w.ended, w.endedHint, w.askNamed('A B'), w.ask, w.first, w.name, w.company, w.companyHint, w.email, w.mobile, w.reachHint, w.go, w.going, w.inPersonNamed('A B'), w.inPerson, ...Object.values(w.box), w.full, w.alreadySigned, w.notReady, w.slow]
+      return [w.other, w.loading, w.ended, w.endedHint, w.askNamed('A B'), w.ask, w.first, w.name, w.company, w.companyHint, w.title, w.email, w.mobile, w.reachHint, w.go, w.going, w.inPersonNamed('A B'), w.inPerson, ...Object.values(w.box), w.full, w.alreadySigned, w.notReady, w.slow]
     }
     expect(flat('es')).toHaveLength(flat('en').length)
     for (const line of [...flat('en'), ...flat('es')]) expect(line.trim()).not.toBe('')
@@ -143,7 +145,7 @@ describe('a press of Read the paper', () => {
   })
 
   it('marks the box the function names', () => {
-    for (const box of ['name', 'reach', 'email', 'mobile'] as const) expect(codeAnswer(400, { code: 'bad_entry', box }, false)).toEqual({ kind: 'box', box })
+    for (const box of ['name', 'reach', 'email', 'mobile', 'title'] as const) expect(codeAnswer(400, { code: 'bad_entry', box }, false)).toEqual({ kind: 'box', box })
     expect(codeAnswer(400, { code: 'bad_entry', box: 'shoe' }, false)).toEqual({ kind: 'failed', status: 400 })
   })
 
@@ -161,6 +163,8 @@ describe('a press of Read the paper', () => {
     expect(codeBoxIsMarked('reach', 'email')).toBe(true)
     expect(codeBoxIsMarked('reach', 'mobile')).toBe(true)
     expect(codeBoxIsMarked('reach', 'name')).toBe(false)
+    expect(codeBoxIsMarked('reach', 'title')).toBe(false)
+    expect(codeBoxIsMarked('title', 'title')).toBe(true)
     expect(codeBoxIsMarked('email', 'mobile')).toBe(false)
     expect(codeBoxIsMarked(null, 'name')).toBe(false)
   })
