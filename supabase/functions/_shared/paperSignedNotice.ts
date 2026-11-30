@@ -7,8 +7,9 @@
  * paper is sent to from Documents → Agreements or a site's page. A teammate's or a roster sub's own paper is the job
  * gate's, and its roster already says who signed.
  *
- * Who is told: the sender, read from the kept copy of the *Please sign* email (`sent_documents.sent_by`). A paper
- * handed over as a link alone, or whose email did not go, has no sender on file, and nobody is emailed.
+ * Who is told: the sender, read from the kept copy of the *Please sign* email (`sent_documents.sent_by`). Since punch
+ * list #458 a paper handed over as a link, or whose email did not go, keeps who made the link on its own row
+ * (`paperLinkMaker.ts`), and that person is told, whoever the paper is with. They get a push beside the email.
  *
  * Also here, for the signer's page: what became of the signer's own copy, as three plain states (finding 516).
  *
@@ -26,15 +27,45 @@ export interface PaperSignedNoticeRow {
   person_name?: string | null
 }
 
-/** True when the sender is told: a signed agreement of an outside party. */
-export function paperSignedNoticeDue(row: PaperSignedNoticeRow): boolean {
-  return row.status === 'signed' && (row.doc_type ?? 'agreement') === 'agreement' && isPartyPaperName(row.person_name)
+/**
+ * True when someone is told: a signed agreement of an outside party, or any signed agreement whose signing link was
+ * made by hand (`byHand`, punch list #458). Whoever shows a link or a code asked to hear of it, whoever the paper is
+ * with; a teammate's or a sub's own paper that went by email alone is still the job gate's.
+ */
+export function paperSignedNoticeDue(row: PaperSignedNoticeRow, byHand = false): boolean {
+  return row.status === 'signed' && (row.doc_type ?? 'agreement') === 'agreement' && (byHand || isPartyPaperName(row.person_name))
 }
 
 /** Why nobody was told, or that someone was. */
 export type PaperSignedNoticeOutcome =
-  | { told: true; to: string }
-  | { told: false; reason: 'not_due' | 'no_sender' | 'sender_gone' | 'no_address' | 'no_mail_key' | 'failed'; detail?: string }
+  | { told: true; to: string; push?: PaperSignedPushOutcome }
+  | { told: false; reason: 'not_due' | 'no_sender' | 'sender_gone' | 'no_address' | 'no_mail_key' | 'failed'; detail?: string; push?: PaperSignedPushOutcome }
+
+/** What became of the push beside the email: it reached a device, it is held for their hours, they have no device, or it failed. */
+export type PaperSignedPushOutcome = 'sent' | 'held' | 'no_device' | 'failed'
+
+/** The push's kind, as `notification_history.template_type` keeps it. */
+export const PAPER_SIGNED_PUSH_TYPE = 'paper_signed'
+
+/** The push as the sender hands it on. */
+export interface PaperSignedPush {
+  title: string
+  body: string
+  url: string
+  tag: string
+  templateType: typeof PAPER_SIGNED_PUSH_TYPE
+}
+
+/**
+ * The push to whoever sent the paper or made its link (punch list #458): who signed, what, and where the signed copy
+ * is. It names no site: a push shows on a locked screen, and a site may be a secret one. `who` is the company for an
+ * outside party's paper, else the person the paper is with.
+ */
+export function buildPaperSignedPush(input: { who: string; documentName: string; paperId: string }): PaperSignedPush {
+  const who = one(input.who) || 'Someone'
+  const doc = one(input.documentName) || 'A paper'
+  return { title: `${who} signed`, body: `${doc}. The signed copy is on Agreements.`, url: '/documents?tab=agreements', tag: `paper-signed-${input.paperId}`, templateType: PAPER_SIGNED_PUSH_TYPE }
+}
 
 /** The sender as the notice needs them: an account that is still here, with an address. Null says why not. */
 export function noticeRecipient(user: { email?: string | null; archived_at?: string | null } | null | undefined): { to: string } | { reason: 'no_sender' | 'sender_gone' | 'no_address' } {
@@ -61,6 +92,8 @@ export interface PaperSignedNoticeInput {
   agreementsUrl: string
   /** Our own name, for the foot. */
   ourName: string
+  /** True when the reader is told because they made the paper's signing link by hand, and not because they emailed it (punch list #458). */
+  byLink?: boolean
 }
 
 export interface PaperSignedNotice {
@@ -75,6 +108,9 @@ function esc(s: string): string {
 
 const one = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim()
 
+/** The foot's reason, by how the reader came to be told. */
+export const PAPER_SIGNED_WHY = { email: 'You are told because you sent this paper.', link: 'You are told because you made this paper’s signing link.' } as const
+
 /** The email. Short on purpose: it says who signed what, and where the signed copy is. */
 export function buildPaperSignedNotice(input: PaperSignedNoticeInput): PaperSignedNotice {
   const company = one(input.company) || 'An outside company'
@@ -86,7 +122,9 @@ export function buildPaperSignedNotice(input: PaperSignedNoticeInput): PaperSign
   const signed = day ? `${company} signed ${doc} on ${day}.` : `${company} signed ${doc}.`
   const signer = one(input.signerName)
   const title = one(input.signerTitle)
-  const who = signer ? (title ? `${signer} signed, as ${title}.` : `${signer} signed.`) : ''
+  // A person's own paper names them twice: the signer is said again only when it is someone else, or carries a title.
+  const sameName = signer.toLowerCase() === company.toLowerCase()
+  const who = signer && !(sameName && !title) ? (title ? `${signer} signed, as ${title}.` : `${signer} signed.`) : ''
   const site = one(input.siteAddress)
   const where = site ? `The paper is for the site at ${site}.` : ''
   const open = 'The signed copy is on the paper’s line under Documents, on the Agreements tab.'
@@ -115,7 +153,7 @@ export function buildPaperSignedNotice(input: PaperSignedNoticeInput): PaperSign
     line(open) +
     (url ? `<p style="${font}font-size:15px;line-height:1.55;margin:14px 0 0"><a href="${esc(url)}" style="color:${ink};font-weight:700">Open Agreements</a></p>` : '') +
     `<div style="height:1px;background:${hair};margin:18px 0 10px;font-size:0;line-height:0">&nbsp;</div>` +
-    `<p style="${font}font-size:12px;color:${muted};margin:0;line-height:1.5">You are told because you sent this paper. ${esc(one(input.ourName))}</p>` +
+    `<p style="${font}font-size:12px;color:${muted};margin:0;line-height:1.5">${input.byLink ? PAPER_SIGNED_WHY.link : PAPER_SIGNED_WHY.email} ${esc(one(input.ourName))}</p>` +
     `</td></tr></table></td></tr></table></body></html>`
   return { subject, text, html }
 }

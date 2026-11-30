@@ -89,6 +89,7 @@ const HELD_KINDS: Readonly<Record<string, string>> = {
   scheduled_reminder: 'task reminder',
   report_submitted: 'report',
   clause_proposal: 'clause change',
+  paper_signed: 'signed paper',
 }
 
 /** What a held push was for, in a word or two: a reply, one of the other senders' kinds, or a push for one not named. */
