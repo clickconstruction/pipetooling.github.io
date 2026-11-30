@@ -72,6 +72,15 @@ type ContractBookModalProps = {
   onPaperPage?: (open: boolean) => void
 }
 
+/** The Add form's heading, and its name for a screen reader when the form takes the cursor. */
+const ADD_FORM_NAME = 'New library entry'
+/**
+ * The lines the words box stands on a phone (finding 704). At a desk's 16 and 18 the box filled the screen there, so
+ * **As the signer reads it**, which sits under the box at that width, was a whole screen's scroll below. The box
+ * still grows by its corner.
+ */
+const PHONE_BOX_ROWS = 8
+
 const badgeStyle: CSSProperties = {
   fontSize: '0.7rem',
   padding: '0.15rem 0.4rem',
@@ -197,12 +206,13 @@ export function ContractBookModal({
   const bookTitle = useRef<HTMLHeadingElement>(null)
   const editForm = useRef<HTMLDivElement>(null)
   const deleteCancel = useRef<HTMLButtonElement>(null)
-  /** The Add form's first box and its new-packet box: each takes the cursor when it is drawn (finding 621). */
-  const addPacketPick = useRef<HTMLSelectElement>(null)
+  /** The Add form and its new-packet box: each takes the cursor when it is drawn (findings 621 and 703). */
+  const addForm = useRef<HTMLDivElement>(null)
   const addNewPacketBox = useRef<HTMLInputElement>(null)
-  // Add Contract opened with the cursor on no box. It opens on the packet pick, the form's first box.
+  // Add Contract opened with the cursor on no box (finding 621), and then on the packet pick, which on a phone opens
+  // the pick's menu over a form nobody has read yet (finding 703). The form itself takes it, as the Edit form does.
   useEffect(() => {
-    if (addPanelOpen) addPacketPick.current?.focus()
+    if (addPanelOpen) addForm.current?.focus()
   }, [addPanelOpen])
   // New packet… left the cursor on the pick. It goes to the box that asks the new packet's name.
   useEffect(() => {
@@ -762,24 +772,29 @@ export function ContractBookModal({
 
         {templates.length > 0 && addPanelOpen ? (
           <div
+            ref={addForm}
+            tabIndex={-1}
+            role="group"
+            aria-label={copySource ? `${MAKE_A_COPY_PRESS} of ${copySource.name}` : ADD_FORM_NAME}
+            data-testid="contract-book-add-form"
             style={{
               border: '1px solid var(--border-strong)',
               borderRadius: 8,
               padding: '0.85rem',
               marginBottom: '1rem',
               background: 'var(--bg-subtle)',
+              outline: 'none',
             }}
           >
             {copySource ? (
               <CopyFormLead sourceName={copySource.name} leftBehind={copySource.leftBehind} versionTitle={copySource.version} />
             ) : (
-              <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>New library entry</div>
+              <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>{ADD_FORM_NAME}</div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div>
                 <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
                 <select id="contract-book-add-packet"
-                  ref={addPacketPick}
                   value={addTemplateId}
                   onChange={(e) => {
                     setAddTemplateId(e.target.value)
@@ -855,7 +870,7 @@ export function ContractBookModal({
                     value={addBody}
                     onChange={(e) => setAddBody(e.target.value)}
                     disabled={addSaving}
-                    rows={16}
+                    rows={narrowViewport ? PHONE_BOX_ROWS : 16}
                     style={{
                       width: '100%',
                       padding: '0.5rem',
@@ -1388,7 +1403,7 @@ export function ContractBookModal({
                           <textarea id="contract-book-edit-library-body"
                             value={editBody}
                             onChange={(e) => setEditBody(e.target.value)}
-                            rows={18}
+                            rows={narrowViewport ? PHONE_BOX_ROWS : 18}
                             style={{
                               width: '100%',
                               padding: '0.5rem',
