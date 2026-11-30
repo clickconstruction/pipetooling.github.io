@@ -44,6 +44,22 @@ The **Send for signature** window has two boxes above the email address.
 
 The paper keeps the name, the title and the address it went to. Sending again opens on the same name and title.
 
+## Change the words for one send
+
+Sometimes one company needs a few words changed that no one else should get. You can change the words of the one copy you are about to send.
+
+1. Press **Send a paper** on **Documents → Agreements**, and pick the paper and who it is with.
+2. In the **Send for signature** window, press {{button:outline|Change the words for this send only}}.
+3. A box opens on the library's words. Change them.
+4. Press **Keep these words**. The window says the copy goes with words changed for this send.
+5. Press **Send email**.
+
+Only that copy changes. The paper in the Contract library stays as it is.
+
+**Put the library's words back** undoes the change before you send. The paper's **History** in the Contract library lists the copy as words changed for this send.
+
+The press is not there for a form. It is not there for a copy that is already out.
+
 ## See what a form will ask
 
 Some papers are forms the signer fills in. When you send one to an outside company from **Send a paper**, the window shows **What they will be asked**.
