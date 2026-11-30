@@ -126,6 +126,30 @@ describe('a paper’s own page', () => {
     expect(rows[1]!.textContent).not.toContain('First words.')
   })
 
+  it('Make a copy from this version opens the library’s copy form on that version’s words, and writes nothing', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy from Version 1' }))
+    // The page closes and the copy form stands in the library, on the earlier words, in the paper's packet.
+    expect(screen.queryByTestId('contract-paper-history')).toBeNull()
+    const lead = screen.getByTestId('contract-book-copy-lead').textContent ?? ''
+    expect(lead).toContain('A copy of ZZ Test vendor secrecy, from Version 1')
+    expect(lead).toContain('It starts with the words of Version 1. Change them and save. ZZ Test vendor secrecy stays as it is.')
+    expect((screen.getByLabelText('Library body (optional)') as HTMLTextAreaElement).value).toBe('<p>First words.</p>')
+    expect((screen.getByLabelText('Document name') as HTMLInputElement).value).toBe('ZZ Test vendor secrecy (copy)')
+    expect((screen.getByLabelText('Packet') as HTMLSelectElement).value).toBe('t1')
+    expect(db.writes).toEqual([])
+  })
+
+  it('a form has no Make a copy from this version', async () => {
+    cleanup()
+    renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={PACKETS} templateDocuments={[{ ...PAPER, form_template_id: 'f1' }]} onSaved={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    expect(screen.queryByRole('button', { name: /^Make a copy from/ })).toBeNull()
+  })
+
   it('Every copy sent: who it went to, its state and days, and the wording it carries; an unsent copy is not listed', async () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))

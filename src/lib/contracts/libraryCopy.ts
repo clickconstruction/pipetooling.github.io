@@ -22,6 +22,8 @@ import { paperNameKey } from './libraryPressName'
 import { isSecrecyPaper, tagsWithoutSecrecy } from './secrecyTag'
 
 export const MAKE_A_COPY_PRESS = 'Make a copy'
+/** On a version's row of the paper's own page: the same copy, started on that version's words. */
+export const COPY_FROM_VERSION_PRESS = 'Make a copy from this version'
 export const SAVE_AND_SEND_PRESS = 'Save and send…'
 export const FIND_A_PAPER_HINT = 'Find a paper'
 
@@ -110,10 +112,29 @@ export function copyDraft(row: LibraryCopySource, namesInPacket: ReadonlyArray<s
   }
 }
 
-/** The form's heading and its one line, for a copy. */
-export function copyFormWords(sourceName: string): { title: string; lead: string } {
+/** An earlier wording a copy can start from: its name on the paper's page, its words and their format. */
+export interface CopyFromVersion {
+  /** *Version 2*, as the paper's own page names it. */
+  title: string
+  body: string
+  format: string
+}
+
+/**
+ * The draft **Make a copy from this version** opens: the paper's copy in every way but its words and their format,
+ * which are that version's. The paper today is not changed, and neither is its history.
+ */
+export function copyDraftFromVersion(row: LibraryCopySource, namesInPacket: ReadonlyArray<string | null | undefined>, version: CopyFromVersion): LibraryCopyDraft & { fromVersion: string } {
+  return { ...copyDraft(row, namesInPacket), body: version.body, format: version.format, fromVersion: version.title.trim() }
+}
+
+/** The form's heading and its one line, for a copy. `versionTitle` is set for a copy started from an earlier wording. */
+export function copyFormWords(sourceName: string, versionTitle?: string | null): { title: string; lead: string } {
   const name = sourceName.trim() || 'this paper'
-  return { title: `A copy of ${name}`, lead: `It starts with the same words. Change them and save. ${sourceName.trim() || 'The first paper'} stays as it is.` }
+  const stays = `${sourceName.trim() || 'The first paper'} stays as it is.`
+  const version = (versionTitle ?? '').trim()
+  if (version) return { title: `A copy of ${name}, from ${version}`, lead: `It starts with the words of ${version}. Change them and save. ${stays}` }
+  return { title: `A copy of ${name}`, lead: `It starts with the same words. Change them and save. ${stays}` }
 }
 
 /**

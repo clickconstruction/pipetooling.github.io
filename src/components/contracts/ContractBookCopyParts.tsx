@@ -48,8 +48,8 @@ export function LibraryFindEmpty({ typed, onClear }: { typed: string; onClear: (
  * The lead of the new-paper form when it was opened by **Make a copy**: whose copy it is, that the first paper stays,
  * and what the copy left behind, one fact a line.
  */
-export function CopyFormLead({ sourceName, leftBehind }: { sourceName: string; leftBehind: ReadonlyArray<string> }) {
-  const words = copyFormWords(sourceName)
+export function CopyFormLead({ sourceName, leftBehind, versionTitle }: { sourceName: string; leftBehind: ReadonlyArray<string>; versionTitle?: string | null }) {
+  const words = copyFormWords(sourceName, versionTitle)
   return (
     <div data-testid="contract-book-copy-lead" style={{ marginBottom: '0.65rem' }}>
       <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{words.title}</div>
