@@ -232,10 +232,11 @@ export type FlowLook = { lastStep: string }
  * A host that acts on the flow's answer (punch list #389 step 4, a job's settings page). `start` is where the walk
  * begins: settings to open on, the box already ticked, a step to open at. `onHeld` hears every change, so the host can
  * work out what the answer means while the person walks. `onConfirm` is the review's press. `confirm` overrides that
- * press while the host is busy or holds it, and `reviewExtra` is drawn under the review. `read` says an attorney has
- * read the very revision these words are built from, and the review then leaves out its placeholder line
- * (`reviewFine`). Without a host the flow is as it was: its state lives here, and the review's press requires nothing
- * of anyone.
+ * press while the host is busy or holds it, and `reviewExtra` is drawn under the review. `read` leaves the review's
+ * placeholder line out (`reviewFine`): the window that keeps a built paper sets it once an attorney has read the very
+ * revision these words are built from, and a job's settings page sets it always, since its words are the library's own
+ * clauses (punch list #456). Without a host the flow is as it was: its state lives here, and the review's press
+ * requires nothing of anyone.
  */
 export type FlowHost = {
   start?: { settings?: PaperSettings; ackAt?: string | null; step?: number }

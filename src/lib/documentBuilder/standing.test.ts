@@ -173,15 +173,24 @@ describe('the chips', () => {
 describe('why a builder\u2019s send asks for Send it anyway', () => {
   const published = (over: Record<string, unknown> = {}) => builderRecordFromRow(row({ published: { title: 'A made-up paper' }, revision: 2, ...over })) as BuilderRecord
 
-  it('names the published revision nobody has read', () => {
-    expect(builderUnreadWords(published())).toBe('No attorney has read revision 2.')
-    expect(builderUnreadWords(published({ read_revision: 1, read_by_name: 'Jo Ferris', read_on: '2026-11-19' }))).toBe('No attorney has read revision 2.')
-    expect(plainWordsFailures(builderUnreadWords(published()))).toEqual([])
+  // The insurance builder draws a read mark, so its row stands in for a builder with a reader.
+  const withReader = (over: Record<string, unknown> = {}) => published({ key: 'insurance', kind: 'filled', ...over })
+
+  it('names the published revision nobody has read, for a builder that draws a read mark', () => {
+    expect(builderUnreadWords(withReader())).toBe('Nobody has marked revision 2 as read.')
+    expect(builderUnreadWords(withReader({ read_revision: 1, read_by_name: 'Jo Ferris', read_on: '2026-11-19' }))).toBe('Nobody has marked revision 2 as read.')
+    expect(plainWordsFailures(builderUnreadWords(withReader()))).toEqual([])
   })
 
   it('is nothing once that revision is read, and nothing before a publish', () => {
-    expect(builderUnreadWords(published({ read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' }))).toBe('')
+    expect(builderUnreadWords(withReader({ read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' }))).toBe('')
     expect(builderUnreadWords(builderRecordFromRow(row()))).toBe('')
     expect(builderUnreadWords(null)).toBe('')
+  })
+
+  it('asks nothing of the Sub NDA, which draws no read mark (punch list #456)', () => {
+    expect(builderUnreadWords(published())).toBe('')
+    expect(builderUnreadWords(published({ read_revision: 1, read_by_name: 'Jo Ferris', read_on: '2026-11-19' }))).toBe('')
+    expect(builderUnreadWords(published()).toLowerCase()).not.toContain('attorney')
   })
 })

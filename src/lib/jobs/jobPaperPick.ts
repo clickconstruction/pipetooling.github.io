@@ -4,11 +4,12 @@
  * "I like your renderings, build it as well").
  *
  * The list was every paper by name, each with the same small words. Here it gets a find box, groups with the
- * secrecy agreements first, and one line of facts a row: the paper's packet, what a kept paper was made from, and
- * whether an attorney read it. A short list stays one list with no box, so a small library looks as it did. Pure.
+ * secrecy agreements first, and one line of facts a row: the paper's packet, a built paper's revision, and what a kept
+ * paper was made from with its own line about a read. A paper built from settings says nothing of an attorney since
+ * punch list #456. A short list stays one list with no box, so a small library looks as it did. Pure.
  */
 import { tagsWithoutCopyOf } from '../contracts/copyOfTag'
-import { keptPaperOf, KEPT_WORDS, tagsWithoutKept } from '../contracts/keptPaper'
+import { keptPaperOf, tagsWithoutKept } from '../contracts/keptPaper'
 import { isSecrecyPaper, SECRECY_TICK_WORDS, tagsWithoutSecrecy } from '../contracts/secrecyTag'
 import { FROM_LIBRARY, FROM_LIBRARY_FORM, type BookPaperRow, type PickablePaper } from './jobPapers'
 
@@ -41,7 +42,7 @@ export interface JobPickRow {
   paper: PickablePaper
   /** The small words under the name. */
   facts: string
-  /** Green for words an attorney read, amber for words not yet read, none where the question does not arise. */
+  /** A kept paper's line alone is toned, green or amber by its own words. A paper built from settings has no tone (#456). */
   tone: 'read' | 'unread' | null
   /** The entry carries the tick **Secrecy agreement**. */
   secrecy: boolean
@@ -86,8 +87,8 @@ export function jobPickFacts(p: PickablePaper, row: BookPaperRow | undefined, bo
   if (p.built) {
     const revision = row?.revision ?? null
     if (revision == null) return { facts: line(p.from), tone: null }
-    const read = row?.read_revision === revision
-    return { facts: line(`${p.from} Revision ${revision}. ${read ? KEPT_WORDS.read : KEPT_WORDS.unread}`), tone: read ? 'read' : 'unread' }
+    // A paper built from settings says its revision and nothing of an attorney's read (punch list #456, answer 15).
+    return { facts: line(`${p.from} Revision ${revision}.`), tone: null }
   }
   const kept = row ? keptPaperOf(row, book) : null
   if (kept) return { facts: line(kept.line), tone: kept.read === 'read' ? 'read' : 'unread' }

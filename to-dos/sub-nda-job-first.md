@@ -177,7 +177,9 @@ On ZZ Test rows, with a ZZ Test GC whose page is on and a ZZ Test paper built fr
 What step 1 found that the card did not say:
 
 - A job's settings window opens for one Contract library entry, and the builder names none. So a pick reads the job first: a paper the job already built from settings opens to be changed, and a job with none opens the one paper the library can build, as the job's own **Build one from settings** does. More than one asks which. A library with none says so, with the door to Settings → Contracts and clauses.
-- The builder's header mark came off before this card was built (v2.9038). The send's line *No attorney has read revision N* and its box **Send it anyway** still stand, and are step 6's.
+- The builder's header mark came off before this card was built (v2.9038). The send's line *No attorney has read revision N* and its box **Send it anyway** came off in v2.9041, step 6's first piece.
 - The list reads the newest 200 jobs that name a GC. A job older than that, or one with no GC, is found by step 2's box.
 
-Steps 2 to 8 are not built. Fifteen calls are answered and none is open.
+Steps 2 to 8 are not built, but for step 6's first piece below. Fifteen calls are answered and none is open.
+
+**Step 6, its first piece: the attorney prompts are off this road (v2.9041).** The Sub NDA's send to a GC asks for no tick and names no attorney. A job's settings page has no amber warning. A built paper's row in a job's list says its revision alone. The review of a job's walk no longer calls its words placeholders for an attorney to set. The database's refusal had gone in v2.8844 and the builder's header mark in v2.9038. Left for the owner's word: the Contract library's own read mark, a kept paper's line (card #451), and the walk's lines that say an attorney sets the words. The rest of step 6, words changed for one job, is not started.
