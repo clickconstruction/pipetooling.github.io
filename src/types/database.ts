@@ -34829,6 +34829,7 @@ export type Database = {
           dashboard_prompt_after_clock_in: boolean
           doc_type: string
           document_name: string
+          email_failed_at: string | null
           expires_at: string | null
           form_hints: Json | null
           form_keyed_by_user_id: string | null
@@ -34905,6 +34906,7 @@ export type Database = {
           dashboard_prompt_after_clock_in?: boolean
           doc_type?: string
           document_name: string
+          email_failed_at?: string | null
           expires_at?: string | null
           form_hints?: Json | null
           form_keyed_by_user_id?: string | null
@@ -34981,6 +34983,7 @@ export type Database = {
           dashboard_prompt_after_clock_in?: boolean
           doc_type?: string
           document_name?: string
+          email_failed_at?: string | null
           expires_at?: string | null
           form_hints?: Json | null
           form_keyed_by_user_id?: string | null
