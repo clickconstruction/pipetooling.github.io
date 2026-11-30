@@ -66,8 +66,26 @@ describe('ContractsAgreementsPanel', () => {
     expect(emptyText()).toBeNull()
     expect(cards()).toEqual(['Conditional Waiver', 'Unconditional Waiver', 'Service agreement'])
     expect(screen.getByRole('button', { name: 'Hide 3 unassigned documents' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Send to…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send to… Service agreement' }))
     expect(onQuickSend).toHaveBeenCalledWith('Service agreement')
+  })
+
+  // Finding 643: eleven presses on the live panel each read *Send to…* alone. The paper's name stands beside the
+  // press, so the press shows its act and is named with its paper, the words on it first (finding 345's rule).
+  it('each Send to… says its paper, and sends that paper', () => {
+    const onQuickSend = vi.fn()
+    renderWithProviders(
+      <ContractsAgreementsPanel summaries={LIVE} onJumpToPerson={() => {}} onHide={() => {}} onQuickSend={onQuickSend} quickSendDocumentNames={new Set(['Handbook', 'Form I-9'])} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Send to…' })).toBeNull()
+    const handbook = screen.getByRole('button', { name: 'Send to… Handbook' })
+    const form = screen.getByRole('button', { name: 'Send to… Form I-9' })
+    expect(handbook.textContent).toBe('Send to…')
+    expect(form.textContent).toBe('Send to…')
+    fireEvent.click(form)
+    expect(onQuickSend).toHaveBeenCalledWith('Form I-9')
+    fireEvent.click(handbook)
+    expect(onQuickSend).toHaveBeenLastCalledWith('Handbook')
   })
 
   it('with every document held, no fold draws', () => {

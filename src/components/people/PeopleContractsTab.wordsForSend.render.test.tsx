@@ -85,7 +85,7 @@ const people = [
 async function pick(personName: string) {
   window.history.pushState({}, '', '/people?tab=contracts')
   renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Send to…' }))
+  fireEvent.click(await screen.findByRole('button', { name: `Send to… ${NDA}` }))
   const picker = await screen.findByRole('dialog', { name: `Send ${NDA} to a person` })
   fireEvent.click(within(picker).getByRole('button', { name: new RegExp(personName) }))
   return screen.findByRole('dialog', { name: /Send for signature|Send again/ })
