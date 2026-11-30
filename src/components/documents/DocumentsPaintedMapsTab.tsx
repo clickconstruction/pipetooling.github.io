@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AddressBandRow, AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { useAddressSort } from '../../hooks/useAddressSort'
+import { ledgerRowId, paintedMapRowThings } from '../../lib/documents/ledgerRowAddresses'
 import { onPaintedMapsChanged, openPaintedMap, startPaintedMap } from '../../lib/paintedMap/paintedMapDoor'
 import {
   PAINTED_MAP_LIBRARY_WORDS as WORDS,
@@ -76,6 +79,8 @@ export function DocumentsPaintedMapsTab({ loadMaps = loadPaintedMapsEvery, loadH
 
   const rows = useMemo(() => (read.kind === 'read' ? paintedMapLibraryRows(read.wholes, read.homes, (id) => (id ? (read.names.get(id) ?? null) : null), dayOf) : []), [read])
   const shown = useMemo(() => findPaintedMapLibrary(rows, find), [rows, find])
+  // Sort by address (punch list #456, step 8): a map is at its job's address.
+  const addressSort = useAddressSort({ rows: shown, thingsOf: paintedMapRowThings, idOf: ledgerRowId, noun: 'painted map' })
   const paint = () => startPaintedMap({})
 
   return (
@@ -120,6 +125,8 @@ export function DocumentsPaintedMapsTab({ loadMaps = loadPaintedMapsEvery, loadH
               {paintedMapLibraryCountWords(shown.length, rows.length, PAINTED_MAP_LAYER_MAX)}
             </span>
           </div>
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} failure={addressSort.failure} />
           {shown.length === 0 ? (
             <EmptyState compact main={paintedMapLibraryNoMatchWords(find)} next={{ label: WORDS.clear, onPress: () => setFind('') }} />
           ) : (
@@ -135,8 +142,9 @@ export function DocumentsPaintedMapsTab({ loadMaps = loadPaintedMapsEvery, loadH
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((row) => (
-                    <tr key={row.id} data-testid="documents-painted-map">
+                  {addressSort.lines.flatMap(({ row, id: lineId, band }) => [
+                    band ? <AddressBandRow key={`band:${lineId}`} group={band} noun="painted map" colSpan={5} /> : null,
+                    <tr key={lineId} data-testid="documents-painted-map">
                       <td style={documentsTd}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
                           <span aria-hidden style={PAINT_SWATCH} />
@@ -154,8 +162,8 @@ export function DocumentsPaintedMapsTab({ loadMaps = loadPaintedMapsEvery, loadH
                           {WORDS.share}
                         </button>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>,
+                  ])}
                 </tbody>
               </table>
             </div>

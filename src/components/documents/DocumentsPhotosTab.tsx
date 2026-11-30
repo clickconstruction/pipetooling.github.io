@@ -8,6 +8,10 @@
  * where the card stood instead of a job. The rules are `lib/photos/uploadedPhotos.ts`; the reads `uploadedPhotosIo.ts`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { useAddressSort } from '../../hooks/useAddressSort'
+import { addressBands } from '../../lib/addresses/byAddress'
+import { photoRowThings } from '../../lib/documents/ledgerRowAddresses'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
@@ -75,6 +79,9 @@ async function loadReportForView(jobId: string, reportId: string): Promise<Repor
   return row ? reportForViewFromJobLedgerRow(row) : null
 }
 
+/** A photo's key in the list, for the sort by address. */
+const photoRowId = (row: UploadedPhotoRow): string => row.id
+
 export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView }: { io?: UploadedPhotosIo; loadReport?: (jobId: string, reportId: string) => Promise<ReportForView | null> }) {
   const io = useMemo(() => givenIo ?? supabaseUploadedPhotosIo(), [givenIo])
   const { role } = useAuth()
@@ -132,7 +139,9 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
   }, [io, read])
 
   const rows = useMemo(() => read?.rows ?? [], [read])
-  const groups = useMemo(() => dayGroups(rows, todayYmdInAppTz()), [rows])
+  // Sort by address (punch list #456, step 8): a photo is at its job's or its bid's address.
+  const addressSort = useAddressSort({ rows, thingsOf: photoRowThings, idOf: photoRowId, noun: 'photo' })
+  const groups = useMemo(() => (addressSort.groups ? addressBands(addressSort.groups).map((b) => ({ ymd: b.key, label: b.label, rows: b.rows })) : dayGroups(rows, todayYmdInAppTz())), [addressSort.groups, rows])
   const narrowed = photosNarrowed({ source, where, typed: asked })
   const empty = photosEmptyWords(narrowed)
   const chips = sourceChips(role)
@@ -256,6 +265,8 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
           </button>
         ))}
       </div>
+      <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+      <AddressSortSentence text={addressSort.sentence} failure={addressSort.failure} />
 
       {failure ? <OfflineRetryPanel failure={failure} onRetry={load} surface="documents-photos" idempotent busy={reading} /> : null}
       {read == null && !failure ? (

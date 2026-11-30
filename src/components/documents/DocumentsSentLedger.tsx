@@ -1,5 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { type SentCopy, type SentKindGroup, SENT_GROUP_COLORS, SENT_KIND_GROUPS, sentCopyLines } from '../../lib/sent/sentCopies'
+import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { useAddressSort } from '../../hooks/useAddressSort'
+import { addressBands } from '../../lib/addresses/byAddress'
+import { sentCopyLineThings } from '../../lib/documents/ledgerRowAddresses'
+import { type SentCopy, type SentCopyLine, type SentKindGroup, SENT_GROUP_COLORS, SENT_KIND_GROUPS, sentCopyLines } from '../../lib/sent/sentCopies'
 import { sentCopyDayGroups, sentCopyTimeOnly } from '../../lib/sent/sentCopyDays'
 import { EMPTY_ABOUT, sentCopyAbout, type SentCopyAboutMaps } from '../../lib/sent/sentCopyAbout'
 import { loadSentCopyAbout, readSentCopies } from '../../lib/sent/sentCopiesIo'
@@ -50,6 +54,9 @@ function kindChipStyle(key: SentKindGroup | 'all', pressed: boolean): CSSPropert
   return { ...base, background: c.background, color: c.color, border: `1px solid ${pressed ? c.color : 'transparent'}` }
 }
 
+/** A line's key in the list, for the sort by address. */
+const sentCopyLineId = (line: SentCopyLine): string => line.row.id
+
 export function DocumentsSentLedger() {
   const [group, setGroup] = useState<SentKindGroup | 'all'>('all')
   const [typed, setTyped] = useState('')
@@ -93,7 +100,9 @@ export function DocumentsSentLedger() {
   const retry = useCallback(() => setTries((n) => n + 1), [])
 
   const lines = useMemo(() => sentCopyLines(rows ?? []), [rows])
-  const groups = useMemo(() => sentCopyDayGroups(lines, todayYmdInAppTz()), [lines])
+  // Sort by address (punch list #456, step 8): a copy is at the address of the job or the bid it is about.
+  const addressSort = useAddressSort({ rows: lines, thingsOf: sentCopyLineThings, idOf: sentCopyLineId, noun: ['copy', 'copies'], cap: { read: rows?.length ?? 0, max: limit } })
+  const groups = useMemo(() => (addressSort.groups ? addressBands(addressSort.groups).map((b) => ({ ymd: b.key, label: b.label, lines: b.rows })) : sentCopyDayGroups(lines, todayYmdInAppTz())), [addressSort.groups, lines])
   const aboutOf = useCallback((row: SentCopy) => sentCopyAbout(row, about), [about])
   const typedQuery = asked.trim().length >= 2 ? asked.trim() : ''
   const narrowed = group !== 'all' || typedQuery !== ''
@@ -141,6 +150,8 @@ export function DocumentsSentLedger() {
           .
         </p>
       ) : null}
+      <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+      <AddressSortSentence text={addressSort.sentence} failure={addressSort.failure} />
       {failure ? <OfflineRetryPanel failure={failure} onRetry={retry} surface="documents-sent-copies" idempotent busy={reading} /> : null}
       {rows == null && !failure ? (
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading…</p>
@@ -160,7 +171,8 @@ export function DocumentsSentLedger() {
                 {g.label}
                 <span style={dayCount}>{g.lines.length === 1 ? '1 copy' : `${g.lines.length} copies`}</span>
               </h3>
-              <SentCopyRows lines={g.lines} rowTestId="documents-sent-row" when={sentCopyTimeOnly} about={aboutOf} showKind />
+              {/* Under a day the time alone says when. Under an address the day is said too. */}
+              <SentCopyRows lines={g.lines} rowTestId="documents-sent-row" when={addressSort.groups ? undefined : sentCopyTimeOnly} about={aboutOf} showKind />
             </Fragment>
           ))}
           {rows.length >= limit ? (

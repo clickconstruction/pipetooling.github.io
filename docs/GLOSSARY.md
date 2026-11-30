@@ -7382,6 +7382,9 @@ A row at two addresses, as a supply invoice split over two jobs, stands under ea
 The line over a sorted list counts the addresses and says when the list holds only its newest 200 rows.
 The rules are `src/lib/addresses/byAddress.ts`, the state `src/hooks/useAddressSort.ts`, the presses and the band `src/components/documents/DocumentsAddressSort.tsx`.
 The four ledgers under Records carry it: Jobs (v2.9043), then Bids, Estimates and Supply invoices (v2.9050).
+Since v2.9055 Agreements, Photos, Painted maps and Sent copies carry it too, their own month and day bands naming an address while the sort is on.
+A photo, a painted map and a sent copy keep no address: each stands under the address of the job or bid it hangs off, read from the addresses on file when the sort is first turned on.
+If that read fails the sort's line says why and the list is left as it came.
 Where a ledger's row is comes from `src/lib/documents/ledgerRowAddresses.ts`: a job's and a bid's own address, an estimate's `for_address` or else its linked job's, and for a supply invoice the address of each job it is allocated to.
 
 ### Party and signer (of a paper)

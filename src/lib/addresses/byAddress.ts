@@ -16,7 +16,7 @@
 import { pluralNoun, type BatchNoun } from '../batchWords'
 import { normalizeAddressKey } from '../developments/notInIt'
 import { val } from '../valuesInPlace'
-import type { AddressOnFile, AddressThing } from './addressesOnFile'
+import type { AddressOnFile, AddressRow, AddressThing } from './addressesOnFile'
 import type { PlaceAnswer } from './lookAlikes'
 
 const oneSpace = (s: string | null | undefined): string => (s ?? '').trim().replace(/\s+/g, ' ')
@@ -180,6 +180,37 @@ export type SortedLine<T> = { row: T; id: string; band: AddressGroup<T> | null }
 export function sortedLines<T>(rows: ReadonlyArray<T>, idOf: (row: T) => string, groups: ReadonlyArray<AddressGroup<T>> | null): SortedLine<T>[] {
   if (!groups) return rows.map((row) => ({ row, id: idOf(row), band: null }))
   return addressLines(groups).map((line) => ({ row: line.row, id: `${line.group.place}|${idOf(line.row)}`, band: line.first ? line.group : null }))
+}
+
+/** A job or a bid a row hangs off, for a list whose rows keep no address of their own: a photo, a painted map, a sent copy. */
+export type ThingRef = { kind: 'job' | 'bid'; id: string | null | undefined }
+
+/** Each job's and each bid's address as written, by `job:<id>` or `bid:<id>`. A blank address is left out. */
+export function addressesByThing(rows: ReadonlyArray<AddressRow>): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const row of rows) {
+    const address = oneSpace(row.address)
+    if (address && row.id) out.set(`${row.kind}:${row.id}`, address)
+  }
+  return out
+}
+
+/** The addresses a row is at through the jobs and bids it hangs off. One it hangs off nothing, or off a thing with no address, is at none. */
+export function thingAddresses(things: ReadonlyArray<ThingRef>, byThing: ReadonlyMap<string, string>): string[] {
+  const out: string[] = []
+  for (const t of things) {
+    const address = t.id ? byThing.get(`${t.kind}:${t.id}`) : undefined
+    if (address) out.push(address)
+  }
+  return out
+}
+
+/** A group as a list that draws its own bands takes it: a key, the band's words, and the rows. */
+export type AddressBand<T> = { key: string; label: string; rows: T[] }
+
+/** The groups as bands for a list that is not a table: the address, or **No address** for the last. */
+export function addressBands<T>(groups: ReadonlyArray<AddressGroup<T>>): AddressBand<T>[] {
+  return groups.map((g) => ({ key: g.place ? `at:${g.place}` : 'no-address', label: g.place ? g.address : BY_ADDRESS_WORDS.noAddress, rows: g.rows }))
 }
 
 /** The words of the sort and of its bands. */

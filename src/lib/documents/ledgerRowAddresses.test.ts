@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupByAddress } from '../addresses/byAddress'
-import { bidRowAddresses, estimateRowAddresses, jobRowAddresses, ledgerRowId, supplyInvoiceRowAddresses } from './ledgerRowAddresses'
+import { agreementRowAddresses, bidRowAddresses, estimateRowAddresses, jobRowAddresses, ledgerRowId, paintedMapRowThings, photoRowThings, sentCopyLineThings, supplyInvoiceRowAddresses } from './ledgerRowAddresses'
 
 // Every address here is made up.
 const QUARRY = '118 Old Quarry Trl, Sampleton, TX'
@@ -37,5 +37,18 @@ describe('where a ledger row is', () => {
       [CANYON, ['i1']],
       ['', ['i2', 'i4']],
     ])
+  })
+
+  it('an agreement is at the site its paper names, or else at its job’s address', () => {
+    expect(agreementRowAddresses({ site_address: QUARRY, job_address: CANYON })).toEqual([QUARRY])
+    expect(agreementRowAddresses({ site_address: null, job_address: CANYON })).toEqual([CANYON])
+    expect(agreementRowAddresses({ site_address: ' ', job_address: null })).toEqual([null])
+  })
+
+  it('a photo, a painted map and a sent copy hang off their job or bid', () => {
+    expect(photoRowThings({ job_id: 'j1', bid_id: null })).toEqual([{ kind: 'job', id: 'j1' }, { kind: 'bid', id: null }])
+    expect(paintedMapRowThings({ jobId: 'j1' })).toEqual([{ kind: 'job', id: 'j1' }])
+    expect(sentCopyLineThings({ row: { jobIds: ['j1', 'j2'], bidId: 'b1' } })).toEqual([{ kind: 'job', id: 'j1' }, { kind: 'job', id: 'j2' }, { kind: 'bid', id: 'b1' }])
+    expect(sentCopyLineThings({ row: {} })).toEqual([{ kind: 'bid', id: undefined }])
   })
 })
