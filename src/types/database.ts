@@ -34821,6 +34821,7 @@ export type Database = {
           applied_contract_template_document_id: string | null
           applied_text_version_id: string | null
           applied_version_date: string | null
+          blank_values: Json | null
           canonical_document_url: string | null
           clause_versions: Json | null
           company_id: string | null
@@ -34900,6 +34901,7 @@ export type Database = {
           applied_contract_template_document_id?: string | null
           applied_text_version_id?: string | null
           applied_version_date?: string | null
+          blank_values?: Json | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
           company_id?: string | null
@@ -34979,6 +34981,7 @@ export type Database = {
           applied_contract_template_document_id?: string | null
           applied_text_version_id?: string | null
           applied_version_date?: string | null
+          blank_values?: Json | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
           company_id?: string | null
@@ -39479,6 +39482,8 @@ export type Database = {
           book_document_id: string | null
           canonical_document_url: string | null
           code_name: string | null
+          contact_name: string | null
+          contact_phone: string | null
           created_at: string
           development_id: string | null
           form_template_id: string | null
@@ -39497,6 +39502,8 @@ export type Database = {
           book_document_id?: string | null
           canonical_document_url?: string | null
           code_name?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           development_id?: string | null
           form_template_id?: string | null
@@ -39515,6 +39522,8 @@ export type Database = {
           book_document_id?: string | null
           canonical_document_url?: string | null
           code_name?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           development_id?: string | null
           form_template_id?: string | null
@@ -55609,6 +55618,15 @@ export type Database = {
       site_secrecy_keys: { Args: { p_key: string }; Returns: string[] }
       site_secrecy_preview: {
         Args: { p_address: string; p_development_id: string }
+        Returns: Json
+      }
+      site_secrecy_set_details: {
+        Args: {
+          p_code_name: string
+          p_contact_name: string
+          p_contact_phone: string
+          p_site_secrecy_id: string
+        }
         Returns: Json
       }
       site_secrecy_sync: {

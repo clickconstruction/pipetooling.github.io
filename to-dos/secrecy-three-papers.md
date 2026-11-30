@@ -62,7 +62,7 @@ And for outside companies: *for companies like vendors like supply houses*. Aske
 | The company's contact for the site, a name and a phone | | yes | on the sheet | the site, new |
 | The day the base was signed | | yes | | the person's signed base |
 | Any other secrecy paper the signer has signed about this job, or none | | yes | | the signer types it at the read-in, new |
-| Who signs a paper for the company, a name or a title | yes | | | the company's own settings, new |
+| Who a secrecy paper from outside the company goes to first, a name or a title | yes | | | the company's own settings, new |
 | The day the work or the job ends | | | on the sheet | the office, at the sign-out |
 
 **The handling sheet's rows.** The company fills them in for each vendor at each site. The code name. What is never written. The company's contact. Who at the vendor may know. What the vendor will receive. What goes on quotes, orders, tickets and invoices. Where to ship. Outside carriers. Manufacturers and reps. Email. Drawings. At the site. When the work ends. Most rows are fixed words. Four take a pick or a few typed words: who may know, what they receive, where to ship and the last day.
@@ -85,7 +85,7 @@ Calls 1 to 10 were each asked with a pick, and Diane kept the pick: *Keep them, 
 12. No lawyer is involved.
 13. The papers are kept in the app.
 14. The read-in has the signer declare any other secrecy paper they have signed about this job, or none. They say so if a paper forbids them to show it, and they tell the company's contact the same day if they sign one later. It is a section of its own, before the one on how long the duty runs, so the read-in has eight sections.
-15. The base says that only one named person or title signs a paper for the company, and that the signer signs nothing on the company's behalf. It is one line in the base's closing list.
+15. The base says what a signer does when someone outside the company hands them a secrecy paper to sign for the company: they do not sign it, and they take it to one named person or title first. It is one line in the base's closing list. It replaced, the same day, a line that named the one signer for the company, on her words "In theory, any office role can sign for the company." and *Save it*.
 
 The vendor paper did not change with calls 14 and 15.
 
@@ -187,14 +187,14 @@ None of this exists today.
 
 Each has a pick.
 
-**Answered 2026-11-30 (UTC) by the owner, relayed by the managing session of run 14 in these words.** Call 1: "Replace it". Calls 3 to 8, asked as *Take the card's pick on each of card #457's calls 3 to 8?*: "Yes, every pick". Call 2 follows from call 1 and is acted on: card #456's steps 1, 2 and 8 go on, and steps 3 to 7 are stopped. So every pick below stands as written.
+**Answered 2026-11-30 (UTC) by the owner, relayed by the managing session of run 14 in these words.** Call 1: "Replace it". Calls 3 to 8, asked as *Take the card's pick on each of card #457's calls 3 to 8?*: "Yes, every pick". Call 2 follows from call 1 and is acted on: card #456's steps 1, 2 and 8 go on, and steps 3 to 7 are stopped. So every pick below stands as written, but call 6's, which changed with settled call 15.
 
 1. **Do the three papers replace the paper built from levels, or stand beside it?** Pick: replace it on every screen the office sees, and keep the levels road in the code, behind the dev's tab, until a GC asks for levels. Nothing real was signed under levels, and two roads to one paper is the confusion card #456 was opened to fix.
 2. **Which of card #456's steps go on?** Pick: steps 1, 2 and 8 go on. Steps 3 to 7 stop until call 1 is answered. They are being built now.
 3. **A sub that is a company signs the vendor paper. Do its workers also sign at the site?** Pick: no. The company answers for its people, and the gate asks only our own people and individual contractors for the base and the read-in. This is also an open call on card #389.
 4. **Where do a GC's or a client's stricter terms go?** Pick: their own form, by the tick that exists, or one row of the handling sheet and one line of the read-in that the office types for that site. No levels.
 5. **When is the base signed?** Pick: at hire, and for people already on the team, just before their first read-in. A person with no signed base is asked for it first and is never locked out without being told why.
-6. **Who signs for the company, as witness and on the vendor paper?** Pick: the one person or title the base names, by settled call 15, with one signature kept on file. Who that is has no home in the app yet. It is card #412's first call.
+6. **Who signs for the company, as witness and on the vendor paper?** The pick the owner took was one signer, named by the base, and settled call 15 no longer names one. Her words, 2026-11-30: "In theory, any office role can sign for the company." So any office role may sign, as witness and on the vendor paper. Which of them signs a given paper, and whether a signature is kept on file, is not asked yet. It is card #412's first call.
 7. **Who starts a read-out or a sign-out?** Pick: the office, with one press. The app offers it when a person comes off a secret site's team, when secrecy is turned off, and when someone is archived. It never holds pay, a removal or an archive.
 8. **Does the line *Not yet read by an attorney* come off these three papers?** A site's panel and a paper's settings page say it in amber. With no lawyer involved it would stand for good. Pick: it comes off wherever a paper is ticked **Secrecy agreement**, as card #456's first PR takes it off the Sub NDA's road. **Answered 2026-11-30, *Yes, every pick*, and built in v2.9053.** The line drew only on a paper kept from the builder, which is ticked **Secrecy agreement** by itself; such a paper no longer ends on it in a site's panel, a job's list of papers or the window that keeps a built paper, a read that was marked is still said, and a kept paper with the tick off keeps the line. The three plain papers never drew it.
 
