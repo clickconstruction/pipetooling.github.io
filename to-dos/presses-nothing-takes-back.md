@@ -431,6 +431,10 @@ by line after that day's walk of five of them.
   Read through the dev seat on 2026-11-30: two `contract_text_versions` rows under its name, its save at 09:08 UTC and its delete at 09:12 UTC; and the signed copy, `person_contract_documents` row `e5833aba`, signed for the ZZ Test supply house.
   That signed copy stays for good too, so the ZZ Test development's *Papers for this site* reads four signed papers, and its packet lists four.
   By the walker's report, not read back: one send to an example.com address at 09:09 UTC, refused by the mail service. No link was made by hand, no file was saved, and the packet's download was not pressed.
+- From the third run of the signing road on 2026-11-30 (run 14, 09:27 to 09:35 UTC), made on the client build that guards blanks (v2.9059): one library paper, *ZZ Test morning tour paper*, made, sent, signed off a link made by hand, saved once more with a blank in its words, and deleted (rows 25, 29 and 30).
+  Read through the dev seat on 2026-11-30: three `contract_text_versions` rows under its name, its save at 09:27 UTC, the save that put the blank in at 09:33 UTC, and its delete at 09:35 UTC; and the signed copy, `person_contract_documents` row `04f9a53f`, signed for the ZZ Test supply house at the lone ZZ Test site.
+  That signed copy stays for good, the third of the day, and shows on the three ZZ test jobs at that address.
+  By the walker's report, not read back: one send to an example.com address at 09:29 UTC, refused by the mail service, and one signing link made by hand at 09:30 UTC, which ended the link before it. The send of the paper with the blank was refused before anything was written. No file was saved.
 
 ## When a take-back is built
 
