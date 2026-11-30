@@ -3588,6 +3588,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### person-paper-pdf
 
+> **v2.8985 — a paper as it went, not signed** (the contract editor's design of 2026-11-29, the owner's pick 9): a paper whose status is `sent`, with words of its own and no form, answers `{ ok: true, as_sent: true, file_name, pdf_base64 }` under the same gate. The PDF is the signed one's letterhead and words with no signature block, closed by **AS SENT** and the day it went (`paperMakesAnAsSentPdf`, `paperAsSentLine`, `drawPaperPdfAsSent`). It is drawn on each ask and kept nowhere: no file in the bucket, no column set. A signed paper's answer is unchanged, and a paper never sent answers *This paper was never sent, so it has no PDF.* **Redeploy required.** [accept-contract](#accept-contract) shares the builder and needs no deploy for this.
+
 > **v2.8676 — the PDF of a paper that prints its site's address** (punch list #439, piece 3, part 3e): the signed row is read with `site_address` and `site_prints_address` (`SIGNED_PAPER_COLUMNS`), and a PDF drawn here opens the paper's words with *Site address: …* when the office ticked the box, as the signer's page showed it (`withSitePrintLine`, [`_shared/paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)). A PDF already kept is handed back as it is. The gate and the answer are unchanged. **Redeploy required**, before [get-contract-for-signer](#get-contract-for-signer).
 
 **Purpose**: Open the PDF of a signed paper of plain words or clauses (punch list #376, v2.8016). A form's PDF opens through [open-contract-form-pdf](#open-contract-form-pdf), whose gate is unchanged.

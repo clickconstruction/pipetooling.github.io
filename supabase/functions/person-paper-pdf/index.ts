@@ -10,14 +10,18 @@
  * this shipped has its PDF already.
  * An older one gets it made here, the first time someone opens it, and kept beside the forms'. Nobody is emailed.
  * Answers a short-lived link that downloads under the paper's name.
+ *
+ * A paper that is out and not signed answers its PDF *as sent* (the contract editor's design of 2026-11-29, the
+ * owner's pick 9): the same gate, the words on the row, no signature block, the day it went. It is drawn on each ask,
+ * kept nowhere, and handed back as base64 with a file name, since the words of a paper that waits can still change.
  */
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
-import { paperMakesAPdf, paperPdfOpener, paperPdfRefusal, type PaperPdfCaller } from '../_shared/personPaperPdf.ts'
-import { ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { paperMakesAnAsSentPdf, paperMakesAPdf, paperPdfOpener, paperPdfRefusal, type PaperPdfCaller } from '../_shared/personPaperPdf.ts'
+import { drawPaperPdfAsSent, ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
 
 const LINK_SECONDS = 120
 
@@ -73,11 +77,25 @@ serve(async (req) => {
     const { data: seen, error: seenErr } = await userClient.from('person_contract_documents').select('id').eq('id', docId).maybeSingle()
     if (seenErr || !seen) return json({ error: 'Document not found or access denied' }, 404)
 
-    const { data: raw, error: rowErr } = await admin.from('person_contract_documents').select(SIGNED_PAPER_COLUMNS).eq('id', docId).maybeSingle()
+    const { data: raw, error: rowErr } = await admin.from('person_contract_documents').select(`${SIGNED_PAPER_COLUMNS}, sent_at`).eq('id', docId).maybeSingle()
     if (rowErr || !raw) return json({ error: 'Document not found or access denied' }, 404)
-    const row = raw as unknown as SignedPaperRow
-    if (row.status !== 'signed') return json({ error: 'This paper is not signed yet, so it has no PDF.' }, 404)
+    const row = raw as unknown as SignedPaperRow & { sent_at?: string | null }
     if (row.form_template_id) return json({ error: 'This paper is a form. Open its PDF from the form’s own press.' }, 400)
+    // A paper that is out and not signed (the contract editor's design, pick 9): its PDF as it went, made now from
+    // the words on the row, kept nowhere and handed back as the file itself. The words of a paper that waits can still
+    // change, so nothing is stored for it and no link is made.
+    if (row.status === 'sent') {
+      if (!paperMakesAnAsSentPdf(row)) return json({ error: 'This paper has no words of its own to print. Open its link instead.' }, 404)
+      const bytes = await drawPaperPdfAsSent(pdfLib as unknown as PdfLibLike, row, row.sent_at)
+      const forWho = paperPdfForWords(row)
+      return json({
+        ok: true,
+        as_sent: true,
+        file_name: `${row.document_name}${forWho ? ` - ${forWho}` : ''} - as sent.pdf`.replace(/[\\/:*?"<>|]+/g, ' '),
+        pdf_base64: paperPdfBase64(bytes),
+      })
+    }
+    if (row.status !== 'signed') return json({ error: 'This paper was never sent, so it has no PDF.' }, 404)
     if (!paperMakesAPdf(row)) return json({ error: 'This paper has no words of its own to print. Open its link instead.' }, 404)
 
     const pdf = await ensurePaperPdf(admin, pdfLib as unknown as PdfLibLike, row)
