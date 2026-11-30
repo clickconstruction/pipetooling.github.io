@@ -12,9 +12,9 @@ summary: >
   controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
   word. Any words on one job's paper can be changed for that job. Every paper for one address can be found
   by that address. The builder's standard words move behind one quiet press.
-next: Build step 3 of *The plan*, ask the GC for the picked job. Steps 1 and 2 are built (v2.9039, v2.9045). On prod the Contract library holds no paper built from settings, so no pick opens a window there until it has one, or until step 7 joins the two stores.
+next: Nothing on steps 3 to 7 until card #457's mock-up. On 2026-11-30 the owner answered that card's first call, whether three fixed secrecy papers replace the paper built from levels, with *Replace it*, so nobody asks a GC for levels. Steps 1 and 2 stand (v2.9039, v2.9045) and step 8 goes on. What **Which job?** opens on a pick next is card #457's to draw: the job's site and its three papers.
 size: L as eight steps (S · S · M · M · M with a migration · L, not sized · L with a migration · M to L, not sized), each alone
-blocker: none for steps 1 to 4
+blocker: card #457. Steps 3 to 7 are stopped by its first call, answered *Replace it* on 2026-11-30.
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
 ---
 
@@ -188,4 +188,10 @@ What step 2 found:
 - **Levels set has no row today.** A job's levels are set by the press that requires its paper, so today's rows give three of the five states. The kernel (`src/lib/documentBuilder/jobFirstStanding.ts`) carries *The GC's levels wait on you* and *Levels set*, fed by two facts that step 4 fills.
 - **One live send a GC.** The database keeps one live send of the builder to a GC, about one job or about all their jobs, and a second ask moves it. Step 3 has to say which job a GC's send leaves, or the send has to become one a job, which owes a migration and a deploy. Not decided.
 
-Steps 3 to 8 are not built. Fifteen calls are answered and none is open.
+**Step 3 is built and held, and steps 4 to 7 are stopped.** Card #457 (three fixed secrecy papers) asked whether those papers replace the paper built from levels, and the owner answered *Replace it* on 2026-11-30. So nobody asks a GC for levels. Step 3, *Who sets the levels?* with **Set them myself** and **Ask the GC**, is whole on the branch `claude/456-step3-ask-the-gc` at v2.9048, with no PR, and is not to merge as it is. The standing's kernel there also carries *Ask moved*, for a job whose GC's one send went to another job.
+
+**Left to do on step 2:** the box finds an address by the words as typed. `typedFindsAddress` in `src/lib/addresses/addressesOnFile.ts` (step 8's kernels) finds it by the address's cleaned key, so *quarry tr* finds *Quarry Trl*. Use it in `jobsMatching` once it is on main. It is wanted on either road.
+
+**What comes next for this screen is card #457's.** Under three fixed papers a pick opens the job's site, not a levels walk, and a line says whether secrecy is on for the site and who has signed. The note at the top, that the library has no paper built from settings, points at the levels road and is the first line that change replaces.
+
+Step 8 goes on. Fifteen calls are answered and none is open.
