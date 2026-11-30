@@ -209,6 +209,38 @@ describe('SiteProof', () => {
     expect(within(packet).getAllByTestId('site-proof-row')).toHaveLength(1)
   })
 
+  it('a paper whose email did not go is named to the office on the screen, and never on the packet (finding 645)', async () => {
+    const print = vi.fn((_html: string, _filing: Record<string, unknown>) => true)
+    const leftOut = [{ id: 'f', company: 'Example Pipe & Valve', paper: 'Vendor NDA', signer: 'Lee Example', day: 'Nov 20' }]
+    draw(fakeIo({ readLive: vi.fn(async () => null) }), { signed: PROOF.signed, asked: [], leftOut }, { print })
+    const said = 'Not in the packet: Example Pipe & Valve, whose email did not go. Nobody was asked. Press Send again on its line in Documents, Signatures, Agreements.'
+    expect(screen.getByTestId('site-proof-count').textContent).toBe('2 companies signed.')
+    expect(screen.getByTestId('site-proof-left-out').textContent).toBe(said)
+    fireEvent.click(screen.getByRole('button', { name: 'Make the packet' }))
+    const packet = await screen.findByRole('dialog', { name: 'The packet, as it prints' })
+    // Over the sheet, for the office. The sheet is what a client reads, and it says nothing of the paper.
+    expect(within(packet).getByTestId('site-proof-window-left-out').textContent).toBe(said)
+    const sheet = within(packet).getByTestId('site-proof-sheet')
+    expect(sheet.textContent).not.toContain('Example Pipe & Valve')
+    expect(sheet.textContent).not.toContain('did not go')
+    expect(within(sheet).getAllByTestId('site-proof-row')).toHaveLength(2)
+    fireEvent.click(within(packet).getByRole('button', { name: 'Print' }))
+    const [html] = print.mock.calls[0]!
+    expect(html).not.toContain('Example Pipe')
+    expect(html).not.toContain('did not go')
+  })
+
+  it('a site whose only paper was left out still draws the block, so the office reads why', () => {
+    draw(fakeIo(), { signed: [], asked: [], leftOut: [{ id: 'f', company: 'Example Pipe & Valve', paper: 'Vendor NDA', signer: '', day: 'Nov 20' }] })
+    expect(screen.getByTestId('site-proof-count').textContent).toBe('0 companies signed.')
+    expect(screen.getByTestId('site-proof-left-out')).toBeTruthy()
+  })
+
+  it('no paper left out, no line', () => {
+    draw(fakeIo())
+    expect(screen.queryByTestId('site-proof-left-out')).toBeNull()
+  })
+
   it('a site nobody was asked for draws no block', () => {
     const { container } = draw(fakeIo(), { signed: [], asked: [] })
     expect(container.querySelector('[data-testid="site-proof"]')).toBeNull()

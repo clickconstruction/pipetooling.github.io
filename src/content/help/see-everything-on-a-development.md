@@ -318,6 +318,8 @@ The client may ask who signed a paper for the site. Under the list sits **The pr
 
 **Asked, not yet signed** lists each company that has the paper and has not signed.
 
+A paper whose email did not go is not on the packet. Nobody was asked, so the client's list does not name that company. An amber line under the count names it for you. Open [Agreements](/documents?tab=agreements) and press **Send again** on its line. The company is back on the packet once the email goes or the signer opens the link.
+
 :::example Our own people on the packet
 The packet reads *18 of 21 have signed*. Workers are counted, not named.
 :::
