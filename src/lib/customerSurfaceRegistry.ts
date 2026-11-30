@@ -76,6 +76,8 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'route', ref: '/f/:link', audience: 'sub', steps: [S('gc-file-link')] },
   { kind: 'route', ref: '/contract/accept', audience: 'sub', steps: [S('sub-contract'), S('sub-contract-signed')] },
   { kind: 'route', ref: '/q/:token', audience: 'house', steps: [HS('quote-page'), HS('quote-submitted')] },
+  // The same page with its key cut off (finding 612): it says the link is incomplete.
+  { kind: 'route', ref: '/q', audience: 'house', steps: [HS('quote-page')] },
   { kind: 'route', ref: '/legal', audience: 'firm', steps: [F('firm-portal')] },
   { kind: 'route', ref: '/legal/confirm', audience: 'firm', steps: [F('firm-confirmed-page')] },
   { kind: 'route', ref: '/ask', audience: 'staff', exempt: 'An account man answering where his GCs stand — staff, reached by a link so he need not sign in.' },
