@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
-import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown } from '../../lib/contracts/wordingChange'
+import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown, wordingChangeSummary } from '../../lib/contracts/wordingChange'
 import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperNoWordsNote, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
@@ -40,17 +40,22 @@ function WordingChangePanel({ before, after }: { before: { title: string; body: 
   const lines = wordingChange(before, after)
   const counts = wordingChangeCounts(lines)
   const shown = wordingChangeShown(lines)
-  const nothing = counts.added === 0 && counts.removed === 0
+  const summary = wordingChangeSummary(counts)
+  const nothing = summary.length === 0
   return (
     <div data-testid="contract-paper-history-change" style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
       <p style={{ ...muted, margin: '0 0 0.5rem' }}>
         From <WorkedOutValue>{before.title}</WorkedOutValue> to <WorkedOutValue>{after.title}</WorkedOutValue>
-        {nothing ? null : (
-          <>
-            : <WorkedOutValue>{String(counts.added)}</WorkedOutValue> {counts.added === 1 ? 'paragraph' : 'paragraphs'} added, <WorkedOutValue>{String(counts.removed)}</WorkedOutValue> taken out
-          </>
-        )}
+        {nothing ? null : ': '}
+        {summary.map((piece, at) => (
+          <span key={piece.words}>
+            {at > 0 ? ', ' : null}
+            <WorkedOutValue>{String(piece.n)}</WorkedOutValue> {piece.words}
+          </span>
+        ))}
       </p>
+      {/* A changed paragraph's marks are said in words, not by tint alone. */}
+      {counts.changed > 0 ? <p style={{ ...muted, margin: '0 0 0.5rem' }}>{WORDING_CHANGE_WORDS.changedLegend}</p> : null}
       {nothing ? (
         <p style={{ ...muted, margin: 0 }}>{WORDING_CHANGE_WORDS.sameWords}</p>
       ) : (
@@ -63,6 +68,24 @@ function WordingChangePanel({ before, after }: { before: { title: string; body: 
             ) : l.kind === 'same' ? (
               <p key={at} style={{ margin: 0, color: 'var(--text-muted)' }}>
                 {l.text}
+              </p>
+            ) : l.kind === 'changed' ? (
+              // One paragraph, drawn once: the words that went are struck through and the words that came underlined,
+              // so a one-word edit in a long clause is found at a glance (finding 634).
+              <p key={at} data-change="changed" style={{ margin: 0, padding: '0.25rem 0.5rem', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-strong)' }}>
+                <b style={{ display: 'inline-block', marginRight: '0.4rem' }}>{WORDING_CHANGE_WORDS.changed}:</b>
+                {l.parts.map((part, k) => (
+                  <span key={k}>
+                    {k > 0 ? ' ' : null}
+                    {part.kind === 'removed' ? (
+                      <del style={{ background: 'var(--bg-red-tint)', color: 'var(--text-red-700)', textDecoration: 'line-through' }}>{part.text}</del>
+                    ) : part.kind === 'added' ? (
+                      <ins style={{ background: 'var(--bg-green-tint)', color: 'var(--text-green-700)', textDecoration: 'underline' }}>{part.text}</ins>
+                    ) : (
+                      part.text
+                    )}
+                  </span>
+                ))}
               </p>
             ) : (
               <p
