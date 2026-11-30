@@ -27,6 +27,8 @@ Each person's file has three layers:
 
 Stick to facts with dates. If it is an impression, say whose: "my read after the call was…".
 
+Did you open another person's file before you pressed **Add entry**? Your words stay with the person you typed them on. The other file opens with an empty entry and says where your words are kept. Go back to the first person and the entry is open again. Leaving the HR tab drops an entry that was not added.
+
 Write N§16 in an entry to point at section 16 of the narrative. On the Timeline it becomes a press that opens the narrative there. In the narrative's Jump to list, a cited section shows how many entries cite it. Press the count to see them.
 
 ## Send a link to one file
