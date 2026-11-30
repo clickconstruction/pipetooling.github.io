@@ -44,6 +44,7 @@ import {
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
   SHOW_SIGNING_LINK_LABEL,
+  linkWindowName,
   agreementPressName,
   SEND_AGAIN_LABEL,
   SEND_LABEL,
@@ -72,6 +73,7 @@ import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAp
 import type { JobWithDetails } from '../../types/jobWithDetails'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { AgreementsSendPaper } from './AgreementsSendPaper'
+import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptSigningLink } from '../../lib/contracts/signingLinkKept'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
@@ -224,7 +226,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
    */
   const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean } | null>(null)
   /** The signing link just made, shown to copy or to scan (punch list #458). The raw link is kept nowhere else. */
-  const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined } | null>(null)
+  const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; again?: boolean } | null>(null)
   /** The paper whose party is being added to a list (punch list #403). */
   const [addToList, setAddToList] = useState<string | null>(null)
   const [signedNeedsAList, setSignedNeedsAList] = useState(false)
@@ -446,13 +448,27 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
       }
       const sent = await sendPersonPaperForSignature({ documentId: row.source_id, mode: 'link' })
       if (!sent.acceptUrl) throw new Error('The signing link did not come back.')
-      setShownLink({ url: sent.acceptUrl, documentId: row.source_id, paperName: row.paper_name, withName: row.with_name || null, before })
+      setShownLink({ url: sent.acceptUrl, documentId: row.source_id, paperName: row.paper_name, withName: linkWindowName(row), before })
       retry()
     } catch (e) {
       showToast(formatErrorMessage(e, 'The signing link was not made.'), 'error')
     } finally {
       setBusyAct(null)
     }
+  }
+
+  // Show the code again (finding 691): the tab that made a paper's link still holds it, so the same code shows with
+  // no new link made and nothing ended. The opened stamp is read as it stands, so the window says where the paper is.
+  const showCodeAgain = async (row: AgreementRow) => {
+    const url = keptSigningLink(row.source_id)
+    if (busyAct || !url) return
+    let before: string | null | undefined
+    try {
+      before = (await readSigningLinkRow(row.source_id))?.signer_last_viewed_at ?? null
+    } catch {
+      before = undefined
+    }
+    setShownLink({ url, documentId: row.source_id, paperName: row.paper_name, withName: linkWindowName(row), before, again: true })
   }
 
   // Take back: the paper is deleted and its signing link ends with it. The confirm says so first. The delete itself
@@ -710,6 +726,11 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                                 <button type="button" aria-label={pressName(linking ? 'Making the link…' : SHOW_SIGNING_LINK_LABEL)} style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void showSigningLink(row)}>
                                   {linking ? 'Making the link…' : SHOW_SIGNING_LINK_LABEL}
                                 </button>
+                                {keptSigningLink(row.source_id) ? (
+                                  <button type="button" aria-label={pressName(SHOW_CODE_AGAIN_LABEL)} style={{ ...documentsQuietButton, ...pressFloor }} disabled={busyAct != null} onClick={() => void showCodeAgain(row)}>
+                                    {SHOW_CODE_AGAIN_LABEL}
+                                  </button>
+                                ) : null}
                               </>
                             ) : null}
                             {canTakeBack ? (
@@ -806,7 +827,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             // The copy holds older words than the library has today: the window asks which words go (change 3).
             wordingAsk={sendAgain.facts.wordingAsk ?? null}
             onClose={() => setSendAgain(null)}
-            onSent={() => {
+            onSent={(sent) => {
+              // An email that went made a new link: the one this tab kept no longer works.
+              if (sent.emailed) dropSigningLink(sent.docId)
               setSendAgain(null)
               retry()
             }}
@@ -821,6 +844,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             paperName={shownLink.paperName}
             withName={shownLink.withName}
             before={shownLink.before}
+            again={shownLink.again === true}
+            againLabel={SHOW_CODE_AGAIN_LABEL}
             pressLabel={SHOW_SIGNING_LINK_LABEL}
             onSigned={retry}
             onClose={() => {

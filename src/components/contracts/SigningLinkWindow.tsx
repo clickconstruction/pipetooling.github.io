@@ -14,6 +14,7 @@ import {
   type SigningLinkRow,
   type SigningLinkWords,
 } from '../../lib/contracts/signingLinkWatch'
+import { dropSigningLink, keepSigningLink } from '../../lib/contracts/signingLinkKept'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { SigningLinkCode } from './SigningLinkCode'
 
@@ -28,8 +29,12 @@ import { SigningLinkCode } from './SigningLinkCode'
  * code, and the only way back is a new link.
  *
  * The link is the one `send-contract-for-signature` just made in link mode: nothing here makes a link, so opening
- * and closing the window ends none. The raw link is kept nowhere, so a closed window cannot be opened again; the
- * line's press makes a new one.
+ * and closing the window ends none. The database keeps only a hash of it. The tab keeps the link itself for its own
+ * life (`signingLinkKept.ts`, finding 691), so the paper's line can show the same code again with no new link made;
+ * the kept link is dropped once the paper is signed or is no longer out.
+ *
+ * Once the paper is signed, or is no longer out, the window draws no code and no link (finding 697): there is
+ * nothing left to scan, and a link that does not work is not offered to copy.
  */
 export type SigningLinkWindowProps = {
   /** The signing link as the function handed it back. */
@@ -45,6 +50,10 @@ export type SigningLinkWindowProps = {
   pressLabel: string
   /** True when the paper was made a moment ago, so no earlier link stopped working (punch list #458, step 3). */
   first?: boolean
+  /** True when this is a link the tab kept, shown again: nothing was made (finding 691). */
+  again?: boolean
+  /** The press on the paper's line that shows this link again, named in the window's foot. Left out where there is none. */
+  againLabel?: string | null
   onClose: () => void
   /** Called once when the paper reads signed, so the list behind can read again. */
   onSigned?: () => void
@@ -59,7 +68,7 @@ const TONE: Record<SigningLinkWords['tone'], CSSProperties> = {
 
 const press: CSSProperties = { padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600 }
 
-export function SigningLinkWindow({ url, documentId, paperName, withName, before, pressLabel, first = false, onClose, onSigned }: SigningLinkWindowProps) {
+export function SigningLinkWindow({ url, documentId, paperName, withName, before, pressLabel, first = false, again = false, againLabel = null, onClose, onSigned }: SigningLinkWindowProps) {
   const narrow = useNarrowViewport640()
   const pressFloor = paperPressFloor(narrow)
   const isTopmost = useModalStackEntry(true)
@@ -112,6 +121,13 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
     onSigned?.()
   }, [state.kind, onSigned])
 
+  // The tab keeps the link while the paper is out, so its line can show the same code again (finding 691). A paper
+  // that is signed or no longer out has no use for it.
+  useEffect(() => {
+    if (settled) dropSigningLink(documentId)
+    else keepSigningLink(documentId, url)
+  }, [documentId, url, settled])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isTopmost()) onClose()
@@ -151,11 +167,15 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
           <b style={{ color: 'var(--text-strong)' }}>{paperName}</b>
           {name ? <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>with {name}</span> : null}
         </div>
-        <div role="note" style={{ padding: '0.5rem 0.7rem', borderRadius: 8, fontSize: '0.8125rem', ...TONE.waiting }}>
-          {first ? SIGNING_LINK_WINDOW_WORDS.madeFirst : SIGNING_LINK_WINDOW_WORDS.made}
-        </div>
-        <SigningLinkCode url={url} label={`Signing code for ${paperName}`} />
-        <div style={{ textAlign: 'center', fontSize: '0.9375rem' }}>{signingCodeHint(withName)}</div>
+        {settled ? null : (
+          <>
+            <div role="note" data-testid="signing-link-made" style={{ padding: '0.5rem 0.7rem', borderRadius: 8, fontSize: '0.8125rem', ...TONE.waiting }}>
+              {again ? SIGNING_LINK_WINDOW_WORDS.again : first ? SIGNING_LINK_WINDOW_WORDS.madeFirst : SIGNING_LINK_WINDOW_WORDS.made}
+            </div>
+            <SigningLinkCode url={url} label={`Signing code for ${paperName}`} />
+            <div style={{ textAlign: 'center', fontSize: '0.9375rem' }}>{signingCodeHint(withName)}</div>
+          </>
+        )}
         <div role="status" aria-live="polite" data-testid="signing-link-state" data-state={state.kind} style={{ display: 'grid', gap: '0.3rem', justifyItems: 'start', padding: '0.6rem 0.75rem', border: '1px solid var(--border)', borderRadius: 8 }}>
           <span style={{ padding: '0.1rem 0.55rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, ...TONE[words.tone] }}>{words.chip}</span>
           <span style={{ fontSize: '0.9375rem' }}>
@@ -163,6 +183,7 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
           </span>
           {!live && !settled ? <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SIGNING_LINK_WINDOW_WORDS.notLive}</span> : null}
         </div>
+        {settled ? null : (
         <input
           readOnly
           aria-label={SIGNING_LINK_WINDOW_WORDS.linkLabel}
@@ -170,10 +191,13 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
           onFocus={(e) => e.currentTarget.select()}
           style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '0.45rem 0.5rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-subtle)', color: 'var(--text-700)', fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: '0.75rem', ...paperBoxFloor(narrow) }}
         />
+        )}
         <div style={{ display: 'grid', gap: '0.5rem' }}>
-          <button type="button" onClick={() => void copy()} style={{ ...press, background: '#2563eb', border: '1px solid #2563eb', color: 'white', ...pressFloor }}>
-            {SIGNING_LINK_WINDOW_WORDS.copy}
-          </button>
+          {settled ? null : (
+            <button type="button" onClick={() => void copy()} style={{ ...press, background: '#2563eb', border: '1px solid #2563eb', color: 'white', ...pressFloor }}>
+              {SIGNING_LINK_WINDOW_WORDS.copy}
+            </button>
+          )}
           <button type="button" onClick={onClose} style={{ ...press, ...pressFloor }}>
             {SIGNING_LINK_WINDOW_WORDS.close}
           </button>
@@ -183,9 +207,11 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
             {note}
           </span>
         ) : null}
-        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-          <ValueSentence text={signingLinkFootWords(openedAt, pressLabel)} />
-        </span>
+        {settled ? null : (
+          <span data-testid="signing-link-foot" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+            <ValueSentence text={signingLinkFootWords(openedAt, pressLabel, againLabel)} />
+          </span>
+        )}
       </div>
     </div>
   )

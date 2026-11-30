@@ -11,7 +11,7 @@
  * `contracts/personPaperSendIo.ts`.
  */
 import type { AgreementRow } from './agreementsLedger'
-import { isPartyAgreementKind } from '../contracts/paperParty'
+import { isPartyAgreementKind, paperSignerFromFacts } from '../contracts/paperParty'
 
 export const SEND_AGAIN_LABEL = 'Send again'
 /** The press on a paper that was made and never sent (punch list #403): it opens the same Send window, for a first send. */
@@ -87,14 +87,27 @@ function who(withName: string | null | undefined): string {
 }
 
 /**
+ * Who the **Signing link** window names for a line: the signer the paper keeps, else who the paper is with (finding
+ * 694). The window made from the Send window names the person who signs, so the one made from a line names them too,
+ * and never the company in one place and the person in the other.
+ */
+export function linkWindowName(row: Pick<AgreementRow, 'with_name' | 'facts'>): string | null {
+  return paperSignerFromFacts(row.facts).name || (row.with_name ?? '').trim() || null
+}
+
+/**
  * The confirm before a new link is made: any new link ends the one before it, so the office hears that before the
  * email already in the signer's inbox stops working. The button names the act. The link is then shown in its own
  * window, as a link to copy and a code to scan (punch list #458, step 1).
  */
-export function showSigningLinkConfirm(row: Pick<AgreementRow, 'with_name'>): { title: string; message: string; confirmLabel: string } {
+export function showSigningLinkConfirm(row: Pick<AgreementRow, 'with_name'> & Partial<Pick<AgreementRow, 'paper_name'>>): { title: string; message: string; confirmLabel: string } {
+  // The paper is named as well as who it is with (finding 678): one company can hold two copies that wait.
+  const paper = (row.paper_name ?? '').trim()
+  const whose = paper ? `${paper} with ${who(row.with_name)}` : who(row.with_name)
   return {
     title: SHOW_SIGNING_LINK_LABEL,
-    message: `This makes a new signing link for ${who(row.with_name)}, to copy or to show as a code. The link sent before stops working. Nothing is emailed.`,
+    // *Made before*, not *sent before* (finding 693): the link it ends may have been shown as a code and never sent.
+    message: `This makes a new signing link for ${whose}, to copy or to show as a code. The link made before stops working. Nothing is emailed.`,
     confirmLabel: 'Make the link',
   }
 }

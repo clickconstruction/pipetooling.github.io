@@ -104,11 +104,21 @@ The window asks only for a paper of words. A link, a form and a paper built from
 Use this when the person reads texts and not email. Use it also when the person is standing with you.
 
 1. Press **Show the signing link** on the paper's line.
-2. Read the note. The note says the link sent before stops working.
+2. Read the note. The note says the link made before stops working.
 3. Press **Make the link**. The **Signing link** window opens.
 4. Press **Copy the link**, and paste the link into a text to the person.
 
 Nothing is emailed. The link works for 14 days.
+
+## Show the same code again
+
+Use this when you closed the window and the person has not signed yet.
+
+Press **Show the code again** on the paper's line. The same code opens. No new link is made.
+
+The press is only in the tab that made the link. The press goes away once the paper is signed.
+
+**Show the signing link** makes a new link. The code the person scanned before then stops working.
 
 ## Let someone scan a code and sign
 
