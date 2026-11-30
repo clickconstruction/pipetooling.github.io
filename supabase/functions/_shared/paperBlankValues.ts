@@ -100,6 +100,25 @@ export function paperBlanksFrom(doc: Record<string, unknown>, values: Record<str
   return { held: true, body: filled.body, values: kept, missing: filled.missing }
 }
 
+/**
+ * What a page showed of a copy's blanks, as one word it hands back at the signing: each value by its key, the keys in
+ * order. The signer's page gets it with the paper and posts it with the signature.
+ */
+export function blankSeal(values: Record<string, string>): string {
+  return JSON.stringify(Object.keys(values).sort().map((k) => [k, values[k]]))
+}
+
+/**
+ * True when a signature may be taken for these blanks: the paper holds none, or the page showed the values they read
+ * now. A site's code name or contact can change between the page's read and the signing's. A signature from a page
+ * that showed other values, or from a page too old to say what it showed, is turned back to read the paper again, as
+ * one that showed no site address is (`siteShownAtSigning`). So a signed copy never keeps a value its signer did not
+ * read.
+ */
+export function blanksShownAtSigning(blanks: PaperBlanks, shown: unknown): boolean {
+  return !blanks.held || shown === blankSeal(blanks.values)
+}
+
 /** The values a signed copy kept, as strings by key. */
 export function keptBlankValues(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {}

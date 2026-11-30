@@ -8,7 +8,7 @@ import { buildFillPlan, hasOfficeBoxes, schemaForParty, splitFormValuesForStorag
 import { fillFormPdf, type FormPdfLibLike } from '../_shared/fillFormPdf.ts'
 import { formatYmdForContractEmail } from '../_shared/contractSigningEmail.ts'
 import { parseEsignConsent, recordEsignConsent } from '../_shared/esignConsent.ts'
-import { paperBlanksFor } from '../_shared/paperBlankValues.ts'
+import { blanksShownAtSigning, paperBlanksFor } from '../_shared/paperBlankValues.ts'
 import { JOB_PAPER_NOT_READY, PAPER_CHANGED, SETTINGS_PAPER_BARE, clauseFreeze, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { statedByWords, statedDaysFromFormValues } from '../_shared/hoursStatementForm.ts'
 import { sendSignerCopy, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
@@ -113,6 +113,8 @@ serve(async (req) => {
       inPerson?: unknown
       /** The site's address the page showed above the paper, when it showed one (punch list #439). */
       siteAddress?: unknown
+      /** What the page showed in a plain paper's blanks, as the signer's function sealed it (punch list #457, step 2d). */
+      blankSeal?: unknown
     }
     const raw = body.token?.trim()
     const printedName = body.printedName?.trim() ?? ''
@@ -264,6 +266,15 @@ serve(async (req) => {
       if (blanks.missing.length > 0) {
         console.error('paper blanks', doc.id, blanks.missing.map((b) => b.key).join(','))
         return new Response(JSON.stringify({ error: JOB_PAPER_NOT_READY, code: 'paper_not_ready' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      // The values are read again here, and a site's code name or contact may have changed since the page read them.
+      // A page that showed other values, or one too old to say what it showed, is told the paper changed and reads it
+      // again. So the copy keeps only values its signer read.
+      if (!blanksShownAtSigning(blanks, body.blankSeal)) {
+        return new Response(JSON.stringify({ error: PAPER_CHANGED, code: 'paper_changed' }), {
           status: 409,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })

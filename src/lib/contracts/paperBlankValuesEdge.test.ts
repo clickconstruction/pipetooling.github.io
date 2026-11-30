@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { blankValuesNow, keptBlankValues, paperBlanksFor, paperBlanksFrom } from '../../../supabase/functions/_shared/paperBlankValues'
+import { blankSeal, blankValuesNow, blanksShownAtSigning, keptBlankValues, paperBlanksFor, paperBlanksFrom } from '../../../supabase/functions/_shared/paperBlankValues'
 import { blanksIn } from './plainPaperBlanks'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -124,6 +124,24 @@ describe('what a copy’s blanks read', () => {
     expect(await paperBlanksFor(admin, 'pcd-1')).toEqual({ held: false, body: plain, values: {}, missing: [] })
     expect(reads).toHaveLength(1)
     expect(await paperBlanksFor(fakeAdmin({}).admin, 'gone')).toEqual({ held: false, body: null, values: {}, missing: [] })
+  })
+
+  it('takes a signature only from a page that showed the values the blanks read now', async () => {
+    let site = SITE
+    const { admin } = fakeAdmin({ person_contract_documents: () => copy(), site_secrecy: () => site })
+    const shown = await paperBlanksFor(admin, 'pcd-1')
+    const seal = blankSeal(shown.values)
+    // The same values, whatever order they were read in.
+    expect(seal).toBe(blankSeal({ signer_name: 'Lena Park', site_contact_phone: '512-555-0142', site_contact_name: 'Jo Ferris', code_name: 'Sample Site A' }))
+    expect(blanksShownAtSigning(await paperBlanksFor(admin, 'pcd-1'), seal)).toBe(true)
+    // The office changes the code name after the page read it: the signing reads the new one and turns the page back.
+    site = { ...SITE, code_name: 'Sample Site B' }
+    expect(blanksShownAtSigning(await paperBlanksFor(admin, 'pcd-1'), seal)).toBe(false)
+    // A page too old to say what it showed is turned back too.
+    expect(blanksShownAtSigning(shown, undefined)).toBe(false)
+    expect(blanksShownAtSigning(shown, null)).toBe(false)
+    // A paper with no blank asks for nothing.
+    expect(blanksShownAtSigning({ held: false, body: '<p>Placeholder words.</p>', values: {}, missing: [] }, undefined)).toBe(true)
   })
 
   it('keeps only the values of blanks the words hold, and reads kept values as words', () => {

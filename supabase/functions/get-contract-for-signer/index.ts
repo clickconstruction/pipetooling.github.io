@@ -9,7 +9,7 @@ import { paperForName } from '../_shared/companyPaper.ts'
 import { isPartyPaperName, paperAudience, paperForWords, paperWord } from '../_shared/paperSigner.ts'
 import { JOB_PAPER_NOT_READY, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { printedSiteAddress } from '../_shared/paperSitePrint.ts'
-import { paperBlanksFor } from '../_shared/paperBlankValues.ts'
+import { blankSeal, paperBlanksFor } from '../_shared/paperBlankValues.ts'
 
 const FORM_TEMPLATES_BUCKET = 'contract-form-templates'
 
@@ -222,7 +222,9 @@ serve(async (req) => {
 
     // A plain paper may hold blanks (punch list #457, step 2d): the signer reads them filled, and a blank with no value
     // means there is nothing to sign yet. A paper with no blank costs one read and reads as it always did.
+    // The page hands `blank_seal` back with the signature, so the signing takes only the values this page showed.
     let signingBody = r.signing_body_html
+    let shownBlanks: string | null = null
     if (!clausePaper && !form) {
       const blanks = await paperBlanksFor(admin, r.id)
       if (blanks.missing.length > 0) {
@@ -232,7 +234,10 @@ serve(async (req) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
       }
-      if (blanks.held) signingBody = blanks.body
+      if (blanks.held) {
+        signingBody = blanks.body
+        shownBlanks = blankSeal(blanks.values)
+      }
     }
 
     // Who the signer is to us, for the consent words the page keeps: a party's follows what its contact points at.
@@ -254,6 +259,7 @@ serve(async (req) => {
         site_address: printedSiteAddress(r),
         document_name: r.document_name,
         signing_body_html: signingBody,
+        blank_seal: shownBlanks,
         signing_body_format: r.signing_body_format,
         canonical_document_url: canonical,
         form,
