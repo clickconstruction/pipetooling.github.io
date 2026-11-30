@@ -3,7 +3,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { VitePWA } from 'vite-plugin-pwa'
-import { copyFileSync, cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
+import { createHash } from 'crypto'
+import { copyFileSync, cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 
@@ -18,6 +19,7 @@ import { renderTodoHistoryModule } from './scripts/todos/readTodoHistory'
 import { lensSchemaFromDatabaseTs, lensSchemaModule } from './scripts/lens/lensSchema'
 import { parseThemeTokens } from './src/lib/lens/lensTokens'
 import { newestReleaseNoteVersion } from './src/lib/newestReleaseNote'
+import { nameAfterBytes, pageWithImportMap, PRELOAD_HELPER_ID, preloadHelperThroughTheMap, type ChunkLinks } from './src/lib/stableChunkNames'
 
 const bundleAnalyze = process.env.ANALYZE === '1'
 
@@ -290,6 +292,61 @@ function pdfjsAssetsPlugin() {
   })
 }
 
+/**
+ * A new build renames only the scripts that changed (punch list #455, step 3; the story and the pure parts are
+ * in src/lib/stableChunkNames.ts). The build writes every script under a plain name, so no script's bytes hold
+ * another's hash. Once the files are on disk this renames each after its own bytes and gives every built page
+ * an import map from plain name to hashed name. It ends before any `closeBundle` runs, so the service worker's
+ * precache list and `404.html` are made from the renamed files.
+ *
+ * `minifyInternalExports: false` keeps the names scripts share as they are written. A shortened name is dealt
+ * by position, so one new export in a shared script would rename every script that imports it.
+ */
+function stableChunkNamesPlugin() {
+  type BundleFile = { type: string; fileName: string; imports?: string[]; dynamicImports?: string[] }
+  return {
+    name: 'stable-chunk-names',
+    apply: 'build' as const,
+    config() {
+      return {
+        build: {
+          rollupOptions: {
+            output: { entryFileNames: 'assets/[name].js', chunkFileNames: 'assets/[name].js', minifyInternalExports: false },
+          },
+        },
+      }
+    },
+    transform(code: string, id: string) {
+      return id === PRELOAD_HELPER_ID ? preloadHelperThroughTheMap(code) : null
+    },
+    writeBundle(options: { dir?: string }, bundle: Record<string, BundleFile>) {
+      const files = Object.values(bundle)
+      const pages = files.filter((file) => file.type === 'asset' && file.fileName.endsWith('.html'))
+      // The service worker is a build of its own with no page: its one file keeps its name.
+      if (pages.length === 0) return
+      const outDir = options.dir ?? join(process.cwd(), 'dist')
+      const chunks: ChunkLinks[] = files
+        .filter((file) => file.type === 'chunk' && /^assets\/[^/]+\.js$/.test(file.fileName))
+        .map((file) => ({ fileName: file.fileName, imports: file.imports ?? [], dynamicImports: file.dynamicImports ?? [] }))
+      const hashed = new Map<string, string>()
+      for (const chunk of chunks) {
+        const from = join(outDir, chunk.fileName)
+        const hash = createHash('sha256').update(readFileSync(from)).digest('base64url').slice(0, 8)
+        const to = nameAfterBytes(chunk.fileName, hash)
+        renameSync(from, join(outDir, to))
+        hashed.set(chunk.fileName, to)
+      }
+      for (const page of pages) {
+        const path = join(outDir, page.fileName)
+        const built = pageWithImportMap(readFileSync(path, 'utf8'), hashed, chunks)
+        if (!built) continue
+        writeFileSync(path, built.html)
+        console.log(`stable-chunk-names: ${page.fileName} maps ${built.mapped} of ${chunks.length} scripts`)
+      }
+    },
+  }
+}
+
 function copy404Plugin() {
   return buildOnlyCloseBundle({
     name: 'copy-404',
@@ -328,6 +385,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    stableChunkNamesPlugin(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
