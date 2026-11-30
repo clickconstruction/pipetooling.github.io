@@ -75,6 +75,8 @@ export function ContractLibraryModal({
   canUseFormStudio?: boolean
 }) {
   const [tab, setTab] = useState<'documents' | 'packets' | 'scope' | 'forms'>(initialTab)
+  /** A paper's own page stands in place of the Documents list. */
+  const [paperPageOpen, setPaperPageOpen] = useState(false)
   const [selectedPacketId, setSelectedPacketId] = useState<string | null>(null)
   const [packetMode, setPacketMode] = useState<'view' | 'new'>('view')
   const [packetName, setPacketName] = useState('')
@@ -493,8 +495,10 @@ export function ContractLibraryModal({
               sentCountByDocName={sentCountByDocName}
               onQuickSend={onQuickSend}
               onOpenPackets={() => setTab('packets')}
+              onPaperPage={setPaperPageOpen}
             />
-            {adHocDocNames.length > 0 ? (
+            {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
+            {adHocDocNames.length > 0 && !paperPageOpen ? (
               <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-strong)', paddingTop: '0.85rem' }}>
                 <p style={{ margin: '0 0 0.2rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)' }}>
                   Outside the library · {adHocDocNames.length}

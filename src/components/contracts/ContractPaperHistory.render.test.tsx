@@ -201,6 +201,22 @@ describe('a paper’s own page', () => {
     expect(db.writes).toEqual([])
   })
 
+  it('two copies to one party have presses that do not read alike, and a PDF that opens says so under its copy', async () => {
+    db.copies = [
+      copy('c1', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-05T16:00:00Z' }),
+      copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-08T16:00:00Z' }),
+    ]
+    db.byName = []
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    expect(screen.getAllByRole('button', { name: /^Open the PDF/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Open the PDF sent to ZZ Test Supply, sent Nov 8, 2026', 'Open the PDF sent to ZZ Test Supply, sent Nov 5, 2026'])
+    expect(screen.getAllByRole('button', { name: /^Open the words sent to/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Open the words sent to ZZ Test Supply, sent Nov 8, 2026', 'Open the words sent to ZZ Test Supply, sent Nov 5, 2026'])
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Supply, sent Nov 5, 2026' }))
+    expect((await within(rows[1]!).findByRole('status')).textContent).toBe('The PDF opened in a new tab.')
+    expect(within(rows[0]!).queryByRole('status')).toBeNull()
+  })
+
   it('a paper with no version and no copy says what fills each list, with its press', async () => {
     db.versions = []
     db.copies = []
