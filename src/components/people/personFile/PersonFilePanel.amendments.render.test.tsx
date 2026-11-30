@@ -135,11 +135,41 @@ describe('PersonFilePanel · corrections as links (punch list #315)', () => {
     fireEvent.click(within(older).getByRole('button', { name: 'Correct this entry…' }))
     await screen.findByTestId('composer-amends')
     view.rerender(<PersonFilePanel personId="p-other" userId="u-other" personName="Pat Sample" viewer={VIEWER} initialView="timeline" />)
-    // The other file has been read and the composer is drawn again: it is open, and it names no entry to correct.
+    // The other file has been read. Its composer is shut, and opened it names no entry to correct.
     await waitFor(() => expect(loadPersonAmendments).toHaveBeenCalledWith('p-other'))
     await screen.findByTestId('line-amends-entry:e1')
+    expect(screen.queryByPlaceholderText('What happened. Facts and dates, no guesses.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '+ Add entry' }))
     await screen.findByPlaceholderText('What happened. Facts and dates, no guesses.')
     expect(screen.queryByTestId('composer-amends')).toBeNull()
+  })
+
+  it('typed words stay with the person they were typed on: the next file opens shut and empty, and they come back with their person (the audit)', async () => {
+    const words = () => screen.queryByPlaceholderText('What happened. Facts and dates, no guesses.') as HTMLTextAreaElement | null
+    const view = renderWithProviders(panel('timeline'))
+    const older = await screen.findByTestId('line-amends-entry:e1')
+    fireEvent.click(within(older).getByRole('button', { name: 'Correct this entry…' }))
+    await screen.findByTestId('composer-amends')
+    fireEvent.change(words() as HTMLTextAreaElement, { target: { value: 'The gate log also shows the trailer.' } })
+    expect(screen.queryByTestId('entry-draft-kept-elsewhere')).toBeNull()
+
+    // Another person's file: no word typed about the first person stands on it, and a line says where they are kept.
+    view.rerender(<PersonFilePanel personId="p-other" userId="u-other" personName="Pat Sample" viewer={VIEWER} initialView="timeline" />)
+    expect(words()).toBeNull()
+    await waitFor(() => expect(loadPersonAmendments).toHaveBeenCalledWith('p-other'))
+    const kept = await screen.findByTestId('entry-draft-kept-elsewhere')
+    expect(words()).toBeNull()
+    expect(kept.textContent).toBe('An entry you started on Marcus Reed’s file is kept there.')
+    expect(kept.querySelector('[data-value="worked-out"]')?.textContent).toBe('Marcus Reed')
+    fireEvent.click(screen.getByRole('button', { name: '+ Add entry' }))
+    expect((words() as HTMLTextAreaElement).value).toBe('')
+    expect(screen.queryByTestId('composer-amends')).toBeNull()
+
+    // Back on the first person's file: the composer is open on the words and the pick, and nothing waits elsewhere.
+    view.rerender(panel('timeline'))
+    await waitFor(() => expect(words()?.value).toBe('The gate log also shows the trailer.'))
+    expect(screen.getByTestId('composer-amends')).toBeTruthy()
+    expect(screen.queryByTestId('entry-draft-kept-elsewhere')).toBeNull()
   })
 
   it('a link is withdrawn with a reason', async () => {
