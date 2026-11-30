@@ -6,13 +6,13 @@
  * The office's four roles set them. A reader who cannot sees what is set and no press. Before the migration that
  * keeps them is pushed the read answers nothing, and the block draws nothing: the panel is as it was.
  *
- * The words and the rules are `lib/addresses/siteDetails.ts`. The write is `site_secrecy_set_details`, which takes
- * all three each time, so a change of one keeps the other two.
+ * The words and the rules are `lib/addresses/siteDetails.ts`. The io is the site's own (`siteSecrecyIo.ts`), handed in,
+ * so a screen that fakes the site's reads decides this one too. The write is `site_secrecy_set_details`, which takes all
+ * three each time, so a change of one keeps the other two.
  */
 import { useEffect, useState } from 'react'
 import { ChangeableValue, ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
-import { SITE_DETAIL_WORDS as W, siteDetailProblem, siteDetailsFromRow, withSiteDetail, type SiteDetailKey, type SiteDetails } from '../../lib/addresses/siteDetails'
-import { supabase } from '../../lib/supabase'
+import { SITE_DETAIL_WORDS as W, siteDetailProblem, withSiteDetail, type SiteDetailKey, type SiteDetails } from '../../lib/addresses/siteDetails'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
 export interface SiteDetailsIo {
@@ -22,38 +22,17 @@ export interface SiteDetailsIo {
   save(siteSecrecyId: string, details: SiteDetails): Promise<SiteDetails>
 }
 
-/** A column or a function the database does not have yet: the migration is not pushed. */
-function notThereYet(error: unknown): boolean {
-  const e = (typeof error === 'object' && error !== null ? error : {}) as { code?: string; message?: string }
-  return e.code === '42703' || e.code === 'PGRST204' || e.code === 'PGRST202' || /contact_name|contact_phone|site_secrecy_set_details/.test(e.message ?? '')
-}
-
-const supabaseSiteDetailsIo: SiteDetailsIo = {
-  async read(siteSecrecyId) {
-    const { data, error } = await supabase.from('site_secrecy' as never).select('code_name, contact_name, contact_phone').eq('id', siteSecrecyId).maybeSingle()
-    if (error) {
-      if (notThereYet(error)) return null
-      throw error
-    }
-    return siteDetailsFromRow(data)
-  },
-  async save(siteSecrecyId, details) {
-    const { data, error } = await supabase.rpc('site_secrecy_set_details' as never, { p_site_secrecy_id: siteSecrecyId, p_code_name: details.codeName, p_contact_name: details.contactName, p_contact_phone: details.contactPhone } as never)
-    if (error) throw error
-    return siteDetailsFromRow(data)
-  },
-}
-
 const KEYS: readonly SiteDetailKey[] = ['codeName', 'contactName', 'contactPhone']
 
 type Props = {
   siteSecrecyId: string
   /** True for the office's four roles: each value is a press. */
   canSet: boolean
-  io?: SiteDetailsIo
+  /** The reads and the write, from the site's own io (`SiteSecrecyIo.readDetails` and `saveDetails`). */
+  io: SiteDetailsIo
 }
 
-export function SiteSecrecyDetails({ siteSecrecyId, canSet, io = supabaseSiteDetailsIo }: Props) {
+export function SiteSecrecyDetails({ siteSecrecyId, canSet, io }: Props) {
   const [details, setDetails] = useState<SiteDetails | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
 
