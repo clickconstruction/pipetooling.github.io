@@ -61,13 +61,15 @@ And for outside companies: *for companies like vendors like supply houses*. Aske
 | The site's address, a line that may be left off | | yes | yes | the box that prints a site's address, built in card #439 |
 | The company's contact for the site, a name and a phone | | yes | on the sheet | the site, new |
 | The day the base was signed | | yes | | the person's signed base |
+| Any other secrecy paper the signer has signed about this job, or none | | yes | | the signer types it at the read-in, new |
+| Who signs a paper for the company, a name or a title | yes | | | the company's own settings, new |
 | The day the work or the job ends | | | on the sheet | the office, at the sign-out |
 
 **The handling sheet's rows.** The company fills them in for each vendor at each site. The code name. What is never written. The company's contact. Who at the vendor may know. What the vendor will receive. What goes on quotes, orders, tickets and invoices. Where to ship. Outside carriers. Manufacturers and reps. Email. Drawings. At the site. When the work ends. Most rows are fixed words. Four take a pick or a few typed words: who may know, what they receive, where to ship and the last day.
 
 ## The owner's settled calls, 2026-11-30
 
-Each was asked with a pick, and Diane kept the pick: *Keep them, go on* and *Keep your picks*. The last three are in her own words above.
+Calls 1 to 10 were each asked with a pick, and Diane kept the pick: *Keep them, go on* and *Keep your picks*. Calls 11 to 13 are in her own words above. Calls 14 and 15 are two lines she added to the papers later the same day, on her words *Add both lines*.
 
 1. Three papers, and a vendor signs one paper, not a base and an add-on.
 2. One base form for employees and individual contractors alike. A sub that is a company signs the vendor paper.
@@ -82,6 +84,10 @@ Each was asked with a pick, and Diane kept the pick: *Keep them, go on* and *Kee
 11. Where disputes are heard. Diane named the county, and it is in the wording.
 12. No lawyer is involved.
 13. The papers are kept in the app.
+14. The read-in has the signer declare any other secrecy paper they have signed about this job, or none. They say so if a paper forbids them to show it, and they tell the company's contact the same day if they sign one later. It is a section of its own, before the one on how long the duty runs, so the read-in has eight sections.
+15. The base says that only one named person or title signs a paper for the company, and that the signer signs nothing on the company's behalf. It is one line in the base's closing list.
+
+The vendor paper did not change with calls 14 and 15.
 
 ## What the builder offers today
 
@@ -186,7 +192,7 @@ Each has a pick. None is answered.
 3. **A sub that is a company signs the vendor paper. Do its workers also sign at the site?** Pick: no. The company answers for its people, and the gate asks only our own people and individual contractors for the base and the read-in. This is also an open call on card #389.
 4. **Where do a GC's or a client's stricter terms go?** Pick: their own form, by the tick that exists, or one row of the handling sheet and one line of the read-in that the office types for that site. No levels.
 5. **When is the base signed?** Pick: at hire, and for people already on the team, just before their first read-in. A person with no signed base is asked for it first and is never locked out without being told why.
-6. **Who signs for the company, as witness and on the vendor paper?** Pick: a dev, the owner or the controller, with one signature kept on file. It is card #412's first call.
+6. **Who signs for the company, as witness and on the vendor paper?** Pick: the one person or title the base names, by settled call 15, with one signature kept on file. Who that is has no home in the app yet. It is card #412's first call.
 7. **Who starts a read-out or a sign-out?** Pick: the office, with one press. The app offers it when a person comes off a secret site's team, when secrecy is turned off, and when someone is archived. It never holds pay, a removal or an archive.
 8. **Does the line *Not yet read by an attorney* come off these three papers?** A site's panel and a paper's settings page say it in amber. With no lawyer involved it would stand for good. Pick: it comes off wherever a paper is ticked **Secrecy agreement**, as card #456's first PR takes it off the Sub NDA's road.
 
