@@ -27,6 +27,8 @@ Each person's file has three layers:
 
 Stick to facts with dates. If it is an impression, say whose: "my read after the call was…".
 
+Did you open another person's file before you pressed **Add entry**? Your words stay with the person you typed them on. The other file opens with an empty entry and says where your words are kept. Go back to the first person and the entry is open again. Leaving the HR tab drops an entry that was not added.
+
 Write N§16 in an entry to point at section 16 of the narrative. On the Timeline it becomes a press that opens the narrative there. In the narrative's Jump to list, a cited section shows how many entries cite it. Press the count to see them.
 
 ## Send a link to one file
@@ -140,9 +142,12 @@ A person's roster row says what they are today. The row does not say what they w
 2. Press the standing on the strip of facts at the top. The press reads *Standing…* when nothing is on file. The press reads *Standing not read* when the app could not read the standing, and the window says why.
 3. Press {{button:blue|Record a stretch…}}. Pick employee or subcontractor and set the first day.
 4. Say where the fact comes from. Name the paper or the pay run under *Which one*.
-5. Press {{button:blue|Record the stretch}}.
+5. Read the line under the form. It says how many lines the stretch adds to the person's Timeline.
+6. Press {{button:blue|Record the stretch}}.
 
 The strip then reads the standing, like *Subcontractor · since Mar 3, 2025 · still engaged*.
+
+The top of the window answers for today. It reads what the person is and since when, a fact a line. Does no stretch cover today? The window says so. It then names the stretch that ended last.
 
 The window lists each stretch on file, the newest first. Each one reads a fact a line. You see what the person was, the first day, the last day and where the fact comes from.
 
@@ -150,7 +155,7 @@ Did the person move from one to the other? Press {{button:blue|Change to employe
 
 Press *End the stretch…* when someone leaves. Set their last day.
 
-Each change shows on the **Timeline** under *Employment*, on the day it took hold.
+Each change shows on the **Timeline** under *Employment*, on the day it took hold. A stretch shows on its first day. A stretch with a last day shows on that day too.
 
 A stretch is never deleted. Was one recorded by mistake? Press *Take it off…* and say why. The stretch leaves the file and its reason is kept.
 

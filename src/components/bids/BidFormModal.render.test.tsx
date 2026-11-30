@@ -242,6 +242,16 @@ describe('BidFormModal date boxes on a phone (finding 498)', () => {
   })
 })
 
+describe('BidFormModal · Bid Date Sent is tied to its label (finding 623)', () => {
+  it('the box is named by its label, as Bid Due Date is', async () => {
+    renderWithProviders(<BidFormModal {...baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave() })} />)
+    await settle()
+    const sent = screen.getByLabelText('Bid Date Sent') as HTMLInputElement
+    expect(sent.type).toBe('date')
+    expect((screen.getByLabelText('Bid Due Date') as HTMLInputElement).type).toBe('date')
+  })
+})
+
 describe('BidFormModal · the line under Bid Date Sent (finding 559)', () => {
   it('a sent day still to come is not read as sent, and today reads as today', async () => {
     const today = todayYmdInAppTz()

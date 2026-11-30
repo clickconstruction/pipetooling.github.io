@@ -953,8 +953,9 @@ export function BidFormModal(props: BidFormModalProps) {
                     />
                   ) : (
                   <div>
-                    <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Bid Date Sent</label>
+                    <label htmlFor="bid-form-bid-date-sent" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Bid Date Sent</label>
                     <input
+                      id="bid-form-bid-date-sent"
                       type="date"
                       className={DATE_BOX_FIT_CLASS}
                       value={bidDateSent}

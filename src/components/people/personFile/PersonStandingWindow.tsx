@@ -8,10 +8,14 @@
  * A stretch on file draws one fact a line, its days apart from the words around them (v2.8959, the audit's fault:
  * the days stood inside a sentence). On a phone every press in the window stands a fingertip tall, by the app's one
  * rule for a shell.
+ *
+ * The head answers for today, one fact a line (finding 585: it read the kind and both days in one line). Under each
+ * form a line says what the press adds to the person's Timeline (finding 586: recording a stretch added lines there
+ * and the form said nothing of them). Both come from `lib/people/standingWindowWords.ts`.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import { EmptyState } from '../../EmptyState'
-import { ValueLine, ValueLines, WorkedOutValue } from '../../valuesInPlace/ValuesInPlace'
+import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../../valuesInPlace/ValuesInPlace'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
 import { phoneThumbPressesCss } from '../../../lib/phonePress'
 import {
@@ -26,12 +30,12 @@ import {
   engagementWithdrawPayload,
   liveEngagements,
   runningEngagement,
-  standingWords,
   type EngagementKind,
   type EngagementSource,
   type PersonEngagementRow,
 } from '../../../lib/people/personEngagements'
 import { writePersonEngagement } from '../../../lib/people/personEngagementsIo'
+import { standingHeadFacts, stretchTimelineWords } from '../../../lib/people/standingWindowWords'
 
 const FIELD: CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '0.4rem 0.55rem', border: '1px solid var(--border-strong)', borderRadius: 7, fontSize: '0.84rem', background: 'var(--bg-page)', color: 'var(--text-base)', fontFamily: 'inherit' }
 const LABEL: CSSProperties = { display: 'block', fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.25rem' }
@@ -103,7 +107,7 @@ export function PersonStandingWindow({
 
   const stretches = liveEngagements(rows)
   const running = runningEngagement(rows)
-  const now = standingWords(rows)
+  const now = standingHeadFacts(rows, todayYmd)
   const otherKind: EngagementKind = running?.kind === 'employee' ? 'subcontractor' : 'employee'
 
   const open = (next: Form) => {
@@ -192,9 +196,15 @@ export function PersonStandingWindow({
         {heldWhy ? <p style={{ margin: '0 0 0.6rem', fontSize: '0.8rem', color: 'var(--text-amber-700)' }}>The standing could not be read: {heldWhy}</p> : null}
 
         {now ? (
-          <p data-testid="person-standing-now" style={{ margin: 0, fontSize: '0.92rem', fontWeight: 650 }}>
-            {now}
-          </p>
+          <div data-testid="person-standing-now" style={{ fontSize: '0.92rem' }}>
+            <ValueLines>
+              {now.map((f) => (
+                <ValueLine key={f.label} label={f.label}>
+                  {f.workedOut ? <WorkedOutValue>{f.value}</WorkedOutValue> : f.value}
+                </ValueLine>
+              ))}
+            </ValueLines>
+          </div>
         ) : heldWhy ? null : (
           <EmptyState compact main="Nothing on file yet." {...(canWrite ? { next: { label: 'Record a stretch…', onPress: () => open('record') }, tail: 'records the first, with the day it began.' } : {})} />
         )}
@@ -314,6 +324,9 @@ export function PersonStandingWindow({
                 </label>
               </div>
             )}
+            <p data-testid="person-standing-timeline-line" style={{ margin: '0.6rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              <ValueSentence text={stretchTimelineWords(form, personName, rows, { startedOn: draft.startedOn, endedOn: draft.endedOn })} />
+            </p>
             {tried && problem ? <p style={{ margin: '0.5rem 0 0', fontSize: '0.78rem', color: 'var(--text-red-700)' }}>{problem}</p> : null}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.7rem' }}>
               <button type="button" disabled={busy} onClick={submit} style={press(true, busy)}>
