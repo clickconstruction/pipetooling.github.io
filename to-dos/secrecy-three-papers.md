@@ -172,7 +172,7 @@ None of this exists today.
 | Card #389, step 8 | Not built. | Replaced by the vendor paper. |
 | Card #451, join 1 | Built, not yet seen live. | Kept. No longer the way a site gets its paper. |
 | Card #451, join 2 | Not built. | Dropped, if call 1 is answered *replace*. |
-| Card #456, steps 1, 2 and 8 | Being built today: #10455 and #10457 are open, and step 2 has claimed its version. | Kept. They serve both roads. |
+| Card #456, steps 1, 2 and 8 | Step 1 merged today as #10455. Step 8's first PR, #10457, is open, and step 2 has claimed its version. | Kept. They serve both roads. |
 | Card #456, steps 3 to 7 | Being built today: step 4 has claimed a version and a migration, and the thread for steps 6 and 7 opened #10458. | Waits on call 1. If the answer is *replace*, they stop where they are. |
 | Card #404, the Sub NDA in the Document builder tab | Built, a dev's alone. | Waits on call 1. The tab's other builder is untouched. |
 | Card #412, the company signs too | Nothing designed or built, two calls open. | Step 6 of this plan needs it. |
