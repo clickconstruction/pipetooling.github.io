@@ -4,6 +4,7 @@ import {
   impersonationExitPlacement,
   impersonationExitTitle,
   impersonationSignedInAsDescription,
+  impersonationExitPressName,
 } from './impersonationUiLabels'
 
 describe('impersonationExitDisplayLabel', () => {
@@ -21,6 +22,13 @@ describe('impersonationExitDisplayLabel', () => {
   it('compact form keeps the verb for narrow headers', () => {
     expect(impersonationExitDisplayLabel('Bryan', null, { compact: true })).toBe('Exit (Bryan)')
     expect(impersonationExitDisplayLabel(null, null, { compact: true })).toBe('Exit')
+  })
+})
+
+describe('impersonationExitPressName (finding 593)', () => {
+  it('begins with the words drawn on the press, then says what it does', () => {
+    expect(impersonationExitPressName('Exit impersonation (Sample leader)')).toBe('Exit impersonation (Sample leader): back to your original signed-in account')
+    expect(impersonationExitPressName('Exit')).toBe('Exit: back to your original signed-in account')
   })
 })
 

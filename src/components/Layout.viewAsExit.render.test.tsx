@@ -24,7 +24,7 @@ import { DailyGoalsGateProvider } from '../contexts/DailyGoalsGateContext'
 import { PersonDeskProvider } from '../contexts/PersonDeskContext'
 import { IMPERSONATION_ORIGINAL_STORAGE_KEY, isImpersonationSessionActive } from '../lib/impersonationSession'
 import { supabase } from '../lib/supabase'
-import { IMPERSONATION_EXIT_ARIA_LABEL } from '../lib/impersonationUiLabels'
+import { impersonationExitPressName } from '../lib/impersonationUiLabels'
 import { renderWithProviders, settle } from '../test/renderSmokeMocks'
 
 /** The one question Layout asks the screen: is it a phone's width? */
@@ -61,7 +61,9 @@ async function renderShell() {
   return result
 }
 
-const exitButtons = () => screen.queryAllByRole('button', { name: IMPERSONATION_EXIT_ARIA_LABEL })
+/** Every exit press, by the tail every such name ends with: the name begins with the words drawn (finding 593). */
+const EXIT_NAME = /: back to your original signed-in account$/
+const exitButtons = () => screen.queryAllByRole('button', { name: EXIT_NAME })
 
 /** The two auth calls Exit makes, which the shared stub does not carry. */
 type ExitAuth = {
@@ -99,7 +101,10 @@ describe('Layout: the way back from View as', () => {
     const nav = container.querySelector('nav.appNav')!
     expect(nav).toBeTruthy()
     expect(button.closest('nav')).toBeNull()
-    expect(nav.querySelector(`[aria-label="${IMPERSONATION_EXIT_ARIA_LABEL}"]`)).toBeNull()
+    expect(nav.querySelector('[aria-label$="back to your original signed-in account"]')).toBeNull()
+    // The press is named by the words on it first, so a search by what is seen finds it.
+    expect(button.getAttribute('aria-label')).toBe(impersonationExitPressName('Exit (Sample leader)'))
+    expect(button.getAttribute('aria-label')!.startsWith(button.textContent!)).toBe(true)
 
     // Inside the strip, and the strip is the line just above the header's chrome.
     const strip = container.querySelector('.appViewAsStrip')!

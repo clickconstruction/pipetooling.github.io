@@ -1,4 +1,4 @@
-import { IMPERSONATION_EXIT_ARIA_LABEL } from '../../lib/impersonationUiLabels'
+import { impersonationExitPressName } from '../../lib/impersonationUiLabels'
 
 /**
  * The way back from View as, on a phone (v2.7782, the owner's ask of 2026-11-18): one amber line
@@ -22,7 +22,7 @@ export function ViewAsExitStrip({ label, title, onExit }: { label: string; title
         className="appViewAsStripExit"
         onClick={onExit}
         title={title}
-        aria-label={IMPERSONATION_EXIT_ARIA_LABEL}
+        aria-label={impersonationExitPressName(label)}
       >
         {label}
       </button>
