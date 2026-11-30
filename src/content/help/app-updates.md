@@ -30,9 +30,9 @@ The app also checks for new versions on its own about once an hour. It checks ag
 
 ## The first time on a device
 
-The first time you open ClickTooling on a device, it saves its own files there. This runs in the background while you work. Keep the app open for a minute or two that first time.
+The first time you open ClickTooling on a device, it saves its own files there. The save runs in the background while you work. Keep the app open for a minute or two that first time.
 
-After that, the app opens with no signal. A new version saves its files the same way before the app reloads onto it.
+Once the files are saved, the app opens with no signal. A new version saves its files the same way before the app reloads onto it.
 
 ## When you press Reload over words you typed
 
