@@ -105,6 +105,8 @@ export const EMAIL_DID_NOT_GO_PRESSES = {
   /** The clipboard is closed to the app: the link sits in its box to copy by hand. */
   byHand: 'The link is in the box. Select it and copy it by hand.',
   linkLabel: 'The signing link',
+  /** Above the same link drawn as a code (punch list #458). */
+  scan: 'Or let them scan this code and sign on their own phone.',
   close: 'Close',
 } as const
 

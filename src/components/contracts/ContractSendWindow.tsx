@@ -19,6 +19,7 @@ import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
+import { SigningLinkCode } from './SigningLinkCode'
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
 export type SendWindowSigner = { name: string; title: string; email: string; company: string }
@@ -539,6 +540,13 @@ export function ContractSendWindow({
                 <button type="button" onClick={() => void copyUnsentLink()} style={{ padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, ...pressFloor }}>
                   {EMAIL_DID_NOT_GO_PRESSES.copy}
                 </button>
+              </div>
+            ) : null}
+            {unsent.url ? (
+              // The same link as a code (punch list #458): someone standing there scans it and signs on their own phone.
+              <div style={{ display: 'grid', gap: '0.35rem', justifyItems: 'start' }}>
+                <span>{EMAIL_DID_NOT_GO_PRESSES.scan}</span>
+                <SigningLinkCode url={unsent.url} size={168} label={`Signing code for ${target?.documentName ?? 'this paper'}`} />
               </div>
             ) : null}
             {unsentNote ? <span data-testid="contract-send-link-note">{unsentNote}</span> : null}
