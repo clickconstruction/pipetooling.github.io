@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, which job, pick the job, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
+keywords: document builder, which job, pick the job, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks, on a job, use these words on jobs, feeds, the paper it feeds, contract library paper, built from settings, clauses written
 where: /documents?tab=builder
 ---
 The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
@@ -87,7 +87,7 @@ The builder's own words are its standard words. The standard words sit behind on
 2. Press any words on the right side and type over them.
 3. Wait for the bar to read *Draft saved*.
 
-The standard words do not reach a job's paper yet. A job's paper is built from its Contract library entry. A yellow note at the top of the screen says so.
+A job's paper is built from its Contract library entry. The card **On a job** moves the standard words onto that entry. See [Use the Sub NDA's words on a job](#use-the-sub-nda-s-words-on-a-job). A yellow note at the top of the screen says so.
 
 The standard words have two sides. The right side is what a GC sees. The left side has two views behind a switch. **Edit** is the map and what changed. **Share** is the link and the send.
 
@@ -136,6 +136,22 @@ A list **Before this can be published** shows while something is missing. Fix ea
 Press **Marks are on** to read the flow as a GC does. Press it again to type.
 
 The Sub NDA's bar has no read mark. Every word in it is a placeholder until an attorney sets it.
+
+## Use the Sub NDA's words on a job
+
+A job's walk shows the words of one paper in the Contract library. Press **Change the builder's standard words** to open the editor. The card **On a job** sits under it. That card moves the published words onto that paper.
+
+1. Publish the builder first. Only published words go to a job.
+2. Pick the packet under **The packet the paper is kept in**.
+3. Press {{button:blue|Use these words on jobs}}.
+
+The first press makes a paper named *Sub NDA* in that packet. The paper is built from settings. A job can open its walk from then on.
+
+After that the card names the paper, its revision and how many clauses are written on it. When you publish new words, the card says the words differ. Press {{button:blue|Use these words on jobs}} again to move them.
+
+The builder holds no clause wording. The paper's own words are typed on the paper. Press **Open Contracts and clauses** on the card to go there. Each topic needs one wording for each level. A paper with no clause cannot be required on a job.
+
+The card keeps what the paper has that the builder lacks. That means the Spanish, a blank typed for a job and a setting with no topic. The card lists what leaves the paper before you press.
 
 ## When someone else changed it
 

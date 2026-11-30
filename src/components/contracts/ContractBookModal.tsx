@@ -3,6 +3,7 @@ import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
+import { fedByBuilder, tagsWithoutBuilder, withBuilderTag } from '../../lib/contracts/builderTag'
 import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
@@ -423,7 +424,7 @@ export function ContractBookModal({
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
-    setEditTagsStr(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '))
+    setEditTagsStr(tagsWithoutBuilder(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags)))).join(', '))
     setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
@@ -490,8 +491,9 @@ export function ContractBookModal({
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
       // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
       // A copy keeps the tag that says which paper it was copied from: the Tags box never held it either.
+      // A paper a builder feeds keeps the tag that names the builder (punch list #456): the Tags box never held it.
       const tagsBefore = templateDocuments.find((d) => d.id === editingId)?.tags
-      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore))
+      const tags = withBuilderTag(withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore)), fedByBuilder(tagsBefore))
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -565,7 +567,8 @@ export function ContractBookModal({
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
       // A paper opened by Make a copy remembers the paper it was copied from, in one tag of the app's own.
-      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null), copySource?.id ?? null)
+      // A paper written here is fed by no builder: a tag of that shape typed into the box is not saved.
+      const tags = withBuilderTag(withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null), copySource?.id ?? null), null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -983,7 +986,7 @@ export function ContractBookModal({
                         {SECRECY_TICK_WORDS.chip}
                       </span>
                     ) : null}
-                    {tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).map((tag) => (
+                    {tagsWithoutBuilder(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags)))).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>

@@ -8,6 +8,7 @@
  * paper was made from with its own line about a read. A paper built from settings says nothing of an attorney since
  * punch list #456. A short list stays one list with no box, so a small library looks as it did. Pure.
  */
+import { tagsWithoutBuilder } from '../contracts/builderTag'
 import { tagsWithoutCopyOf } from '../contracts/copyOfTag'
 import { keptPaperOf, tagsWithoutKept } from '../contracts/keptPaper'
 import { isSecrecyPaper, SECRECY_TICK_WORDS, tagsWithoutSecrecy } from '../contracts/secrecyTag'
@@ -71,7 +72,7 @@ export interface JobPick {
 }
 
 /** A tag the office typed: not the tick's own tag, and not a line a kept paper wrote about where it came from. */
-const officeTags = (tags: readonly string[] | null | undefined): string[] => tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(tags)))
+const officeTags = (tags: readonly string[] | null | undefined): string[] => tagsWithoutBuilder(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(tags))))
 
 function groupOf(p: PickablePaper, secrecy: boolean): JobPickGroupKey {
   if (p.built) return 'built'

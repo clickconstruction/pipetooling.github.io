@@ -263,7 +263,8 @@ describe('DocumentsBuilderTab', () => {
     // The screen says what it is, and that no job's paper reads these words yet.
     const note = screen.getByRole('note')
     expect(note.textContent).toContain('The builder’s standard words')
-    expect(note.textContent).toContain('They do not reach a job’s paper yet.')
+    expect(note.textContent).toContain('The card On a job, under the editor, moves these words onto that entry.')
+    expect(note.textContent).not.toContain('do not reach')
     // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
     expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
     // The list of builders is two presses back: the way back from the words is Which job?.
