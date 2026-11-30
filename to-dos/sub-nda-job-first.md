@@ -2,7 +2,7 @@
 name: "Sub NDA, job first: the builder opens on the job, a GC's levels wait on our review, and Needs you says who approves"
 number: 456
 group: ready
-status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered fifteen calls in the thread, and **Approve on their word** was drawn and added at their word · step 1 is built (v2.9039): the Sub NDA opens on **Which job?**
+status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered fifteen calls in the thread, and **Approve on their word** was drawn and added at their word · steps 1 and 2 are built (v2.9039, v2.9045): the Sub NDA opens on **Which job?**, and each job's line leads with its address and says how far its paper has come
 summary: >
   Documents → Document builder → Sub NDA opens on the builder's own words: the map, the walk and
   Publish. It asks for no job, makes no paper and asks nobody to sign. The road that does make a job's
@@ -12,7 +12,7 @@ summary: >
   controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
   word. Any words on one job's paper can be changed for that job. Every paper for one address can be found
   by that address. The builder's standard words move behind one quiet press.
-next: Build step 2 of *The plan*, each job's line saying how far its paper has come and leading with its address, client only. Step 1 is built (v2.9039). Fifteen calls are answered and none is open.
+next: Build step 3 of *The plan*, ask the GC for the picked job. Steps 1 and 2 are built (v2.9039, v2.9045). On prod the Contract library holds no paper built from settings, so no pick opens a window there until it has one, or until step 7 joins the two stores.
 size: L as eight steps (S · S · M · M · M with a migration · L, not sized · L with a migration · M to L, not sized), each alone
 blocker: none for steps 1 to 4
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
@@ -118,10 +118,10 @@ Today only Documents → Agreements has this, as **Find by site…** (`Documents
 
 ## The plan
 
-Smallest first. Each step is its own PR, cut from fresh `main`. Step 1 is built (v2.9039).
+Smallest first. Each step is its own PR, cut from fresh `main`. Steps 1 and 2 are built (v2.9039, v2.9045).
 
 1. **Open on the job, not the words** (S, client only). **Built, v2.9039.** The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind **Change the builder's standard words**, and the address keeps it (`?tab=builder&builder=sub-nda`, with a key for the standard words). It touches `DocumentsBuilderTab.tsx` and mounts `JobPaperSettingsWindow`. The standard words screen says its words do not reach a job's paper yet.
-2. **Each job's line says how far its paper has come** (S, client only), from rows the job road keeps. The line leads with the job's address, and the box finds a job by its address. The list is jobs with a GC, newest first, with a box to find any other.
+2. **Each job's line says how far its paper has come** (S, client only). **Built, v2.9045.** From rows the job road keeps. The line leads with the job's address, and the box finds a job by its address. The list is jobs with a GC, newest first, with a box to find any other.
 3. **Ask the GC from step 2** (M, client only for a dev). The send that exists, made for the picked job, so its row keeps `about_job_id`. The job's line then reads *Asked the GC*.
 4. **The standing and the review** (M). *The GC's levels wait on you* on the job's line, step 3 opened on their picks with the column beside the paper's, **Keep these levels**, **Decline their levels**. Read first how a GC's picks, made on the builder's published words, map onto the job's settings list: the two stores are not joined, so the topics must be matched by key and a topic one side lacks must be said. A keep and a decline need a home: whether the picks' row takes it or a new one does was not decided.
 5. **Needs you by role, the screen for the office, and Approve on their word** (M, with one migration). The record of an approval on someone's word shows on the paper, on its line in Documents → Agreements and on the job's Activity. Two wordings of the line for a GC's first levels. The screen opens to the controller, an assistant and a Leader. The migration lets those three read a GC's picks, and keeps whose word an approval was, who entered it, and the named person's answer. `docs/ACCESS_CONTROL.md` changes with it. The Document builder tab's other builders stay a dev's.
@@ -180,4 +180,12 @@ What step 1 found that the card did not say:
 - The builder's header mark came off before this card was built (v2.9038). The send's line *No attorney has read revision N* and its box **Send it anyway** still stand, and are step 6's.
 - The list reads the newest 200 jobs that name a GC. A job older than that, or one with no GC, is found by step 2's box.
 
-Steps 2 to 8 are not built. Fifteen calls are answered and none is open.
+**Step 2 is built (v2.9045).** Each job's line leads with its address and carries a chip: *Not started*, *Asked the GC* with the day, *Required* with how many signed. The box finds a job by its address, and from two letters it looks through every job, so a job with no GC or an older one can be picked. Looked at on the dev server over live data, at a desk and at 375 px.
+
+What step 2 found:
+
+- **On prod the Contract library holds no paper built from settings** (read 2026-11-30: no such entry, no job requiring one, no live send of the Sub NDA). So every line reads *Not started*, and a pick opens no window. The screen says so once at its top, with the door to Settings → Contracts and clauses. Job first makes a paper on prod once the library has the Sub NDA as an entry built from settings, or once step 7 feeds a job's walk from the builder's published words. *How to verify* needs a ZZ Test paper built from settings made first.
+- **Levels set has no row today.** A job's levels are set by the press that requires its paper, so today's rows give three of the five states. The kernel (`src/lib/documentBuilder/jobFirstStanding.ts`) carries *The GC's levels wait on you* and *Levels set*, fed by two facts that step 4 fills.
+- **One live send a GC.** The database keeps one live send of the builder to a GC, about one job or about all their jobs, and a second ask moves it. Step 3 has to say which job a GC's send leaves, or the send has to become one a job, which owes a migration and a deploy. Not decided.
+
+Steps 3 to 8 are not built. Fifteen calls are answered and none is open.

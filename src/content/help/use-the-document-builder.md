@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, which job, pick the job, find a job, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
+keywords: document builder, which job, pick the job, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
 The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
@@ -33,8 +33,22 @@ The work goes in four steps. You pick the job, set the levels, review the paper 
 **Which job?** is the first step. The list holds the jobs that name a GC, newest first.
 
 1. Press {{button:blue|Open}} on the Sub NDA's row.
-2. Type in **Find a job** when the list is long. The box finds a job by its name, number, address or GC.
+2. Type the job's address in the box when the list is long. The box also finds a job by its name, number or GC.
 3. Press the job's line.
+
+Each line leads with the job's address. The job's name, number and GC are under the address.
+
+The box looks through every job once you type two letters. A job with no GC shows under the list. So does a job older than the list.
+
+## Read how far a job's paper has come
+
+A chip on each job's line says how far its paper has come. The words beside the job's GC say the rest.
+
+- {{chip:gray|Not started}} means the job has no secrecy paper yet.
+- {{chip:gray|Asked the GC}} means the builder was sent to the job's GC. The line names the day, like *asked Nov 29*.
+- {{chip:green|Required}} means the job requires the paper. The line counts who signed, like *2 of 3 signed*.
+
+A send about all of a GC's jobs marks each of their jobs as asked.
 
 The job's own settings window opens over the list. The window is the one on the job's Documents tab. See [Set a job's settings for a paper](/help/require-papers-before-a-job-opens#set-a-job-s-settings-for-a-paper).
 
@@ -46,7 +60,7 @@ Press **Close** to go back to the list. Nothing is saved until the window's own 
 
 The address keeps the job you picked. A reload opens the same job's window again.
 
-A yellow note shows when the Contract library has no paper built from settings. Press **Open Contracts and clauses** in the note to make one.
+A yellow note at the top of **Which job?** shows when the Contract library has no paper built from settings. No job's window opens until the library has one. Press **Open Contracts and clauses** in the note to make one.
 
 ## Load a builder's first draft
 
