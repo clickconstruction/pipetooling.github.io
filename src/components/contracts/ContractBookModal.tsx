@@ -5,7 +5,7 @@ import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tag
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
-import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyRefusal, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
+import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
 import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
 import { ContractPaperHistory } from './ContractPaperHistory'
@@ -158,7 +158,7 @@ export function ContractBookModal({
   const [deleting, setDeleting] = useState(false)
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
   /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
-  const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[] } | null>(null)
+  const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[]; version?: string } | null>(null)
   /** The paper whose own page is open in place of the list: every version and every copy sent. */
   const [historyId, setHistoryId] = useState<string | null>(null)
   /** What is typed in the find box above the list. */
@@ -324,11 +324,10 @@ export function ContractBookModal({
    * **Make a copy**: the new-paper form, opened on the first paper's words. Nothing is written until the form's own
    * Save, and the first paper is never touched. What a copy carries and leaves behind is `copyDraft`'s to say.
    */
-  function openCopyPanel(row: ContractBookTemplateDocument) {
-    const draft = copyDraft(
-      row,
-      templateDocuments.filter((d) => d.template_id === row.template_id).map((d) => d.document_name),
-    )
+  function openCopyPanel(row: ContractBookTemplateDocument, version?: CopyFromVersion) {
+    const names = templateDocuments.filter((d) => d.template_id === row.template_id).map((d) => d.document_name)
+    // From a version of the paper's own page, the copy starts on that version's words. All else is the paper's copy.
+    const draft = version ? copyDraftFromVersion(row, names, version) : copyDraft(row, names)
     openAddPanel()
     setAddTemplateId(draft.templateId)
     setAddDocumentName(draft.documentName)
@@ -339,7 +338,7 @@ export function ContractBookModal({
     setAddSecrecy(draft.secrecy)
     setAddCanonicalUrl(draft.canonicalUrl)
     setAddVersionDate(draft.versionDate)
-    setCopySource({ name: draft.copiedFrom.name, leftBehind: draft.leftBehind })
+    setCopySource({ name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
   }
 
   function startEdit(row: ContractBookTemplateDocument) {
@@ -636,7 +635,7 @@ export function ContractBookModal({
             }}
           >
             {copySource ? (
-              <CopyFormLead sourceName={copySource.name} leftBehind={copySource.leftBehind} />
+              <CopyFormLead sourceName={copySource.name} leftBehind={copySource.leftBehind} versionTitle={copySource.version} />
             ) : (
               <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>New library entry</div>
             )}
@@ -1409,6 +1408,15 @@ export function ContractBookModal({
         startEdit(historyRow)
       }}
       onSend={onQuickSend && (historyRow.book_body_html?.trim() || historyRow.canonical_document_url?.trim()) ? () => onQuickSend(historyRow.document_name) : undefined}
+      // A form and a paper built from settings are never copied, from today's words or an earlier version's.
+      onCopyVersion={
+        copyRefusal(historyRow) == null
+          ? (version) => {
+              setHistoryId(null)
+              openCopyPanel(historyRow, version)
+            }
+          : undefined
+      }
     />
   ) : (
     listBody

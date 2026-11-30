@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
 import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
@@ -35,6 +36,7 @@ export function ContractPaperHistory({
   onBack,
   onEdit,
   onSend,
+  onCopyVersion,
 }: {
   paper: PaperToday
   packetName: string | null
@@ -43,6 +45,8 @@ export function ContractPaperHistory({
   onEdit?: () => void
   /** Opens the send road on this paper. Left out, an empty list of copies offers no press. */
   onSend?: () => void
+  /** Starts a new paper on one version's words, in the library. Left out for a paper that is never copied. */
+  onCopyVersion?: (version: { title: string; body: string; format: string }) => void
 }) {
   const [read, setRead] = useState<PaperHistoryRead | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -187,6 +191,14 @@ export function ContractPaperHistory({
                       <p style={{ ...muted, margin: '0.25rem 0 0' }}>
                         <WorkedOutValue>{String(v.copies)}</WorkedOutValue> {v.copies === 1 ? 'copy sent carries it' : 'copies sent carry it'}
                       </p>
+                    ) : null}
+                    {/* A new paper from this wording, with the paper and its history left as they are. */}
+                    {onCopyVersion && hasWords && v.kind !== 'deleted' ? (
+                      <div style={{ marginTop: '0.4rem' }}>
+                        <button type="button" aria-label={`Make a copy from ${v.title}`} onClick={() => onCopyVersion({ title: v.title, body: v.body, format: v.format })} style={quietPress}>
+                          {COPY_FROM_VERSION_PRESS}
+                        </button>
+                      </div>
                     ) : null}
                     {open && hasWords ? (
                       <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>

@@ -71,6 +71,8 @@ The top says the paper's packet, the version that stands today and how many copi
 
 **Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
 
+{{button:outline|Make a copy from this version}} starts a new paper on that version's words. The copy form opens in the library, and the paper itself stays as it is.
+
 **Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so. **Open the words** on a copy shows its words as they went. **Open the PDF** on a copy gives you its PDF. A signed copy opens with its signature. A copy that waits opens as it went, marked as sent and not signed.
 
 A copy that was taken back is still listed, marked **Taken back** with the day. So is a signed copy that was deleted. Its words can still be opened.

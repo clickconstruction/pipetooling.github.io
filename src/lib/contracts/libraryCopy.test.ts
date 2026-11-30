@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COPY_LEFT_WORDS, copyDraft, copyFormWords, copyName, copyRefusal, libraryFindCount, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal, type LibraryCopySource } from './libraryCopy'
+import { COPY_LEFT_WORDS, copyDraft, copyDraftFromVersion, copyFormWords, copyName, copyRefusal, libraryFindCount, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal, type LibraryCopySource } from './libraryCopy'
 
 const paper = (over: Partial<LibraryCopySource> = {}): LibraryCopySource => ({
   id: 'd1',
@@ -124,5 +124,19 @@ describe('libraryFindCount', () => {
   it('hands the two values apart from their noun', () => {
     expect(libraryFindCount(3, 12)).toEqual({ kept: '3', all: '12', noun: 'papers' })
     expect(libraryFindCount(1, 1).noun).toBe('paper')
+  })
+})
+
+describe('a copy from an earlier version', () => {
+  const row: LibraryCopySource = { id: 'p1', template_id: 't1', document_name: 'Vendor secrecy agreement', book_body_html: '<p>Third words.</p>', book_body_format: 'html', tags: ['secrecy', 'kept-from:x', 'vendors'], audience: 'sub', canonical_document_url: null }
+  const version = { title: 'Version 2', body: 'Second words.', format: 'plain' }
+  it('is the paper’s copy with that version’s words and format', () => {
+    const draft = copyDraftFromVersion(row, ['Vendor secrecy agreement'], version)
+    expect(draft).toMatchObject({ templateId: 't1', documentName: 'Vendor secrecy agreement (copy)', body: 'Second words.', format: 'plain', audience: 'sub', tags: ['vendors'], secrecy: false, versionDate: '', fromVersion: 'Version 2' })
+    expect(draft.leftBehind).toEqual(copyDraft(row, []).leftBehind)
+  })
+  it('says which version its words are', () => {
+    expect(copyFormWords('Vendor secrecy agreement', 'Version 2')).toEqual({ title: 'A copy of Vendor secrecy agreement, from Version 2', lead: 'It starts with the words of Version 2. Change them and save. Vendor secrecy agreement stays as it is.' })
+    expect(copyFormWords('Vendor secrecy agreement', ' ').title).toBe('A copy of Vendor secrecy agreement')
   })
 })
