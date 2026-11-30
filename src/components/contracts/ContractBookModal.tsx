@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
+import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
@@ -189,6 +190,12 @@ export function ContractBookModal({
    * cursor fell to the page itself, so a keyboard reader started over from the top.
    */
   const returnFocusTo = useRef<string | null>(null)
+  /** How many draws the press above has been looked for. A press the find box has hidden is let go, never met later. */
+  const returnFocusLooks = useRef(0)
+  /** The non-embedded window's heading, an open Edit form, and each delete confirm's **Cancel**: what takes the cursor (findings 651, 655, 656). */
+  const bookTitle = useRef<HTMLHeadingElement>(null)
+  const editForm = useRef<HTMLDivElement>(null)
+  const deleteCancel = useRef<HTMLButtonElement>(null)
   /** The Add form's first box and its new-packet box: each takes the cursor when it is drawn (finding 621). */
   const addPacketPick = useRef<HTMLSelectElement>(null)
   const addNewPacketBox = useRef<HTMLInputElement>(null)
@@ -204,10 +211,30 @@ export function ContractBookModal({
     const selector = returnFocusTo.current
     if (!selector) return
     const press = document.querySelector<HTMLElement>(selector)
-    if (!press) return
+    if (!press) {
+      returnFocusLooks.current += 1
+      if (returnFocusLooks.current >= 3) {
+        returnFocusTo.current = null
+        returnFocusLooks.current = 0
+      }
+      return
+    }
     returnFocusTo.current = null
-    press.focus()
+    returnFocusLooks.current = 0
+    // A tall form that closes leaves the list at its foot, the row out of sight (finding 655, at a phone's width).
+    press.scrollIntoView?.({ block: 'center' })
+    press.focus({ preventScroll: true })
   })
+  // An Edit form takes the cursor as it opens (finding 655). The form itself, named for its paper, and not a box:
+  // a box would raise a phone's keyboard over a form nobody has read yet.
+  useEffect(() => {
+    if (editingId) editForm.current?.focus()
+  }, [editingId])
+  // The window, when it is its own, and the paper's delete confirm each take the cursor and hand it back.
+  useWindowCursor(open && !embedded, bookTitle)
+  useWindowCursor(open && bookEntryDeleteConfirmOpen && editingId != null && canDeleteLibraryEntries, deleteCancel, () =>
+    document.querySelector<HTMLElement>('[data-add-contract-press]'),
+  )
   /** What is typed in the find box above the list. */
   const [findTyped, setFindTyped] = useState('')
   /** The paper **Save and send…** just saved. It is handed to Send a paper once the list holds it. */
@@ -375,7 +402,11 @@ export function ContractBookModal({
   function cancelAddForm() {
     const from = copyOpenedFrom.current
     cancelAdd()
-    if (!from) return
+    if (!from) {
+      // An empty form goes back to the press that opened it (finding 655).
+      returnFocusTo.current = '[data-add-contract-press]'
+      return
+    }
     if (from.page) setHistoryId(from.id)
     else returnFocusTo.current = `[data-make-a-copy-press="${from.id}"]`
   }
@@ -454,6 +485,12 @@ export function ContractBookModal({
     setError(null)
   }
 
+  /** The Edit form's **Cancel**, and its save: the cursor goes back to the **Edit** of the row it was (finding 655). */
+  function leaveEdit() {
+    if (editingId) returnFocusTo.current = `[data-edit-press="${editingId}"]`
+    cancelEdit()
+  }
+
   async function deleteBookEntry() {
     if (!canDeleteLibraryEntries) return
     if (!editingId) return
@@ -525,7 +562,7 @@ export function ContractBookModal({
       onSaved()
       // Finding 521: the form closes on a save, so the save says it is done.
       showToast(librarySavedWords('saved', trimmedName), 'success')
-      cancelEdit()
+      leaveEdit()
     } catch (e) {
       setError(formatErrorMessage(e, 'Save failed'))
     } finally {
@@ -609,6 +646,8 @@ export function ContractBookModal({
       // read as a form that had not saved.
       showToast(librarySavedWords('added', docName, packetName), 'success')
       if (thenSend && onQuickSend) setSendAfterSave({ id: inserted.id, name: docName })
+      // Save and send… opens Send a paper next, which takes the cursor itself.
+      else returnFocusTo.current = '[data-add-contract-press]'
       cancelAdd()
     } catch (e) {
       setError(formatErrorMessage(e, 'Save failed'))
@@ -625,6 +664,7 @@ export function ContractBookModal({
     templates.length > 0 && !addPanelOpen ? (
       <button
         type="button"
+        data-add-contract-press=""
         onClick={openAddPanel}
         disabled={busy}
         style={{
@@ -660,7 +700,7 @@ export function ContractBookModal({
             gap: '0.5rem',
           }}
         >
-          <h3 id="contract-book-title" style={{ margin: 0, fontSize: '1.125rem', justifySelf: 'start' }}>
+          <h3 id="contract-book-title" ref={bookTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.125rem', justifySelf: 'start', outline: 'none' }}>
             Contract Book
           </h3>
           <div style={{ justifySelf: 'center' }}>{addContractButton}</div>
@@ -1151,6 +1191,7 @@ export function ContractBookModal({
                         <button
                           type="button"
                           aria-label={pressName('Edit', row)}
+                          data-edit-press={row.id}
                             onClick={() => startEdit(row)}
                           style={{
                             padding: '0.25rem 0.55rem',
@@ -1309,7 +1350,7 @@ export function ContractBookModal({
                   ) : null}
 
                   {isEditing ? (
-                    <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    <div ref={editForm} tabIndex={-1} role="group" aria-label={pressName('Edit', row)} data-testid="contract-book-edit-form" style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', outline: 'none' }}>
                       {/* The packet is named, never moved, here: the Packets tab sets which packets hold a paper (finding 621f). */}
                       <p data-testid="contract-book-edit-packet" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                         {editPacketWords(templateById.get(row.template_id)?.name).packet ? (
@@ -1513,7 +1554,7 @@ export function ContractBookModal({
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                           <button
                             type="button"
-                            onClick={cancelEdit}
+                            onClick={leaveEdit}
                             disabled={saving || deleting}
                             style={{
                               padding: '0.4rem 0.85rem',
@@ -1631,6 +1672,7 @@ export function ContractBookModal({
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
                 type="button"
+                ref={deleteCancel}
                 onClick={() => setBookEntryDeleteConfirmOpen(false)}
                 disabled={deleting}
                 style={{

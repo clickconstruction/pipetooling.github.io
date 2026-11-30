@@ -5,6 +5,7 @@ import { packetDeleteStaysWords, packetDeletedWords, packetSavedWords } from '..
 import { withSupabaseRetry, formatErrorMessage } from '@/utils/errorHandling'
 import { effectiveBookVersionLabel } from '../../lib/contractBookVersionDate'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { listQuickAddBookDocuments, type QuickSendPersonRow } from '../../lib/contractsQuickSend'
 import {
   packetSaveConsequence,
@@ -216,6 +217,16 @@ export function ContractLibraryModal({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
+
+  // The window takes the cursor as it opens and hands it back to the press that opened it (finding 651). The
+  // packet's delete confirm opens on **Cancel** and hands the cursor back to **Delete…**, or to the tab once the
+  // packet is gone (findings 655 and 656).
+  const libraryTitle = useRef<HTMLHeadingElement>(null)
+  const packetDeleteCancel = useRef<HTMLButtonElement>(null)
+  useWindowCursor(open, libraryTitle)
+  useWindowCursor(open && packetDeleteConfirmOpen && selectedPacketId != null && canDeletePeopleContracts, packetDeleteCancel, () =>
+    document.querySelector<HTMLElement>('[data-contract-library] [role="tab"][aria-selected="true"]'),
+  )
 
   const consequence = useMemo(
     () =>
@@ -466,7 +477,7 @@ export function ContractLibraryModal({
         {/* On a phone every press in the library stands a fingertip tall: the app's one rule for a shell (finding 462). */}
         <style>{LIBRARY_THUMB_CSS}</style>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <h3 id="contract-library-title" style={{ margin: 0, fontSize: '1.125rem' }}>
+          <h3 id="contract-library-title" ref={libraryTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.125rem', outline: 'none' }}>
             Contract library
           </h3>
           <button
@@ -893,6 +904,7 @@ export function ContractLibraryModal({
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
                 type="button"
+                ref={packetDeleteCancel}
                 onClick={() => setPacketDeleteConfirmOpen(false)}
                 disabled={packetDeleting}
                 style={{
