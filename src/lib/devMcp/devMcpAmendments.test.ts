@@ -245,6 +245,9 @@ describe('get_case_brief and search_case carry the links (0.81.0)', () => {
     const plain = await searchCase(tableReader(without, { dev_case_search: rpcReply }), { person: PERSON, q: 'gate' }, { role: 'dev' })
     if ('refused' in plain) throw new Error(plain.refused)
     expect(plain.hits[0]).not.toHaveProperty('standing')
+    // And the reply says the links were not read, so a bare hit is never taken for one that stands (the audit).
+    expect(plain.held).toEqual([{ source: 'links', reason: expect.stringContaining('the correction links could not be read (relation "person_file_amendments" does not exist)') }])
+    expect(out).not.toHaveProperty('held')
   })
 })
 

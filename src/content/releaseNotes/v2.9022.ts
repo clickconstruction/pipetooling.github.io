@@ -9,6 +9,7 @@ const note: ReleaseNote = {
     'The standing at the top of a person’s file now answers for today. Before, a change set for a later day read as if it had already taken hold.',
     'A stretch with its last day still to come reads since its first day, until its last.',
     'A first stretch that has not begun reads from the day it starts.',
+    'The dev seat’s search of a case now says when it could not read the correction links, where it said nothing.',
   ],
 }
 
