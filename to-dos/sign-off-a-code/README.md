@@ -1,0 +1,288 @@
+---
+name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
+number: 458
+group: waiting
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · nothing is built · waits on the person's pick among A, B and D
+summary: >
+  A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
+  person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
+  Waiting, Opened and Signed on the screen that shows the code, and is told the way they picked. Today
+  the app sends a paper by email to someone the office typed in first, and a link alone can be made
+  only for a paper that is already out. Nothing lets a walk-up signer type themselves in, nothing
+  redraws when they sign, and a paper handed over as a link tells nobody. This card draws two shapes
+  and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
+  use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
+  lands while the person still stands there, and a way to sign with no signal.
+next: The person picks A, B or D and answers the eight calls under *The calls*. Then build step 1 of *The plan*, which is client only and could go in an evening.
+ask: owner · decide · Which shape: a code for one named person, a code anyone at the table can use, or D?
+size: L as a train of seven (S · S · M · M with a migration · M · M · S)
+blocker: The person's pick. Step 1 stands on no call and owes nothing on prod.
+opinion: build — the signing page, the proof, the copy and the lists all exist; step 1 is a drawing of a link the app already makes
+---
+
+# Sign off a QR code (#458)
+
+The mock-up is [mockup.html](mockup.html), a static copy of the canvas, one artboard under the next.
+The canvas itself is a private page: *Sign off a QR code* — https://claude.ai/artifact/FJsHpKD34TnkLgVkkwiqvd.
+The static copy was rendered once, headless, at 1320 px wide. Every artboard's content fits its box and
+every press on a phone artboard stands 44 px or more. The canvas page itself was not opened to check it.
+
+Every name, company, address and number in the mock-up and in this card is made up. The codes are drawn
+patterns and do not scan. A paper's own words are grey bars: no clause wording is in either file.
+
+## The ask, in the person's words
+
+> I have this idea that a leader can have a QR code option for an NDA or a secrecy agreement where they
+> press a button in the app and a QR code shows up, and then when the person across from them scans that
+> QR code, they are brought to a portal where they can fill out the contract and then the leader can see
+> when they've submitted it on the same screen as where they presented the QR code or on another screen
+> and maybe they also get a text message or an email letting them know (based on what they selected) if
+> they were the person who created the QR code and someone signed the NDA. Can you help me mock this up
+> and what this could look like and how we could add this in?
+
+Asked on 2026-11-30 (UTC), relayed by the managing session of run 14. The flow of that week is a secrecy
+agreement signed by subs and vendors for one job site (cards #439, #389 and #456).
+
+## What exists, read from `origin/main` at `7cb0177267`
+
+### A signing link today
+
+- **A paper must exist first.** A link belongs to one row of `person_contract_documents`. The office's
+  window makes that row at **Send email** and not before (`materializeQuickSendRow`,
+  `src/lib/contracts/personPaperSendIo.ts`): the library paper's words copied onto the row, filed under a
+  roster name or under a party (`party_contact_id`, `party_name`), with the site's four columns when a
+  site was named (`src/lib/addresses/paperSite.ts`).
+- **Who makes it.** `send-contract-for-signature`, for the four roles of `canActOnAgreements`
+  (`src/lib/documents/agreementsLedger.ts`): a dev, a Leader, an assistant and the controller. It has an
+  `email` mode and a `link` mode. Both mint a new token, keep only its hash and set 14 days
+  (`PERSON_PAPER_LINK_DAYS`). The raw token is never kept, so a link cannot be shown a second time:
+  making it again ends the one before.
+- **No link press for a new paper.** A new paper goes by **Send email** only, which needs an address. A
+  link alone is offered in two places: on a waiting line of Documents → Signatures → Agreements
+  (**Copy the signing link**, then **Make and copy the link**, `DocumentsAgreementsTab.tsx`), and in the
+  send window's amber block when the email did not go (`ContractSendWindow.tsx`).
+- **What ends a link.** The signature, the 14 days, a newer link, or **Take back**, which deletes an
+  unsigned paper.
+- **The signer's page** is `/contract/accept?t=…` (`src/pages/ContractAccept.tsx`,
+  `ContractAcceptSignatureForm.tsx`, read by `get-contract-for-signer`). Opening it stamps
+  `signer_last_viewed_at`. It shows who signs and for whom, the site's address only when the office ticked
+  **Print the site's address on the paper**, the paper in prose or in clauses (English and Spanish) or as
+  a form, a name box, type or draw, the e-sign consent and one submit. `&inperson=1` marks a signature
+  made on the office's own device.
+- **The proof kept** (`accept-contract`): the printed name, the drawn signature as an image when drawn,
+  the moment of consent, the day signed, the network address and the browser's name on the row, and a row
+  of `esign_consents` with the consent words as read and the method (`type`, `draw` or `in_person`).
+- **After the signature** the signer is emailed their PDF at the address the send kept
+  (`personPaperSignedCopy.ts`).
+
+### The gap a QR opens
+
+The person across the table may be on no list. **Someone not in any list** (`PaperPartyPicker.tsx`) asks
+the office to type the name, the email and the company, and then emails. So today's road cannot make a
+paper for someone not yet named, and cannot hand a new paper over without an email. A walk-up signer needs
+a new kind of link: one that makes the paper when they type who they are. That is a new public page, two
+or three functions and one migration. Shape A needs none of it. Shapes B and D do.
+
+### How the person who made the code can be told
+
+| Way | Exists | May go with no press | Notes |
+|---|---|---|---|
+| The open screen | The hook exists (`useRealtimeChannel`). `person_contract_documents` is in no realtime publication and no screen listens to it. Agreements reads on mount and on **Retry**. | Yes | A read of one row every few seconds, while the window shows, needs no publication. |
+| A push notice | `sendPushHonouringHours` (`supabase/functions/_shared/pushHoursSend.ts`) sends to named users, honours each person's quiet hours and writes `notification_history`. | Yes. `submit-portal-request` already pushes a teammate on an outside person's act. | No per-kind preference table exists. |
+| An email | **Built for this.** `accept-contract` calls `sendPaperSignedNotice` (punch list #439): one short email to whoever pressed **Send email** on an outside company's paper. | Yes | It reads the sender from the kept copy of the *Please sign* email. A paper handed over as a link has no sender on file, so nobody is told. |
+| A text through Quo | `sendText` (`_shared/quoLines.ts`) can text a teammate on the team line. | Behind `messages_texts_on_v1`, which is off. | Card #115 (*Tell the customer*) rules that nothing reaches a **customer** without a person's press, and holds every automatic send until the carrier approves the campaign. Its rule names customers, not teammates. A text to the signer is exactly what #115 holds. |
+| A line under Needs you | Lines are worked out, never written (`src/lib/dashboardNeedsYou.ts`). | Yes | None exists for *a paper I sent was signed*. |
+
+### Where a Leader stands
+
+- **Documents → Signatures → Agreements** is a Leader's to open, at a desk and on a phone
+  (`layoutRouteAccess.ts`, `phoneDock.ts`). **Send a paper** is there (`AgreementsSendPaper.tsx`).
+- **The job's Documents tab** holds **Secrecy on this site**, **Outside companies on this site** with
+  **Ask every outside company on this site…** (`SiteAskPress.tsx`, email only), and **Papers for this
+  site** (`JobDocumentsSitePapers.tsx`). Two limits today: the ask card is drawn only on a lone job
+  (a job in a development has it on the development's page), and **Papers for this site** hides until a
+  paper exists.
+- **Job Mode** is on by default for subs and field roles, not for a Leader, and shows only a person's own
+  owed papers. Its **Hand the phone to the customer to sign** (`jobContractInPerson.ts`) covers the
+  customer's job agreement alone. It is the precedent for signing on our own device.
+
+The natural home is the site: the job's Documents tab and the development's page. The job already knows
+its address, so the Leader types no site. Agreements is the second door, for a desk.
+
+### Where a signed paper lands
+
+A paper signed off a code is an ordinary row, so it shows as every paper does: its line on Agreements,
+**Papers for this site** on the job and on the development, **The proof** (`SiteProof.tsx`) and its
+packet. The app already draws codes with `qrcode.react` (`BillQrModal.tsx` with `payQr.ts`, the Materials
+label windows, `PaintedMapShareSheet.tsx`).
+
+## The design
+
+The canvas has six rows. *Today* is one artboard. A and B are the two shapes. *The signer's own phone*
+and *How the Leader is told* serve both. D is the refined cut.
+
+### A · a code for one named person
+
+- **A0.** On a waiting paper's line, **Copy the signing link** becomes **Show the signing link**. The
+  window that follows shows the link, **Copy the link** and the same link drawn as a code. The line under
+  the code reads *Waiting*, *Opened 2:14 PM* or *Signed by Lena Park* with the day and time.
+- **A1.** The send window gets a second way on beside **Send email**: **Show a code to scan**. It makes
+  the paper as **Send email** does and emails nobody. The email box may stay empty.
+- **A2.** The code's own screen, for the one person the Leader named.
+
+Strong on who signed: the Leader names them first and the paper says so. Weak on speed: seven presses and
+two typed boxes before a code shows, and every person at a table is a new send window.
+
+### B · a code anyone at the table can use
+
+- **B1.** **Show a signing code** on the job's Documents tab, beside **Ask every outside company on this
+  site…**.
+- **B2.** Three picks: which paper, how to be told, how long the code works.
+- **B3.** One code. Each person who scans it types who they are and gets a paper of their own. The list
+  under the code fills in by itself.
+- **B4.** Afterwards the papers read like any other, with one more fact: who showed the code.
+
+Fast for a crew. Weak on who signed, since each name is what that person typed. A photo of the code works
+for anyone until its time is up. A window of picks stands before the code.
+
+### Is this the best we can do?
+
+- **Presses to a code.** Today is nine and an email address. A1 is seven. B is two and a window of three
+  picks. Every one of B's picks has an answer the app already knows. **D shows the code on one press**
+  from the job's Documents tab. The paper starts on the secrecy paper the site already asks, else the one
+  this Leader last showed, else the only library paper ticked **Secrecy agreement**. With none of those,
+  the code screen asks **Which paper?** once. Each value is changed in place on the code screen
+  (`ChangeableValue`), with no window before it.
+- **No signal on the signer's phone.** A code is an address, and a phone with no signal loads nothing.
+  **Sign on this phone** opens the same page on the Leader's phone, to hand over. The paper keeps it as
+  signed in person, as `&inperson=1` does today. With no signal on either phone nothing digital works.
+  That stays a paper copy the office files afterwards, and the card does not pretend otherwise. If the
+  signal drops half way, today's page already re-sends the same signature on **Try again**.
+- **A code photographed and used a week later.** In D a code lives only while its window is open, one hour
+  at the most. Closing the window ends it, and so does **End the code**. The pick of how long it works is
+  gone. A late scan lands on *This code has ended*, which names no paper and no site, makes nothing and
+  keeps nothing. Someone who already typed who they are has a paper and a 14-day link of their own, so
+  ending a code strands nobody half way. Every paper started off a code tells its maker, so a stranger is
+  seen at once, and **Take it back** removes an unsigned one. One code makes 25 papers at most. A code
+  that redraws every minute was weighed and left for later: it adds a clock both phones must agree on, and
+  the short life already covers the case. A printed code for a trailer wall is the photographed code by
+  design, and is not drawn.
+- **How the Leader knows the right person signed.** The name, the company and the time land on the
+  Leader's screen within seconds, while the person still stands there. The paper keeps who showed the
+  code. One press, **I saw these 2 sign**, records the Leader as the witness for everyone on the list. It
+  is never required. A typed company is matched to one on file only when the cleaned names are the same,
+  on the server. The public page never lists or hints at a company we know.
+- **What the paper says about the site.** The Leader never types it. A code shown from a job names that
+  job's address as its site, in the four columns a sent paper uses. The print box stays off, so the signer
+  reads nothing about the site, and the first page they land on names only our company, the Leader and the
+  paper. From Agreements the site is the one value to name, with today's **Name a site…** window. A job
+  with no address has a dead press that says why.
+- **44 px.** Every press on a phone artboard measures 44 px or more in the rendered copy: the buttons, the
+  ×, the tick rows and each value that can be changed.
+- **What else gave way.** The signer's copy goes by email, so the first page asks for an email or a mobile
+  number and says plainly that nobody texts them. A person who scans the same code twice gets the paper
+  they started, never a second one. Only a paper of words goes off a code at first. A form, and a job's
+  paper built from settings that was not kept as a paper, wait.
+
+### D · the refined cut
+
+- **D1, the phone.** Job → Documents → **Show a signing code**, and the code is on the screen. Above it
+  three lines: **Paper** and **Tell me**, each changed in place, and **Site**, worked out. Under it the
+  list, newest on top, with **Take it back** on an unsigned line and **I saw these 2 sign** at its foot.
+  Then **Sign on this phone** and **End the code**.
+- **D2, the signer.** The first page says who is showing the code and what they ask. It asks a full name,
+  a company that may stay empty, and an email or a mobile number. Then come today's signing page and
+  today's thank-you, unchanged. The second phone on that artboard is **Sign on this phone**: the same page
+  under a band that says whose phone it is.
+- **D3, the desk.** **Show a signing code** beside **Send a paper** on Agreements. The window is the
+  phone's in two columns, and **Site** is a value to name.
+- **The notice** (row N). On the screen that shows the code, always. A push notice by default. An email as
+  a pick, which is today's signed notice once a code keeps who showed it. A text as a pick that shows grey
+  until the company's texts are on. A Needs you line later, for a Leader who walked off.
+
+### The calls
+
+Each is the person's. The pick after it is this thread's.
+
+1. **Which shape?** A, B or D. *Pick: D, with A0 as tonight's first step.*
+2. **May a walk-up type themselves in**, with the Leader standing there as the check? *Pick: yes.*
+3. **How long does a code work?** *Pick: while its window is open, an hour at the most, and never a
+   printed standing code.*
+4. **What must the signer give to be reached?** *Pick: an email or a mobile number, one of the two. The
+   copy goes to the email. Nobody texts the signer, by card #115's rule.*
+5. **How is the Leader told when they pick nothing?** *Pick: on the screen and by push. Email and text are
+   picks, and text shows grey until the owner turns the company's texts on.*
+6. **I saw them sign.** Keep the press? *Pick: yes, one press for the whole list, never required.*
+7. **Does the signer read the site's address?** *Pick: no, as every paper starts today.*
+8. **Who may show a code, and where?** *Pick: the four roles that send a paper today, a Leader among
+   them. On the job's Documents tab, on the development's page and on Agreements.*
+
+## The plan
+
+Seven PRs, smallest first. Each is alone and leaves the app whole.
+
+| # | What | Size | Owes on prod |
+|---|---|---|---|
+| 1 | **The link as a code.** On a waiting line of Agreements the press reads **Show the signing link**. Its window shows the link, **Copy the link** and the link as a code (`qrcode.react`, the props of `payQr.ts` made general). The window reads the one row every few seconds while it shows and says *Waiting*, *Opened* or *Signed by …*. The same code shows in the send window's amber block. A kernel for the three states with its tests, a render smoke, the two help guides, a release note. | S | Nothing. Client only. |
+| 2 | **Whoever made a link is kept and told.** Two columns on `person_contract_documents` for who made the link and when. `send-contract-for-signature` writes them in link mode. The signed notice falls back to them when no email was kept, and the same person gets a push (`sendPushHonouringHours`, a new kind). | S | A migration to push. Deploys of `send-contract-for-signature` and `accept-contract`. A types PR. |
+| 3 | **A code for one named person from the send window** (A1, A2). **Show a code to scan** beside **Send email**, with the email box allowed empty. To check first: whether the typed-party road (`preparePartyPaper`) can keep a signer with no address. | M | Nothing if that road allows it, else one function deploy. |
+| 4 | **The signing code's ground.** A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
+| 5 | **The public page.** A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
+| 6 | **The Leader's side.** **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
+| 7 | **The picks and the reminder.** How a Leader is told, kept for each person. The text pick, grey until texts are on. The Needs you line. | S | One function deploy. A setting or a small migration, to be sized when it is built. |
+
+Later, each its own card when asked for: a code that redraws every minute, a code for the crew on a job's
+own required papers (the roster already has **Copy 3 signing links**), a form off a code.
+
+### The first step, said plainly
+
+Step 1 could be built in an evening. It is a client change with a kernel, a smoke and two guides.
+
+- **What it gives tomorrow.** The Leader sends the paper to a named person as today, or finds one that
+  waits. On its line they press **Show the signing link** and turn the phone round. The other person scans
+  it and signs on their own phone. The Leader's window says *Opened* and then *Signed by …* without a
+  press. The paper lands on Agreements, on the site and in the proof as every paper does.
+- **What it does not give.** A signer who is on no list: the Leader still types them first, and the first
+  send still needs an email address. A notice: a push or an email comes only with step 2, and until then a
+  Leader is emailed only for a paper that first went by email. Showing the code makes a new link, so a
+  link emailed before stops working, as the confirm already says. The one-press road from the job is
+  steps 4 to 6.
+
+## How it sits beside the other NDA cards
+
+- **#439** (a site's NDA for vendors) owns the site on a paper, **Papers for this site**, **The proof**
+  and the hold on a send. A code adds a way to sign and uses all four as they are.
+- **#389** and **#456** own a job's paper built from settings. Such a paper is the job's own. It goes off
+  a code only once its words are kept as a paper, which is today's rule for sending it to a company.
+- **#115** owns every text to an outside person. This card sends none.
+- Whatever the send window refuses today, a code refuses in the same words: a paper with no words, a
+  caller in training mode, a digital twin, an archived account.
+
+## How to verify, on ZZ Test rows
+
+A session makes these rows itself and deletes what it can (`AGENTS.md`, *ZZ test rows need no approval*).
+Nothing leaves the building: the only address used is a test inbox.
+
+**Step 1.**
+
+1. Have a ZZ Test supply house with one person on file whose email is a test inbox. The house had no one
+   on file when #439's walk stopped, so add the person first.
+2. Send a library paper to that person from **Send a paper**. One email goes, to the test inbox.
+3. On the paper's line press **Show the signing link**. See the code, the link and *Waiting*.
+4. Open the link in a second browser, signed out. Within a few seconds the window reads *Opened* with the
+   time. This much needs no signature.
+5. Press **Take back** on the line. The paper and its link are gone.
+6. Once only, sign a second ZZ Test paper to see *Signed by …*. A signed paper is kept and has no
+   **Delete**, so name that row in the report.
+7. Look at 375 px and at a desk's width, light and dark. Measure the presses at 44 px on the phone.
+
+**Steps 4 to 6.** A ZZ Test job with a made-up address, on a ZZ Test customer. Show a code from its
+Documents tab. Scan it from a signed-out browser and type a ZZ Test name, a ZZ Test company and the test
+inbox. See the line land, press **Take it back**, and see the link die. Close the window and scan again:
+*This code has ended*. Sign once on **Sign on this phone** and read the kept method as in person. Check
+that a typed company equal to the ZZ Test supply house files under it, and that any other reads **Not on
+a list**. Read the nine roles: only the four that send a paper see the press.
+
+## Where it stands
+
+Designed, not built. The canvas and this card are the whole of it. This thread wrote nothing on prod.

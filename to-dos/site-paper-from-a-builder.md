@@ -50,6 +50,8 @@ So the sentence in the ask names a road that does not exist. The owner was told 
 
 **The call, 2026-11-28: join 1.** The owner answered *Yes, build it now* to: *Build the fixed-wording builder press now, as a window inside the secrecy panel?* A site wants one wording that does not move under the people who signed it, and the site's own rule already says so. It is client only. Join 2 is worth its migration only if a site's levels must differ from site to site and be shown to a GC.
 
+**Join 2 may not be wanted.** [Card #457](secrecy-three-papers.md) plans a site's paper as a fixed paper already in the library, and asks the owner whether join 2 is dropped. Asked 2026-11-30 and not answered.
+
 **Not a join:** a press in the Document builder tab that writes its Sub NDA into the library. That builder has no field for an agreement's own sections, so there is nothing to write.
 
 ## Where it plugs in

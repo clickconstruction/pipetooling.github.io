@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { countedLabel } from '../../lib/batchWords'
+import { documentBuilderById } from '../../lib/documentBuilder/builders'
 import type { Landed } from '../../lib/documentBuilder/documentBuildersIo'
 import type { SendParty } from '../../lib/documentBuilder/send'
 import { readBuilderParties, sendBuilder, takeSendOff } from '../../lib/documentBuilder/sendIo'
@@ -42,7 +43,10 @@ type Props = {
   builderKey: string
   /** The builder's published revision. 0 before the first publish. */
   revision: number
-  /** Why the revision is unread (`builderUnreadWords`), or an empty string once someone marked it. */
+  /**
+   * Why the revision is unread (`builderUnreadWords`), or an empty string once someone marked it. It is always empty
+   * for a builder that draws no read mark, the Sub NDA: its send asks for no tick (punch list #456).
+   */
   unread: string
   io?: BuilderGcSendIo
 }
@@ -51,6 +55,7 @@ const MUTED: CSSProperties = { margin: 0, fontSize: '0.8rem', color: 'var(--text
 
 export function BuilderGcSendCard({ builderKey, revision, unread, io = BUILDER_GC_SEND_IO }: Props) {
   const confirmDialog = useConfirmDialog()
+  const noReadMark = !documentBuilderById(builderKey)?.reader
   const [parties, setParties] = useState<SendParty[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [reading, setReading] = useState(true)
@@ -105,7 +110,9 @@ export function BuilderGcSendCard({ builderKey, revision, unread, io = BUILDER_G
         const label = countedLabel('Send to', ready.length, ['GC', 'GCs'])
         return confirmDialog({ message: `${label}? Each gets an email now, about all their jobs with you.`, confirmLabel: label })
       }}
-      onSend={(party, to, note, why, anyway, about) => then(io.send({ builderKey, customerId: party.id, aboutJobId: about, contactEmail: to.email, note, why, anyway }))}
+      // The function still refuses a revision with no read mark unless the send waves it through. A builder that
+      // draws no read mark has no tick to ask for, so the card waves it: the owner took the read off this road (#456).
+      onSend={(party, to, note, why, anyway, about) => then(io.send({ builderKey, customerId: party.id, aboutJobId: about, contactEmail: to.email, note, why, anyway: anyway || noReadMark }))}
       onTakeOff={(party) => (party.send ? then(io.takeOff(party.send.id)) : Promise.resolve({ ok: true as const, value: true }))}
       onTurnPageOn={(party) => then(io.turnPageOn(party.id))}
     />

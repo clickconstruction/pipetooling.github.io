@@ -8,22 +8,28 @@ import type { BookPaperRow, JobRequiredPaper } from '../jobs/jobPapers'
 import { plainSentence } from '../valuesInPlace'
 import { DOCUMENT_BUILDERS } from './builders'
 import {
+  JOB_FIRST_NO_LIBRARY,
   JOB_FIRST_STEPS,
   jobFirstCountWords,
   jobFirstDoor,
+  jobFirstHead,
   jobFirstJobFromRow,
   jobFirstLine,
   jobFirstScreenFromSearch,
   jobFirstTargetOf,
   jobsMatching,
   jobsNewestFirst,
+  libraryBuilds,
+  otherJobs,
+  otherJobsWords,
   pickedJobFromSearch,
+  sameHeld,
   withJobFirstScreen,
   withPickedJob,
   type JobFirstJob,
 } from './jobFirst'
 
-const job = (over: Partial<JobFirstJob> = {}): JobFirstJob => ({ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcName: 'Pennywhistle Builders', createdAt: '2026-11-20T15:00:00.000Z', ...over })
+const job = (over: Partial<JobFirstJob> = {}): JobFirstJob => ({ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', gcName: 'Pennywhistle Builders', createdAt: '2026-11-20T15:00:00.000Z', ...over })
 
 const built = (over: Partial<BookPaperRow> = {}): BookPaperRow => ({ id: 'book-1', document_name: 'Sample secrecy paper', book_body_html: null, canonical_document_url: null, form_template_id: null, book_version_date: null, updated_at: null, audience: 'sub', flow_kind: null, settings_def: { topics: [] }, ...over }) as BookPaperRow
 const plain = (over: Partial<BookPaperRow> = {}): BookPaperRow => built({ id: 'book-9', document_name: 'Sample site rules', book_body_html: '<p>Words.</p>', settings_def: null, ...over })
@@ -77,7 +83,7 @@ describe('the list of jobs', () => {
   it('reads a row with its GC’s name, and the number the office says', () => {
     const names = new Map([['gc-1', 'Pennywhistle Builders']])
     expect(jobFirstJobFromRow({ id: 'j1', job_name: ' ZZ Test clubhouse ', job_address: ' 200 Example Avenue ', hcp_number: '', click_number: 'J900', gc_customer_id: 'gc-1', created_at: '2026-11-20T15:00:00.000Z' }, names)).toEqual(job())
-    expect(jobFirstJobFromRow({ id: 'j2', job_name: null, job_address: null, hcp_number: 'H7', click_number: 'J901', gc_customer_id: 'gc-2', created_at: null }, names)).toEqual({ id: 'j2', name: '', number: 'H7', address: '', gcName: '', createdAt: null })
+    expect(jobFirstJobFromRow({ id: 'j2', job_name: null, job_address: null, hcp_number: 'H7', click_number: 'J901', gc_customer_id: 'gc-2', created_at: null }, names)).toEqual({ id: 'j2', name: '', number: 'H7', address: '', gcCustomerId: 'gc-2', gcName: '', createdAt: null })
   })
 
   it('is newest first, with an undated job last and a steady order for two of one date', () => {
@@ -96,9 +102,26 @@ describe('the list of jobs', () => {
     expect(jobsMatching(jobs, 'pennywhistle lane')).toEqual([])
   })
 
-  it('says a job’s number, address and GC under its name, whichever it has', () => {
-    expect(jobFirstLine(job())).toBe('Job J900 · 200 Example Avenue · GC: Pennywhistle Builders')
+  it('leads a line with the job’s address, and with its name when no address is on file', () => {
+    expect(jobFirstHead(job())).toBe('200 Example Avenue')
+    expect(jobFirstHead(job({ address: ' ' }))).toBe('ZZ Test clubhouse')
+    expect(jobFirstHead(job({ address: '', name: '' }))).toBe('A job with no name')
+  })
+
+  it('says the job’s name, number and GC under the address, then how far its paper has come', () => {
+    expect(jobFirstLine(job())).toBe('ZZ Test clubhouse · Job J900 · GC: Pennywhistle Builders')
+    expect(jobFirstLine(job(), 'asked ⟪day|Nov 29⟫')).toBe('ZZ Test clubhouse · Job J900 · GC: Pennywhistle Builders · asked ⟪day|Nov 29⟫')
+    // The name leads when there is no address, so the line under it does not say it twice.
+    expect(jobFirstLine(job({ address: '' }))).toBe('Job J900 · GC: Pennywhistle Builders')
     expect(jobFirstLine(job({ number: '', address: ' ', gcName: '' }))).toBe('No GC on this job')
+  })
+
+  it('adds the jobs a find through every job brought that the list does not hold', () => {
+    const listed = [job(), job({ id: 'j2' })]
+    expect(otherJobs([job({ id: 'j2' }), job({ id: 'j9', gcCustomerId: null, gcName: '' })], listed).map((j) => j.id)).toEqual(['j9'])
+    expect(otherJobs([], listed)).toEqual([])
+    expect(plainSentence(otherJobsWords(1))).toBe('1 other job, with no GC or older than the list.')
+    expect(plainSentence(otherJobsWords(3))).toBe('3 other jobs, with no GC or older than the list.')
   })
 
   it('counts the list, the find and a list that read its limit', () => {
@@ -142,6 +165,17 @@ describe('what picking a job does', () => {
       lines: ['No paper in the Contract library is built from settings yet.', 'A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.'],
       door: { label: 'Open Contracts and clauses', to: '/settings?tab=settings-clauses' },
     })
+  })
+
+  it('says whether the library holds a paper a job can build from, and knows the library’s own note', () => {
+    expect(libraryBuilds([])).toBe(false)
+    expect(libraryBuilds([{ audience: 'customer', flow_kind: null }, { audience: 'sub', flow_kind: 'supply' }])).toBe(false)
+    expect(libraryBuilds([{ audience: 'customer' }, { audience: 'sub', flow_kind: null }])).toBe(true)
+    expect(libraryBuilds([{ audience: null, flow_kind: '' }])).toBe(true)
+    const none = jobFirstDoor({ book: [plain()], live: [], set: [] })
+    expect(none.kind === 'held' && sameHeld(none, JOB_FIRST_NO_LIBRARY)).toBe(true)
+    const onJob = jobFirstDoor({ book: [built()], live: [live({ bookDocumentId: 'book-7' })], set: [] })
+    expect(onJob.kind === 'held' && sameHeld(onJob, JOB_FIRST_NO_LIBRARY)).toBe(false)
   })
 
   it('holds a pick on a job that already requires a paper of the built paper’s name with no settings', () => {

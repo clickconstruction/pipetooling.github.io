@@ -169,7 +169,7 @@ function WalkedBuilder({ entry, rec, onBack, backLabel, onRecord, side, onSide }
         {/* Step 7 of #456: the published words, moved onto the library paper a job's walk reads. */}
         <BuilderFeedsCard builderKey={entry.id} name={entry.name} published={published?.ok ? published.def : null} revision={rec.revision} />
         <p style={FINE}>
-          {`${parsed.def.title} on job ${parsed.def.job}, for ${parsed.def.protectedParty}. Nobody is asked to sign. The disclaimer, the breach lines, the site lines and the meanings are placeholders until an attorney has read them. No clause wording is on this page.`}
+          {`${parsed.def.title} on job ${parsed.def.job}, for ${parsed.def.protectedParty}. Nobody is asked to sign. The disclaimer, the breach lines, the site lines and the meanings are placeholders. No clause wording is on this page.`}
         </p>
       </div>
     )
@@ -340,6 +340,7 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
     if (toJobs && jobFirstScreenFromSearch(location.search) === 'jobs') {
       return (
         <JobFirstBuilder
+          builderKey={open.id}
           bar={<BuilderBar entry={open} rec={rec} onBack={() => setOpen(null)} />}
           pickedJobId={pickedJobFromSearch(location.search)}
           onPickJob={(jobId) => setSearchParams(withPickedJob(searchParams, jobId))}

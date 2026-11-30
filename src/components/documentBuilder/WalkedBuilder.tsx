@@ -465,7 +465,7 @@ export function WalkedBuilder({ entry, rec, def, onBack, backLabel = WORDS.back,
             </button>
           </div>
           <DocumentBuilderFlow def={draft} edit={marks ? edit : undefined} open={open} onShown={setShown} style={{ height: 'min(780px, calc(100dvh - 96px))' }} />
-          <p style={FINE}>Placeholder words. No attorney has read them. A clause is drawn as grey bars, and its wording is not typed here.</p>
+          <p style={FINE}>Placeholder words. A clause is drawn as grey bars, and its wording is not typed here.</p>
         </div>
       </div>
     </div>

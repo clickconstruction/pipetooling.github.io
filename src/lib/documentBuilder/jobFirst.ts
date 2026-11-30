@@ -81,13 +81,18 @@ export const JOB_FIRST_STEPS: ReadonlyArray<{ n: number; name: string; says: str
 
 export const JOB_FIRST_WORDS = {
   step: 'Which job?',
-  lead: 'Pick the job this paper is for. Its settings open here, and the last press requires the paper on that job.',
+  lead: 'Pick the job this paper is for. Each line says how far its paper has come.',
   /** Over the steps that the job's window holds. */
   after: 'After you pick a job',
   reading: 'Reading the jobs',
   readFailed: 'The jobs did not read.',
-  find: 'Find a job',
-  findHint: 'Find a job by its name, number, address or GC',
+  find: 'Find a job by its address',
+  findHint: 'Find a job by its address, name, number or GC',
+  /** While the box looks through every job, and when that read fails. */
+  finding: 'Looking through every job…',
+  findFailed: 'The other jobs did not read.',
+  /** When how far each paper has come does not read. The list still draws, with no chip. */
+  standingFailed: 'How far each paper has come did not read.',
   /** The noun of the list, for its empty words. */
   noun: 'jobs',
   /** With no job that names a GC. The press goes where a job gets one. */
@@ -116,6 +121,8 @@ export type JobFirstJob = {
   /** The job's number as the office says it. Empty when it has none. */
   number: string
   address: string
+  /** The customer who is the job's GC, or null. A send to them about all their jobs covers this job. */
+  gcCustomerId: string | null
   /** The GC's name. Empty when the job names none, or the name did not read. */
   gcName: string
   /** When the job was made, for newest first. */
@@ -132,6 +139,7 @@ export function jobFirstJobFromRow(row: JobFirstJobRow, gcNames: ReadonlyMap<str
     name: (row.job_name ?? '').trim(),
     number: (row.hcp_number ?? '').trim() || (row.click_number ?? '').trim(),
     address: (row.job_address ?? '').trim(),
+    gcCustomerId: row.gc_customer_id,
     gcName: (row.gc_customer_id ? gcNames.get(row.gc_customer_id) : '') ?? '',
     createdAt: row.created_at,
   }
@@ -165,9 +173,35 @@ export function jobFirstCountWords(shown: number, total: number, limit: number, 
   return `${val('count', String(total))} ${jobs(total)} with a GC, newest first.`
 }
 
-/** The line under a job's name: its number, its address and its GC, whichever it has. */
-export function jobFirstLine(job: JobFirstJob): string {
-  return [job.number ? `Job ${job.number}` : '', job.address.trim(), job.gcName ? `GC: ${job.gcName}` : 'No GC on this job'].filter(Boolean).join(' · ')
+/**
+ * What a job's line leads with: its address, since a job happens at an address (the owner, 2026-11-30). A job with no
+ * address on file leads with its name.
+ */
+export function jobFirstHead(job: JobFirstJob): string {
+  return job.address.trim() || job.name.trim() || JOB_FIRST_WORDS.noName
+}
+
+/**
+ * The line under it: the job's name when the address leads, its number, its GC, and how far its paper has come.
+ * `says` is the standing's fact, its values marked with `val`, so the line is drawn with `ValueSentence`.
+ */
+export function jobFirstLine(job: JobFirstJob, says = ''): string {
+  const name = job.address.trim() ? job.name.trim() : ''
+  return [name, job.number ? `Job ${job.number}` : '', job.gcName ? `GC: ${job.gcName}` : 'No GC on this job', says].filter(Boolean).join(' · ')
+}
+
+/** How many letters the box takes before it looks through every job. */
+export const JOB_FIRST_FIND_MIN = 2
+
+/** The jobs a find through every job adds: those the list does not already hold. */
+export function otherJobs(found: ReadonlyArray<JobFirstJob>, listed: ReadonlyArray<JobFirstJob>): JobFirstJob[] {
+  const have = new Set(listed.map((j) => j.id))
+  return found.filter((j) => !have.has(j.id))
+}
+
+/** Over the jobs a find added: how many, the count marked as a value. */
+export function otherJobsWords(n: number): string {
+  return `${val('count', String(n))} other ${n === 1 ? 'job' : 'jobs'}, with no GC or older than the list.`
 }
 
 /** What a picked job's window is opened for: the shape `JobPaperSettingsWindow` takes. */
@@ -205,7 +239,23 @@ export function jobFirstDoor(pick: JobFirstPick): JobFirstDoor {
   if (door.kind === 'choose') return { kind: 'choose', papers: door.papers }
   // The library has a paper to build, and the job already requires a paper of its name with no settings.
   if (door.kind === 'on-job') return { kind: 'held', lines: [`This job already requires ${namesListed(door.names)}, with no settings.`, 'Take it off on the job’s Documents tab first.'], door: null }
-  return { kind: 'held', lines: [KEPT_WINDOW_WORDS.none, KEPT_WINDOW_WORDS.noneTakes], door: { label: KEPT_WINDOW_WORDS.openSettings, to: KEPT_WINDOW_SETTINGS_HREF } }
+  return JOB_FIRST_NO_LIBRARY
+}
+
+/**
+ * The Contract library holds no paper built from settings: what one takes, and the page that makes one. A pick says
+ * it, and since step 2 the screen says it once at its top, before any pick.
+ */
+export const JOB_FIRST_NO_LIBRARY: JobFirstHeld = { kind: 'held', lines: [KEPT_WINDOW_WORDS.none, KEPT_WINDOW_WORDS.noneTakes], door: { label: KEPT_WINDOW_WORDS.openSettings, to: KEPT_WINDOW_SETTINGS_HREF } }
+
+/** True when the library holds a paper a job can build from settings: not a customer's contract, not a flow's own paper. */
+export function libraryBuilds(rows: ReadonlyArray<{ audience?: string | null; flow_kind?: string | null }>): boolean {
+  return rows.some((d) => d.audience !== 'customer' && !d.flow_kind)
+}
+
+/** True when a pick's note is the library's own, which the top of the screen already says. */
+export function sameHeld(a: JobFirstHeld, b: JobFirstHeld): boolean {
+  return a.lines.join('\n') === b.lines.join('\n')
 }
 
 const namesListed = (names: ReadonlyArray<string>): string => (names.length <= 1 ? (names[0] ?? 'that paper') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)

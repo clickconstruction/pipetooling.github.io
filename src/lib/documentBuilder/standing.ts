@@ -11,7 +11,7 @@
  * Pure: no React, no supabase.
  */
 import { formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
-import type { BuilderChip, DocumentBuilderEntry, DocumentBuilderKind } from './builders'
+import { documentBuilderById, type BuilderChip, type DocumentBuilderEntry, type DocumentBuilderKind } from './builders'
 
 export const DOCUMENT_BUILDERS_TABLE = 'document_builders'
 export const DOCUMENT_BUILDER_SELECT = 'key, kind, draft, published, revision, draft_no, published_at, read_revision, read_by_name, read_on, updated_at'
@@ -88,10 +88,15 @@ export function isBuilderRead(rec: BuilderRecord | null): boolean {
 /**
  * Why a builder's send asks for the box *Send it anyway*, or an empty string once its published revision is read. A
  * builder goes out as its newest published revision, so the mark is read on that one.
+ *
+ * A builder with no reader has no mark to wait on, so its send asks for nothing (punch list #456, the owner's answer
+ * 15: every prompt about an attorney's read comes off the Sub NDA's road). Before, the Sub NDA's send said *No
+ * attorney has read revision N.* and asked for the tick, and since its **Mark it read** left nothing could clear it.
  */
 export function builderUnreadWords(rec: BuilderRecord | null): string {
   if (!rec || rec.revision < 1 || isBuilderRead(rec)) return ''
-  return `No attorney has read revision ${rec.revision}.`
+  if (!documentBuilderById(rec.key)?.reader) return ''
+  return `Nobody has marked revision ${rec.revision} as read.`
 }
 
 /**

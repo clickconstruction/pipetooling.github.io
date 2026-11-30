@@ -1,42 +1,104 @@
 /**
- * The reads behind the Sub NDA's **Which job?** (punch list #456, step 1): the jobs that name a GC, newest first, and
- * what a picked job's window needs before it opens. Nothing here writes: the job's own settings window does that
+ * The reads behind the Sub NDA's **Which job?** (punch list #456, steps 1 and 2): the jobs that name a GC, newest
+ * first, any other job the box finds, how far each job's paper has come, and what a picked job's window needs before
+ * it opens. Nothing here writes: the job's own settings window does that
  * (`jobPaperSettingsIo.ts`). One interface, so the screen's smoke hands it a fake. Browser io, not pure; the rules
  * are `jobFirst.ts`.
  */
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { supabaseJobPaperSettingsIo } from '../jobs/jobPaperSettingsIo'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
-import { jobFirstJobFromRow, jobsNewestFirst, type JobFirstJob, type JobFirstJobRow, type JobFirstPick } from './jobFirst'
+import { buildLeanJobSearchOr, sanitizeLeanSearchTerm } from '../jobs/leanJobSearch'
+import { JOB_FIRST_FIND_MIN, jobFirstJobFromRow, jobsNewestFirst, libraryBuilds, type JobFirstJob, type JobFirstJobRow, type JobFirstPick } from './jobFirst'
+import { builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, type BuiltPaperRow, type JobPaperCounts, type JobPaperFacts, type LiveSendRow } from './jobFirstStanding'
+
+/** The papers' and the sends' tables are younger than the generated types, so the client is cast once here. */
+const db = supabase as unknown as SupabaseClient
 
 export type JobFirstIo = {
   /** The jobs that name a GC, newest first. Throws with the reason. */
   readJobs(): Promise<JobFirstJob[]>
+  /** Any job the typed words find, with a GC or with none, newest first. Too few letters finds none. */
+  findJobs(typed: string): Promise<JobFirstJob[]>
+  /** How far each of these jobs' paper has come, by job. `builderKey` is the builder whose sends say a GC was asked. */
+  readStandings(builderKey: string, jobs: ReadonlyArray<JobFirstJob>): Promise<Map<string, JobPaperFacts>>
+  /** True when the Contract library holds a paper a job can build from settings. With none, no pick opens a window. */
+  readLibraryBuilds(): Promise<boolean>
   /** What a picked job's window needs: the library, the job's papers and what it set on those built from settings. */
   readPick(jobId: string): Promise<JobFirstPick>
 }
 
-/** How many jobs the list reads. The box finds among them. */
+/** How many jobs the list reads. The box finds among them, and past them through every job. */
 export const JOB_FIRST_LIMIT = 200
+/** How many jobs a find through every job answers. */
+export const JOB_FIRST_FOUND_LIMIT = 20
 const CHUNK = 150
+/** How many rosters are read at once, for who has signed. */
+const ROSTERS_AT_ONCE = 4
+const JOB_SELECT = 'id, job_name, job_address, hcp_number, click_number, gc_customer_id, created_at'
+
+/** The rows as the list's jobs, each with its GC's name. A few GCs are read at a time, so no address grows too long. */
+async function withGcNames(rows: ReadonlyArray<JobFirstJobRow>): Promise<JobFirstJob[]> {
+  const gcIds = [...new Set(rows.map((r) => r.gc_customer_id).filter((id): id is string => id != null))]
+  const names = new Map<string, string>()
+  for (let at = 0; at < gcIds.length; at += CHUNK) {
+    const part = gcIds.slice(at, at + CHUNK)
+    const customers = ((await withSupabaseRetry(() => supabase.from('customers').select('id, name').in('id', part), 'read the GCs')) as Array<{ id: string; name: string | null }> | null) ?? []
+    for (const c of customers) names.set(c.id, (c.name ?? '').trim())
+  }
+  return jobsNewestFirst(rows.map((r) => jobFirstJobFromRow(r, names)))
+}
 
 export const supabaseJobFirstIo: JobFirstIo = {
   async readJobs() {
     const rows =
       ((await withSupabaseRetry(
-        () => supabase.from('jobs_ledger').select('id, job_name, job_address, hcp_number, click_number, gc_customer_id, created_at').not('gc_customer_id', 'is', null).order('created_at', { ascending: false }).limit(JOB_FIRST_LIMIT),
+        () => supabase.from('jobs_ledger').select(JOB_SELECT).not('gc_customer_id', 'is', null).order('created_at', { ascending: false }).limit(JOB_FIRST_LIMIT),
         'read the jobs',
       )) as JobFirstJobRow[] | null) ?? []
-    const gcIds = [...new Set(rows.map((r) => r.gc_customer_id).filter((id): id is string => id != null))]
-    const names = new Map<string, string>()
-    // A few GCs at a time, so no address grows too long.
-    for (let at = 0; at < gcIds.length; at += CHUNK) {
-      const part = gcIds.slice(at, at + CHUNK)
-      const customers = ((await withSupabaseRetry(() => supabase.from('customers').select('id, name').in('id', part), 'read the GCs')) as Array<{ id: string; name: string | null }> | null) ?? []
-      for (const c of customers) names.set(c.id, (c.name ?? '').trim())
+    return withGcNames(rows)
+  },
+  async findJobs(typed) {
+    const term = sanitizeLeanSearchTerm(typed)
+    if (term.length < JOB_FIRST_FIND_MIN) return []
+    const rows =
+      ((await withSupabaseRetry(
+        () => supabase.from('jobs_ledger').select(JOB_SELECT).or(buildLeanJobSearchOr(term)).order('created_at', { ascending: false }).limit(JOB_FIRST_FOUND_LIMIT),
+        'find the job',
+      )) as JobFirstJobRow[] | null) ?? []
+    return withGcNames(rows)
+  },
+  async readStandings(builderKey, jobs) {
+    if (jobs.length === 0) return new Map()
+    const ids = jobs.map((j) => j.id)
+    const built: BuiltPaperRow[] = []
+    for (let at = 0; at < ids.length; at += CHUNK) {
+      const part = ids.slice(at, at + CHUNK)
+      const rows = (await withSupabaseRetry<unknown[]>(() => db.from('job_required_papers').select('id, job_id').in('job_id', part).is('removed_at', null).not('settings', 'is', null), 'read the jobs’ papers')) ?? []
+      built.push(...(rows as BuiltPaperRow[]))
     }
-    return jobsNewestFirst(rows.map((r) => jobFirstJobFromRow(r, names)))
+    // A dev alone reads the sends. Anyone else reads none, and no job says its GC was asked.
+    const sends = ((await withSupabaseRetry<unknown[]>(() => db.from('document_builder_sends').select('customer_id, about_job_id, sent_at').eq('builder_key', builderKey).is('sheet_id', null).not('customer_id', 'is', null).is('taken_off_at', null), 'read the sends')) ?? []) as LiveSendRow[]
+    // Who has signed: one roster for each job that requires the paper, a few at a time. A roster that does not read
+    // leaves its count out, and the line still says the paper is required.
+    const builtOf = builtPapersByJob(built)
+    const counts = new Map<string, JobPaperCounts>()
+    const withPaper = [...builtOf.keys()]
+    for (let at = 0; at < withPaper.length; at += ROSTERS_AT_ONCE) {
+      await Promise.all(
+        withPaper.slice(at, at + ROSTERS_AT_ONCE).map(async (jobId) => {
+          const roster = await supabaseJobPapersIo.readRoster(jobId).catch(() => null)
+          if (roster) counts.set(jobId, jobPaperCountsFromRoster(roster, builtOf.get(jobId) ?? []))
+        }),
+      )
+    }
+    return jobPaperFactsFrom({ jobs, built, counts, sends })
+  },
+  async readLibraryBuilds() {
+    const rows = ((await withSupabaseRetry(() => supabase.from('contract_template_documents').select('id, audience, flow_kind').not('settings_def', 'is', null), 'read the Contract library')) as Array<{ audience: string | null; flow_kind: string | null }> | null) ?? []
+    return libraryBuilds(rows)
   },
   async readPick(jobId) {
     const [roster, book, set] = await Promise.all([supabaseJobPapersIo.readRoster(jobId), supabaseJobPapersIo.readBook(), supabaseJobPaperSettingsIo.readSettingsPapers(jobId)])

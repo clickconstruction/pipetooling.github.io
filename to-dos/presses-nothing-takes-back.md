@@ -422,6 +422,11 @@ by line after that day's walk of five of them.
   Read through the dev seat on 2026-11-30: two `contract_text_versions` rows under the copy's name, of 05:01 and 05:03 UTC, and `person_contract_documents_removed` row `6925e136`, removed at 05:06 UTC, the sixth for that person. The mail service refused the send.
 - From the looks of v2.9008 and v2.9015 on 2026-11-29 (run 13's sitting 12): two more kept records of copies for the ZZ Test learner, each sent from People → Contracts to that person's example.com address and deleted within two minutes (row 30).
   Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `41b0d010` and `5dc6474f`, removed at 05:19 and 05:22 UTC, so eight stand for that person. The mail service refused all three sends, and no wording was saved.
+- From the rehearsal of the signing road on 2026-11-30 (run 14's sitting 3, 07:36 to 08:22 UTC): one library paper, *ZZ Test site secrecy rehearsal*, made, saved once more, sent, signed as the vendor, packed for the client and deleted, as the dev and as the sample leader (rows 17, 25, 26, 29 and 30).
+  Read through the dev seat on 2026-11-30: three `contract_text_versions` rows under its name, two saves of 07:36 and 07:37 UTC and its delete at 08:22 UTC; `person_contract_documents_removed` rows `5f6b65af` and `086be3cd`, of 08:01 and 08:03 UTC, one copy taken back from a ZZ Test company and one deleted from the ZZ Test learner; `user_imitations` row `c90222c7`, of 07:54 UTC, the sample leader; and the signed copy itself, `person_contract_documents` row `7c8834d5`, signed for the ZZ Test supply house.
+  That signed copy stays for good: a signed paper has had no delete press since v2.8984. So the ZZ Test development's *Papers for this site* and its proof count one more signed line than before this walk.
+  By the walker's report, not read back: one `sent_documents` row for the packet's download at 07:47 UTC, and three sends to an example.com address at 07:41, 07:57 and 07:59 UTC, each refused by the mail service, so no email left the building.
+  The paper carried the **Secrecy agreement** tick from 07:50 to 07:52 UTC. A tick on or off writes no version, as the trigger's rule says, and the paper is gone, so nothing of the tick stays.
 
 ## When a take-back is built
 

@@ -46,7 +46,7 @@ A list of more than six papers gets a find box and groups.
 - **Other papers** shows four. Press **Show more** under them for the rest.
 - **Forms** start folded. Press **Show forms** to open them.
 
-Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. The words turn green once an attorney has read them. The words are amber before that.
+Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. A paper built from settings says its revision. A kept paper's words turn green once an attorney has read them. A kept paper's words are amber before that.
 
 A list of six papers or fewer stays one list by name.
 
@@ -84,10 +84,6 @@ Each topic's page says what puts a person in breach. It says what the site must 
 The button stays grey while a blank is empty. A line under it names the blank. Press that line to go to the blank.
 
 The paper joins the job at once. It does not wait for the blue count button.
-
-:::example A paper no attorney has read
-The page says so at the top, in amber. The page holds no press for it. Ask before you require such a paper on a real job.
-:::
 
 ## Change a job's settings
 

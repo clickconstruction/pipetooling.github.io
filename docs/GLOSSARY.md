@@ -1112,7 +1112,7 @@ The Document builder's block on the same page, *Secrecy on your jobs*, is anothe
 A job's **sample** (v2.8506) is the paper for that job's settings as a PDF, with a made-up job and signer and SAMPLE across each page, drawn by `open-job-paper-sample` from the same assembly a signer reads.
 It is the GC's to download from that block, and it is never for signing.
 The **read-revision rule** held a job that is not a ZZ Test job to the revision an attorney read, where such a paper is required, where its settings change and where it is read or signed, until migration `20261129050000` (v2.8844) lifted it for a warning on the owner's call of 2026-11-29 (`job_paper_read_problem` now refuses only a paper that is gone or has no clause).
-Since v2.8842 the settings page no longer holds a press for it and warns in amber instead, on any job, that no attorney has read the paper as it reads today (`readRuleWarning`).
+From v2.8842 the settings page held no press for it and warned in amber instead, on any job, that no attorney had read the paper as it reads today, and since v2.9041 (punch list #456, the owner's answer 15) it says nothing of an attorney's read: the warning, `readRuleWarning` and the amber line on a built paper's row in the job's list of papers are gone.
 A signed copy keeps the picks, their plain words (`said`) and a **seal**, a SHA-256 of its settings, blanks and clauses with their versions (`contract_paper_seal`), and is signed only when all of it matches what `job_paper_clauses` reads at that moment.
 Since v2.8154 the sign page sends the seal it showed, the signed record draws **The job's settings when this was signed** with a line that says whether the seal still holds ([`jobPaperSettings.ts`](../src/lib/contracts/jobPaperSettings.ts), `SignedJobSettings`), and the job's **Add a paper** list holds such a paper until the page that sets a job's settings is built.
 Since v2.8020 its preview has a **Summary**, the picks in the list's own plain words under the **level** they make, a name and the kind of place it sits beside and never a score, and **Print the sample**, the same paper for a made-up party with SAMPLE across every page ([`paperSummary.ts`](../src/lib/contracts/paperSummary.ts)).
@@ -1266,7 +1266,7 @@ Managed on the **Packets** tab of the **Contract library** modal (which merged t
 one-off sends don't need a packet — see quick send (v2.1410).
 A **kept paper** (v2.8807, punch list #451) is a library document of plain words made from a paper built from settings for one set of picks, by **Keep these words as a paper** in the window **Build a paper from settings** on a site's Turn on panel ([`KeptPaperBuilderWindow.tsx`](../src/components/contracts/KeptPaperBuilderWindow.tsx) over the kernel [`keptPaper.ts`](../src/lib/contracts/keptPaper.ts), v2.8806, whose `keepPlan` answers the entry to write or why it cannot be kept yet and `keptPapersAtLevel` the papers already kept at a level, with `src/test/fixtures/keptPaperDemo.ts` the made-up built paper the window's tests read).
 Its tags keep the built paper, the revision and the level, and its line says whether an attorney has read that revision.
-Since v2.8903 the review's own fine print leaves out *Placeholder words, for an attorney to set.* once an attorney has read the revision the words are built from, in this window and in a job's settings walk (`FlowHost.read`, `reviewFine` and `revisionRead` in [`reviewFine.ts`](../src/lib/documentBuilder/reviewFine.ts)).
+Since v2.8903 the review's own fine print leaves out *Placeholder words, for an attorney to set.* once an attorney has read the revision the words are built from, in this window, and since v2.9041 a job's settings walk leaves it out always, read or not (`FlowHost.read` and `reviewFine` in [`reviewFine.ts`](../src/lib/documentBuilder/reviewFine.ts)).
 Since v2.8905 its row in the Contract library says those tags in words, *Made from …, revision 4, at Strict.*, and draws none of them as a chip, its Tags box never holds them and a save keeps them (`keptRowWords`, `tagsWithoutKept` and `withKeptTags` in `keptPaper.ts`).
 Since v2.9003 the library's **Edit** marks a kept paper whose words its save changes with one more kept tag, so its line says its words were changed in the Contract library and never reads as read by an attorney (`tagsAfterLibraryEdit` and `keptReadState` in `keptPaper.ts`).
 Since v2.8808 (punch list #451, PR 3) a published built paper's card on Settings → **Contracts and clauses** has **Keep its words as a paper** in its *Built from settings* strip, for the office roles (`isOfficeRole`) and never an estimator, which opens the same window on that paper and reads the cards again after a keep ([`SettingsClausesTab.tsx`](../src/components/settings/SettingsClausesTab.tsx), the words in [`keptPaperWindow.ts`](../src/lib/contracts/keptPaperWindow.ts)).
@@ -7201,7 +7201,7 @@ The publish reads every job's sheet first and publishes nothing when other jobs 
 The **Job** list leaves out a lost or closed job unless its sheet was published (v2.8192, `listedJobs`).
 Since v2.8449 the insurance builder's row on the tab's list says *A sheet on N of M jobs*: of the jobs that list holds, the ones whose sheet is published (`sheetCounts`, [`sheetScreen.ts`](../src/lib/documentBuilder/sheetScreen.ts)).
 The insurance builder's read mark is **checked**, by an insurance agent, where the Sub NDA's was read, by an attorney, until v2.9038.
-Since v2.9038 (punch list #416) the Sub NDA has no reader (`reader: null` in `builders.ts`), so its row and its open bar draw no read chip, no **Mark it read** and no form behind it, while its send to a GC still says no attorney has read the revision and takes the tick *Send it anyway* (`builderUnreadWords` in `standing.ts`).
+Since v2.9038 (punch list #416) the Sub NDA has no reader (`reader: null` in `builders.ts`), so its row and its open bar draw no read chip, no **Mark it read** and no form behind it, and since v2.9041 (punch list #456) its send to a GC says nothing of an attorney and asks for no tick: `builderUnreadWords` in `standing.ts` is empty for a builder with no reader, and `BuilderGcSendCard` waves the function's own check through.
 Since v2.9049 (punch list #456, step 7) a walked builder **feeds** one Contract library paper: the card **On a job** under its editor writes the published words into that paper's settings list (`settingsListFromBuilder` and `feedPlan` in [`feedsLibrary.ts`](../src/lib/documentBuilder/feedsLibrary.ts), `BuilderFeedsCard.tsx`), a topic a setting and a level a level under the same keys, through `set_paper_settings`.
 The paper names its builder in the hidden tag `builder:<key>` ([`builderTag.ts`](../src/lib/contracts/builderTag.ts)), which the Tags box never shows, an edit keeps and **Make a copy** leaves behind.
 The feed moves the walk's words and no clause: a fed paper with no clause cannot be required on a job until its words are typed in Settings → Contracts and clauses.
@@ -7241,6 +7241,9 @@ A name left empty holds the publish, and a name is not held to the plain-words r
 Since v2.9039 (punch list #456, step 1) the Sub NDA is **job first**: it opens on **Which job?**, the jobs that name a GC, newest first, and picking one opens that job's own settings window ([`JobFirstBuilder.tsx`](../src/components/documentBuilder/JobFirstBuilder.tsx), [`jobFirst.ts`](../src/lib/documentBuilder/jobFirst.ts)).
 The builder's **standard words** are the editor that used to open, now behind **Change the builder's standard words** on `words=standard`, and since v2.9049 they reach a job's paper through the card **On a job** under that editor.
 The picked job is in the address as `job=<id>`, and an address that names a side alone still opens the standard words.
+Since v2.9045 (step 2) a job's line there leads with its **address** and carries its paper's **standing**, a chip with the fact beside it: *Not started*, *Asked the GC*, *Required* with who has signed ([`jobFirstStanding.ts`](../src/lib/documentBuilder/jobFirstStanding.ts)).
+The kernel also carries *The GC's levels wait on you* and *Levels set*, which no row gives until a GC's levels are reviewed.
+The box finds a job by its address, and from two letters it looks through every job.
 Since v2.8264 (step 6) a trade's **certificate is held against a job's sheet**, one certificate for each job: the card **Certificates for this job** says where each stands, and **Check it against the sheet** ticks one line for each name, the place, the certificate holder and each coverage with its amount (`certificates.ts`, `sheetAsks`).
 A certificate is **outdated** when one of those lines changes on the published sheet, and not when the sheet's other words do.
 Since v2.8818 the card's chip writes each of its days with `dayWithItsYear` ([`dayWithItsYear.ts`](../src/lib/dayWithItsYear.ts)), so a last day in another year names its year, *Certificate good to Nov 24, 2027*, as do GC mode's *Insured to* chip beside a company (`insuranceChip` in [`paperworkChips.ts`](../src/lib/gc/paperworkChips.ts)), a company's record (`companyFile.ts`) and `partnerBlockers`;
@@ -7352,6 +7355,30 @@ Since v2.8013 a waiting staff, sub or partner line says how many **reminders by 
 The reminders are behind one switch that ships off, **Settings → People & teams → Paper reminders by email**, and a paper sent while it is off is never reminded.
 Since v2.8016 a person who signs an agreement the office emailed gets their **signed copy** by email as a PDF, and a paper of plain words or clauses has a PDF, opened with **Open the PDF** on its signed record ([`personPaperPdf.ts`](../supabase/functions/_shared/personPaperPdf.ts)).
 An older signed paper's PDF is made the first time someone opens it, and an hours statement, a W-9 and a certificate are never emailed.
+
+### Find by address (Documents)
+
+v2.9047 (punch list #456, step 8).
+One press over the Documents page's lists, **Find by address…**, that picks an address the company has on file and gathers what is filed there in the lists' place.
+The gathered view names the address, its development and how many ways it is written on file, then lists its **Jobs**, **Bids** and **Estimates**, each line a link to the thing's own page.
+The pick's scope is the address's cleaned key, every spelling answered **Same place**, and the jobs and bids on file there (`addressScope`).
+Each list is asked for its rows by that scope, so a gathered address is not cut by a list's newest 200 rows.
+An estimate is at the address when it names it or is for a job or a bid there (`estimateIsAtAddress`).
+**Every address**, or a press on any tab or pill, puts the lists back.
+The rules are `src/lib/documents/addressGather.ts`, the reads `addressGatherIo.ts`, the press and the view `src/components/documents/DocumentsByAddress.tsx`.
+Agreements, supply invoices, photos and painted maps are not gathered yet.
+
+### Sort by address (Documents)
+
+v2.9043 (punch list #456, step 8).
+A Documents list drawn under its addresses in place of newest first: **Sort**, with **Newest first** and **By address**, under the list's search box.
+Each address is a band with its count, the addresses in street order and one street's houses in number order (`compareAddressKeys`).
+Two spellings are one address when their cleaned keys match (`normalizeAddressKey`) or a person answered **Same place** for them in **Addresses that look alike**.
+A row with no address is never dropped: it stands under the last band, **No address**, which says how many name none.
+A row at two addresses, as a supply invoice split over two jobs, stands under each.
+The line over a sorted list counts the addresses and says when the list holds only its newest 200 rows.
+The rules are `src/lib/addresses/byAddress.ts`, the state `src/hooks/useAddressSort.ts`, the presses and the band `src/components/documents/DocumentsAddressSort.tsx`.
+The Jobs list is the first to carry it.
 
 ### Party and signer (of a paper)
 

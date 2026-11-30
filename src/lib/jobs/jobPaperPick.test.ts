@@ -94,8 +94,10 @@ describe('the line of facts', () => {
     expect(facts('Sample secrecy paper, Strict')).toEqual({ facts: 'Site papers · Made from Sample secrecy paper, revision 3, at Strict. Not yet read by an attorney.', tone: 'unread' })
   })
 
-  it('says a built paper’s revision and its read', () => {
-    expect(facts('Sample secrecy paper')).toEqual({ facts: 'Site papers · Built from settings. Pick it to set this job’s settings. Revision 4. Read by an attorney.', tone: 'read' })
+  it('says a built paper’s revision and nothing of an attorney, read or not (punch list #456)', () => {
+    expect(facts('Sample secrecy paper')).toEqual({ facts: 'Site papers · Built from settings. Pick it to set this job’s settings. Revision 4.', tone: null })
+    const unread = { ...LIBRARY.find((d) => d.document_name === 'Sample secrecy paper')!, read_revision: null }
+    expect(jobPickFacts(pickable.find((p) => p.paperName === 'Sample secrecy paper')!, unread, LIBRARY)).toEqual({ facts: 'Site papers · Built from settings. Pick it to set this job’s settings. Revision 4.', tone: null })
   })
 
   it('keeps the old words where no packet is known', () => {
