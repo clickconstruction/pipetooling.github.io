@@ -16,7 +16,8 @@ import { JOB_FIRST_FIND_MIN, jobFirstJobFromRow, jobsNewestFirst, libraryBuilds,
 import type { LiveAsk } from './jobFirstAsk'
 import type { SendParty } from './send'
 import { builderPartiesFrom } from './sendIo'
-import { builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, type BuiltPaperRow, type JobPaperCounts, type JobPaperFacts, type LiveSendRow } from './jobFirstStanding'
+import { builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, type BuiltPaperRow, type JobPaperCounts, type JobPaperFacts, type LiveSendRow, type SentCopyRow } from './jobFirstStanding'
+import { BUILDER_SEND_SENT_KIND } from './sendWords'
 
 /** The papers' and the sends' tables are younger than the generated types, so the client is cast once here. */
 const db = supabase as unknown as SupabaseClient
@@ -90,7 +91,11 @@ export const supabaseJobFirstIo: JobFirstIo = {
       built.push(...(rows as BuiltPaperRow[]))
     }
     // A dev alone reads the sends. Anyone else reads none, and no job says its GC was asked.
-    const sends = ((await withSupabaseRetry<unknown[]>(() => db.from('document_builder_sends').select('customer_id, about_job_id, sent_at').eq('builder_key', builderKey).is('sheet_id', null).not('customer_id', 'is', null).is('taken_off_at', null), 'read the sends')) ?? []) as LiveSendRow[]
+    const sends = ((await withSupabaseRetry<unknown[]>(() => db.from('document_builder_sends').select('id, customer_id, about_job_id, sent_at').eq('builder_key', builderKey).is('sheet_id', null).not('customer_id', 'is', null).is('taken_off_at', null), 'read the sends')) ?? []) as LiveSendRow[]
+    // The sent copies of those sends say what each was about when it went. A send that moved to another job keeps the
+    // copies of its earlier asks, so the job it left says *Ask moved*. A read that fails leaves that out, never wrong.
+    const sendIds = sends.map((s) => s.id).filter((id): id is string => id != null)
+    const copies: SentCopyRow[] = sendIds.length === 0 ? [] : (((await withSupabaseRetry<unknown[]>(() => db.from('sent_documents').select('source_id, job_ids, sent_at').eq('kind', BUILDER_SEND_SENT_KIND).eq('source_table', 'document_builder_sends').in('source_id', sendIds), 'read the sent copies').catch(() => null)) ?? []) as SentCopyRow[])
     // Who has signed: one roster for each job that requires the paper, a few at a time. A roster that does not read
     // leaves its count out, and the line still says the paper is required.
     const builtOf = builtPapersByJob(built)
@@ -104,7 +109,7 @@ export const supabaseJobFirstIo: JobFirstIo = {
         }),
       )
     }
-    return jobPaperFactsFrom({ jobs, built, counts, sends })
+    return jobPaperFactsFrom({ jobs, built, counts, sends, copies })
   },
   async readLibraryBuilds() {
     const rows = ((await withSupabaseRetry(() => supabase.from('contract_template_documents').select('id, audience, flow_kind').not('settings_def', 'is', null), 'read the Contract library')) as Array<{ audience: string | null; flow_kind: string | null }> | null) ?? []

@@ -1,5 +1,5 @@
 /**
- * How far a job's Sub NDA has come, on its line of **Which job?** (punch list #456, step 2). Five states, from the
+ * How far a job's Sub NDA has come, on its line of **Which job?** (punch list #456, step 2). Six states, from the
  * rows the job road keeps:
  *
  *   - **Not started**: the job requires no paper built from settings, and its GC was not asked.
@@ -7,6 +7,9 @@
  *     is still on their page.
  *   - **The GC's levels wait on you**: the GC set the levels for this job and nobody here has answered. It wins over
  *     every other state and sorts first, since it is the one that waits on the reader.
+ *   - **Ask moved**: the job's GC was asked about this job, and their one live send was then moved to another job
+ *     (step 3). A GC holds one send of a builder, so the line says where it went and never falls back to *Not
+ *     started* in silence.
  *   - **Levels set**: the levels are kept for the job and the paper is not required yet.
  *   - **Required**: the job requires the paper, with how many of the people asked have signed.
  *
@@ -22,7 +25,7 @@ import { val } from '../valuesInPlace'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { BuilderChipTone } from './builders'
 
-export type JobPaperStandingKind = 'gc-waits' | 'required' | 'levels-set' | 'asked' | 'not-started'
+export type JobPaperStandingKind = 'gc-waits' | 'required' | 'levels-set' | 'asked' | 'ask-moved' | 'not-started'
 
 /** Of the people asked to sign the job's paper, how many have. */
 export type JobPaperCounts = { signed: number; people: number }
@@ -37,9 +40,14 @@ export type JobPaperFacts = {
   levelsSetOn: string | null
   /** The job's paper built from settings, once required. `counts` is null when who has signed did not read. */
   paper: { counts: JobPaperCounts | null } | null
+  /**
+   * The GC was asked about this job and their one send then moved to another: the day it moved, and the job it moved
+   * to by name when the list holds it. Null when nothing moved, or while the job is asked again.
+   */
+  askMoved: { on: string; to: string | null } | null
 }
 
-export const NO_JOB_PAPER_FACTS: JobPaperFacts = { askedOn: null, gcLevelsSentOn: null, levelsSetOn: null, paper: null }
+export const NO_JOB_PAPER_FACTS: JobPaperFacts = { askedOn: null, gcLevelsSentOn: null, levelsSetOn: null, paper: null, askMoved: null }
 
 export type JobPaperStanding = {
   kind: JobPaperStandingKind
@@ -55,6 +63,7 @@ export const JOB_PAPER_STANDING_CHIPS: Record<JobPaperStandingKind, { tone: Buil
   required: { tone: 'ok', chip: 'Required' },
   'levels-set': { tone: 'ok', chip: 'Levels set' },
   asked: { tone: 'wait', chip: 'Asked the GC' },
+  'ask-moved': { tone: 'wait', chip: 'Ask moved' },
   'not-started': { tone: 'wait', chip: 'Not started' },
 }
 
@@ -64,6 +73,7 @@ export function jobPaperStandingKind(facts: JobPaperFacts): JobPaperStandingKind
   if (facts.paper) return 'required'
   if (facts.levelsSetOn) return 'levels-set'
   if (facts.askedOn) return 'asked'
+  if (facts.askMoved) return 'ask-moved'
   return 'not-started'
 }
 
@@ -87,7 +97,9 @@ export function jobPaperStanding(facts: JobPaperFacts, today: string): JobPaperS
           ? `levels set ${day(facts.levelsSetOn)}`
           : kind === 'asked'
             ? `asked ${day(facts.askedOn)}`
-            : 'no secrecy paper yet'
+            : kind === 'ask-moved'
+              ? `the GC’s ask moved to ${facts.askMoved?.to ? val('job', facts.askMoved.to) : 'another job'} ${day(facts.askMoved?.on ?? null)}`
+              : 'no secrecy paper yet'
   return { kind, ...JOB_PAPER_STANDING_CHIPS[kind], says }
 }
 
@@ -118,8 +130,14 @@ export function jobPaperCountsFromRoster(roster: JobPapersRoster, builtPaperIds:
 
 /** A job's required paper built from settings, as far as the list reads it. */
 export type BuiltPaperRow = { id: string; job_id: string }
-/** A live send of the builder to a GC: who, the job it is about or null for all their jobs, and when. */
-export type LiveSendRow = { customer_id: string | null; about_job_id: string | null; sent_at: string }
+/** A live send of the builder to a GC: who, the job it is about or null for all their jobs, and when. `id` ties its sent copies to it. */
+export type LiveSendRow = { id?: string; customer_id: string | null; about_job_id: string | null; sent_at: string }
+/**
+ * One email of a send, as Sent copies keeps it (`sent_documents`): the send it was, and the job it was about then, or
+ * no job for all the GC's jobs. A send that later moved keeps its earlier copies, which is how a job that lost its
+ * ask is known.
+ */
+export type SentCopyRow = { source_id: string | null; job_ids: string[] | null; sent_at: string }
 
 /** The built papers of each job, by job. */
 export function builtPapersByJob(rows: ReadonlyArray<BuiltPaperRow>): Map<string, string[]> {
@@ -130,26 +148,36 @@ export function builtPapersByJob(rows: ReadonlyArray<BuiltPaperRow>): Map<string
 
 /**
  * Each job's facts, from what was read. A send about the job itself says when its GC was asked; with none, a send to
- * its GC about all their jobs does. `counts` holds who signed for the jobs whose roster read.
+ * its GC about all their jobs does. `counts` holds who signed for the jobs whose roster read. `copies` are the sent
+ * copies of the live sends: a job that one of them was about, whose send is about another job now, lost its ask.
  */
 export function jobPaperFactsFrom(input: {
-  jobs: ReadonlyArray<{ id: string; gcCustomerId: string | null }>
+  jobs: ReadonlyArray<{ id: string; gcCustomerId: string | null; name?: string }>
   built: ReadonlyArray<BuiltPaperRow>
   counts: ReadonlyMap<string, JobPaperCounts>
   sends: ReadonlyArray<LiveSendRow>
+  copies?: ReadonlyArray<SentCopyRow>
 }): Map<string, JobPaperFacts> {
   const builtOf = builtPapersByJob(input.built)
-  const newest = (rows: ReadonlyArray<LiveSendRow>): string | null => rows.map((s) => s.sent_at).sort().pop() ?? null
+  const newest = (rows: ReadonlyArray<LiveSendRow>): LiveSendRow | null => [...rows].sort((a, b) => a.sent_at.localeCompare(b.sent_at)).pop() ?? null
+  const nameOf = new Map(input.jobs.map((j) => [j.id, (j.name ?? '').trim()] as const))
+  const copies = input.copies ?? []
+  /** True when one of the send's emails was about this job, or about all the GC's jobs. */
+  const wasAbout = (send: LiveSendRow, jobId: string) => send.id != null && copies.some((c) => c.source_id === send.id && ((c.job_ids ?? []).length === 0 || (c.job_ids ?? []).includes(jobId)))
   const out = new Map<string, JobPaperFacts>()
   for (const job of input.jobs) {
     const about = newest(input.sends.filter((s) => s.about_job_id === job.id))
-    const all = job.gcCustomerId ? newest(input.sends.filter((s) => s.about_job_id == null && s.customer_id === job.gcCustomerId)) : null
+    const theirs = job.gcCustomerId ? input.sends.filter((s) => s.customer_id === job.gcCustomerId) : []
+    const all = newest(theirs.filter((s) => s.about_job_id == null))
     const asked = about ?? all
+    // Their one send is about another job now, and it was about this one before.
+    const moved = asked ? null : newest(theirs.filter((s) => s.about_job_id != null && s.about_job_id !== job.id && wasAbout(s, job.id)))
     out.set(job.id, {
-      askedOn: asked ? calendarYmdInAppTzFromIso(asked) : null,
+      askedOn: asked ? calendarYmdInAppTzFromIso(asked.sent_at) : null,
       gcLevelsSentOn: null,
       levelsSetOn: null,
       paper: builtOf.has(job.id) ? { counts: input.counts.get(job.id) ?? null } : null,
+      askMoved: moved ? { on: calendarYmdInAppTzFromIso(moved.sent_at), to: (moved.about_job_id ? nameOf.get(moved.about_job_id) : '') || null } : null,
     })
   }
   return out

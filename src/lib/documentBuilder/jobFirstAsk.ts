@@ -74,7 +74,7 @@ export function askMovesConfirm(gcName: string, jobLabel: string, leaves: string
   if (!leaves) return null
   return {
     title: `Ask ${gcName} about ${jobLabel}?`,
-    message: `Their page shows this builder under ${leaves} now. One builder shows under one job at a time. Asking about this job moves it here, and ${leaves} is no longer asked.`,
+    message: `Their page shows this builder under ${leaves} now. One builder shows under one job at a time. Asking about this job moves it here. The line of ${leaves} will then read Ask moved.`,
     confirmLabel: 'Move it and ask',
   }
 }

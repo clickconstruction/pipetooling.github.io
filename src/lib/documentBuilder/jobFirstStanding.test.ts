@@ -44,6 +44,15 @@ describe('where a job’s paper stands', () => {
     expect(standing({ askedOn: '2026-11-29', levelsSetOn: '2026-11-30' })).toEqual({ kind: 'levels-set', tone: 'ok', chip: 'Levels set', says: 'levels set Nov 30' })
   })
 
+  it('says the ask moved on a job whose GC’s one send went to another job, and names that job when it can', () => {
+    expect(standing({ askMoved: { on: '2026-11-30', to: 'ZZ Test annex' } })).toEqual({ kind: 'ask-moved', tone: 'wait', chip: 'Ask moved', says: 'the GC’s ask moved to ZZ Test annex Nov 30' })
+    expect(standing({ askMoved: { on: '2026-11-30', to: null } }).says).toBe('the GC’s ask moved to another job Nov 30')
+    expect(jobPaperStanding(facts({ askMoved: { on: '2026-11-30', to: 'ZZ Test annex' } }), TODAY).says).toBe('the GC’s ask moved to ⟪job|ZZ Test annex⟫ ⟪day|Nov 30⟫')
+    // A job asked again, or one that requires its paper, says that and not that an ask once moved.
+    expect(jobPaperStandingKind(facts({ askedOn: '2026-11-30', askMoved: { on: '2026-11-29', to: null } }))).toBe('asked')
+    expect(jobPaperStandingKind(facts({ paper: { counts: null }, askMoved: { on: '2026-11-29', to: null } }))).toBe('required')
+  })
+
   it('puts a GC’s waiting levels over every other state, in amber', () => {
     expect(standing({ askedOn: '2026-11-27', gcLevelsSentOn: '2026-11-28', levelsSetOn: '2026-11-20', paper: { counts: { signed: 1, people: 2 } } })).toEqual({ kind: 'gc-waits', tone: 'warn', chip: 'The GC’s levels wait on you', says: 'sent their levels Nov 28' })
   })
@@ -122,6 +131,35 @@ describe('each job’s facts, from the rows that were read', () => {
     expect(got.get('j2')?.askedOn).toBe('2026-11-28')
     expect(got.get('j3')?.askedOn).toBeNull()
     expect(got.get('j4')?.askedOn).toBeNull()
+  })
+
+  it('knows a job that lost its ask: its GC’s one send is about another job now, and an earlier email of it was about this one', () => {
+    const named = [{ id: 'j1', gcCustomerId: 'gc-1', name: 'ZZ Test clubhouse' }, { id: 'j2', gcCustomerId: 'gc-1', name: 'ZZ Test annex' }, { id: 'j3', gcCustomerId: 'gc-2', name: 'ZZ Test duplex' }]
+    // The send went about j1 on the 28th, then again about j2 on the 30th: one row, two sent copies.
+    const sends = [{ id: 's1', customer_id: 'gc-1', about_job_id: 'j2', sent_at: '2026-11-30T18:00:00.000Z' }]
+    const copies = [{ source_id: 's1', job_ids: ['j1'], sent_at: '2026-11-28T18:00:00.000Z' }, { source_id: 's1', job_ids: ['j2'], sent_at: '2026-11-30T18:00:00.000Z' }]
+    const got = jobPaperFactsFrom({ jobs: named, built: [], counts: new Map(), sends, copies })
+    expect(got.get('j1')?.askedOn).toBeNull()
+    expect(got.get('j1')?.askMoved).toEqual({ on: '2026-11-30', to: 'ZZ Test annex' })
+    expect(got.get('j2')?.askedOn).toBe('2026-11-30')
+    expect(got.get('j2')?.askMoved).toBeNull()
+    // Another GC's job never lost anything.
+    expect(got.get('j3')?.askMoved).toBeNull()
+  })
+
+  it('counts an email about all a GC’s jobs as an ask each of them lost, and names no job the list does not hold', () => {
+    const sends = [{ id: 's1', customer_id: 'gc-1', about_job_id: 'j8', sent_at: '2026-11-30T18:00:00.000Z' }]
+    const copies = [{ source_id: 's1', job_ids: [], sent_at: '2026-11-20T18:00:00.000Z' }, { source_id: 's1', job_ids: ['j8'], sent_at: '2026-11-30T18:00:00.000Z' }]
+    const got = jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends, copies })
+    expect(got.get('j1')?.askMoved).toEqual({ on: '2026-11-30', to: null })
+    expect(got.get('j2')?.askMoved).toEqual({ on: '2026-11-30', to: null })
+    expect(got.get('j3')?.askMoved).toBeNull()
+  })
+
+  it('says nothing moved when the sent copies did not read, or the send never was about the job', () => {
+    const sends = [{ id: 's1', customer_id: 'gc-1', about_job_id: 'j2', sent_at: '2026-11-30T18:00:00.000Z' }]
+    expect(jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends }).get('j1')?.askMoved).toBeNull()
+    expect(jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends, copies: [{ source_id: 's1', job_ids: ['j2'], sent_at: '2026-11-30T18:00:00.000Z' }] }).get('j1')?.askMoved).toBeNull()
   })
 
   it('leaves the two facts of a GC’s levels for the review to fill', () => {

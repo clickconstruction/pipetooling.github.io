@@ -58,7 +58,7 @@ describe('the question before an ask that moves a send', () => {
     const q = askMovesConfirm('Pennywhistle Builders', 'ZZ Test clubhouse', 'ZZ Test annex')
     expect(q?.title).toBe('Ask Pennywhistle Builders about ZZ Test clubhouse?')
     expect(q?.message).toContain('under ZZ Test annex now')
-    expect(q?.message).toContain('ZZ Test annex is no longer asked')
+    expect(q?.message).toContain('The line of ZZ Test annex will then read Ask moved.')
     expect(q?.confirmLabel).toBe('Move it and ask')
   })
 
