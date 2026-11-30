@@ -242,7 +242,16 @@ async function readWordingAsk(documentId: string, doc: PaperSendRow): Promise<Qu
   if (doc.status === 'signed' || !(doc.signing_body_html ?? '').trim()) return null
   const book = await withSupabaseRetry(async () => supabase.from('contract_template_documents').select(WORDING_BOOK_COLUMNS).eq('document_name', doc.document_name), 'read the Contract library’s words for this paper')
   return wordingAskForCopy({
-    copy: { id: documentId, document_name: doc.document_name, status: doc.status ?? '', signing_body_html: doc.signing_body_html ?? null, signing_body_format: doc.signing_body_format ?? '' },
+    copy: {
+      id: documentId,
+      document_name: doc.document_name,
+      status: doc.status ?? '',
+      signing_body_html: doc.signing_body_html ?? null,
+      signing_body_format: doc.signing_body_format ?? '',
+      // Left as they were read: a read that did not ask for them leaves both out, and the ask is the plain one.
+      applied_contract_template_document_id: doc.applied_contract_template_document_id,
+      applied_text_version_id: doc.applied_text_version_id,
+    },
     templateDocuments: (book ?? []) as unknown as QuickSendBookRow[],
   })
 }
@@ -267,15 +276,28 @@ type PaperSendRow = {
   status?: string | null
   signing_body_html?: string | null
   signing_body_format?: string | null
+  /** The library paper the copy came from and the wording of it the copy names (finding 600). */
+  applied_contract_template_document_id?: string | null
+  applied_text_version_id?: string | null
 }
 // The signer's columns join the generated types with the push's types PR; until then the list is a plain string.
 const PAPER_SEND_COLUMNS: string = 'person_name, document_name, signer_name, signer_title, signer_email, party_name'
 /** With the copy's own words, for the one read that compares them. The kept signer's read leaves them where they are. */
-const PAPER_SEND_COLUMNS_WITH_WORDS: string = `${PAPER_SEND_COLUMNS}, status, signing_body_html, signing_body_format`
+const PAPER_SEND_COLUMNS_WITH_WORDS: string = `${PAPER_SEND_COLUMNS}, status, signing_body_html, signing_body_format, applied_contract_template_document_id, applied_text_version_id`
 
 async function readPaperSendRow(documentId: string, withWords = false): Promise<PaperSendRow> {
   const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select(withWords ? PAPER_SEND_COLUMNS_WITH_WORDS : PAPER_SEND_COLUMNS).eq('id', documentId).single(), 'read the paper')
   return row as unknown as PaperSendRow
+}
+
+/**
+ * The words a saved copy holds, for **Read the paper** in the send window (finding 604). Read fresh at each press: a
+ * copy that waits can be rewritten. Throws with the reason.
+ */
+export async function readPaperWords(documentId: string): Promise<{ body: string; format: string }> {
+  const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select('signing_body_html, signing_body_format').eq('id', documentId).single(), 'read the paper’s words')
+  const words = row as unknown as { signing_body_html: string | null; signing_body_format: string | null }
+  return { body: words.signing_body_html ?? '', format: (words.signing_body_format ?? '').trim() || 'html' }
 }
 
 function keptSignerOf(doc: PaperSendRow): KeptSigner {
