@@ -427,6 +427,10 @@ by line after that day's walk of five of them.
   That signed copy stays for good: a signed paper has had no delete press since v2.8984. So the ZZ Test development's *Papers for this site* and its proof count one more signed line than before this walk.
   By the walker's report, not read back: one `sent_documents` row for the packet's download at 07:47 UTC, and three sends to an example.com address at 07:41, 07:57 and 07:59 UTC, each refused by the mail service, so no email left the building.
   The paper carried the **Secrecy agreement** tick from 07:50 to 07:52 UTC. A tick on or off writes no version, as the trigger's rule says, and the paper is gone, so nothing of the tick stays.
+- From the re-run of the signing road on 2026-11-30 (run 14, 09:08 to 09:12 UTC), made straight after `send-contract-for-signature` and `accept-contract` were deployed for v2.9054: one library paper, *ZZ Test signing road rerun*, made, sent, signed as the vendor and deleted (rows 25, 29 and 30).
+  Read through the dev seat on 2026-11-30: two `contract_text_versions` rows under its name, its save at 09:08 UTC and its delete at 09:12 UTC; and the signed copy, `person_contract_documents` row `e5833aba`, signed for the ZZ Test supply house.
+  That signed copy stays for good too, so the ZZ Test development's *Papers for this site* reads four signed papers, and its packet lists four.
+  By the walker's report, not read back: one send to an example.com address at 09:09 UTC, refused by the mail service. No link was made by hand, no file was saved, and the packet's download was not pressed.
 
 ## When a take-back is built
 
