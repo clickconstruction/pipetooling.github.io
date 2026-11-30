@@ -29,6 +29,7 @@ import {
 } from '../../lib/contractBodyFormat'
 import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
+import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 // On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
@@ -805,21 +806,23 @@ export function ContractBookModal({
                 <label htmlFor="contract-book-add-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Library body (optional)
                 </label>
-                <textarea id="contract-book-add-library-body"
-                  value={addBody}
-                  onChange={(e) => setAddBody(e.target.value)}
-                  disabled={addSaving}
-                  rows={16}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 4,
-                    resize: 'vertical',
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box',
-                  }}
-                />
+                <PaperWordsWithRead body={addBody} format={addBookFormat} name="add">
+                  <textarea id="contract-book-add-library-body"
+                    value={addBody}
+                    onChange={(e) => setAddBody(e.target.value)}
+                    disabled={addSaving}
+                    rows={16}
+                    style={{
+                      width: '100%',
+                      padding: '0.5rem',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 4,
+                      resize: 'vertical',
+                      fontFamily: 'inherit',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </PaperWordsWithRead>
               </div>
               {/* The words come first. What the paper is kept under folds below them, and the fold's own line says what is in it (punch list #459, step 2). */}
               <details data-testid="contract-book-add-facts" open={addFactsOpen} onToggle={(e) => setAddFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
@@ -1317,20 +1320,22 @@ export function ContractBookModal({
                         <label htmlFor="contract-book-edit-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                           Library body
                         </label>
-                        <textarea id="contract-book-edit-library-body"
-                          value={editBody}
-                          onChange={(e) => setEditBody(e.target.value)}
-                          rows={18}
-                          style={{
-                            width: '100%',
-                            padding: '0.5rem',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 4,
-                            resize: 'vertical',
-                            fontFamily: 'inherit',
-                            boxSizing: 'border-box',
-                          }}
-                        />
+                        <PaperWordsWithRead body={editBody} format={editBookFormat} name="edit">
+                          <textarea id="contract-book-edit-library-body"
+                            value={editBody}
+                            onChange={(e) => setEditBody(e.target.value)}
+                            rows={18}
+                            style={{
+                              width: '100%',
+                              padding: '0.5rem',
+                              border: '1px solid var(--border-strong)',
+                              borderRadius: 4,
+                              resize: 'vertical',
+                              fontFamily: 'inherit',
+                              boxSizing: 'border-box',
+                            }}
+                          />
+                        </PaperWordsWithRead>
                       </div>
                       <details data-testid="contract-book-edit-facts" open={editFactsOpen} onToggle={(e) => setEditFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
                         <summary style={{ cursor: 'pointer', fontSize: '0.875rem' }}>

@@ -34,6 +34,10 @@ Under the words is a fold named **The paper's facts**. The fold's line says who 
 
 The fold also holds **HTML** and **Markdown**. Pick one only for words that already carry their own markup.
 
+Beside the box is **As the signer reads it**. That pane shows the words as the signing page will draw them, while you type. Nothing has to be saved first.
+
+Three presses above the box pick what you see. **Write** shows the box alone. **Read** shows the signer's view alone. The press **Both** shows the two side by side. On a narrow screen the signer's view sits under the box.
+
 The app says the paper is in the library, and names its packet. The form closes and the paper's row shows in the list.
 
 **Save** says what is missing when it cannot go. It names the box.
