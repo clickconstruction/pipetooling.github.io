@@ -108,7 +108,8 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByText('Sub NDA')).toBeTruthy()
     expect(screen.getByText("A job's secrecy paper for the people you bring onto it. Four levels, seven topics.")).toBeTruthy()
     expect(screen.getByText('Draft, not published')).toBeTruthy()
-    expect(screen.getByText('Not read by an attorney')).toBeTruthy()
+    // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
+    expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
     expect(screen.queryByText('Step 1 of 11')).toBeNull()
     expect(screen.getByText('Insurance requirements for subs')).toBeTruthy()
     expect(screen.getByText('What each sub must carry on a job you run as the GC. One sheet a job.')).toBeTruthy()
@@ -132,11 +133,11 @@ describe('DocumentsBuilderTab', () => {
     expect(rule).toContain('min-height: 44px !important')
   })
 
-  it('says a published builder’s revision and who read it', async () => {
+  it('says a published builder’s revision, and draws no read chip even on a row that kept a mark', async () => {
     const draft = JSON.parse(JSON.stringify(SECRECY_PAPER_FIXTURE))
     open({ read: holding(subNda({ published: draft, revision: 2, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })) })
     expect(await screen.findByText('Published, revision 2')).toBeTruthy()
-    expect(screen.getByText('Read by Avery Stone, Nov 20')).toBeTruthy()
+    expect(screen.queryByText(/Read by Avery Stone/)).toBeNull()
     expect(screen.queryByText('Changes not published')).toBeNull()
   })
 
@@ -208,7 +209,8 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByText('Step 1 of 11')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Before you start')
     expect(screen.getByText(/Nobody is asked to sign\./)).toBeTruthy()
-    expect(screen.getByText('Not read by an attorney')).toBeTruthy()
+    // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
+    expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '‹ Document builder' }))
     expect(where()).toBe('?tab=builder')
     expect(screen.getByRole('button', { name: 'Open Sub NDA' })).toBeTruthy()

@@ -37,7 +37,7 @@ The first draft is placeholder words, for you to change. Nobody outside sees a d
 - {{chip:gray|Draft, not published}} means nobody outside has seen it.
 - {{chip:green|Published, revision 2}} names the copy everyone outside sees.
 - {{chip:yellow|Changes not published}} means the draft has moved on from that copy.
-- {{chip:yellow|Not read by an attorney}} means nobody has marked this revision as read. A new revision is unread again.
+- {{chip:yellow|Not checked by your insurance agent}} is on the insurance builder alone. It means nobody has marked this revision as checked. A new revision is unchecked again.
 
 ## Change the Sub NDA's words
 
@@ -88,7 +88,7 @@ A list **Before this can be published** shows while something is missing. Fix ea
 
 Press **Marks are on** to read the flow as a GC does. Press it again to type.
 
-To mark a revision as read, press **Mark it read** on the bar. Type the attorney's name and press the blue button. A new revision is unread again.
+The Sub NDA's bar has no read mark. Every word in it is a placeholder until an attorney sets it.
 
 ## When someone else changed it
 
