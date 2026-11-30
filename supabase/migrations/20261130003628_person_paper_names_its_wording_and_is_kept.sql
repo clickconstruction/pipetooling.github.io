@@ -14,7 +14,8 @@ SET lock_timeout = '3s';
 --   1) person_contract_documents gains applied_text_version_id: the contract_text_versions row whose words the copy
 --      carries, or null when its words are no kept wording of that paper (changed for this send, a form, a link alone).
 --      A trigger sets it whenever the copy's words, their format or its paper are written, so every road that writes a
---      copy is covered and no client names it. Existing rows are NOT backfilled: an UPDATE of every paper would fire
+--      copy is covered and no client names it. A copy that stops naming its paper with its words untouched (a packet
+--      unassigned) keeps the wording it named. Existing rows are NOT backfilled: an UPDATE of every paper would fire
 --      the table's other triggers. A reader matches an older copy by its words.
 --   2) person_contract_documents_removed: one row for a copy that was out (sent, signed or received) and is deleted,
 --      written by a trigger on the delete, whatever road deleted it. It keeps the words, who it went to, the dates,
@@ -33,7 +34,7 @@ ALTER TABLE public.person_contract_documents
   ADD COLUMN IF NOT EXISTS applied_text_version_id uuid REFERENCES public.contract_text_versions(id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN public.person_contract_documents.applied_text_version_id IS
-  'The contract_text_versions row (source_kind contract_book) whose words this copy carries: the newest kept wording of applied_contract_template_document_id whose body and format equal signing_body_html and signing_body_format. Null when the copy''s words are no kept wording of that paper (changed for this send), when it has no words (a form, a link alone) or no library paper. Set by the trigger person_paper_names_its_wording on every write of those three columns; never by a client. Rows older than the column are null until their words are next written.';
+  'The contract_text_versions row (source_kind contract_book) whose words this copy carries: the newest kept wording of applied_contract_template_document_id whose body and format equal signing_body_html and signing_body_format. Null when the copy''s words are no kept wording of that paper (changed for this send), when it has no words (a form, a link alone) or no library paper. Set by the trigger person_paper_names_its_wording on every write of those three columns; never by a client. A copy whose paper pointer is cleared with its words untouched (a packet unassigned) keeps the wording it named. Rows older than the column are null until their words are next written.';
 
 CREATE INDEX IF NOT EXISTS person_contract_documents_applied_text_version_idx
   ON public.person_contract_documents (applied_text_version_id)
@@ -46,6 +47,16 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  -- A copy that stops naming its paper with its words untouched keeps the wording it named: unassigning a packet
+  -- clears applied_contract_template_document_id on the person's copies, and their words are what they were.
+  IF TG_OP = 'UPDATE'
+     AND NEW.applied_contract_template_document_id IS NULL
+     AND OLD.applied_contract_template_document_id IS NOT NULL
+     AND NEW.signing_body_html IS NOT DISTINCT FROM OLD.signing_body_html
+     AND NEW.signing_body_format IS NOT DISTINCT FROM OLD.signing_body_format THEN
+    NEW.applied_text_version_id := OLD.applied_text_version_id;
+    RETURN NEW;
+  END IF;
   NEW.applied_text_version_id := NULL;
   IF NEW.applied_contract_template_document_id IS NOT NULL AND btrim(COALESCE(NEW.signing_body_html, '')) <> '' THEN
     SELECT v.id INTO NEW.applied_text_version_id

@@ -4,7 +4,8 @@
 -- first trigger and under the wider one alike:
 --   B) a copy made with the paper's words names that wording; after the paper's words change the old copy still names
 --      the old wording and a new copy names the new one; words that are no kept wording name none; so do another
---      format, no library paper and no words; words written back name their wording again; and the mutant, the trigger
+--      format, no library paper and no words; words written back name their wording again; a copy that stops naming
+--      its paper with its words untouched keeps the wording it named; and the mutant, the trigger
 --      dropped inside a savepoint, where a copy names nothing.
 --   C) an unsent copy that is deleted leaves no record; a sent one and a signed one leave theirs, with their words, who
 --      they went to and the wording they named; a copy put back under its id and removed again is written over, never
@@ -64,6 +65,14 @@ UPDATE public.person_contract_documents SET signing_body_html = 'Terms, changed 
 SELECT ppk.same('... and words changed away from it name none', ppk.named('00000000-0000-0000-0000-0000000e1c03'), '(none)');
 UPDATE public.person_contract_documents SET note = 'a write of another column' WHERE id = '00000000-0000-0000-0000-0000000e1c01';
 SELECT ppk.same('a write of another column leaves the name as it was', ppk.named('00000000-0000-0000-0000-0000000e1c01'), 'Terms, first.');
+
+-- Unassigning a packet clears the copy's paper and leaves its words: the wording it named stays named.
+UPDATE public.person_contract_documents SET applied_contract_template_document_id = NULL WHERE id = '00000000-0000-0000-0000-0000000e1c01';
+SELECT ppk.same('a copy that stops naming its paper keeps the wording it named', ppk.named('00000000-0000-0000-0000-0000000e1c01'), 'Terms, first.');
+UPDATE public.person_contract_documents SET signing_body_html = 'Terms, typed over with no paper.' WHERE id = '00000000-0000-0000-0000-0000000e1c01';
+SELECT ppk.same('... until its words are written with no paper to name', ppk.named('00000000-0000-0000-0000-0000000e1c01'), '(none)');
+UPDATE public.person_contract_documents SET signing_body_html = 'Terms, first.', applied_contract_template_document_id = '00000000-0000-0000-0000-0000000e1bd1' WHERE id = '00000000-0000-0000-0000-0000000e1c01';
+SELECT ppk.same('... and it names its wording again once it names its paper', ppk.named('00000000-0000-0000-0000-0000000e1c01'), 'Terms, first.');
 
 SAVEPOINT mutant_b;
 DROP TRIGGER person_paper_names_its_wording ON public.person_contract_documents;
