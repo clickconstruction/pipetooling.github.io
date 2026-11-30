@@ -5863,6 +5863,21 @@ button.lienCalNoHours:hover { text-decoration: underline; }
     min-width: min(100%, 20rem);
   }
 }
+/* On a phone the box's own row wraps (finding 572). Its chips squeezed the type box to its least width, so the hint
+   read *Search HC* and a typed number had no room to draw. The type box now asks for 7.5rem, which leaves room for
+   the round presses beside it, and a chip that does not fit drops to a second line inside the box. The line set in
+   the box's own style asks for 6rem, so this one is marked to win over it. */
+@media (max-width: 640px) {
+  .stagesSearchBox {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-bottom: 0.25rem;
+    padding-top: 0.25rem;
+  }
+  .stagesSearchBox > input[type='text'] {
+    flex-basis: 7.5rem !important;
+  }
+}
 /* Put a GC on notice (v2.4540): the row the "N look wrong" list jumped to stays lit for a moment. */
 @keyframes gcNoticeRowFlash {
   0%, 100% { background: var(--bg-amber-tint); }
