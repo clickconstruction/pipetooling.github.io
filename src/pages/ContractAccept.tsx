@@ -21,7 +21,8 @@ import { ValueLine, ValueLines, WorkedOutValue } from '../components/valuesInPla
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry } from '../utils/errorHandling'
-import { contractLinkErrorWords } from '../lib/contractAcceptLink'
+import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords } from '../lib/contractAcceptLink'
+import { showsUnfilledBlank } from '../lib/contracts/plainPaperBlanks'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
@@ -435,6 +436,26 @@ export default function ContractAccept() {
   }
 
   if (!payload) return null
+
+  // A plain paper whose words still show a blank is not offered to sign (punch list #457, step 2). No road sends one
+  // while this page fills no blank, and this is the last stop for a road that did: the signer never reads braces.
+  if (!payload.clause_paper && !payload.form && showsUnfilledBlank(payload.signing_body_html)) {
+    return (
+      <AuthPublicLandingLayout
+        titleLinkText="Click Plumbing and Electrical"
+        titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+      >
+        <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
+          <div className="auth-public-landing__signin-box">
+            <h1 style={{ fontSize: '1.25rem' }}>Contract</h1>
+            <p role="alert" data-testid="paper-shows-blank" style={{ color: 'var(--text-red-700)' }}>
+              {CONTRACT_PAPER_NOT_READY_WORDS}
+            </p>
+          </div>
+        </div>
+      </AuthPublicLandingLayout>
+    )
+  }
 
   const hasRenderableSigningBody = contractBodyHasRenderableDisplay(
     payload.signing_body_html,

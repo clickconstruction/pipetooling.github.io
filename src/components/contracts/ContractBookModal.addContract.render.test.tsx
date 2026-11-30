@@ -233,3 +233,46 @@ describe('the delete’s confirm says what stays (finding 527)', () => {
     expect((await confirmFor(undefined)).textContent).toBe('Copies people already hold stay, signed ones too. Only the library’s entry goes.')
   })
 })
+
+describe('the words first, and a new paper on plain text (punch list #459, step 2)', () => {
+  const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('Add Contract opens on Plain text, and a save keeps the words as plain text (finding 666)', async () => {
+    open(ONE)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    const format = within(screen.getByRole('group', { name: 'Library body format' }))
+    expect(['HTML', 'Plain text', 'Markdown'].map((name) => format.getByRole('button', { name }).getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+    fireEvent.change(screen.getByLabelText('Document name'), { target: { value: 'ZZ Test plain paper' } })
+    fireEvent.change(screen.getByLabelText('Library body (optional)'), { target: { value: 'A first line.\n\nA second line.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(paperWrites()).toHaveLength(1))
+    expect(paperWrites()[0]!.row).toMatchObject({ document_name: 'ZZ Test plain paper', book_body_format: 'plain', book_body_html: 'A first line.\n\nA second line.' })
+  })
+
+  it('Add Contract: the words stand above the fold of facts, and the fold’s line says what it holds', () => {
+    open(ONE)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    const fold = screen.getByTestId('contract-book-add-facts')
+    expect(before(screen.getByLabelText('Document name'), screen.getByLabelText('Library body (optional)'))).toBe(true)
+    expect(before(screen.getByLabelText('Library body (optional)'), fold)).toBe(true)
+    for (const label of ['Canonical document URL (optional)', 'Tags (comma-separated)', 'Audience']) expect(fold.contains(screen.getByLabelText(label)), label).toBe(true)
+    expect(fold.contains(screen.getByRole('group', { name: 'Library body format' }))).toBe(true)
+    expect((fold as HTMLDetailsElement).open).toBe(false)
+    expect(fold.querySelector('summary')!.textContent).toBe('The paper’s facts For staff, no tags, kept as plain text.')
+    fireEvent.change(screen.getByLabelText('Tags (comma-separated)'), { target: { value: 'vendor, site' } })
+    fireEvent.change(screen.getByLabelText('Audience'), { target: { value: 'sub' } })
+    expect(fold.querySelector('summary')!.textContent).toBe('The paper’s facts For subs, 2 tags, kept as plain text.')
+  })
+
+  it('Edit: the words stand above the fold, and a paper kept as HTML stays HTML', async () => {
+    open(ONE, [doc()])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+    const fold = screen.getByTestId('contract-book-edit-facts')
+    expect(before(screen.getByLabelText('Library body'), fold)).toBe(true)
+    expect(fold.contains(screen.getByLabelText('Tags (comma-separated)'))).toBe(true)
+    const format = within(screen.getByRole('group', { name: 'Library body format' }))
+    expect(format.getByRole('button', { name: 'HTML' }).getAttribute('aria-pressed')).toBe('true')
+    expect(fold.querySelector('summary')!.textContent).toContain('kept as HTML.')
+  })
+})

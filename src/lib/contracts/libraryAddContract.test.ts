@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, companyHoldersByPaper, editPacketWords, libraryDeleteStaysWords, librarySavedWords, packetDeleteStaysWords, packetDeletedWords, packetSavedWords, startingPacket } from './libraryAddContract'
+import { ADD_CONTRACT_WORDS, BODY_FORMAT_HINT, NEW_PACKET, NEW_PAPER_FORMAT, PAPER_FACTS_WORDS, addContractRefusal, paperFactsSummary, companyHoldersByPaper, editPacketWords, libraryDeleteStaysWords, librarySavedWords, packetDeleteStaysWords, packetDeletedWords, packetSavedWords, startingPacket } from './libraryAddContract'
 import { plainWordsFailures } from '../plainWords'
 
 describe('the packet pick opens on nobody’s packet (finding 518)', () => {
@@ -140,5 +140,21 @@ describe('the words pass the plain-words rules', () => {
       libraryDeleteStaysWords(null),
     ]
     for (const line of lines) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})
+
+describe('the words first, and the facts in a fold (punch list #459, step 2)', () => {
+  it('a new paper’s words start on plain text (finding 666)', () => {
+    expect(NEW_PAPER_FORMAT).toBe('plain')
+  })
+
+  it('the fold’s own line says what is in it, so folding hides nothing', () => {
+    expect(paperFactsSummary({ audience: 'staff', tags: 0, secrecy: false, format: 'plain', hasLink: false, hasVersionDate: false })).toBe('For staff, no tags, kept as plain text.')
+    expect(paperFactsSummary({ audience: 'sub', tags: 1, secrecy: true, format: 'html', hasLink: true, hasVersionDate: true })).toBe('For subs, 1 tag, a secrecy agreement, a link to its file, a version date set by hand, kept as HTML.')
+    expect(paperFactsSummary({ audience: 'customer', tags: 3, secrecy: false, format: 'markdown', hasLink: false, hasVersionDate: false })).toBe('For a customer, 3 tags, kept as Markdown.')
+  })
+
+  it('the words a first-timer reads are plain', () => {
+    for (const words of [BODY_FORMAT_HINT, PAPER_FACTS_WORDS.heading, paperFactsSummary({ audience: 'staff', tags: 0, secrecy: false, format: 'plain', hasLink: false, hasVersionDate: false })]) expect(plainWordsFailures(words), words).toEqual([])
   })
 })

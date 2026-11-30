@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, which job, pick the job, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
+keywords: document builder, which job, pick the job, find a job, find by address, address, secrecy on, secrecy off, site, secrecy agreement, our own people, outside companies, send a paper, pick another job, picked, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
 The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
@@ -11,7 +11,7 @@ Only a dev sees the tab for now. The first builder is the Sub NDA. That paper is
 
 The second builder is the insurance sheet for a job's subs. See [set the insurance a job's subs must carry](/help/set-the-insurance-a-jobs-subs-must-carry).
 
-The Sub NDA opens on **Which job?**. You pick the job first, and the job's own settings make its paper.
+The Sub NDA opens on **Which job?**. You pick the job first, and the job's site opens with its secrecy papers.
 
 Every word in the builder's own screens is a placeholder.
 
@@ -28,7 +28,7 @@ The Sub NDA opens on **Which job?**. The insurance builder opens on its own shee
 
 ## Pick the job for a Sub NDA
 
-The work goes in four steps. You pick the job, set the levels, review the paper and require it on the job.
+The work goes in three steps. You pick the job, ask our own people, and send each outside company its paper.
 
 **Which job?** is the first step. The list holds the jobs that name a GC, newest first.
 
@@ -40,27 +40,50 @@ Each line leads with the job's address. The job's name, number and GC are under 
 
 The box looks through every job once you type two letters. A job with no GC shows under the list. So does a job older than the list.
 
-## Read how far a job's paper has come
+The list folds to the job you picked. Its line is marked {{chip:blue|Picked}}. Press {{button:outline-blue|Pick another job}} to open the list again.
 
-A chip on each job's line says how far its paper has come. The words beside the job's GC say the rest.
+The address keeps the job you picked. A reload lands on the same job, at the head of the card.
 
-- {{chip:gray|Not started}} means the job has no secrecy paper yet.
-- {{chip:gray|Asked the GC}} means the builder was sent to the job's GC. The line names the day, like *asked Nov 29*.
-- {{chip:green|Required}} means the job requires the paper. The line counts who signed, like *2 of 3 signed*.
+## Read whether secrecy is on for a job's site
 
-A send about all of a GC's jobs marks each of their jobs as asked.
+A job happens at a site. The site is the job's address, or its development. A chip on each job's line says where the site stands.
 
-The job's own settings window opens over the list. The window is the one on the job's Documents tab. See [Set a job's settings for a paper](/help/require-papers-before-a-job-opens#set-a-job-s-settings-for-a-paper).
+- {{chip:gray|Secrecy off}} means no paper is asked of anyone at the site.
+- {{chip:green|Secrecy on}} means our own people sign a paper before a job there opens. The line names the day and counts who signed, like *3 people have signed*.
+- {{chip:gray|No site}} means the job has no address on file.
 
-- A job with no such paper yet walks the levels. The review's button requires the paper on the job.
-- A job that already requires the paper opens on one page. You change its levels there.
-- The window asks **Which paper is it built from?** when the Contract library holds more than one.
+Two jobs at one address read the same.
 
-Press **Close** to go back to the list. Nothing is saved until the window's own blue button.
+## Tick a paper as a secrecy agreement
 
-The address keeps the job you picked. A reload opens the same job's window again.
+A site can only ask for a paper that is ticked **Secrecy agreement** in the Contract library. A yellow note at the top of **Which job?** shows while no paper has the tick.
 
-A yellow note at the top of **Which job?** shows when the Contract library has no paper built from settings. No job's window opens until the library has one. Press **Open Contracts and clauses** in the note to make one.
+1. Press {{button:outline-blue|Open the Contract library}} in the note.
+2. Press **Edit** on the paper.
+3. Tick **Secrecy agreement** and save.
+
+The note goes once a paper is ticked. The site's panel then lists the paper.
+
+## Ask our own people at the site
+
+**Our own people** is the second step. It opens under the job you picked.
+
+A job with its own address shows **Secrecy on this site**. Press {{button:blue|Turn on secrecy for this site}} and pick the paper. Every job at the address then stays shut to our people until each signs once.
+
+A job in a development is turned on from the development's page. Press **Open the development** to go there.
+
+The same block is on the job's Documents tab. See [Ask for one paper across a whole site](/help/require-papers-before-a-job-opens#ask-for-one-paper-across-a-whole-site).
+
+## Send an outside company its paper
+
+**Outside companies** is the third step. A supply house signs its own paper for the site. So does a sub that is a company.
+
+1. Press the button that names the paper, like {{button:outline|Send Vendor paper}}.
+2. Pick who the paper is with.
+3. Press **Which site is it for?** in the window and pick the job's address. The card names the address to pick.
+4. Press the window's send button.
+
+Each paper ticked **Secrecy agreement** has its own button. {{button:blue|Send a paper}} under them sends any other paper.
 
 ## Load a builder's first draft
 
@@ -87,7 +110,7 @@ The builder's own words are its standard words. The standard words sit behind on
 2. Press any words on the right side and type over them.
 3. Wait for the bar to read *Draft saved*.
 
-The standard words do not reach a job's paper yet. A job's paper is built from its Contract library entry. A yellow note at the top of the screen says so.
+The standard words do not reach a job's paper. The company's secrecy papers are in the Contract library. A yellow note at the top of the screen says so.
 
 The standard words have two sides. The right side is what a GC sees. The left side has two views behind a switch. **Edit** is the map and what changed. **Share** is the link and the send.
 
@@ -244,7 +267,7 @@ On the GC's page, the button goes grey once their picks are sent. The button wak
 
 ## Walk the Sub NDA
 
-The right side of the standard words is a flow of eleven steps in one frame. A job's settings window walks the same kind of flow for that job. The bar at the top has one dash for each step. Press a dash to open that step.
+The right side of the standard words is a flow of eleven steps in one frame. The bar at the top has one dash for each step. Press a dash to open that step.
 
 1. Read *Before you start*.
 2. Tick **I have read this.** No later step opens until you do.
@@ -279,4 +302,4 @@ The last step lists every topic with a small track. A dot marks the topic's leve
 
 *What this site must have* lists what the paper asks of the site as it now stands. Hold that list against the real site.
 
-On the standard words, the button on the review requires nothing of anyone. What you pick on the sliders there is not saved. In a job's settings window, the review's button requires the paper on that job.
+On the standard words, the button on the review requires nothing of anyone. What you pick on the sliders there is not saved.

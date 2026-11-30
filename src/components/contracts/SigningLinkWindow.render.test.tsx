@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+/**
+ * The signing link, shown (punch list #458, step 1): the link as a code to scan and a link to copy, and a line that
+ * says Waiting, Opened and Signed by reading the paper's row by itself. Every name here is made up.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import type { SigningLinkRow } from '../../lib/contracts/signingLinkWatch'
+
+const io = vi.hoisted(() => ({
+  rows: [] as Array<unknown>,
+  reads: [] as string[],
+  fail: false,
+}))
+
+// The window reads every few seconds; the test reads every few milliseconds, on the same real timer.
+vi.mock('../../lib/contracts/signingLinkWatch', async (actual) => ({ ...(await actual<typeof import('../../lib/contracts/signingLinkWatch')>()), SIGNING_LINK_READ_MS: 15 }))
+vi.mock('../../lib/contracts/personPaperSendIo', () => ({
+  readSigningLinkRow: async (documentId: string) => {
+    io.reads.push(documentId)
+    if (io.fail) throw new Error('offline')
+    // Each read takes the next row; the last one stays.
+    return (io.rows.length > 1 ? io.rows.shift() : io.rows[0]) ?? null
+  },
+}))
+
+import { SigningLinkWindow } from './SigningLinkWindow'
+
+const row = (over: Partial<SigningLinkRow> = {}): SigningLinkRow => ({ status: 'sent', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, signer_printed_name: null, ...over })
+const URL = 'https://x/contract/accept?t=new'
+
+function open(over: Partial<Parameters<typeof SigningLinkWindow>[0]> = {}) {
+  const onClose = vi.fn()
+  const onSigned = vi.fn()
+  renderWithProviders(<SigningLinkWindow url={URL} documentId="d2" paperName="Site secrecy agreement" withName="Lena Park" before={null} pressLabel="Show the signing link" onClose={onClose} onSigned={onSigned} {...over} />)
+  return { onClose, onSigned }
+}
+
+const stateOf = () => screen.getByTestId('signing-link-state')
+
+beforeEach(() => {
+  io.rows = [row()]
+  io.reads = []
+  io.fail = false
+})
+
+describe('SigningLinkWindow', () => {
+  it('shows the paper, who it is with, the code, the link and how long it works', async () => {
+    open()
+    const win = screen.getByRole('dialog', { name: 'Signing link' })
+    expect(win.textContent).toContain('Site secrecy agreement')
+    expect(win.textContent).toContain('with Lena Park')
+    expect(win.textContent).toContain('A new link was made. The link sent before has stopped working.')
+    expect(screen.getByRole('img', { name: 'Signing code for Site secrecy agreement' })).toBeTruthy()
+    expect(win.textContent).toContain('Lena Park points a phone camera at the code.')
+    expect((screen.getByLabelText('The signing link') as HTMLInputElement).value).toBe(URL)
+    expect(win.textContent).toMatch(/The link works until [A-Z][a-z]{2} \d{1,2}\. Close this window and the code is gone\. Press Show the signing link for a new one\./)
+    await waitFor(() => expect(io.reads.length).toBeGreaterThan(0))
+    expect(io.reads[0]).toBe('d2')
+  })
+
+  it('says Waiting, then Opened, then Signed by, with no press, and tells the list once', async () => {
+    io.rows = [
+      row(),
+      row({ signer_last_viewed_at: '2026-11-30T20:14:00Z' }),
+      row({ status: 'signed', signer_last_viewed_at: '2026-11-30T20:14:00Z', signer_consented_at: '2026-11-30T20:16:00Z', signed_at: '2026-11-30', signer_printed_name: 'Lena Park' }),
+    ]
+    const { onSigned } = open()
+    expect(stateOf().textContent).toContain('Waiting')
+    expect(stateOf().textContent).toContain('Nobody has opened it yet.')
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
+    expect(stateOf().textContent).toContain('Signed by Lena Park')
+    expect(stateOf().textContent).toContain('Signed Nov 30 at 2:16 PM.')
+    expect(onSigned).toHaveBeenCalledTimes(1)
+    // A signed paper is read no more.
+    const reads = io.reads.length
+    await new Promise((r) => setTimeout(r, 60))
+    expect(io.reads.length).toBe(reads)
+  })
+
+  it('an opened stamp the row already had does not read as opened', async () => {
+    io.rows = [row({ signer_last_viewed_at: '2026-11-20T15:00:00Z' })]
+    open({ before: '2026-11-20T15:00:00Z' })
+    await waitFor(() => expect(io.reads.length).toBeGreaterThan(1))
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
+  })
+
+  it('with no stamp handed in, the first read stands in for it', async () => {
+    io.rows = [row({ signer_last_viewed_at: '2026-11-20T15:00:00Z' }), row({ signer_last_viewed_at: '2026-11-30T20:14:00Z' })]
+    open({ before: undefined })
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('opened'))
+    expect(stateOf().textContent).toContain('Opened 2:14 PM')
+    expect(stateOf().textContent).toContain('Lena Park opened the paper. It is not signed yet.')
+  })
+
+  it('a paper taken back says its link does not work', async () => {
+    io.rows = [null]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('gone'))
+    expect(stateOf().textContent).toContain('This paper was taken back or replaced. Its link does not work.')
+  })
+
+  it('a read that fails says the line is not reading, and that the code still works', async () => {
+    io.fail = true
+    open()
+    expect(await screen.findByText('This line is not reading right now. The code still works.')).toBeTruthy()
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
+  })
+
+  it('Copy the link copies the link and says so; a closed clipboard says to copy by hand', async () => {
+    const copied: string[] = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void copied.push(t) } })
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the link' }))
+    expect((await screen.findByTestId('signing-link-note')).textContent).toBe('Link copied.')
+    expect(copied).toEqual([URL])
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('closed')) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the link' }))
+    await waitFor(() => expect(screen.getByTestId('signing-link-note').textContent).toBe('The app could not reach the clipboard. Select the link and copy it.'))
+  })
+
+  it('Close, the × and Escape close it; a press outside does not', () => {
+    const { onClose } = open()
+    fireEvent.click(screen.getByRole('dialog', { name: 'Signing link' }).parentElement as HTMLElement)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close the signing link' }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(3)
+  })
+})

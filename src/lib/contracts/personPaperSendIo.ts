@@ -4,6 +4,7 @@
  * mode (the link comes back and nothing is emailed). Either mode mints a new link, so the one sent before stops working.
  * Browser io, not pure; the rules are `personPaperSend.ts`.
  */
+import { sendHoldForBlanks } from './plainPaperBlanks'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { QuickSendBookRow, QuickSendPlan } from '../contractsQuickSend'
@@ -12,6 +13,7 @@ import { onePersonIdForName, rosterEmailForName, sendWindowSender, type PersonPa
 import { isPartyPaperName } from './paperParty'
 import type { SendWindowParty } from '../documents/paperPartyPick'
 import type { PaperSiteColumns } from '../addresses/paperSite'
+import type { SigningLinkRow } from './signingLinkWatch'
 
 export type PersonPaperSendInput = {
   documentId: string
@@ -73,6 +75,20 @@ export async function sendPersonPaperForSignature(input: PersonPaperSendInput): 
 }
 
 /**
+ * A paper's row as the signing link's window reads it (punch list #458): where it stands, when the signing page was
+ * last opened, and who signed. Null when the paper is gone, such as one taken back. One try, with no retry of its
+ * own: the window reads again a few seconds later, and a wait behind a retry would only stack the reads.
+ */
+export async function readSigningLinkRow(documentId: string): Promise<SigningLinkRow | null> {
+  const data = await withSupabaseRetry<SigningLinkRow | null>(
+    async () => supabase.from('person_contract_documents').select('status, signer_last_viewed_at, signer_consented_at, signed_at, signer_printed_name').eq('id', documentId).maybeSingle(),
+    'read the signing link',
+    { maxRetries: 0 },
+  )
+  return data ?? null
+}
+
+/**
  * The write a quick-send pick deferred: fill the placeholder or insert the unsent row, returning the id the send
  * function needs. Called from Send email only. Throws on failure, and nothing is minted.
  */
@@ -90,6 +106,10 @@ export async function materializeQuickSendRow(pending: {
 }): Promise<string> {
   const { plan } = pending
   const source = plan.source
+  // A paper that holds a blank is not sent while no signer's page fills blanks (punch list #457, step 2): nobody
+  // signs a paper that shows braces. The reason is the kernel's, and the send window shows it.
+  const blankHold = sendHoldForBlanks(source.signingBodyHtml)
+  if (blankHold) throw new Error(blankHold)
   if (plan.kind === 'fill') {
     await withSupabaseRetry(
       async () =>

@@ -107,10 +107,11 @@ Sometimes the mail service refuses an address. The paper is still made, and its 
 - The next line is the mail service's own reason.
 - **The signing link** sits in a box under it.
 
-You have two ways on.
+You have three ways on.
 
 1. Fix the address in **Signer email** and press **Send email** again. The same paper goes to the new address.
 2. Or press **Copy the signing link** and send the link yourself, by text or by your own email.
+3. Or turn the screen to the person. The same link is drawn as a code under the box, and their phone's camera reads it.
 
 Press **Close** when you are done. The paper's line is on the list.
 

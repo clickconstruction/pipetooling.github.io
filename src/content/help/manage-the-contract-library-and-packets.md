@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -25,7 +25,14 @@ There is one entry per library document. This is the Contract Book. Each entry s
 1. Press {{button:green|Add Contract}}.
 2. Pick its packet under **Packet**. With more than one packet, none is picked for you.
 3. Type the paper's name under **Document name**.
-4. Press **Save**.
+4. Type or paste the paper's words under **Library body**. The box is right under the name.
+5. Press **Save**.
+
+The words start as **Plain text**. Each line stays as you typed it, and a blank line starts a new paragraph. The signer reads the lines the same way.
+
+Under the words is a fold named **The paper's facts**. The fold's line says who the paper is for, its tags and how its words are kept. Press the line to open the fold and change any of them.
+
+The fold also holds **HTML** and **Markdown**. Pick one only for words that already carry their own markup.
 
 The app says the paper is in the library, and names its packet. The form closes and the paper's row shows in the list.
 
@@ -72,6 +79,12 @@ Press {{button:outline|History}} on a paper. Its own page opens in place of the 
 The top says the paper's packet, the version that stands today and how many copies were sent.
 
 **Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
+
+Each version says how many copies carry it. The same line says how many are signed and how many still wait.
+
+{{button:outline|Who signed}} opens the names under that version. Each name has the day it was signed and its own **Open the PDF**.
+
+Sometimes the paper's words are newer than what people signed. The top of the page then says how many signed an earlier version. {{button:outline|See who signed earlier}} lists them.
 
 {{button:outline|See what changed}} shows what a save took out and what it added, a paragraph at a time. It compares the version with the one before it.
 
@@ -126,6 +139,19 @@ Those facts are not in the **Tags** box, and an edit cannot take them off. The b
 **Edit** can change a kept paper's words. A save that changes them marks the paper. Its row then says its words were changed in the Contract library. No list that offers the paper reads it as read by an attorney. A save that changes the name, a tag or the date marks nothing.
 
 A job's own **Add a paper** still lists every paper. So does **Send a paper**.
+
+## A blank in a paper
+
+A paper can hold a blank. A blank is a short key in braces, like `{code_name}`. The app knows eight blanks.
+
+- **Who signs:** `{signer_name}` and `{signer_title}`.
+- **Our company:** `{company_name}`.
+- **The site:** `{code_name}`, `{site_address}`, `{site_contact_name}` and `{site_contact_phone}`.
+- **The base agreement:** `{base_signed_on}`.
+
+Braces round any other word print as typed.
+
+A paper that holds a blank cannot be sent yet. The send says so. The signer's page does not fill blanks yet. That page shows no paper that still has one.
 
 ## Packets: bundles you assign as a set
 
