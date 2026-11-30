@@ -136,6 +136,10 @@ describe('paperCopyLines', () => {
     expect(of('c2').body).toBe('<p>Second words.</p>')
     expect(of('c6').body).toBe('')
   })
+  it('offers a PDF for a standing copy with words, and for no removed copy or wordless one', () => {
+    expect([of('c1').hasPdf, of('c3').hasPdf]).toEqual([true, true])
+    expect([of('c6').hasPdf, of('r1').hasPdf, of('r2').hasPdf]).toEqual([false, false, false])
+  })
   it('counts the copies of each version, and the page’s totals', () => {
     expect(out.versions.map((v) => [v.title, v.copies])).toEqual([['Version 3', 2], ['Version 2', 1], ['Version 1', 2]])
     expect(paperCopyCounts(out.copies)).toEqual({ sent: 7, signed: 2, waiting: 3, removed: 2 })

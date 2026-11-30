@@ -9,6 +9,7 @@ import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
+import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
 import { EmptyState } from '../EmptyState'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
@@ -48,6 +49,21 @@ export function ContractPaperHistory({
   const [openId, setOpenId] = useState<string | null>(null)
   /** The copy whose own words, as it went, are open. */
   const [openCopyId, setOpenCopyId] = useState<string | null>(null)
+  /** The copy whose PDF is being asked for, and why the last ask for a copy's PDF was refused. */
+  const [pdfBusyId, setPdfBusyId] = useState<string | null>(null)
+  const [pdfRefusal, setPdfRefusal] = useState<{ id: string; why: string } | null>(null)
+
+  const openPdf = async (copyId: string) => {
+    setPdfBusyId(copyId)
+    setPdfRefusal(null)
+    try {
+      handPaperCopyPdf(await readPaperCopyPdf(copyId))
+    } catch (e) {
+      setPdfRefusal({ id: copyId, why: formatErrorMessage(e, 'Its PDF could not be opened.') })
+    } finally {
+      setPdfBusyId(null)
+    }
+  }
   const paperId = paper.id
   const paperName = paper.document_name
 
@@ -234,6 +250,7 @@ export function ContractPaperHistory({
                   {/* The copy's own words, as it went: the one place a copy changed for its send can be read. */}
                   {c.body ? (
                     <div style={{ marginTop: '0.4rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                       <button
                         type="button"
                         aria-expanded={openCopyId === c.id}
@@ -243,6 +260,18 @@ export function ContractPaperHistory({
                       >
                         {openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords}
                       </button>
+                      {/* A signed copy's PDF is the one kept for it. A copy that waits is drawn as it went. */}
+                      {c.hasPdf ? (
+                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.who}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                          {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
+                        </button>
+                      ) : null}
+                      </div>
+                      {pdfRefusal?.id === c.id ? (
+                        <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem', margin: '0.4rem 0 0' }}>
+                          {pdfRefusal.why}
+                        </p>
+                      ) : null}
                       {openCopyId === c.id ? (
                         <div data-copy-words style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
                           <ContractBodyDisplay format={c.format} bodyHtml={c.body} scrollStyles={{ maxHeight: 320 }} />
