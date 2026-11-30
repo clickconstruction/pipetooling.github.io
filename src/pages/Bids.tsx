@@ -193,6 +193,7 @@ export default function Bids() {
     bids,
     setBids,
     bidsLoaded,
+    bidsReadFailure,
     customers,
     setCustomers,
     lastContactFromEntries,
@@ -2055,6 +2056,8 @@ export default function Bids() {
           bids={peopleBids}
           sentScope={sentScope}
           loading={!bidsLoaded}
+          readFailure={bidsReadFailure}
+          onRetryRead={() => loadBids()}
           onNewBid={newBidPress}
           authUser={authUser}
           isDev={myRole === 'dev'}

@@ -30,6 +30,8 @@ const smoke = vi.hoisted(() => ({
   writes: [] as Array<{ table: string; op: string; payload: unknown; filters: Array<[string, unknown]> }>,
   /** Answer `bids` updates with no rows — what RLS does to a write it refuses. */
   refuseBidUpdates: false,
+  /** Answer every read of `bids` with this error (finding 607); null answers the rows. */
+  failBidsRead: null as null | Record<string, unknown>,
 }))
 
 vi.mock('../lib/supabase', async () => {
@@ -52,6 +54,7 @@ vi.mock('../lib/supabase', async () => {
         }
         const refused = rec.op === 'update' && table === 'bids' && smoke.refuseBidUpdates
         const list = refused ? [] : rows()
+        if (table === 'bids' && !rec.op && smoke.failBidsRead) return Promise.resolve({ data: null, error: smoke.failBidsRead, count: null })
         return Promise.resolve({ data: single ? (list[0] ?? null) : list, error: null, count: list.length })
       }
       const b: Record<string, unknown> = {}
@@ -808,5 +811,54 @@ describe('Bids page render smoke — an empty list names the next press (punch l
     await waitFor(() => expect(emptyLines()).toEqual(['Nothing is assigned to you on Plumbing. Bid Board lists every bid.']))
     fireEvent.click(within(document.querySelector('[data-empty-state]') as HTMLElement).getByRole('button', { name: 'Bid Board' }))
     await waitFor(() => expect(currentTab()).toBe('bid-board'))
+  })
+})
+
+/*
+ * Kept last in this file. With these cases ahead of them, three of the deep-link cases above read their bids twice
+ * after the Retry press here (a ring counted 2, a toast drawn twice). It is the same with the board's own handler
+ * switched off, so it is this file's harness and the shared panel's press, not the board. The cause is not found.
+ */
+describe('Bids page render smoke — a first read of the bids that fails (finding 607)', () => {
+  const failedBox = () =>
+    waitFor(() => {
+      const box = document.querySelector<HTMLElement>('[data-bids-read-failed]')
+      expect(box).toBeTruthy()
+      return box!
+    })
+
+  it('a read the server refused draws its reason, never No bids yet', async () => {
+    smoke.failBidsRead = { message: 'canceling statement due to statement timeout', code: '57014', details: null, hint: null }
+    try {
+      renderBidsAt('/bids', 'dev')
+      await pageAtRest()
+      const failed = await failedBox()
+      expect(failed.textContent).toContain('The bids could not be read: canceling statement due to statement timeout')
+      expect(screen.queryByText(/No bids yet/)).toBeNull()
+      // The board says it once: the page's own error line stays clear.
+      expect(screen.queryByText(/Failed to load bids/)).toBeNull()
+    } finally {
+      smoke.failBidsRead = null
+    }
+  })
+
+  it('a read that never went out (the sign-in was busy renewing) offers Retry, and Retry reads again', async () => {
+    // What the simulator saw with many tabs open: each tab renewing the one sign-in.
+    smoke.failBidsRead = { message: 'AbortError: Lock was stolen by another request' }
+    try {
+      renderBidsAt('/bids', 'dev')
+      await pageAtRest()
+      const failed = await failedBox()
+      expect(screen.queryByText(/No bids yet/)).toBeNull()
+      const readsBefore = smoke.bidsReads
+      smoke.failBidsRead = null
+      fireEvent.click(within(failed).getByRole('button', { name: 'Retry' }))
+      await waitFor(() => expect(smoke.bidsReads).toBeGreaterThan(readsBefore))
+      await waitFor(() => expect(document.querySelector('[data-bids-read-failed]')).toBeNull())
+      // The read answered no bids on this empty account, so now the board is truly empty and says so.
+      expect(await screen.findByText(/No bids yet/)).toBeTruthy()
+    } finally {
+      smoke.failBidsRead = null
+    }
   })
 })

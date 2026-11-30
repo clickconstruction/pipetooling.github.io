@@ -9,9 +9,11 @@
  * stood in the page so they run in the order they ran. The page keeps the trade that is
  * picked, its loading and error lines, and the role load's own effect.
  */
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadBidEntryRecency } from '../lib/bids/bidEntryRecency'
+import { BIDS_READ_FAILED } from '../lib/bids/bidBoardBody'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { fetchBidGcRecipientsMap, type BidGcRecipientsMap } from '../lib/bids/bidGcRecipients'
 import { canOpenBids, type BidsRole, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { filterActiveCustomersForPicker } from '../lib/customerArchive'
@@ -65,6 +67,13 @@ export function useBidsPageData(input: {
   const [bids, setBids] = useState<BidWithBuilder[]>([])
   /** False until the first `loadBids` settles (success or error) — the board's skeleton gate (J10-F8). */
   const [bidsLoaded, setBidsLoaded] = useState(false)
+  /**
+   * The last read of the bids, when it failed (finding 607): the board draws it with Retry in place of *No bids
+   * yet* while it has no rows to show. Null once a read answers.
+   */
+  const [bidsReadFailure, setBidsReadFailure] = useState<OfflineRecoveryLastError | null>(null)
+  const bidsHeld = useRef(0)
+  bidsHeld.current = bids.length
   const [customers, setCustomers] = useState<Customer[]>([])
   const [lastContactFromEntries, setLastContactFromEntries] = useState<Record<string, string>>({})
   // Method entries only (v2.2413: notes are not contacts) — feeds the chase lenses.
@@ -238,10 +247,14 @@ export function useBidsPageData(input: {
     }
     const { data, error } = await q.order('bid_due_date', { ascending: false, nullsFirst: true })
     if (error) {
-      setError(`Failed to load bids: ${error.message}`)
+      // With no rows to show, the board itself says the read failed, with its reason and Retry. Over rows already
+      // drawn the rows stay, and the page's line says the read behind them failed, as it always did.
+      setBidsReadFailure(recoveryFailureFromError(error, BIDS_READ_FAILED))
+      if (bidsHeld.current > 0) setError(`Failed to load bids: ${error.message}`)
       setBidsLoaded(true)
       return []
     }
+    setBidsReadFailure(null)
     type Raw = Bid & {
       customers: Customer | Customer[] | null
       bids_gc_builders: GcBuilder | GcBuilder[] | null
@@ -312,6 +325,7 @@ export function useBidsPageData(input: {
     bids,
     setBids,
     bidsLoaded,
+    bidsReadFailure,
     customers,
     setCustomers,
     lastContactFromEntries,
