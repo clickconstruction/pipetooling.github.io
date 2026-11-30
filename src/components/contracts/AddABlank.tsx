@@ -1,0 +1,124 @@
+/**
+ * **Add a blank**, under the box a library paper's words are typed in (punch list #459, over #457's step 2). One
+ * press opens the short list of blanks the app fills, each by its plain name with where its value comes from. A pick
+ * puts the blank's key in braces where the cursor stood in the box and hands the cursor back, just past it. Under the
+ * press the form names the blanks the paper holds, and says so of braces nothing fills. Rules and words:
+ * `addABlank.ts`. The key itself is `plainPaperBlanks.ts`'s, which this never writes.
+ */
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
+import { insertBlank, type PlainBlank } from '../../lib/contracts/plainPaperBlanks'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+
+const quietPress: CSSProperties = {
+  padding: '0.25rem 0.6rem',
+  fontSize: '0.8125rem',
+  fontWeight: 600,
+  border: '1px solid var(--border-strong)',
+  borderRadius: 6,
+  background: 'var(--surface)',
+  color: 'var(--text-700)',
+}
+
+const rowPress: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  textAlign: 'left',
+  padding: '0.4rem 0.6rem',
+  border: '1px dashed var(--border-strong)',
+  borderRadius: 6,
+  background: 'var(--surface)',
+  color: 'var(--text-700)',
+  fontFamily: 'inherit',
+}
+
+export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The id of the box the words are typed in. */ boxId: string; body: string; onChange: (body: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const press = useRef<HTMLButtonElement>(null)
+  /** Where the cursor goes once the box holds the blank just put in. */
+  const caret = useRef<number | null>(null)
+
+  useEffect(() => {
+    const at = caret.current
+    if (at == null) return
+    caret.current = null
+    const box = document.getElementById(boxId)
+    if (!(box instanceof HTMLTextAreaElement)) return
+    box.focus()
+    box.setSelectionRange(at, at)
+  }, [body, boxId])
+
+  function add(blank: PlainBlank) {
+    const box = document.getElementById(boxId)
+    // A box keeps where its cursor stood after it loses it. A box never touched takes the blank at its end.
+    const at = box instanceof HTMLTextAreaElement ? { start: box.selectionStart ?? body.length, end: box.selectionEnd ?? body.length } : { start: body.length, end: body.length }
+    const next = insertBlank(body, blank.key, at)
+    caret.current = next.caret
+    setOpen(false)
+    onChange(next.body)
+  }
+
+  const note = blanksNote(body)
+
+  return (
+    <div data-testid="contract-book-add-a-blank" style={{ marginTop: '0.4rem' }}>
+      <button ref={press} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} disabled={disabled} style={{ ...quietPress, cursor: disabled ? 'not-allowed' : 'pointer' }}>
+        {ADD_A_BLANK_WORDS.press}
+      </button>
+      {open ? (
+        <div
+          id={listId}
+          role="group"
+          aria-label={ADD_A_BLANK_WORDS.list}
+          onKeyDown={(e) => {
+            // Escape shuts the list and nothing around it: the window's own Escape never hears a key that was taken.
+            if (e.key !== 'Escape') return
+            e.preventDefault()
+            e.stopPropagation()
+            setOpen(false)
+            press.current?.focus()
+          }}
+          style={{ marginTop: '0.4rem', border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.6rem', background: 'var(--bg-subtle)' }}
+        >
+          <p style={{ margin: '0 0 0.45rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{ADD_A_BLANK_WORDS.lead}</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(14rem, 1fr))', gap: '0.4rem' }}>
+            {blanksOffered().map((blank) => (
+              <li key={blank.key}>
+                <button type="button" data-blank-key={blank.key} aria-label={blank.label} aria-describedby={`${listId}-${blank.key}`} onClick={() => add(blank)} style={{ ...rowPress, cursor: 'pointer' }}>
+                  <span style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-strong)' }}>{blank.label}</span>
+                  <span id={`${listId}-${blank.key}`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                    {blankRowSays(blank)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {note && note.held.length > 0 ? (
+        <p data-testid="contract-book-blanks-held" style={{ margin: '0.4rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          {ADD_A_BLANK_WORDS.held}:{' '}
+          {note.held.map((blank, i) => (
+            <span key={blank.key}>
+              {i > 0 ? ', ' : ''}
+              <WorkedOutValue>{blank.label}</WorkedOutValue>
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {note?.noSource ? (
+        <p role="status" data-testid="contract-book-blanks-no-source" style={{ margin: '0.3rem 0 0', fontSize: '0.8125rem', color: 'var(--text-amber-700)', lineHeight: 1.45 }}>
+          {note.noSource}
+        </p>
+      ) : null}
+      {note?.other ? (
+        <p data-testid="contract-book-blanks-other" style={{ margin: '0.3rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+          {note.other}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+export default AddABlank

@@ -157,12 +157,22 @@ A job's own **Add a paper** still lists every paper. So does **Send a paper**.
 
 ## A blank in a paper
 
-A paper can hold a blank. A blank is a short key in braces, like `{code_name}`. The app knows eight blanks.
+A paper can hold a blank. A blank stands for a value that differs from signer to signer, like a site's code name. Each signer reads their own value in its place.
+
+To add one, open **Add Contract** or **Edit** on a paper.
+
+1. Put the cursor in the words where the value should go.
+2. Press {{button:outline|Add a blank}} under the box.
+3. Pick the blank by its name. Each one says where its value comes from.
+
+The box shows the blank as a short key in braces, like `{code_name}`. **As the signer reads it** shows it as a pill with its name. Under the box, **Blanks in this paper** names each one.
+
+The list offers the six blanks that fill today.
 
 - **Who signs:** `{signer_name}` and `{signer_title}`.
-- **Our company:** `{company_name}`.
 - **The site:** `{code_name}`, `{site_address}`, `{site_contact_name}` and `{site_contact_phone}`.
-- **The base agreement:** `{base_signed_on}`.
+
+The app knows two more keys that nothing fills yet. They are `{company_name}` and `{base_signed_on}`. A paper that holds one cannot be sent, and the form says so.
 
 Braces round any other word print as typed.
 
@@ -173,10 +183,6 @@ A signer reads each blank filled. The signed PDF prints what each blank read on 
 - **The site's address** prints only when you tick **Print the site’s address on the paper**.
 
 A blank with no value holds the send. The send window names each empty blank and says where you set it. Nothing is sent until every blank has a value.
-
-Nothing fills `{company_name}` or `{base_signed_on}` yet. A paper that holds one of them cannot be sent.
-
-No press adds a blank yet. You type the key in braces yourself, in the paper's **Edit** form.
 
 ## Packets: bundles you assign as a set
 

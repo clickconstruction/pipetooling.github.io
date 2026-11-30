@@ -31,6 +31,7 @@ import {
 import { CONTRACT_PREVIEW_WORDS, openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { PaperWordsWithRead } from './PaperWordsWithRead'
+import { AddABlank } from './AddABlank'
 import { SaveChangesNote } from './SaveChangesNote'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -865,6 +866,8 @@ export function ContractBookModal({
                       boxSizing: 'border-box',
                     }}
                   />
+                  {/* A blank goes in with a press, where the cursor stood. Nobody types a key (punch list #459). */}
+                  <AddABlank boxId="contract-book-add-library-body" body={addBody} onChange={setAddBody} disabled={addSaving} />
                 </PaperWordsWithRead>
               </div>
               {/* The words come first. What the paper is kept under folds below them, and the fold's own line says what is in it (punch list #459, step 2). */}
@@ -1396,6 +1399,7 @@ export function ContractBookModal({
                               boxSizing: 'border-box',
                             }}
                           />
+                          <AddABlank boxId="contract-book-edit-library-body" body={editBody} onChange={setEditBody} disabled={saving} />
                         </PaperWordsWithRead>
                       </div>
                       <details data-testid="contract-book-edit-facts" open={editFactsOpen} onToggle={(e) => setEditFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>

@@ -1,12 +1,17 @@
 /**
  * A library paper's words beside what the signer reads (punch list #459, step 3). It wraps the form's own box, so the
- * box keeps its label, its value and its place in the form. The signer's view is drawn by `ContractBodyDisplay`, the
- * display the signing page uses, on the light ground a signer's page stands on. Rules and words: `readBeside.ts`.
+ * box keeps its label, its value and its place in the form. The signer's view is drawn from `renderContractBodyToSafeHtml`,
+ * the function the signing page's own display uses, on the light ground a signer's page stands on. Rules and words: `readBeside.ts`.
+ *
+ * A blank is drawn as its plain name in a pill (`blanksAsPills`, punch list #459): no signer reads braces, and the
+ * library holds no signer or site to take a value from.
  */
-import { useDeferredValue, useState, type CSSProperties, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { contractBodyHasRenderableDisplay, type ContractBodyFormat } from '../../lib/contractBodyFormat'
 import { READ_BESIDE_WORDS, WORDS_VIEWS, pdfDiffersFromPage, type WordsView } from '../../lib/contracts/readBeside'
-import { ContractBodyDisplay } from './ContractBodyDisplay'
+import { ADD_A_BLANK_WORDS, blanksAsPills } from '../../lib/contracts/addABlank'
+import { hasBlanks } from '../../lib/contracts/plainPaperBlanks'
+import { renderContractBodyToSafeHtml } from '../../lib/renderContractBodyToSafeHtml'
 
 const press = (on: boolean): CSSProperties => ({
   padding: '0.25rem 0.6rem',
@@ -24,6 +29,9 @@ export function PaperWordsWithRead({ body, format, name, children }: { body: str
   // A long paper kept as HTML is cleaned on every draw: the typing stays quick and the view follows a beat behind.
   const shown = useDeferredValue(body)
   const hasWords = contractBodyHasRenderableDisplay(shown, format)
+  // The signing page's own cleaned HTML, with each blank as a pill in place of its braces.
+  const read = useMemo(() => blanksAsPills(renderContractBodyToSafeHtml(shown, format)), [shown, format])
+  const holdsBlank = hasBlanks(shown)
   return (
     <div data-words-view={view}>
       <div role="group" aria-label={READ_BESIDE_WORDS.group} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: '0.4rem' }}>
@@ -45,7 +53,13 @@ export function PaperWordsWithRead({ body, format, name, children }: { body: str
             style={{ flex: '1 1 20rem', minWidth: 0, maxHeight: '32rem', overflow: 'auto', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text-base)', padding: '0.5rem 0.75rem', boxSizing: 'border-box' }}
           >
             <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.4rem' }}>{READ_BESIDE_WORDS.heading}</div>
-            {hasWords ? <ContractBodyDisplay format={format} bodyHtml={shown} /> : <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>{READ_BESIDE_WORDS.empty}</p>}
+            {hasWords ? (
+              // eslint-disable-next-line react/no-danger -- output of renderContractBodyToSafeHtml (escaped plain text / allowlist-sanitized html), with blanks swapped for escaped names
+              <div style={{ fontSize: '0.875rem', lineHeight: 1.5 }} dangerouslySetInnerHTML={{ __html: read }} />
+            ) : (
+              <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>{READ_BESIDE_WORDS.empty}</p>
+            )}
+            {hasWords && holdsBlank ? <p data-testid={`contract-book-${name}-read-blanks`} style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ADD_A_BLANK_WORDS.readNote}</p> : null}
           </section>
         ) : null}
       </div>
