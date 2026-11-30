@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import PasswordInput from '../components/PasswordInput'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { thumbTall } from '../lib/phonePress'
 
 export default function ResetPasswordConfirm() {
+  // Finding 561: the press under the two new-password boxes is a fingertip tall on a phone.
+  const phone = useIsMobile()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -130,7 +134,7 @@ export default function ResetPasswordConfirm() {
           />
         </div>
         {error && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{error}</p>}
-        <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.5rem 1rem' }}>
+        <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.5rem 1rem', ...thumbTall(phone) }}>
           {loading ? 'Updating password…' : 'Update password'}
         </button>
       </form>

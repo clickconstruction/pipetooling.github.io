@@ -371,6 +371,14 @@
   }
 }
 
+/* And the card's type boxes (finding 561: Email and Password stood 42 points at 375, two short). */
+@media (max-width: 640px) {
+  .auth-public-landing .auth-public-landing__signin-input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}
+
 .auth-public-landing .auth-public-landing__signin-google:hover:not(:disabled) {
   background: #f9fafb;
   border-color: #9ca3af;

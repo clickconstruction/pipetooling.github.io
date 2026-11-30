@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FILE_PICKER_PAD, FOLD_LINE_PAD, IN_LINE_LINK_DRAWN, IN_LINE_PRESS_DRAWN, ONE_ROW_PILLS, PHONE_PILL_MIN_HEIGHT, PHONE_PRESS_MIN_HEIGHT, PHONE_SCREEN_MAX_WIDTH, activityPillStyle, activityPillsOnOneRow, phoneThumbPressesCss, thumbInLine } from './phonePress'
+import { FILE_PICKER_PAD, FOLD_LINE_PAD, IN_LINE_LINK_DRAWN, IN_LINE_PRESS_DRAWN, ONE_ROW_PILLS, PHONE_PILL_MIN_HEIGHT, PHONE_PRESS_MIN_HEIGHT, PHONE_SCREEN_MAX_WIDTH, activityPillStyle, activityPillsOnOneRow, phoneThumbPressesCss, thumbInLine,
+  eyePressThumb,
+  thumbTall,
+} from './phonePress'
 
 describe('phonePress', () => {
   it('holds the two heights the walk asked for', () => {
@@ -91,5 +95,32 @@ describe('phoneThumbPressesCss (finding 290)', () => {
     expect(selectors).toHaveLength(7)
     // A rule may name two selectors: each one names the shell.
     for (const s of selectors.flatMap((r) => r.split(',').map((x) => x.trim()))) expect(s.startsWith('[data-zz-shell] ')).toBe(true)
+  })
+})
+
+describe('the sign-in pages on a phone (finding 561)', () => {
+  it('a box or a press drawn by its own style is a fingertip tall on a phone, and as drawn at a desk', () => {
+    expect(thumbTall(true)).toEqual({ minHeight: 44, boxSizing: 'border-box' })
+    expect(thumbTall(false)).toEqual({})
+  })
+
+  it('the eye in a password box is a fingertip tall and wide on a phone, flush with the box’s end', () => {
+    expect(eyePressThumb(true)).toEqual({ minHeight: 44, minWidth: 44, boxSizing: 'border-box', marginRight: 0 })
+    expect(eyePressThumb(false)).toEqual({})
+  })
+
+  it('the reset page’s box and press, the new-password page’s press and the password box take them', () => {
+    const reset = readFileSync('src/pages/ResetPassword.tsx', 'utf8')
+    expect(reset).toContain("style={{ width: '100%', padding: '0.5rem', ...thumbTall(phone) }}")
+    expect(reset).toContain("style={{ width: '100%', padding: '0.5rem 1rem', ...thumbTall(phone) }}")
+    expect(readFileSync('src/pages/ResetPasswordConfirm.tsx', 'utf8')).toContain("style={{ width: '100%', padding: '0.5rem 1rem', ...thumbTall(phone) }}")
+    const box = readFileSync('src/components/PasswordInput.tsx', 'utf8')
+    expect(box).toContain('...eyePressThumb(phone),')
+    expect(box).toContain("paddingRight: phone ? '2.75rem' : '2.5rem', ...thumbTall(phone)")
+  })
+
+  it('the sign-in card’s type boxes are a fingertip tall on a phone', () => {
+    const css = readFileSync('src/components/authPublicLanding.css', 'utf8').replace(/\s+/g, ' ')
+    expect(css).toContain('@media (max-width: 640px) { .auth-public-landing .auth-public-landing__signin-input { box-sizing: border-box; min-height: 44px; } }')
   })
 })

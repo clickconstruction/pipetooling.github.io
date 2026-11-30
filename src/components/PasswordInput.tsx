@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { eyePressThumb, thumbTall } from '../lib/phonePress'
 
 interface PasswordInputProps {
   id: string
@@ -38,6 +40,8 @@ export default function PasswordInput({
   labelClassName,
 }: PasswordInputProps) {
   const [show, setShow] = useState(false)
+  // Finding 561: on a phone the eye's press is a fingertip tall and wide, and the box is a fingertip tall.
+  const phone = useIsMobile()
 
   return (
     <div style={{ marginBottom: label ? undefined : 0 }}>
@@ -76,7 +80,7 @@ export default function PasswordInput({
             width: '100%',
             ...(inputClassName
               ? {}
-              : { padding: '0.5rem', paddingRight: '2.5rem' }),
+              : { padding: '0.5rem', paddingRight: phone ? '2.75rem' : '2.5rem', ...thumbTall(phone) }),
             ...style,
           }}
         />
@@ -102,6 +106,7 @@ export default function PasswordInput({
             justifyContent: 'center',
             lineHeight: 0,
             color: 'var(--text-faint)',
+            ...eyePressThumb(phone),
           }}
         >
           {show ? (

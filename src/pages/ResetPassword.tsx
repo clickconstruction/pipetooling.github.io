@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { thumbTall } from '../lib/phonePress'
 
 export default function ResetPassword() {
+  // Finding 561: on a phone the Email box stood 42 points and Send reset link 35. A fingertip's height there.
+  const phone = useIsMobile()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -82,11 +86,11 @@ export default function ResetPassword() {
             }}
             required
             autoComplete="email"
-            style={{ width: '100%', padding: '0.5rem' }}
+            style={{ width: '100%', padding: '0.5rem', ...thumbTall(phone) }}
           />
         </div>
         {error && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{error}</p>}
-        <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.5rem 1rem' }}>
+        <button type="submit" disabled={loading} style={{ width: '100%', padding: '0.5rem 1rem', ...thumbTall(phone) }}>
           {loading ? 'Sending…' : 'Send reset link'}
         </button>
       </form>

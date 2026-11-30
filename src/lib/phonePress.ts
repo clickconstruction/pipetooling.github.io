@@ -16,6 +16,23 @@ export const PHONE_PRESS_MIN_HEIGHT = 44
  */
 export const PICK_BOX_THUMB = { minHeight: PHONE_PRESS_MIN_HEIGHT, height: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' } as const
 
+/**
+ * A type box or a full-width press drawn by its own inline style, a fingertip tall on a phone and as drawn at a desk
+ * (finding 561: the reset page's Email box stood 42 points and **Send reset link** 35). Spread it last in the style.
+ */
+export function thumbTall(phone: boolean): CSSProperties {
+  return phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' } : {}
+}
+
+/**
+ * The eye inside a password box, **Show password** (finding 561). It drew an 18 by 14 eye with 4 px of padding and no
+ * edge, so its press was about 28 px square. On a phone the press is a fingertip tall and wide and sits flush with
+ * the box's end, where the box already keeps room for it. At a desk it is as drawn.
+ */
+export function eyePressThumb(phone: boolean): CSSProperties {
+  return phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box', marginRight: 0 } : {}
+}
+
 /** A filter pill a tech presses perhaps once a week stands at least this tall on a phone. */
 export const PHONE_PILL_MIN_HEIGHT = 32
 
