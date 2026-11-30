@@ -411,6 +411,10 @@ by line after that day's walk of five of them.
   **Open the PDF** on a signed form is another door and does leave a row: `open-contract-form-pdf` writes one `contract_form_pdf_opens` row for each open, with who opened it, and hands the link over only once the row is written.
   The table is read by a dev and the controller and has no rule that lets anyone signed in delete a row, by design: it is the record of who opened a signed form, which holds the sensitive answers. A row goes only with its paper. So a walk opens a signed ZZ Test form's PDF once at most, and names the row.
   This line first said that no **Open the PDF** leaves anything, from a read of the first function alone. It was corrected the same day.
+- From the looks of v2.8992 and v2.8994 on 2026-11-29 (run 13's sitting 8), in the Contract library: four more papers made and deleted inside twelve minutes, all in the packet *ZZ Test papers* (row 29).
+  They were *ZZ Test eight paragraphs run13*, saved three times to read **See what changed**, and three copies of *ZZ Test vendor NDA*: a copy, a copy from Version 3, and a copy of the copy.
+  Read through the dev seat on 2026-11-30: ten `contract_text_versions` rows between 04:39 and 04:50 UTC, four under the first paper's name and two under each copy's. A save that changed a tag alone wrote no row, as the trigger's rule says.
+  Nothing was sent, and the library read 22 papers and 10 packets after, as before.
 
 ## When a take-back is built
 
