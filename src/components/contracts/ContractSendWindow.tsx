@@ -157,8 +157,12 @@ export function ContractSendWindow({
   const [writtenDocId, setWrittenDocId] = useState<string | null>(null)
   /** Today's wording is on the copy: a press that then failed to send asks nothing a second time. */
   const [wordingWritten, setWordingWritten] = useState(false)
-  /** The ask as it stands: there is one, and no press has answered it by writing. */
-  const asksWording = wordingAsk != null && !wordingWritten
+  /**
+   * The ask as it stands: there is one, and no press has answered it. A press answers it by writing today's wording,
+   * or by a send whose email did not go (finding 605): the paper's link is made and the words it carries are chosen,
+   * so the window then offers one **Send the email again** beside the link, and never the choice a second time.
+   */
+  const asksWording = wordingAsk != null && !wordingWritten && unsent == null
   /** The ask's line and the order of its two presses: a copy whose words no version holds goes as it went first. */
   const askWords = wordingAsk ? sendWordingAskWords(wordingAsk) : null
   /** **Send today's wording** was pressed on such a copy: the window asks once more before it replaces the words. */
