@@ -47,6 +47,8 @@ type Props = {
   /** The draft, shaped like a paper. It may break a rule of the paper: the Publish press lists that. The tab draws what is wrong with a draft that has no such shape. */
   def: PaperDef
   onBack: () => void
+  /** Where the way back goes, when it is not the list of builders: *Which job?* for a builder that opens on the job. */
+  backLabel?: string
   onRecord: (rec: BuilderRecord) => void
   /** What sits under the link on the left: the send, as a later step adds it. */
   share?: ReactNode
@@ -88,7 +90,7 @@ function Chip({ chip }: { chip: BuilderChip }) {
   return <span style={{ ...CHIP, ...CHIP_TONES[chip.tone] }}>{chip.words}</span>
 }
 
-export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = defaultIo, linkIo = BUILDER_LINK_CARD_IO }: Props) {
+export function WalkedBuilder({ entry, rec, def, onBack, backLabel = WORDS.back, onRecord, share, io = defaultIo, linkIo = BUILDER_LINK_CARD_IO }: Props) {
   const confirmDialog = useConfirmDialog()
   const [draft, setDraft] = useState<PaperDef>(def)
   const draftRef = useRef(draft)
@@ -273,7 +275,7 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
     <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
         <button type="button" style={SMALL_PRESS} onClick={onBack}>
-          {`‹ ${WORDS.back}`}
+          {`‹ ${backLabel}`}
         </button>
         <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-strong)' }}>{entry.name}</span>
         <Chip chip={rec.revision > 0 ? { tone: 'ok', words: `Published, revision ${rec.revision}` } : { tone: 'wait', words: 'Draft, not published' }} />

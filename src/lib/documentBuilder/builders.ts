@@ -27,6 +27,11 @@ export type DocumentBuilderEntry = {
    * columns that kept a mark stay, and nothing is written to them from here.
    */
   reader: BuilderReader | null
+  /**
+   * True for a builder that opens on the job (punch list #456): **Which job?** first, and its own words behind one
+   * quiet press. The rules are `jobFirst.ts`.
+   */
+  jobFirst?: true
 }
 
 /** The words of the read mark: its chip while unread and once read, the press beside it, and the form's label and press. */
@@ -45,6 +50,7 @@ export const DOCUMENT_BUILDERS: readonly DocumentBuilderEntry[] = [
     name: 'Sub NDA',
     says: "A job's secrecy paper for the people you bring onto it. Four levels, seven topics.",
     reader: null,
+    jobFirst: true,
   },
   {
     id: 'insurance',

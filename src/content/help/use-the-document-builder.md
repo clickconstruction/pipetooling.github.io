@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
+keywords: document builder, which job, pick the job, find a job, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
 The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
@@ -11,7 +11,9 @@ Only a dev sees the tab for now. The first builder is the Sub NDA. That paper is
 
 The second builder is the insurance sheet for a job's subs. See [set the insurance a job's subs must carry](/help/set-the-insurance-a-jobs-subs-must-carry).
 
-Every word in the builder is a placeholder. No attorney has read any of it. The Sub NDA is written for a made-up job.
+The Sub NDA opens on **Which job?**. You pick the job first, and the job's own settings make its paper.
+
+Every word in the builder's own screens is a placeholder. No attorney has read any of it.
 
 ## Open a builder
 
@@ -21,6 +23,30 @@ Every word in the builder is a placeholder. No attorney has read any of it. The 
 4. Press {{button:blue|Open}}.
 
 The builder takes the whole tab. Press {{button:outline-blue|‹ Document builder}} to go back to the list.
+
+The Sub NDA opens on **Which job?**. The insurance builder opens on its own sheet.
+
+## Pick the job for a Sub NDA
+
+The work goes in four steps. You pick the job, set the levels, review the paper and require it on the job.
+
+**Which job?** is the first step. The list holds the jobs that name a GC, newest first.
+
+1. Press {{button:blue|Open}} on the Sub NDA's row.
+2. Type in **Find a job** when the list is long. The box finds a job by its name, number, address or GC.
+3. Press the job's line.
+
+The job's own settings window opens over the list. The window is the one on the job's Documents tab. See [Set a job's settings for a paper](/help/require-papers-before-a-job-opens#set-a-job-s-settings-for-a-paper).
+
+- A job with no such paper yet walks the levels. The review's button requires the paper on the job.
+- A job that already requires the paper opens on one page. You change its levels there.
+- The window asks **Which paper is it built from?** when the Contract library holds more than one.
+
+Press **Close** to go back to the list. Nothing is saved until the window's own blue button.
+
+The address keeps the job you picked. A reload opens the same job's window again.
+
+A yellow note shows when the Contract library has no paper built from settings. Press **Open Contracts and clauses** in the note to make one.
 
 ## Load a builder's first draft
 
@@ -41,10 +67,17 @@ The first draft is placeholder words, for you to change. Nobody outside sees a d
 
 ## Change the Sub NDA's words
 
-The Sub NDA opens on two sides. The right side is what a GC sees. The left side has two views behind a switch. **Edit** is the map and what changed. **Share** is the link and the send.
+The builder's own words are its standard words. The standard words sit behind one press at the foot of **Which job?**.
 
-1. Press any words on the right side and type over them.
-2. Wait for the bar to read *Draft saved*.
+1. Press {{button:outline-blue|Change the builder's standard words}}.
+2. Press any words on the right side and type over them.
+3. Wait for the bar to read *Draft saved*.
+
+The standard words do not reach a job's paper yet. A job's paper is built from its Contract library entry. A yellow note at the top of the screen says so.
+
+The standard words have two sides. The right side is what a GC sees. The left side has two views behind a switch. **Edit** is the map and what changed. **Share** is the link and the send.
+
+Press {{button:outline-blue|‹ Which job?}} to go back to the list of jobs. A reload keeps you on the standard words.
 
 The bar reads *Draft not saved* when a save fails. Type again to send the draft again.
 
@@ -107,7 +140,7 @@ A revision someone published stays published either way. The publish button wait
 
 The link is a second way in, for someone with no page of their own. Anyone who holds it walks the published revision. They only look. Nothing they pick is saved or sent.
 
-Press **Share** on the left side. **This builder's link** is the first card there. Publish a revision first. A link opens only what is published.
+Open the standard words, then press **Share** on the left side. **This builder's link** is the first card there. Publish a revision first. A link opens only what is published.
 
 1. Press {{button:outline|Switch the link on}}.
 2. Press {{button:outline|Copy the link}}.
@@ -128,7 +161,7 @@ A draft never shows on the link. A revision you publish later shows on the same 
 
 ## Send the Sub NDA to a GC
 
-A GC here is a customer who is the GC on a job with you. The card **Send it to a GC** lists each one. Press **Share** on the left side to find it, under **This builder's link**.
+A GC here is a customer who is the GC on a job with you. The card **Send it to a GC** lists each one. Open the standard words, then press **Share** on the left side. The card is under **This builder's link**.
 
 1. Publish the builder.
 2. Type a name in **Find a GC** when the list is long.
@@ -198,7 +231,7 @@ On the GC's page, the button goes grey once their picks are sent. The button wak
 
 ## Walk the Sub NDA
 
-The Sub NDA is a flow of eleven steps in one frame. The bar at the top has one dash for each step. Press a dash to open that step.
+The right side of the standard words is a flow of eleven steps in one frame. A job's settings window walks the same kind of flow for that job. The bar at the top has one dash for each step. Press a dash to open that step.
 
 1. Read *Before you start*.
 2. Tick **I have read this.** No later step opens until you do.
@@ -233,4 +266,4 @@ The last step lists every topic with a small track. A dot marks the topic's leve
 
 *What this site must have* lists what the paper asks of the site as it now stands. Hold that list against the real site.
 
-The button on the review requires nothing of anyone yet. What you pick on the sliders is not saved.
+On the standard words, the button on the review requires nothing of anyone. What you pick on the sliders there is not saved. In a job's settings window, the review's button requires the paper on that job.
