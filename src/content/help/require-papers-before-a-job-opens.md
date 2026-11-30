@@ -31,10 +31,10 @@ The line under the button counts the people who can open the job today. That is 
 A paper with no words is grey in the list. Write it in the Contract library first. A third-party PDF becomes a form in the Form Studio.
 :::
 
-Under the list sits *Is the paper not here?* with two presses.
+Under the list sits *Is the paper not here?* with its press.
 
 - **Open the Contract library** opens the library over the job. Write the paper there and close the window. The list reads the library again.
-- **Build one from settings** opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
+- **Build one from settings** shows for a dev alone. It opens the builder for this job. With no paper built from settings in the library yet, a window says so. The window links **Open Contracts and clauses**, where a controller or a dev builds one.
 
 ## Find a paper in a long list
 
@@ -71,7 +71,7 @@ Only a form takes the tick. A paper built from settings has none. A paper in pro
 
 Some papers are built from settings. Such a paper changes with the job. The list says *Built from settings* beside its name.
 
-1. Press the paper in the **Add a paper** list. The settings page opens. **Build one from settings**, under the list, opens the same page.
+1. Press the paper in the **Add a paper** list. The settings page opens. For a dev, **Build one from settings** under the list opens the same page.
 2. Read the notice and tick its box.
 3. Pick the basis. That is the level the whole paper should express.
 4. Read the note on the real site.
@@ -278,9 +278,9 @@ A sub on your roster is asked too. The sub signs their own paper, with the site 
 
 ## Build the site's paper from settings
 
-A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. You can keep its words as a paper the list takes.
+A paper built from settings is not in the panel's list. Such a paper's settings are set one job at a time. A dev can keep its words as a paper the list takes.
 
-The press is always there. With no paper built from settings in the library yet, the window says so. A controller or a dev builds one in Settings, from the agreement's own wording. Press **Open Contracts and clauses** in the window to go there. To turn secrecy on today, write the paper by hand in the Contract library.
+The press shows for a dev alone. Everyone else picks a paper from the Contract library. With no paper built from settings in the library yet, the window says so. A controller or a dev builds one in Settings, from the agreement's own wording. Press **Open Contracts and clauses** in the window to go there. To turn secrecy on today, write the paper by hand in the Contract library.
 
 1. In the panel, press **Build one from settings**.
 2. Pick the level. Then go through the topics, one page each.
