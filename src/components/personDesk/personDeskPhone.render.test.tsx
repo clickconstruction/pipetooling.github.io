@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { Chip, DESK_LINK_PRESS } from './personDeskShared'
+import { Chip, DESK_LINK_PRESS, DESK_PICK_FITS } from './personDeskShared'
 
 afterEach(() => cleanup())
 
@@ -33,6 +33,17 @@ describe('a chip that holds a paper’s name (finding 583)', () => {
   it('the Paperwork card’s On file row asks for it', () => {
     const src = readFileSync('src/components/personDesk/sections/PersonDeskPaperworkSection.tsx', 'utf8')
     expect(src).toContain('<Chip key={l.id} tone={TONE[l.state]} title={l.detail} wrap>')
+  })
+})
+
+describe('a pick box in a sheet’s row (finding 662)', () => {
+  it('takes its column’s width at most, and may shrink under its longest choice', () => {
+    expect(DESK_PICK_FITS).toEqual({ maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' })
+  })
+
+  it('the Paperwork card’s Add a packet… pick wears it', () => {
+    const src = readFileSync('src/components/personDesk/sections/PersonDeskPaperworkSection.tsx', 'utf8')
+    expect(src).toContain(`style={{ fontSize: '0.8125rem', padding: '0.1rem 0.3rem', ...DESK_PICK_FITS }} aria-label="Packet to assign">`)
   })
 })
 
