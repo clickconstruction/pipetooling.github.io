@@ -28,7 +28,7 @@ Copies deleted before the push left nothing and are not recoverable.
 
 ## Who reads it
 
-`person_contract_documents_removed`: **SELECT** dev · master · assistant-like (which covers the controller), the roles that read the copies today. No write policy: the trigger writes as its owner. `anon` has no grant.
+`person_contract_documents_removed`: **SELECT** dev · master · assistant-like (which covers the controller), the owner's pick 7. That is narrower than the copies' own read: `person_contract_documents` is also read through `has_payroll_access()` and, for an outside company's paper, by an estimator, and neither reads a removed copy. No write policy: the trigger writes as its owner. `anon` has no grant.
 
 `contract_text_versions` is unchanged. Its policy already lets the controller read, through `is_assistant()`.
 

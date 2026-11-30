@@ -20,7 +20,8 @@ SET lock_timeout = '3s';
 --   2) person_contract_documents_removed: one row for a copy that was out (sent, signed or received) and is deleted,
 --      written by a trigger on the delete, whatever road deleted it. It keeps the words, who it went to, the dates,
 --      the wording it named and the pointers to its files. It does not keep a form's typed values, the signer's
---      address on the network, or the signing link. Read by the roles that read the copies today; no client writes it.
+--      address on the network, or the signing link. Read by a dev, the owner, an assistant and the controller, which
+--      is narrower than the copies' own read; no client writes it.
 --   3) The controller reads contract_text_versions: is_assistant() already covers the role, so no policy changes.
 --
 -- Additive: one nullable column, one index, two functions, two triggers, one table. Nothing reads these until the
@@ -134,8 +135,9 @@ CREATE INDEX IF NOT EXISTS person_contract_documents_removed_name_idx
 
 ALTER TABLE public.person_contract_documents_removed ENABLE ROW LEVEL SECURITY;
 
--- The roles that read the copies themselves (person_contract_documents' own SELECT policy): a dev, the owner, an
--- assistant and the controller (is_assistant() is assistant-like and covers the controller).
+-- A dev, the owner, an assistant and the controller (is_assistant() is assistant-like and covers the controller): the
+-- owner's pick 7. Narrower than the copies' own read on purpose: person_contract_documents is also read through
+-- has_payroll_access() and, for an outside company's paper, by an estimator, and neither reads a removed copy here.
 DROP POLICY IF EXISTS person_contract_documents_removed_select_office ON public.person_contract_documents_removed;
 CREATE POLICY person_contract_documents_removed_select_office
   ON public.person_contract_documents_removed FOR SELECT TO authenticated
