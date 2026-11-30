@@ -18,6 +18,8 @@ export type StandingMoveCellProps = {
   onPrimary?: () => void
   onSecond?: () => void
   menu: MoveMenuItem[]
+  /** The ⋯ press's name with its row in it (finding 593): *More for Dana Whitfield, 1139 Kingsbury Clinic*. Left out, it is *More*. */
+  menuName?: string
   busy?: boolean
   /** Narrow cards: the two halves stack — standing centered, the move full width so thumbs find it. */
   stacked?: boolean
@@ -105,7 +107,7 @@ export function MoreMenu({ items, ariaLabel = 'More' }: { items: MoveMenuItem[];
   )
 }
 
-export function StandingMoveCell({ standing, primary, second, onPrimary, onSecond, menu, busy = false, stacked = false }: StandingMoveCellProps) {
+export function StandingMoveCell({ standing, primary, second, onPrimary, onSecond, menu, menuName, busy = false, stacked = false }: StandingMoveCellProps) {
   const quiet = primary.tone === 'quiet'
   const primaryStyle: CSSProperties = stacked && !quiet ? { ...moveStyle(primary.tone, busy), flex: '1 1 auto', textAlign: 'center' } : moveStyle(primary.tone, busy)
   return (
@@ -130,7 +132,7 @@ export function StandingMoveCell({ standing, primary, second, onPrimary, onSecon
               {second.label}
             </button>
           ) : null}
-          <MoreMenu items={menu} />
+          <MoreMenu items={menu} ariaLabel={menuName} />
         </div>
         {primary.hint ? <div style={{ fontSize: '0.68rem', color: primary.tone === 'warn' ? 'var(--text-amber-800)' : 'var(--text-muted)', fontWeight: primary.tone === 'warn' ? 600 : 400, textAlign: stacked ? 'center' : undefined }}>{primary.hint}</div> : null}
       </div>

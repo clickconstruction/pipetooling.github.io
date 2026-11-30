@@ -20,6 +20,7 @@ import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAp
 import { calendarRowName } from '../../lib/subs/stageCalendar'
 import { formatCurrency } from '../../lib/jobs/jobFormatting'
 import { subLaborAssignPickerRows, subLaborJobNumberForStorage } from '../../lib/jobs/subLaborJobPicker'
+import { subSheetPressName } from '../../lib/jobs/subSheetPressName'
 import type { JobWithDetails } from '../../types/jobWithDetails'
 import { cancelCommitmentPatch, type StepCommitmentRow } from '../../lib/workflow/stepCommitments'
 import { parseSubWorkOrderSnapshot, sheetWorkOrderLabel } from '../../lib/subWorkOrders/subWorkOrder'
@@ -869,6 +870,10 @@ export function JobsSubsWorkView({ jobs, jobsLoading, authUserId, deepLinkWorkOr
   }
 
   /** The ⋯ menu: what the actions column held, grouped, the destructive one last. */
+  // Finding 593: each row's ⋯ read *More* alone, ten on the view the tab opens on. It says whose row and which job:
+  // the sub of a sheet, or the stage of a row with no sheet yet, then the job's own line.
+  const rowMenuName = (g: SubsJobGroup, r: SubsRow): string =>
+    subSheetPressName('More', { sub: r.kind === 'stage' ? r.stage.name : r.board.subName, jobNumber: null, jobName: g.primary, address: null })
   const menuFor = (g: SubsJobGroup, r: SubsRow): MoveMenuItem[] => {
     const items: MoveMenuItem[] = []
     if (r.kind === 'stage') {
@@ -1081,6 +1086,7 @@ export function JobsSubsWorkView({ jobs, jobsLoading, authUserId, deepLinkWorkOr
                           onPrimary={() => runMove(r, mv.primary)}
                           onSecond={mv.second ? () => runMove(r, mv.second!) : undefined}
                           menu={menuFor(g, r)}
+                          menuName={rowMenuName(g, r)}
                           busy={busy}
                         />
                       </td>
@@ -1216,6 +1222,7 @@ export function JobsSubsWorkView({ jobs, jobsLoading, authUserId, deepLinkWorkOr
                     onPrimary={() => runMove(r, mv.primary)}
                     onSecond={mv.second ? () => runMove(r, mv.second!) : undefined}
                     menu={menuFor(g, r)}
+                    menuName={rowMenuName(g, r)}
                     busy={busy}
                   />
                 </div>
