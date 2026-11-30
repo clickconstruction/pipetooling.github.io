@@ -171,6 +171,19 @@ describe('the papers the panel offers', () => {
     // A paper kept from the builder's window carries the tick by itself.
     expect(names).toContain('ZZ Test kept paper')
   })
+  it('offers each paper where its choice of who signs says, and one with no choice in both lists (punch list #457, call 11)', () => {
+    const row = (id: string, name: string, tags: string[]): BookPaperRow => ({ id, document_name: name, book_body_html: '<p>x</p>', book_body_format: 'html', audience: 'staff', tags })
+    const three = [
+      row('b', 'ZZ Test base', ['secrecy', 'secrecy-signs:everyone']),
+      row('r', 'ZZ Test read-in', ['secrecy', 'secrecy-signs:site-people']),
+      row('v', 'ZZ Test vendor paper', ['secrecy', 'secrecy-signs:site-company']),
+      row('n', 'ZZ Test no choice yet', ['secrecy']),
+    ]
+    // The Turn on panel, by default: the read-in and the paper nobody chose for. Never the base, never the vendor's.
+    expect(secrecyPapers(three).map((p) => p.paperName).sort()).toEqual(['ZZ Test no choice yet', 'ZZ Test read-in'])
+    // A send to an outside company: the vendor's paper and the paper nobody chose for.
+    expect(secrecyPapers(three, 'site-company').map((p) => p.paperName).sort()).toEqual(['ZZ Test no choice yet', 'ZZ Test vendor paper'])
+  })
   it('with no paper ticked the list is empty, however many papers the library holds', () => {
     expect(secrecyPapers(book.map((d) => ({ ...d, tags: [] })))).toEqual([])
     expect(secrecyPapers(book.map(({ tags: _tags, ...d }) => d))).toEqual([])

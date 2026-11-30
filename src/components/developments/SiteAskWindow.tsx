@@ -29,7 +29,7 @@ import {
 } from '../../lib/addresses/siteCompanies'
 import type { SiteReach } from '../../lib/addresses/siteCompaniesIo'
 import { siteWithItsAddresses } from '../../lib/addresses/sitePapers'
-import { isSecrecyPaper } from '../../lib/contracts/secrecyTag'
+import { secrecyPaperIsFor } from '../../lib/contracts/secrecyTag'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
 import { sendablePapers } from '../../lib/documents/agreementsSend'
@@ -120,7 +120,7 @@ export function SiteAskWindow({
 
   const data = read.kind === 'ready' ? read.data : null
   // The papers the office ticked Secrecy agreement, that have words to send. A paper built from settings goes from a job.
-  const papers = useMemo(() => (data ? sendablePapers(data.book.book.filter((d) => isSecrecyPaper(d.tags))).filter((p) => p.hasWords && !p.built) : []), [data])
+  const papers = useMemo(() => (data ? sendablePapers(data.book.book.filter((d) => secrecyPaperIsFor(d.tags, 'site-company'))).filter((p) => p.hasWords && !p.built) : []), [data])
   const documentName = paper ?? papers[0]?.paperName ?? null
   // The site with the address keys that are its place, once the answers are read: both the list and the send go by it.
   const here = useMemo(() => siteWithItsAddresses(site, addresses, data?.answers ?? []), [site, addresses, data])

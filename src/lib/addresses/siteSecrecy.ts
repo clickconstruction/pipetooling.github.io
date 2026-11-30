@@ -2,7 +2,7 @@ import { countedLabel, pluralNoun } from '../batchWords'
 import { type BookPaperRow, type PickablePaper, pickablePapers, shortDay } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
 import type { PaperSite } from './paperSite'
-import { isSecrecyPaper } from '../contracts/secrecyTag'
+import { secrecyPaperIsFor, type SecrecySigner } from '../contracts/secrecyTag'
 
 /**
  * Secrecy on a site (punch list #439, piece 4): the words and the rules of the block **Secrecy on this site**. Pure.
@@ -99,9 +99,13 @@ export function secrecyNotThereYet(error: unknown): boolean {
  * from here: the library opens in place, and the tick is there. A paper built from settings takes its settings a job
  * at a time, so a site cannot take one and it is left out. A paper with no words stays in the list, dead, with its
  * reason. A job's own Add a paper and Send a paper keep every paper: they read `pickablePapers`, not this.
+ *
+ * Since punch list #457's call 11 a ticked paper says who signs it, and the list is of the papers for `signer`: our
+ * own people at a site for the Turn on panel, an outside company at a site for a send. A ticked paper with no choice
+ * yet is in both, as it was, and the base agreement, which everyone signs once, is in neither.
  */
-export function secrecyPapers(book: ReadonlyArray<BookPaperRow>): PickablePaper[] {
-  return pickablePapers(book.filter((d) => isSecrecyPaper(d.tags)), []).filter((p) => !p.built)
+export function secrecyPapers(book: ReadonlyArray<BookPaperRow>, signer: Exclude<SecrecySigner, 'everyone'> = 'site-people'): PickablePaper[] {
+  return pickablePapers(book.filter((d) => secrecyPaperIsFor(d.tags, signer)), []).filter((p) => !p.built)
 }
 
 const JOB = ['job', 'jobs'] as const

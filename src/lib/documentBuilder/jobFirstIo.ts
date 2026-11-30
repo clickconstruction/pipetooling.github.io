@@ -92,6 +92,6 @@ export const supabaseJobFirstIo: JobFirstIo = {
   },
   async readSecrecyPapers() {
     const book = await supabaseSiteSecrecyIo.readBook()
-    return secrecyPapers(book).map((p) => ({ bookDocumentId: p.bookDocumentId, paperName: p.paperName, hasWords: p.hasWords }))
+    return secrecyPapers(book, 'site-company').map((p) => ({ bookDocumentId: p.bookDocumentId, paperName: p.paperName, hasWords: p.hasWords }))
   },
 }
