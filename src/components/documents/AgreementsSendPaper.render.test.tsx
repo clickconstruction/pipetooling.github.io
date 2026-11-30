@@ -38,6 +38,9 @@ const io = vi.hoisted(() => ({
   foundNamed: [] as string[],
   /** The app keeps no trade company, or the role reads none. */
   noTrades: false,
+  /** Whoever a company's papers name who is not on file there (finding 616). */
+  past: [] as Array<{ table: string; businessId: string; name: string; title: string; email: string; signed: boolean }>,
+  failPast: false,
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: 'assistant', user: { id: 'u1' } })
@@ -51,6 +54,10 @@ vi.mock('../../lib/documents/agreementsSendIo', () => ({
   },
 }))
 vi.mock('../../lib/documents/paperPartyIo', () => ({
+  readPartyPastSigners: async () => {
+    if (io.failPast) throw new Error('TypeError: Failed to fetch')
+    return io.past
+  },
   readPartyShortLists: async () => ({
     customerPeople: [{ id: 'cp1', name: 'Dana Ruiz', email: 'dana@ridgeway.example', customerId: 'c1', customerName: 'Ridgeway Builders' }],
     supplyHouses: [{ id: 'h1', name: 'Tallgrass Supply Co.' }],
@@ -175,6 +182,8 @@ beforeEach(() => {
   io.found = null
   io.foundNamed = []
   io.noTrades = false
+  io.past = []
+  io.failPast = false
 })
 afterEach(() => {
   cleanup()
@@ -373,6 +382,39 @@ describe('AgreementsSendPaper', () => {
     await openPicker('Trade companies')
     await waitFor(() => expect(screen.getByTestId('paper-party-hint').textContent).toBe('The app keeps no trade company yet. One is added on Trade partners.'))
     expect(screen.getAllByTestId('paper-party-row').map((r) => r.textContent)).toEqual(['Someone not in any listType their name and email next.Not on a list'])
+  })
+
+  it('a company with nobody on file offers who signed its papers before, and the tick keeps them (finding 616)', async () => {
+    io.past = [
+      { table: 'gc_companies', businessId: 't2', name: 'Noor Haddad', title: 'Owner', email: 'noor@alder.example', signed: true },
+      { table: 'gc_companies', businessId: 't2', name: 'Sam Placeholder', title: '', email: 'sam@alder.example', signed: false },
+    ]
+    await openPicker('Trade companies')
+    const noor = await screen.findByRole('button', { name: /^Noor Haddad/ })
+    expect(noor.textContent).toBe('Noor HaddadSigned before · Owner · Alder Fire SprinklerTrade company')
+    expect(screen.getByRole('button', { name: /^Sam Placeholder/ }).textContent).toBe('Sam PlaceholderSent before · Alder Fire SprinklerTrade company')
+    // The company's own row no longer says nobody is on file.
+    expect(screen.getByRole('button', { name: /^Alder Fire Sprinkler/ }).textContent).toContain('Someone not listed. You name the signer next.')
+    fireEvent.click(noor)
+    // Their name, title and address are filled in, and the tick to keep them with the company is offered.
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Alder Fire Sprinkler|listed|keep Alder Fire Sprinkler|Noor Haddad|Owner|noor@alder.example')
+    expect(io.party).toEqual([])
+    // Send email with the tick on keeps them at the company, then files the paper under their own record there.
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() =>
+      expect(io.party).toEqual([
+        'kept Noor Haddad with gc_companies:t2',
+        'contact gc_company_people:tp-new',
+        'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Alder Fire Sprinkler',
+        'sends party-row',
+      ]),
+    )
+  })
+
+  it('a read of past signers that fails offers nobody, and the list still draws', async () => {
+    io.failPast = true
+    await openPicker('Trade companies')
+    expect((await screen.findByRole('button', { name: /^Alder Fire Sprinkler/ })).textContent).toContain('No one on file. You name the signer next.')
   })
 
   it('a customer search that fails says so, keeps the other rows, and reads again on Retry', async () => {

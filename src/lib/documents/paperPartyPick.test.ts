@@ -23,6 +23,9 @@ import {
   rosterRowSub,
   sendPartyHint,
   sendWindowPartyOfPick,
+  PAST_SIGNER_WORDS,
+  pastSignerPeople,
+  type PartyPastSigner,
   TRADE_COMPANIES_NONE,
   TRADE_MAIN_CONTACT,
   partyBusinessTag,
@@ -390,5 +393,86 @@ describe('a press of Send email and the address look-up', () => {
 
   it('keeps its words plain', () => {
     for (const words of [ADDRESS_NOT_CHECKED, KNOWN_ADDRESS_PRESS_AGAIN]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('a company’s past signers in Who is it with? (finding 616)', () => {
+  const house = { table: 'supply_houses' as const, id: 'h2', name: 'Cedar Pipe and Supply', party: 'supply_house' as const }
+  const past: PartyPastSigner[] = [
+    { table: 'supply_houses', businessId: 'h2', name: 'Noor Haddad', title: 'Branch manager', email: 'noor@cedarpipe.example', signed: true },
+    { table: 'supply_houses', businessId: 'h2', name: 'Sam Placeholder', title: '', email: 'sam@cedarpipe.example', signed: false },
+    { table: 'supply_houses', businessId: 'h1', name: 'Lee Example', title: '', email: 'lee@tallgrass.example', signed: true },
+  ]
+  const rows = (typed: string, chip: Parameters<typeof partyRows>[2] = 'supply', over: Partial<PartyLists> = {}) => partyRows({ ...lists, pastSigners: past, ...over }, typed, chip)
+  const words = (typed: string, chip: Parameters<typeof partyRows>[2] = 'supply') => rows(typed, chip).map((r) => `${r.title} | ${r.sub} | ${r.tag}`)
+
+  it('a company with nobody on file offers who signed or was sent its papers, and its own row stops saying nobody', () => {
+    expect(words('cedar').slice(0, -1)).toEqual([
+      'Noor Haddad | Signed before · Branch manager · Cedar Pipe and Supply | Supply house',
+      'Sam Placeholder | Sent before · Cedar Pipe and Supply | Supply house',
+      'Cedar Pipe and Supply | Someone not listed. You name the signer next. | Supply house',
+    ])
+  })
+
+  it('a past signer sits after the people on file, and is found by their own name alone', () => {
+    expect(words('tallgrass').slice(0, -1)).toEqual([
+      'Credit desk | Tallgrass Supply Co. | Supply house',
+      'Lena Park | Branch manager · Tallgrass Supply Co. | Supply house',
+      'Lee Example | Signed before · Tallgrass Supply Co. | Supply house',
+      'Tallgrass Supply Co. | Someone not listed. You name the signer next. | Supply house',
+    ])
+    expect(words('noor', 'all').slice(0, -1)).toEqual(['Noor Haddad | Signed before · Branch manager · Cedar Pipe and Supply | Supply house'])
+  })
+
+  it('the pick is the company’s own record with them as the signer, marked so the email window offers to keep them', () => {
+    const row = rows('noor')[0]
+    expect(row?.key).toBe('supply_houses:h2:past:noor@cedarpipe.example')
+    expect(row?.pick).toEqual({ kind: 'record', business: house, record: { table: 'supply_houses', id: 'h2' }, signer: { name: 'Noor Haddad', title: 'Branch manager', email: 'noor@cedarpipe.example' }, pastSigner: true })
+    if (row?.pick.kind === 'record') expect(sendWindowPartyOfPick(row.pick)).toEqual({ name: 'Cedar Pipe and Supply', unlisted: false, keepWith: 'Cedar Pipe and Supply' })
+    // A person on file is kept already: no tick, as before.
+    const onFile = rows('lena')[0]
+    if (onFile?.pick.kind === 'record') {
+      expect(onFile.pick).not.toHaveProperty('pastSigner')
+      expect(sendWindowPartyOfPick(onFile.pick).keepWith).toBeNull()
+    }
+  })
+
+  it('someone on file already, by name or by address, is not offered twice', () => {
+    const onFile = [{ name: 'Lena Park', email: 'lena@tallgrass.example' }]
+    const tall = { table: 'supply_houses' as const, id: 'h1', name: 'Tallgrass Supply Co.', party: 'supply_house' as const }
+    const same: PartyPastSigner[] = [
+      { table: 'supply_houses', businessId: 'h1', name: 'lena park', title: '', email: '', signed: true },
+      { table: 'supply_houses', businessId: 'h1', name: 'L. Park', title: '', email: 'Lena@Tallgrass.example', signed: false },
+    ]
+    expect(pastSignerPeople(tall, onFile, same)).toEqual([])
+  })
+
+  it('one row a person: a signature wins over a copy that was only sent, and a paper with no name is nobody', () => {
+    const twice: PartyPastSigner[] = [
+      { table: 'supply_houses', businessId: 'h2', name: 'Noor Haddad', title: '', email: 'noor@cedarpipe.example', signed: false },
+      { table: 'supply_houses', businessId: 'h2', name: 'Noor Haddad', title: 'Branch manager', email: 'noor@cedarpipe.example', signed: true },
+      { table: 'supply_houses', businessId: 'h2', name: '  ', title: '', email: 'nobody@cedarpipe.example', signed: true },
+    ]
+    const people = pastSignerPeople(house, [], twice)
+    expect(people.map((p) => `${p.name} | ${p.says} | ${p.title}`)).toEqual([`Noor Haddad | ${PAST_SIGNER_WORDS.signed} | Branch manager`])
+  })
+
+  it('a customer and a trade company offer theirs too, and another company’s are never mixed in', () => {
+    const mixed: PartyPastSigner[] = [
+      { table: 'customers', businessId: 'c1', name: 'Wren Castillo', title: '', email: 'wren@ridgeway.example', signed: true },
+      { table: 'gc_companies', businessId: 't2', name: 'Noor Haddad', title: 'Owner', email: '', signed: false },
+      // The same id in another list is another company.
+      { table: 'supply_houses', businessId: 'c1', name: 'Sam Placeholder', title: '', email: '', signed: true },
+    ]
+    const customer = partyRows({ ...lists, pastSigners: mixed, customers: [{ id: 'c1', name: 'Ridgeway Builders' }] }, 'ridge', 'customers').map((r) => `${r.title} | ${r.sub}`)
+    expect(customer.slice(0, -1)).toEqual(['Dana Ruiz | Ridgeway Builders', 'Wren Castillo | Signed before · Ridgeway Builders', 'Ridgeway Builders | Someone not listed. You name the signer next.'])
+    const trade = partyRows({ ...lists, ...trades, pastSigners: mixed }, 'alder', 'trade').map((r) => `${r.title} | ${r.sub}`)
+    expect(trade.slice(0, -1)).toEqual(['Noor Haddad | Sent before · Owner · Alder Fire Sprinkler', 'Alder Fire Sprinkler | Someone not listed. You name the signer next.'])
+  })
+
+  it('with no past signers read the list is what it was, and every row keeps its own key', () => {
+    expect(partyRows({ ...lists, pastSigners: [] }, '', 'supply')).toEqual(partyRows(lists, '', 'supply'))
+    const all = rows('', 'supply')
+    expect(new Set(all.map((r) => r.key)).size).toBe(all.length)
   })
 })

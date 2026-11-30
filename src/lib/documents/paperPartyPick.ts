@@ -31,6 +31,12 @@ export type PartyTradeCompany = { id: string; name: string; contactName: string;
 /** A person on file at a trade company. `role` is their title there, in the office's own words. */
 export type PartyTradePerson = { id: string; name: string; role: string; email: string | null; companyId: string }
 
+/**
+ * Someone who signed a company's paper, or was sent one, and is not on file there (finding 616). They were typed in
+ * once, in the email window, and **Keep … with …** was not ticked then, so the company's record never learned them.
+ */
+export type PartyPastSigner = { table: 'customers' | 'supply_houses' | 'gc_companies'; businessId: string; name: string; title: string; email: string; signed: boolean }
+
 /** The lists the window reads once, and the customers its find box asked the database for. */
 export type PartyLists = {
   roster: ReadonlyArray<PartyRosterPerson>
@@ -40,6 +46,8 @@ export type PartyLists = {
   /** The trade companies, read whole as the supply houses are. Empty for a role that cannot read them. */
   tradeCompanies: ReadonlyArray<PartyTradeCompany>
   tradePeople: ReadonlyArray<PartyTradePerson>
+  /** The people who signed or were sent a company's paper and are not on file there. Left out, nobody is offered. */
+  pastSigners?: ReadonlyArray<PartyPastSigner>
   /** Customers whose name holds what was typed. Empty until two letters are typed. */
   customers: ReadonlyArray<PartyCustomer>
 }
@@ -88,8 +96,12 @@ export function partyBusinessTag(business: Pick<PartyBusiness, 'party'>): string
 export type PartyPick =
   /** A teammate or a sub: their own paper, filed under their name. */
   | { kind: 'roster'; personName: string }
-  /** A company, with the person on file who signs when one was picked. With none, the office names the signer next. */
-  | { kind: 'record'; business: PartyBusiness; record: { table: PartyRecordTable; id: string }; signer: { name: string; title: string; email: string } | null }
+  /**
+   * A company, with the person on file who signs when one was picked. With none, the office names the signer next.
+   * `pastSigner` marks someone the company's papers name who is not on file there: their name is filled in, and the
+   * email window still offers to keep them with the company.
+   */
+  | { kind: 'record'; business: PartyBusiness; record: { table: PartyRecordTable; id: string }; signer: { name: string; title: string; email: string } | null; pastSigner?: true }
   /** Someone on no list: the office types them next. */
   | { kind: 'unlisted' }
 
@@ -141,10 +153,38 @@ function repTitle(rep: Pick<PartyRep, 'name' | 'label'>): string {
  * word on the row when it is no title, such as a trade company's main contact. `key` is the row's own when the record
  * is the business itself.
  */
-type BusinessPerson = { id: string; name: string; title: string; email: string; table: PartyRecordTable; says?: string; key?: string }
+type BusinessPerson = { id: string; name: string; title: string; email: string; table: PartyRecordTable; says?: string; key?: string; past?: boolean }
 
-function businessRows(business: PartyBusiness, people: ReadonlyArray<BusinessPerson>, words: ReadonlyArray<string>): PartyRow[] {
+/** What a past signer's row says in place of a title. */
+export const PAST_SIGNER_WORDS = { signed: 'Signed before', sent: 'Sent before' } as const
+
+/**
+ * The past signers of one business as rows offer them, after the people on file: one a person, a signature over a
+ * copy that was only sent. Someone who is on file already, by name or by address, is left out: their own row is
+ * above. Their record is the business itself, since they have none of their own.
+ */
+export function pastSignerPeople(business: PartyBusiness, onFile: ReadonlyArray<Pick<BusinessPerson, 'name' | 'email'>>, past: ReadonlyArray<PartyPastSigner> | null | undefined): BusinessPerson[] {
+  const same = (a: { name: string; email: string }, b: { name: string; email: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase() || (a.email.trim() !== '' && a.email.trim().toLowerCase() === b.email.trim().toLowerCase())
+  const kept: PartyPastSigner[] = []
+  const mine = (past ?? []).filter((p) => p.table === business.table && p.businessId === business.id && p.name.trim() !== '')
+  // The signed first, so a person who signed and was also sent another copy reads as signed.
+  for (const p of [...mine].sort((a, b) => Number(b.signed) - Number(a.signed))) {
+    if (onFile.some((f) => same(f, p)) || kept.some((k) => same(k, p))) continue
+    kept.push(p)
+  }
+  return kept
+    .map((p): BusinessPerson => {
+      const name = p.name.trim()
+      const email = p.email.trim()
+      return { id: business.id, name, title: p.title.trim(), email, table: business.table, says: p.signed ? PAST_SIGNER_WORDS.signed : PAST_SIGNER_WORDS.sent, key: `${business.table}:${business.id}:past:${(email || name).toLowerCase()}`, past: true }
+    })
+    .sort(byName)
+}
+
+function businessRows(business: PartyBusiness, onFile: ReadonlyArray<BusinessPerson>, words: ReadonlyArray<string>, past: ReadonlyArray<PartyPastSigner> | null | undefined = null): PartyRow[] {
   const tag = partyBusinessTag(business)
+  // The people on file, then whoever the company's papers name who is not (finding 616).
+  const people = [...onFile, ...pastSignerPeople(business, onFile, past)]
   // The business was found by its own name: every person there is offered. Found by a person's name: that person alone.
   const byBusiness = holds(words, business.name)
   const shown = people.filter((p) => byBusiness || holds(words, p.name, p.title))
@@ -152,10 +192,11 @@ function businessRows(business: PartyBusiness, people: ReadonlyArray<BusinessPer
   const rows: PartyRow[] = shown.map((p) => ({
     key: p.key ?? `${p.table}:${p.id}`,
     title: p.name,
-    sub: p.title || p.says ? `${p.title || p.says} · ${business.name}` : business.name,
+    // A past signer says how the app knows them, then any title their paper kept.
+    sub: [p.past ? p.says : '', p.title || (p.past ? '' : (p.says ?? '')), business.name].filter(Boolean).join(' · '),
     tag,
     tone: 'outside',
-    pick: { kind: 'record', business, record: { table: p.table, id: p.id }, signer: { name: p.name, title: p.title, email: p.email } },
+    pick: { kind: 'record', business, record: { table: p.table, id: p.id }, signer: { name: p.name, title: p.title, email: p.email }, ...(p.past ? { pastSigner: true as const } : {}) },
   }))
   if (byBusiness) {
     rows.push({
@@ -213,7 +254,7 @@ export function partyRows(lists: PartyLists, typed: string, chip: PartyChip): Pa
         .sort(byName)
       // With nothing typed under All the supply houses stay folded away: the roster is what the office sends to most.
       if (words.length === 0 && chip === 'all') continue
-      rows.push(...businessRows({ table: 'supply_houses', id: house.id, name: house.name, party: 'supply_house' }, people, words))
+      rows.push(...businessRows({ table: 'supply_houses', id: house.id, name: house.name, party: 'supply_house' }, people, words, lists.pastSigners))
     }
   }
 
@@ -229,7 +270,7 @@ export function partyRows(lists: PartyLists, typed: string, chip: PartyChip): Pa
         .filter((p) => p.customerId === customer.id)
         .map((p) => ({ id: p.id, name: p.name.trim(), title: '', email: (p.email ?? '').trim(), table: 'customer_contact_persons' as const }))
         .sort(byName)
-      rows.push(...businessRows({ table: 'customers', id: customer.id, name: customer.name, party: 'customer' }, people, words))
+      rows.push(...businessRows({ table: 'customers', id: customer.id, name: customer.name, party: 'customer' }, people, words, lists.pastSigners))
     }
   }
 
@@ -237,7 +278,7 @@ export function partyRows(lists: PartyLists, typed: string, chip: PartyChip): Pa
     for (const company of [...lists.tradeCompanies].sort(byName)) {
       // With nothing typed under All the trade companies stay folded away, as the supply houses do.
       if (words.length === 0 && chip === 'all') continue
-      rows.push(...businessRows({ table: 'gc_companies', id: company.id, name: company.name, party: 'trade' }, tradeCompanyPeople(company, lists.tradePeople), words))
+      rows.push(...businessRows({ table: 'gc_companies', id: company.id, name: company.name, party: 'trade' }, tradeCompanyPeople(company, lists.tradePeople), words, lists.pastSigners))
     }
   }
 
@@ -284,7 +325,8 @@ export type SendWindowParty = {
 /** A record pick or the unlisted row, as the email window shows it. A roster pick is no party. */
 export function sendWindowPartyOfPick(pick: Exclude<PartyPick, { kind: 'roster' }>): SendWindowParty {
   if (pick.kind === 'unlisted') return { name: '', unlisted: true, keepWith: null }
-  return { name: pick.business.name, unlisted: false, keepWith: pick.signer ? null : pick.business.name }
+  // A person on file is kept already. A past signer is not, so the tick that keeps them is offered, as for a typed name.
+  return { name: pick.business.name, unlisted: false, keepWith: pick.signer && !pick.pastSigner ? null : pick.business.name }
 }
 
 /** *Keep Wren Castillo with Tallgrass Homes*: the tick's words. '' until a name is typed. */
