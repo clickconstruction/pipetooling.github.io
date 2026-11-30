@@ -153,9 +153,10 @@ B's page, with what the critique changed, reached through A's steps so each step
   signer's name and title, the company's name, the day the base was signed. Each row says where its
   value comes from. **What the writer sees:** a chip, the blank's plain name in a dashed pill, at a
   desk and on a phone alike. The key shows only in today's plain box, tinted, until the toolbar step.
-  **What a reader sees:** the value, underlined, in the office's **Read** view and at a send. With
-  nothing to fill it: its name in amber with a warning sign and *not set*. The send is held, the
-  blank is named above the press, and its door opens. The signer's page and the PDF print the value
+  **What a reader sees:** the value in a solid pill on the blue tint, in the office's **Read** view
+  and at a send. With nothing to fill it: an amber dashed pill with a warning sign, its name and
+  *not set*. The send is held, the blank is named above the press, and its door opens.
+  The signer's page and the PDF print the value
   as plain words. The fill happens when the paper is read, never onto a copy's words, so a copy
   still matches its version, and the values are frozen at the signature.
 - **Before the save.** The foot of the page says what the save changes: *This save changes 1
@@ -210,7 +211,7 @@ B's page, with what the critique changed, reached through A's steps so each step
   both people changed stacks, where a desk shows it side by side. A long paste and a twelve-page
   draft are slow on glass. The toolbar must ride above the keyboard, which is the fiddly part of the
   build. The phone is for changing a word or a blank on site, and the card says so.
-- **The blank, tested.** An underline already means a link and a value that can be changed, and the added mark is an underline too. So a filled blank takes the text's own colour and a thin line, the added mark a thick green one, and a link its blue. Eight presses under the box is two rows at a desk and too much of a phone's screen, so on a phone **Blank** is one press that opens the list. A first drawing filled the blanks when a copy was made. That would leave the copy matching no version, so the fill moved to the read.
+- **The blank, tested.** An underline already means a link, a value that can be changed and an added word. So a filled blank is a pill and never an underline. On a site's panel, where its value can be changed, it is the app's own changeable value. Eight presses under the box is two rows at a desk and too much of a phone's screen, so on a phone **Blank** is one press that opens the list. A first drawing filled the blanks when a copy was made. That would leave the copy matching no version, so the fill moved to the read.
 - **Preview.** Today **Preview** opens a new browser tab, and the library says nothing when the browser holds the tab back (a walk of 2026-11-30). In D the signer's view is in the page, and **Preview** on a paper's row opens that page on **Read**. No new tab is needed to read a paper.
 - **A save that sends.** One press that saves and emails six people is heavy. The press carries its
   count, and the same ask also stands on the paper's page after a plain save. Which door comes first
@@ -254,8 +255,9 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 
 ## How it sits beside the other cards
 
-- **#457, secrecy as three fixed papers.** Its step 2, *a plain paper fills blanks*, is where a blank is built: the fixed list of keys, **Add a blank**, the fill at the read, the held send. Both canvases draw one blank from that cut, sent to both design threads by the managing session on 2026-11-30: an underlined value where it is read, amber by its name when nothing fills it. This card adds only the chip a writer sees in D's page.
+- **#457, secrecy as three fixed papers.** Its step 2, *a plain paper fills blanks*, is where a blank is built: the fixed list of keys, **Add a blank**, the fill at the read, the held send. Both canvases draw one blank, agreed between the two design threads on 2026-11-30: a solid pill on the blue tint where it is filled, and an amber dashed pill with *not set* when nothing fills it. This card adds only the chip a writer sees in D's page.
 - **#456, the Sub NDA builder.** Its step 6, words changed for one job, takes the same pick this card draws at the save: everyone again, or only new signers.
+- **Add a blank in the form is not placed yet.** The kernel is on main (`plainPaperBlanks.ts`, v2.9059). A paper that holds a blank cannot be sent until the signer's page fills blanks, so the press waits for that, and for step 3's box to be on main.
 - **#458, sign off a QR code.** No overlap. A paper started here is sent by any road.
 
 ## How to verify, on ZZ Test rows
