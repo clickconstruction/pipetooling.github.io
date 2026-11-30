@@ -113,12 +113,17 @@ export function ContractPaperHistory({
   /** The copy whose PDF is being asked for, and why the last ask for a copy's PDF was refused. */
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null)
   const [pdfRefusal, setPdfRefusal] = useState<{ id: string; why: string } | null>(null)
+  /** What the last PDF press did, said under its copy: a press that worked said nothing (a walk of 2026-11-29). */
+  const [pdfDone, setPdfDone] = useState<{ id: string; words: string } | null>(null)
 
   const openPdf = async (copyId: string) => {
     setPdfBusyId(copyId)
     setPdfRefusal(null)
+    setPdfDone(null)
     try {
-      handPaperCopyPdf(await readPaperCopyPdf(copyId))
+      const pdf = await readPaperCopyPdf(copyId)
+      handPaperCopyPdf(pdf)
+      setPdfDone({ id: copyId, words: pdf.kind === 'link' ? 'The PDF opened in a new tab.' : `The PDF was saved as ${pdf.fileName}.` })
     } catch (e) {
       setPdfRefusal({ id: copyId, why: formatErrorMessage(e, 'Its PDF could not be opened.') })
     } finally {
@@ -343,7 +348,7 @@ export function ContractPaperHistory({
                       <button
                         type="button"
                         aria-expanded={openCopyId === c.id}
-                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.who}`}
+                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.pressWho}`}
                         onClick={() => setOpenCopyId(openCopyId === c.id ? null : c.id)}
                         style={quietPress}
                       >
@@ -351,11 +356,16 @@ export function ContractPaperHistory({
                       </button>
                       {/* A signed copy's PDF is the one kept for it. A copy that waits is drawn as it went. */}
                       {c.hasPdf ? (
-                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.who}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.pressWho}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
                           {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
                         </button>
                       ) : null}
                       </div>
+                      {pdfDone?.id === c.id ? (
+                        <p role="status" style={{ ...muted, margin: '0.4rem 0 0' }}>
+                          {pdfDone.words}
+                        </p>
+                      ) : null}
                       {pdfRefusal?.id === c.id ? (
                         <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem', margin: '0.4rem 0 0' }}>
                           {pdfRefusal.why}

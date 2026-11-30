@@ -12,6 +12,7 @@
  * by its words when it has none: the newest version whose words and format equal the copy's. A copy whose words are
  * no version of the paper was changed for that send, and the page says so.
  */
+import { endOfYmdInAppTzMs } from '../../utils/dateUtils'
 import { formatAppliedVersionPlainDate, isoToPlainDateInAppTz } from '../personContractAppliedDate'
 import type { ContractTextVersion } from './contractTextHistory'
 import { paperNameKey } from './libraryPressName'
@@ -62,6 +63,8 @@ export interface PaperVersionLine {
   kind: 'first' | 'changed' | 'deleted'
   /** The day it was saved, in words. */
   savedOn: string
+  /** The moment it was saved, as the history holds it: what a copy's own day is weighed against. */
+  savedAt: string
   savedBy: string | null
   /** True for the one version whose words are what the paper says today. */
   standsToday: boolean
@@ -94,7 +97,7 @@ export function paperVersionLines(
   let before: ContractTextVersion | null = null
   for (const row of oldestFirst) {
     if (row.change_kind === 'removed') {
-      lines.push({ id: row.id, number: null, title: 'Deleted', kind: 'deleted', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: '', format: row.body_format, changed: ['The paper was deleted from the library. Its words are the version before this.'], before: null, copies: 0 })
+      lines.push({ id: row.id, number: null, title: 'Deleted', kind: 'deleted', savedOn: paperDayWords(row.changed_at), savedAt: row.changed_at, savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: '', format: row.body_format, changed: ['The paper was deleted from the library. Its words are the version before this.'], before: null, copies: 0 })
       continue
     }
     number += 1
@@ -107,7 +110,7 @@ export function paperVersionLines(
       if ((before.version_date ?? '') !== (row.version_date ?? '')) changed.push(row.version_date ? `The version date was set to ${paperDayWords(row.version_date)}.` : 'The version date went back to the day of the last save.')
     }
     const wordsBefore = before && !sameWords(before.body, row.body) ? { title: `Version ${number - 1}`, body: before.body, format: before.body_format } : null
-    lines.push({ id: row.id, number, title: `Version ${number}`, kind: before ? 'changed' : 'first', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: row.body, format: row.body_format, changed, before: wordsBefore, copies: 0 })
+    lines.push({ id: row.id, number, title: `Version ${number}`, kind: before ? 'changed' : 'first', savedOn: paperDayWords(row.changed_at), savedAt: row.changed_at, savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: row.body, format: row.body_format, changed, before: wordsBefore, copies: 0 })
     before = row
   }
   // The version that stands: the newest whose words and format are the paper's own today.
@@ -165,6 +168,11 @@ export interface PaperCopyLine {
   versionId: string | null
   /** *Version 2*, or the words that say why it names none. */
   wording: string
+  /**
+   * Who it went to, in words no other listed copy has: the name alone, then with its day, then with its place among
+   * the copies of that day. A press on a copy is named with it, so no two read alike (a walk of 2026-11-29).
+   */
+  pressWho: string
   /** The copy's own words as it went, and their format. Empty for a form or a link alone. */
   body: string
   format: string
@@ -182,6 +190,23 @@ function copyWho(c: PaperCopySource): { who: string; signer: string | null } {
   // A company's or a party's own paper holds a key in the name column, never a name to print.
   if (PREFIXED.test(person)) return { who: signer ?? 'An outside company', signer: null }
   return { who: person, signer: null }
+}
+
+/**
+ * The version a copy's words are, when the copy holds no pointer of its own. A paper's words can come back: version
+ * 5 may say what version 1 said. The copy then carries the one that stood when it went, the newest of them saved on
+ * or before the copy's own day. A copy older than every one of them carries the oldest, and a copy with no day the
+ * newest (a walk of 2026-11-29 read two old copies as the newest version).
+ */
+export function versionOfWords(versions: ReadonlyArray<PaperVersionLine>, words: string, format: string, at: string | null | undefined): PaperVersionLine | null {
+  // `versions` are newest first.
+  const same = versions.filter((v) => v.kind !== 'deleted' && v.format === format && sameWords(v.body, words))
+  if (same.length <= 1 || !at) return same[0] ?? null
+  // A plain day (a signed day) is weighed as the end of that day, in the company's own calendar.
+  const day = at.trim()
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(day) ? endOfYmdInAppTzMs(day) : Date.parse(at)
+  if (Number.isNaN(when)) return same[0] ?? null
+  return same.find((v) => Date.parse(v.savedAt) <= when) ?? same[same.length - 1] ?? null
 }
 
 /** Whether a copy was ever out: sent, signed or received, or with a sent or a signed day. */
@@ -216,7 +241,7 @@ export function paperCopyLines(input: {
     const format = c.signing_body_format ?? 'html'
     let version = c.applied_text_version_id ? (byId.get(c.applied_text_version_id) ?? null) : null
     // No pointer, or one this page cannot see: the newest version whose words and format are the copy's.
-    if (!version && words) version = input.versions.find((v) => v.kind !== 'deleted' && v.format === format && sameWords(v.body, words)) ?? null
+    if (!version && words) version = versionOfWords(input.versions, words, format, c.sent_at ?? c.signed_at ?? null)
     if (version) counts.set(version.id, (counts.get(version.id) ?? 0) + 1)
     const state: PaperCopyLine['state'] = c.status === 'signed' ? 'signed' : c.status === 'received' ? 'received' : 'waiting'
     const removedOn = removed ? paperDayWords(c.removed_at) : ''
@@ -234,6 +259,7 @@ export function paperCopyLines(input: {
       removedOn,
       versionId: version?.id ?? null,
       wording: version ? version.title : words ? PAPER_HISTORY_WORDS.changedForSend : PAPER_HISTORY_WORDS.noWords,
+      pressWho: '',
       body: words,
       format,
       hasPdf: !removed && words !== '',
@@ -241,6 +267,26 @@ export function paperCopyLines(input: {
     }
   })
   lines.sort((a, b) => b.at.localeCompare(a.at) || a.who.localeCompare(b.who))
+  // Each copy's name for its presses: no two alike. The name alone, then with its day, then with its place in that day.
+  const count = (keys: ReadonlyArray<string>): Map<string, number> => {
+    const m = new Map<string, number>()
+    for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1)
+    return m
+  }
+  const perWho = count(lines.map((l) => l.who))
+  const dated = lines.map((l) => ((perWho.get(l.who) ?? 0) > 1 && l.sentOn ? `${l.who}, sent ${l.sentOn}` : l.who))
+  const perDated = count(dated)
+  const nth = new Map<string, number>()
+  lines.forEach((l, at) => {
+    const name = dated[at]!
+    if ((perDated.get(name) ?? 0) <= 1) {
+      l.pressWho = name
+      return
+    }
+    const n = (nth.get(name) ?? 0) + 1
+    nth.set(name, n)
+    l.pressWho = `${name}, copy ${n}`
+  })
   return {
     copies: lines.map(({ at: _at, ...line }) => line),
     versions: input.versions.map((v) => ({ ...v, copies: counts.get(v.id) ?? 0 })),
