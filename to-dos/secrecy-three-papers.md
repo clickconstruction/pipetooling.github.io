@@ -12,8 +12,8 @@ summary: >
   not which clauses print. So the builder's job shrinks from setting levels to filling blanks. This card
   says what the builder loses, what it keeps, what the three papers still need, and the calls that
   decide it.
-next: Step 2 of *The plan*, a site keeps its code name and its contact and a plain paper fills blanks, built on the mock-up's refined cut. The drawing raised six calls, each with a pick, under *Calls*.
-ask: owner · decide · Do a site's papers get their own pill on Documents, Signatures, named Secret sites, for the office's four roles?
+next: Step 2's last two PRs land, then the company's two values for the base's blanks, then step 3, the base before the read-in. Every call but card #412's two is answered, under *Calls*.
+ask: owner · decide · Which office role signs a given paper for the company, and is a signature kept on file? It is card #412's first call, and step 6 waits on it.
 size: L as a train of nine (S with no code · M · S to M · M · M · M to L on card #412 · M to L · M · S), each alone
 blocker: None for steps 2 to 5. Call 1 is answered, and card #456's steps 3 to 7 are stopped.
 opinion: your call — the three papers fit what card #439 already built, and they make the largest unbuilt steps of cards #389, #451 and #456 unnecessary, but only the owner can retire a builder two people shaped
@@ -208,7 +208,9 @@ It draws what *The plan* names, each window with its doors beside it: the site's
 
 **What the critique changed.** The first cut (artboard 1) gives each paper a card: three counts, five presses, and nothing that says what the site waits on. The refined cut (D1, and D2 at a desk) turns the panel round. It leads with one line, *This site waits on 2 people and 2 companies.* Then come the site's blanks, then two lists, **Our own people** and **Outside companies**, where a line is a person or a company and the papers are what the line is missing. Two presses that wrapped stand full width, and two presses both named **Open** are named for what they open.
 
-Each call below is the owner's. The pick after it is the drawing's, and none is answered.
+Each call below is the owner's. The pick after it is the drawing's.
+
+**Answered 2026-11-30 (UTC) by the owner, relayed by the managing session of run 15 in these words.** Asked each call with its pick, and four more that the build raised, lettered below: "Yes, every pick on all the sheets". So every pick from call 9 to call 14 stands as written, and so does each lettered pick.
 
 9. **Where does the door to a site's papers live?** A is the dev's tab, under Document builder and the Sub NDA, as built on 2026-11-30. B is its own pill on Documents → Signatures, **Secret sites**, listing sites and not jobs, for the office's four roles. Pick: B. The people who run secrecy are not on a dev's tab, and step 9 retires the builder that tab opens. A stays until then.
 10. **Does the base show on a site's panel as a paper of its own?** Pick: no. It is a mark on a person's line, *Needs the base first*, and its own list is one chip on Agreements with one press for everyone not yet asked.
@@ -216,6 +218,15 @@ Each call below is the owner's. The pick after it is the drawing's, and none is 
 12. **Which blank holds what?** Pick: a missing code name or contact holds a send and holds turning a site on. A missing last day of the work holds nothing until a sign-out is asked.
 13. **Does a handling sheet start from the last one sent for the same site?** Pick: yes, with a line that says whose sheet it started from.
 14. **What does a closing say on a line and in the proof?** Pick: *Read out* and *Signed out* with the day, else *Still open*. The proof says a closing records the day the work ended. Whether it may say more than that is the owner's wording to check.
+
+**Four calls the build raised, answered with the six above.**
+
+- **A. How does the app tell an individual contractor from a worker of a sub that is a company?** Nothing kept it, and a site's ask skipped every login whose role is subcontractor. Pick: one tick on a sub's People file, **Individual contractor**, off by default. Ticked, they are asked the base and the read-in like our own people.
+- **B. Does step 9 go before steps 3 to 5?** The plan orders it last. Pick: build it now, since it leans only on call 1 and prod holds nothing built from levels.
+- **C. Where are the company's legal name, and who an outside secrecy paper goes to first, set?** The table of blanks reads both from the company's own settings, and neither had a home. Pick: Settings → Company, beside the office address.
+- **D. Who sets those two?** Pick: the owner and a dev, as the office address is. The office's other roles read them.
+
+Call 12's second half is built with the rest of this card and not with step 2: a missing code name or contact holds turning a site on.
 
 ## The plan
 
@@ -233,7 +244,7 @@ Then one PR at a time, smallest first, each cut from fresh `main`, each with its
 | 6 | The company signs too | A witness on the base and the read-in, the company's signature on the vendor paper, both names on the signed copy. | M to L, on card #412 |
 | 7 | The hold | Card #439, piece 6, as planned there. | M to L |
 | 8 | The code name on what a vendor reads | Card #439, piece 7, reading the site's code name from step 2. | M |
-| 9 | The levels road moves behind the dev's tab | Only if call 1 is answered *replace*. A job's **Add a paper** and a site's panel offer the three papers. The guides say one road. **Built first of what is left, v2.9075:** the press **Build one from settings** is drawn for a dev alone, under a job's **Add a paper** list and on a site's Turn on panel. A paper already built keeps its row. Settings → Contracts and clauses is untouched. | S, client only |
+| 9 | The levels road moves behind the dev's tab | Only if call 1 is answered *replace*. A job's **Add a paper** and a site's panel offer the three papers. The guides say one road. **Built first of what is left, on call B, v2.9075:** the press **Build one from settings** is drawn for a dev alone, under a job's **Add a paper** list and on a site's Turn on panel. A paper already built keeps its row. Settings → Contracts and clauses is untouched. | S, client only |
 
 Steps 2 to 5 stand on each other in that order. Steps 6, 7 and 8 stand on none of them and can go beside them. Step 9 is last.
 
@@ -258,9 +269,9 @@ Steps 2 to 5 stand on each other in that order. Steps 6, 7 and 8 stand on none o
 
 ## Where it stands
 
-2026-11-30, 17:00 UTC. The mock-up is drawn. Calls 1 to 8 are answered. Calls 9 to 14, the mock-up's, are open, each with the drawing's pick.
+2026-11-30, 17:10 UTC. The mock-up is drawn. Calls 1 to 14 are answered, and so are the four the build raised. Card #412's two calls are open.
 
 - **Merged.** Call 8, the attorney's line off a paper ticked **Secrecy agreement** (v2.9053). Step 2's first three PRs: a paper can hold blanks and one that does is held (v2.9059), a site's contact and a signed copy's blank values in the database (v2.9060), and the code name, the contact and the phone on the site's panel (v2.9062). Step 9's presses (v2.9075).
 - **Being built.** Step 2's last two PRs: the signer's page, the signing and the PDF fill a blank, and the send holds only for a blank with no value, named with its door.
-- **Not built.** Steps 3 to 8. Step 3 and step 4 wait on call 11, since nothing says which paper is the base or the vendor's. Step 3 also needs a way to tell an individual contractor from a worker of a sub that is a company, which the app does not keep. Step 5 waits on call 14. Step 6 waits on card #412's two calls.
+- **Not built.** Steps 3 to 8, the pill **Secret sites** with the refined panel (call 9), and the company's two values (calls C and D). Call 11's choice beside the tick comes first of these, since nothing says which paper is the base or the vendor's and steps 3 and 4 both read it. Step 6 waits on card #412's two calls.
 - **The office's part.** The three papers are in the Contract library as first drafts. The tick on each is one press, as *What the three papers still need* says.
