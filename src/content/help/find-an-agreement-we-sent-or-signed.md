@@ -329,6 +329,8 @@ Each line leads with the company. The paper and who signs sit under the company'
 
 The papers still to sign come first. One line over the list counts the signed ones.
 
+A line may read *email did not go*, with the day the paper was made. The mail service refused the address, so nobody was written to. Find the paper on the **Agreements** tab and press **Send again**.
+
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
 **Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
@@ -429,6 +431,8 @@ The **Not sent** chip is in the second row. It shows only while such a paper exi
 The line then reads *never opened*. It moves under **Waiting on a signature**.
 
 Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Show the signing link** to hand the link over yourself.
+
+The company's own record says the same of that paper. So does **Papers for this site** on a job and on a development. Each reads *email did not go* until an email goes or the signer opens the link.
 
 :::example A paper that was never sent
 {{chip:blue|Supply house}} {{chip:gray|W-9}} **W-9**, with Tallgrass Supply Co. {{chip:gray|not sent}} Made Nov 21. {{button:outline|Send}} {{button:outline|Take back}}

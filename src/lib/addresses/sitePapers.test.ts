@@ -106,6 +106,13 @@ describe('sitePaperLines', () => {
     expect(lines.map((l) => l.company)).toEqual(['Old Copy Co.', 'Example Pipe & Valve', 'Tallgrass Supply Co.', 'Sample Well Drilling'])
   })
 
+  it('says a paper’s email did not go, as a company’s own page does (finding 645)', () => {
+    const marked = rows.map((r) => (r.id === 'waiting' ? { ...r, email_failed_at: '2026-11-20T15:00:05Z' } : r))
+    const waiting = sitePaperLines(marked, JOB, [], TODAY).find((l) => l.id === 'waiting')
+    expect(waiting).toMatchObject({ state: { words: 'email did not go', tone: 'waiting' } })
+    expect(plainSentence(waiting!.day)).toBe('Made Nov 20')
+  })
+
   it('says each line in the words a company’s own page uses', () => {
     const [, , waiting, signed] = sitePaperLines(rows, JOB, [], TODAY)
     expect(waiting).toMatchObject({ name: 'Vendor NDA', state: { words: 'never opened', tone: 'waiting' }, signer: 'Lena Park signs, Branch manager' })
