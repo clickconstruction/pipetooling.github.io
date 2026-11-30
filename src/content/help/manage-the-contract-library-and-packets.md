@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -132,6 +132,19 @@ Those facts are not in the **Tags** box, and an edit cannot take them off. The b
 **Edit** can change a kept paper's words. A save that changes them marks the paper. Its row then says its words were changed in the Contract library. No list that offers the paper reads it as read by an attorney. A save that changes the name, a tag or the date marks nothing.
 
 A job's own **Add a paper** still lists every paper. So does **Send a paper**.
+
+## A blank in a paper
+
+A paper can hold a blank. A blank is a short key in braces, like `{code_name}`. The app knows eight blanks.
+
+- **Who signs:** `{signer_name}` and `{signer_title}`.
+- **Our company:** `{company_name}`.
+- **The site:** `{code_name}`, `{site_address}`, `{site_contact_name}` and `{site_contact_phone}`.
+- **The base agreement:** `{base_signed_on}`.
+
+Braces round any other word print as typed.
+
+A paper that holds a blank cannot be sent yet. The send says so. The signer's page does not fill blanks yet. That page shows no paper that still has one.
 
 ## Packets: bundles you assign as a set
 
