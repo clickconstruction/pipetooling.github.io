@@ -90,7 +90,7 @@ Both answered by the owner on 2026-11-30, each as the pick: yes, keep the whole 
 
 ## Finding 570
 
-Its cause is not proved. What this read adds: the sign-in's renewal loses its lock when something holds the device for over five seconds. A cold load starts an update check. On a day of many deploys that starts a 742-file install beside the page's first reads, and a sign-in by link starts a 1,018-file one. The Settings page's own script is the largest file. A fast desk machine wins that race; a slow phone may not. The look that settles it: on the simulator, on a quiet Mac, one cold load of Settings while an install runs and one with no new build. If it still fails with no install running, it is not this card's.
+Closed as the walker's own tabs, with nothing built. Run 12's phone read the line about renewing the sign-in on 3 cold loads of Settings of 3, with about 25 Safari tabs of the app open, each renewing the one sign-in. Run 13's phone, with one tab, read it on none of 4, two of them while a first install ran and one on step 2's six-at-a-time install. So an install beside the page's first reads did not cause it.
 
 ## How to verify
 
