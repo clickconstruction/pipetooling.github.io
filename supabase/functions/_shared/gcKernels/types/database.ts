@@ -9047,6 +9047,8 @@ export type Database = {
           job_required_paper_id: string | null
           last_reminded_at: string | null
           lineage_version: number
+          link_made_at: string | null
+          link_made_by: string | null
           next_reminder_at: string | null
           note: string | null
           office_attested_at: string | null
@@ -9124,6 +9126,8 @@ export type Database = {
           job_required_paper_id?: string | null
           last_reminded_at?: string | null
           lineage_version?: number
+          link_made_at?: string | null
+          link_made_by?: string | null
           next_reminder_at?: string | null
           note?: string | null
           office_attested_at?: string | null
@@ -9201,6 +9205,8 @@ export type Database = {
           job_required_paper_id?: string | null
           last_reminded_at?: string | null
           lineage_version?: number
+          link_made_at?: string | null
+          link_made_by?: string | null
           next_reminder_at?: string | null
           note?: string | null
           office_attested_at?: string | null
