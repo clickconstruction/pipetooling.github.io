@@ -15,7 +15,7 @@ function held() {
 
 describe('installPrecache: the service worker holds every file, several at a time (punch list #455, step 2)', () => {
   it('holds every file once and says how many', async () => {
-    const holdOne = vi.fn(async () => undefined)
+    const holdOne = vi.fn<(file: string) => Promise<void>>(async () => undefined)
     await expect(installPrecache(files(20), holdOne, name, noWait)).resolves.toEqual({ files: 20, triedAgain: 0 })
     expect(holdOne.mock.calls.map(([file]) => file)).toEqual(files(20))
   })
@@ -74,7 +74,7 @@ describe('installPrecache: the service worker holds every file, several at a tim
     const holdOne = vi.fn(async (file: string) => {
       if (file === '/assets/file-0.js' && ++tries < 3) throw new TypeError('Failed to fetch')
     })
-    const wait = vi.fn(async () => undefined)
+    const wait = vi.fn<(ms: number) => Promise<void>>(async () => undefined)
     await expect(installPrecache(files(3), holdOne, name, { wait })).resolves.toEqual({ files: 3, triedAgain: 2 })
     expect(wait.mock.calls.map(([ms]) => ms)).toEqual([1_000, 3_000])
   })

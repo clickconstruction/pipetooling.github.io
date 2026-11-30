@@ -2,13 +2,13 @@
 name: "A device's install is forgiving, kept across a sign-in, and small after a deploy"
 number: 455
 group: gated
-status: steps 1 and 2 built 2026-11-30 on the owner's go (v2.8990, v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer
+status: steps 1 and 2 built 2026-11-30 on the owner's go (step 1 in PR 10407, step 2 in v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer
 summary: >
   Every device downloads the whole app in the background: 1,018 files, about 16 MB over the air. One bad
   answer ends that install with no worker. Every merge renames 742 of the files, so each deploy costs a
   device 13 MB again. A sign-in by link throws everything away. A password sign-in empties the cache and
   leaves the device with nothing offline until the next deploy. Four steps, smallest first, mend these.
-next: Spike step 3, the ring, once card #434's work lets go of `vite.config.ts`. A walker makes the two looks in v2.8990's and v2.8995's fragments.
+next: Spike step 3, the ring, once card #434's work lets go of `vite.config.ts`. A walker makes the two looks: step 1's is in its PR, 10407, and step 2's in v2.8995's fragment.
 size: M as a train of four (S · M · M · S); step 4 is built only on one answer
 blocker: Step 3 touches `vite.config.ts`, which card #434's work holds.
 opinion: build step 3 — it is the largest cost left, 742 files a merge on every device, and a spike says in a day whether `manualChunks` is enough
@@ -17,7 +17,7 @@ mockup: not required — the work changes no screen
 
 # A device's install is forgiving, kept across a sign-in, and small after a deploy (#455)
 
-From run 12's findings 553, 566 and 570, brought by the two walkers. Read in the code and measured on 2026-11-30. Steps 1 and 2 are built (v2.8990 and v2.8995); steps 3 and 4 are not. Client only: no migration, no edge function, nothing owed on prod.
+From run 12's findings 553, 566 and 570, brought by the two walkers. Read in the code and measured on 2026-11-30. Steps 1 and 2 are built (step 1 in PR 10407, step 2 in v2.8995); steps 3 and 4 are not. Client only: no migration, no edge function, nothing owed on prod.
 
 ## The ask
 
@@ -39,7 +39,7 @@ Read on `main` at `95f097294`, before steps 1 and 2. The sign-in lines and the i
 
 ## The measure
 
-Three frozen production builds, each made with `vite build` alone at one commit and served from a copy by a small local server that answers as GitHub Pages does. A headless Chrome with a new profile makes each visit, signed out. The server counts what it serves. Nothing touches the live site. The scripts are `manifest.mjs`, `serve.mjs`, `walk.mjs` and `tab.mjs`, in `scripts/precache/` since v2.8990.
+Three frozen production builds, each made with `vite build` alone at one commit and served from a copy by a small local server that answers as GitHub Pages does. A headless Chrome with a new profile makes each visit, signed out. The server counts what it serves. Nothing touches the live site. The scripts are `manifest.mjs`, `serve.mjs`, `walk.mjs` and `tab.mjs`, in `scripts/precache/` since step 1.
 
 The local server has no delay, so these are files and bytes, not seconds. The walkers' live times stand beside them: about 130 ms a file, one at a time.
 
@@ -70,7 +70,7 @@ Smallest first. Each step is one PR, client only.
 
 | Step | What changes | For a crew phone | Risk | A walker proves it by |
 |---|---|---|---|---|
-| **1. A sign-in keeps what the device holds** (S) · built, v2.8990 | The three sign-in roads stop deleting caches and stop unregistering the worker. Each keeps its reload. The measure's scripts land with it. | A sign-in costs no download. A password sign-in no longer leaves the phone with nothing offline. | Low. Signing out and in no longer forces a new build; the pill, **Hard Reload** and `/fix` do. | The pane's cache count is the same before and after a sign-in. On the simulator a phone signed in by link draws with no signal. |
+| **1. A sign-in keeps what the device holds** (S) · built, PR 10407 | The three sign-in roads stop deleting caches and stop unregistering the worker. Each keeps its reload. The measure's scripts land with it. | A sign-in costs no download. A password sign-in no longer leaves the phone with nothing offline. | Low. Signing out and in no longer forces a new build; the pill, **Hard Reload** and `/fix` do. | The pane's cache count is the same before and after a sign-in. On the simulator a phone signed in by link draws with no signal. |
 | **2. The install forgives a failed file and fetches several at once** (M) · built, v2.8995 | `src/sw.ts` runs its own install over Workbox's list, cache and keys. Six files at a time, three tries each. It still ends well only when every file is held. A file that fails all three tries ends the install as before, and the next load starts from what arrived. | A first install is several times quicker. One bad answer costs one more try of one file. A new build still takes over only when it is whole. | Medium. It replaces Workbox's install loop. Safari's limit on a long install is not known. | `walk.mjs failed` reads an active worker after a 503. `walking` times a fresh profile. `simulator` reads one deploy's pill. |
 | **3. A new build renames only what changed** (M, a spike first) | Break the ring so no page imports the entry. First try Rollup's `manualChunks`. If that leaves over about 100 files a merge, an import map, which needs iOS 16.4. | A deploy costs a device tens of files, not 742. | Medium. It changes how every script loads, in `vite.config.ts`. | The last twenty merges replayed through `manifest.mjs`, files renamed per merge, before and after. Then a deploy's install timed in the pane. |
 | **4. Fetch ahead only what the field needs** (S) · not to be built: the owner answered that every page must open with no signal | The shell and the field windows at install. Every other page when it is first opened. | A first install of perhaps under 100 files; not measured until the field set is drawn up. | An office page never opened does not open with no signal. | The simulator opens each field window with no signal on a new device. |
