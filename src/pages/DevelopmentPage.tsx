@@ -1850,7 +1850,7 @@ export default function DevelopmentPage() {
         </Card>
 
         {/* Papers for this site (punch list #439): what outside companies were sent for this development or a job in it. Drawn only when there is one. */}
-        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} clientId={data.gcCustomer?.id ?? data.customer?.id ?? null} siteName={dev.name} />
 
         {/* Ask every outside company on this site (punch list #439): one press for the vendor's paper. The office's four roles. */}
         <SiteAskPress
