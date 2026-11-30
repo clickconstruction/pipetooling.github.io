@@ -498,6 +498,15 @@ button:focus-visible {
   color: var(--text-base);
 }
 
+/* A customer's page under a signed-in person's dark theme (finding 630). A public page wraps itself in
+   `data-theme="light"`, but the document behind it kept the dark theme's ground, so on a phone a dark band showed
+   under the light page behind Safari's bar. While such a page stands as the app's whole screen, the document takes
+   the light scheme and the browser's own light ground. The page's tokens are its wrapper's, as before. */
+:root[data-theme='dark']:has(#root > [data-theme='light']) {
+  color-scheme: light;
+  background-color: Canvas;
+}
+
 .appNavChrome {
   position: relative;
   z-index: 50;
