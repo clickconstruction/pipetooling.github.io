@@ -87,11 +87,12 @@ describe('coverage', () => {
     // 31 since v2.6902: the Bridge's Monday sheet to whoever pressed for it left with its function.
     // 32 since v2.8013: a reminder to sign a staff or sub paper (punch list #376).
     // 33 since v2.8016: the signer's own copy of a paper they signed (punch list #376).
-    expect(c.total).toBe(33)
-    expect(c.sample + c.real + c.soon).toBe(33)
-    expect(c.sample).toBe(32)
+    // 34 since v2.8965: the sender is told when an outside company signs their paper (punch list #439).
+    expect(c.total).toBe(34)
+    expect(c.sample + c.real + c.soon).toBe(34)
+    expect(c.sample).toBe(33)
     expect(c.real).toBe(1)
-    expect(teamCoverageLine(c)).toBe('33 emails · 32 render live · 1 show the real one')
+    expect(teamCoverageLine(c)).toBe('34 emails · 33 render live · 1 show the real one')
     expect(teamCoverageLine({ total: 1, sample: 1, real: 0, soon: 0 })).toBe('1 email · 1 render live')
   })
 })

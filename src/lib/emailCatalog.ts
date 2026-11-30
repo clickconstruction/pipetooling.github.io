@@ -368,6 +368,16 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
     variants: ['the PDF of the signed paper attached'],
   },
   {
+    id: 'contract_signed_notice',
+    name: 'An outside company signed (to the sender)',
+    group: 'estimates_contracts',
+    audience: 'internal',
+    builtWhere: 'server',
+    sender: 'accept-contract',
+    editable: { kind: 'hardcoded' },
+    subjectExample: '{{company}} signed {{doc}}',
+  },
+  {
     id: 'estimate_accepted_staff',
     name: 'Estimate accepted (staff notify)',
     group: 'estimates_contracts',
