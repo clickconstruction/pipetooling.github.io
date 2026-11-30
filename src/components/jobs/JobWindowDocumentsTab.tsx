@@ -401,7 +401,7 @@ export function JobWindowDocumentsTab({
       ) : null}
 
       {/* Papers for this site (punch list #439): what outside companies were sent for the place this job is at. Drawn only when there is one. */}
-      <JobDocumentsSitePapers key={`site-papers-${sitePapersLook}`} job={job} clientName={job.gcCustomer?.name ?? job.customer_name ?? null} onOverlayOpenChange={onOverlayOpenChange} />
+      <JobDocumentsSitePapers key={`site-papers-${sitePapersLook}`} job={job} clientName={job.gcCustomer?.name ?? job.customer_name ?? null} clientId={job.gcCustomer?.id ?? job.customer_id ?? null} onOverlayOpenChange={onOverlayOpenChange} />
 
       {/* Ask every outside company on this site (punch list #439): a lone job's site is its address, and this tab is its door, as
           the development's page is for a job in one. The office's four roles. The site's jobs and bids are read when the window opens. */}

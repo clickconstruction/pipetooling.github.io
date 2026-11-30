@@ -2380,6 +2380,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "send-rfq-email",
   "send-scheduled-reminders",
   "send-sign-in-email",
+  "send-site-proof-email",
   "send-stripe-invoice",
   "send-sub-paper-email",
   "send-submittal-reply-email",

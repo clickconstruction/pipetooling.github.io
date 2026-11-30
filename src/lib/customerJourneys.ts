@@ -21,10 +21,10 @@
 import { SAMPLE_TOKEN, SAMPLE_TOKEN_DONE, SAMPLE_TOKEN_GC, SAMPLE_TOKEN_LOW, SAMPLE_TOKEN_OWNER } from './customerSample'
 import type { PaperId } from './journeys/paperSamples'
 
-export type SampleEmailId = 'estimate' | 'bid-room' | 'bid-room-revised' | 'contract' | 'job-contract' | 'job-contract-paper' | 'job-contract-reminder' | 'job-contract-signed-copy' | 'test-report' | 'pricing-package' | 'gc-statement' | 'rfq-request' | 'job-account' | 'job-account-move' | 'legal-welcome' | 'legal-confirm' | 'legal-now' | 'legal-digest' | 'bill-email' | 'gc-plan-question' | 'gc-submittal' | 'gc-rfi' | 'gc-trade-email' | 'gc-pay-app' | 'gc-certify-ask' | 'gc-certify-reminder' | 'gc-certified' | 'gc-due-soon' | 'gc-change-order' | 'gc-reminder' | 'gc-interest-bill' | 'gc-weekly' | 'gc-schedule' | 'gc-contract' | 'gc-secrecy' | 'submittal-room-link' | 'messages-reply' | 'lien-courtesy-owner' | 'lien-courtesy-gc'
+export type SampleEmailId = 'estimate' | 'bid-room' | 'bid-room-revised' | 'contract' | 'job-contract' | 'job-contract-paper' | 'job-contract-reminder' | 'job-contract-signed-copy' | 'test-report' | 'pricing-package' | 'gc-statement' | 'rfq-request' | 'job-account' | 'job-account-move' | 'legal-welcome' | 'legal-confirm' | 'legal-now' | 'legal-digest' | 'bill-email' | 'gc-plan-question' | 'gc-submittal' | 'gc-rfi' | 'gc-trade-email' | 'gc-pay-app' | 'gc-certify-ask' | 'gc-certify-reminder' | 'gc-certified' | 'gc-due-soon' | 'gc-change-order' | 'gc-reminder' | 'gc-interest-bill' | 'gc-weekly' | 'gc-schedule' | 'gc-contract' | 'gc-secrecy' | 'gc-site-proof' | 'submittal-room-link' | 'messages-reply' | 'lien-courtesy-owner' | 'lien-courtesy-gc'
 
 /** Every email the tab builds in the browser — the order it builds them in. */
-export const SAMPLE_EMAIL_IDS: readonly SampleEmailId[] = ['estimate', 'bid-room', 'bid-room-revised', 'contract', 'job-contract', 'job-contract-paper', 'job-contract-reminder', 'job-contract-signed-copy', 'test-report', 'pricing-package', 'gc-statement', 'rfq-request', 'job-account', 'job-account-move', 'legal-welcome', 'legal-confirm', 'legal-now', 'legal-digest', 'bill-email', 'gc-plan-question', 'gc-submittal', 'gc-rfi', 'gc-trade-email', 'gc-pay-app', 'gc-certify-ask', 'gc-certify-reminder', 'gc-certified', 'gc-due-soon', 'gc-change-order', 'gc-reminder', 'gc-interest-bill', 'gc-weekly', 'gc-schedule', 'gc-contract', 'gc-secrecy', 'submittal-room-link', 'messages-reply', 'lien-courtesy-owner', 'lien-courtesy-gc']
+export const SAMPLE_EMAIL_IDS: readonly SampleEmailId[] = ['estimate', 'bid-room', 'bid-room-revised', 'contract', 'job-contract', 'job-contract-paper', 'job-contract-reminder', 'job-contract-signed-copy', 'test-report', 'pricing-package', 'gc-statement', 'rfq-request', 'job-account', 'job-account-move', 'legal-welcome', 'legal-confirm', 'legal-now', 'legal-digest', 'bill-email', 'gc-plan-question', 'gc-submittal', 'gc-rfi', 'gc-trade-email', 'gc-pay-app', 'gc-certify-ask', 'gc-certify-reminder', 'gc-certified', 'gc-due-soon', 'gc-change-order', 'gc-reminder', 'gc-interest-bill', 'gc-weekly', 'gc-schedule', 'gc-contract', 'gc-secrecy', 'gc-site-proof', 'submittal-room-link', 'messages-reply', 'lien-courtesy-owner', 'lien-courtesy-gc']
 
 /** Every text the tab builds from the kernels' own words (Messages cut 5, `journeys/sampleTexts.ts`). */
 export type SampleTextId = 'text-customer' | 'text-trade' | 'text-booked' | 'text-estimate' | 'text-rating' | 'text-first-look' | 'text-lien-courtesy-owner' | 'text-lien-courtesy-gc'
@@ -513,6 +513,16 @@ export function customerJourneys(): Journey[] {
           guide: 'use-the-document-builder',
           reflects: ['The note the office typed on the send', 'The job it is about, or all their jobs', 'The customer’s portal link, which the first send makes'],
           render: { kind: 'email', email: 'gc-secrecy' },
+        },
+        {
+          id: 'gc-site-proof-email',
+          label: 'Secrecy on their site: who signed',
+          sublabel: 'A development’s page or a job’s Documents tab → The proof → Make the packet → Send to the client…',
+          when: 'When the office sends them the site’s proof packet',
+          customerCan: 'Read which outside companies signed our secrecy agreement for their site, who signed and the day, and open each signed copy in the attached PDF.',
+          guide: 'see-everything-on-a-development',
+          reflects: ['The companies that signed a paper for the site, and the ones asked', 'The signed copies, without a signer’s network address', 'The person on file at the customer the office picked'],
+          render: { kind: 'email', email: 'gc-site-proof' },
         },
         {
           id: 'gc-portal-secrecy',

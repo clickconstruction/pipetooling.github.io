@@ -562,6 +562,11 @@ verify_jwt = false
 [functions.send-sub-paper-email]
 verify_jwt = false
 
+# A site's proof packet to a person on file at its client, the PDF attached (punch list #439): Resend email; JWT, the
+# four roles that send a paper and the customer's own address checked in the function.
+[functions.send-site-proof-email]
+verify_jwt = false
+
 # A person's statement of account planned or made off the screen (the dev seat's plan_sub_statement and
 # apply_sub_statement): JWT, the office roles and training mode checked in the function; every read is the caller's.
 [functions.sub-statement]
