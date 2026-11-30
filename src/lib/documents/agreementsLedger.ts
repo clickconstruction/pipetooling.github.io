@@ -558,6 +558,8 @@ export function agreementStateChip(row: Pick<AgreementRow, 'kind' | 'state' | 'f
     if (tone === 'signed') return { words: 'signed ✓', tone }
     // The party's own page says *not sent* of the same paper (`partyPaperLine`): one word for it on both.
     if (tone === 'not_sent') return { words: 'not sent', tone }
+    // Its email did not go, and nobody has opened its link (finding 513): nobody was written to, and the line says so.
+    if (emailDidNotGoOnRow(row)) return { words: EMAIL_DID_NOT_GO_WORDS, tone }
     return { words: fact(row, 'signer_last_viewed_at') != null ? 'viewed, not signed' : 'never opened', tone }
   }
   if (row.kind === 'work_order') {
@@ -601,10 +603,47 @@ export function agreementStateChip(row: Pick<AgreementRow, 'kind' | 'state' | 'f
   return { words: tone === 'waiting' ? 'waiting on a signature' : tone === 'signed' ? 'signed ✓' : tone === 'not_sent' ? 'not sent' : 'ended', tone }
 }
 
+// ── A paper whose email did not go (punch list #439, finding 513's row half) ──────────────────────────────────────
+
+/** The fact the list puts on a line whose paper's *Please sign* email did not go. The view does not carry it. */
+export const EMAIL_DID_NOT_GO_FACT = 'email_did_not_go'
+
+/** What such a line says in place of *never opened*. With its day it reads *Made Nov 29 · email did not go*. */
+export const EMAIL_DID_NOT_GO_WORDS = 'email did not go'
+
+/** The kinds of line whose paper is a row of `person_contract_documents`, where the mark is kept. */
+function isPaperRowKind(kind: string): boolean {
+  return kind === 'person_agreement' || kind === 'partner_agreement' || kind === 'company_agreement' || isPartyAgreementKind(kind)
+}
+
+/**
+ * The papers on a page whose mark is worth asking for: the ones that wait on a signature. A signed paper, one never
+ * sent and one that ended say nothing of an email.
+ */
+export function paperIdsToAskOfEmail(rows: ReadonlyArray<Pick<AgreementRow, 'kind' | 'state' | 'source_id' | 'facts'>>): string[] {
+  return [...new Set(rows.filter((r) => isPaperRowKind(r.kind) && stateOf(r) === 'waiting' && r.source_id).map((r) => r.source_id))]
+}
+
+/** The page's rows with the fact put on each line whose paper's email did not go. The other lines are handed back as they are. */
+export function withEmailDidNotGo<T extends Pick<AgreementRow, 'kind' | 'source_id' | 'facts'>>(rows: ReadonlyArray<T>, failedPaperIds: ReadonlySet<string>): T[] {
+  if (failedPaperIds.size === 0) return [...rows]
+  return rows.map((r) => (isPaperRowKind(r.kind) && failedPaperIds.has(r.source_id) ? { ...r, facts: { ...(r.facts ?? {}), [EMAIL_DID_NOT_GO_FACT]: true } } : r))
+}
+
+/**
+ * Whether a line says its email did not go: a paper that waits, marked, whose link nobody has opened. Once the signer
+ * has opened the link it reached them some other way, and the line says *viewed, not signed* as any other.
+ */
+export function emailDidNotGoOnRow(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
+  return isPaperRowKind(row.kind) && stateOf(row) === 'waiting' && fact(row, EMAIL_DID_NOT_GO_FACT) === true && fact(row, 'signer_last_viewed_at') == null
+}
+
 /** The verb before the day: what happened on it. */
 function dayVerb(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): string {
   const tone = stateOf(row)
   if (tone === 'signed') return 'Signed'
+  // A paper whose email did not go was made and its link works, and nothing was sent to anyone: *Made Nov 29*.
+  if (emailDidNotGoOnRow(row)) return 'Made'
   if (tone === 'waiting') return 'Sent'
   // A paper that was never sent has one day to show: the day it was made.
   if (tone === 'not_sent') return 'Made'

@@ -53,6 +53,11 @@ import {
   statesOfPick,
   waitingChipLabel,
   type AgreementRow,
+  EMAIL_DID_NOT_GO_FACT,
+  EMAIL_DID_NOT_GO_WORDS,
+  emailDidNotGoOnRow,
+  paperIdsToAskOfEmail,
+  withEmailDidNotGo,
 } from './agreementsLedger'
 
 /** Every name, job and date here is made up. */
@@ -724,5 +729,62 @@ describe('the business a paper names, on its line', () => {
     expect(agreementSigningForWords(row({ kind: 'person_agreement', with_name: 'Marco Ibarra', facts: { status: 'signed', signer_name: 'Marco Ibarra', signing_for: 'Juniper Mechanical LLC' } }))).toBe('signing for Juniper Mechanical LLC')
     expect(agreementSigningForWords(row({ kind: 'job_contract', facts: { status: 'signed', signing_for: 'Juniper Mechanical LLC' } }))).toBe('')
     expect(agreementSigningForWords(row({ kind: 'work_order', facts: { status: 'accepted', signing_for: 'Juniper Mechanical LLC' } }))).toBe('')
+  })
+})
+
+describe('a paper whose email did not go (punch list #439, finding 513)', () => {
+  const paper = (over: Partial<AgreementRow>): AgreementRow => row({ id: 'supply_house_agreement:p1', kind: 'supply_house_agreement', source_id: 'p1', state: 'waiting', job_id: null, at_day: '2026-11-29', facts: { status: 'sent' }, ...over })
+  const failed = (r: AgreementRow) => withEmailDidNotGo([r], new Set([r.source_id]))[0]!
+
+  it('asks only of the papers that wait on a signature, once each', () => {
+    const rows = [
+      paper({}),
+      paper({ id: 'person_agreement:p2', kind: 'person_agreement', source_id: 'p2' }),
+      paper({ id: 'company_agreement:p3', kind: 'company_agreement', source_id: 'p3' }),
+      paper({ id: 'x:p1', source_id: 'p1' }),
+      paper({ id: 'supply_house_agreement:p4', source_id: 'p4', state: 'signed' }),
+      paper({ id: 'supply_house_agreement:p5', source_id: 'p5', state: 'not_sent' }),
+      // A job's contract waits too, and is no row of the papers' table.
+      row({ id: 'job_contract:c9', kind: 'job_contract', source_id: 'c9', state: 'waiting' }),
+    ]
+    expect(paperIdsToAskOfEmail(rows)).toEqual(['p1', 'p2', 'p3'])
+    expect(paperIdsToAskOfEmail([])).toEqual([])
+  })
+
+  it('puts the fact on the marked papers alone, and hands the rest back as they are', () => {
+    const a = paper({})
+    const b = paper({ id: 'person_agreement:p2', kind: 'person_agreement', source_id: 'p2' })
+    const c = row({ id: 'job_contract:p1', kind: 'job_contract', source_id: 'p1', state: 'waiting' })
+    const out = withEmailDidNotGo([a, b, c], new Set(['p1']))
+    expect(out[0]!.facts).toEqual({ status: 'sent', [EMAIL_DID_NOT_GO_FACT]: true })
+    expect(out[1]).toBe(b)
+    // A job's contract that shares the id is no paper of that table.
+    expect(out[2]).toBe(c)
+    expect(withEmailDidNotGo([a, b], new Set())).toEqual([a, b])
+  })
+
+  it('the line reads Made and email did not go, in place of Sent and never opened', () => {
+    const r = failed(paper({}))
+    expect(emailDidNotGoOnRow(r)).toBe(true)
+    expect(agreementStateChip(r, TODAY)).toEqual({ words: EMAIL_DID_NOT_GO_WORDS, tone: 'waiting' })
+    expect(agreementDayWords(r, TODAY)).toBe('Made Nov 29')
+    // Unmarked, the same paper reads as it always did.
+    expect(agreementStateChip(paper({}), TODAY).words).toBe('never opened')
+    expect(agreementDayWords(paper({}), TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('once the signer has opened the link it reached them, and the line says viewed', () => {
+    const r = failed(paper({ facts: { status: 'sent', signer_last_viewed_at: '2026-11-29T18:00:00Z' } }))
+    expect(emailDidNotGoOnRow(r)).toBe(false)
+    expect(agreementStateChip(r, TODAY).words).toBe('viewed, not signed')
+    expect(agreementDayWords(r, TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('a signed paper, one never sent and a job’s contract never say it, whatever fact they carry', () => {
+    const fact = { status: 'signed', [EMAIL_DID_NOT_GO_FACT]: true }
+    expect(agreementStateChip(paper({ state: 'signed', facts: fact }), TODAY).words).toBe('signed ✓')
+    expect(agreementDayWords(paper({ state: 'signed', facts: fact }), TODAY)).toBe('Signed Nov 29')
+    expect(agreementStateChip(paper({ state: 'not_sent', facts: { status: 'unsent', [EMAIL_DID_NOT_GO_FACT]: true } }), TODAY).words).toBe('not sent')
+    expect(emailDidNotGoOnRow(row({ kind: 'job_contract', state: 'waiting', facts: { [EMAIL_DID_NOT_GO_FACT]: true } }))).toBe(false)
   })
 })

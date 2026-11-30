@@ -11,6 +11,7 @@ import { personSigningSentCopy, signingCallerRefusal, signingDocRefusal, signing
 import { paperForWords, signerRowPatch, type SignerRequestBody } from '../_shared/paperSigner.ts'
 import { paperRemindersOn, paperTakesReminders, PERSON_PAPER_REMINDERS_KEY, reminderPatchOnSend } from '../_shared/personPaperReminder.ts'
 import { sendEmailViaResend as sendTradeEmailViaResend } from '../_shared/resendSendEmail.ts'
+import { markPaperEmail } from '../_shared/paperEmailFailed.ts'
 import { officeYmd } from '../_shared/bidFollowupReminder.ts'
 import {
   buildGcTradeEmail,
@@ -179,6 +180,8 @@ async function sendCompanyPaper(rawBody: unknown, ctx: { userId: string; supabas
     ...(cc.length ? { cc } : {}),
     emailType: 'gc_trade_email',
   })
+  // The row keeps whether the email went (finding 513): its line then says *made, email did not go*, never *Sent*.
+  await markPaperEmail(admin, doc.id, sent.success ? 'emailed' : 'not-emailed')
   if (!sent.success) return json({ ok: true, emailed: false, accept_url: acceptUrl, email_error: sent.error ?? 'Resend said no' })
 
   const logId = sent.resendEmailId
@@ -394,6 +397,8 @@ serve(async (req) => {
 
     // Link mode stops here: the row is sent, the link is the office's to hand on, and no email goes.
     if (mode === 'link') {
+      // A link made to hand over is no email that failed: an older mark comes off (finding 513).
+      await markPaperEmail(admin, doc.id, 'link')
       return new Response(JSON.stringify({ ok: true, emailed: false, accept_url: acceptUrl }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -455,6 +460,7 @@ serve(async (req) => {
 
     const resendApiKey = Deno.env.get('RESEND_API_KEY')
     if (!resendApiKey) {
+      await markPaperEmail(admin, doc.id, 'not-emailed')
       return new Response(
         JSON.stringify({
           ok: true,
@@ -467,6 +473,8 @@ serve(async (req) => {
     }
 
     const sent = await sendEmailViaResend(signerEmail.trim(), subject, textPlain, htmlBody, resendApiKey, fromMailbox, mail.replyTo)
+    // The row keeps whether the email went (finding 513). Written by itself and best effort, after the send.
+    await markPaperEmail(admin, doc.id, sent.success ? 'emailed' : 'not-emailed')
     // Sent copies (docs/SENT_COPIES.md): the email asking them to sign is kept, under the person.
     if (sent.success) {
       const [filing, copy] = personSigningSentCopy({
