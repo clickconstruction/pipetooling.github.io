@@ -14,7 +14,8 @@
  * answer of a link that was replaced. A signer who has signed must never read that their link is dead. So once any
  * send of this page has gone unanswered, a 404 is worded as what is known: the connection was lost, the signature
  * may already be on file, and the office can check (`signGoneWords`). A 404 on a send that was answered every time
- * still reads as a replaced link (finding 691).
+ * still reads as a replaced link (finding 691). A 409 with no code of the page's own is worded the same way after an
+ * unanswered send: that send was still signing when the next one arrived, and the function let one of them through.
  *
  * Sending twice cannot sign twice: a signed paper has no link left to sign by.
  */

@@ -353,8 +353,10 @@ export default function ContractAccept() {
         // The link was replaced or the paper taken back while this page stood open (finding 691): the signer reads
         // what a fresh load of the same link reads, and never that the signature could not be recorded. But when a
         // send of this page went unanswered first, that send may have signed, and a signed paper's link answers 404
-        // too (finding 698): then the words say what is known, never that the link is dead.
-        else if (res.status === 404) setError(lostSendRef.current ? signGoneWords(true) : contractLinkErrorWords(404, json.code))
+        // too (finding 698): then the words say what is known, never that the link is dead. The same for a 409 with
+        // no code of the page's own: the send that went unanswered was still signing when this one arrived.
+        else if (lostSendRef.current && (res.status === 404 || res.status === 409)) setError(signGoneWords(true))
+        else if (res.status === 404) setError(contractLinkErrorWords(404, json.code))
         else setFailure({ cause: portalFailureCause(res.status, json, 'send'), from: 'sign' })
         return
       }

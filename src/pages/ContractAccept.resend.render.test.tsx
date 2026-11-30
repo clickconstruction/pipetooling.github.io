@@ -119,6 +119,24 @@ describe('ContractAccept · a send that gets no answer', () => {
     expect(screen.queryByText(CONTRACT_LINK_GONE_WORDS)).toBeNull()
   })
 
+  it('a lost send, then a 409 with no code of the page’s own: the first send was still signing, so the same words', async () => {
+    sends = ['lost', { status: 409, json: { error: 'Could not update record' } }]
+    open()
+    await screen.findByText('Keep what we send you secret.')
+    sign('Lena Park')
+    expect(await screen.findByText(CONTRACT_SIGN_UNCONFIRMED_WORDS, {}, LONG)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('record that')
+  })
+
+  it('a lost send, then the paper changed: the page still says the paper changed', async () => {
+    sends = ['lost', { status: 409, json: { code: 'paper_changed', error: 'changed' } }]
+    open()
+    await screen.findByText('Keep what we send you secret.')
+    sign('Lena Park')
+    expect(await screen.findByText(/changed since you opened it/i, {}, LONG)).toBeTruthy()
+    expect(screen.queryByText(CONTRACT_SIGN_UNCONFIRMED_WORDS)).toBeNull()
+  })
+
   it('the same when Try again is what meets the 404', async () => {
     sends = ['lost', 'lost', { status: 404, json: { error: 'Not found' } }]
     open()
