@@ -93,6 +93,10 @@ Send that paper to them again. Use **Send a paper**, or press **Send again** on 
 
 Either way one copy goes, with a new signing link. A signed copy never changes.
 
+{{button:outline|Read the paper}} in the window shows both wordings before you pick. Press **As it went** or **Today’s wording** to switch.
+
+Some copies hold words that are in no version of the paper. That happens when the words were changed for one send. The window says so, and **Send it as it went** comes first. **Send today’s wording** then asks once more. The copy's own words would be gone, and nothing else keeps them.
+
 The window asks only for a paper of words. A link, a form and a paper built from clauses are not asked about.
 
 ## Copy a signing link to text

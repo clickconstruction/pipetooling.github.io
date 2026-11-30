@@ -40,7 +40,7 @@ export const CONTRACT_BOOK_COLUMNS =
   'id, template_id, document_name, sequence_order, book_body_html, book_body_format, tags, canonical_document_url, updated_at, book_version_date, audience, form_template_id, settings_def'
 export const CONTRACT_ASSIGNMENT_COLUMNS = 'id, person_name, template_id'
 export const PERSON_PAPER_COLUMNS =
-  'id, person_name, document_name, url, signing_body_html, signing_body_format, canonical_document_url, status, signed_at, sent_at, signer_last_viewed_at, note, dashboard_prompt_after_clock_in, applied_contract_template_document_id, applied_version_date, contract_lineage_id, lineage_version, supersedes_person_contract_document_id, form_template_id, office_completed_at'
+  'id, person_name, document_name, url, signing_body_html, signing_body_format, canonical_document_url, status, signed_at, sent_at, signer_last_viewed_at, note, dashboard_prompt_after_clock_in, applied_contract_template_document_id, applied_text_version_id, applied_version_date, contract_lineage_id, lineage_version, supersedes_person_contract_document_id, form_template_id, office_completed_at'
 
 export type ContractsLibrary = {
   templates: ContractBookTemplate[]
