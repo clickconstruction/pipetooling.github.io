@@ -17,7 +17,7 @@ summary: >
 next: See steps 3 and 4 merge, then step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
-ver: v2.9056 · 9058
+ver: v2.9056 · 9058 · 9074
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -277,5 +277,6 @@ of it. Steps 1 and 2 are on main. Steps 3 and 4 are on main as one PR (#10481), 
 closed window, templates, the editor as its own page, the look of blanks, everyone signs again, the
 toolbar, the PDF drawing headings, and the phone.
 
-Findings on these files that no step has taken yet, from the walks of 2026-11-30: 651 and 655 (where the
-cursor stands when the library opens and after **Cancel**) and 656 (the delete confirm's cursor).
+Findings on these files from the walks of 2026-11-30: 651 and 655 (where the cursor stands when the library
+opens and after **Cancel**) and 656 (the delete confirm's cursor) are mended in v2.9074. One half of 655 is
+not: **Cancel** on **Send again** is the send window's, not this form's.
