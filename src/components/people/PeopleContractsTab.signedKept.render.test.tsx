@@ -106,7 +106,7 @@ describe('People → Contracts: a signed paper is kept', () => {
   it('a paper that waits still has Delete, and its confirm says the link ends', async () => {
     openAt(`?tab=contracts&doc=${SENT}`)
     await screen.findByText('Job Secrecy Agreement')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Job Secrecy Agreement' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Job Secrecy Agreement, Pat Lee' }))
     const menu = screen.getByRole('menu')
     expect(menu.querySelector('[data-kept-paper-menu]')).toBeNull()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Delete' }))
@@ -119,7 +119,10 @@ describe('People → Contracts: a signed paper is kept', () => {
     await screen.findByText('Job Secrecy Agreement')
     // Pat's signed W-9 stands under the same person as the paper the link opened.
     const pat = (container.querySelector(`[data-contract-doc-row="${SENT}"]`) as HTMLElement).closest('table, [data-contracts-person], section, div[role="region"]') ?? container
-    const more = within(pat as HTMLElement).getAllByRole('button', { name: 'More actions for W-9' })[0]!
+    // Two people hold a W-9, and a copy's press names its own person (finding 641): Pat's is found by name, with no
+    // need to take the first of two that read alike.
+    const more = screen.getByRole('button', { name: 'More actions for W-9, Pat Lee' })
+    expect(pat.contains(more)).toBe(true)
     fireEvent.click(more)
     const menu = screen.getByRole('menu')
     expect(within(menu).queryByRole('menuitem', { name: 'Delete' })).toBeNull()
@@ -131,7 +134,7 @@ describe('People → Contracts: a signed paper is kept', () => {
   it('someone who cannot delete sees neither Delete nor the kept line', async () => {
     openAt(`?tab=contracts&doc=${SENT}`, false)
     await screen.findByText('Job Secrecy Agreement')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Job Secrecy Agreement' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Job Secrecy Agreement, Pat Lee' }))
     const menu = screen.getByRole('menu')
     expect(within(menu).queryByRole('menuitem', { name: 'Delete' })).toBeNull()
     expect(menu.querySelector('[data-kept-paper-menu]')).toBeNull()

@@ -308,6 +308,8 @@ The papers still to sign come first. One line over the list counts the signed on
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
+**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
 Nothing is sent from that list. To send a paper again, find its line on the Agreements tab.

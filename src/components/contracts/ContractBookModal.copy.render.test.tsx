@@ -172,6 +172,13 @@ describe('Make a copy', () => {
     expect(screen.queryByRole('button', { name: /^Make a copy/ })).toBeNull()
   })
 
+  it('Cancel hands the cursor back to the Make a copy it came from (finding 608)', () => {
+    renderWithProviders(ui([doc()]))
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy of ZZ Test vendor secrecy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Make a copy of ZZ Test vendor secrecy' }))
+  })
+
   it('Cancel leaves the form, and Add Contract then opens it empty', () => {
     renderWithProviders(ui([doc()]))
     fireEvent.click(screen.getByRole('button', { name: 'Make a copy of ZZ Test vendor secrecy' }))

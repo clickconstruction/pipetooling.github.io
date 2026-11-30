@@ -84,4 +84,23 @@ describe('Change the words for this send only', () => {
     expect(seen).toHaveBeenLastCalledWith(null)
     expect(screen.getByRole('button', { name: 'Change the words for this send only' })).toBeTruthy()
   })
+
+  it('on a phone its presses stand a fingertip tall, and at a desk they are as they were (finding 636)', () => {
+    const media = (narrow: boolean) => {
+      window.matchMedia = ((query: string) => ({ matches: narrow && query === '(max-width: 640px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+    }
+    media(true)
+    const phone = render(<Host seen={() => {}} />)
+    const open = screen.getByRole('button', { name: 'Change the words for this send only' })
+    expect(open.style.minHeight).toBe('44px')
+    fireEvent.click(open)
+    expect(screen.getByRole('button', { name: 'Keep these words' }).style.minHeight).toBe('44px')
+    expect(screen.getByRole('button', { name: 'Cancel' }).style.minHeight).toBe('44px')
+    phone.unmount()
+
+    media(false)
+    render(<Host seen={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Change the words for this send only' }).style.minHeight).toBe('')
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia
+  })
 })

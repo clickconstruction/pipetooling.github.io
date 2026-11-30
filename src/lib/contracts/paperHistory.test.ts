@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContractTextVersion } from './contractTextHistory'
-import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperTodayNotKept, paperVersionLines, versionOfWords, type PaperCopySource, type PaperToday } from './paperHistory'
+import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperTodayNotKept, paperVersionLines, versionOfWords, type PaperCopySource, type PaperToday, paperNoWordsNote } from './paperHistory'
 
 // Every name here is made up.
 const PAPER: PaperToday = { id: 'p1', document_name: 'Vendor secrecy agreement', book_body_html: '<p>Third words.</p>', book_body_format: 'html' }
@@ -212,5 +212,21 @@ describe('the name a copy’s presses carry', () => {
     expect(out).toHaveLength(4)
     expect(new Set(out).size).toBe(4)
     expect(out.every((n) => /^ZZ Test Learner, sent Nov 29, 2026, copy [1-4]$/.test(n))).toBe(true)
+  })
+})
+
+describe('copies that carry no words of their own (finding 611)', () => {
+  const versions = paperVersionLines(ROWS, PAPER)
+  const lines = (copies: PaperCopySource[]) => paperCopyLines({ paper: PAPER, versions, copies }).copies
+
+  it('are said under the versions, since no version counts them', () => {
+    const form = copy({ id: 'f1', person_name: 'Lena Park', status: 'signed', signed_at: '2026-11-06', signing_body_html: null })
+    expect(paperNoWordsNote(lines([form]))).toBe('1 copy sent carries no words of its own. No version counts it.')
+    expect(paperNoWordsNote(lines([form, copy({ id: 'f2', person_name: 'Tomas Reyes', signing_body_html: '   ' })]))).toBe('2 copies sent carry no words of their own. No version counts them.')
+  })
+
+  it('nothing is said when every copy carries words, or no copy is listed', () => {
+    expect(paperNoWordsNote(lines([copy({ id: 'c1' })]))).toBeNull()
+    expect(paperNoWordsNote([])).toBeNull()
   })
 })

@@ -293,6 +293,17 @@ export function paperCopyLines(input: {
   }
 }
 
+/**
+ * Said under **Every version** when a listed copy carries no words of its own (finding 611). A form's copy is its
+ * boxes, and a link's is its link, so no version counts it. A form's page then read *0 copies sent carry it* on its
+ * one version beside *1 copy, 1 signed*, as if nobody held the paper. Null when every copy carries words.
+ */
+export function paperNoWordsNote(copies: ReadonlyArray<Pick<PaperCopyLine, 'wording'>>): string | null {
+  const n = copies.filter((c) => c.wording === PAPER_HISTORY_WORDS.noWords).length
+  if (n === 0) return null
+  return n === 1 ? '1 copy sent carries no words of its own. No version counts it.' : `${n} copies sent carry no words of their own. No version counts them.`
+}
+
 /** The page's counts line, as its values: copies sent, and of them signed or received, waiting, and removed. */
 export function paperCopyCounts(copies: ReadonlyArray<PaperCopyLine>): { sent: number; signed: number; waiting: number; removed: number } {
   let signed = 0

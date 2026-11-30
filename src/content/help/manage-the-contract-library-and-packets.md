@@ -89,7 +89,7 @@ A paper's history starts with the first save the app kept. Older wordings were n
 
 Press {{button:outline|Edit}} on the paper, then **Delete…**. A window asks first.
 
-The window says how many people hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
+The window says how many people and how many companies hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
 
 :::example Outside the library
 Documents that were only ever sent one-off (never added to the library) show in their own section at the bottom, with their send counts. They still work — sending uses the most recent copy's text — but adding them to the library gives them one official version.
@@ -133,6 +133,10 @@ A **packet** is a named bundle of library documents, like *All Teammates*. It wa
 2. Pick a packet, or click {{button:blue|+ New packet}}. Its documents are a **checkbox list of the whole library**. Tick to add, untick to remove.
 3. Before you save, the amber note spells out the consequences. It says which documents get created as {{chip:red|unsent}} copies for the assigned people. It also says that removals never touch signed or in-progress documents.
 4. {{button:blue|Save}}.
+
+The **Edit** form on a paper names the packet that keeps it. To change that, use this tab.
+
+**Delete packet** asks first. Deleting a packet takes its papers out of the Contract library with it. The window says how many. Copies people already hold stay on file.
 
 ## Scope: what a sub's work order ticks from
 

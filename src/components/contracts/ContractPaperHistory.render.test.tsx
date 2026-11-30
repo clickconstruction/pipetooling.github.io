@@ -61,15 +61,40 @@ vi.mock('../../lib/supabase', () => {
   }
 })
 
-const pdf = vi.hoisted(() => ({ asked: [] as string[], handed: [] as unknown[], refuse: null as string | null }))
+const pdf = vi.hoisted(() => ({ asked: [] as string[], handed: [] as unknown[], refuse: null as string | null, file: false, blocked: false, tabs: [] as Array<{ went: string[]; closed: number }> }))
 vi.mock('../../lib/contracts/paperCopyPdfIo', () => ({
   readPaperCopyPdf: async (id: string) => {
     pdf.asked.push(id)
     if (pdf.refuse) throw new Error(pdf.refuse)
-    return { kind: 'link', url: `https://example.test/${id}.pdf` }
+    // A signed copy answers a link, and a copy that waits answers the file itself.
+    return pdf.file ? { kind: 'file', fileName: `${id} - as sent.pdf`, base64: '' } : { kind: 'link', url: `https://example.test/${id}.pdf` }
   },
-  handPaperCopyPdf: (p: unknown) => {
+  handPaperCopyPdf: (p: { kind: 'link'; url: string } | { kind: 'file'; fileName: string }, held: { go: (url: string) => boolean; close: () => void } | null) => {
     pdf.handed.push(p)
+    if (p.kind === 'file') {
+      held?.close()
+      return { kind: 'saved', fileName: p.fileName }
+    }
+    return held?.go(p.url) ? { kind: 'opened' } : { kind: 'held-back', url: p.url }
+  },
+}))
+// The tab a press holds open: jsdom opens none, so each one is counted here, with where it went.
+vi.mock('../../lib/contracts/pdfWindow', async (original) => ({
+  ...(await original<typeof import('../../lib/contracts/pdfWindow')>()),
+  holdPdfWindow: () => {
+    const tab = { went: [] as string[], closed: 0 }
+    pdf.tabs.push(tab)
+    return {
+      opened: !pdf.blocked,
+      go: (url: string) => {
+        if (pdf.blocked) return false
+        tab.went.push(url)
+        return true
+      },
+      close: () => {
+        tab.closed += 1
+      },
+    }
   },
 }))
 
@@ -94,6 +119,9 @@ beforeEach(() => {
   pdf.asked.length = 0
   pdf.handed.length = 0
   pdf.refuse = null
+  pdf.file = false
+  pdf.blocked = false
+  pdf.tabs.length = 0
   db.versions = [version('v1', '<p>First words.</p>', '2026-09-01T15:00:00Z', { change_kind: 'baseline' }), version('v2', '<p>Second words.</p>', '2026-11-03T15:00:00Z', { changed_by: 'u1' })]
   db.copies = [copy('c1', { status: 'signed', signed_at: '2026-11-06' }), copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', signer_name: 'ZZ Test Signer', signing_body_html: '<p>Words for them alone.</p>', sent_at: '2026-11-08T16:00:00Z' }), copy('c3', { person_name: 'ZZ Test Unsent', status: 'unsent', sent_at: null })]
   db.byName = [copy('c4', { person_name: 'ZZ Test Early', applied_contract_template_document_id: null, signing_body_html: '<p>First words.</p>', sent_at: '2026-09-02T16:00:00Z' })]
@@ -176,6 +204,40 @@ describe('a paper’s own page', () => {
     expect(db.writes).toEqual([])
   })
 
+  it('Cancel on a copy made from a version goes back to the paper’s page it was pressed from (finding 609)', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy from Version 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByTestId('contract-book-copy-lead')).toBeNull()
+    expect(await screen.findByTestId('contract-paper-history')).toBeTruthy()
+    expect(db.writes).toEqual([])
+    // Back from there is still the library's list.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the library' }))
+    expect(screen.queryByTestId('contract-paper-history')).toBeNull()
+    expect(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' })).toBeTruthy()
+  })
+
+  it('the cursor goes to the page’s heading when it opens, and back to the History press on Back to the library (finding 608)', async () => {
+    // jsdom scrolls nothing: the call is counted, with what it was called on (finding 635, the page opens at its head).
+    const scrolled: Array<{ el: Element; block: unknown }> = []
+    const proto = Element.prototype as unknown as { scrollIntoView?: (o?: { block?: string }) => void }
+    const before = proto.scrollIntoView
+    proto.scrollIntoView = function (this: Element, o?: { block?: string }) {
+      scrolled.push({ el: this, block: o?.block })
+    }
+    open()
+    const press = screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' })
+    fireEvent.click(press)
+    await screen.findByTestId('contract-paper-history-versions')
+    proto.scrollIntoView = before
+    expect(scrolled).toEqual([{ el: screen.getByRole('heading', { name: 'ZZ Test vendor secrecy' }), block: 'start' }])
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'ZZ Test vendor secrecy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the library' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+  })
+
   it('a form has no Make a copy from this version', async () => {
     cleanup()
     renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={PACKETS} templateDocuments={[{ ...PAPER, form_template_id: 'f1' }]} onSaved={() => {}} />)
@@ -221,6 +283,55 @@ describe('a paper’s own page', () => {
     expect(db.writes).toEqual([])
   })
 
+  it('a signed copy’s tab is opened in the press itself, before its link is asked for, and then pointed at the link (finding 624)', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    const row = rows.find((r) => r.querySelector('strong')?.textContent === 'ZZ Test Person')!
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Person' }))
+    // The tab is there at once: nothing has answered yet.
+    expect(pdf.tabs).toHaveLength(1)
+    expect(pdf.tabs[0]!.went).toEqual([])
+    expect((await within(row).findByRole('status')).textContent).toBe('The PDF opened in a new tab.')
+    expect(pdf.tabs[0]!.went).toEqual(['https://example.test/c1.pdf'])
+    expect(within(row).queryByRole('link')).toBeNull()
+  })
+
+  it('when the browser holds the tab back the page says so, with the link as a press of its own', async () => {
+    pdf.blocked = true
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    const row = rows.find((r) => r.querySelector('strong')?.textContent === 'ZZ Test Person')!
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Person' }))
+    expect((await within(row).findByRole('status')).textContent).toBe('Your browser held the new tab back. Open the PDF here')
+    const link = within(row).getByRole('link', { name: 'Open the PDF here' })
+    expect(link.getAttribute('href')).toBe('https://example.test/c1.pdf')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  it('a copy that waits holds no tab: its file is saved, and the page says under what name', async () => {
+    pdf.file = true
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    const row = rows.find((r) => r.querySelector('strong')?.textContent === 'ZZ Test Supply')!
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Supply' }))
+    expect((await within(row).findByRole('status')).textContent).toBe('The PDF was saved as c2 - as sent.pdf.')
+    expect(pdf.tabs).toEqual([])
+  })
+
+  it('a refusal closes the tab that was held for the link', async () => {
+    pdf.refuse = 'This paper has no PDF.'
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-copies')
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Person' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('This paper has no PDF.')
+    expect(pdf.tabs).toEqual([{ went: [], closed: 1 }])
+  })
+
   it('lists a copy that was taken back and one that was signed and deleted, with the day and no PDF press', async () => {
     db.removed = [
       copy('r1', { person_name: 'ZZ Test Taken Back', sent_at: '2026-10-01T16:00:00Z', signing_body_html: '<p>First words.</p>', removed_at: '2026-10-03T16:00:00Z', company_id: null }),
@@ -252,8 +363,8 @@ describe('a paper’s own page', () => {
 
   it('two copies to one party have presses that do not read alike, and a PDF that opens says so under its copy', async () => {
     db.copies = [
-      copy('c1', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-05T16:00:00Z' }),
-      copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-08T16:00:00Z' }),
+      copy('c1', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-05T16:00:00Z', status: 'signed', signed_at: '2026-11-06' }),
+      copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', sent_at: '2026-11-08T16:00:00Z', status: 'signed', signed_at: '2026-11-09' }),
     ]
     db.byName = []
     open()

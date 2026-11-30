@@ -15,6 +15,7 @@ import { materializeQuickSendRow, readKeptSigner, readPortalSlugIfLive, sendPers
 import { useToastContext } from '../../contexts/ToastContext'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
@@ -125,6 +126,9 @@ export function ContractSendWindow({
   onSent: (sent: { docId: string; emailed: boolean; planKind: QuickSendPlan['kind'] | null }) => void
 }) {
   const { showToast } = useToastContext()
+  // The window on top: a window under it, the Contract library after Save and send… among them, leaves Escape alone
+  // while this one is open (finding 595). This window itself keeps its keys: it holds an address and words someone typed.
+  useModalStackEntry()
   /** A phone: Cancel and Send email stand a fingertip tall. A desk adds nothing. */
   const narrow = useNarrowViewport640()
   const pressFloor = paperPressFloor(narrow)

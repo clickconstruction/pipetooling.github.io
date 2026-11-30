@@ -4,14 +4,15 @@
  * pressed. It reads and writes nothing: the rules and the words are `src/lib/contracts/paperHistory.ts`, the reads
  * `paperHistoryIo.ts`.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
 import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown } from '../../lib/contracts/wordingChange'
-import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
+import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperNoWordsNote, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
+import { PDF_WINDOW_WORDS, holdPdfWindow } from '../../lib/contracts/pdfWindow'
 import { EmptyState } from '../EmptyState'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
@@ -114,17 +115,21 @@ export function ContractPaperHistory({
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null)
   const [pdfRefusal, setPdfRefusal] = useState<{ id: string; why: string } | null>(null)
   /** What the last PDF press did, said under its copy: a press that worked said nothing (a walk of 2026-11-29). */
-  const [pdfDone, setPdfDone] = useState<{ id: string; words: string } | null>(null)
+  const [pdfDone, setPdfDone] = useState<{ id: string; words: string; link?: string } | null>(null)
 
-  const openPdf = async (copyId: string) => {
+  const openPdf = async (copyId: string, waits: boolean) => {
+    // A signed copy answers a link, and its tab is opened here, in the press: a browser holds back one opened after
+    // the answer (finding 624). A copy that waits answers a file, which needs no tab.
+    const held = waits ? null : holdPdfWindow()
     setPdfBusyId(copyId)
     setPdfRefusal(null)
     setPdfDone(null)
     try {
-      const pdf = await readPaperCopyPdf(copyId)
-      handPaperCopyPdf(pdf)
-      setPdfDone({ id: copyId, words: pdf.kind === 'link' ? 'The PDF opened in a new tab.' : `The PDF was saved as ${pdf.fileName}.` })
+      const handed = handPaperCopyPdf(await readPaperCopyPdf(copyId), held)
+      if (handed.kind === 'held-back') setPdfDone({ id: copyId, words: PDF_WINDOW_WORDS.heldBack, link: handed.url })
+      else setPdfDone({ id: copyId, words: handed.kind === 'opened' ? PDF_WINDOW_WORDS.opened : `The PDF was saved as ${handed.fileName}.` })
     } catch (e) {
+      held?.close()
       setPdfRefusal({ id: copyId, why: formatErrorMessage(e, 'Its PDF could not be opened.') })
     } finally {
       setPdfBusyId(null)
@@ -158,11 +163,21 @@ export function ContractPaperHistory({
   }, [read, paper])
 
   const stands = page?.versions.find((v) => v.standsToday) ?? null
+  const pageTitle = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // The page stands where the list stood, so it opened scrolled to where the list was (finding 635). The heading
+    // comes to the top, and takes the cursor without a second scroll of its own.
+    pageTitle.current?.scrollIntoView?.({ block: 'start' })
+    pageTitle.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <div data-testid="contract-paper-history">
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-        <h4 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{paper.document_name}</h4>
+        {/* The page's own heading takes the cursor when the page opens, so a keyboard reader starts on the page (finding 608), and the page opens at its head (finding 635). */}
+        <h4 ref={pageTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere', outline: 'none' }}>
+          {paper.document_name}
+        </h4>
         <button type="button" onClick={onBack} style={quietPress}>
           {PAPER_HISTORY_WORDS.back}
         </button>
@@ -287,6 +302,12 @@ export function ContractPaperHistory({
               })}
             </ul>
           )}
+          {/* A form's copy carries no words, so no version counts it: said here, or the counts above read as nobody's. */}
+          {paperNoWordsNote(page.copies) ? (
+            <p data-testid="contract-paper-history-no-words" style={{ ...muted, margin: '0.5rem 0 0' }}>
+              {paperNoWordsNote(page.copies)}
+            </p>
+          ) : null}
 
           <h5 style={heading}>{PAPER_HISTORY_WORDS.copies}</h5>
           {read?.removedFailure ? (
@@ -356,7 +377,7 @@ export function ContractPaperHistory({
                       </button>
                       {/* A signed copy's PDF is the one kept for it. A copy that waits is drawn as it went. */}
                       {c.hasPdf ? (
-                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.pressWho}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.pressWho}`} onClick={() => void openPdf(c.id, c.state === 'waiting')} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
                           {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
                         </button>
                       ) : null}
@@ -364,6 +385,15 @@ export function ContractPaperHistory({
                       {pdfDone?.id === c.id ? (
                         <p role="status" style={{ ...muted, margin: '0.4rem 0 0' }}>
                           {pdfDone.words}
+                          {/* The link as a press of its own: a browser never holds that back. */}
+                          {pdfDone.link ? (
+                            <>
+                              {' '}
+                              <a href={pdfDone.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                                {PDF_WINDOW_WORDS.openHere}
+                              </a>
+                            </>
+                          ) : null}
                         </p>
                       ) : null}
                       {pdfRefusal?.id === c.id ? (

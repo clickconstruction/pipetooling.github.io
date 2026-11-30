@@ -50,6 +50,7 @@ import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contracts/wordsForThisSend'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
+import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -234,6 +235,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [companyDocLinkPapers, setCompanyDocLinkPapers] = useState<ContractsDocLinkCompanyPaper[]>([])
   /** The linked companies' own papers (PR 2), and the window open on one company, if any. */
   const [companyPapers, setCompanyPapers] = useState<CompanyPaperRow[]>([])
+  /** How many companies hold a copy of each paper, by its name: the copies the lists here leave out. */
+  const [companyHoldersByDocName, setCompanyHoldersByDocName] = useState<ReadonlyMap<string, number>>(() => new Map())
   const [companyPaperWindow, setCompanyPaperWindow] = useState<{ kind: 'send' | 'enter'; companyId: string } | null>(null)
   /** The company's paper being taken back right now. */
   const [takingBackCompanyPaperId, setTakingBackCompanyPaperId] = useState<string | null>(null)
@@ -706,6 +709,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       // A trade company's paper and an outside party's (punch list #403) share the table and are no person's: neither is
       // listed here. An outside party's shows on Documents → Agreements.
       const readPapers = (documentsRes.data ?? []) as unknown as PersonContractDocument[]
+      // The library's delete confirm counts the companies that hold a paper beside the people (finding 620).
+      setCompanyHoldersByDocName(companyHoldersByPaper(readPapers))
       setPersonContractDocuments(readPapers.filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)))
       // A company's paper is drawn under its company's row from the companies' own read. These few facts are what a
       // deep link to one is known by.
@@ -946,7 +951,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                     >
                                                       <button
                                                         type="button"
-                                                        aria-label={`More actions for ${document_name}`}
+                                                        // Named for the paper and the person: two people's copies of one paper read alike before (finding 641).
+                                                        aria-label={`More actions for ${document_name}, ${doc.person_name}`}
                                                         aria-haspopup="menu"
                                                         aria-expanded={contractsDocumentActionsMenuOpenId === doc.id}
                                                         onClick={(e) => {
@@ -3511,6 +3517,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           templateDocuments={contractTemplateDocuments}
           assignments={personContractAssignments}
           personDocuments={personContractDocuments}
+          companyHoldersByDocName={companyHoldersByDocName}
           canDeletePeopleContracts={canDeletePeopleContracts}
           canUseFormStudio={canUseFormStudio}
           onSaved={() => void loadContracts()}
