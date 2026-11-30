@@ -12,6 +12,7 @@ import { paperForWords, signerRowPatch, type SignerRequestBody } from '../_share
 import { paperRemindersOn, paperTakesReminders, PERSON_PAPER_REMINDERS_KEY, reminderPatchOnSend } from '../_shared/personPaperReminder.ts'
 import { sendEmailViaResend as sendTradeEmailViaResend } from '../_shared/resendSendEmail.ts'
 import { markPaperEmail } from '../_shared/paperEmailFailed.ts'
+import { markPaperLinkMaker } from '../_shared/paperLinkMaker.ts'
 import { officeYmd } from '../_shared/bidFollowupReminder.ts'
 import {
   buildGcTradeEmail,
@@ -399,6 +400,8 @@ serve(async (req) => {
     if (mode === 'link') {
       // A link made to hand over is no email that failed: an older mark comes off (finding 513).
       await markPaperEmail(admin, doc.id, 'link')
+      // Whoever made the link is kept, so they are told when it is signed (punch list #458). Best effort, by itself.
+      await markPaperLinkMaker(admin, doc.id, 'link', user.id)
       return new Response(JSON.stringify({ ok: true, emailed: false, accept_url: acceptUrl }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -461,6 +464,8 @@ serve(async (req) => {
     const resendApiKey = Deno.env.get('RESEND_API_KEY')
     if (!resendApiKey) {
       await markPaperEmail(admin, doc.id, 'not-emailed')
+      // No email went, so the office is left holding the link: they made it, and they are the one to tell (#458).
+      await markPaperLinkMaker(admin, doc.id, 'link', user.id)
       return new Response(
         JSON.stringify({
           ok: true,
@@ -475,6 +480,9 @@ serve(async (req) => {
     const sent = await sendEmailViaResend(signerEmail.trim(), subject, textPlain, htmlBody, resendApiKey, fromMailbox, mail.replyTo)
     // The row keeps whether the email went (finding 513). Written by itself and best effort, after the send.
     await markPaperEmail(admin, doc.id, sent.success ? 'emailed' : 'not-emailed')
+    // Who is told when it is signed (punch list #458): an email that went is the newest send, so a link maker kept
+    // before it comes off; an email that did not go leaves the office holding the link, and they are kept as its maker.
+    await markPaperLinkMaker(admin, doc.id, sent.success ? 'emailed' : 'link', user.id)
     // Sent copies (docs/SENT_COPIES.md): the email asking them to sign is kept, under the person.
     if (sent.success) {
       const [filing, copy] = personSigningSentCopy({
