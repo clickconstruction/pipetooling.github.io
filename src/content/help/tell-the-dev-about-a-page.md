@@ -17,6 +17,8 @@ A small phone has no room for the wrench in the header. There it is **Tell the d
 
 A window on a phone has its own wrench in its title row. Use that one when the window is what confuses you.
 
+A job's window has no room for a wrench in its title row. There, press **⋯** and then **Tell the dev**.
+
 ## From an error
 
 A red error line has a **Tell the dev** button on it. Press it to send the error with one more press. You do not need to type what went wrong.

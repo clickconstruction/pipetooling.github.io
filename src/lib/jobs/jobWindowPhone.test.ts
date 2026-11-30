@@ -53,6 +53,14 @@ describe('jobWindowSheetRows', () => {
     expect(rows[2]).toMatchObject({ dead: true, quiet: 'loading…' })
   })
 
+  it('Tell the dev is a row above the ? card while its box is listening, and no row when it is not (finding 579)', () => {
+    const on = jobWindowSheetRows(allDoors, { tellTheDev: true })
+    expect(on.map((r) => r.key).slice(-2)).toEqual(['tell', 'legend'])
+    expect(on.find((r) => r.key === 'tell')).toMatchObject({ label: 'Tell the dev', quiet: 'about this window', dead: false })
+    expect(jobWindowSheetRows(allDoors, { tellTheDev: false }).some((r) => r.key === 'tell')).toBe(false)
+    expect(jobWindowSheetRows(allDoors).some((r) => r.key === 'tell')).toBe(false)
+  })
+
   it('names the renamed presses the owner’s way', () => {
     expect(SHEET_LABELS.account).toBe('Add job account')
     expect(SHEET_LABELS.paid).toBe('Email the paid-in-full report')

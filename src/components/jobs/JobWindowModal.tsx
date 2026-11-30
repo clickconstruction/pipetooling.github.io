@@ -13,6 +13,7 @@ import { jobWindowVerb, tabbedJobWindowBar } from '../../lib/jobs/jobWindowBar'
 import { JOB_WINDOW_BODY_SCROLL, jobWindowBarStandsDown, tabAfterNoteSheet } from '../../lib/jobs/jobWindowSheets'
 import { headerScrollState, jobWindowSheetRows, type HeaderScrollState, type JobWindowSheetKey } from '../../lib/jobs/jobWindowPhone'
 import { JobWindowMoreSheet } from './JobWindowMoreSheet'
+import { isTellTheDevListening, requestTellTheDev } from '../../lib/tellTheDev/openBox'
 import { recordViewerNavClick } from '../../lib/navClickViewer'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import type { JobFormFocusRow } from '../../lib/jobs/jobFormFocusRow'
@@ -407,9 +408,12 @@ export function JobWindowModal({
         {TAB_LABELS[t]}
       </button>
     ))
-  const sheetRows = useMemo(() => (paneDoors ? jobWindowSheetRows(paneDoors.doors) : []), [paneDoors])
+  // The sheet opening is when the door is asked for: Fix mode can be switched on while the window is up (finding 579).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sheetRows = useMemo(() => (paneDoors ? jobWindowSheetRows(paneDoors.doors, { tellTheDev: isTellTheDevListening() }) : []), [paneDoors, sheetOpen])
   const onSheetPress = (key: JobWindowSheetKey) => {
     if (key === 'legend') setLegendOpen(true)
+    else if (key === 'tell') requestTellTheDev({ door: 'window' })
     else paneDoors?.press(key)
   }
   const phoneQuiet = [[headNumber, paneDoors?.trade ?? null].filter(Boolean).join(' ') || null, ...quietParts.filter((p) => p !== headNumber)].filter((p): p is string => !!p)

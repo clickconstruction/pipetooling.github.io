@@ -40,7 +40,7 @@ export function headerScrollState(input: { top: number; lastTop: number; headBot
 // The ⋯ sheet
 // ---------------------------------------------------------------------------
 
-export type JobWindowSheetKey = 'share' | 'calendar' | 'account' | 'money' | 'paid' | 'task' | 'change' | 'legend'
+export type JobWindowSheetKey = 'share' | 'calendar' | 'account' | 'money' | 'paid' | 'task' | 'change' | 'tell' | 'legend'
 
 export type JobWindowSheetRow = {
   key: JobWindowSheetKey
@@ -76,14 +76,16 @@ export const SHEET_LABELS: Record<JobWindowSheetKey, string> = {
   paid: 'Email the paid-in-full report',
   task: 'Send as a task',
   change: 'Make change order',
+  tell: 'Tell the dev',
   legend: 'What this window holds',
 }
 
 /**
  * The sheet's rows, in the order the press count set: Share and Calendar first, since they are the two anyone
  * pressed, the ? card last. A door the role lacks is not drawn; Send as a task before the job loads is drawn dead.
+ * Tell the dev is a row only while its box is listening (Fix mode on).
  */
-export function jobWindowSheetRows(doors: JobWindowSheetDoors): JobWindowSheetRow[] {
+export function jobWindowSheetRows(doors: JobWindowSheetDoors, extra: { /** Fix mode is on and the note's box is listening. */ tellTheDev: boolean } = { tellTheDev: false }): JobWindowSheetRow[] {
   const rows: JobWindowSheetRow[] = []
   if (doors.share) rows.push({ key: 'share', label: SHEET_LABELS.share, quiet: null, dead: false })
   if (doors.calendar) rows.push({ key: 'calendar', label: SHEET_LABELS.calendar, quiet: doors.nextBlock, dead: false })
@@ -92,6 +94,9 @@ export function jobWindowSheetRows(doors: JobWindowSheetDoors): JobWindowSheetRo
   if (doors.paid) rows.push({ key: 'paid', label: SHEET_LABELS.paid, quiet: null, dead: false })
   if (doors.task) rows.push({ key: 'task', label: SHEET_LABELS.task, quiet: doors.taskReady ? null : 'loading…', dead: !doors.taskReady })
   if (doors.change) rows.push({ key: 'change', label: SHEET_LABELS.change, quiet: null, dead: false })
+  // Finding 579: on a phone a job's window had no door to Tell the dev. Its title row is full (the name, the chip, ⋯
+  // and ×) and the header's wrench is under the window, so the door is a row here, above the ? card.
+  if (extra.tellTheDev) rows.push({ key: 'tell', label: SHEET_LABELS.tell, quiet: 'about this window', dead: false })
   rows.push({ key: 'legend', label: SHEET_LABELS.legend, quiet: null, dead: false })
   return rows
 }

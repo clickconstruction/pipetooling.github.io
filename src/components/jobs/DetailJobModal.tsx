@@ -210,7 +210,7 @@ type Props = {
 }
 
 /** The sheet's doors the pane answers: every row but the window's own ? card. */
-export type JobPanePhoneDoorKey = Exclude<JobWindowSheetKey, 'legend'>
+export type JobPanePhoneDoorKey = Exclude<JobWindowSheetKey, 'legend' | 'tell'>
 
 /**
  * What the Job pane gives the job window's ⋯ sheet on a phone (punch list #355, v2.7271): which doors are open for
@@ -3542,7 +3542,7 @@ export default function DetailJobModal({
         {/* The Note sheet on a phone, in either window: outside the pane's hidden body, so the tabbed
             window's Note opens it from any tab. It draws itself at the top of the page, clear of the body that scrolls,
             and tags a teammate as the Activity composer does (punch list #363). */}
-        {phoneCrew && crewSheetOpen ? <JobWindowMoreSheet title={modalTitleParts.name} rows={crewRows} onPress={(key) => (key === 'legend' ? undefined : sheetPress(key))} onClose={() => setCrewSheetOpen(false)} /> : null}
+        {phoneCrew && crewSheetOpen ? <JobWindowMoreSheet title={modalTitleParts.name} rows={crewRows} onPress={(key) => (key === 'legend' || key === 'tell' ? undefined : sheetPress(key))} onClose={() => setCrewSheetOpen(false)} /> : null}
         {narrowViewport ? (
           <JobWindowNoteSheet
             open={noteSheetOpen}
