@@ -90,7 +90,7 @@ Both answered by the owner on 2026-11-30, each as the pick: yes, keep the whole 
 
 ## Finding 570
 
-Closed as the walker's own tabs, with nothing built. Run 12's phone read the line about renewing the sign-in on 3 cold loads of Settings of 3, with about 25 Safari tabs of the app open, each renewing the one sign-in. Run 13's phone, with one tab, read it on none of 4, two of them while a first install ran and one on step 2's six-at-a-time install. So an install beside the page's first reads did not cause it.
+Closed as the walker's own tabs, with nothing built. Run 12's phone read the line about renewing the sign-in on 3 cold loads of Settings of 3, with about 25 Safari tabs of the app open, each renewing the one sign-in. Run 13's phone, with one tab, read it on none of 4. A first install was running on one of those loads and likely on a second, and one was on step 2's six-at-a-time build. So an install beside the page's first reads is not shown to cause it.
 
 ## How to verify
 
