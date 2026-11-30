@@ -20,13 +20,18 @@ const CANYON = '412 Sample Canyon Dr, Exampleville, TX'
 
 const readAddresses = vi.fn<() => Promise<AddressesRead>>()
 const readAnswers = vi.fn<() => Promise<PlaceAnswer[]>>()
-const readAddressGather = vi.fn<(scope: AddressScope) => Promise<AddressGatherRead>>()
+const readAddressGather = vi.fn<(scope: AddressScope, reader: 'office' | 'estimator' | null) => Promise<AddressGatherRead>>()
+const openPaintedMap = vi.fn()
+const openInExternalBrowser = vi.fn()
+const auth = { role: 'assistant' }
 vi.mock('../../hooks/useAddressesOnFile', () => ({ readAddresses: () => readAddresses() }))
 vi.mock('../../lib/addresses/placeAnswersIo', () => ({ readAnswers: () => readAnswers() }))
-vi.mock('../../lib/documents/addressGatherIo', () => ({ readAddressGather: (scope: AddressScope) => readAddressGather(scope) }))
+vi.mock('../../lib/documents/addressGatherIo', () => ({ readAddressGather: (scope: AddressScope, reader: 'office' | 'estimator' | null) => readAddressGather(scope, reader) }))
+vi.mock('../../lib/paintedMap/paintedMapDoor', () => ({ openPaintedMap: (id: string) => openPaintedMap(id) }))
+vi.mock('../../lib/openInExternalBrowser', () => ({ openInExternalBrowser: (url: string) => openInExternalBrowser(url) }))
 vi.mock('../../hooks/useAuth', () => {
-  const auth = () => ({ role: 'assistant', readOnly: false, user: { id: 'u1' } })
-  return { useAuth: auth, useOptionalAuth: auth }
+  const use = () => ({ role: auth.role, readOnly: false, user: { id: 'u1' } })
+  return { useAuth: use, useOptionalAuth: use }
 })
 vi.mock('./PaperSitePicker', () => ({
   PaperSitePicker: ({ onPick, none }: { onPick: (site: unknown) => void; none: { label: string } }) => (
@@ -63,6 +68,21 @@ const READ: AddressGatherRead = {
   ],
   bids: [{ id: 'b1', bid_number: 214, project_name: 'ZZ Test addition', address: QUARRY, outcome: 'won', bid_date_sent: '2026-09-01', updated_at: '2026-09-02T18:00:00Z' }],
   estimates: [{ id: 'e1', estimate_number: 88, title: 'ZZ Test repipe', status: 'sent', for_address: QUARRY, job_ledger_id: null, bid_id: null, total_cents: 125050, updated_at: '2026-08-02T18:00:00Z' }],
+  agreements: [],
+  invoices: [],
+  photos: [],
+  maps: [],
+}
+const PAPER = { id: 'a1', kind: 'customer_agreement', source_id: 'src-a1', state: 'not_sent', paper_name: 'ZZ Test site paper', with_name: 'ZZ Test Supply', job_id: null, job_hcp_number: null, job_click_number: null, job_name: null, job_address: null, more_jobs: 0, person_id: null, person_kind: null, at: '2026-11-21T18:00:00Z', at_day: '2026-11-21', facts: { status: 'pending' } }
+const WITH_PAPERS: AddressGatherRead = {
+  ...READ,
+  agreements: [PAPER],
+  invoices: [{ id: 'i1', invoice_number: 'INV-9', invoice_date: '2026-10-15', amount: 412.5, is_paid: false, link: 'https://example.com/bill.pdf', purchase_order_number: null, house: 'ZZ Test Supply' }],
+  photos: [
+    { job_id: 'j1', bid_id: null, taken_at: '2026-11-05T18:00:00Z' },
+    { job_id: 'j1', bid_id: null, taken_at: '2026-10-05T18:00:00Z' },
+  ],
+  maps: [{ id: 'm1', name: 'ZZ Test yard map', created_at: '2026-09-09T18:00:00Z', job_id: 'j1', development_id: null }],
 }
 
 const site = { kind: 'address' as const, key: normalizeAddressKey(QUARRY), address: QUARRY }
@@ -76,6 +96,9 @@ const gather = (onClear = vi.fn()) => {
 }
 
 beforeEach(() => {
+  auth.role = 'assistant'
+  openPaintedMap.mockReset()
+  openInExternalBrowser.mockReset()
   readAddresses.mockReset().mockResolvedValue(ON_FILE)
   readAnswers.mockReset().mockResolvedValue(SAME)
   readAddressGather.mockReset().mockResolvedValue(READ)
@@ -117,7 +140,39 @@ describe('Documents, Find by address…', () => {
     const estimates = screen.getByTestId('documents-address-estimates')
     expect(within(estimates).getByRole('link', { name: 'Estimate 88 · ZZ Test repipe' }).getAttribute('href')).toBe('/estimates/88')
     expect(estimates.textContent).toContain('$1,250')
-    expect(screen.getByText('Agreements, supply invoices, photos and painted maps are still on their own lists.')).toBeTruthy()
+    expect(screen.queryByTestId('documents-address-waiting')).toBeNull()
+  })
+
+  it('gathers the papers, supply invoices, photos and painted maps too, and says in amber what waits on the reader', async () => {
+    readAddressGather.mockResolvedValue(WITH_PAPERS)
+    gather()
+    await waitFor(() => expect(screen.getByTestId('documents-address-agreements')).toBeTruthy())
+    // The office reads the Agreements list, so the papers were asked for as the office.
+    expect(readAddressGather.mock.calls[0]?.[1]).toBe('office')
+    expect(screen.getByTestId('documents-address-waiting').textContent).toBe('1 paper here waits on you.')
+    const papers = screen.getByTestId('documents-address-agreements')
+    expect(within(papers).getByText('ZZ Test site paper')).toBeTruthy()
+    expect(within(papers).getByTestId('documents-address-waits').textContent).toBe('Waits on you. It was never sent.')
+    const invoices = screen.getByTestId('documents-address-supply-invoices')
+    expect(invoices.textContent).toContain('$412')
+    expect(within(invoices).getByText('Unpaid')).toBeTruthy()
+    fireEvent.click(within(invoices).getByRole('button', { name: 'ZZ Test Supply · Invoice INV-9' }))
+    expect(openInExternalBrowser).toHaveBeenCalledWith('https://example.com/bill.pdf')
+    const photos = screen.getByTestId('documents-address-photos')
+    expect(within(photos).getByRole('heading').textContent).toBe('Photos 2 photos')
+    expect(within(photos).getByRole('link', { name: 'J1340 · ZZ Test house' }).getAttribute('href')).toBe('/jobs?edit=j1')
+    fireEvent.click(within(screen.getByTestId('documents-address-painted-maps')).getByRole('button', { name: 'ZZ Test yard map' }))
+    expect(openPaintedMap).toHaveBeenCalledWith('m1')
+  })
+
+  it('a role the Agreements pill is closed to is asked for no papers and drawn none', async () => {
+    auth.role = 'primary'
+    readAddressGather.mockResolvedValue({ ...WITH_PAPERS, agreements: null })
+    gather()
+    await waitFor(() => expect(screen.getByTestId('documents-address-photos')).toBeTruthy())
+    expect(readAddressGather.mock.calls[0]?.[1]).toBeNull()
+    expect(screen.queryByTestId('documents-address-agreements')).toBeNull()
+    expect(screen.queryByTestId('documents-address-waiting')).toBeNull()
   })
 
   it('a role that reads no answers still gathers, by the cleaned key alone', async () => {
@@ -144,10 +199,10 @@ describe('Documents, Find by address…', () => {
   })
 
   it('an address with nothing filed says so and offers the lists again', async () => {
-    readAddressGather.mockResolvedValue({ jobs: [], bids: [], estimates: [] })
+    readAddressGather.mockResolvedValue({ jobs: [], bids: [], estimates: [], agreements: [], invoices: [], photos: [], maps: [] })
     readAddresses.mockResolvedValue({ rows: [], developments: new Map() })
     const onClear = gather()
-    await waitFor(() => expect(screen.getByText('No jobs, bids or estimates at this address yet.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('No jobs or papers at this address yet.')).toBeTruthy())
     fireEvent.click(screen.getAllByRole('button', { name: 'Every address' })[0] as HTMLElement)
     expect(onClear).toHaveBeenCalled()
   })

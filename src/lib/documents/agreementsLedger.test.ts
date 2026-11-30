@@ -35,6 +35,8 @@ import {
   agreementsSiteAsked,
   agreementsSiteDevelopment,
   agreementsSiteOrFilter,
+  agreementsSiteJobs,
+  AGREEMENTS_SITE_JOBS_MAX,
   agreementsSiteSentence,
   agreementGroup,
   agreementJobTail,
@@ -316,6 +318,22 @@ describe('the site (punch list #439)', () => {
     expect(agreementsViewLacksPrint({ code: '42501', message: 'permission denied for view agreements_on_file' })).toBe(false)
     expect(agreementsViewLacksPrint({ message: 'site_prints_address' })).toBe(false)
     for (const none of [null, undefined, 'site_prints_address', 42703]) expect(agreementsViewLacksPrint(none)).toBe(false)
+  })
+
+  it('an ask for everything at an address names its jobs too, since a job’s own contract names no site (punch list #456)', () => {
+    const DEV = '3F0C2A44-1111-4222-8333-444455556666'
+    const J1 = '11111111-1111-4111-8111-111111111111'
+    const J2 = '22222222-2222-4222-8222-222222222222'
+    expect(agreementsSiteJobs({ keys: [], jobIds: [J1, ` ${J2.toUpperCase()} `, J1, 'not-an-id', `${J1}),kind.eq.x`] })).toEqual([J1, J2])
+    expect(agreementsSiteOrFilter({ keys: ['k'], jobIds: [J1, J2] })).toBe(`site_address_key.in.("k"),job_id.in.(${J1},${J2})`)
+    expect(agreementsSiteOrFilter({ keys: ['k'], developmentId: DEV, jobIds: [J1] })).toBe(`site_address_key.in.("k"),site_development_id.eq.${DEV.toLowerCase()},job_id.in.(${J1})`)
+    expect(agreementsSiteOrFilter({ keys: [], jobIds: [J1] })).toBe(`job_id.in.(${J1})`)
+    expect(agreementsSiteAsked({ keys: [], jobIds: [J1] })).toBe(true)
+    // No job that is a real id leaves the ask as it was: the keys alone.
+    expect(agreementsSiteOrFilter({ keys: ['k'], jobIds: ['nope'] })).toBeNull()
+    expect(agreementsSiteAsked({ keys: [], jobIds: ['nope'] })).toBe(false)
+    const many = Array.from({ length: 80 }, (_, i) => `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`)
+    expect(agreementsSiteJobs({ keys: [], jobIds: many })).toHaveLength(AGREEMENTS_SITE_JOBS_MAX)
   })
 
   it('an address in a development asks for the development’s papers too, and says so over the list (punch list #439)', () => {

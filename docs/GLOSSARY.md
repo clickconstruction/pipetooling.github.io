@@ -7359,13 +7359,14 @@ An older signed paper's PDF is made the first time someone opens it, and an hour
 
 v2.9047 (punch list #456, step 8).
 One press over the Documents page's lists, **Find by address…**, that picks an address the company has on file and gathers what is filed there in the lists' place.
-The gathered view names the address, its development and how many ways it is written on file, then lists its **Jobs**, **Bids** and **Estimates**, each line a link to the thing's own page.
+The gathered view names the address, its development and how many ways it is written on file, then lists its **Jobs**, **Bids** and **Estimates**, and since v2.9052 its **Agreements**, **Supply invoices**, **Photos** and **Painted maps**, each line's name a press that opens the thing.
+A paper that waits on the reader says so in amber, *Waits on you*: one that was made and never sent, or one whose email did not go, and a line under the heading counts them.
+The agreements are asked for by the address's keys, its development and its jobs (`AgreementsSiteAsk.jobIds`), so a job's own contract is listed, and a role the Agreements pill is closed to is drawn none.
 The pick's scope is the address's cleaned key, every spelling answered **Same place**, and the jobs and bids on file there (`addressScope`).
 Each list is asked for its rows by that scope, so a gathered address is not cut by a list's newest 200 rows.
 An estimate is at the address when it names it or is for a job or a bid there (`estimateIsAtAddress`).
 **Every address**, or a press on any tab or pill, puts the lists back.
 The rules are `src/lib/documents/addressGather.ts`, the reads `addressGatherIo.ts`, the press and the view `src/components/documents/DocumentsByAddress.tsx`.
-Agreements, supply invoices, photos and painted maps are not gathered yet.
 
 ### Sort by address (Documents)
 
