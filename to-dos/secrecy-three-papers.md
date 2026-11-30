@@ -1,8 +1,8 @@
 ---
 name: "Secrecy as three fixed papers: a base agreement, a read-in for a site, and a vendor's agreement with its handling sheet"
 number: 457
-group: waiting
-status: asked 2026-11-30 · the three papers were drafted with Diane the same day, each call settled as it came up, and loaded into the Contract library as a packet named Secrecy papers · the cards and the code were read the same day, and the live site was read as a dev · this card is the plan · nothing is drawn and nothing is built · eight calls are open, and the first decides what card #456's threads build next
+group: ready
+status: asked 2026-11-30 · the three papers were drafted with Diane the same day, each call settled as it came up, and loaded into the Contract library as a packet named Secrecy papers · the cards and the code were read the same day, and the live site was read as a dev · this card is the plan · 2026-11-30 (UTC) the owner answered every call: call 1 *Replace it*, calls 3 to 8 *Yes, every pick*, call 2 acted on, and the papers need not match a client's terms · a mock-up of nine artboards was drawn, critiqued and redrawn the same day · nothing of this card is built
 summary: >
   The app makes a job's secrecy paper from settings: levels, sliders, clauses picked by each choice, and
   a GC who may propose stricter ones. Diane drafted the company's secrecy papers as three fixed papers
@@ -12,10 +12,10 @@ summary: >
   not which clauses print. So the builder's job shrinks from setting levels to filling blanks. This card
   says what the builder loses, what it keeps, what the three papers still need, and the calls that
   decide it.
-next: Diane's answer to call 1, whether the three papers replace the levels paper or stand beside it. Then calls 2 to 8, then a mock-up of the site's panel with the three papers, drawn before any build.
-ask: owner · decide · Do the three fixed papers replace the paper built from levels on every job, or stand beside it?
+next: Step 2 of *The plan*, a site keeps its code name and its contact and a plain paper fills blanks, built on the mock-up's refined cut. The drawing raised six calls, each with a pick, under *Calls*.
+ask: owner · decide · Do a site's papers get their own pill on Documents, Signatures, named Secret sites, for the office's four roles?
 size: L as a train of nine (S with no code · M · S to M · M · M · M to L on card #412 · M to L · M · S), each alone
-blocker: Call 1. Card #456's steps 3 to 7 are being built today, and call 1 says whether they are still wanted.
+blocker: None for steps 2 to 5. Call 1 is answered, and card #456's steps 3 to 7 are stopped.
 opinion: your call — the three papers fit what card #439 already built, and they make the largest unbuilt steps of cards #389, #451 and #456 unnecessary, but only the owner can retire a builder two people shaped
 ---
 
@@ -185,7 +185,9 @@ None of this exists today.
 
 ## Calls
 
-Each has a pick. None is answered.
+Each has a pick.
+
+**Answered 2026-11-30 (UTC) by the owner, relayed by the managing session of run 14 in these words.** Call 1: "Replace it". Calls 3 to 8, asked as *Take the card's pick on each of card #457's calls 3 to 8?*: "Yes, every pick". Call 2 follows from call 1 and is acted on: card #456's steps 1, 2 and 8 go on, and steps 3 to 7 are stopped. So every pick below stands as written.
 
 1. **Do the three papers replace the paper built from levels, or stand beside it?** Pick: replace it on every screen the office sees, and keep the levels road in the code, behind the dev's tab, until a GC asks for levels. Nothing real was signed under levels, and two roads to one paper is the confusion card #456 was opened to fix.
 2. **Which of card #456's steps go on?** Pick: steps 1, 2 and 8 go on. Steps 3 to 7 stop until call 1 is answered. They are being built now.
@@ -194,9 +196,26 @@ Each has a pick. None is answered.
 5. **When is the base signed?** Pick: at hire, and for people already on the team, just before their first read-in. A person with no signed base is asked for it first and is never locked out without being told why.
 6. **Who signs for the company, as witness and on the vendor paper?** Pick: the one person or title the base names, by settled call 15, with one signature kept on file. Who that is has no home in the app yet. It is card #412's first call.
 7. **Who starts a read-out or a sign-out?** Pick: the office, with one press. The app offers it when a person comes off a secret site's team, when secrecy is turned off, and when someone is archived. It never holds pay, a removal or an archive.
-8. **Does the line *Not yet read by an attorney* come off these three papers?** A site's panel and a paper's settings page say it in amber. With no lawyer involved it would stand for good. Pick: it comes off wherever a paper is ticked **Secrecy agreement**, as card #456's first PR takes it off the Sub NDA's road.
+8. **Does the line *Not yet read by an attorney* come off these three papers?** A site's panel and a paper's settings page say it in amber. With no lawyer involved it would stand for good. Pick: it comes off wherever a paper is ticked **Secrecy agreement**, as card #456's first PR takes it off the Sub NDA's road. **Answered 2026-11-30, *Yes, every pick*, and built in v2.9053.** The line drew only on a paper kept from the builder, which is ticked **Secrecy agreement** by itself; such a paper no longer ends on it in a site's panel, a job's list of papers or the window that keeps a built paper, a read that was marked is still said, and a kept paper with the tick off keeps the line. The three plain papers never drew it.
 
-Also open, and not this card's to answer: whether the company signed secrecy terms with its client that the papers must match. A Spanish version of the base and the read-in is an open call on card #389.
+Asked beside these and not this card's to answer: whether the company signed secrecy terms with its client that the papers must match. **Answered 2026-11-30 (UTC) by the owner**, in these words: "Our papers do not need to match the secrecy terms the company signed with its client. We just need to add a line saying that you may be bound to the same secrecy as whatever we might have signed with a client." So the papers need not match, and one line is added to the papers saying the signer may be bound to the same secrecy the company agreed with a client. That line's wording is the owner's to add in the Contract library, and it is not written in this repo. A Spanish version of the base and the read-in is an open call on card #389.
+
+### The mock-up, and the calls it raised
+
+The mock-up is [secrecy-three-papers-mockup.html](secrecy-three-papers-mockup.html), a static copy of the canvas, one artboard under the next. The canvas itself is a private page: *Secrecy as three papers* — https://claude.ai/artifact/Xeu6WaUha4FG2QqVE4tqpe. The static copy was rendered once, headless, at 1320 px wide: every artboard's content fits its box and every press on a phone artboard stands 44 px or more. The canvas page itself was not opened to check it. Every name, company, address and number in it is made up, and a paper's own words are grey bars.
+
+It draws what *The plan* names, each window with its doors beside it: the site's panel, a site's blanks changed where they sit, a blank that holds a send, the handling sheet at **Send a paper**, the ask for a read-out and a sign-out, the proof with its closing days, the base on a person's own page and the list of who has not signed it, what a person meets when the base comes first, and where **Which job?** leads. Card #458's **Show a signing code** sits on the site's panel beside **Send the vendor paper**.
+
+**What the critique changed.** The first cut (artboard 1) gives each paper a card: three counts, five presses, and nothing that says what the site waits on. The refined cut (D1, and D2 at a desk) turns the panel round. It leads with one line, *This site waits on 2 people and 2 companies.* Then come the site's blanks, then two lists, **Our own people** and **Outside companies**, where a line is a person or a company and the papers are what the line is missing. Two presses that wrapped stand full width, and two presses both named **Open** are named for what they open.
+
+Each call below is the owner's. The pick after it is the drawing's, and none is answered.
+
+9. **Where does the door to a site's papers live?** A is the dev's tab, under Document builder and the Sub NDA, as built on 2026-11-30. B is its own pill on Documents → Signatures, **Secret sites**, listing sites and not jobs, for the office's four roles. Pick: B. The people who run secrecy are not on a dev's tab, and step 9 retires the builder that tab opens. A stays until then.
+10. **Does the base show on a site's panel as a paper of its own?** Pick: no. It is a mark on a person's line, *Needs the base first*, and its own list is one chip on Agreements with one press for everyone not yet asked.
+11. **How does the library say who signs a paper ticked Secrecy agreement?** A site's panel must tell the read-in from the vendor's paper, and today every ticked paper gets a send press. Pick: one choice beside the tick: everyone once, our own people at a site, or an outside company at a site.
+12. **Which blank holds what?** Pick: a missing code name or contact holds a send and holds turning a site on. A missing last day of the work holds nothing until a sign-out is asked.
+13. **Does a handling sheet start from the last one sent for the same site?** Pick: yes, with a line that says whose sheet it started from.
+14. **What does a closing say on a line and in the proof?** Pick: *Read out* and *Signed out* with the day, else *Still open*. The proof says a closing records the day the work ended. Whether it may say more than that is the owner's wording to check.
 
 ## The plan
 
@@ -207,7 +226,7 @@ Then one PR at a time, smallest first, each cut from fresh `main`, each with its
 | # | Step | What a person can do after it | Size |
 |---|---|---|---|
 | 1 | The three papers, walked as they are, no code | On test rows: a test copy of each paper, ticked **Secrecy agreement**. A test site turned on with the read-in. A vendor paper sent with a site and signed. It shows how far today's build carries the three papers, and what the next steps must add. | S, a sitting on the live site at the owner's yes |
-| 2 | A site keeps its code name and its contact, and a plain paper fills blanks | The site's panel takes a code name and a contact. The read-in and the vendor paper print them, the signer's name and the dates. A blank with no value holds the send and is named, with its door. | M, a migration for the contact |
+| 2 | A site keeps its code name and its contact, and a plain paper fills blanks | The site's panel takes a code name and a contact. The read-in and the vendor paper print them, the signer's name and the dates. A blank with no value holds the send and is named, with its door. **Built first, v2.9059:** the blank's mark and kernel, and the hold: a paper that holds a blank is not sent and is not offered on the signing page until the fill is live. The rest follows as its own PRs. | M, a migration for the contact |
 | 3 | The base before the read-in | A person with no signed base is asked for it first. An individual contractor is asked like anyone. The office reads who has not signed it. | S to M |
 | 4 | The handling sheet | At **Send a paper** for a site, the office fills the sheet's four open rows. The sheet prints after the paper and is kept on the signed copy. | M, a migration |
 | 5 | The read-out and the sign-out | One press asks for the closing signature. The paper's line, Agreements and the proof say the day it closed, or that it is still open. | M, a migration |

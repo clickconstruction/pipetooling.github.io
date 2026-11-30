@@ -1,131 +1,74 @@
 /**
- * How far a job's Sub NDA has come (punch list #456, step 2): the five states and which wins, the fact beside each
- * chip, the list's order, who has signed off a roster, and each job's facts from the rows that were read. Every name
- * here is made up.
+ * How far a job's site has come (punch list #456, step 2; card #457): secrecy on, off, or no site, the fact beside
+ * each chip, and each job's facts from the sites whose secrecy is on. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import type { JobPaperPerson, JobPapersRoster } from '../jobs/jobPapers'
+import type { SiteSecrecyRow } from '../addresses/siteSecrecy'
 import { plainSentence } from '../valuesInPlace'
-import { NO_JOB_PAPER_FACTS, builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, jobPaperStanding, jobPaperStandingKind, jobsWaitingFirst, type JobPaperFacts } from './jobFirstStanding'
+import { NO_JOB_SITE_FACTS, jobSiteFactsFrom, jobSiteStanding, jobSiteStandingKind, type JobSiteFacts } from './jobFirstStanding'
 
 const TODAY = '2026-11-30'
-const facts = (over: Partial<JobPaperFacts> = {}): JobPaperFacts => ({ ...NO_JOB_PAPER_FACTS, ...over })
-const standing = (over: Partial<JobPaperFacts> = {}) => {
-  const s = jobPaperStanding(facts(over), TODAY)
+const facts = (over: Partial<JobSiteFacts> = {}): JobSiteFacts => ({ ...NO_JOB_SITE_FACTS, ...over })
+const on = (over: Partial<NonNullable<JobSiteFacts['on']>> = {}) => ({ id: 'site-1', since: '2026-11-28', paperName: 'Sample read-in', signed: 3, ...over })
+const standing = (over: Partial<JobSiteFacts> = {}) => {
+  const s = jobSiteStanding(facts(over), TODAY)
   return { kind: s.kind, tone: s.tone, chip: s.chip, says: plainSentence(s.says) }
 }
 
-describe('where a job’s paper stands', () => {
-  it('is not started with no paper and no send', () => {
-    expect(standing()).toEqual({ kind: 'not-started', tone: 'wait', chip: 'Not started', says: 'no secrecy paper yet' })
+describe('where a job’s site stands', () => {
+  it('is off while no paper is asked at the site', () => {
+    expect(standing()).toEqual({ kind: 'secrecy-off', tone: 'wait', chip: 'Secrecy off', says: 'no paper asked at this site' })
   })
 
-  it('is asked once the builder went to the job’s GC, with the day', () => {
-    expect(standing({ askedOn: '2026-11-29' })).toEqual({ kind: 'asked', tone: 'wait', chip: 'Asked the GC', says: 'asked Nov 29' })
+  it('is on with the day it was turned on and how many have signed', () => {
+    expect(standing({ on: on() })).toEqual({ kind: 'secrecy-on', tone: 'ok', chip: 'Secrecy on', says: 'since Nov 28 · 3 people have signed' })
+    expect(standing({ on: on({ signed: 1 }) }).says).toBe('since Nov 28 · 1 person has signed')
+    expect(standing({ on: on({ signed: 0 }) }).says).toBe('since Nov 28 · nobody has signed yet')
+    // Who signed did not read: the day still shows, and no count is guessed.
+    expect(standing({ on: on({ signed: null }) }).says).toBe('since Nov 28')
     // A day in another year names its year.
-    expect(standing({ askedOn: '2025-12-30' }).says).toBe('asked Dec 30, 2025')
+    expect(standing({ on: on({ since: '2025-12-30', signed: null }) }).says).toBe('since Dec 30, 2025')
   })
 
-  it('is required once the job requires the paper, with how many signed', () => {
-    expect(standing({ paper: { counts: { signed: 2, people: 3 } } })).toEqual({ kind: 'required', tone: 'ok', chip: 'Required', says: '2 of 3 signed' })
-    expect(standing({ paper: { counts: { signed: 3, people: 3 } } }).says).toBe('all 3 signed')
-    expect(standing({ paper: { counts: { signed: 0, people: 0 } } }).says).toBe('nobody to sign yet')
-    // Who has signed did not read: the chip still says the paper is required, and no count is guessed.
-    expect(standing({ paper: { counts: null } }).says).toBe('required on the job')
+  it('marks the day and the count as values', () => {
+    expect(jobSiteStanding(facts({ on: on() }), TODAY).says).toBe('since ⟪day|Nov 28⟫ · ⟪count|3 people⟫ have signed')
   })
 
-  it('marks each count and each day as a value', () => {
-    expect(jobPaperStanding(facts({ paper: { counts: { signed: 2, people: 3 } } }), TODAY).says).toBe('⟪count|2⟫ of ⟪count|3⟫ signed')
-    expect(jobPaperStanding(facts({ askedOn: '2026-11-29' }), TODAY).says).toBe('asked ⟪day|Nov 29⟫')
-  })
-
-  it('lets a required paper win over a send, and kept levels win over a send', () => {
-    expect(jobPaperStandingKind(facts({ askedOn: '2026-11-29', paper: { counts: null } }))).toBe('required')
-    expect(standing({ askedOn: '2026-11-29', levelsSetOn: '2026-11-30' })).toEqual({ kind: 'levels-set', tone: 'ok', chip: 'Levels set', says: 'levels set Nov 30' })
-  })
-
-  it('puts a GC’s waiting levels over every other state, in amber', () => {
-    expect(standing({ askedOn: '2026-11-27', gcLevelsSentOn: '2026-11-28', levelsSetOn: '2026-11-20', paper: { counts: { signed: 1, people: 2 } } })).toEqual({ kind: 'gc-waits', tone: 'warn', chip: 'The GC’s levels wait on you', says: 'sent their levels Nov 28' })
+  it('has no site for a job with no address and no development', () => {
+    expect(standing({ hasSite: false })).toEqual({ kind: 'no-site', tone: 'wait', chip: 'No site', says: 'no address on file' })
+    expect(jobSiteStandingKind(facts({ hasSite: false, on: on() }))).toBe('secrecy-on')
   })
 })
 
-describe('the list’s order', () => {
-  it('puts a job whose GC waits on the reader first, and keeps the order it was handed for the rest', () => {
-    const jobs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
-    const read = new Map([['c', facts({ gcLevelsSentOn: '2026-11-28' })], ['b', facts({ paper: { counts: null } })], ['d', facts({ gcLevelsSentOn: '2026-11-29' })]])
-    expect(jobsWaitingFirst(jobs, read).map((j) => j.id)).toEqual(['c', 'd', 'a', 'b'])
-    expect(jobsWaitingFirst(jobs, new Map()).map((j) => j.id)).toEqual(['a', 'b', 'c', 'd'])
-  })
-})
+const row = (over: Partial<SiteSecrecyRow> = {}): SiteSecrecyRow => ({ id: 'site-1', development_id: null, address_key: '200 example ave', address: '200 Example Avenue', book_document_id: 'book-1', paper_name: 'Sample read-in', turned_on_at: '2026-11-29T03:30:00.000Z', turned_off_at: null, ...over })
 
-const person = (key: string, cells: Array<{ id: string; status: 'none' | 'signed'; asked?: boolean }>): JobPaperPerson => ({
-  key,
-  personId: key,
-  userId: null,
-  name: `ZZ Test ${key}`,
-  role: 'helpers',
-  ways: ['crew'],
-  hasLogin: true,
-  linked: true,
-  papers: cells.map((c) => ({ requiredPaperId: c.id, documentId: null, status: c.status, signedAt: c.status === 'signed' ? '2026-11-29' : null, ...(c.asked === false ? { asked: false } : {}) })),
-})
-
-describe('who has signed, off a job’s roster', () => {
-  const roster = (people: JobPaperPerson[]): JobPapersRoster => ({ jobNumber: 'J900', papers: [], people })
-
-  it('counts the people asked the built paper, and those who signed it', () => {
-    expect(jobPaperCountsFromRoster(roster([person('a', [{ id: 'req-1', status: 'signed' }]), person('b', [{ id: 'req-1', status: 'none' }]), person('c', [])]), ['req-1'])).toEqual({ signed: 1, people: 3 })
-  })
-
-  it('leaves out a person who is not asked the paper, and a paper that is not built from settings', () => {
-    const people = [person('a', [{ id: 'req-1', status: 'signed' }, { id: 'req-9', status: 'none' }]), person('sub', [{ id: 'req-1', status: 'none', asked: false }])]
-    expect(jobPaperCountsFromRoster(roster(people), ['req-1'])).toEqual({ signed: 1, people: 1 })
-  })
-
-  it('counts a person as signed only once every built paper they are asked is signed', () => {
-    const people = [person('a', [{ id: 'req-1', status: 'signed' }, { id: 'req-2', status: 'none' }]), person('b', [{ id: 'req-1', status: 'signed' }, { id: 'req-2', status: 'signed' }])]
-    expect(jobPaperCountsFromRoster(roster(people), ['req-1', 'req-2'])).toEqual({ signed: 1, people: 2 })
-  })
-})
-
-describe('each job’s facts, from the rows that were read', () => {
+describe('each job’s facts, from the sites whose secrecy is on', () => {
   const jobs = [
-    { id: 'j1', gcCustomerId: 'gc-1' },
-    { id: 'j2', gcCustomerId: 'gc-1' },
-    { id: 'j3', gcCustomerId: 'gc-2' },
-    { id: 'j4', gcCustomerId: null },
+    { id: 'j1', developmentId: null, addressKeys: ['200 example avenue', '200 example ave'] },
+    { id: 'j2', developmentId: null, addressKeys: ['14 sample lane'] },
+    { id: 'j3', developmentId: 'dev-1', addressKeys: ['200 example ave'] },
+    { id: 'j4', developmentId: null, addressKeys: [] },
   ]
 
-  it('groups the built papers by job', () => {
-    expect(builtPapersByJob([{ id: 'r1', job_id: 'j1' }, { id: 'r2', job_id: 'j1' }, { id: 'r3', job_id: 'j3' }])).toEqual(new Map([['j1', ['r1', 'r2']], ['j3', ['r3']]]))
+  it('reads a lone job’s site by any spelling of its address, on the day in the company’s zone', () => {
+    const got = jobSiteFactsFrom({ jobs, live: [row()], counts: new Map([['site-1', { jobs: 2, signed: 3 }]]) })
+    // 03:30 UTC on the 29th is still the 28th in the company's zone.
+    expect(got.get('j1')).toEqual({ hasSite: true, on: { id: 'site-1', since: '2026-11-28', paperName: 'Sample read-in', signed: 3 } })
+    expect(got.get('j2')).toEqual({ hasSite: true, on: null })
   })
 
-  it('reads a required paper with its counts, and one whose counts did not read', () => {
-    const got = jobPaperFactsFrom({ jobs, built: [{ id: 'r1', job_id: 'j1' }, { id: 'r3', job_id: 'j3' }], counts: new Map([['j1', { signed: 2, people: 3 }]]), sends: [] })
-    expect(got.get('j1')?.paper).toEqual({ counts: { signed: 2, people: 3 } })
-    expect(got.get('j3')?.paper).toEqual({ counts: null })
-    expect(got.get('j2')).toEqual(NO_JOB_PAPER_FACTS)
+  it('reads a job in a development by the development’s row, never by an address it shares', () => {
+    const got = jobSiteFactsFrom({ jobs, live: [row()], counts: new Map() })
+    expect(got.get('j3')?.on).toBeNull()
+    const dev = jobSiteFactsFrom({ jobs, live: [row({ id: 'site-2', development_id: 'dev-1', address_key: null, address: null })], counts: new Map() })
+    expect(dev.get('j3')?.on).toEqual({ id: 'site-2', since: '2026-11-28', paperName: 'Sample read-in', signed: null })
+    // The development's row is not a lone job's site.
+    expect(dev.get('j1')?.on).toBeNull()
   })
 
-  it('says a job’s GC was asked by a send about that job, on the day in the company’s zone', () => {
-    // 03:30 UTC on the 30th is still the 29th in the company's zone.
-    const got = jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends: [{ customer_id: 'gc-1', about_job_id: 'j1', sent_at: '2026-11-30T03:30:00.000Z' }] })
-    expect(got.get('j1')?.askedOn).toBe('2026-11-29')
-    // The GC's other job was not asked about: the send names one job.
-    expect(got.get('j2')?.askedOn).toBeNull()
-    expect(got.get('j3')?.askedOn).toBeNull()
-  })
-
-  it('says every job of a GC was asked by a send about all their jobs, and a job with no GC by none', () => {
-    const got = jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends: [{ customer_id: 'gc-1', about_job_id: null, sent_at: '2026-11-28T18:00:00.000Z' }, { customer_id: null, about_job_id: null, sent_at: '2026-11-28T18:00:00.000Z' }] })
-    expect(got.get('j1')?.askedOn).toBe('2026-11-28')
-    expect(got.get('j2')?.askedOn).toBe('2026-11-28')
-    expect(got.get('j3')?.askedOn).toBeNull()
-    expect(got.get('j4')?.askedOn).toBeNull()
-  })
-
-  it('leaves the two facts of a GC’s levels for the review to fill', () => {
-    const got = jobPaperFactsFrom({ jobs, built: [], counts: new Map(), sends: [] })
-    for (const job of jobs) expect([got.get(job.id)?.gcLevelsSentOn, got.get(job.id)?.levelsSetOn]).toEqual([null, null])
+  it('leaves out a site that was turned off, and says a job with no address has no site', () => {
+    const got = jobSiteFactsFrom({ jobs, live: [row({ turned_off_at: '2026-11-30T00:00:00.000Z' })], counts: new Map() })
+    expect(got.get('j1')?.on).toBeNull()
+    expect(got.get('j4')).toEqual({ hasSite: false, on: null })
   })
 })

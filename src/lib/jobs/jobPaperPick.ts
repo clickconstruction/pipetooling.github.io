@@ -91,7 +91,7 @@ export function jobPickFacts(p: PickablePaper, row: BookPaperRow | undefined, bo
     return { facts: line(`${p.from} Revision ${revision}.`), tone: null }
   }
   const kept = row ? keptPaperOf(row, book) : null
-  if (kept) return { facts: line(kept.line), tone: kept.read === 'read' ? 'read' : 'unread' }
+  if (kept) return { facts: line(kept.line), tone: kept.tone }
   if (p.isForm) return { facts: packet ? line(JOB_PICK_WORDS.form) : FROM_LIBRARY_FORM, tone: null }
   return { facts: packet ?? FROM_LIBRARY, tone: null }
 }

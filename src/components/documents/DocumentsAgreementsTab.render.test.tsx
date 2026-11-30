@@ -5,7 +5,7 @@
  * and its day, and a press opens the window that kind already has; the list says so when nothing matches or nothing is
  * on file; a read that fails says so with Retry; under the Search tab it asks only for the words it is handed. A paper
  * that waits acts where it sits: a job's contract opens its Contract window, and a staff, sub or partner paper carries
- * Send again and Copy the signing link, both through the one sender, and the list reads again after. An outside
+ * Send again and Show the signing link, both through the one sender, and the list reads again after. An outside
  * party's paper that is not signed also carries Take back: it asks first, deletes through the one guarded delete, says
  * what came of it, and reads again. A signed paper carries none. A party's paper that was made and never sent reads
  * not sent under a chip that shows while one exists, says what kind of paper it is when it is not an agreement, and
@@ -30,6 +30,10 @@ const io = vi.hoisted(() => ({
   facts: [] as string[],
   sends: [] as Array<Record<string, unknown>>,
   sendFail: null as null | Error,
+  /** The reads of a paper's row the signing link's window is opened on, and what the row's opened stamp was. */
+  linkReads: [] as string[],
+  linkViewedAt: null as string | null,
+  linkReadFail: null as null | Error,
   /** The ask a saved paper's facts carry when its copy holds older words than the library (change 3). */
   wordingAsk: null as null | { docId: string; source: Record<string, unknown> },
   reminderSwitch: false,
@@ -108,6 +112,25 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     if (io.sendFail) throw io.sendFail
     return { acceptUrl: 'https://x/contract/accept?t=new', emailed: false, emailNote: null }
   },
+  readSigningLinkRow: async (documentId: string) => {
+    io.linkReads.push(documentId)
+    if (io.linkReadFail) throw io.linkReadFail
+    return { status: 'sent', signer_last_viewed_at: io.linkViewedAt, signer_consented_at: null, signed_at: null, signer_printed_name: null }
+  },
+}))
+// The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
+vi.mock('../contracts/SigningLinkWindow', () => ({
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; onClose: () => void; onSigned?: () => void }) => (
+    <div data-testid="signing-link-window">
+      {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.before === undefined ? 'no stamp' : p.before}|${p.pressLabel}`}
+      <button type="button" onClick={() => p.onSigned?.()}>
+        fake signed
+      </button>
+      <button type="button" onClick={p.onClose}>
+        fake close
+      </button>
+    </div>
+  ),
 }))
 // The Send window is its own file's to test: here it says what it was opened on, and its button says it sent.
 // Add to a list is its own file's to test: here it says which paper it was opened on, and its button says it added them.
@@ -199,6 +222,9 @@ beforeEach(() => {
   io.facts = []
   io.sends = []
   io.sendFail = null
+  io.linkReads = []
+  io.linkViewedAt = null
+  io.linkReadFail = null
   io.wordingAsk = null
   io.reminderSwitch = false
   io.reminders = {}
@@ -384,8 +410,8 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     const rows = await lines()
     expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^Not on a listMutual secrecy agreementWith Haddad Engineering · Noor Haddad signs, Structural engineernever openedSent Nov 19Add to a listSend againCopy the signing link$/),
-      expect.stringMatching(/^Supply houseMutual secrecy agreementWith Tallgrass Supply Co\. · Lena Park signs, Branch managernever openedSent Nov 18Send againCopy the signing link$/),
+      expect.stringMatching(/^Not on a listMutual secrecy agreementWith Haddad Engineering · Noor Haddad signs, Structural engineernever openedSent Nov 19Add to a listSend againShow the signing link$/),
+      expect.stringMatching(/^Supply houseMutual secrecy agreementWith Tallgrass Supply Co\. · Lena Park signs, Branch managernever openedSent Nov 18Send againShow the signing link$/),
       expect.stringMatching(/^CustomerSite secrecy agreementWith Ridgeway Builders · signed by Dana M\. Ruiz, Project managersigned ✓Signed Nov 17$/),
     ])
     // A waiting party's paper has no page of its own to open: its name is words. A signed one opens its record.
@@ -405,9 +431,9 @@ describe('DocumentsAgreementsTab', () => {
     ]
     renderWithProviders(<DocumentsAgreementsTab />)
     const rows = await lines()
-    expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Add to a list', 'Send again', 'Copy the signing link'])
+    expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Add to a list', 'Send again', 'Show the signing link'])
     expect(Array.from(rows[1]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Credit terms letter', 'Add to a list'])
-    expect(Array.from(rows[2]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Copy the signing link'])
+    expect(Array.from(rows[2]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Show the signing link'])
     // The press opens the window on that paper, and once they are on a list the list reads again.
     const asksBefore = io.asks.length
     fireEvent.click(within(rows[0]!).getByRole('button', { name: /^Add to a list(,|$)/ }))
@@ -418,12 +444,12 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByTestId('add-to-list-window')).toBeNull()
   })
 
-  it('only a paper that waits carries Send again and Copy the signing link', async () => {
+  it('only a paper that waits carries Send again and Show the signing link', async () => {
     io.rows = [signedPaper(), waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
     const rows = await lines()
     expect(rows[0]?.querySelectorAll('button').length).toBe(1)
-    expect(Array.from(rows[1]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Copy the signing link'])
+    expect(Array.from(rows[1]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Show the signing link'])
   })
 
   it('a waiting paper says nothing about reminders until one is set, and asks only for the staff and sub papers that wait', async () => {
@@ -479,12 +505,12 @@ describe('DocumentsAgreementsTab', () => {
   })
 
   it('each press of a line says its paper and who it is with, so two waiting papers read apart (finding 529)', async () => {
-    // The NDA road's walk read three presses named Copy the signing link, none naming its paper.
+    // The NDA road's walk read three presses named Show the signing link, none naming its paper.
     const second = { ...waitingPaper(), id: 'partner_agreement:d3', source_id: 'd3', with_name: 'Marisol Vance' }
     io.rows = [waitingPaper(), second]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    for (const press of ['Send again', 'Copy the signing link']) {
+    for (const press of ['Send again', 'Show the signing link']) {
       const bryce = screen.getByRole('button', { name: `${press}, Referral partner agreement with Bryce Tolland` })
       const marisol = screen.getByRole('button', { name: `${press}, Referral partner agreement with Marisol Vance` })
       expect(bryce).not.toBe(marisol)
@@ -527,36 +553,54 @@ describe('DocumentsAgreementsTab', () => {
     expect((await screen.findByTestId('send-window-wording')).textContent).toBe('asks nothing')
   })
 
-  it('Copy the signing link asks first, makes the link with nothing emailed, copies it, and reads again', async () => {
+  it('Show the signing link asks first, makes the link with nothing emailed, and shows it in its window; closing reads again', async () => {
     io.rows = [waitingPaper()]
-    const copied: string[] = []
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void copied.push(t) } })
+    io.linkViewedAt = '2026-11-20T15:00:00Z'
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    const before = io.asks.length
-    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
-    expect(await screen.findByText('This makes a new signing link for Bryce Tolland. The link sent before stops working. Nothing is emailed.')).toBeTruthy()
-    // Nothing is made until the confirm's own press.
+    fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
+    expect(await screen.findByText('This makes a new signing link for Bryce Tolland, to copy or to show as a code. The link sent before stops working. Nothing is emailed.')).toBeTruthy()
+    // Nothing is read or made until the confirm's own press.
     expect(io.sends).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: 'Make and copy the link' }))
-    expect(await screen.findByText('Signing link copied. Send it to Bryce Tolland. It works for 14 days.')).toBeTruthy()
+    expect(io.linkReads).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Make the link' }))
+    const shown = await screen.findByTestId('signing-link-window')
+    // The window gets the link, the paper, who it is with, and the opened stamp the row had before the link was made.
+    expect(shown.textContent).toContain('https://x/contract/accept?t=new|d2|Referral partner agreement|Bryce Tolland|2026-11-20T15:00:00Z|Show the signing link')
+    expect(io.linkReads).toEqual(['d2'])
     expect(io.sends).toEqual([{ documentId: 'd2', mode: 'link' }])
-    expect(copied).toEqual(['https://x/contract/accept?t=new'])
+    const before = io.asks.length
+    fireEvent.click(screen.getByRole('button', { name: 'fake signed' }))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    await waitFor(() => expect(screen.queryByTestId('signing-link-window')).toBeNull())
+    await waitFor(() => expect(io.asks.length).toBe(before + 2))
+  })
+
+  it('a row that cannot be read before the link is made still shows the link, with no stamp', async () => {
+    io.rows = [waitingPaper()]
+    io.linkReadFail = new Error('offline')
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Make the link' }))
+    expect((await screen.findByTestId('signing-link-window')).textContent).toContain('|no stamp|')
+    expect(io.sends).toEqual([{ documentId: 'd2', mode: 'link' }])
   })
 
   it('Cancel on the confirm makes no link, and a link that fails says why', async () => {
     io.rows = [waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
-    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Make and copy the link' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Make the link' })).toBeNull())
     expect(io.sends).toEqual([])
     io.sendFail = new Error('This document is already signed')
-    fireEvent.click(screen.getByRole('button', { name: /^Copy the signing link(,|$)/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Make and copy the link' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Make the link' }))
     expect(await screen.findByText('This document is already signed')).toBeTruthy()
+    expect(screen.queryByTestId('signing-link-window')).toBeNull()
   })
 
   it('Take back asks first, deletes the paper, says its link no longer works, and reads again', async () => {
@@ -661,14 +705,14 @@ describe('DocumentsAgreementsTab', () => {
       io.role = role
       renderWithProviders(<DocumentsAgreementsTab />)
       const rows = await lines()
-      expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Copy the signing link'])
+      expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Show the signing link'])
       cleanup()
     }
     for (const role of ['controller', 'dev']) {
       io.role = role
       renderWithProviders(<DocumentsAgreementsTab />)
       const rows = await lines()
-      expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Copy the signing link', 'Take back'])
+      expect(Array.from(rows[0]?.querySelectorAll('button') ?? []).map((b) => b.textContent)).toEqual(['Send again', 'Show the signing link', 'Take back'])
       cleanup()
     }
   })
@@ -853,7 +897,7 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     await lines()
     const all = presses()
     expect(all.map((el) => el.textContent || el.getAttribute('aria-label'))).toEqual(
-      expect.arrayContaining(['Contract library', 'All', 'Sent and signed', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Copy the signing link', 'Take back', 'Show more', 'Find an agreement']),
+      expect.arrayContaining(['Contract library', 'All', 'Sent and signed', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Show the signing link', 'Take back', 'Show more', 'Find an agreement']),
     )
     for (const el of all) expect(`${el.textContent || el.getAttribute('aria-label')}: ${el.style.minHeight}`).toMatch(/: 44px$/)
     // A name's words sit in the middle of the press, as a button's and as a link's.
