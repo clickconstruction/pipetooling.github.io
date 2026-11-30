@@ -89,9 +89,16 @@ describe('the find box', () => {
 describe('the line of facts', () => {
   const facts = (name: string) => jobPickFacts(pickable.find((p) => p.paperName === name)!, LIBRARY.find((d) => d.document_name === name), LIBRARY)
 
-  it('says the packet, what a kept paper was made from and whether an attorney read it', () => {
+  it('says the packet and what a kept paper was made from, a read in green and no word of a read not given (punch list #457)', () => {
     expect(facts('Sample secrecy paper, Elevated')).toEqual({ facts: 'Site papers · Made from Sample secrecy paper, revision 4, at Elevated. Read by an attorney.', tone: 'read' })
-    expect(facts('Sample secrecy paper, Strict')).toEqual({ facts: 'Site papers · Made from Sample secrecy paper, revision 3, at Strict. Not yet read by an attorney.', tone: 'unread' })
+    // Ticked Secrecy agreement and not read: the line ends on where the words came from, with no colour.
+    expect(facts('Sample secrecy paper, Strict')).toEqual({ facts: 'Site papers · Made from Sample secrecy paper, revision 3, at Strict.', tone: null })
+  })
+
+  it('still says Not yet read by an attorney on a kept paper that is not ticked Secrecy agreement', () => {
+    const unticked = LIBRARY.map((d) => (d.id === 'kept-2' ? ({ ...d, tags: (d.tags ?? []).filter((t) => t !== 'secrecy') } as BookPaperRow) : d))
+    const p = pickable.find((x) => x.paperName === 'Sample secrecy paper, Strict')!
+    expect(jobPickFacts(p, unticked.find((d) => d.id === 'kept-2'), unticked)).toEqual({ facts: 'Site papers · Made from Sample secrecy paper, revision 3, at Strict. Not yet read by an attorney.', tone: 'unread' })
   })
 
   it('says a built paper’s revision and nothing of an attorney, read or not (punch list #456)', () => {

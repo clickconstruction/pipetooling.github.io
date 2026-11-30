@@ -68,8 +68,9 @@ describe('a long list of papers on a job', () => {
   it('says each row’s facts: a kept paper’s line in its own colour, and a built paper’s revision with none (punch list #456)', async () => {
     await openList(LONG)
     const kept = group('secrecy')!.querySelector('[data-job-paper-facts]') as HTMLElement
-    expect(kept.textContent).toBe('Site papers · Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')
-    expect(kept.getAttribute('data-job-paper-facts')).toBe('unread')
+    // A kept paper is ticked Secrecy agreement, so its line says nothing of a read not given (punch list #457, call 8).
+    expect(kept.textContent).toBe('Site papers · Made from ZZ Test built paper, revision 3, at Strict.')
+    expect(kept.getAttribute('data-job-paper-facts')).toBe('')
     expect(group('secrecy')!.textContent).toContain('Secrecy agreement')
     const built = group('built')!.querySelector('[data-job-paper-facts]') as HTMLElement
     expect(built.getAttribute('data-job-paper-facts')).toBe('')
