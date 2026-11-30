@@ -335,6 +335,9 @@ export default function ContractAccept() {
         else if (json.code === 'form_invalid') setError(fillString(formLang, 'fixFirst'))
         else if (json.code === 'expired') setError(contractLinkErrorWords(410, 'expired'))
         else if (json.code === 'paper_not_ready') setError(contractLinkErrorWords(res.status, 'paper_not_ready'))
+        // The link was replaced or the paper taken back while this page stood open (finding 691): the signer reads
+        // what a fresh load of the same link reads, and never that the signature could not be recorded.
+        else if (res.status === 404) setError(contractLinkErrorWords(404, json.code))
         else setFailure({ cause: portalFailureCause(res.status, json, 'send'), from: 'sign' })
         return
       }
