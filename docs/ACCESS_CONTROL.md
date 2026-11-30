@@ -2189,7 +2189,7 @@ since v2.8934 an `assistant` and a `master_technician` who is not pay-approved t
 each open is logged in `contract_form_pdf_opens`, which a dev and the controller read and nobody signed in can write, and since v2.8108 the link is handed over only once that line is kept.
 Since v2.8323 (punch list #403, the owner's fourth decision of 2026-11-22, `20261123030000_form_pdf_opens_outlive_paper.sql`) a line of that log outlives its paper: deleting a paper empties the line's link and leaves the line, with the paper's name and who it was with kept on it, and who reads the log is unchanged.
 No client-side storage policy exists on that bucket.
-The template bucket `contract-form-templates` has one storage policy: devs manage;
+The template bucket `contract-form-templates` has five storage policies since v2.8930: devs manage, and the four the office's roles hold (above);
 the signer page receives a 15-minute signed URL from `get-contract-for-signer`.
 
 **Enter from paper** (v2.2801): `contract-form-paper-entry` lets dev · master_technician · assistant · controller key a hand-filled form into a person's row as signed on paper (the roles that may insert person copies);
@@ -2560,7 +2560,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   assistant 4 / 8;
   plain master 2 / 5.
 - **People → Person** (`?tab=person`, v2.2710): the Person Desk as a page for the same office set;
-  no URL gate (the Scoreboard/HR async-role pattern), render-site gated by `canOpenPersonDesk`.
+  no URL gate (the Scoreboard async-role pattern), render-site gated by `canOpenPersonDesk`.
 - **People → Review → Scoreboard** (v2.6666, punch list #234 PR 4): the superintendents against their baselines for a month, for a **dev, anyone with payroll access or, since v2.6757, the owner** (`canSeeScoreboardTab`;
   dev-only sample until v2.6666, v2.1312).
   Its read `superintendent_scores` lets labor dollars, and since v2.6779 the roster's loaded rate the labor kept is priced at, out only with `has_payroll_access()`;
