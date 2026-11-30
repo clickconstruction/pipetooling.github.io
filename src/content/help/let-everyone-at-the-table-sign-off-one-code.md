@@ -59,7 +59,7 @@ Press the paper's name beside **Paper**. Pick another paper and press **Keep**. 
 
 The window asks **Which paper?** when the app cannot tell which paper you want.
 
-A form cannot go off a code. A paper with a blank left to fill cannot go either.
+Any paper you can send can go off a code, a form too. A paper with a blank left to fill cannot go yet.
 
 ## When their phone has no signal
 

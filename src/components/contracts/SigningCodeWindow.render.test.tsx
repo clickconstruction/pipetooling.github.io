@@ -127,22 +127,23 @@ describe('one press, then the code', () => {
   })
 
   it('asks Which paper? once when it cannot tell, and makes the code on the pick', async () => {
-    world.book = [book({ id: 'b-a', document_name: 'Mutual secrecy agreement', tags: ['secrecy'] }), SECRECY, NDA, book({ id: 'b-form', document_name: 'W-9', form_template_id: 'f', book_body_html: null })]
+    world.book = [book({ id: 'b-a', document_name: 'Mutual secrecy agreement', tags: ['secrecy'] }), SECRECY, NDA, book({ id: 'b-form', document_name: 'W-9', form_template_id: 'f', book_body_html: null }), book({ id: 'b-set', document_name: 'Sub NDA', book_body_html: null, settings_def: {} })]
     open()
     const pick = await screen.findByTestId('signing-code-pick')
     expect(world.made).toEqual([])
-    expect(within(pick).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mutual secrecy agreement', 'Site secrecy agreement', 'Vendor NDA'])
-    expect(pick.textContent).toContain('W-9: A form cannot be signed off a code yet. Pick a paper of words.')
+    // Any paper a send can send is offered, a form among them. One built from a job's settings is listed with its reason.
+    expect(within(pick).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mutual secrecy agreement', 'Site secrecy agreement', 'Vendor NDA', 'W-9'])
+    expect(pick.textContent).toContain('Sub NDA: This paper is built from a job’s settings, so it is signed from the job. Pick another.')
     fireEvent.click(within(pick).getByRole('button', { name: 'Vendor NDA' }))
     await shown()
     expect(world.made[0]?.bookDocumentId).toBe('b-nda')
   })
 
   it('says so when the library holds no paper a code can carry', async () => {
-    world.book = [book({ id: 'b-form', document_name: 'W-9', form_template_id: 'f', book_body_html: null })]
+    world.book = [book({ id: 'b-empty', document_name: 'Empty paper', book_body_html: ' ' })]
     open()
     const pick = await screen.findByTestId('signing-code-pick')
-    expect(pick.textContent).toContain('The Contract library holds no paper a code can carry.')
+    expect(pick.textContent).toContain('The Contract library holds no paper a code can carry yet. Add a paper there first.')
   })
 
   it('says why a code could not be made, and tries again', async () => {

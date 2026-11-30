@@ -9,6 +9,7 @@ import { paperSiteColumns } from '../addresses/paperSite'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { BLANK_WORDS } from './plainPaperBlanks'
 import { SIGNING_CODE_WORDS, signingCodeNoWords } from '../../../supabase/functions/_shared/signingCode'
+import { quickSendNoContentWords } from '../contractsQuickSend'
 import {
   JOB_CODE_NO_ADDRESS,
   SHOW_SIGNING_CODE_LABEL,
@@ -43,6 +44,8 @@ const BOOK: BookPaperRow[] = [
   book({ id: 'b-empty', document_name: 'Empty paper', book_body_html: '  ' }),
   book({ id: 'b-blank', document_name: 'Blank paper', book_body_html: '<p>For {code_name}.</p>', tags: ['secrecy'] }),
   book({ id: 'b-flow', document_name: 'Flow paper', flow_kind: 'sub' }),
+  book({ id: 'b-settings', document_name: 'Sub NDA', book_body_html: null, settings_def: { topics: [] } }),
+  book({ id: 'b-link', document_name: 'Linked paper', book_body_html: null, canonical_document_url: 'https://example.com/paper.pdf' }),
 ]
 
 const row = (over: Partial<CodePaperRow> & { id: string }): CodePaperRow => ({ status: 'sent', created_at: '2026-11-30T20:14:00Z', signer_name: 'Lena Park', signer_printed_name: null, signing_for: null, party_name: 'Lena Park', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, witnessed_at: null, ...over })
@@ -72,19 +75,22 @@ describe('the site a job’s code names', () => {
 describe('the papers a code can carry', () => {
   const { usable, held } = codePaperChoices(BOOK)
 
-  it('are the library’s papers of words, each at its newest copy, by name', () => {
+  it('are any of the library’s papers a send can send, a form and a link among them, each at its newest copy, by name', () => {
     expect(usable).toEqual([
+      { id: 'b-link', name: 'Linked paper', secrecy: false },
       { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true },
       { id: 'b-nda', name: 'Vendor NDA', secrecy: false },
+      { id: 'b-form', name: 'W-9', secrecy: false },
     ])
   })
 
-  it('leaves a form, an empty paper and a paper with a blank off, each with the reason', () => {
+  it('leaves off an empty paper, a paper with a blank and one built from a job’s settings, each with the reason', () => {
     expect(held).toEqual([
       { name: 'Blank paper', why: BLANK_WORDS.holdSend },
       { name: 'Empty paper', why: signingCodeNoWords('Empty paper') },
-      { name: 'W-9', why: SIGNING_CODE_WORDS.form },
+      { name: 'Sub NDA', why: SIGNING_CODE_WORDS.settings },
     ])
+    expect(signingCodeNoWords('Empty paper')).toBe(quickSendNoContentWords('Empty paper'))
   })
 
   it('never offers a paper the flow editor added', () => {
@@ -108,12 +114,12 @@ describe('the paper a code opens on', () => {
   })
 
   it('else the only usable paper ticked Secrecy agreement', () => {
-    expect(codePaperStart({ book: BOOK, usable })).toEqual({ choice: usable[0], why: 'only' })
+    expect(codePaperStart({ book: BOOK, usable })).toEqual({ choice: { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true }, why: 'only' })
   })
 
   it('passes over a paper a code cannot carry, and one that left the library', () => {
     expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-blank', lastShownId: 'gone' })?.why).toBe('only')
-    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-form' })?.why).toBe('only')
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-settings' })?.why).toBe('only')
   })
 
   it('asks once when two secrecy papers are usable, or none is', () => {

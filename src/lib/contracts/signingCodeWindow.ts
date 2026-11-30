@@ -7,9 +7,9 @@
  *   - **The site.** From a job it is the job's address, in the columns a sent paper uses, with the print off. A job
  *     with no address has a dead press that says why (`jobCodeSite`).
  *   - **The paper.** The secrecy paper the site already asks, else the one this person last showed, else the only
- *     library paper ticked **Secrecy agreement**. With none of those the window asks once (`codePaperStart`). Only a
- *     paper a code may carry is offered: the function's own rule, and the send's hold for a blank
- *     (`codePaperChoices`).
+ *     library paper ticked **Secrecy agreement**. With none of those the window asks once (`codePaperStart`). Any
+ *     paper a send can send is offered, a form and a link among them. A paper with nothing to sign, one built from a
+ *     job's settings and one the send holds for a blank are listed with the reason (`codePaperChoices`).
  *   - **The list.** One line a paper, newest first: *Started*, *Reading* or *Signed*, who, their company and the time
  *     (`codeLines`, `codeLineWords`).
  *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet.
@@ -49,7 +49,7 @@ export const SIGNING_CODE_WINDOW_WORDS = {
   making: 'Making the code…',
   whichPaper: 'Which paper?',
   whichPaperLead: 'Pick the paper this code asks people to sign.',
-  noPaper: 'The Contract library holds no paper a code can carry. A code carries a paper of words with no blank left to fill.',
+  noPaper: 'The Contract library holds no paper a code can carry yet. Add a paper there first.',
   pressLead: 'One code for everyone at the table. Each person scans it, says who they are and signs on their own phone.',
   empty: 'Nobody has scanned the code yet. Turn the screen to them.',
   takeBack: 'Take it back',
@@ -106,8 +106,8 @@ export interface CodePaperChoice {
 
 /**
  * The library's papers a code can carry, by name, and the ones it cannot with the reason. A paper is taken at its
- * newest copy with something to sign, as a send takes it. A paper the flow editor added is no library paper here.
- * The refusal is the function's own, and a blank is held in the send's own words.
+ * newest copy with something to sign, as a send takes it: words, a form, or a link. A paper the flow editor added is
+ * no library paper here. The refusal is the function's own, and a blank is held in the send's own words.
  */
 export function codePaperChoices(book: ReadonlyArray<BookPaperRow>): { usable: CodePaperChoice[]; held: Array<{ name: string; why: string }> } {
   const rows = book.filter((r) => !r.flow_kind)
@@ -118,7 +118,15 @@ export function codePaperChoices(book: ReadonlyArray<BookPaperRow>): { usable: C
     const source = resolveQuickSendSource({ documentName: name, templateDocuments: rows, personDocuments: [] })
     const row = source?.kind === 'book' ? rows.find((r) => r.id === source.appliedTemplateDocumentId) : rows.find((r) => r.document_name === name)
     if (!row) continue
-    const paper = { id: row.id, document_name: name, book_body_html: source?.kind === 'book' ? source.signingBodyHtml : null, book_body_format: row.book_body_format, form_template_id: row.form_template_id ?? null }
+    const paper = {
+      id: row.id,
+      document_name: name,
+      book_body_html: source?.kind === 'book' ? source.signingBodyHtml : null,
+      book_body_format: row.book_body_format,
+      form_template_id: row.form_template_id ?? null,
+      canonical_document_url: source?.kind === 'book' ? source.canonicalDocumentUrl : null,
+      settings_def: row.settings_def,
+    }
     const refusal = signingCodePaperRefusal(paper, sendHoldForBlanks(paper.book_body_html))
     if (refusal) held.push({ name, why: refusal.error })
     else usable.push({ id: row.id, name, secrecy: isSecrecyPaper(row.tags) })
