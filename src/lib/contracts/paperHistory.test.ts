@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContractTextVersion } from './contractTextHistory'
-import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperTodayNotKept, paperVersionLines, type PaperCopySource, type PaperToday } from './paperHistory'
+import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperTodayNotKept, paperVersionLines, versionOfWords, type PaperCopySource, type PaperToday } from './paperHistory'
 
 // Every name here is made up.
 const PAPER: PaperToday = { id: 'p1', document_name: 'Vendor secrecy agreement', book_body_html: '<p>Third words.</p>', book_body_format: 'html' }
@@ -149,5 +149,62 @@ describe('paperCopyLines', () => {
   it('counts the copies of each version, and the page’s totals', () => {
     expect(out.versions.map((v) => [v.title, v.copies])).toEqual([['Version 3', 2], ['Version 2', 1], ['Version 1', 2]])
     expect(paperCopyCounts(out.copies)).toEqual({ sent: 7, signed: 2, waiting: 3, removed: 2 })
+  })
+})
+
+describe('a paper whose words came back (a walk of 2026-11-29)', () => {
+  // Version 1 and version 3 say the same words. Version 2 said others between them.
+  const rows = [
+    version({ id: 'a1', body: 'Words A.', body_format: 'plain', change_kind: 'baseline', changed_at: '2026-09-01T15:00:00Z' }),
+    version({ id: 'a2', body: 'Words B.', body_format: 'plain', changed_at: '2026-10-01T15:00:00Z' }),
+    version({ id: 'a3', body: 'Words A.', body_format: 'plain', changed_at: '2026-11-03T15:00:00Z' }),
+  ]
+  const paper = { ...PAPER, book_body_html: 'Words A.', book_body_format: 'plain' }
+  const versions = paperVersionLines(rows, paper)
+  const title = (at: string | null) => versionOfWords(versions, 'Words A.', 'plain', at)?.title
+  it('a copy carries the version that stood when it went, not the newest that reads alike', () => {
+    expect(title('2026-09-10T16:00:00Z')).toBe('Version 1')
+    expect(title('2026-11-05T16:00:00Z')).toBe('Version 3')
+    // A plain day counts to its end.
+    expect(title('2026-11-03')).toBe('Version 3')
+    expect(title('2026-09-01')).toBe('Version 1')
+  })
+  it('a copy older than every one of them carries the oldest, and a copy with no day the newest', () => {
+    expect(title('2026-08-01T16:00:00Z')).toBe('Version 1')
+    expect(title(null)).toBe('Version 3')
+  })
+  it('counts each copy under the version it carries', () => {
+    const out = paperCopyLines({
+      paper,
+      versions,
+      copies: [
+        copy({ id: 'old', person_name: 'Early Hire', signing_body_html: 'Words A.', signing_body_format: 'plain', sent_at: '2026-09-10T16:00:00Z' }),
+        copy({ id: 'new', person_name: 'Late Hire', signing_body_html: 'Words A.', signing_body_format: 'plain', sent_at: '2026-11-05T16:00:00Z' }),
+      ],
+    })
+    expect(out.copies.map((c) => [c.who, c.wording])).toEqual([['Late Hire', 'Version 3'], ['Early Hire', 'Version 1']])
+    expect(out.versions.map((v) => [v.title, v.copies])).toEqual([['Version 3', 1], ['Version 2', 0], ['Version 1', 1]])
+  })
+})
+
+describe('the name a copy’s presses carry', () => {
+  const versions = paperVersionLines(ROWS, PAPER)
+  const names = (copies: PaperCopySource[]) => paperCopyLines({ paper: PAPER, versions, copies }).copies.map((c) => c.pressWho)
+  it('is who it went to, when no other copy went to them', () => {
+    expect(names([copy({ id: 'c1', person_name: 'Lena Park' }), copy({ id: 'c2', person_name: 'Tomas Reyes' })])).toEqual(['Lena Park', 'Tomas Reyes'])
+  })
+  it('takes its day when two went to the same one, and its place when they went on one day', () => {
+    const supply = (id: string, sent: string) => copy({ id, person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'Harbor Ridge Supply', sent_at: sent })
+    expect(names([supply('c1', '2026-11-05T16:00:00Z'), supply('c2', '2026-10-14T16:00:00Z')])).toEqual(['Harbor Ridge Supply, sent Nov 5, 2026', 'Harbor Ridge Supply, sent Oct 14, 2026'])
+    const same = names([supply('c1', '2026-11-05T16:00:00Z'), supply('c2', '2026-11-05T18:00:00Z'), copy({ id: 'c3', person_name: 'Lena Park' })])
+    expect(new Set(same).size).toBe(3)
+    expect(same.filter((n) => n.startsWith('Harbor Ridge Supply, sent Nov 5, 2026, copy ')).sort()).toEqual(['Harbor Ridge Supply, sent Nov 5, 2026, copy 1', 'Harbor Ridge Supply, sent Nov 5, 2026, copy 2'])
+  })
+  it('names a copy that was taken back apart too, from the one that stands and from each other (finding 599)', () => {
+    const learner = (id: string, removedAt: string | null) => copy({ id, person_name: 'ZZ Test Learner', sent_at: '2026-11-29T18:00:00Z', ...(removedAt ? { removed_at: removedAt } : {}) })
+    const out = paperCopyLines({ paper: PAPER, versions, copies: [learner('c1', null)], removed: [learner('r1', '2026-11-29T19:00:00Z'), learner('r2', '2026-11-29T20:00:00Z'), learner('r3', '2026-11-29T21:00:00Z')] }).copies.map((c) => c.pressWho)
+    expect(out).toHaveLength(4)
+    expect(new Set(out).size).toBe(4)
+    expect(out.every((n) => /^ZZ Test Learner, sent Nov 29, 2026, copy [1-4]$/.test(n))).toBe(true)
   })
 })

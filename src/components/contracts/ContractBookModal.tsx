@@ -58,6 +58,11 @@ type ContractBookModalProps = {
    * **Add Contract** here: the line that says so then offers the press to the tab where a packet is made.
    */
   onOpenPackets?: () => void
+  /**
+   * Told when a paper's own page stands in place of the list, and when the list is back, so the window around the
+   * library puts away what belongs to the list (a walk of 2026-11-29: *Outside the library* drew under the page).
+   */
+  onPaperPage?: (open: boolean) => void
 }
 
 const badgeStyle: CSSProperties = {
@@ -129,6 +134,7 @@ export function ContractBookModal({
   sentCountByDocName,
   onQuickSend,
   onOpenPackets,
+  onPaperPage,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -223,6 +229,12 @@ export function ContractBookModal({
     setSendAfterSave(null)
     onQuickSend(name)
   }, [sendAfterSave, templateDocuments, onQuickSend])
+
+  const paperPageOpen = open && historyId != null && templateDocuments.some((d) => d.id === historyId)
+  useEffect(() => {
+    onPaperPage?.(paperPageOpen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's handler is its own to keep steady
+  }, [paperPageOpen])
 
   // A copy's form opens above the list, which may be a long way up from the row that was pressed.
   useEffect(() => {
@@ -872,7 +884,14 @@ export function ContractBookModal({
         ) : null}
 
         {showFind ? <LibraryFindBox value={findTyped} onChange={setFindTyped} kept={foundRows.length} all={sortedRows.length} /> : null}
-        {finding && shownRows.length === 0 ? <LibraryFindEmpty typed={finding} onClear={() => setFindTyped('')} /> : null}
+        {finding && shownRows.length === 0 ? <LibraryFindEmpty
+            typed={finding}
+            onClear={() => {
+              setFindTyped('')
+              // The press goes with the line it stood on: the cursor returns to the box it cleared.
+              document.querySelector<HTMLInputElement>('[data-testid="contract-book-find"] input')?.focus()
+            }}
+          /> : null}
 
         {shownRows.length === 0 ? null : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
