@@ -69,13 +69,17 @@ import { canSetWhereFilesGo } from '../lib/documents/whereFilesGoTab'
 import { MoneyText } from '../components/Money'
 import { AddressBandRow, AddressSortControl, AddressSortSentence } from '../components/documents/DocumentsAddressSort'
 import { useAddressSort } from '../hooks/useAddressSort'
+import { bidRowAddresses, estimateRowAddresses, jobRowAddresses, ledgerRowId, supplyInvoiceRowAddresses } from '../lib/documents/ledgerRowAddresses'
 import { DocumentsAddressGather, FindByAddressPress } from '../components/documents/DocumentsByAddress'
 import type { PaperSite } from '../lib/addresses/paperSite'
 
 type LedgerEstimateRow = Tables<'estimates'> & {
   customers: { name: string | null; address: string | null; contact_info: unknown } | null
-  jobs_ledger?: { id: string; hcp_number: string; job_name: string } | null
+  jobs_ledger?: { id: string; hcp_number: string; job_name: string; job_address?: string | null } | null
 }
+
+/** The most rows a ledger reads: its newest. A list sorted by address says so when it was cut here (punch list #456). */
+const DOCUMENTS_LEDGER_CAP = 200
 
 function formatMoney(cents: number): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(cents / 100)
@@ -342,6 +346,8 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
     }
     return rows.filter((r) => documentsLedgerRowMatchesSearch(r, effectiveSearch))
   }, [rows, effectiveSearch, embedded])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: estimateRowAddresses, idOf: ledgerRowId, noun: 'estimate', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -351,10 +357,10 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         async () =>
           await supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(id, hcp_number, job_name)')
+            .select('*, customers(name, address, contact_info), jobs_ledger(id, hcp_number, job_name, job_address)')
             .in('status', ['draft', 'sent', 'declined', 'customer_accepted'])
             .order('updated_at', { ascending: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents estimates ledger',
       )
       setRows((data ?? []) as LedgerEstimateRow[])
@@ -421,7 +427,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         estimateId={sentPreviewEstimateId}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-estimates-search"
             type="search"
@@ -432,6 +438,8 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
             aria-label="Search estimates in ledger"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -455,14 +463,14 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const cx = ledgerCustomerColumnLines(r)
                 const linkedHcp = ledgerLinkedJobHcp(r)
                 const linkedJobName = (r.jobs_ledger?.job_name ?? '').trim()
                 const linkedJobWords = linkedHcp ? `Job #${linkedHcp}` : linkedJobName || 'Job linked'
                 const linkedJobTail = linkedJobName && !(linkedHcp && linkedJobName === linkedHcp) ? linkedJobName : null
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='estimate' colSpan={5} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {r.status === 'customer_accepted' ? (
@@ -533,7 +541,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
                       <MoneyText text={formatMoney(r.total_cents ?? 0)} />
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
@@ -563,13 +571,6 @@ type LedgerJobRow = Pick<
 }
 
 type DocumentsJobLedgerInvoiceRow = Tables<'jobs_ledger_invoices'>
-
-/** The most rows a ledger reads: its newest. A list sorted by address says so when it was cut here (punch list #456). */
-const DOCUMENTS_LEDGER_CAP = 200
-
-/** Where a job is, and its key in the list, for the sort by address. Module scope: the sort reads them on every draw. */
-const jobRowAddresses = (r: LedgerJobRow): ReadonlyArray<string | null> => [r.job_address]
-const jobRowId = (r: LedgerJobRow): string => r.id
 
 function jobLedgerCustomerLines(r: LedgerJobRow): { primary: string; secondary: string | null } {
   const cust = r.customers
@@ -731,7 +732,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
     )
   }, [rows, effectiveSearch, embedded, invoicesByJobId, testReportsByJobId])
   // Sort by address (punch list #456, step 8): the jobs under their addresses, the ones with no address last.
-  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: jobRowAddresses, idOf: jobRowId, noun: 'job', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: jobRowAddresses, idOf: ledgerRowId, noun: 'job', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -1240,7 +1241,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
               'id, project_name, address, bid_number, service_type_id, bid_value, bid_date_sent, outcome, updated_at, bid_submission_link, selected_bid_version_id, drive_link, customers(name, address), service_type:service_types(name)',
             )
             .order('updated_at', { ascending: false, nullsFirst: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents bid proposals',
       )
       const list = (bidList ?? []) as LedgerBidRow[]
@@ -1282,6 +1283,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
     if (effectiveSearch.trim()) return filteredRows
     return filteredRows.filter((r) => r.outcome !== 'lost')
   }, [filteredRows, effectiveSearch])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: tableRows, addressesOf: bidRowAddresses, idOf: ledgerRowId, noun: 'bid', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   if (!user?.id) {
     return <p style={{ color: 'var(--text-muted)' }}>Sign in to view the ledger.</p>
@@ -1322,7 +1325,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-bid-proposals-search"
             type="search"
@@ -1333,6 +1336,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
             aria-label="Search bid proposals"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -1360,7 +1365,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
               </tr>
             </thead>
             <tbody>
-              {tableRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const cx = bidProposalCustomerLines(r)
                 const coverHref = `/bids?bidId=${encodeURIComponent(r.id)}&tab=${COVER_LETTER_TAB}`
                 const submissionLink = (r.bid_submission_link ?? '').trim()
@@ -1375,8 +1380,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
                 const titleBase = (r.project_name ?? '').trim() || 'Untitled'
                 const titleText = bidNum ? `B${bidNum} · ${titleBase}` : titleBase
                 const serviceTag = getBidServiceTypeTag(r.service_type?.name)
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='bid' colSpan={5} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {hasBidSubmissionLink ? (
@@ -1460,7 +1465,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
                       {r.bid_value != null ? `$${Math.round(Number(r.bid_value)).toLocaleString('en-US')}` : '—'}
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
@@ -1492,6 +1497,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
     }
     return rows.filter((r) => documentsSupplyInvoiceRowMatchesSearch(r, effectiveSearch))
   }, [rows, effectiveSearch, embedded])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: supplyInvoiceRowAddresses, idOf: ledgerRowId, noun: 'supply invoice', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -1511,7 +1518,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
               )`,
             )
             .order('invoice_date', { ascending: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents supply house invoices',
       )
       setRows((data ?? []) as SupplyHouseInvoiceLedgerRow[])
@@ -1559,7 +1566,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-supply-invoices-search"
             type="search"
@@ -1570,6 +1577,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
             aria-label="Search supply house invoices"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -1607,7 +1616,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const docLink = (r.link ?? '').trim()
                 const hasDocLink = !!docLink
                 const house = supplyHouseInvoiceLedgerHouseName(r)
@@ -1629,8 +1638,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
                     return ja ? `${line1} — ${ja}` : line1
                   })
                   .join('; ')
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='supply invoice' colSpan={6} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {hasDocLink ? (
@@ -1721,7 +1730,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
                       <MoneyText text={formatJobRevenueUsd(Number(r.amount))} />
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
