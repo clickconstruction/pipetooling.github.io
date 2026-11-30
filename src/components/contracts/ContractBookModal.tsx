@@ -3,6 +3,7 @@ import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
+import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
@@ -158,7 +159,7 @@ export function ContractBookModal({
   const [deleting, setDeleting] = useState(false)
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
   /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
-  const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[]; version?: string } | null>(null)
+  const [copySource, setCopySource] = useState<{ id: string; name: string; leftBehind: string[]; version?: string } | null>(null)
   /** The paper whose own page is open in place of the list: every version and every copy sent. */
   const [historyId, setHistoryId] = useState<string | null>(null)
   /** What is typed in the find box above the list. */
@@ -338,7 +339,7 @@ export function ContractBookModal({
     setAddSecrecy(draft.secrecy)
     setAddCanonicalUrl(draft.canonicalUrl)
     setAddVersionDate(draft.versionDate)
-    setCopySource({ name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
+    setCopySource({ id: draft.copiedFrom.id, name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
   }
 
   function startEdit(row: ContractBookTemplateDocument) {
@@ -349,7 +350,7 @@ export function ContractBookModal({
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
-    setEditTagsStr(tagsWithoutKept(tagsWithoutSecrecy(row.tags)).join(', '))
+    setEditTagsStr(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '))
     setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
@@ -415,7 +416,9 @@ export function ContractBookModal({
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
       // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
-      const tags = withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), templateDocuments.find((d) => d.id === editingId)?.tags)
+      // A copy keeps the tag that says which paper it was copied from: the Tags box never held it either.
+      const tagsBefore = templateDocuments.find((d) => d.id === editingId)?.tags
+      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore))
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -486,7 +489,8 @@ export function ContractBookModal({
       }
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
-      const tags = withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null)
+      // A paper opened by Make a copy remembers the paper it was copied from, in one tag of the app's own.
+      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null), copySource?.id ?? null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -889,7 +893,7 @@ export function ContractBookModal({
                         {SECRECY_TICK_WORDS.chip}
                       </span>
                     ) : null}
-                    {tagsWithoutKept(tagsWithoutSecrecy(row.tags)).map((tag) => (
+                    {tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
@@ -898,6 +902,12 @@ export function ContractBookModal({
                     {keptWords ? (
                       <span data-kept-words style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         {keptWords}
+                      </span>
+                    ) : null}
+                    {/* A copy says which paper it was made from, by that paper's name today. */}
+                    {copiedFromId(row.tags) ? (
+                      <span data-copy-of style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {copyOfWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags))?.document_name ?? null)}
                       </span>
                     ) : null}
                     {hasCanonicalUrl ? (

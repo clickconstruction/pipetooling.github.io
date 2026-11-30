@@ -7,6 +7,7 @@
  * secrecy agreements first, and one line of facts a row: the paper's packet, what a kept paper was made from, and
  * whether an attorney read it. A short list stays one list with no box, so a small library looks as it did. Pure.
  */
+import { tagsWithoutCopyOf } from '../contracts/copyOfTag'
 import { keptPaperOf, KEPT_WORDS, tagsWithoutKept } from '../contracts/keptPaper'
 import { isSecrecyPaper, SECRECY_TICK_WORDS, tagsWithoutSecrecy } from '../contracts/secrecyTag'
 import { FROM_LIBRARY, FROM_LIBRARY_FORM, type BookPaperRow, type PickablePaper } from './jobPapers'
@@ -69,7 +70,7 @@ export interface JobPick {
 }
 
 /** A tag the office typed: not the tick's own tag, and not a line a kept paper wrote about where it came from. */
-const officeTags = (tags: readonly string[] | null | undefined): string[] => tagsWithoutKept(tagsWithoutSecrecy(tags))
+const officeTags = (tags: readonly string[] | null | undefined): string[] => tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(tags)))
 
 function groupOf(p: PickablePaper, secrecy: boolean): JobPickGroupKey {
   if (p.built) return 'built'
