@@ -11,7 +11,6 @@ import {
   picksChange,
   readKeptJobSettings,
   readRuleProblem,
-  readRuleWarning,
   requireProblem,
   sealHolds,
   sealText,
@@ -106,11 +105,11 @@ describe('the read-revision rule', () => {
   it('holds no job back from a revision nobody has read', () => {
     for (const paper of [read, unread, never]) expect(readRuleProblem(paper)).toBeNull()
   })
-  it('warns over a revision nobody has read, and says nothing over one an attorney read', () => {
-    expect(readRuleWarning(read)).toBeNull()
-    expect(readRuleWarning(unread)).toBe('Sample NDA is not yet read by an attorney as it reads today.')
-    expect(readRuleWarning(never)).toBe(JOB_SETTINGS_WORDS.unreadWarn('Sample NDA'))
-    expect(readRuleWarning({ name: 'Sample NDA', revision: 0, readRevision: null })).toBeNull()
+  it('keeps no words about an attorney for the settings page to say (punch list #456)', () => {
+    expect(Object.keys(JOB_SETTINGS_WORDS)).not.toContain('unreadWarn')
+    for (const words of [JOB_SETTINGS_WORDS.needsSettings('Sample NDA'), JOB_SETTINGS_WORDS.takesNone('Site rules'), JOB_SETTINGS_WORDS.noticeUnticked('Sample NDA'), JOB_SETTINGS_WORDS.notALevel, JOB_SETTINGS_WORDS.noClause('Sample NDA')]) {
+      expect(words.toLowerCase()).not.toContain('attorney')
+    }
   })
   it('takes no paper with no clause published, on any job', () => {
     expect(readRuleProblem({ name: 'Sample NDA', revision: 0 })).toBe('Sample NDA has no clause yet. Write it in Contracts and clauses first.')
@@ -178,7 +177,7 @@ describe('the words', () => {
     expect(MIGRATION).toContain("' has no clause yet. Write it in Contracts and clauses first.'")
   })
   it('read plainly', () => {
-    for (const words of [JOB_SETTINGS_WORDS.needsSettings('Sample NDA'), JOB_SETTINGS_WORDS.takesNone('Site rules'), JOB_SETTINGS_WORDS.noticeUnticked('Sample NDA'), JOB_SETTINGS_WORDS.notALevel, JOB_SETTINGS_WORDS.unreadWarn('Sample NDA'), JOB_SETTINGS_WORDS.noClause('Sample NDA'), SEAL_WORDS.holds, SEAL_WORDS.broken]) {
+    for (const words of [JOB_SETTINGS_WORDS.needsSettings('Sample NDA'), JOB_SETTINGS_WORDS.takesNone('Site rules'), JOB_SETTINGS_WORDS.noticeUnticked('Sample NDA'), JOB_SETTINGS_WORDS.notALevel, JOB_SETTINGS_WORDS.noClause('Sample NDA'), SEAL_WORDS.holds, SEAL_WORDS.broken]) {
       expect(plainWordsFailures(words)).toEqual([])
     }
   })

@@ -13,7 +13,7 @@ The second builder is the insurance sheet for a job's subs. See [set the insuran
 
 The Sub NDA opens on **Which job?**. You pick the job first, and the job's own settings make its paper.
 
-Every word in the builder's own screens is a placeholder. No attorney has read any of it.
+Every word in the builder's own screens is a placeholder.
 
 ## Open a builder
 
@@ -193,7 +193,6 @@ To see both before you send, open [What customers see](/settings?tab=settings-wh
 
 - {{chip:gray|No page yet}} means the GC never had a page. Sending to that GC alone makes one.
 - {{chip:yellow|Their page is off}} means someone turned the page off. A send never turns a page back on.
-- A revision no attorney has read goes only after you tick **Send it anyway**.
 
 One button under the list sends to every GC whose page is on. The button asks first and says how many. Each of those sends is about all their jobs.
 

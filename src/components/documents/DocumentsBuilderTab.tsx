@@ -166,7 +166,7 @@ function WalkedBuilder({ entry, rec, onBack, backLabel, onRecord, side, onSide }
           />
         </BuilderSideProvider>
         <p style={FINE}>
-          {`${parsed.def.title} on job ${parsed.def.job}, for ${parsed.def.protectedParty}. Nobody is asked to sign. The disclaimer, the breach lines, the site lines and the meanings are placeholders until an attorney has read them. No clause wording is on this page.`}
+          {`${parsed.def.title} on job ${parsed.def.job}, for ${parsed.def.protectedParty}. Nobody is asked to sign. The disclaimer, the breach lines, the site lines and the meanings are placeholders. No clause wording is on this page.`}
         </p>
       </div>
     )
