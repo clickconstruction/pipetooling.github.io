@@ -163,7 +163,7 @@ describe('send-site-proof-email, the function’s own source', () => {
   })
 
   it('keeps the email as a sent copy under the packet’s kind, and writes no row of any paper', () => {
-    expect(source).toContain('kind: SITE_PROOF_EMAIL_KIND')
+    expect(source).toContain(`file: { kind: '${SITE_PROOF_EMAIL_KIND}',`)
     expect(source).toContain('emailType: SITE_PROOF_EMAIL_KIND')
     expect(source).not.toContain('person_contract_documents')
     expect(source).not.toMatch(/\.(insert|update|delete|upsert)\(/)

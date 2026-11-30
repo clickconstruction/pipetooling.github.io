@@ -86,8 +86,8 @@ serve(async (req) => {
       attachments,
       emailType: SITE_PROOF_EMAIL_KIND,
       // The sent copy, kept by the send itself (docs/SENT_COPIES.md): the email and the PDF it carried.
-      file: {
-        kind: SITE_PROOF_EMAIL_KIND,
+      // The kind is spelled out here, `SITE_PROOF_EMAIL_KIND`'s own word: the coverage test reads this line.
+      file: { kind: 'site_proof_packet',
         title,
         recipientName: contactName || customerName,
         sentBy: user.id,

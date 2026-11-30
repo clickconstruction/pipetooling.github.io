@@ -119,6 +119,8 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   // #404: the Document builder's send. A job's insurance sheet goes to a trade as the same trade email, with the sheet's own link in it. The Sub NDA goes to a GC as an email to their own page (#416).
   { kind: 'sender', ref: 'document-builder-send', audience: 'sub', steps: [S('gc-trade-email'), S('insurance-sheet-link'), G('gc-secrecy-email')] },
   { kind: 'sender', ref: 'send-sub-paper-email', audience: 'sub', steps: [S('sub-papers-email')] },
+  // Punch list #439: a site's proof packet, who signed for the site, emailed to a person on file at the site's client.
+  { kind: 'sender', ref: 'send-site-proof-email', audience: 'owner', steps: [G('gc-site-proof-email')] },
   // GC mode (O4b): our emails to a GC project's customer and its architect, from one sender.
   { kind: 'sender', ref: 'gc-customer-email', audience: 'owner', steps: [G('gc-pay-app-email'), G('gc-certify-ask-email'), G('gc-certified-email'), G('gc-change-order-email'), G('gc-reminder-email'), G('gc-interest-bill-email'), G('gc-weekly-report-email'), G('gc-schedule-email'), G('gc-contract-email')] },
   // Messages (cut 3): an email from the reply box in a person's thread, to a customer, an architect or a trade partner.
