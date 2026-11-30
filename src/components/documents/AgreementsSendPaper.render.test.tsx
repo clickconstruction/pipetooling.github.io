@@ -11,7 +11,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { OFFLINE_READ_MESSAGE } from '../../lib/offlineRecoveryState'
 import { stubPhoneWidth } from '../../test/phoneWidth'
@@ -595,6 +595,20 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     const chips = Array.from(picker.querySelectorAll<HTMLButtonElement>('[role="group"] button'))
     expect(chips.map((c) => c.textContent)).toEqual(['All', 'Team', 'Subs', 'Customers', 'Supply houses', 'Trade companies'])
     for (const c of chips) expect(`${c.textContent}: ${c.style.minHeight}`).toMatch(/: 44px$/)
+  })
+
+  it('Who is it with? opens with the cursor in its find box at a desk, and out of it on a phone, so the keyboard stays down (finding 637)', async () => {
+    const desk = await openPicker()
+    expect(document.activeElement).toBe(within(desk).getByLabelText('Find a person or a company'))
+    cleanup()
+    stubPhoneWidth(true)
+    const phone = await openPicker()
+    const box = within(phone).getByLabelText('Find a person or a company')
+    expect(document.activeElement).not.toBe(box)
+    // A tap in the box still takes the cursor, and the list is what it was.
+    box.focus()
+    expect(document.activeElement).toBe(box)
+    expect(within(phone).getAllByTestId('paper-party-row').length).toBeGreaterThan(0)
   })
 
   it('the first window’s × too: Send a paper’s own stands a thumb’s square on a phone, and as it was at a desk (finding 434)', async () => {

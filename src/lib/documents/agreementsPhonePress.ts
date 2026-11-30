@@ -70,3 +70,12 @@ export const FIND_AGREEMENT_HINT = { desk: 'Find an agreement: a customer, a job
 export function findAgreementHint(narrow: boolean): string {
   return narrow ? FIND_AGREEMENT_HINT.phone : FIND_AGREEMENT_HINT.desk
 }
+
+/**
+ * Whether **Who is it with?** opens with the cursor in its find box (finding 637). At a desk it does, so a name can be
+ * typed at once. On a phone the cursor brings the keyboard up over the list, and the list is what the person came
+ * for: the team, the subs and the chips are one tap away, and a tap in the box brings the keyboard when it is wanted.
+ */
+export function partyFindTakesCursor(narrow: boolean): boolean {
+  return !narrow
+}
