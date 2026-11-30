@@ -16,20 +16,20 @@ For one person you have already named, see [Let someone scan a code and sign](/h
 3. Press {{button:outline|Show a signing code}}. The code is on your screen at once.
 4. Turn your screen to the people with you.
 
-The window says which paper the code asks for. It also says which site the papers name. That site is the job's address.
+The window says which paper the code asks for. The window also says which site the papers name. That site is the job's address.
 
 A job with no address has a dead press. Add the address first.
 
 ## What each person does
 
-1. They point a phone's camera at the code.
-2. They type their full name, and their company if they have one.
-3. They type an email or a mobile number.
-4. They press **Read the paper**, read it and sign.
+1. The person points a phone's camera at the code.
+2. The person types a full name, and a company if there is one.
+3. The person types an email or a mobile number.
+4. The person presses **Read the paper**, reads the paper and signs.
 
-The page they see names our company, you and the paper. It never names the site.
+The page a signer sees names our company, you and the paper. The page never names the site.
 
-Their signed copy goes to the email they typed. Nobody is texted.
+The signed copy goes to the email the signer typed. Nobody is texted.
 
 ## Watch the list
 
@@ -57,7 +57,7 @@ The app keeps you as the witness on each of those papers. You never have to pres
 
 Press the paper's name beside **Paper**. Pick another paper and press **Keep**. The code on your screen ends and a new one shows.
 
-The window asks **Which paper?** when it cannot tell which one you want.
+The window asks **Which paper?** when the app cannot tell which paper you want.
 
 A form cannot go off a code. A paper with a blank left to fill cannot go either.
 
@@ -81,6 +81,6 @@ One code makes 25 papers at the most. Show a new code for anyone after that.
 
 ## Take a paper back
 
-A dev or the controller sees **Take it back** on a line that is not signed. It deletes that paper and ends its link.
+A dev or the controller sees **Take it back** on a line that is not signed. The press deletes that paper and ends its link.
 
 A signed paper is kept.
