@@ -22,7 +22,7 @@ A form's typed values (`form_values`, `form_sent_values`, `office_values`), whic
 
 ## What is not backfilled
 
-`applied_text_version_id` is null on every row older than the push until its words are next written. An `UPDATE` of every copy would fire the table's other write triggers. A reader matches an older copy to its wording by its words.
+`applied_text_version_id` is null on every row older than the push until its words are next written, or until `20261130022358_person_paper_wording_backfill` fills it. This page first said an `UPDATE` of every copy would fire the table's other write triggers. That was wrong: every row trigger on the table is `UPDATE OF` named columns, none of them this one. A reader matches a copy with no pointer to its wording by its words.
 
 Copies deleted before the push left nothing and are not recoverable.
 
