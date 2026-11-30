@@ -415,6 +415,9 @@ by line after that day's walk of five of them.
   They were *ZZ Test eight paragraphs run13*, saved three times to read **See what changed**, and three copies of *ZZ Test vendor NDA*: a copy, a copy from Version 3, and a copy of the copy.
   Read through the dev seat on 2026-11-30: ten `contract_text_versions` rows between 04:39 and 04:50 UTC, four under the first paper's name and two under each copy's. A save that changed a tag alone wrote no row, as the trigger's rule says.
   Nothing was sent, and the library read 22 papers and 10 packets after, as before.
+- From the look of v2.9006 on 2026-11-29 (run 13's sitting 9): two more kept records of copies for the ZZ Test learner, each sent to that person's example.com address, never signed, and deleted from People → Contracts within two minutes (row 30).
+  One went with words changed for that send alone and one with the library's words. Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `0da77015` and `40fadbea`, removed at 04:55 and 04:57 UTC, so five stand for that person.
+  The mail service refused all four sends, so no email left the building and the email log took no line. No wording was saved: the paper stands at its seventh version.
 
 ## When a take-back is built
 
