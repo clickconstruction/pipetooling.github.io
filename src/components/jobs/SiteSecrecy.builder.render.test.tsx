@@ -77,11 +77,12 @@ describe('SiteSecrecy, the builder’s door', () => {
     const row = await within(panel).findByRole('radio', { name: /ZZ Test kept paper/ })
     await waitFor(() => expect(row.getAttribute('aria-checked')).toBe('true'))
     expect((within(panel).getByRole('button', { name: 'Turn it on and ask 12 people to sign' }) as HTMLButtonElement).disabled).toBe(false)
-    // Its row says where its words came from and that no attorney has read them.
-    expect(within(row).getByText('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')).toBeTruthy()
+    // Its row says where its words came from, and nothing of a read not given (punch list #457, call 8).
+    expect(within(row).getByText('Made from ZZ Test built paper, revision 3, at Strict.')).toBeTruthy()
+    expect(row.textContent).not.toMatch(/attorney/i)
   })
 
-  it('a kept paper says whether an attorney read it, before it is picked; a paper written by hand says nothing', async () => {
+  it('a kept paper says a read that was marked, in green, and never that one is missing; a paper written by hand says nothing', async () => {
     const io = fakeIo({ readBook: vi.fn(async () => [hand, built(2), kept('k-read', 'Kept from revision 2', 2), kept('k-unread', 'Kept from revision 3', 3)]) })
     renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} />)
     const panel = await openPanel()
@@ -89,7 +90,9 @@ describe('SiteSecrecy, the builder’s door', () => {
     expect(read.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('read')
     expect(within(read).getByText('Made from ZZ Test built paper, revision 2, at Strict. Read by an attorney.')).toBeTruthy()
     const unread = within(panel).getByRole('radio', { name: /Kept from revision 3/ })
-    expect(unread.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('unread')
+    expect(unread.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('')
+    expect(within(unread).getByText('Made from ZZ Test built paper, revision 3, at Strict.')).toBeTruthy()
+    expect(unread.textContent).not.toMatch(/Not yet read/)
     // Not refused: it can be picked like any other.
     expect((unread as HTMLButtonElement).disabled).toBe(false)
     expect(within(panel).getByRole('radio', { name: /Written by hand/ }).querySelector('[data-kept-read]')).toBeNull()
