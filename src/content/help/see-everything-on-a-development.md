@@ -336,6 +336,12 @@ The PDF is saved by your browser. The file is named for the site. A copy of the 
 
 A signed form is attached too. Its copy is the form as the company filled and signed it.
 
+The packet is made to hand to a client. A paper's copy in it leaves the signer's network address off. Your own record of the paper still shows that address. Open the paper's line on Documents → Agreements to read it.
+
+A form's page does not say how it was signed. The list in the PDF says it beside that company.
+
+Every page of the PDF carries its number in the packet, at the top right. An attached copy also keeps the page number of its own.
+
 :::example A copy that is not attached
 A paper that is only a link has no PDF, so its copy is left out. The line under the buttons names the company and the reason. The list in the PDF says the same beside that company.
 :::

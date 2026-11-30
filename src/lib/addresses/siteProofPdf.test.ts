@@ -2,11 +2,26 @@
  * The proof's packet as one PDF (punch list #439, piece 5, part 5b): the list's lines, the press's words, and the
  * merge with real pdf-lib, which goes on past a copy it cannot have. Every company and person here is made up.
  */
-import { PDFDocument } from 'pdf-lib'
-import { describe, expect, it } from 'vitest'
+import { PDFDocument, PDFPage } from 'pdf-lib'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { SiteProof } from './siteProof'
-import { buildProofPacket, copiesFollowWords, downloadLabel, downloadOutcomeWords, makeProofCopyFetch, proofCopyFunction, proofFileName, proofPdfLines, type ProofCopyDeps, type ProofPacketInput } from './siteProofPdf'
+import {
+  buildProofPacket,
+  copiesFollowWords,
+  downloadLabel,
+  downloadOutcomeWords,
+  formSignedWords,
+  makeProofCopyFetch,
+  packetPageWords,
+  pdfBlobOfBase64,
+  proofCopyFunction,
+  proofFileName,
+  proofPdfLines,
+  type ProofCopy,
+  type ProofCopyDeps,
+  type ProofPacketInput,
+} from './siteProofPdf'
 
 const PROOF: SiteProof = {
   signed: [
@@ -23,6 +38,14 @@ const pdfOf = async (pages: number): Promise<Blob> => {
   return new Blob([(await doc.save()) as BlobPart], { type: 'application/pdf' })
 }
 const pagesOf = async (blob: Blob): Promise<number> => (await PDFDocument.load(await blob.arrayBuffer())).getPageCount()
+/** A fetched copy's file, whether it came alone or with what the list says beside it. */
+const blobOf = (got: Blob | ProofCopy): Blob => ('arrayBuffer' in got ? got : got.blob)
+/** A PDF's bytes as the function hands a client's copy back. */
+const base64Of = async (blob: Blob): Promise<string> => {
+  let bin = ''
+  for (const b of new Uint8Array(await blob.arrayBuffer())) bin += String.fromCharCode(b)
+  return btoa(bin)
+}
 
 describe('the press and what it says after', () => {
   it('names how many signed copies it goes for, and downloads the list alone when nobody has signed', () => {
@@ -98,8 +121,8 @@ describe('which function hands out a signed copy', () => {
     expect(proofCopyFunction(false)).toBe('person-paper-pdf')
     const { d, asked } = deps(['c'])
     const fetchCopy = makeProofCopyFetch(d)
-    expect(await (await fetchCopy('a')).text()).toBe('https://files.example/a.pdf')
-    expect(await (await fetchCopy('c')).text()).toBe('https://files.example/c.pdf')
+    expect(await blobOf(await fetchCopy('a')).text()).toBe('https://files.example/a.pdf')
+    expect(await blobOf(await fetchCopy('c')).text()).toBe('https://files.example/c.pdf')
     expect(asked).toEqual(['person-paper-pdf a', 'open-contract-form-pdf c'])
   })
 
@@ -112,6 +135,115 @@ describe('which function hands out a signed copy', () => {
     expect(packet.held).toEqual([{ id: 'c', company: 'Sample Electric Supply', paper: 'Site form', reason: 'Only a dev, controller, or pay-approved master can open a signed form.' }])
     // The list's page, then two copies of two pages each.
     expect(await pagesOf(packet.blob)).toBe(5)
+  })
+})
+
+describe('a copy made to hand to a client (findings 574 to 576)', () => {
+  it('a paper’s copy that comes back as the file itself is read from it, and no link is followed', async () => {
+    const page = await pdfOf(1)
+    const read: string[] = []
+    const fetchCopy = makeProofCopyFetch({
+      isForm: async () => false,
+      openLink: async () => ({ pdfBase64: await base64Of(page) }),
+      readFile: async (url) => {
+        read.push(url)
+        return page
+      },
+    })
+    const got = blobOf(await fetchCopy('a'))
+    expect(got.type).toBe('application/pdf')
+    expect(await pagesOf(got)).toBe(1)
+    expect(read).toEqual([])
+    expect(new Uint8Array(await pdfBlobOfBase64(await base64Of(page)).arrayBuffer())).toEqual(new Uint8Array(await page.arrayBuffer()))
+  })
+
+  it('a function that answers a link in its place is read as before, so the packet is never short a copy', async () => {
+    const page = await pdfOf(1)
+    const fetchCopy = makeProofCopyFetch({ isForm: async () => false, openLink: async () => 'https://files.example/a.pdf', readFile: async () => page })
+    expect(await pagesOf(blobOf(await fetchCopy('a')))).toBe(1)
+  })
+
+  it('says how a form was signed in the paper’s own words, and never the network address', () => {
+    expect(formSignedWords({ consentedAt: '2026-11-20T15:14:00Z', drawn: false })).toBe('Signed electronically with a typed name on Nov 20, 2026, 9:14 AM CT. The signer agreed to sign electronically before signing.')
+    expect(formSignedWords({ consentedAt: '2026-11-20T15:14:00Z', drawn: true })).toContain('with a drawn signature on Nov 20, 2026, 9:14 AM CT.')
+    expect(formSignedWords({ consentedAt: '2026-11-20T15:14:00Z', drawn: true })).not.toContain('IP')
+    // The day is the company's: a signature late in the evening in UTC is still that afternoon's.
+    expect(formSignedWords({ consentedAt: '2026-11-21T02:05:00Z', drawn: false })).toContain('on Nov 20, 2026, 8:05 PM CT.')
+    // A form filed by the office as received kept no consent: nothing is said on a guess.
+    expect(formSignedWords({ consentedAt: null, drawn: false })).toBeNull()
+    expect(formSignedWords({ consentedAt: 'not a time', drawn: true })).toBeNull()
+  })
+
+  it('a form’s copy comes with how it was signed; a paper’s does not ask, and a read that fails says nothing', async () => {
+    const page = await pdfOf(1)
+    const asked: string[] = []
+    const deps: ProofCopyDeps = {
+      isForm: async (id) => id !== 'a',
+      openLink: async () => 'https://files.example/x.pdf',
+      readFile: async () => page,
+      formSignedHow: async (id) => {
+        asked.push(id)
+        if (id === 'c') throw new Error('TypeError: Failed to fetch')
+        return id === 'b' ? 'Signed electronically with a typed name on Nov 14, 2026, 9:00 AM CT. The signer agreed to sign electronically before signing.' : null
+      },
+    }
+    const fetchCopy = makeProofCopyFetch(deps)
+    expect(await fetchCopy('a')).toBeInstanceOf(Blob)
+    expect((await fetchCopy('b')) as ProofCopy).toMatchObject({ signedHow: expect.stringContaining('Signed electronically with a typed name on Nov 14') })
+    expect(await fetchCopy('c')).toBeInstanceOf(Blob)
+    expect(await fetchCopy('d')).toBeInstanceOf(Blob)
+    expect(asked).toEqual(['b', 'c', 'd'])
+  })
+
+  it('the list says how an attached form was signed, under its company, and nothing for a form that is not attached', () => {
+    const how = new Map([
+      ['b', 'Signed electronically with a typed name on Nov 14, 2026, 9:00 AM CT. The signer agreed to sign electronically before signing.'],
+      ['c', 'Signed electronically with a drawn signature on Nov 18, 2026, 2:00 PM CT. The signer agreed to sign electronically before signing.'],
+    ])
+    const lines = proofPdfLines(INPUT, new Set(['a', 'b']), [{ id: 'c', company: 'Sample Electric Supply', paper: 'Site form', reason: 'Its PDF could not be read just now.' }], how)
+    const rows = lines.filter((l): l is Extract<(typeof lines)[number], { kind: 'row' }> => l.kind === 'row')
+    expect(rows[0]!.subs).toEqual(['Signed by Lena Park, Branch manager', 'Vendor NDA', 'Signed copy attached.'])
+    expect(rows[1]!.subs).toEqual(['Signed by Sam Placeholder, Owner', 'Vendor NDA', 'Signed copy attached.', how.get('b')])
+    expect(rows[2]!.subs).toEqual(['Site form', 'Copy not attached. Its PDF could not be read just now.'])
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+  /** What was drawn on the file's pages, in order, with where. */
+  const drawn = () => {
+    const calls: Array<{ text: string; x: number; y: number; size: number }> = []
+    const real = PDFPage.prototype.drawText
+    vi.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function (this: PDFPage, text: string, opts?: Parameters<typeof real>[1]) {
+      calls.push({ text, x: opts?.x ?? 0, y: opts?.y ?? 0, size: opts?.size ?? 0 })
+      return real.call(this, text, opts)
+    })
+    return calls
+  }
+
+  it('every page of the file carries the packet’s own number, the list’s and each copy’s', async () => {
+    const calls = drawn()
+    const how = 'Signed electronically with a typed name on Nov 14, 2026, 9:00 AM CT. The signer agreed to sign electronically before signing.'
+    const packet = await buildProofPacket(INPUT, async (id) => (id === 'b' ? { blob: await pdfOf(2), signedHow: how } : pdfOf(1)))
+    expect(await pagesOf(packet.blob)).toBe(5)
+    const numbers = calls.filter((c) => c.text.endsWith('of this packet'))
+    expect(numbers.map((c) => c.text)).toEqual([1, 2, 3, 4, 5].map((n) => packetPageWords(n, 5)))
+    // Small, in the top right corner of a Letter page, inside its edge.
+    for (const c of numbers) {
+      expect(c.size).toBe(7)
+      expect(c.y).toBe(792 - 22)
+      expect(c.x).toBeGreaterThan(612 / 2)
+      expect(c.x).toBeLessThan(612 - 36)
+    }
+    // The form's signing line is on the list page, under its company.
+    expect(calls.map((c) => c.text).join(' ')).toContain('Signed electronically with a typed name on Nov 14, 2026, 9:00 AM CT.')
+    expect(packetPageWords(2, 5)).toBe('Page 2 of 5 of this packet')
+    expect(plainWordsFailures(packetPageWords(2, 5))).toEqual([])
+  })
+
+  it('a list alone is one page and carries no number', async () => {
+    const calls = drawn()
+    const packet = await buildProofPacket({ ...INPUT, proof: { signed: [], asked: [] } }, async () => pdfOf(1))
+    expect(await pagesOf(packet.blob)).toBe(1)
+    expect(calls.filter((c) => c.text.endsWith('of this packet'))).toEqual([])
   })
 })
 

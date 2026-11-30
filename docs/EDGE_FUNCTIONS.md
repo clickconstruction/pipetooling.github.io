@@ -3597,11 +3597,13 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 > **v2.8985 — a paper as it went, not signed** (the contract editor's design of 2026-11-29, the owner's pick 9): a paper whose status is `sent`, with words of its own and no form, answers `{ ok: true, as_sent: true, file_name, pdf_base64 }` under the same gate. The PDF is the signed one's letterhead and words with no signature block, closed by **AS SENT** and the day it went (`paperMakesAnAsSentPdf`, `paperAsSentLine`, `drawPaperPdfAsSent`). It is drawn on each ask and kept nowhere: no file in the bucket, no column set. A signed paper's answer is unchanged, and a paper never sent answers *This paper was never sent, so it has no PDF.* **Redeploy required.** [accept-contract](#accept-contract) shares the builder and needs no deploy for this.
 
+> **v2.9011 — a signed paper's copy for a client** (finding 576, the owner's pick of 2026-11-30: *leave it off the client's copy, keep it on our own record*): a body with `for_client: true` answers `{ ok: true, client_copy: true, file_name, pdf_base64 }` for a signed paper of words, under the same gate and after the same row check. The PDF is the signed paper drawn now with the signer's network address left off its closing line (`drawPaperPdf(…, { forClient: true })` in [`_shared/personPaperSignedCopy.ts`](../supabase/functions/_shared/personPaperSignedCopy.ts)). It is kept nowhere: no file in the bucket, no column set, and the copy the office opens is not touched and still says the address. Only the site's proof packet asks for it (`siteProofCopiesIo.ts`). Without the word the answer is unchanged. **Redeploy required**, and [accept-contract](#accept-contract) with it: it shares the file, and what it draws and sends is unchanged.
+
 > **v2.8676 — the PDF of a paper that prints its site's address** (punch list #439, piece 3, part 3e): the signed row is read with `site_address` and `site_prints_address` (`SIGNED_PAPER_COLUMNS`), and a PDF drawn here opens the paper's words with *Site address: …* when the office ticked the box, as the signer's page showed it (`withSitePrintLine`, [`_shared/paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)). A PDF already kept is handed back as it is. The gate and the answer are unchanged. **Redeploy required**, before [get-contract-for-signer](#get-contract-for-signer).
 
 **Purpose**: Open the PDF of a signed paper of plain words or clauses (punch list #376, v2.8016) and, since v2.8985, hand back the PDF of a paper that is out and not signed, as it went. A form's PDF opens through [open-contract-form-pdf](#open-contract-form-pdf), whose gate is unchanged.
 
-**Endpoint**: `POST /functions/v1/person-paper-pdf` — `{ person_contract_document_id }`, the caller's JWT.
+**Endpoint**: `POST /functions/v1/person-paper-pdf` — `{ person_contract_document_id, for_client? }`, the caller's JWT.
 
 **Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 

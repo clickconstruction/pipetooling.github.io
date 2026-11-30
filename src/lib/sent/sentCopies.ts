@@ -217,7 +217,8 @@ export function sentCopyLines(rows: ReadonlyArray<SentCopy>): SentCopyLine[] {
 
 /**
  * The grey words after a line's name: "Printed Oct 5, 2026, 2:30 PM · to Ulric Karrow · by Robert",
- * with "3 times, last" when the same copy went more than once.
+ * with "3 times, last" when the same copy went more than once. A file that was saved went to nobody (finding 577),
+ * so its line says who it was made *for*: "Saved as a file Oct 5 · for Sample Owner LLC".
  */
 export function sentCopyWords(line: SentCopyLine, when: (iso: string) => string): string {
   const { row, times } = line
@@ -225,7 +226,7 @@ export function sentCopyWords(line: SentCopyLine, when: (iso: string) => string)
   const head = times.length > 1 ? `${SENT_HOW_WORDS[row.how]} ${times.length} times, last ${at}` : `${SENT_HOW_WORDS[row.how]} ${at}`.trim()
   const parts = [head]
   const to = row.recipientName || row.recipientEmails.join(', ')
-  if (to) parts.push(`to ${to}`)
+  if (to) parts.push(`${row.how === 'download' ? 'for' : 'to'} ${to}`)
   if (row.sentByName) parts.push(`by ${row.sentByName}`)
   return parts.join(' · ')
 }
