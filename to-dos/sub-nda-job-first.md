@@ -12,7 +12,7 @@ summary: >
   controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
   word. Any words on one job's paper can be changed for that job. Every paper for one address can be found
   by that address. The builder's standard words move behind one quiet press.
-next: Nothing on steps 3 to 7 until card #457's mock-up. On 2026-11-30 the owner answered that card's first call, whether three fixed secrecy papers replace the paper built from levels, with *Replace it*, so nobody asks a GC for levels. Steps 1 and 2 stand (v2.9039, v2.9045) and step 8 goes on. What **Which job?** opens on a pick next is card #457's to draw: the job's site and its three papers.
+next: The owner's look at **Which job?** as it now opens a job's site (v2.9057), then card #457's mock-up, which may move this door to a pill of its own on Documents → Signatures. Steps 3 to 7 stay stopped by card #457's answer *Replace it*. Step 8 goes on.
 size: L as eight steps (S · S · M · M · M with a migration · L, not sized · L with a migration · M to L, not sized), each alone
 blocker: card #457. Steps 3 to 7 are stopped by its first call, answered *Replace it* on 2026-11-30.
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
@@ -194,6 +194,12 @@ What step 2 found:
 
 **Left to do on step 2:** the box finds an address by the words as typed. `typedFindsAddress` in `src/lib/addresses/addressesOnFile.ts` (step 8's kernels) finds it by the address's cleaned key, so *quarry tr* finds *Quarry Trl*. Use it in `jobsMatching` once it is on main. It is wanted on either road.
 
-**What comes next for this screen is card #457's.** Under three fixed papers a pick opens the job's site, not a levels walk, and a line says whether secrecy is on for the site and who has signed. The note at the top, that the library has no paper built from settings, points at the levels road and is the first line that change replaces.
+**Which job? opens the job's site (v2.9057), built on card #457's answer while the owner slept.** A pick folds the list to the picked job's line, marked *Picked* (finding 675, mended), and opens two cards under it. **Our own people** is the site's secrecy block, the one on a job's Documents tab. **Outside companies** lists each paper ticked **Secrecy agreement** with a press that opens **Send a paper** on it. A line reads *Secrecy off*, *Secrecy on* with the day and who signed, or *No site*. While no paper is ticked, a note at the top says so and opens the Contract library. The levels walk left this screen and is still on a job's own Documents tab.
+
+**Picked while the owner slept, each undone by one later PR:**
+
+- The door stays under Document builder → Sub NDA, a dev's tab. Card #457's mock-up may move it to a pill of its own for the office's four roles.
+- **Send a paper** is mounted as it is and does not open with the site named. The card names the address to pick. Handing the window a site to start on is a change to the send window, left until after the first real send.
+- Every ticked paper gets a send press, the read-in too, since the library does not say which ticked paper is a vendor's.
 
 Step 8 goes on. Fifteen calls are answered and none is open.

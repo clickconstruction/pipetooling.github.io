@@ -13,8 +13,8 @@
  * sheet with blanks for each job (`FilledBuilder`).
  *
  * The Sub NDA opens on the job (punch list #456, step 1): **Which job?** first (`JobFirstBuilder`), where picking a
- * job opens that job's own settings window. Its editor is the builder's standard words, behind one quiet press at
- * the foot, and the address keeps which of the two is open (`&words=standard`).
+ * job opens that job's site and its secrecy papers (card #457). Its editor is the builder's standard words, behind
+ * one quiet press at the foot, and the address keeps which of the two is open (`&words=standard`).
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
@@ -337,7 +337,6 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
     if (toJobs && jobFirstScreenFromSearch(location.search) === 'jobs') {
       return (
         <JobFirstBuilder
-          builderKey={open.id}
           bar={<BuilderBar entry={open} rec={rec} onBack={() => setOpen(null)} />}
           pickedJobId={pickedJobFromSearch(location.search)}
           onPickJob={(jobId) => setSearchParams(withPickedJob(searchParams, jobId))}

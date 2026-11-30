@@ -1,40 +1,32 @@
 /**
- * The Sub NDA, job first (punch list #456, step 1): the address's two screens and its picked job, the list's order
- * and its find, and what picking a job does. Every name here is made up.
+ * The Sub NDA, job first (punch list #456; card #457): the address's two screens and its picked job, the list's order
+ * and its find, and the site a pick opens. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import type { JobSettingsPaper } from '../jobs/jobPaperSettingsIo'
-import type { BookPaperRow, JobRequiredPaper } from '../jobs/jobPapers'
 import { plainSentence } from '../valuesInPlace'
 import { DOCUMENT_BUILDERS } from './builders'
 import {
-  JOB_FIRST_NO_LIBRARY,
+  JOB_FIRST_NO_PAPERS,
+  JOB_FIRST_SITE_WORDS,
   JOB_FIRST_STEPS,
   jobFirstCountWords,
-  jobFirstDoor,
   jobFirstHead,
   jobFirstJobFromRow,
   jobFirstLine,
   jobFirstScreenFromSearch,
-  jobFirstTargetOf,
+  jobFirstSite,
   jobsMatching,
   jobsNewestFirst,
-  libraryBuilds,
   otherJobs,
   otherJobsWords,
   pickedJobFromSearch,
-  sameHeld,
   withJobFirstScreen,
   withPickedJob,
   type JobFirstJob,
 } from './jobFirst'
 
-const job = (over: Partial<JobFirstJob> = {}): JobFirstJob => ({ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', gcName: 'Pennywhistle Builders', createdAt: '2026-11-20T15:00:00.000Z', ...over })
+const job = (over: Partial<JobFirstJob> = {}): JobFirstJob => ({ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', developmentId: null, gcName: 'Pennywhistle Builders', createdAt: '2026-11-20T15:00:00.000Z', ...over })
 
-const built = (over: Partial<BookPaperRow> = {}): BookPaperRow => ({ id: 'book-1', document_name: 'Sample secrecy paper', book_body_html: null, canonical_document_url: null, form_template_id: null, book_version_date: null, updated_at: null, audience: 'sub', flow_kind: null, settings_def: { topics: [] }, ...over }) as BookPaperRow
-const plain = (over: Partial<BookPaperRow> = {}): BookPaperRow => built({ id: 'book-9', document_name: 'Sample site rules', book_body_html: '<p>Words.</p>', settings_def: null, ...over })
-const live = (over: Partial<JobRequiredPaper> = {}): JobRequiredPaper => ({ id: 'req-1', paperName: 'Sample secrecy paper', isForm: false, bookDocumentId: 'book-1', ...over })
-const set = (over: Partial<JobSettingsPaper> = {}): JobSettingsPaper => ({ requiredPaperId: 'req-1', bookDocumentId: 'book-1', picks: {}, typed: null, basis: null, gcView: 'counts', settingsRevision: 1, bookRevision: 1, signed: 0, ...over }) as JobSettingsPaper
 
 describe('the address of a builder that opens on the job', () => {
   it('opens Which job? on the builder’s own address', () => {
@@ -74,8 +66,8 @@ describe('the address of a builder that opens on the job', () => {
     expect(DOCUMENT_BUILDERS.filter((b) => b.jobFirst).map((b) => b.id)).toEqual(['sub-nda'])
   })
 
-  it('names four steps, in the order the work goes', () => {
-    expect(JOB_FIRST_STEPS.map((s) => `${s.n} ${s.name}`)).toEqual(['1 Which job?', '2 Who sets the levels?', '3 Review the paper', '4 Require it on the job'])
+  it('names three steps, in the order the work goes', () => {
+    expect(JOB_FIRST_STEPS.map((s) => `${s.n} ${s.name}`)).toEqual(['1 Which job?', '2 Our own people', '3 Outside companies'])
   })
 })
 
@@ -83,7 +75,7 @@ describe('the list of jobs', () => {
   it('reads a row with its GC’s name, and the number the office says', () => {
     const names = new Map([['gc-1', 'Pennywhistle Builders']])
     expect(jobFirstJobFromRow({ id: 'j1', job_name: ' ZZ Test clubhouse ', job_address: ' 200 Example Avenue ', hcp_number: '', click_number: 'J900', gc_customer_id: 'gc-1', created_at: '2026-11-20T15:00:00.000Z' }, names)).toEqual(job())
-    expect(jobFirstJobFromRow({ id: 'j2', job_name: null, job_address: null, hcp_number: 'H7', click_number: 'J901', gc_customer_id: 'gc-2', created_at: null }, names)).toEqual({ id: 'j2', name: '', number: 'H7', address: '', gcCustomerId: 'gc-2', gcName: '', createdAt: null })
+    expect(jobFirstJobFromRow({ id: 'j2', job_name: null, job_address: null, hcp_number: 'H7', click_number: 'J901', gc_customer_id: 'gc-2', development_id: 'dev-9', created_at: null }, names)).toEqual({ id: 'j2', name: '', number: 'H7', address: '', gcCustomerId: 'gc-2', developmentId: 'dev-9', gcName: '', createdAt: null })
   })
 
   it('is newest first, with an undated job last and a steady order for two of one date', () => {
@@ -133,56 +125,23 @@ describe('the list of jobs', () => {
   })
 })
 
-describe('what picking a job does', () => {
-  it('opens the paper the job already built from settings, to change it, under the name the job says', () => {
-    const paper = set()
-    expect(jobFirstDoor({ book: [built()], live: [live({ paperName: 'Secrecy paper, this job' })], set: [paper] })).toEqual({ kind: 'window', target: { kind: 'change', paper, paperName: 'Secrecy paper, this job' } })
-    // A paper the job's list does not name takes the library's name, and then a plain one.
-    expect(jobFirstDoor({ book: [built()], live: [], set: [paper] })).toEqual({ kind: 'window', target: { kind: 'change', paper, paperName: 'Sample secrecy paper' } })
-    expect(jobFirstDoor({ book: [], live: [], set: [paper] })).toEqual({ kind: 'window', target: { kind: 'change', paper, paperName: 'This job’s paper' } })
+describe('what a pick opens: the job’s site', () => {
+  it('opens a lone job’s address as its site, and this screen is a door to it', () => {
+    expect(jobFirstSite(job())).toEqual({ kind: 'address', site: { address: '200 Example Avenue' }, address: '200 Example Avenue' })
   })
 
-  it('opens the one paper the library can build on a job with none, to require it', () => {
-    expect(jobFirstDoor({ book: [built(), plain()], live: [live({ id: 'req-9', paperName: 'Sample site rules', bookDocumentId: 'book-9' })], set: [] })).toEqual({ kind: 'window', target: { kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' } })
+  it('opens the development’s secrecy for a job in one, with the way to the development’s page', () => {
+    expect(jobFirstSite(job({ developmentId: 'dev-1' }))).toEqual({ kind: 'development', site: { developmentId: 'dev-1' }, href: '/developments/dev-1' })
   })
 
-  it('asks which, with more than one paper to build or more than one the job built', () => {
-    const two = [built(), built({ id: 'book-2', document_name: 'Sample site paper' })]
-    const door = jobFirstDoor({ book: two, live: [], set: [] })
-    expect(door).toEqual({ kind: 'choose', papers: [{ bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }, { bookDocumentId: 'book-2', paperName: 'Sample site paper' }] })
-    const a = set()
-    const b = set({ requiredPaperId: 'req-2', bookDocumentId: 'book-2' })
-    const pick = { book: two, live: [live(), live({ id: 'req-2', paperName: 'Sample site paper', bookDocumentId: 'book-2' })], set: [a, b] }
-    expect(jobFirstDoor(pick)).toEqual({ kind: 'choose', papers: [{ bookDocumentId: 'req-1', paperName: 'Sample secrecy paper' }, { bookDocumentId: 'req-2', paperName: 'Sample site paper' }] })
-    // The paper picked from the question is the job's own row when the job built it, and the library's entry when not.
-    expect(jobFirstTargetOf(pick, { bookDocumentId: 'req-2', paperName: 'Sample site paper' })).toEqual({ kind: 'change', paper: b, paperName: 'Sample site paper' })
-    expect(jobFirstTargetOf({ book: two, live: [], set: [] }, { bookDocumentId: 'book-2', paperName: 'Sample site paper' })).toEqual({ kind: 'first', bookDocumentId: 'book-2', paperName: 'Sample site paper' })
+  it('has no site for a job with no address and no development', () => {
+    expect(jobFirstSite(job({ address: ' ', developmentId: null }))).toEqual({ kind: 'none' })
   })
 
-  it('holds a pick with nothing to build from, and names the page that makes one', () => {
-    expect(jobFirstDoor({ book: [plain()], live: [], set: [] })).toEqual({
-      kind: 'held',
-      lines: ['No paper in the Contract library is built from settings yet.', 'A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.'],
-      door: { label: 'Open Contracts and clauses', to: '/settings?tab=settings-clauses' },
-    })
-  })
-
-  it('says whether the library holds a paper a job can build from, and knows the library’s own note', () => {
-    expect(libraryBuilds([])).toBe(false)
-    expect(libraryBuilds([{ audience: 'customer', flow_kind: null }, { audience: 'sub', flow_kind: 'supply' }])).toBe(false)
-    expect(libraryBuilds([{ audience: 'customer' }, { audience: 'sub', flow_kind: null }])).toBe(true)
-    expect(libraryBuilds([{ audience: null, flow_kind: '' }])).toBe(true)
-    const none = jobFirstDoor({ book: [plain()], live: [], set: [] })
-    expect(none.kind === 'held' && sameHeld(none, JOB_FIRST_NO_LIBRARY)).toBe(true)
-    const onJob = jobFirstDoor({ book: [built()], live: [live({ bookDocumentId: 'book-7' })], set: [] })
-    expect(onJob.kind === 'held' && sameHeld(onJob, JOB_FIRST_NO_LIBRARY)).toBe(false)
-  })
-
-  it('holds a pick on a job that already requires a paper of the built paper’s name with no settings', () => {
-    expect(jobFirstDoor({ book: [built()], live: [live({ bookDocumentId: 'book-7' })], set: [] })).toEqual({
-      kind: 'held',
-      lines: ['This job already requires Sample secrecy paper, with no settings.', 'Take it off on the job’s Documents tab first.'],
-      door: null,
-    })
+  it('says, where no paper is ticked Secrecy agreement, what is missing and the press that mends it', () => {
+    expect(JOB_FIRST_NO_PAPERS.main).toBe('No paper in the Contract library is ticked Secrecy agreement yet.')
+    expect(JOB_FIRST_NO_PAPERS.how).toContain('press Edit on a paper, and tick Secrecy agreement')
+    expect(JOB_FIRST_NO_PAPERS.press).toBe('Open the Contract library')
+    expect(JOB_FIRST_SITE_WORDS.send('Sample vendor paper')).toBe('Send Sample vendor paper')
   })
 })
