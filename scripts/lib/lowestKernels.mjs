@@ -41,7 +41,7 @@ export const LOWEST_CONFIG = 'tsconfig.lowest.json'
  * of them kernels no lowest folder reads, and a composite project refuses those the same way. They join the one
  * list: a kernel is the lowest project's file whoever reads it, and a project above reads its declaration.
  */
-export const READER_CONFIGS = ['tsconfig.middle.json']
+export const READER_CONFIGS = ['tsconfig.middle.json', 'tsconfig.areas.json']
 export const KERNEL_LIST = 'scripts/lowest-kernels.json'
 const KERNELS = 'supabase/functions/'
 

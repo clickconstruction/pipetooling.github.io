@@ -50,6 +50,13 @@ export const PARTS = [
     declarations: true,
     homes: 'src/components, src/hooks or src/contexts, or lower, under src/lib, src/utils, src/types or src/constants',
   },
+  {
+    name: 'areas',
+    config: 'tsconfig.areas.json',
+    what: 'the feature folders of src/components that nothing under them reads, written out as declarations',
+    declarations: true,
+    homes: 'the feature folders the config names, or lower: the rest of src/components, src/hooks, src/contexts, src/lib, src/utils, src/types or src/constants',
+  },
   { name: 'app', config: 'tsconfig.app.json', what: 'the rest of src without its tests: the pages, the content and the files straight under src' },
   { name: 'tests-lib', config: 'tsconfig.tests-lib.json', what: 'the tests under src/lib and what they import' },
   { name: 'tests-rest', config: 'tsconfig.tests-rest.json', what: 'the tests outside src/lib and what they import' },

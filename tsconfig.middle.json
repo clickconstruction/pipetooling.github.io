@@ -16,7 +16,16 @@
   ],
   "exclude": [
     "src/**/*.test.ts",
-    "src/**/*.test.tsx"
+    "src/**/*.test.tsx",
+    "src/components/banking",
+    "src/components/billing",
+    "src/components/bridge",
+    "src/components/moneyfill",
+    "src/components/punchList",
+    "src/components/subPortal",
+    "src/components/training",
+    "src/components/workflow",
+    "src/components/writeups"
   ],
   "references": [{ "path": "./tsconfig.lowest.json" }]
 }

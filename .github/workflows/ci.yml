@@ -99,7 +99,9 @@ jobs:
       # The first part is the lowest project (tsconfig.lowest.json, punch list #434): it writes a declaration for
       # each of its files under .cache/typecheck/lowest. The second is the middle project (tsconfig.middle.json,
       # the components, hooks and contexts), which reads those and writes its own under .cache/typecheck/middle.
-      # The other three read both in place of the source.
+      # The third is the areas project (tsconfig.areas.json, the split's step 6b): the feature folders nothing
+      # under them reads, which reads both and writes its own under .cache/typecheck/areas.
+      # The other three read all of them in place of the source.
       # They ride this cache with the build info that names them, so a warm run writes only the declarations
       # of the files that changed. The project's list of edge kernels (scripts/lowest-kernels.json) is left
       # out of the key on purpose: a kernel joins it a few times a week, and tsc takes a root file more or less
@@ -108,9 +110,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache
-          key: checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.middle.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-${{ github.sha }}
+          key: checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.middle.json', 'tsconfig.areas.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-${{ github.sha }}
           restore-keys: |
-            checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.middle.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-
+            checks-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.lowest.json', 'tsconfig.middle.json', 'tsconfig.areas.json', 'tsconfig.app.json', 'tsconfig.tests-lib.json', 'tsconfig.tests-rest.json', 'eslint.config.js') }}-
 
       # TYPECHECK_NO_LOCK: the script queues typechecks across a machine's worktrees (scripts/typecheck-queued.mjs);
       # a runner is its own machine, so it runs tsc at once.

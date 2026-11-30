@@ -3,5 +3,5 @@
   "compilerOptions": { "tsBuildInfoFile": ".cache/typecheck/tests-rest.tsbuildinfo" },
   "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.d.ts"],
   "exclude": ["src/lib/**/*.test.ts", "src/lib/**/*.test.tsx"],
-  "references": [{ "path": "./tsconfig.lowest.json" }, { "path": "./tsconfig.middle.json" }]
+  "references": [{ "path": "./tsconfig.lowest.json" }, { "path": "./tsconfig.middle.json" }, { "path": "./tsconfig.areas.json" }]
 }

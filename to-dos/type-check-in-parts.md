@@ -14,11 +14,11 @@ summary: >
   by layer first. Since v2.8749 a check refuses a new import that reaches up a layer. A measure run of
   2026-11-27 says the lowest project alone takes the largest part from 9.3 to 7.3 GB, for one mend.
   This card holds the numbers, the plan, the train's sizes and the measuring script.
-next: The owner's choice, and nothing else is left of the short way: stop here, since every part has room for months (the largest, the middle project, holds 6.0 GB on a runner, 44% of its cap, and the warning line is 80%), or go on to step 6b, the components by feature area (15 to 30 PRs), which is the only cut that lowers the largest program again. Until then, read the middle project's line on a deploy now and then. scripts/layers-allowed.txt is empty since #10333 and a test holds it empty.
+next: Step 6b, on the owner's word of 2026-11-29 ("go on to step 6b"): the components by feature area, as a train the card sizes under *Step 6b, planned 2026-11-30*. Its first PR is a third project, areas, holding the nine feature folders nothing under them reads, with no import to turn round; the PRs after it each turn a few imports round and add their folders, ending with jobs. Read a runner's lines after the first. It can take the largest part from 6.0 GB to about 4.5 GB and no lower: the lowest project is next largest.
 size: M as a train of three (M · S · L); PR 3 (L) is a train of its own, sized in the card; its steps 1, 2 and 3 (S, S, M) are built; its step 4a (M) is built in two PRs and its step 6a (M) in two; the short way is done; left: 6b (L), on its own yes
 blocker: none
 ver: v2.8482 · 8505 · 8696 · 8707 · 8749 · 8757 · 8788 · 8793 · 8804 · 8814 · 8840 · 8849 · 8901 · 8919
-opinion: stop here — the short way is built and read on a runner: step 4a was the memory win and 6a the time win, and the largest part has about 4.9 GB under its warning line; start 6b when the middle project's line passes 60% of the cap, not before
+opinion: build 6b a folder set at a time, the cheapest first, and stop when the middle project is no longer the largest part — past that point a cut of the components saves time and no peak, and the next cut that lowers the peak is src/lib's
 mockup: not required — build tooling, no screen
 ---
 
@@ -343,6 +343,54 @@ Counted on `origin/main` that day with a read-only import map. Steps 1 and 2 are
 | 6b. The components by feature area | at most 375 imports in 227 files to turn round, 360 of them values | 15 to 30 | L | not sizable; each area gets its own heap |
 
 The short way to the big cut is 1, 2, 3, 4a, 6a, and it is built. No step owes anything on prod.
+
+## Step 6b, planned 2026-11-30
+
+The owner's word on 2026-11-29, asked *stop there, or go on to step 6b?*: **"go on to step 6b"**.
+
+**The way.** A feature folder becomes part of a project **above** the rest of the components when no
+file outside the lifted folders reads it. That project, `areas` (`tsconfig.areas.json`), reads the
+lowest and the middle projects' declarations and writes its own, which the pages and the tests read.
+One list names the folders, `AREA_FOLDERS` in `scripts/lib/layers.mjs`, and `check:layers` refuses an
+import into one of them from outside them. The same folders are the config's `include` and the
+middle config's `exclude`.
+
+**What the import map says** (main `95f097294`: the middle project is 3,393 files, 857,508 lines,
+with 9,221 imports inside it). The lifted set grown a folder at a time, by lines per import to turn
+round:
+
+| PR | Lifted | Lines above, of the middle's | Imports to turn round, in all |
+|---|---|---|---|
+| 1 | `banking`, `billing`, `bridge`, `moneyfill`, `punchList`, `subPortal`, `training`, `workflow`, `writeups` | 48,535 (5.7%) | 0 |
+| 2 | + `quickfill`, `prospects` | 79,167 (9.2%) | 5 |
+| 3 | + `bids`, `bidBoard`, `bidNotes` | 170,017 (19.8%) | 21 |
+| 4 | + `settings`, `team-feedback` | 204,919 (23.9%) | 23 |
+| 5 | + `projects`, `people`, `logbook` | 269,337 (31.4%) | 40 |
+| 6, in several | + `jobs` | 464,632 (54.2%) | 110 |
+| after | + twelve small folders (`documents`, `developments`, `trips` and others) | 490,078 (57.2%) | 97 |
+
+- **An import to turn round is nearly always a value**: a component one area draws from another.
+  Of the first 23, 21 are. Turning one round means moving the drawn file to where its reader lives,
+  with its tests, so each costs more than a type's move did in step 3.
+- **Each PR stands alone.** It turns its imports round and adds its folders to the one list; the
+  type check is whole after each.
+- **The ceiling.** The largest part is the middle project, 5,991 MB on a runner. The next is the
+  lowest project, 4,450 MB, which this step does not touch. So step 6b takes the largest part down
+  by about 1.5 GB at most, and it is there once about a third of the middle's lines are lifted: PR 5.
+  Past that a cut of the components saves time and no peak, and only a cut of `src/lib` lowers the
+  largest part again.
+- **Cold time does not fall with it**: the parts run one after the other, so the same lines are
+  checked in more processes. A warm run does less when a change touches one project.
+
+**Where it stands.** PR 1 is on the branch `claude/434-6b-areas-project`, pushed and not opened,
+on the managing session's word of 2026-11-30 00:25 UTC: no pull request for 6b until the contract
+editor's are merged. On the branch: the config, the middle's `exclude`, the three readers'
+`references`, the sixth part, the kernel reader, the layers rule and both workflows' cache keys.
+`check:layers` and the workflow parity check pass, and the kernel list is current. **Left on it
+before a pull request:** the whole type check with six parts (begun and stopped to free the
+machine's lock), `src/lib/typecheckParts.test.ts`, `layers.test.ts` and `lowestKernels.test.ts`
+brought to six parts, `docs/SESSIONS.md` and `CLAUDE.md`'s one line on layers, a release note and a
+fragment, and then a runner's cold lines.
 
 ## The measure run of 2026-11-27
 

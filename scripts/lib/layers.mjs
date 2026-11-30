@@ -17,7 +17,28 @@
  * The components and the contexts have a rule since the split's step 6a: with the hooks they are to be one project
  * under the pages, and on 2026-11-29 two components read a type of `src/pages/Jobs.tsx` and nothing else reached
  * up. Those two are mended, so this rule starts with no row on the list.
+ *
+ * Some feature folders are a project above the rest of the components since the split's step 6b
+ * (`tsconfig.areas.json`): the folders nothing under them reads. A file outside them reads none of them, and a
+ * file inside reads any component, hook or context. A folder joins the list when the last import into it from
+ * outside the list is turned round; `src/lib/layers.test.ts` holds the list equal to the two configs'.
  */
+
+/**
+ * The feature folders that are the areas project, each ending in a slash. One list for the three that must
+ * agree: this check, `tsconfig.areas.json`'s `include` and `tsconfig.middle.json`'s `exclude`.
+ */
+export const AREA_FOLDERS = [
+  'src/components/banking/',
+  'src/components/billing/',
+  'src/components/bridge/',
+  'src/components/moneyfill/',
+  'src/components/punchList/',
+  'src/components/subPortal/',
+  'src/components/training/',
+  'src/components/workflow/',
+  'src/components/writeups/',
+]
 
 /** Lowest first. `from` holds the folders a rule speaks for, `above` the folders its files may not read. */
 export const LAYER_RULES = [
@@ -27,7 +48,9 @@ export const LAYER_RULES = [
     above: ['src/hooks/', 'src/contexts/', 'src/components/', 'src/pages/', 'src/test/'],
   },
   { name: 'hooks', from: ['src/hooks/'], above: ['src/components/', 'src/pages/', 'src/test/'] },
-  { name: 'components', from: ['src/components/', 'src/contexts/'], above: ['src/pages/', 'src/test/'] },
+  // Before the components' rule: a file answers to the first rule that names its folder.
+  { name: 'areas', from: AREA_FOLDERS, above: ['src/pages/', 'src/test/'] },
+  { name: 'components', from: ['src/components/', 'src/contexts/'], above: ['src/pages/', 'src/test/', ...AREA_FOLDERS] },
 ]
 
 /** Where the list lives, from the repo root. */
@@ -145,8 +168,10 @@ export function outcomeLines({ added, mended, kept }) {
       '',
       'The rule: a file under src/lib, src/utils, src/types, src/constants or src/content reads nothing from src/hooks,',
       'src/contexts, src/components, src/pages or src/test, a type included. A hook reads nothing from src/components,',
-      'src/pages or src/test, and a component or a context nothing from src/pages or src/test. The type check is being',
-      'cut into projects by layer (punch list #434), and a project cannot read one above it. A test may import anything.',
+      'src/pages or src/test, and a component or a context nothing from src/pages or src/test. A file outside the',
+      'feature folders that are a project of their own (AREA_FOLDERS in scripts/lib/layers.mjs) reads none of them.',
+      'The type check is cut into projects by layer (punch list #434), and a project cannot read one above it. A test',
+      'may import anything.',
       '',
       'The mend: give the type or the constant its home in the lower layer, and import it from there. The upper file',
       'can export it again, so nothing else changes. When a file on the list was only renamed, change its path in',

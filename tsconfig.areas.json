@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": ".cache/typecheck/areas",
+    "tsBuildInfoFile": ".cache/typecheck/areas.tsbuildinfo"
+  },
+  "include": [
+    "src/components/banking",
+    "src/components/billing",
+    "src/components/bridge",
+    "src/components/moneyfill",
+    "src/components/punchList",
+    "src/components/subPortal",
+    "src/components/training",
+    "src/components/workflow",
+    "src/components/writeups",
+    "src/**/*.d.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ],
+  "references": [{ "path": "./tsconfig.lowest.json" }, { "path": "./tsconfig.middle.json" }]
+}
