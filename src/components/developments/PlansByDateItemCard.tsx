@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom'
 import { dayWords } from '../../lib/plans/plansByDate'
 import { pbdFactIsWords, pbdFactValues, type PbdCard, type PbdCardAction } from '../../lib/plans/plansByDateCards'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { thumbPress } from '../../lib/phonePress'
 import { PBD_CARD_MARGIN, PBD_CARD_WIDTH, PBD_CARD_Z, placeItemCard } from '../../hooks/usePlansByDateItemCard'
 import { capStyle } from './developmentPageBits'
 
@@ -149,11 +150,11 @@ export function PlansByDateItemCard({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }} data-testid="pbd-card-actions">
           {card.actions.map((a) =>
             a.kind === 'open-link' ? (
-              <a key={a.kind} href={a.href} target="_blank" rel="noreferrer" style={pressStyle} data-testid="pbd-card-act-open-link">
+              <a key={a.kind} href={a.href} target="_blank" rel="noreferrer" style={{ ...pressStyle, ...thumbPress(sheet) }} data-testid="pbd-card-act-open-link">
                 {a.label}
               </a>
             ) : (
-              <button key={a.kind} type="button" onClick={() => onAct(a)} style={pressStyle} data-testid={`pbd-card-act-${a.kind}`}>
+              <button key={a.kind} type="button" onClick={() => onAct(a)} style={{ ...pressStyle, ...thumbPress(sheet) }} data-testid={`pbd-card-act-${a.kind}`}>
                 {a.label}
               </button>
             ),

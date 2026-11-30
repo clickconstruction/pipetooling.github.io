@@ -16,6 +16,16 @@ export const PHONE_PRESS_MIN_HEIGHT = 44
  */
 export const PICK_BOX_THUMB = { minHeight: PHONE_PRESS_MIN_HEIGHT, height: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' } as const
 
+/**
+ * A press drawn by its own inline style, a fingertip tall on a phone and as drawn at a desk (finding 626: *Log
+ * contact…* stood 32 px, the schedule window's two presses 34, the Plans by date card's two 28). Spread it last in the
+ * press's style. A link drawn as a press takes it too: the flex is what lets a link keep a least height, and it
+ * centres the words in the taller box.
+ */
+export function thumbPress(phone: boolean): CSSProperties {
+  return phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } : {}
+}
+
 /** A filter pill a tech presses perhaps once a week stands at least this tall on a phone. */
 export const PHONE_PILL_MIN_HEIGHT = 32
 

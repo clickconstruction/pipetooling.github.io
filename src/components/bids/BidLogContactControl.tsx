@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { thumbPress } from '../../lib/phonePress'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { toDatetimeLocal, fromDatetimeLocal } from '../../utils/datetimeLocal'
 import { ContactMethodQuickPicks } from '../shared/ContactMethodQuickPicks'
@@ -49,6 +51,8 @@ export function BidLogContactControl({
   /** Fires as the inline editor opens/closes — the parent form gates its own Save on it. */
   onOpenChange?: (open: boolean) => void
 }) {
+  // Finding 626: on a phone Log contact… stood 32 px. A fingertip's height there, as drawn at a desk.
+  const phone = useIsMobile()
   const { showToast } = useToastContext()
   const { user: authUser } = useAuth()
   const [open, setOpen] = useState(false)
@@ -246,7 +250,7 @@ export function BidLogContactControl({
           <button
             type="button"
             onClick={() => void openEditor()}
-            style={{ font: 'inherit', fontSize: '0.8125rem', fontWeight: 600, padding: '0.4rem 0.8rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
+            style={{ font: 'inherit', fontSize: '0.8125rem', fontWeight: 600, padding: '0.4rem 0.8rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap', ...thumbPress(phone) }}
           >
             Log contact…
           </button>

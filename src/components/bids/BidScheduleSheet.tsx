@@ -6,6 +6,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { DATE_BOX_FIT_CLASS } from '../../lib/dateBoxFit'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { thumbPress } from '../../lib/phonePress'
 import { EMPTY_SCHEDULE, SCHEDULE_NO_END_LABEL, sameSchedule, scheduleColumns, scheduleDraftProblem, scheduleDraftWords, type BidScheduleColumns, type BidScheduleDraft } from '../../lib/bids/bidSchedule'
 
 const inputStyle: CSSProperties = { width: '100%', minWidth: 0, padding: '6px 8px', border: '1px solid var(--border-strong)', borderRadius: 5, font: 'inherit', background: 'var(--surface)', color: 'var(--text-strong)', boxSizing: 'border-box' }
@@ -58,6 +60,8 @@ export function BidScheduleFields({ draft, onChange, today, showProblem, idPrefi
 }
 
 export function BidScheduleSheet({ bidLabel, current, today, busy, onSave, onClose }: { bidLabel: string; /** The schedule the bid has now. */ current: BidScheduleDraft; today: string; busy: boolean; onSave: (columns: BidScheduleColumns) => void; onClose: () => void }) {
+  // Finding 626: on a phone the window's presses stood 34 px. A fingertip's height there, as drawn at a desk.
+  const phone = useIsMobile()
   const [draft, setDraft] = useState<BidScheduleDraft>(current)
   const [touched, setTouched] = useState(false)
   useEffect(() => {
@@ -91,15 +95,15 @@ export function BidScheduleSheet({ bidLabel, current, today, busy, onSave, onClo
           />
         </div>
         <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" disabled={dead} onClick={() => onSave(scheduleColumns(draft))} style={pressStyle(true, dead)} data-testid="bid-schedule-save">
+          <button type="button" disabled={dead} onClick={() => onSave(scheduleColumns(draft))} style={{ ...pressStyle(true, dead), ...thumbPress(phone) }} data-testid="bid-schedule-save">
             {busy ? 'Saving…' : 'Save the schedule'}
           </button>
           {has ? (
-            <button type="button" disabled={busy} onClick={() => onSave(scheduleColumns(EMPTY_SCHEDULE))} style={pressStyle(false, busy)} data-testid="bid-schedule-remove">
+            <button type="button" disabled={busy} onClick={() => onSave(scheduleColumns(EMPTY_SCHEDULE))} style={{ ...pressStyle(false, busy), ...thumbPress(phone) }} data-testid="bid-schedule-remove">
               Remove the schedule
             </button>
           ) : null}
-          <button type="button" onClick={onClose} style={pressStyle(false, false)}>
+          <button type="button" onClick={onClose} style={{ ...pressStyle(false, false), ...thumbPress(phone) }}>
             Cancel
           </button>
         </div>

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FILE_PICKER_PAD, FOLD_LINE_PAD, IN_LINE_LINK_DRAWN, IN_LINE_PRESS_DRAWN, ONE_ROW_PILLS, PHONE_PILL_MIN_HEIGHT, PHONE_PRESS_MIN_HEIGHT, PHONE_SCREEN_MAX_WIDTH, activityPillStyle, activityPillsOnOneRow, phoneThumbPressesCss, thumbInLine } from './phonePress'
+import { FILE_PICKER_PAD, FOLD_LINE_PAD, IN_LINE_LINK_DRAWN, IN_LINE_PRESS_DRAWN, ONE_ROW_PILLS, PHONE_PILL_MIN_HEIGHT, PHONE_PRESS_MIN_HEIGHT, PHONE_SCREEN_MAX_WIDTH, activityPillStyle, activityPillsOnOneRow, phoneThumbPressesCss, thumbInLine,
+  thumbPress,
+} from './phonePress'
 
 describe('phonePress', () => {
   it('holds the two heights the walk asked for', () => {
@@ -91,5 +94,22 @@ describe('phoneThumbPressesCss (finding 290)', () => {
     expect(selectors).toHaveLength(7)
     // A rule may name two selectors: each one names the shell.
     for (const s of selectors.flatMap((r) => r.split(',').map((x) => x.trim()))) expect(s.startsWith('[data-zz-shell] ')).toBe(true)
+  })
+})
+
+describe('thumbPress (finding 626)', () => {
+  it('on a phone a press drawn by its own style stands a fingertip tall, with its words in the middle', () => {
+    expect(thumbPress(true)).toEqual({ minHeight: 44, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' })
+  })
+  it('at a desk it adds nothing, so the press is as drawn', () => {
+    expect(thumbPress(false)).toEqual({})
+  })
+  it('the three surfaces the simulator measured take it', () => {
+    const takes: Array<[string, RegExp]> = [
+      ['src/components/bids/BidLogContactControl.tsx', /\.\.\.thumbPress\(phone\) \}\}\s*>\s*Log contact…/],
+      ['src/components/bids/BidScheduleSheet.tsx', /\.\.\.thumbPress\(phone\) \}\} data-testid="bid-schedule-save"/],
+      ['src/components/developments/PlansByDateItemCard.tsx', /\.\.\.thumbPress\(sheet\) \}\} data-testid=\{`pbd-card-act-\$\{a\.kind\}`\}/],
+    ]
+    for (const [file, mark] of takes) expect(readFileSync(file, 'utf8'), file).toMatch(mark)
   })
 })

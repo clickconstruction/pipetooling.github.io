@@ -15,6 +15,10 @@ vi.mock('../../lib/supabase', async () => {
   return { supabase: makeSupabaseStub() }
 })
 
+// A desk unless a case says a phone (finding 626).
+const screenIs = vi.hoisted(() => ({ phone: false }))
+vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => screenIs.phone }))
+
 beforeAll(installDomShims)
 afterEach(cleanup)
 
@@ -70,5 +74,19 @@ describe('BidScheduleSheet', () => {
     renderWithProviders(<BidScheduleSheet bidLabel="B9001" current={none} today="2026-11-16" busy={false} onSave={() => undefined} onClose={() => (closed += 1)} />)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(closed).toBe(1)
+  })
+
+  it('on a phone its presses stand a fingertip tall, and at a desk they are as drawn (finding 626)', () => {
+    try {
+      screenIs.phone = true
+      renderWithProviders(<BidScheduleSheet bidLabel="ZZ Test bid" current={whole} today="2026-11-29" busy={false} onSave={() => {}} onClose={() => {}} />)
+      for (const name of ['Save the schedule', 'Remove the schedule', 'Cancel']) expect(screen.getByRole('button', { name }).style.minHeight, name).toBe('44px')
+      cleanup()
+      screenIs.phone = false
+      renderWithProviders(<BidScheduleSheet bidLabel="ZZ Test bid" current={whole} today="2026-11-29" busy={false} onSave={() => {}} onClose={() => {}} />)
+      for (const name of ['Save the schedule', 'Remove the schedule', 'Cancel']) expect(screen.getByRole('button', { name }).style.minHeight, name).toBe('')
+    } finally {
+      screenIs.phone = false
+    }
   })
 })
