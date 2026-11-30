@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { browserReturnAddressStore, keepReturnAddress } from '../lib/signInReturnAddress'
 import { FILE_OPEN_WORDS, fileRouteOf } from '../lib/files/fileRoute'
+import { PHONE_PRESS_MIN_HEIGHT } from '../lib/phonePress'
 import { fileTarget, goToFile } from '../lib/files/fileOpenIo'
 
 // The bill viewer draws PDFs, so it loads only when a bill's link is opened.
@@ -76,7 +77,9 @@ export default function FileOpen() {
       <p style={{ margin: 0, color: shown === 'opening' ? 'var(--text-muted)' : undefined }}>{shown === 'opening' ? 'Opening the file…' : FILE_OPEN_WORDS[shown]}</p>
       {shown === 'signIn' ? (
         <p style={{ marginTop: '1rem' }}>
-          <Link to="/sign-in" style={{ color: 'var(--text-link)' }}>
+          {/* The one press on this page: a box a thumb can hit (finding 648: as a bare link in a line it took a
+              thumb over about 30 by 50 points at 375). The words stay a link's words. */}
+          <Link to="/sign-in" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 1.25rem', boxSizing: 'border-box', color: 'var(--text-link)' }}>
             Sign in
           </Link>
         </p>
