@@ -3,6 +3,7 @@ import { pt, type PortalLang } from '../../lib/gc/portalI18n'
 import type { PortalFailure } from '../../lib/portal/portalFailure'
 import { telHrefFor } from '../../lib/phoneContact'
 import { CARD, HAIR, INK, PAPER_RED } from '../../lib/portal/portalTheme'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 type Props = {
   failure: PortalFailure | null
@@ -36,7 +37,7 @@ export function PortalFailureNote({ failure, lang = 'en', onTryAgain, busy = fal
         <button
           type="button"
           onClick={onTryAgain}
-          style={{ background: CARD, color: INK, border: `1px solid ${HAIR}`, borderRadius: 6, padding: '0.4rem 0.9rem', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: 36, fontFamily: 'inherit' }}
+          style={{ background: CARD, color: INK, border: `1px solid ${HAIR}`, borderRadius: 6, padding: '0.4rem 0.9rem', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: PHONE_PRESS_MIN_HEIGHT, fontFamily: 'inherit' }}
         >
           {pt(lang, 'failTryAgain')}
         </button>

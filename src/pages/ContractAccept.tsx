@@ -24,6 +24,7 @@ import { withSupabaseRetry } from '../utils/errorHandling'
 import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords } from '../lib/contractAcceptLink'
 import { showsUnfilledBlank } from '../lib/contracts/plainPaperBlanks'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
+import { sendOnceMore, signGoneWords } from '../lib/contractSignResend'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
@@ -111,6 +112,8 @@ export default function ContractAccept() {
   const [reloadKey, setReloadKey] = useState(0)
   /** The last signature sent, so Try again re-sends exactly it. */
   const lastSignRef = useRef<EstimateAcceptSubmitPayload | null>(null)
+  /** A send of this page went unanswered (finding 715). Kept for the words of a later 404: the signature may be on file. */
+  const lostSendRef = useRef(false)
   const [payload, setPayload] = useState<LoadPayload | null>(null)
   const [alreadySigned, setAlreadySigned] = useState(false)
   const [thankYouTitle, setThankYouTitle] = useState('Thank you')
@@ -319,15 +322,27 @@ export default function ContractAccept() {
               ...sitePart,
               ...blankPart,
             }
-      const res = await fetch(`${supabaseUrl}/functions/v1/accept-contract`, {
-        method: 'POST',
-        headers: {
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
-          'Content-Type': 'application/json',
+      // A phone's connection goes idle while the signer reads, and Safari does not send a POST again by itself
+      // (finding 715). A send refused before any answer is sent once more; a second refusal shows the words.
+      const res = await sendOnceMore(
+        () =>
+          fetch(`${supabaseUrl}/functions/v1/accept-contract`, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${anonKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+          }),
+        {
+          noAnswer: (e) => portalFailureKind(e) === 'network',
+          pause: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+          onLost: () => {
+            lostSendRef.current = true
+          },
         },
-        body: JSON.stringify(body),
-      })
+      )
       const json = (await res.json()) as { ok?: boolean; code?: string; error?: unknown; alreadySigned?: boolean; documentId?: string; officeSectionPending?: boolean; signedCopy?: unknown }
       if (!res.ok) {
         // The page's own words by the answer's code; anything else by its class or the function's own known sentence.
@@ -336,8 +351,10 @@ export default function ContractAccept() {
         else if (json.code === 'expired') setError(contractLinkErrorWords(410, 'expired'))
         else if (json.code === 'paper_not_ready') setError(contractLinkErrorWords(res.status, 'paper_not_ready'))
         // The link was replaced or the paper taken back while this page stood open (finding 691): the signer reads
-        // what a fresh load of the same link reads, and never that the signature could not be recorded.
-        else if (res.status === 404) setError(contractLinkErrorWords(404, json.code))
+        // what a fresh load of the same link reads, and never that the signature could not be recorded. But when a
+        // send of this page went unanswered first, that send may have signed, and a signed paper's link answers 404
+        // too (finding 698): then the words say what is known, never that the link is dead.
+        else if (res.status === 404) setError(lostSendRef.current ? signGoneWords(true) : contractLinkErrorWords(404, json.code))
         else setFailure({ cause: portalFailureCause(res.status, json, 'send'), from: 'sign' })
         return
       }
