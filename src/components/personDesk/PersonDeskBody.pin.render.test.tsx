@@ -62,6 +62,21 @@ describe('PersonDeskBody, where the head scrolls', () => {
     expect(sections().style.overflow).toBe('')
   })
 
+  it('the sheet’s content wears the mark its phone rule reads, in a box that takes no room of its own (finding 583)', () => {
+    screenIs.phone = true
+    const { container } = draw('drawer')
+    const mark = container.querySelector<HTMLElement>('[data-person-desk]')!
+    expect(mark).toBeTruthy()
+    expect(mark.style.display).toBe('contents')
+    const rules = mark.querySelector('style')?.textContent ?? ''
+    expect(rules).toContain('[data-person-desk] button { min-height: 44px !important; }')
+    expect(rules).toContain('[data-person-desk] a[href][data-desk-press] {')
+    cleanup()
+    // At a desk and on the People page the mark is there too; its rules are a phone's alone.
+    screenIs.phone = false
+    expect(draw('page').container.querySelector('[data-person-desk]')).toBeTruthy()
+  })
+
   it('in a desk’s drawer the head stands above the sections’ own scrolling box, as before', () => {
     draw('drawer')
     expect(document.querySelector('[data-desk-scroll]')).toBeNull()

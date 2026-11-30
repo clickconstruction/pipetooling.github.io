@@ -8,7 +8,7 @@ import { handOffWrites, vehicleDisplayName } from '../../../lib/vehicleFleet'
 import { denverWorkDateToday } from '../../../lib/salaryScheduleSync'
 import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
 import PersonLicenseHoursLogModal from '../../people/PersonLicenseHoursLogModal'
-import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskRow, DeskSection, LockTag, deskBtn, fmtDate } from '../personDeskShared'
+import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskRow, DeskSection, LockTag, deskBtn, fmtDate, DESK_LINK_PRESS } from '../personDeskShared'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 
 type HeldVehicle = { possessionId: string; vehicleId: string; label: string; since: string }
@@ -259,7 +259,7 @@ export function PersonDeskFieldSection({ userId, payName, displayName, viewer, c
                   Logbook
                 </Link>
               ) : null}
-              <a href="/people?tab=licenses" style={{ ...BTN, textDecoration: 'none' }}>
+              <a href="/people?tab=licenses" {...DESK_LINK_PRESS} style={{ ...BTN, textDecoration: 'none' }}>
                 Licenses
               </a>
             </>

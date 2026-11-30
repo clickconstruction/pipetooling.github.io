@@ -13,7 +13,7 @@ import { denverCalendarDayKey, formatDenverTimeOnly } from '../../../utils/dateU
 import { PeopleHoursApprovalsQueueModal } from '../../people/PeopleHoursApprovalsQueueModal'
 import { ClockSessionEditSplitModal } from '../../ClockSessionEditSplitModal'
 import { HoursStatementsSection } from '../../jobs/HoursStatementsSection'
-import { BTN_GREEN, BTN_QUIET, BTN_RED, Chip, DESK_EDITOR_Z, DeskEmpty, DeskRow, DeskSection, deskBtn, fmtDay } from '../personDeskShared'
+import { BTN_GREEN, BTN_QUIET, BTN_RED, Chip, DESK_EDITOR_Z, DeskEmpty, DeskRow, DeskSection, deskBtn, fmtDay, DESK_LINK_PRESS } from '../personDeskShared'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 import { PersonDeskImportDays } from './PersonDeskImportDays'
 
@@ -169,7 +169,7 @@ export function PersonDeskHoursSection({
       <DeskRow
         label="This week"
         actions={
-          <a href={`/people?tab=hours`} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+          <a href={`/people?tab=hours`} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
             Hours grid
           </a>
         }

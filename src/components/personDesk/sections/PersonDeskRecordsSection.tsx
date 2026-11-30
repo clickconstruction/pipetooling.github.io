@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { derivePersonFileFreshness, type PersonFileFreshness } from '../../../lib/people/personFileFreshness'
 import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
-import { BTN, BTN_QUIET, Chip, DeskRow, DeskSection, LockTag, fmtDate } from '../personDeskShared'
+import { BTN, BTN_QUIET, Chip, DeskRow, DeskSection, LockTag, fmtDate, DESK_LINK_PRESS } from '../personDeskShared'
 import { todayYmdInAppTz, ymdAddDays } from '../../../utils/dateUtils'
 
 /**
@@ -64,7 +64,7 @@ export function PersonDeskRecordsSection({ userId, personId, viewer, changeKey }
         label="HR file"
         actions={
           viewer.isDev && personId ? (
-            <a href={`/people?tab=hr&person=${personId}`} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+            <a href={`/people?tab=hr&person=${personId}`} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
               Open file
             </a>
           ) : viewer.isDev ? null : (
@@ -106,7 +106,7 @@ export function PersonDeskRecordsSection({ userId, personId, viewer, changeKey }
           label="Write-ups"
           actions={
             userId ? (
-              <a href="/people?tab=writeups" style={{ ...BTN, textDecoration: 'none' }}>
+              <a href="/people?tab=writeups" {...DESK_LINK_PRESS} style={{ ...BTN, textDecoration: 'none' }}>
                 Write-ups
               </a>
             ) : null
@@ -134,7 +134,7 @@ export function PersonDeskRecordsSection({ userId, personId, viewer, changeKey }
         <DeskRow
           label="Review"
           actions={
-            <a href={`/prospects?tab=team&stage=review&rate=${userId}`} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+            <a href={`/prospects?tab=team&stage=review&rate=${userId}`} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
               Rate
             </a>
           }

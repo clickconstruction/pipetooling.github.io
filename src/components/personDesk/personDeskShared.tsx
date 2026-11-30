@@ -1,5 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { deskSectionDomId, type PersonDeskSectionId } from '../../lib/people/personDeskSections'
+import { PERSON_DESK_LINK_PRESS_MARK } from '../../lib/people/personDeskPhone'
+
+/** Spread on a link drawn as a button (`BTN` and its kin), so a phone stands it a fingertip tall (finding 583). */
+export const DESK_LINK_PRESS = { [PERSON_DESK_LINK_PRESS_MARK]: '' } as const
 
 /** Shared chrome for Person Desk sections (v2.2701): one row grammar so every section reads the same. */
 
@@ -53,9 +57,23 @@ const CHIP_STYLES: Record<'amber' | 'green' | 'red' | 'gray' | 'blue' | 'purple'
   purple: { background: '#f5f3ff', color: 'var(--text-violet-800)', borderColor: 'var(--border-violet)' },
 }
 
-export function Chip({ tone, children, title }: { tone: keyof typeof CHIP_STYLES; children: ReactNode; title?: string }) {
+/** A chip that holds words of any length, a paper's name say: it wraps inside its column and never widens it. */
+const CHIP_WRAP: CSSProperties = { whiteSpace: 'normal', overflowWrap: 'anywhere', maxWidth: '100%', minWidth: 0, borderRadius: 10, textAlign: 'left' }
+
+export function Chip({
+  tone,
+  children,
+  title,
+  wrap = false,
+}: {
+  tone: keyof typeof CHIP_STYLES
+  children: ReactNode
+  title?: string
+  /** For words whose length the app does not set (finding 583: one long paper name slid a phone's whole sheet sideways). */
+  wrap?: boolean
+}) {
   return (
-    <span style={{ ...CHIP_BASE, ...CHIP_STYLES[tone] }} title={title}>
+    <span style={{ ...CHIP_BASE, ...CHIP_STYLES[tone], ...(wrap ? CHIP_WRAP : {}) }} title={title} data-chip-wraps={wrap || undefined}>
       {children}
     </span>
   )
