@@ -56,7 +56,7 @@ Nothing is sent and nothing is saved when you read it. A form has no such button
 
 Sometimes one company needs a few words changed that no one else should get. You can change the words of the one copy you are about to send.
 
-1. Start a send to one person. Use **Send to…** in the **Agreements** panel here, or **Send a paper** on **Documents → Agreements**.
+1. Start a send to one person. Use **Send to…** in the **Agreements** panel here, or **Send a paper** on **Documents → Signatures → Agreements**.
 2. In the **Send for signature** window, press {{button:outline|Change the words for this send only}}.
 3. A box opens on the library's words. Change them.
 4. Press **Keep these words**. The window says the copy goes with words changed for this send.
@@ -114,7 +114,7 @@ You have two ways on.
 
 Press **Close** when you are done. The paper's line is on the list.
 
-On Documents → Agreements that line reads *email did not go*, with the day the paper was made. It reads so until an email goes, or until the signer opens the link. Press **Send again** on the line to try the email again.
+On Documents → Signatures → Agreements that line reads *email did not go*, with the day the paper was made. It reads so until an email goes, or until the signer opens the link. Press **Send again** on the line to try the email again.
 
 ## What canceling does
 

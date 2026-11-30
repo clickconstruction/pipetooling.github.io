@@ -107,7 +107,7 @@ Each First look gets a folder of its own there, named by its day and place. The 
 
 ## The Fleet folder
 
-A machine's check photos land in a folder of the machine's own. Those folders go under the Fleet folder. The **Fleet folder** card on Documents → Where files go sets it.
+A machine's check photos land in a folder of the machine's own. Those folders go under the Fleet folder. The **Fleet folder** card on Documents → Company → Where files go sets it.
 
 Tap {{button:blue|Make the Fleet folder}}. The app's own account makes a folder named PipeTooling Fleet beside the Jobs folder in its Shared Drive. A folder of that name already there is used as it is. The card then shows its name and {{button:outline|Open in Drive}}.
 
@@ -117,7 +117,7 @@ Until a Fleet folder is set, a machine's photos wait with the reason on their ro
 
 ## The Tasks folder
 
-A photo taken on a task card lands in a folder of the card's own. Those folders go under the Tasks folder. The **Tasks folder** card on Documents → Where files go sets it.
+A photo taken on a task card lands in a folder of the card's own. Those folders go under the Tasks folder. The **Tasks folder** card on Documents → Company → Where files go sets it.
 
 Tap {{button:blue|Make the Tasks folder}}. The app's own account makes a folder named PipeTooling Tasks beside the Jobs folder in its Shared Drive. A folder of that name already there is used as it is. The card then shows its name and {{button:outline|Open in Drive}}.
 

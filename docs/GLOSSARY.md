@@ -229,7 +229,7 @@ Since v2.8874 a person clocked in to a job that then asks for a paper reads **Pa
 Since v2.8877 Schedule Dispatch's page for one job's week draws the signing card where it said the job was not found, when the job is one the reader owes a paper on (`jobReadFailedForPapers` in `jobPapers.ts`, `ScheduleDispatchJobWeek.tsx`).
 Since v2.8879 a job window that finds no job offers a helper, a sub, a superintendent and an estimator **Check again**, which reads the lock and then the job, because a lock read that fails shuts nobody out and so can hide a paper (`jobNotFoundOffersCheck` in [`jobNotFound.ts`](../src/lib/jobs/jobNotFound.ts)).
 The Needs you line **Papers to sign** leads to the prompt.
-Each person's copy is a line on Documents → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
+Each person's copy is a line on Documents → Signatures → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
 The database holds the lock too (v2.7659) for helpers, subs, superintendents and estimators: `job_shut_to_me`.
 Since v2.8805 a development's secrecy also takes the jobs at one of the development's addresses, the cleaned keys of its jobs and bids that open on a street number with the **Same place** answers followed (`site_secrecy_development_keys`, `20261128234500_site_secrecy_takes_its_address.sql`).
 For the office and a primary the prompt at the job is the lock.
@@ -1251,7 +1251,7 @@ rail [`JobContractSigningRail.tsx`](../src/components/jobs/JobContractSigningRai
 the sweep keeps its own plan in `contractSigningWays.ts`.
 Guide *get a job contract signed*.
 **Signed state (v2.4183):** a signed job opens the same window — the paper as signed (the drawn mark, *Signed electronically by …*) or the accepted estimate's record on the left, and on the right the signed rail ([`JobContractSignedRail.tsx`](../src/components/jobs/JobContractSignedRail.tsx)): who/when/how and the record's facts, then *Share* (Email a copy… · Copy link · Text link, since v2.6700 the customer's box from the company number — `ContractTextDoor.tsx` over `contractTextDoor.ts`, as the window's *Text the link* and *Text it too* are), *Keep* (Download PDF · Open uploaded copy · Print · the filed Google Doc) and *Later* (Start a new agreement… · Open job · Open estimate #N), and the line that says when a copy last went out;
-the Signed agreement view (v2.2709) is folded into it, so the Pipeline chip, the bill strip and Documents → Jobs all open the one window, and a history row's *View* shows it in place.
+the Signed agreement view (v2.2709) is folded into it, so the Pipeline chip, the bill strip and Documents → Records → Jobs all open the one window, and a history row's *View* shows it in place.
 Kernel: [`contractSignedDoors.ts`](../src/lib/jobs/contractSignedDoors.ts).
 **A second signer (v2.4186):** the paper's *+ a second signer* names a second frame (`job_contracts.co_signer_name` / `co_signer_email`);
 the customer's page shows a frame per signer and asks who is signing while both are open;
@@ -3248,7 +3248,7 @@ a repeating card keeps its tick, `takesRing`) on Today, Today's Still open list 
 and the writer's **Asks for a photo at the finish** switch (v2.6601, `asks_for_photo`, on by itself once a line is written, off on a plain one-off;
 since v2.6617 a checkbox with the camera beside the Done when… fold, always visible, and the Add window's summary ends with what the card will carry, *, 3 Done when… lines, a photo at the finish*);
 the photo itself since v2.6602, PR 4b: a dashed `TaskPhotoTile` offered on the % sheet and required on `TaskFinishSheet` for a card that asks (**Done · 100%** reads *Photo first* until a shot or a typed reason frees it, the reason posted as *No finishing photo: …*), the shots in the `task-photos` bucket with a `task_photos` row (`taskPhotosIo.ts`) and a `TaskPhotoStrip` of thumbnails under the lines, filed by the sweep into the Tasks folder;
-a shot with no signal does not wait on the phone yet, and Documents → Photos does not read task photos.
+a shot with no signal does not wait on the phone yet, and Documents → Photos & maps → Photos does not read task photos.
 The ground is migration `20261106230000_task_cards_progress` (v2.6592: `checklist_instances.percent_complete`, the `progress` and `criterion` event kinds, `task_criteria`, `task_criteria_checks`, `task_photos`, `a_task_percent_keeps_done`).
 Since v2.6145 (punch list #217) both windows draw the schedule on a four-week calendar above the green sentence (on a phone only for a task that repeats since v2.7203, `showsFourWeeks` in `src/lib/tasks/taskRowsOnAPhone.ts`, a one-time task's day on the bar and the phone's own calendar opening from the date;
 `lib/checklistScheduleCalendar.ts` over `checklistMaterialize.ts`'s `materializeDates`, the one place that decides the days, drawn by `ChecklistScheduleCalendar.tsx`): the days the task lands filled, the start and the end ringed, a start off the picked days ringed amber, the *days after it's done* chain dashed, a one-off's bar running to its due day;
@@ -7169,7 +7169,7 @@ The tile *Next Stripe payout to the bank* is drawn on any answer, *None on its w
 Each month step names the month it opens, *‹ Oct* and *Dec ›* (`billsPaidStepLabel`), and the printed month opens with the month's grid, a paid day boxed with its figure to the cent (`billsPaidMonthGridHtml`, v2.8416).
 Readers are the sent copies' own: dev, master, assistant, controller.
 
-### Document builder (Documents → Document builder)
+### Document builder (Documents → Signatures → Document builder)
 
 v2.7980 (punch list #404).
 The last tab on the Documents page, for a dev only, where builders live.
@@ -7278,7 +7278,7 @@ Since v2.8325 (punch list #403, the owner's third decision of 2026-11-22) a comp
 Since v2.8660 (punch list #439, piece 3) an outside company's paper can name a **site**, an address on file under its cleaned key, picked in the window the email window's site press opens ([`PaperSitePicker.tsx`](../src/components/documents/PaperSitePicker.tsx)), and a company holds a paper once for each site and once for none ([`paperSite.ts`](../src/lib/addresses/paperSite.ts), the four `site_` columns of `person_contract_documents`).
 Since v2.8676 (punch list #439, piece 3) such a paper shows its signer the site's address only when the office ticked **Print the site’s address on the paper** under the site ([`PaperSiteLine.tsx`](../src/components/documents/PaperSiteLine.tsx)), by one rule the signer's function, the signing and the signed PDF all read ([`paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)).
 Since v2.8743 the site picker follows the part of a phone's screen that shows, its title and × never scroll, and under 480 px its lead and **It is not for a site** give way to the address box and the rows (`pickerRoom` in [`paperSitePickerFrame.ts`](../src/lib/addresses/paperSitePickerFrame.ts)).
-Since v2.8691 a paper's line says *printed on the paper* after its site when that box was ticked, on a company's own list and on Documents → Agreements (`paperSiteNote` in [`paperSite.ts`](../src/lib/addresses/paperSite.ts)).
+Since v2.8691 a paper's line says *printed on the paper* after its site when that box was ticked, on a company's own list and on Documents → Signatures → Agreements (`paperSiteNote` in [`paperSite.ts`](../src/lib/addresses/paperSite.ts)).
 Since v2.8665 a site's papers show on each job at it, as **Papers for this site** on the job's Documents tab ([`JobDocumentsSitePapers.tsx`](../src/components/jobs/JobDocumentsSitePapers.tsx), [`sitePapers.ts`](../src/lib/addresses/sitePapers.ts)), and a company's own list of papers says a paper's site on its line.
 Since v2.8668 the Agreements tab's **Find by site…** asks the list for one site's papers, by the site's keys on the view's `site_address_key` (`AgreementsQuery.site`, `agreementsLedgerIo.ts`), and a line says its paper's site.
 Since v2.8961 it also finds the papers that name the picked address's development (`agreementsSiteOrFilter` in `agreementsLedger.ts`), and the line over the list names that development.
@@ -7749,7 +7749,7 @@ the listing reads Drive live rather than our file index, so a file dropped in by
 on a phone since v2.7282 the press is **Add ▾**, a sheet of **Take a photo** (the camera, the shot shrunk and named by the day, the taker and the folder through `folderPhotoFileName`, then put as a chosen file is), **Choose a file** and **Open in Google Drive**.
 The Pipeline row's **Job folder** icon after Share (v2.6301, `StagesJobFolderButton` in `StagesRowActionButtons.tsx`;
 the phone card's ⋯ sheet's *Job folder* line) opens the job window on the Documents tab, amber when `jobs_ledger.google_drive_link` is set and grey when it is not, and a ⌘-click opens the folder in Drive.
-**Find a file** on Documents → Search (v2.6305, `FindAFile.tsx` over `lib/documents/findAFile.ts`) searches every job's and bid's Drive files by the words inside them through `drive-link` → `search` (Drive's own full-text index over the jobs root's Shared Drive, folders left out, at most 30 hits), each hit under the job or bid whose folder holds it with its folder path, the day and the size, a job's group offering **Open the job**;
+**Find a file** on Documents → Records → Search (v2.6305, `FindAFile.tsx` over `lib/documents/findAFile.ts`) searches every job's and bid's Drive files by the words inside them through `drive-link` → `search` (Drive's own full-text index over the jobs root's Shared Drive, folders left out, at most 30 hits), each hit under the job or bid whose folder holds it with its folder path, the day and the size, a job's group offering **Open the job**;
 a photo straight from a phone has no words to find, and a file just added may take Drive a minute to index.
 Since v2.6319 (punch list #240 PR 1) the box asks our own **file index** first — `file_index`, one row per file in the jobs Shared Drive (and since v2.6714 per file on a person's HR file or a matter's Evidence tab, a dev's rows keyed on the record's own id that the box never reads, [HR_FILES.md](./HR_FILES.md) → Evidence) with its job or bid, its folder, path and extracted text (a Google file exported, a PDF's text layer, a text file;
 a scan or a photo has none and says so until `GOOGLE_DOCAI_PROCESSOR` is set, when Document AI's OCR reads it, v2.6336), fed by `drive-link`'s `index` / `index_job` and the `file-index-sweep` cron every ten minutes (which since v2.6417 also takes a file moved into the drive with an old date), read through `drive-link` → `search_index` with the words marked, and by meaning too once `GEMINI_API_KEY` is set (v2.6338, Gemini embeddings in pgvector) — and Drive's search fills in behind it, the count line naming which answered;
@@ -7762,7 +7762,7 @@ The **Tasks folder** (v2.6601, punch list #273 PR 4a, `drive_tasks_folder_id`, t
 a pasted link is checked for the write, `tasks_unwritable`);
 until it is set every filed row reads `NO_TASKS_FOLDER_WORDS`.
 
-**Signed contracts card** (v2.7647, punch list #377): the card on Documents → Where files go that says where each signed job contract's copy in Google Drive stands.
+**Signed contracts card** (v2.7647, punch list #377): the card on Documents → Company → Where files go that says where each signed job contract's copy in Google Drive stands.
 It counts the papers *in Drive*, *waiting* and *held*, and its press files the waiting ones now.
 **Contracts** (the folder): the sixth folder of a job's tree, inside Team only, made the first time the app files a signed contract on the job.
 **Filed** and **adopted**: a contract's Drive copy is *filed* when the app uploaded it, and *adopted* when the office already kept the file in the jobs drive and the app tied it to the record where it sits.
@@ -7811,7 +7811,7 @@ the private `job-photo-notes` bucket;
 the job's own gate `can_report_stage_progress`;
 a row with no `added_at` is a window closed without the press and the client discards it).
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
-v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos' **Job photos** chip and search find it;
+v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).
 A tile opens the Documents page's viewer (`UploadedPhotoViewer`) with the words as its title, one door (a text's picture its thread, every other photo **Open the job**, offered only when the window has a job to open, so the windows on the Job Mode card and the Documents tab draw none;
 `sourceDoorOpensJob`, v2.6439) and **Edit the words** for the taker, the office and the estimator (`canEditJobPhotoWords`;
@@ -7834,7 +7834,7 @@ A photo waits in the `bid-photos` bucket with a `bid_photos` row and the photo s
 **Not in Drive yet** marks a photo the sweep has not filed;
 a bid folder the app cannot file into holds photos in the app with the reason.
 Since v2.7097 a photo taken with no signal is kept on the phone (*Kept on this phone.*), its press goes through the [outbox](#the-waiting-bar-the-outbox) as a `bid-photos` press, the window counts what still waits (*1 photo waits on this phone.*) and a window opened with no signal still offers the camera.
-Since v2.8215 (PR 9) the `uploaded_photos` view lists a bid's standing photo as a seventh source, `bid`, to whoever can read the bid: Documents → Photos shows it under a **Bid photos** chip with the bid where the job would read and **Open the bid** as its door, and the Job photos window of a job won from the bid lists it as *From the bid* (`lib/photos/jobPhotosFromBid.ts`), counted on the line under the grid.
+Since v2.8215 (PR 9) the `uploaded_photos` view lists a bid's standing photo as a seventh source, `bid`, to whoever can read the bid: Documents → Photos & maps → Photos shows it under a **Bid photos** chip with the bid where the job would read and **Open the bid** as its door, and the Job photos window of a job won from the bid lists it as *From the bid* (`lib/photos/jobPhotosFromBid.ts`), counted on the line under the grid.
 Since v2.8848 (PR 4) a photo's name is a press for the person who added it and for the office, a `ChangeableValue` with **Keep** and **Cancel**, and each picture's ⋯ offers Rename, Open in Drive ↗, Download and Remove ([`bidPhotoChange.ts`](../src/lib/bids/bidPhotoChange.ts), `useBidPhotoChanges.ts`, `BidPhotoGridTile.tsx`).
 **Remove** sends the photo to Drive's trash, where Drive keeps it 30 days, and the line that says so carries **Undo**, while **Select** removes several by one counted press and names each photo the function held with its reason.
 The asks go through [`bidPhotoChangeIo.ts`](../src/lib/bids/bidPhotoChangeIo.ts) (v2.8841) to the `bid-photos` function's `rename`, `remove` and `restore` (v2.8831), and a training account is offered none of it.
@@ -7870,7 +7870,7 @@ The [photo-save](EDGE_FUNCTIONS.md#photo-save) sweep then copies each into the j
 a job with no Drive folder keeps the shot in the bucket with the reason on the row, and the report card (`ReportDetailBody` → `ReportPhotosStrip`) shows it marked *not in Drive yet*.
 The office picks the long edge once on **Settings → Jobs, bills and liens → Photos** (`ReportPhotoSizeSettingsBlock`: Small 1200 px, Medium 1600 the default, Large 2400;
 `app_settings.report_photo_size`, a master or a dev).
-Every photo uploaded, a report's, a box's, a checklist's and a text's or an email's, is one list on **Documents → Photos** (v2.6270, punch list #232;
+Every photo uploaded, a report's, a box's, a checklist's and a text's or an email's, is one list on **Documents → Photos & maps → Photos** (v2.6270, punch list #232;
 the `uploaded_photos` view of v2.6264, `lib/photos/uploadedPhotos.ts`), newest first by day with its job, who took it and its Drive line;
 guide `find-every-photo-that-was-uploaded`.
 Guide `take-photos-for-a-report`.
@@ -8160,7 +8160,7 @@ on the phone since v2.6559, `components/machines/MachineCheckSheet.tsx` over `li
 a No on a holding question **holds** the machine and raises a `machine_held` row on Dispatch's inbox, and the fleet card's **Run it anyway** lifts it in the presser's name;
 guide *check a machine before you run it*);
 its photos (`machine_check_photos`) file into the machine's own Drive folder under the office's **Fleet folder** (`app_settings` `drive_fleet_root_folder_id`, v2.6556;
-since v2.6564 the app makes the folder itself, *PipeTooling Fleet* beside the Jobs folder, from the **Fleet folder** card on Documents → Where files go;
+since v2.6564 the app makes the folder itself, *PipeTooling Fleet* beside the Jobs folder, from the **Fleet folder** card on Documents → Company → Where files go;
 the taker's `storage_path` write needs the update policy of v2.6578, before which no machine photo filed).
 Dispatch attaches machines to a job's day on the schedule (`machine_assignments`, v2.6560: the block editor's **Equipment on this job** row, `BlockMachinesRow` in `components/machines/MachineStops.tsx` over `lib/machines/assignmentsIo.ts`, the chips on every block, and the day's two stops — *Is it here?* as the last stop of I'm here, the leaving check in the clock-out review — with the same line per machine under the Job Mode card's stage checklists, `JobModeMachinesLine`, v2.6559;
 since v2.6573 the picker adds a machine not on the board yet from its template, ours or a rental, `AddFromTemplate`).

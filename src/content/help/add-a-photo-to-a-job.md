@@ -133,4 +133,4 @@ Use {{button:blue|Leave report}} when the office should hear it now. A report pu
 
 Use **Photos** when the picture should be findable later. A job photo files no report and pushes nobody. One line lands on the job's activity, so the office sees what was added.
 
-Every photo across every job is on [Documents → Photos](/help/find-every-photo-that-was-uploaded). The job window's strip shows the folder too. See [see a job's photos](/help/see-a-jobs-photos).
+Every photo across every job is on [Documents → Photos & maps → Photos](/help/find-every-photo-that-was-uploaded). The job window's strip shows the folder too. See [see a job's photos](/help/see-a-jobs-photos).
