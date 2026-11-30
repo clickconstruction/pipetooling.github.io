@@ -16,3 +16,5 @@ Additive and idempotent: `ADD COLUMN IF NOT EXISTS`, nullable, no default, no re
 **No SQL bed.** The function is the shape of `job_paper_set_settings`'s guards over one update, and the trigger is one comparison. Its rules are read back by hand after the push.
 
 **Read back after the push:** both columns exist and are null on every row of `site_secrecy`; `blank_values` exists and is null on every row of `person_contract_documents`; `site_secrecy_set_details` is in the catalog with four arguments; the trigger `person_paper_blank_values_kept` is on `person_contract_documents`.
+
+**Applied** to prod on 2026-11-30 at 15:17 UTC by `scripts/db-push.sh`, which listed this one file. The ledger then held 1,541 versions, this one newest, against 1,541 files on `origin/main` (`check:migration-drift` OK), and the types generated from prod carry the three columns and `site_secrecy_set_details` with four arguments.

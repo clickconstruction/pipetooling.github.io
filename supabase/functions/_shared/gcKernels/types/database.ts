@@ -9024,6 +9024,7 @@ export type Database = {
           applied_contract_template_document_id: string | null
           applied_text_version_id: string | null
           applied_version_date: string | null
+          blank_values: Json | null
           canonical_document_url: string | null
           clause_versions: Json | null
           company_id: string | null
@@ -9103,6 +9104,7 @@ export type Database = {
           applied_contract_template_document_id?: string | null
           applied_text_version_id?: string | null
           applied_version_date?: string | null
+          blank_values?: Json | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
           company_id?: string | null
@@ -9182,6 +9184,7 @@ export type Database = {
           applied_contract_template_document_id?: string | null
           applied_text_version_id?: string | null
           applied_version_date?: string | null
+          blank_values?: Json | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
           company_id?: string | null
