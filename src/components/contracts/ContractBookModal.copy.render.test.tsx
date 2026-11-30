@@ -130,7 +130,7 @@ describe('Make a copy', () => {
     fireEvent.change(box('Tags (comma-separated)'), { target: { value: 'vendors, renewals, copy-of:typed-by-hand' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(calls.rpcs).toEqual(['update_contract_book_entry']))
-    expect(calls.rpcArgs.at(-1)!.p_tags).toEqual(['vendors', 'renewals', 'copy-of:d1'])
+    expect(calls.rpcArgs[calls.rpcArgs.length - 1]!.p_tags).toEqual(['vendors', 'renewals', 'copy-of:d1'])
   })
 
   it('a paper added by hand carries no such tag, even when one is typed', async () => {
