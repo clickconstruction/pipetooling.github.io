@@ -166,7 +166,17 @@ A paper can hold a blank. A blank is a short key in braces, like `{code_name}`. 
 
 Braces round any other word print as typed.
 
-A paper that holds a blank cannot be sent yet. The send says so. The signer's page does not fill blanks yet. That page shows no paper that still has one.
+A signer reads each blank filled. The signed PDF prints what each blank read on the day it was signed.
+
+- **Who signs** comes from the send window. Type **Signer name** and **Title** there.
+- **The site** comes from the site's block, **Secrecy on this site**. More is in [set a site's code name and contact](/help/require-papers-before-a-job-opens#set-a-site-s-code-name-and-contact).
+- **The site's address** prints only when you tick **Print the site’s address on the paper**.
+
+A blank with no value holds the send. The send window names each empty blank and says where you set it. Nothing is sent until every blank has a value.
+
+Nothing fills `{company_name}` or `{base_signed_on}` yet. A paper that holds one of them cannot be sent.
+
+No press adds a blank yet. You type the key in braces yourself, in the paper's **Edit** form.
 
 ## Packets: bundles you assign as a set
 

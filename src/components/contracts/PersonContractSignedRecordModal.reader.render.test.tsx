@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
-const db = vi.hoisted(() => ({ form: false, layout: null as unknown, imageOpens: true, values: {} as Record<string, unknown>, hints: null as Record<string, string> | null }))
+const db = vi.hoisted(() => ({ form: false, layout: null as unknown, imageOpens: true, values: {} as Record<string, unknown>, hints: null as Record<string, string> | null, body: '<p>The terms.</p>', blanks: null as Record<string, string> | null }))
 
 vi.mock('../../lib/supabase', () => {
   const row = () => ({
@@ -19,7 +19,8 @@ vi.mock('../../lib/supabase', () => {
     signer_name: 'Lena Park',
     signer_title: 'Branch manager',
     signing_for: 'Tallgrass Supply Co.',
-    signing_body_html: db.form ? null : '<p>The terms.</p>',
+    signing_body_html: db.form ? null : db.body,
+    blank_values: db.blanks,
     signing_body_format: 'html',
     canonical_document_url: null,
     url: null,
@@ -60,6 +61,8 @@ beforeEach(() => {
   db.imageOpens = true
   db.values = {}
   db.hints = null
+  db.body = '<p>The terms.</p>'
+  db.blanks = null
 })
 
 const box = (key: string, type: string, order: number, label: string, more: Record<string, unknown> = {}) => ({ key, type, page: 1, rect: { x: 1, y: 1, w: 1, h: 1 }, order, label, ...more })
@@ -92,6 +95,14 @@ describe('PersonContractSignedRecordModal · the form’s layout and the signatu
     expect(screen.queryByTestId('signed-record-signature-wait')).toBeNull()
     expect(screen.getByRole('button', { name: 'Open signed PDF' })).toBeTruthy()
     expect(screen.getByText(/An estimator opens an outside company’s\. A training estimator opens none\./)).toBeTruthy()
+  })
+
+  it('shows a signed copy’s blanks as the values its signature kept, never as braces (punch list #457)', async () => {
+    db.body = '<p>Placeholder words about {code_name}. Signed by {signer_name}.</p>'
+    db.blanks = { code_name: 'Sample Site A', signer_name: 'Lena Park' }
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    expect(await screen.findByText('Placeholder words about Sample Site A. Signed by Lena Park.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('{code_name}')
   })
 
   it('draws the signature’s image when it opens', async () => {
