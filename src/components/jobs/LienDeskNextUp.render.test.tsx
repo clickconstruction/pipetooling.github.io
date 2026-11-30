@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import LienDeskNextUp, { lienKindTagStyle, lienNextUpDueWords, lienPaperDoorStyle } from './LienDeskNextUp'
 import type { LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
+import { LIEN_ROW_PRESS_MIN_HEIGHT_PX, LIEN_ROW_PRESS_WIDTH_PX } from '../../lib/jobs/lienRowPress'
 
 afterEach(cleanup)
 
@@ -54,6 +55,36 @@ describe('LienDeskNextUp', () => {
     render(<LienDeskNextUp rows={[row({})]} loading={false} isMobile={false} onAct={vi.fn()} onOpenPaper={vi.fn()} gapsFor={() => 0} />)
     const drawn = screen.getByTestId('lien-next-up-paper-j1-notice')
     expect([drawn.style.fontSize, drawn.style.fontWeight]).toEqual(['0.68rem', '700'])
+  })
+
+  it('on a computer every press on the list is one size, a head’s and a row’s alike, and a second way out is words (punch list #460, step A)', () => {
+    const onAct = vi.fn()
+    const rows = [
+      row({}),
+      // A short press and a long one, a row with no act of the viewer's, and a run with a second way out.
+      row({ key: 'notice:j2', jobId: 'j2', title: '702 · Ridgeway Builders', action: 'note_missed', button: 'Note it' }),
+      row({ key: 'notice:j3', jobId: 'j3', title: '703 · Alder Court', action: 'letter_two', button: 'Send the attorney’s letter' }),
+      row({ key: 'notice:j4', jobId: 'j4', title: '704 · Birch Street', action: 'approve', button: null, sub: 'Waiting on the leader' }),
+      row({ key: 'run:printed', jobId: null, gcId: null, title: '6 notices printed', sub: 'Printed, not mailed', action: 'record_mailing', button: 'Enter mail numbers', target: { open: 'run', gcId: null }, secondary: { words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } }, jobs: [{ jobId: 'j5', title: '705 · Cedar Hollow', dueOn: '2026-10-09' }, { jobId: 'j6', title: '706 · Dogwood Lofts', dueOn: '2026-10-09' }] }),
+    ]
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={onAct} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress: () => {} }} trackPress={{ button: 'Print 2 for notarization ›', onPress: () => {} }} />)
+    const presses = [...document.querySelectorAll('[data-lien-next-up-act], [data-lien-next-up-remind], [data-lien-next-up-track-press]')] as HTMLButtonElement[]
+    // Five rows' presses and the heads' own: the reminder on the waiting head, the batch door on the rows on track.
+    expect(presses.length).toBeGreaterThanOrEqual(6)
+    expect(presses.some((b) => b.hasAttribute('data-lien-next-up-remind'))).toBe(true)
+    for (const b of presses) {
+      expect([b.textContent, b.style.width, b.style.minHeight, b.style.fontSize, b.style.padding, b.style.whiteSpace]).toEqual([b.textContent, `${LIEN_ROW_PRESS_WIDTH_PX}px`, `${LIEN_ROW_PRESS_MIN_HEIGHT_PX}px`, '0.8125rem', '5px 10px', 'normal'])
+    }
+    // Every row keeps the same column for its press, so the presses stand in one line down the page.
+    for (const cell of document.querySelectorAll('[data-lien-next-up-press]')) expect((cell as HTMLElement).style.width).toBe(`${LIEN_ROW_PRESS_WIDTH_PX}px`)
+    // The run's second way out is words in the link colour, with no box, and it still acts.
+    const quiet = document.querySelector('[data-lien-next-up-secondary="run:printed"]') as HTMLButtonElement
+    expect(quiet.textContent).toBe('Take back…')
+    expect([quiet.style.padding, quiet.style.fontSize, quiet.style.color]).toEqual(['2px 0px', '0.78rem', 'var(--text-link)'])
+    expect(quiet.style.background).toBe('none')
+    expect(quiet.style.width).toBe('')
+    fireEvent.click(quiet)
+    expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'run', gcId: null, takeBack: true })
   })
 
   it('a row with no move for this viewer still opens: the button reads Open, and a press on the row opens it too', () => {
