@@ -75,6 +75,8 @@ The top says the paper's packet, the version that stands today and how many copi
 
 {{button:outline|See what changed}} shows what a save took out and what it added, a paragraph at a time. It compares the version with the one before it.
 
+A paragraph that mostly stayed the same shows once. The words taken out are struck through, and the words added are underlined.
+
 {{button:outline|Make a copy from this version}} starts a new paper on that version's words. The copy form opens in the library, and the paper itself stays as it is.
 
 **Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so. **Open the words** on a copy shows its words as they went. **Open the PDF** on a copy gives you its PDF. A signed copy opens with its signature. A copy that waits opens as it went, marked as sent and not signed.

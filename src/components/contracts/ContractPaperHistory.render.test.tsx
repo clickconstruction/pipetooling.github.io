@@ -174,6 +174,18 @@ describe('a paper’s own page', () => {
     expect(rows[1]!.textContent).not.toContain('First words.')
   })
 
+  it('a paragraph replaced by one with other words still shows as one taken out and one added, each said in words', async () => {
+    db.versions = [version('v1', '<p>Payment is due in thirty days.</p>', '2026-09-01T15:00:00Z', { change_kind: 'baseline' }), version('v2', '<p>Texas law governs this paper.</p>', '2026-11-03T15:00:00Z', { changed_by: 'u1' })]
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    fireEvent.click(screen.getByRole('button', { name: 'See what changed in Version 2' }))
+    const panel = screen.getByTestId('contract-paper-history-change')
+    expect(panel.textContent).toContain('From Version 1 to Version 2: 1 paragraph added, 1 taken out')
+    expect(panel.textContent).not.toContain('In a paragraph that changed')
+    expect(Array.from(panel.querySelectorAll('[data-change]')).map((p) => `${p.getAttribute('data-change')}|${p.textContent}`)).toEqual(['removed|Taken out:Payment is due in thirty days.', 'added|Added:Texas law governs this paper.'])
+  })
+
   it('See what changed shows what a save took out and what it added, and the first version has no such press', async () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
@@ -181,8 +193,13 @@ describe('a paper’s own page', () => {
     expect(screen.queryByRole('button', { name: 'See what changed in Version 1' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'See what changed in Version 2' }))
     const panel = screen.getByTestId('contract-paper-history-change')
-    expect(panel.textContent).toContain('From Version 1 to Version 2: 1 paragraph added, 1 taken out')
-    expect(Array.from(panel.querySelectorAll('[data-change]')).map((p) => `${p.getAttribute('data-change')}|${p.textContent}`)).toEqual(['removed|Taken out:First words.', 'added|Added:Second words.'])
+    // The two wordings share half their words, so the paragraph is drawn once, as one that changed (finding 634):
+    // the word that went is struck through and the word that came is underlined, and a line says so in words.
+    expect(panel.textContent).toContain('From Version 1 to Version 2: 1 paragraph changed')
+    expect(panel.textContent).toContain('In a paragraph that changed, words taken out are struck through and words added are underlined.')
+    expect(Array.from(panel.querySelectorAll('[data-change]')).map((p) => `${p.getAttribute('data-change')}|${p.textContent}`)).toEqual(['changed|Changed:First Second words.'])
+    expect(Array.from(panel.querySelectorAll('del')).map((d) => [d.textContent, d.style.textDecoration])).toEqual([['First', 'line-through']])
+    expect(Array.from(panel.querySelectorAll('ins')).map((d) => [d.textContent, d.style.textDecoration])).toEqual([['Second', 'underline']])
     fireEvent.click(screen.getByRole('button', { name: 'Close what changed in Version 2' }))
     expect(screen.queryByTestId('contract-paper-history-change')).toBeNull()
     expect(db.writes).toEqual([])
