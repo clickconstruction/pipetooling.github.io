@@ -154,7 +154,7 @@ describe('JobFirstBuilder', () => {
   })
 
   it('folds the list to the picked job at the head of the card, and opens its site under it (finding 675)', async () => {
-    const { onPickJob } = open({ picked: 'j1', io: fakeIo({ readStandings: vi.fn(async (jobs) => new Map(jobs.map((j) => [j.id, facts()]))) }) })
+    const { onPickJob } = open({ picked: 'j1', io: fakeIo({ readStandings: vi.fn<JobFirstIo['readStandings']>(async (jobs) => new Map(jobs.map((j) => [j.id, facts()]))) }) })
     expect(await screen.findByRole('heading', { level: 2, name: 'Our own people' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Outside companies' })).toBeTruthy()
     // The picked job's line stands alone, marked, and is no press: the find and the other jobs are folded away.
