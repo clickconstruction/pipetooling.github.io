@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
-import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin } from './lienNextUpByBin'
+import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin, lienGroupPaper } from './lienNextUpByBin'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
 const BINS: Record<string, LienRowBin> = {
@@ -164,5 +164,18 @@ describe('lienBinFolds — the folds the desk has a press for', () => {
   it('gives none to a viewer who is not the lien office, and none for a press that would take fewer than two', () => {
     expect(lienBinFolds({ office: false, printReady: 10, printButton: 'x', sendReady: 3 })).toEqual([])
     expect(lienBinFolds({ office: true, printReady: 1, printButton: 'x', sendReady: 1 })).toEqual([])
+  })
+})
+
+describe('the paper a group’s head says (punch list #460, step B)', () => {
+  it('names the one paper every row is of, in the desk’s own words', () => {
+    expect(lienGroupPaper([{ kind: 'notice' }, { kind: 'notice' }])).toEqual({ kind: 'notice', words: 'Monthly notices' })
+    expect(lienGroupPaper([{ kind: 'affidavit' }])).toEqual({ kind: 'affidavit', words: 'Lien affidavits' })
+    expect(lienGroupPaper([{ kind: 'retainage' }, { kind: 'retainage' }])).toEqual({ kind: 'retainage', words: 'Retainage' })
+  })
+
+  it('says none for a group of more than one paper, or of no rows: each row says its own', () => {
+    expect(lienGroupPaper([{ kind: 'notice' }, { kind: 'affidavit' }])).toBeNull()
+    expect(lienGroupPaper([])).toBeNull()
   })
 })

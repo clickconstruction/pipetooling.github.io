@@ -741,6 +741,30 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
   })
 
+  it('every head is one size with no capitals, and says the paper its rows are of (punch list #460, step B)', () => {
+    const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
+    const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', action: 'courtesy', button: 'Send the courtesy notice' })
+    draw({ rows: [...rows, retainage, reminder] })
+    const paperOf = (sel: string) => document.querySelector(`${sel} [data-lien-next-up-head-paper]`)
+    // A bin's name is shared by two papers: the head says which one this is.
+    expect(paperOf('[data-lien-next-up-bin="notice:to_send"]')!.textContent).toBe('Monthly notices')
+    expect(paperOf('[data-lien-next-up-bin="notice:awaiting"]')!.textContent).toBe('Monthly notices')
+    expect(paperOf('[data-lien-next-up-bin="affidavit:ready"]')!.textContent).toBe('Lien affidavits')
+    expect(paperOf('[data-lien-next-up-bin="affidavit:ready"]')!.getAttribute('data-lien-next-up-head-paper')).toBe('affidavit')
+    // A group that names no paper: the rows with no bin, and the reminders.
+    const other = [...document.querySelectorAll('[data-lien-next-up-group]')].find((g) => g.textContent!.includes('Other lien papers')) as HTMLElement
+    expect(other.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Retainage')
+    expect(paperOf('[data-lien-next-up-group="reminders"]')!.textContent).toBe('Monthly notices')
+    // Later holds papers of more than one kind in this list's order of bins: its line already says which.
+    expect(paperOf('[data-lien-next-up-group="coming"]')).toBeNull()
+    // One type for every head: the over-head, each bin's and the groups that are not bins.
+    const heads = [...document.querySelectorAll('[data-lien-next-up-now-head], [data-lien-next-up-part-head], [data-lien-next-up-group-head]')] as HTMLElement[]
+    expect(heads.length).toBeGreaterThanOrEqual(6)
+    for (const h of heads) expect([h.textContent, h.style.fontSize, h.style.fontWeight, h.style.textTransform, h.style.letterSpacing]).toEqual([h.textContent, '0.8125rem', '700', '', ''])
+    // The head's own words are as they were.
+    expect((document.querySelector('[data-lien-next-up-bin="notice:awaiting"] h4') as HTMLElement).textContent).toBe('Awaiting Master approval · 1 notice · waiting on Malachi')
+  })
+
   it('the reminder press sits on the bin whose papers wait on the leader, and the print door is the fold’s, not a head’s', () => {
     const onPress = vi.fn()
     draw({ remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
