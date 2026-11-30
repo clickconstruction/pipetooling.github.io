@@ -231,6 +231,8 @@ The office's Dashboard says when a customer owes us answers. The line names the 
 
 The decision to send the crew is a press, and your name goes on it. The office and the job's superintendent can press it. A superintendent presses it from the list in Job Mode.
 
+A stage needs its list first. A stage with no list shows the starter and no **Go or hold**. Start its list, and the press appears.
+
 1. Open the stage.
 2. Press {{button:outline|Go or hold}} at the bottom.
 3. Read what is still open.
