@@ -49,6 +49,7 @@ vi.mock('../../lib/documents/agreementsSendIo', () => ({
   }),
 }))
 vi.mock('../../lib/documents/paperPartyIo', () => ({
+  readPartyPastSigners: async () => [],
   readPartyShortLists: async () => ({
     customerPeople: [],
     supplyHouses: [{ id: 'h1', name: 'Tallgrass Supply Co.' }],

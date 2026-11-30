@@ -173,6 +173,7 @@ A trade company's name also finds the subs who work there. Each sub's line says 
 
 - A person on file at a company signs for that company. Pick them and their name fills in.
 - A company picked alone has no signer yet. You name the signer in the next window.
+- Someone who signed that company's paper before is listed too, marked *Signed before* or *Sent before*. Pick them and their name fills in. The tick in the next window keeps them with the company.
 - **Someone not in any list** is the last row. You type their name, their email and their company.
 
 If the customers cannot be read, the window says so. Your team and the supply houses still show. When it offers **Retry**, press it to read them again.

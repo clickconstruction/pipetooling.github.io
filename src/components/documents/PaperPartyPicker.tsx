@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { PARTY_CHIPS, partyFindAsksCustomers, partyFindHint, partyRows, type PartyChip, type PartyCustomer, type PartyLists, type PartyPick, type PartyRosterPerson, type PartyRow } from '../../lib/documents/paperPartyPick'
-import { readPartyShortLists, searchPartyCustomers, type PartyShortLists } from '../../lib/documents/paperPartyIo'
+import { PARTY_CHIPS, partyFindAsksCustomers, partyFindHint, partyRows, type PartyChip, type PartyCustomer, type PartyLists, type PartyPastSigner, type PartyPick, type PartyRosterPerson, type PartyRow } from '../../lib/documents/paperPartyPick'
+import { readPartyPastSigners, readPartyShortLists, searchPartyCustomers, type PartyShortLists } from '../../lib/documents/paperPartyIo'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -52,6 +52,19 @@ export function PaperPartyPicker({
   const [finding, setFinding] = useState(false)
   const [customerFailure, setCustomerFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [customerAttempt, setCustomerAttempt] = useState(0)
+  /** Whoever a company's papers name who is not on file there (finding 616). A help: a read that fails offers nobody. */
+  const [pastSigners, setPastSigners] = useState<PartyPastSigner[]>([])
+
+  useEffect(() => {
+    let live = true
+    readPartyPastSigners().then(
+      (read) => live && setPastSigners(read),
+      () => live && setPastSigners([]),
+    )
+    return () => {
+      live = false
+    }
+  }, [attempt])
 
   // The lists the window holds whole, read when it opens. A read that fails says so and offers to read again.
   useEffect(() => {
@@ -101,8 +114,8 @@ export function PaperPartyPicker({
   }, [typed, chip, customerAttempt])
 
   const lists = useMemo<PartyLists>(
-    () => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], tradeCompanies: short?.tradeCompanies ?? [], tradePeople: short?.tradePeople ?? [], customers }),
-    [roster, short, customers],
+    () => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], tradeCompanies: short?.tradeCompanies ?? [], tradePeople: short?.tradePeople ?? [], pastSigners, customers }),
+    [roster, short, customers, pastSigners],
   )
   const rows = useMemo(() => partyRows(lists, typed, chip), [lists, typed, chip])
   // Under Trade companies an empty list says where one is added, once the read has answered.

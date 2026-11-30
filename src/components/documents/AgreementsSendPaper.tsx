@@ -266,7 +266,8 @@ export function AgreementsSendPaper({
       contactId = await makeContactForAddress(input.signerEmail, input.signerName)
     } else {
       let record = pick.record
-      if (input.keep && !pick.signer) {
+      // A person typed for the company, or one its papers named who is not on file there (finding 616), is kept with it.
+      if (input.keep && (!pick.signer || pick.pastSigner)) {
         // A press that failed after the person was kept tries again on the same person, never a second one.
         const again = keptSigner.current
         if (again && again.pick === pick && again.name === input.signerName.trim() && again.email === input.signerEmail.trim()) record = again.record
