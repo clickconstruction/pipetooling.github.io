@@ -11,7 +11,7 @@
  *
  * The function has already refused an archived caller. The role is asked here, in the send's own words.
  */
-import { SIGNING_CODE_WORDS, signingCodeCallerRefusal, signingCodeLife, signingCodePaperRefusal, signingCodeSite, signingCodeUrl, type CodeLibraryPaper } from './signingCode.ts'
+import { SIGNING_CODE_WORDS, codeBlanksVerdict, signingCodeCallerRefusal, signingCodeLife, signingCodePaperRefusal, signingCodeSite, signingCodeUrl, type CodeLibraryPaper } from './signingCode.ts'
 import { PAPER_COLUMNS, linkOrigin, type SigningCodeAnswer, type SigningCodeDeps } from './signingCodeOpen.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -63,10 +63,16 @@ export async function makeSigningCode(admin: Admin, deps: SigningCodeDeps, input
   const { data: paperRow, error: paperErr } = await admin.from('contract_template_documents').select(PAPER_COLUMNS).eq('id', paperId).maybeSingle()
   if (paperErr) throw paperErr
   const paper = (paperRow as CodeLibraryPaper | null) ?? null
-  const paperRefusal = signingCodePaperRefusal(paper, paper ? deps.blankHold?.(paper.book_body_html) : null)
+  const paperRefusal = signingCodePaperRefusal(paper)
   if (paperRefusal || !paper) return refuse(paperRefusal?.status ?? 404, paperRefusal?.error ?? SIGNING_CODE_WORDS.gone, 'paper')
   const site = signingCodeSite(body)
   if (!site) return refuse(400, SIGNING_CODE_WORDS.site, 'bad_request')
+  // A blank the site or the company fills, with no value for this site: no code is made for a paper nobody could sign.
+  // The signer's own blanks are asked on the code's page. The answer names the keys, and the window words them.
+  const missing = deps.missingBlanks
+    ? await deps.missingBlanks(admin, { body: paper.book_body_html, format: paper.book_body_format, site_development_id: site.site_development_id, site_address_key: site.site_address_key, site_address: site.site_address, signerName: null, signerTitle: null })
+    : []
+  if (codeBlanksVerdict(missing, 'before') === 'held') return { status: 400, body: { code: 'blanks', error: SIGNING_CODE_WORDS.blanks, missing } }
   const life = signingCodeLife(body, deps.nowMs())
   if (!life.ok) return refuse(life.refusal.status, life.refusal.error, 'bad_request')
 

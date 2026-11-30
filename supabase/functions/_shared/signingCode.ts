@@ -66,6 +66,8 @@ export const SIGNING_CODE_WORDS = {
   reach: 'Type an email address or a mobile number.',
   email: 'That email address does not look right.',
   mobile: 'That mobile number does not look right. Type all ten digits.',
+  title: 'Type your title. The paper prints it.',
+  blanks: 'This paper has a blank with no value for this site yet. Set it first.',
 } as const
 
 // ── Who may show a code ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -105,8 +107,9 @@ export function signingCodeNoWords(documentName: string): string {
 /**
  * Why a library paper cannot go off a code, or null when it can. Any paper a send can send goes: words, a form, or a
  * link. A paper built from a job's settings is signed from its job, and a paper with nothing to sign is refused in the
- * send window's own sentence. `blankHold` is the reason a paper that holds a blank cannot be signed now, handed in by
- * the caller, so a code refuses exactly what the signer's page would not offer.
+ * send window's own sentence. `blankHold` is a reason the caller already holds for not sending the paper now, such
+ * as the send's own words for a blank with no value. The functions pass none: they ask the blanks files themselves
+ * (`signingCodeBlanks.ts`, `codeBlanksVerdict`).
  */
 export function signingCodePaperRefusal(paper: CodeLibraryPaper | null | undefined, blankHold?: string | null): SigningRefusal | null {
   if (!paper) return { status: 404, error: SIGNING_CODE_WORDS.gone }
@@ -243,7 +246,23 @@ export interface WalkUpBody {
 }
 
 /** The box a refusal is about, so the page can mark it. `reach` is the pair: neither an email nor a mobile was typed. */
-export type WalkUpBox = 'name' | 'reach' | 'email' | 'mobile'
+export type WalkUpBox = 'name' | 'reach' | 'email' | 'mobile' | 'title'
+
+/** The blanks only the signer fills. They are asked on the code's page and never held against the code itself. */
+const SIGNER_BLANKS: ReadonlyArray<string> = ['signer_name', 'signer_title']
+
+/**
+ * What a paper's missing blanks mean at each moment of a code's life. Before anyone has typed in (the make, the first
+ * page), only a blank the site or the company fills holds the paper: the signer's own are asked later. Once a walk-up
+ * has typed in, a missing title is a box to fill, and anything else still missing means the paper cannot be signed.
+ */
+export function codeBlanksVerdict(missing: ReadonlyArray<string>, stage: 'before' | 'typed'): 'ok' | 'title' | 'held' {
+  const others = missing.filter((k) => !SIGNER_BLANKS.includes(k))
+  if (others.length > 0) return 'held'
+  if (stage === 'before') return 'ok'
+  if (missing.includes('signer_title')) return 'title'
+  return missing.length > 0 ? 'held' : 'ok'
+}
 
 /** A walk-up as the paper keeps them. */
 export interface WalkUpEntry {
@@ -442,17 +461,21 @@ export interface SigningCodePublicFacts {
   shown_by: string | null
   document_name: string
   document_name_es: string | null
+  /** True when the paper prints the signer's title, so the page asks for one. */
+  asks_title: boolean
 }
 
 /**
  * The facts of a live code for the public page. It names our company, the person who showed the code by the name the
- * app has for them, and the paper. It never carries the site, the job, a customer, a count or an id.
+ * app has for them, the paper, and whether the paper prints the signer's title. It never carries the site, the job, a
+ * customer, a count or an id.
  */
-export function signingCodePublicFacts(args: { company: string; shownByName: string | null | undefined; paper: Pick<CodeLibraryPaper, 'document_name' | 'name_es'> }): SigningCodePublicFacts {
+export function signingCodePublicFacts(args: { company: string; shownByName: string | null | undefined; paper: Pick<CodeLibraryPaper, 'document_name' | 'name_es'>; asksTitle?: boolean }): SigningCodePublicFacts {
   return {
     company: text(args.company),
     shown_by: paperWord(args.shownByName),
     document_name: text(args.paper.document_name),
     document_name_es: paperWord(args.paper.name_es),
+    asks_title: args.asksTitle === true,
   }
 }

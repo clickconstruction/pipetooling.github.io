@@ -18,6 +18,7 @@ import {
   SIGNING_CODE_PRINT_MAX_PAPERS,
   SIGNING_CODE_WORDS,
   cleanCompanyName,
+  codeBlanksVerdict,
   companyOnFile,
   companySearchWord,
   mobileDigits,
@@ -428,12 +429,30 @@ describe('the paper a walk-up gets', () => {
 describe('what the public page is told', () => {
   it('is our company, who shows the code and the paper’s name, and nothing else', () => {
     const facts = signingCodePublicFacts({ company: ' Sample Plumbing ', shownByName: ' Morgan  Hale ', paper: PAPER })
-    expect(facts).toEqual({ company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: 'Acuerdo de confidencialidad' })
-    expect(Object.keys(facts).sort()).toEqual(['company', 'document_name', 'document_name_es', 'shown_by'])
+    expect(facts).toEqual({ company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: 'Acuerdo de confidencialidad', asks_title: false })
+    expect(Object.keys(facts).sort()).toEqual(['asks_title', 'company', 'document_name', 'document_name_es', 'shown_by'])
+    expect(signingCodePublicFacts({ company: 'Sample Plumbing', shownByName: 'Morgan Hale', paper: PAPER, asksTitle: true }).asks_title).toBe(true)
   })
 
   it('names nobody when the app has no name for them', () => {
-    expect(signingCodePublicFacts({ company: 'Sample Plumbing', shownByName: '  ', paper: { document_name: 'Vendor NDA' } })).toEqual({ company: 'Sample Plumbing', shown_by: null, document_name: 'Vendor NDA', document_name_es: null })
+    expect(signingCodePublicFacts({ company: 'Sample Plumbing', shownByName: '  ', paper: { document_name: 'Vendor NDA' } })).toEqual({ company: 'Sample Plumbing', shown_by: null, document_name: 'Vendor NDA', document_name_es: null, asks_title: false })
+  })
+})
+
+describe('a paper that holds blanks', () => {
+  it('is held before anyone types in only for a blank the site or the company fills', () => {
+    expect(codeBlanksVerdict([], 'before')).toBe('ok')
+    expect(codeBlanksVerdict(['signer_name', 'signer_title'], 'before')).toBe('ok')
+    expect(codeBlanksVerdict(['code_name'], 'before')).toBe('held')
+    expect(codeBlanksVerdict(['signer_title', 'company_name'], 'before')).toBe('held')
+  })
+
+  it('asks a walk-up for a title the paper prints, and holds anything else still missing', () => {
+    expect(codeBlanksVerdict([], 'typed')).toBe('ok')
+    expect(codeBlanksVerdict(['signer_title'], 'typed')).toBe('title')
+    expect(codeBlanksVerdict(['signer_title', 'code_name'], 'typed')).toBe('held')
+    expect(codeBlanksVerdict(['site_contact_phone'], 'typed')).toBe('held')
+    expect(codeBlanksVerdict(['signer_name'], 'typed')).toBe('held')
   })
 })
 

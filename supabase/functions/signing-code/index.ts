@@ -4,6 +4,7 @@ import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
 import { endSigningCode, makeSigningCode, witnessSigningCode, type MakeCodeBody } from '../_shared/signingCodeDesk.ts'
 import type { SigningCodeAnswer, SigningCodeDeps } from '../_shared/signingCodeOpen.ts'
+import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
 import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
 
 /**
@@ -52,7 +53,7 @@ serve(async (req) => {
     if (archivedRefusal) return archivedRefusal
 
     const body = (await req.json().catch(() => ({}))) as MakeCodeBody & { action?: unknown; code_id?: unknown }
-    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name }
+    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
     const fallbackOrigin = Deno.env.get('ESTIMATE_PUBLIC_ORIGIN') ?? 'https://pipetooling.github.io'
 
     if (body.action === 'make') return json(await makeSigningCode(admin, deps, { userId: user.id, body, fallbackOrigin }))

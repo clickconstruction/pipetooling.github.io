@@ -973,7 +973,7 @@ Since v2.7625 GC mode's papers are in it under the same rule: `gc_owner_contract
 No policy changed for it, and nobody reads a paper through it that they could not read before.
 Since v2.7932 a waiting staff, sub or partner line carries **Send again** and **Show the signing link** (**Copy the signing link** until v2.9051): both call `send-contract-for-signature` as the reader, which reads the paper under the caller's own policy and refuses one it cannot read.
 Since v2.8101 that function also says who may send before it reads the paper: the four roles that write one, never a training account or a digital twin.
-`signing_codes` (v2.9071, punch list #458, `20261130163508_signing_codes.sql`) is one row a signing code, read by the four roles that send a paper (`is_office_staff()`) and written only by `signing-code` and `signing-code-open` with the service role: no signed-in caller inserts, changes or deletes one.
+`signing_codes` (v2.9071, punch list #458, `20261130210442_signing_codes.sql`) is one row a signing code, read by the four roles that send a paper (`is_office_staff()`) and written only by `signing-code` and `signing-code-open` with the service role: no signed-in caller inserts, changes or deletes one.
 `signing-code` makes, ends and witnesses a code, a window's or one to print, for those four roles alone, never an archived account, a training account or a digital twin, in the send's own words (`signingCodeCallerRefusal`).
 `signing-code-open` is public: the code's token is its only key, it answers only our company, who showed the code and the paper's name, and a code whose maker may no longer send a paper stops working for everyone.
 `signing_code_take_seat` is the service role's alone.

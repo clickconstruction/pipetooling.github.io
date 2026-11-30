@@ -9,6 +9,7 @@ import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functio
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
 import { WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
 import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
+import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
 const source = (file: string): string => readFileSync(resolve(__dirname, '../../../supabase', file), 'utf8')
 
@@ -126,7 +127,7 @@ const open = (admin: ReturnType<typeof fakeAdmin>, body: Record<string, unknown>
 describe('the first page', () => {
   it('reads our company, who shows the code and the paper, and writes nothing', async () => {
     const admin = fakeAdmin(world())
-    expect(await readSigningCodeFacts(admin, deps(), TOKEN)).toEqual({ status: 200, body: { company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: null } })
+    expect(await readSigningCodeFacts(admin, deps(), TOKEN)).toEqual({ status: 200, body: { company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: null, asks_title: false } })
     expect(admin.queries.every((q) => q.op === 'select')).toBe(true)
     expect(admin.calls).toEqual([])
     expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', filters: { token_hash: 'hash-of-aaaa' } })
@@ -161,17 +162,32 @@ describe('the first page', () => {
     }
   })
 
-  it('says the paper cannot be signed now when the send would hold it, and never why', async () => {
-    const held = deps({ blankHold: () => 'This paper holds a blank.' })
+  it('says the paper cannot be signed now when a blank the site fills has no value, and never why', async () => {
+    const held = deps({ missingBlanks: async () => ['code_name'] })
     const facts = await readSigningCodeFacts(fakeAdmin(world()), held, TOKEN)
     expect(facts.status).toBe(409)
     expect(facts.body.code).toBe('paper_not_ready')
-    expect(JSON.stringify(facts.body)).not.toMatch(/blank/)
+    expect(JSON.stringify(facts.body)).not.toMatch(/blank|code_name/)
     const admin = fakeAdmin(world(), seatAndPlace)
     expect((await open(admin, WALK_UP, held)).body.code).toBe('paper_not_ready')
     expect(admin.calls).toEqual([])
+    expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
     const bare = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper({ book_body_html: null, settings_def: { topics: [] } }) } : undefined))), deps(), TOKEN)
     expect(bare.body.code).toBe('paper_not_ready')
+  })
+
+  it('asks the blanks about the paper, the code’s site and nobody yet, and says when the page should ask a title', async () => {
+    const asked: unknown[] = []
+    const d = deps({ missingBlanks: async (_a, row) => (asked.push(row), ['signer_name', 'signer_title']), asksTitle: (body) => (body ?? '').includes('words') })
+    const facts = await readSigningCodeFacts(fakeAdmin(world()), d, TOKEN)
+    // The signer's own blanks are asked on the page, so they hold nothing here.
+    expect(facts).toMatchObject({ status: 200, body: { asks_title: true } })
+    expect(asked).toEqual([{ body: '<p>The words.</p>', format: 'html', site_development_id: null, site_address_key: '118 old quarry trl sampleton tx', site_address: '118 Old Quarry Trl, Sampleton, TX', signerName: null, signerTitle: null }])
+  })
+
+  it('answers one plain line when the blanks cannot be read', async () => {
+    const d = deps({ missingBlanks: async () => Promise.reject(new Error('down')) })
+    expect((await readSigningCodeFacts(fakeAdmin(world()), d, TOKEN)).status).toBe(500)
   })
 
   it('reads a form and a paper that is a link as it reads a paper of words', async () => {
@@ -289,6 +305,17 @@ describe('a walk-up types who they are', () => {
     expect(second.status).toBe(200)
     expect(admin.queries.filter((q) => q.op === 'insert').map((q) => q.payload?.signer_name)).toEqual(['Omar Reyes'])
     expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+  })
+
+  it('is asked for a title when the paper prints one, before a seat is taken, and gets the paper once it is typed', async () => {
+    const asked: Array<{ signerName: unknown; signerTitle: unknown }> = []
+    const d = deps({ missingBlanks: async (_a, row) => (asked.push({ signerName: row.signerName, signerTitle: row.signerTitle }), row.signerTitle ? [] : ['signer_title']) })
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect(await open(admin, WALK_UP, d)).toEqual({ status: 400, body: { code: 'bad_entry', box: 'title', error: SIGNING_CODE_WORDS.title } })
+    expect(admin.calls).toEqual([])
+    expect((await open(admin, { ...WALK_UP, title: 'Owner' }, d)).status).toBe(200)
+    expect(asked).toEqual([{ signerName: 'Lena Park', signerTitle: null }, { signerName: 'Lena Park', signerTitle: 'Owner' }])
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ signer_title: 'Owner' })
   })
 
   it('is told when they already signed', async () => {
@@ -459,7 +486,11 @@ describe('whoever shows a code', () => {
     expect(await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: null } : undefined))), { book_document_id: BOOK_ID })).toEqual({ status: 404, body: { code: 'paper', error: SIGNING_CODE_WORDS.gone } })
     expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ book_body_html: null, settings_def: {} }) } : undefined))), { book_document_id: BOOK_ID })).body.error).toBe(SIGNING_CODE_WORDS.settings)
     expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f', book_body_html: null }) } : undefined))), { book_document_id: BOOK_ID })).status).toBe(200)
-    expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID }, deps({ blankHold: () => 'This paper holds a blank.' }))).body.error).toBe('This paper holds a blank.')
+    const blank = fakeAdmin(desk())
+    expect(await make(blank, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '9 Mill Rd' }, deps({ missingBlanks: async () => ['code_name', 'signer_title'] }))).toEqual({ status: 400, body: { code: 'blanks', error: SIGNING_CODE_WORDS.blanks, missing: ['code_name', 'signer_title'] } })
+    expect(blank.queries.some((q) => q.op !== 'select')).toBe(false)
+    // The signer's own blanks are asked on the code's page: they never stop a code from being made.
+    expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID }, deps({ missingBlanks: async () => ['signer_title'] }))).status).toBe(200)
     const admin = fakeAdmin(desk())
     expect(await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k' })).toEqual({ status: 400, body: { code: 'bad_request', error: SIGNING_CODE_WORDS.site } })
     expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
@@ -487,6 +518,41 @@ describe('whoever shows a code', () => {
   })
 })
 
+describe('the blanks a walk-up’s paper would still show', () => {
+  const ask = { body: '<p>For {code_name}. Signed by {signer_name}, {signer_title}.</p>', format: 'html', site_development_id: null, site_address_key: 'k', site_address: '9 Mill Rd', signerName: null as string | null, signerTitle: null as string | null }
+  const site = (row: Record<string, unknown> | null) => fakeAdmin((q) => (q.table === 'site_secrecy' ? { data: row } : {}))
+
+  it('are none for a paper with no blank, which reads nothing', async () => {
+    const admin = site(null)
+    expect(await codeMissingBlanks(admin, { ...ask, body: '<p>The words.</p>' })).toEqual([])
+    expect(admin.queries).toEqual([])
+  })
+
+  it('are the site’s and the signer’s when nobody has typed in and the site keeps no code name', async () => {
+    expect(await codeMissingBlanks(site({ code_name: null, contact_name: null, contact_phone: null }), ask)).toEqual(['code_name', 'signer_name', 'signer_title'])
+  })
+
+  it('are none once the site keeps its code name and the walk-up typed a name and a title', async () => {
+    const admin = site({ code_name: 'Bluebird', contact_name: null, contact_phone: null })
+    expect(await codeMissingBlanks(admin, { ...ask, signerName: 'Lena Park', signerTitle: 'Owner' })).toEqual([])
+    expect(admin.queries.find((q) => q.table === 'site_secrecy')!.filters).toMatchObject({ address_key: 'k', turned_off_at: null })
+  })
+
+  it('are the title alone when the walk-up typed none', async () => {
+    expect(await codeMissingBlanks(site({ code_name: 'Bluebird' }), { ...ask, signerName: 'Lena Park' })).toEqual(['signer_title'])
+  })
+
+  it('never fill the site’s address: a signer off a code reads nothing about the site', async () => {
+    expect(await codeMissingBlanks(site(null), { ...ask, body: '<p>At {site_address}.</p>', signerName: 'Lena Park' })).toEqual(['site_address'])
+  })
+
+  it('say when a paper prints the signer’s title', () => {
+    expect(codePaperAsksTitle(ask.body)).toBe(true)
+    expect(codePaperAsksTitle('<p>For {code_name}.</p>')).toBe(false)
+    expect(codePaperAsksTitle(null)).toBe(false)
+  })
+})
+
 describe('the token', () => {
   it('is 64 hex characters, new each time, and only its hash is kept', async () => {
     const a = randomUrlToken()
@@ -499,7 +565,7 @@ describe('the token', () => {
 describe('the functions and the migration', () => {
   const desk = source('functions/signing-code/index.ts')
   const pub = source('functions/signing-code-open/index.ts')
-  const sql = source('migrations/20261130163508_signing_codes.sql')
+  const sql = source('migrations/20261130210442_signing_codes.sql')
 
   it('the office’s function reads its caller and refuses an archived one before it does anything', () => {
     expect(desk).toContain('.auth.getUser(')

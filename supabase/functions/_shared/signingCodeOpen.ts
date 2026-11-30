@@ -17,6 +17,7 @@
  */
 import {
   SIGNING_CODE_WORDS,
+  codeBlanksVerdict,
   companyOnFile,
   companySearchWord,
   signingCodeCallerRefusal,
@@ -48,8 +49,38 @@ export interface SigningCodeDeps {
   uuid: () => string
   /** Our company's name, as the public page says it. */
   company: string
-  /** The send's own reason for a paper that holds a blank, or null. Left out, no paper is held for one. */
-  blankHold?: (body: string | null) => string | null
+  /**
+   * The keys of the blanks a walk-up's paper would still show, from the blanks files (`signingCodeBlanks.ts`). Left
+   * out, no paper is held for a blank. It may throw when a value cannot be read.
+   */
+  missingBlanks?: (admin: Admin, row: CodeBlankAsk) => Promise<string[]>
+  /** True when the paper's words print the signer's title. Left out, the page never asks one. */
+  asksTitle?: (body: string | null) => boolean
+}
+
+/** What the blanks are asked about: the paper, the code's site, and who signs once someone has typed in. */
+export interface CodeBlankAsk {
+  body: string | null
+  format: string | null
+  site_development_id: string | null
+  site_address_key: string | null
+  site_address: string | null
+  signerName: string | null
+  signerTitle: string | null
+}
+
+/** The blanks a code's paper would still show for one signer, or for nobody yet. */
+async function missingFor(admin: Admin, deps: SigningCodeDeps, code: Pick<SigningCodeRow, 'site_development_id' | 'site_address_key' | 'site_address'>, paper: CodeLibraryPaper, signer: { name: string | null; title: string | null }): Promise<string[]> {
+  if (!deps.missingBlanks) return []
+  return deps.missingBlanks(admin, {
+    body: paper.book_body_html,
+    format: paper.book_body_format,
+    site_development_id: code.site_development_id,
+    site_address_key: code.site_address_key,
+    site_address: code.site_address_key ? code.site_address : null,
+    signerName: signer.name,
+    signerTitle: signer.title,
+  })
 }
 
 /** An answer as the function sends it. */
@@ -101,8 +132,10 @@ export async function readSigningCodeFacts(admin: Admin, deps: SigningCodeDeps, 
   try {
     const live = await liveCode(admin, deps, rawToken)
     if (!live || !live.paper) return ended()
-    if (signingCodePaperRefusal(live.paper, deps.blankHold?.(live.paper.book_body_html))) return notReady()
-    return { status: 200, body: { ...signingCodePublicFacts({ company: deps.company, shownByName: live.shownByName, paper: live.paper }) } }
+    if (signingCodePaperRefusal(live.paper)) return notReady()
+    // A blank the site or the company fills, with no value: nobody could sign it, so nobody is asked to type in.
+    if (codeBlanksVerdict(await missingFor(admin, deps, live.code, live.paper, { name: null, title: null }), 'before') === 'held') return notReady()
+    return { status: 200, body: { ...signingCodePublicFacts({ company: deps.company, shownByName: live.shownByName, paper: live.paper, asksTitle: deps.asksTitle?.(live.paper.book_body_html) === true }) } }
   } catch (e) {
     console.error('signing code read', e)
     return failed()
@@ -215,7 +248,12 @@ export async function openSigningCode(admin: Admin, deps: SigningCodeDeps, input
     if (!read.ok) return { status: 400, body: { code: 'bad_entry', box: read.box, error: read.error } }
     const entry = read.entry
     if (!paper) return ended()
-    if (signingCodePaperRefusal(paper, deps.blankHold?.(paper.book_body_html))) return notReady()
+    if (signingCodePaperRefusal(paper)) return notReady()
+    // The paper as this person would read it: a title the paper prints is a box to fill, and any other blank with no
+    // value means it cannot be signed now. Asked before a seat is taken or anything is written.
+    const blanks = codeBlanksVerdict(await missingFor(admin, deps, code, paper, { name: entry.name, title: entry.title }), 'typed')
+    if (blanks === 'title') return { status: 400, body: { code: 'bad_entry', box: 'title', error: SIGNING_CODE_WORDS.title } }
+    if (blanks === 'held') return notReady()
 
     const rawToken = deps.randomToken()
     const tokenHash = await deps.sha256Hex(rawToken)
