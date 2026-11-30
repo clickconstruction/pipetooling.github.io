@@ -231,6 +231,7 @@ Since v2.8879 a job window that finds no job offers a helper, a sub, a superinte
 The Needs you line **Papers to sign** leads to the prompt.
 Each person's copy is a line on Documents → Signatures → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
 The database holds the lock too (v2.7659) for helpers, subs, superintendents and estimators: `job_shut_to_me`.
+Since v2.9060 (punch list #457, step 2) a site whose secrecy is on keeps a **contact**, a name and a phone, beside its **code name** (`site_secrecy.contact_name`, `contact_phone`, `code_name`), set by the office through `site_secrecy_set_details`, and a signed copy keeps what each of its blanks read in `person_contract_documents.blank_values`.
 Since v2.8805 a development's secrecy also takes the jobs at one of the development's addresses, the cleaned keys of its jobs and bids that open on a street number with the **Same place** answers followed (`site_secrecy_development_keys`, `20261128234500_site_secrecy_takes_its_address.sql`).
 For the office and a primary the prompt at the job is the lock.
 
