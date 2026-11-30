@@ -28,6 +28,12 @@ On a phone, the pill waits while any window is open. A window can keep its last 
 
 The app also checks for new versions on its own about once an hour. It checks again when you return to a tab that has been sitting in the background. So a phone left open overnight finds the morning's update by itself.
 
+## The first time on a device
+
+The first time you open ClickTooling on a device, it saves its own files there. This runs in the background while you work. Keep the app open for a minute or two that first time.
+
+After that, the app opens with no signal. A new version saves its files the same way before the app reloads onto it.
+
 ## When you press Reload over words you typed
 
 The app does not reload yet. The app takes you to each place you typed. Each place shows an orange ring for a second. If you typed in several places, the page moves from one to the next. Then the pill offers two presses:
