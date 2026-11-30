@@ -74,6 +74,10 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { AgreementsSendPaper } from './AgreementsSendPaper'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
+import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { useAddressSort } from '../../hooks/useAddressSort'
+import { addressBands } from '../../lib/addresses/byAddress'
+import { agreementRowAddresses, ledgerRowId } from '../../lib/documents/ledgerRowAddresses'
 import { developmentIdsOfRows, type PaperSite } from '../../lib/addresses/paperSite'
 import { samePlaceKeys } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
@@ -327,7 +331,13 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   }, [retry])
 
   const today = todayYmdInAppTz()
-  const groups = useMemo(() => agreementMonthGroups(rows ?? []), [rows])
+  // Sort by address (punch list #456, step 8): the page of lines the tab holds, under their addresses.
+  const listed = useMemo(() => rows ?? [], [rows])
+  const addressSort = useAddressSort({ rows: listed, addressesOf: agreementRowAddresses, idOf: ledgerRowId, noun: 'agreement', cap: more ? { read: listed.length, max: listed.length } : null })
+  const groups = useMemo(
+    () => (addressSort.groups && !embedded ? addressBands(addressSort.groups).map((b) => ({ ym: b.key, label: b.label, rows: b.rows })) : agreementMonthGroups(listed)),
+    [addressSort.groups, embedded, listed],
+  )
   const query = { kind: kindAsk, state: stateAsk, typed: asked, site: siteAsk }
   const narrowed = agreementsNarrowed(query)
   const clear = () => {
@@ -564,6 +574,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                   </button>
                 ))}
               </div>
+              <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+              <AddressSortSentence text={addressSort.sentence} />
             </>
           ) : null}
           {failure ? <OfflineRetryPanel failure={failure} onRetry={retry} surface="documents-agreements" idempotent busy={reading} /> : null}

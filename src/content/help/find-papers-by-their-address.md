@@ -6,7 +6,7 @@ keywords: address, by address, find by address, every address, filed at, waits o
 where: /documents
 order: 48
 ---
-A job happens at an address. On Documents you can pick an address and see every paper filed there together. You can also sort the Jobs, Bids, Estimates and Supply invoices lists by address.
+A job happens at an address. On Documents you can pick an address and see every paper filed there together. You can also sort each list of papers by address.
 
 ## See what is filed at one address
 
@@ -50,7 +50,7 @@ Press **Every address** to see the lists again. A press on any tab does the same
 
 Open **Documents** from the gear menu. Press **Records**, then **Jobs**. Find **Sort** under the search box. Press **By address**.
 
-The **Bids**, **Estimates** and **Supply invoices** lists have the same **Sort**.
+The **Bids**, **Estimates** and **Supply invoices** lists have the same **Sort**. So do **Agreements**, **Sent copies**, **Photos** and **Painted maps**.
 
 :::example The Jobs list, sorted by address
 **Sort** {{chip:gray|Newest first}} {{chip:blue|By address}}
@@ -74,6 +74,10 @@ A job and a bid stand under their own address. An estimate stands under the addr
 
 A supply invoice stands under the address of each job it is split over. An invoice split over two jobs shows under both addresses. An invoice with no job stands under **No address**.
 
+An agreement stands under the site its paper names. An agreement that names no site stands under its job's address.
+
+A photo, a painted map and a sent copy stand under the address of their job or bid. A sent copy about two jobs shows under both addresses. A task card's photo has no job, so that photo stands under **No address**.
+
 ## Two spellings of one place
 
 An address typed two ways still stands under one heading. The app reads *Trl* and *Trail* as the same word. A zip code at the end makes no difference.
@@ -84,6 +88,6 @@ Some places are written in ways the app cannot match by itself. The office answe
 
 A row with no address is not dropped. That row stands under the last heading, **No address**. The heading says how many rows name no address.
 
-## The newest 200 rows
+## A sorted list holds only what it read
 
-Each list holds its newest 200 rows. The line over a sorted list says so when the list is cut there. An older row at the same address is not on that list. Press **Find by address…** to see the older jobs, bids and estimates at one address.
+The Records lists hold their newest 200 rows. Agreements, Photos and Sent copies hold the rows read so far. The line over a sorted list says so when the list is cut there. An older row at the same address is not on that list. Press **Find by address…** to see the older jobs, bids and estimates at one address.

@@ -26,5 +26,23 @@ export const estimateRowAddresses = (row: { for_address?: MaybeText; jobs_ledger
 export const supplyInvoiceRowAddresses = (row: { supply_house_invoice_job_allocations?: ReadonlyArray<{ jobs_ledger?: { job_address?: MaybeText } | null }> | null }): ReadonlyArray<MaybeText> =>
   (Array.isArray(row.supply_house_invoice_job_allocations) ? row.supply_house_invoice_job_allocations : []).map((a) => a.jobs_ledger?.job_address ?? null)
 
+/** An agreement is at the site its paper names, or else at its job's address. A paper that names a development alone has no address. */
+export const agreementRowAddresses = (row: { site_address?: MaybeText; job_address?: MaybeText }): ReadonlyArray<MaybeText> => [(row.site_address ?? '').trim() ? row.site_address : row.job_address]
+
+type MaybeId = string | null | undefined
+type Thing = { kind: 'job' | 'bid'; id: MaybeId }
+
+/** A photo hangs off its job or its bid. A task card's photo hangs off neither. */
+export const photoRowThings = (row: { job_id?: MaybeId; bid_id?: MaybeId }): ReadonlyArray<Thing> => [
+  { kind: 'job', id: row.job_id },
+  { kind: 'bid', id: row.bid_id },
+]
+
+/** A painted map hangs off its job. A development's map, and one on no job, has no address of its own. */
+export const paintedMapRowThings = (row: { jobId?: MaybeId }): ReadonlyArray<Thing> => [{ kind: 'job', id: row.jobId }]
+
+/** A sent copy hangs off the jobs and the bid it is about. */
+export const sentCopyLineThings = (line: { row: { jobIds?: ReadonlyArray<MaybeId> | null; bidId?: MaybeId } }): ReadonlyArray<Thing> => [...(line.row.jobIds ?? []).map((id): Thing => ({ kind: 'job', id })), { kind: 'bid', id: line.row.bidId }]
+
 /** A ledger row's key in its list. */
 export const ledgerRowId = (row: { id: string }): string => row.id

@@ -31,8 +31,18 @@ export function AddressSortControl({ on, onChange }: { on: boolean; onChange: (o
   )
 }
 
-/** The line over a sorted list: how many addresses, what is last, and whether the list was cut. Nothing while the sort is off. */
-export function AddressSortSentence({ text }: { text: string }) {
+/**
+ * The line over a sorted list: how many addresses, what is last, and whether the list was cut. Nothing while the sort
+ * is off. When the addresses on file did not read, the reason stands here instead, and the list is as it came.
+ */
+export function AddressSortSentence({ text, failure }: { text: string; failure?: string | null }) {
+  if (failure) {
+    return (
+      <p role="alert" data-testid="documents-address-sort-failed" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-red-700)' }}>
+        {failure}
+      </p>
+    )
+  }
   if (!text) return null
   return (
     <p data-testid="documents-address-sort-line" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>

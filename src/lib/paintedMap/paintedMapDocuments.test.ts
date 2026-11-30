@@ -57,7 +57,7 @@ describe('every painted map, as the Documents page lists them', () => {
 
   it('keeps the read\'s order and says where each map is, what is on it and who painted it', () => {
     expect(rows.map((r) => r.id)).toEqual(['way', 'site', 'hidden', 'loose'])
-    expect(rows[0]).toEqual({ id: 'way', name: 'The way in', where: 'J14 · Juniper Ridge', holds: 'about 830 ft · 2 places', painted: 'Painted by Dana on Nov 13.', words: 'Start at the truck gate.' })
+    expect(rows[0]).toEqual({ id: 'way', name: 'The way in', where: 'J14 · Juniper Ridge', holds: 'about 830 ft · 2 places', painted: 'Painted by Dana on Nov 13.', words: 'Start at the truck gate.', jobId: 'job-14' })
     expect(rows[1]?.where).toBe('Juniper Ridge, every lot')
   })
 

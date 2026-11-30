@@ -8,6 +8,9 @@ import {
   BY_ADDRESS_WORDS,
   NO_PLACES,
   addressBandWords,
+  addressBands,
+  addressesByThing,
+  thingAddresses,
   addressLines,
   addressScope,
   byAddressSentence,
@@ -163,6 +166,31 @@ describe('the lines a list draws', () => {
     ])
     expect(new Set(lines.map((l) => l.id)).size).toBe(4)
     expect(lines[0]?.id).toBe(`${key(QUARRY)}|inv1`)
+  })
+})
+
+describe('a row that hangs off a job or a bid', () => {
+  const byThing = addressesByThing([
+    { kind: 'job', id: 'j1', address: `  ${QUARRY}  `, developmentId: null },
+    { kind: 'job', id: 'j2', address: null, developmentId: null },
+    { kind: 'bid', id: 'b1', address: CANYON, developmentId: null },
+  ])
+
+  it('is at its job’s or its bid’s address, and at none when that has no address', () => {
+    expect(thingAddresses([{ kind: 'job', id: 'j1' }], byThing)).toEqual([QUARRY])
+    expect(thingAddresses([{ kind: 'job', id: 'j1' }, { kind: 'bid', id: 'b1' }], byThing)).toEqual([QUARRY, CANYON])
+    expect(thingAddresses([{ kind: 'job', id: 'j2' }, { kind: 'job', id: null }, { kind: 'bid', id: 'j1' }], byThing)).toEqual([])
+    expect(thingAddresses([], byThing)).toEqual([])
+  })
+
+  it('a list that is not a table takes the groups as bands, the last one named No address', () => {
+    const photos = [{ id: 'p1', on: [{ kind: 'job' as const, id: 'j1' }] }, { id: 'p2', on: [{ kind: 'job' as const, id: 'j2' }] }, { id: 'p3', on: [{ kind: 'bid' as const, id: 'b1' }] }]
+    const bands = addressBands(groupByAddress(photos, (p) => thingAddresses(p.on, byThing)))
+    expect(bands.map((b) => [b.key, b.label, b.rows.map((r) => r.id)])).toEqual([
+      [`at:${key(QUARRY)}`, QUARRY, ['p1']],
+      [`at:${key(CANYON)}`, CANYON, ['p3']],
+      ['no-address', BY_ADDRESS_WORDS.noAddress, ['p2']],
+    ])
   })
 })
 
