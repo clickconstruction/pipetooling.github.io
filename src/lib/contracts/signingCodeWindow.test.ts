@@ -1,0 +1,244 @@
+/**
+ * The window that shows a signing code (punch list #458, step 6): the site a job's code names, the paper it opens on,
+ * the list under the code and its words. Every name, company and address here is made up.
+ */
+import { describe, expect, it } from 'vitest'
+import { plainSentence } from '../valuesInPlace'
+import { plainWordsFailures } from '../plainWords'
+import { paperSiteColumns } from '../addresses/paperSite'
+import type { BookPaperRow } from '../jobs/jobPapers'
+import { SIGNING_CODE_WORDS, signingCodeNoWords } from '../../../supabase/functions/_shared/signingCode'
+import { quickSendNoContentWords } from '../contractsQuickSend'
+import {
+  JOB_CODE_NO_ADDRESS,
+  SHOW_SIGNING_CODE_LABEL,
+  SIGNING_CODE_WINDOW_WORDS,
+  codeCounts,
+  codeCountsWords,
+  codeEndsWords,
+  codeHasEnded,
+  codeInPersonUrl,
+  codeIsFullWords,
+  codeLineWords,
+  codeLines,
+  codePaperChoices,
+  codePaperStart,
+  codeSiteColumns,
+  codeSiteLabel,
+  codeTakeBackConfirm,
+  codeUnwitnessed,
+  jobCodeSite,
+  shownCodeOf,
+  witnessLabel,
+  witnessedWords,
+  type CodePaperRow,
+} from './signingCodeWindow'
+
+const book = (over: Partial<BookPaperRow> & { id: string; document_name: string }): BookPaperRow => ({ book_body_html: '<p>The words.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null, book_version_date: '2026-11-01', updated_at: '2026-11-01T00:00:00Z', tags: [], flow_kind: null, ...over }) as BookPaperRow
+const BOOK: BookPaperRow[] = [
+  book({ id: 'b-secrecy-old', document_name: 'Site secrecy agreement', book_version_date: '2026-10-01', tags: ['secrecy'] }),
+  book({ id: 'b-secrecy', document_name: 'Site secrecy agreement', book_version_date: '2026-11-20', tags: ['secrecy'] }),
+  book({ id: 'b-nda', document_name: 'Vendor NDA' }),
+  book({ id: 'b-form', document_name: 'W-9', form_template_id: 'form-1', book_body_html: null }),
+  book({ id: 'b-empty', document_name: 'Empty paper', book_body_html: '  ' }),
+  book({ id: 'b-blank', document_name: 'Blank paper', book_body_html: '<p>For {code_name}.</p>', tags: ['secrecy'] }),
+  book({ id: 'b-flow', document_name: 'Flow paper', flow_kind: 'sub' }),
+  book({ id: 'b-settings', document_name: 'Sub NDA', book_body_html: null, settings_def: { topics: [] } }),
+  book({ id: 'b-link', document_name: 'Linked paper', book_body_html: null, canonical_document_url: 'https://example.com/paper.pdf' }),
+]
+
+const row = (over: Partial<CodePaperRow> & { id: string }): CodePaperRow => ({ status: 'sent', created_at: '2026-11-30T20:14:00Z', signer_name: 'Lena Park', signer_printed_name: null, signing_for: null, party_name: 'Lena Park', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, witnessed_at: null, ...over })
+
+describe('the site a job’s code names', () => {
+  it('is the job’s address, in the columns a sent paper uses, with the print off', () => {
+    const got = jobCodeSite({ job_address: ' 118 Old Quarry Trl, Sampleton, TX ' })
+    expect(got.dead).toBeNull()
+    expect(got.site).toMatchObject({ kind: 'address', address: '118 Old Quarry Trl, Sampleton, TX' })
+    expect(codeSiteColumns(got.site)).toEqual(paperSiteColumns(got.site, false))
+    expect(codeSiteColumns(got.site).site_prints_address).toBe(false)
+    expect(codeSiteLabel(got.site)).toBe('118 Old Quarry Trl, Sampleton, TX')
+  })
+
+  it('is none for a job with no address, and the press says why', () => {
+    for (const job_address of [null, undefined, '', '   ']) expect(jobCodeSite({ job_address })).toEqual({ site: null, dead: JOB_CODE_NO_ADDRESS })
+    expect(plainWordsFailures(JOB_CODE_NO_ADDRESS)).toEqual([])
+  })
+
+  it('says a development by its name, and no site as No site', () => {
+    expect(codeSiteLabel({ kind: 'development', developmentId: 'd1', name: 'Old Quarry Ranch' })).toBe('Old Quarry Ranch')
+    expect(codeSiteLabel(null)).toBe('No site')
+    expect(codeSiteColumns(null)).toEqual({ site_development_id: null, site_address_key: null, site_address: null, site_prints_address: false })
+  })
+})
+
+describe('the papers a code can carry', () => {
+  const { usable, held } = codePaperChoices(BOOK)
+
+  it('are any of the library’s papers a send can send, a form and a link among them, each at its newest copy, by name', () => {
+    expect(usable).toEqual([
+      { id: 'b-blank', name: 'Blank paper', secrecy: true },
+      { id: 'b-link', name: 'Linked paper', secrecy: false },
+      { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true },
+      { id: 'b-nda', name: 'Vendor NDA', secrecy: false },
+      { id: 'b-form', name: 'W-9', secrecy: false },
+    ])
+  })
+
+  it('leaves off an empty paper and one built from a job’s settings, each with the reason, and offers a paper with a blank', () => {
+    expect(held).toEqual([
+      { name: 'Empty paper', why: signingCodeNoWords('Empty paper') },
+      { name: 'Sub NDA', why: SIGNING_CODE_WORDS.settings },
+    ])
+    expect(signingCodeNoWords('Empty paper')).toBe(quickSendNoContentWords('Empty paper'))
+  })
+
+  it('never offers a paper the flow editor added', () => {
+    expect([...usable.map((c) => c.name), ...held.map((h) => h.name)]).not.toContain('Flow paper')
+  })
+
+  it('is nothing for an empty library', () => {
+    expect(codePaperChoices([])).toEqual({ usable: [], held: [] })
+  })
+})
+
+describe('the paper a code opens on', () => {
+  // One usable secrecy paper: the book without the second one.
+  const { usable } = codePaperChoices(BOOK.filter((b) => b.id !== 'b-blank'))
+
+  it('is the paper the site already asks, matched by name to its newest copy', () => {
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-secrecy-old', lastShownId: 'b-nda' })).toEqual({ choice: { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true }, why: 'site' })
+  })
+
+  it('else the one this person showed last', () => {
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: null, lastShownId: 'b-nda' })).toEqual({ choice: { id: 'b-nda', name: 'Vendor NDA', secrecy: false }, why: 'last' })
+  })
+
+  it('else the only usable paper ticked Secrecy agreement', () => {
+    expect(codePaperStart({ book: BOOK, usable })).toEqual({ choice: { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true }, why: 'only' })
+  })
+
+  it('passes over a paper a code cannot carry, and one that left the library', () => {
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-empty', lastShownId: 'gone' })?.why).toBe('only')
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-settings' })?.why).toBe('only')
+  })
+
+  it('asks once when two secrecy papers are usable, or none is', () => {
+    const two = codePaperChoices([...BOOK, book({ id: 'b-mutual', document_name: 'Mutual secrecy agreement', tags: ['secrecy'] })]).usable
+    expect(codePaperStart({ book: BOOK, usable: two })).toBeNull()
+    expect(codePaperStart({ book: BOOK, usable: usable.filter((c) => !c.secrecy) })).toBeNull()
+    expect(codePaperStart({ book: [], usable: [] })).toBeNull()
+  })
+})
+
+describe('the code the window holds', () => {
+  it('is read from the function’s answer', () => {
+    expect(shownCodeOf({ ok: true, code_id: 'c1', url: 'https://app.example.com/contract/code?c=abc', ends_at: '2026-11-30T21:14:00.000Z', document_name: 'Vendor NDA' })).toEqual({ codeId: 'c1', url: 'https://app.example.com/contract/code?c=abc', endsAt: '2026-11-30T21:14:00.000Z', paperName: 'Vendor NDA' })
+  })
+
+  it('is none when the answer is not one', () => {
+    expect(shownCodeOf({ ok: true, code_id: 'c1' })).toBeNull()
+    expect(shownCodeOf({ ok: false, code_id: 'c1', url: 'u', ends_at: 'e' })).toBeNull()
+    expect(shownCodeOf(null)).toBeNull()
+  })
+
+  it('opens on our own phone with the in-person mark', () => {
+    expect(codeInPersonUrl('https://app.example.com/contract/code?c=abc')).toBe('https://app.example.com/contract/code?c=abc&inperson=1')
+    expect(codeInPersonUrl('https://app.example.com/contract/code')).toBe('https://app.example.com/contract/code?inperson=1')
+  })
+
+  it('has ended once someone ended it or its hour is up, by the row when it reads and the clock when it does not', () => {
+    const endsAt = '2026-11-30T21:14:00.000Z'
+    const now = Date.parse('2026-11-30T20:30:00.000Z')
+    expect(codeHasEnded({ ends_at: endsAt, ended_at: null }, endsAt, now)).toBe(false)
+    expect(codeHasEnded({ ends_at: endsAt, ended_at: '2026-11-30T20:20:00.000Z' }, endsAt, now)).toBe(true)
+    expect(codeHasEnded(null, endsAt, now)).toBe(false)
+    expect(codeHasEnded(null, endsAt, Date.parse(endsAt))).toBe(true)
+  })
+
+  it('says when it ends, in the company’s zone, and that the signer reads no site', () => {
+    expect(plainSentence(codeEndsWords('2026-11-30T21:14:00.000Z'))).toBe('The signer reads nothing about the site. The code ends when you close this window, or at 3:14 PM.')
+    expect(plainSentence(codeEndsWords('soon'))).toBe('The signer reads nothing about the site. The code ends when you close this window, or in an hour.')
+  })
+})
+
+describe('the list under the code', () => {
+  const rows: CodePaperRow[] = [
+    row({ id: 'started', created_at: '2026-11-30T20:20:00Z', signer_name: 'Sam Ortiz', party_name: 'Sam Ortiz' }),
+    row({ id: 'reading', signer_name: 'Omar Reyes', signing_for: 'Reyes Drywall', party_name: 'Reyes Drywall', signer_last_viewed_at: '2026-11-30T20:19:00Z' }),
+    row({ id: 'signed', status: 'signed', signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park', signing_for: 'Tallgrass Supply Co.', party_name: 'Tallgrass Supply Co.', signer_last_viewed_at: '2026-11-30T20:15:00Z', signer_consented_at: '2026-11-30T20:16:00Z', signed_at: '2026-11-30' }),
+    row({ id: 'seen', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Northgate Electric', signing_for: 'Northgate Electric', signer_consented_at: '2026-11-30T20:17:00Z', witnessed_at: '2026-11-30T20:18:00Z' }),
+    row({ id: 'replaced', status: 'superseded' }),
+  ]
+  const lines = codeLines(rows)
+
+  it('is one line a paper that is out or signed, newest first', () => {
+    expect(lines.map((l) => l.id)).toEqual(['started', 'reading', 'seen', 'signed'])
+  })
+
+  it('says where each stands, who, and their company', () => {
+    expect(lines.map((l) => [l.state, l.name, l.company, l.witnessed])).toEqual([
+      ['started', 'Sam Ortiz', null, false],
+      ['reading', 'Omar Reyes', 'Reyes Drywall', false],
+      ['signed', 'Dana Whitfield', 'Northgate Electric', true],
+      ['signed', 'Lena M. Park', 'Tallgrass Supply Co.', false],
+    ])
+  })
+
+  it('words each line with its time in the company’s zone', () => {
+    expect(lines.map((l) => [codeLineWords(l).chip, plainSentence(codeLineWords(l).detail)])).toEqual([
+      ['Started', 'Typed in at 2:20 PM. The paper is not opened yet.'],
+      ['Reading', 'Opened the paper at 2:19 PM.'],
+      ['Signed, seen', 'Signed at 2:17 PM.'],
+      ['Signed', 'Signed at 2:16 PM.'],
+    ])
+  })
+
+  it('still words a line whose row keeps no moment', () => {
+    const bare = codeLines([row({ id: 'x', created_at: null }), row({ id: 'y', status: 'signed', created_at: null, signer_name: null, party_name: null })])
+    expect(bare.map((l) => [l.name, plainSentence(codeLineWords(l).detail)])).toEqual([
+      ['Lena Park', 'The paper is not opened yet.'],
+      ['Someone', 'It is signed.'],
+    ])
+  })
+
+  it('counts them, with each count marked', () => {
+    expect(codeCounts(lines)).toEqual({ signed: 2, reading: 1, started: 1 })
+    expect(plainSentence(codeCountsWords(lines))).toBe('2 signed, 1 reading, 1 not opened yet.')
+    expect(codeCountsWords(lines)).not.toBe(plainSentence(codeCountsWords(lines)))
+    expect(codeCountsWords([])).toBe('')
+  })
+
+  it('offers one press for the signed lines nobody has seen signed, and names its count', () => {
+    expect(codeUnwitnessed(lines)).toBe(1)
+    expect(witnessLabel(1)).toBe('I saw this person sign')
+    expect(witnessLabel(3)).toBe('I saw these 3 sign')
+    expect(witnessedWords(1)).toBe('Kept. You saw 1 person sign.')
+    expect(witnessedWords(2)).toBe('Kept. You saw 2 people sign.')
+  })
+
+  it('says when the code has made every paper it may', () => {
+    expect(codeIsFullWords(24)).toBe('')
+    expect(codeIsFullWords(null)).toBe('')
+    expect(codeIsFullWords(25)).toBe('This code has made 25 papers, the most one code makes. Show a new code for anyone else.')
+  })
+
+  it('confirms a take-back in words that say what goes', () => {
+    expect(codeTakeBackConfirm({ name: 'Omar Reyes' }, 'Vendor NDA')).toEqual({
+      title: 'Take it back: Vendor NDA',
+      message: 'This deletes the copy of Vendor NDA that Omar Reyes started. Their signing link stops working. Nobody is emailed. It cannot be undone.',
+      confirmLabel: 'Take back the paper',
+      danger: true,
+    })
+  })
+})
+
+describe('the words', () => {
+  it('name the press', () => {
+    expect(SHOW_SIGNING_CODE_LABEL).toBe('Show a signing code')
+  })
+
+  it('are plain', () => {
+    const W = SIGNING_CODE_WINDOW_WORDS
+    for (const line of [W.whichPaperLead, W.noPaper, W.pressLead, W.empty, W.takeBackWho, W.endedLead, W.notLive, W.seen, codeIsFullWords(25), plainSentence(codeEndsWords('2026-11-30T21:14:00.000Z'))]) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})

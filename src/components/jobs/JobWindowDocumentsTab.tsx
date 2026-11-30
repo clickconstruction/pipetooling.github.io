@@ -27,6 +27,8 @@ import { normalizeAddressKey } from '../../lib/developments/notInIt'
 import { paperSiteOfEntry } from '../../lib/addresses/paperSite'
 import { readAddressReach } from '../../lib/addresses/addressReachIo'
 import { SiteAskPress } from '../developments/SiteAskPress'
+import { SigningCodePress } from '../contracts/SigningCodePress'
+import { jobCodeSite } from '../../lib/contracts/signingCodeWindow'
 import { JobDocumentsLienPaper } from './JobDocumentsLienPaper'
 import { JobDocumentsSent } from './JobDocumentsSent'
 import { JobDocumentsTestReports } from './JobDocumentsTestReports'
@@ -71,6 +73,8 @@ import { MoneyText } from '../Money'
 
 /** One step above the job window's overlay (1010) and its form's nested overlays. */
 const AIA_FROM_JOB_WINDOW_Z_INDEX = 1030
+/** The signing code's window, over this job's own (punch list #458). */
+const SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX = 1100
 
 const th: CSSProperties = { textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', padding: '0.3rem 0.5rem', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
 const td: CSSProperties = { padding: '0.45rem 0.5rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem', verticalAlign: 'middle' }
@@ -107,6 +111,8 @@ export function JobWindowDocumentsTab({
   const loneSiteAddress = secrecyDoor?.mode === 'door' && 'address' in secrecyDoor.site ? secrecyDoor.site.address : ''
   const loneSite = useMemo(() => (loneSiteAddress ? paperSiteOfEntry({ key: normalizeAddressKey(loneSiteAddress), address: loneSiteAddress }) : null), [loneSiteAddress])
   const readLoneSiteReach = useCallback(() => readAddressReach(loneSiteAddress), [loneSiteAddress])
+  // The site a signing code shown from this job names (punch list #458): the job's own address, in a development or not.
+  const codeSite = useMemo(() => jobCodeSite({ job_address: job.job_address }), [job.job_address])
   // Raised when the ask window closes, so the site's papers read again with what it sent.
   const [sitePapersLook, setSitePapersLook] = useState(0)
   const [apps, setApps] = useState<SavedPayApplication[] | null>(null)
@@ -406,6 +412,10 @@ export function JobWindowDocumentsTab({
       {/* Ask every outside company on this site (punch list #439): a lone job's site is its address, and this tab is its door, as
           the development's page is for a job in one. The office's four roles. The site's jobs and bids are read when the window opens. */}
       {loneSite ? <SiteAskPress role={role} site={loneSite} readReach={readLoneSiteReach} boxed={false} testId="job-site-ask" onAsked={() => setSitePapersLook((n) => n + 1)} onOpenChange={onOverlayOpenChange} /> : null}
+
+      {/* Show a signing code (punch list #458): one code for everyone at the table, for the job's own address. The office's four
+          roles. A job with no address has a dead press that says why. The window stands above this job's own. */}
+      <SigningCodePress role={role} site={codeSite.site} dead={codeSite.dead} boxed={false} testId="job-signing-code" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} onChanged={() => setSitePapersLook((n) => n + 1)} />
 
       <JobDocumentsTestReports job={job} />
 

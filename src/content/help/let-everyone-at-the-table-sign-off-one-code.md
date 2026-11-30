@@ -1,0 +1,88 @@
+---
+title: let everyone at the table sign off one code
+category: Office
+roles: dev, master_technician, assistant, controller
+keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal
+order: 76
+---
+Use a signing code when several people are in front of you. You show one code, and each person signs on their own phone.
+
+For one person you have already named, see [Let someone scan a code and sign](/help/find-an-agreement-we-sent-or-signed#let-someone-scan-a-code-and-sign).
+
+## Show the code
+
+1. Open the job and go to its **Documents** tab.
+2. Find **Signing code**.
+3. Press {{button:outline|Show a signing code}}. The code is on your screen at once.
+4. Turn your screen to the people with you.
+
+The window says which paper the code asks for. The window also says which site the papers name. That site is the job's address.
+
+A job with no address has a dead press. Add the address first.
+
+## What each person does
+
+1. The person points a phone's camera at the code.
+2. The person types a full name, and a company if there is one.
+3. The person types an email or a mobile number.
+4. The person presses **Read the paper**, reads the paper and signs.
+
+The page a signer sees names our company, you and the paper. The page never names the site.
+
+The signed copy goes to the email the signer typed. Nobody is texted.
+
+## Watch the list
+
+The list under the code fills in by itself. You press nothing.
+
+:::example What a line says
+{{chip:yellow|Started}} Sam Ortiz typed in. The paper is not opened yet.
+
+{{chip:blue|Reading}} Omar Reyes opened the paper.
+
+{{chip:green|Signed}} Lena Park signed.
+:::
+
+Each paper is also on Documents → Signatures → Agreements, like any paper you send.
+
+You get a push and an email for each signature.
+
+## Say that you saw them sign
+
+Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
+
+The app keeps you as the witness on each of those papers. You never have to press it.
+
+## Change the paper
+
+Press the paper's name beside **Paper**. Pick another paper and press **Keep**. The code on your screen ends and a new one shows.
+
+The window asks **Which paper?** when the app cannot tell which paper you want.
+
+Any paper you can send can go off a code, a form too.
+
+A paper with a blank needs the blank's value first. The window says which blank has none and where to set it.
+
+## When their phone has no signal
+
+Press **Sign on this phone**. The same page opens on your phone in a new tab.
+
+Hand your phone over. The paper is kept as signed in person.
+
+## End the code
+
+The code works while its window is open, for one hour at the most.
+
+Press **End the code**, or close the window. The code stops working at once.
+
+Someone who already typed in keeps their own signing link for 14 days. Ending the code does not stop them.
+
+A scan of a code that has ended reads *This code has ended*.
+
+One code makes 25 papers at the most. Show a new code for anyone after that.
+
+## Take a paper back
+
+A dev or the controller sees **Take it back** on a line that is not signed. The press deletes that paper and ends its link.
+
+A signed paper is kept.
