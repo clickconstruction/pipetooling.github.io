@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QuickSendBookRow, QuickSendPersonRow } from './contractsQuickSend'
 import { quickSendPlan } from './contractsQuickSend'
-import { SEND_WORDING_WORDS, quickSendWordingAsk, quickSendWordingAskFor, todaysWordingPlan, wordingDiffers, wordingForCompare } from './contractsSendWording'
+import { SEND_WORDING_WORDS, quickSendWordingAsk, quickSendWordingAskFor, todaysWordingPlan, wordingAskForCopy, wordingDiffers, wordingForCompare } from './contractsSendWording'
 import { plainWordsFailures } from './plainWords'
 
 const book = (over: Partial<QuickSendBookRow> = {}): QuickSendBookRow => ({ id: 'book-1', document_name: 'Vendor NDA', book_body_html: '<p>Today’s placeholder words.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null, book_version_date: null, ...over }) as QuickSendBookRow
@@ -82,6 +82,22 @@ describe('the ask for a send that lands on a copy that is there', () => {
   it('another copy of the person’s is never taken for today’s wording', () => {
     // With no library paper the send's own source falls back to a copy of the person's. That is not today's wording.
     expect(quickSendWordingAskFor({ docId: 'copy-1', documentName: 'Vendor NDA', templateDocuments: [], personDocuments: [...docs, copy({ id: 'copy-3', signing_body_html: '<p>Yet other words.</p>' })] })).toBeNull()
+  })
+})
+
+describe('one copy read by itself, as a paper’s own Send again reads it', () => {
+  it('asks for an unsigned copy whose words differ from the library’s paper of its name', () => {
+    expect(wordingAskForCopy({ copy: copy(), templateDocuments: [book()] })).toEqual({ docId: 'copy-1', source })
+    expect(wordingAskForCopy({ copy: copy({ status: 'unsent' }), templateDocuments: [book()] })).toEqual({ docId: 'copy-1', source })
+  })
+
+  it('asks nothing for the same words, a signed copy, no copy, or a library with no words under that name', () => {
+    expect(wordingAskForCopy({ copy: copy({ signing_body_html: source.signingBodyHtml }), templateDocuments: [book()] })).toBeNull()
+    expect(wordingAskForCopy({ copy: copy({ status: 'signed' }), templateDocuments: [book()] })).toBeNull()
+    expect(wordingAskForCopy({ copy: null, templateDocuments: [book()] })).toBeNull()
+    expect(wordingAskForCopy({ copy: copy(), templateDocuments: [] })).toBeNull()
+    expect(wordingAskForCopy({ copy: copy(), templateDocuments: [book({ document_name: 'Another paper' })] })).toBeNull()
+    expect(wordingAskForCopy({ copy: copy(), templateDocuments: [book({ book_body_html: null, form_template_id: 'form-1' })] })).toBeNull()
   })
 })
 
