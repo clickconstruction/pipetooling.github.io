@@ -4,7 +4,7 @@ import { readPartyShortLists, searchPartyCustomers, type PartyShortLists } from 
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperChipFloor, partyFindTakesCursor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 
 /**
  * Send a paper's second window: **Who is it with?** (punch list #403, step 3). It finds a person or a company: the
@@ -14,7 +14,8 @@ import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/
  * The short lists are read once when the window opens. A customer is asked of the database as the office types, once
  * the typing rests. Nothing is written here. People → Contracts keeps its own roster picker.
  *
- * On a phone the × is a thumb's square and each chip stands a fingertip tall (`lib/documents/agreementsPhonePress.ts`).
+ * On a phone the × is a thumb's square and each chip stands a fingertip tall (`lib/documents/agreementsPhonePress.ts`),
+ * and the find box does not take the cursor as the window opens, so the keyboard stays down and the list shows.
  */
 
 const TAG: Record<PartyRow['tone'], CSSProperties> = {
@@ -135,7 +136,8 @@ export function PaperPartyPicker({
           onChange={(e) => setTyped(e.target.value)}
           placeholder="Find a person or a company"
           aria-label="Find a person or a company"
-          autoFocus
+          // A desk types a name at once. A phone keeps its keyboard down, so the list shows (finding 637).
+          autoFocus={partyFindTakesCursor(narrow)}
           style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)', ...paperBoxFloor(narrow) }}
         />
         <div role="group" aria-label="Who to list" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', margin: '0.5rem 0 0.35rem' }}>

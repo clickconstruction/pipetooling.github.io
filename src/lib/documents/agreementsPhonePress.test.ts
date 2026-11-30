@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PHONE_PRESS_MIN_HEIGHT } from '../phonePress'
-import { FIND_AGREEMENT_HINT, PARTY_PICKER_CLOSE_DRAWN, findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor, partyPickerClosePress, PHONE_BOX_TYPE_SIZE, paperBoxFloor } from './agreementsPhonePress'
+import { FIND_AGREEMENT_HINT, PARTY_PICKER_CLOSE_DRAWN, findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor, partyPickerClosePress, PHONE_BOX_TYPE_SIZE, paperBoxFloor, partyFindTakesCursor } from './agreementsPhonePress'
 
 describe('the Agreements presses on a phone', () => {
   it('stands every press a fingertip tall at a phone width, by the app\'s one height', () => {
@@ -58,5 +58,12 @@ describe('the Agreements presses on a phone', () => {
     expect(findAgreementHint(true)).toBe('Customer, job, person or paper')
     // Measured at the page's 16 px: the long hint is 461 px and the short one 225, in a box that holds 293 at 375 px.
     expect(findAgreementHint(true).length).toBeLessThan(FIND_AGREEMENT_HINT.desk.length / 2)
+  })
+})
+
+describe('the find box in Who is it with? (finding 637)', () => {
+  it('takes the cursor at a desk and leaves it on a phone, where it would raise the keyboard over the list', () => {
+    expect(partyFindTakesCursor(false)).toBe(true)
+    expect(partyFindTakesCursor(true)).toBe(false)
   })
 })
