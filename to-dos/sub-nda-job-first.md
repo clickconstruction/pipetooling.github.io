@@ -2,7 +2,7 @@
 name: "Sub NDA, job first: the builder opens on the job, a GC's levels wait on our review, and Needs you says who approves"
 number: 456
 group: ready
-status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered fifteen calls in the thread, and **Approve on their word** was drawn and added at their word · steps 1 and 2 are built (v2.9039, v2.9045): the Sub NDA opens on **Which job?**, and each job's line leads with its address and says how far its paper has come
+status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered fifteen calls in the thread, and **Approve on their word** was drawn and added at their word · steps 1, 2 and 3 are built (v2.9039, v2.9045, v2.9048): the Sub NDA opens on **Which job?**, each job's line leads with its address and says how far its paper has come, and a picked job's GC can be asked about that job
 summary: >
   Documents → Document builder → Sub NDA opens on the builder's own words: the map, the walk and
   Publish. It asks for no job, makes no paper and asks nobody to sign. The road that does make a job's
@@ -12,7 +12,7 @@ summary: >
   controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
   word. Any words on one job's paper can be changed for that job. Every paper for one address can be found
   by that address. The builder's standard words move behind one quiet press.
-next: Build step 3 of *The plan*, ask the GC for the picked job. Steps 1 and 2 are built (v2.9039, v2.9045). On prod the Contract library holds no paper built from settings, so no pick opens a window there until it has one, or until step 7 joins the two stores.
+next: Build step 4 of *The plan*, the standing and the review of a GC's levels. Steps 1, 2 and 3 are built (v2.9039, v2.9045, v2.9048). On prod the Contract library holds no paper built from settings, so no pick opens a window there until it has one, or until step 7 joins the two stores.
 size: L as eight steps (S · S · M · M · M with a migration · L, not sized · L with a migration · M to L, not sized), each alone
 blocker: none for steps 1 to 4
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
@@ -118,11 +118,11 @@ Today only Documents → Agreements has this, as **Find by site…** (`Documents
 
 ## The plan
 
-Smallest first. Each step is its own PR, cut from fresh `main`. Steps 1 and 2 are built (v2.9039, v2.9045).
+Smallest first. Each step is its own PR, cut from fresh `main`. Steps 1, 2 and 3 are built (v2.9039, v2.9045, v2.9048).
 
 1. **Open on the job, not the words** (S, client only). **Built, v2.9039.** The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind **Change the builder's standard words**, and the address keeps it (`?tab=builder&builder=sub-nda`, with a key for the standard words). It touches `DocumentsBuilderTab.tsx` and mounts `JobPaperSettingsWindow`. The standard words screen says its words do not reach a job's paper yet.
 2. **Each job's line says how far its paper has come** (S, client only). **Built, v2.9045.** From rows the job road keeps. The line leads with the job's address, and the box finds a job by its address. The list is jobs with a GC, newest first, with a box to find any other.
-3. **Ask the GC from step 2** (M, client only for a dev). The send that exists, made for the picked job, so its row keeps `about_job_id`. The job's line then reads *Asked the GC*.
+3. **Ask the GC from step 2** (M, client only for a dev). **Built, v2.9048.** The send that exists, made for the picked job, so its row keeps `about_job_id`. The job's line then reads *Asked the GC*.
 4. **The standing and the review** (M). *The GC's levels wait on you* on the job's line, step 3 opened on their picks with the column beside the paper's, **Keep these levels**, **Decline their levels**. Read first how a GC's picks, made on the builder's published words, map onto the job's settings list: the two stores are not joined, so the topics must be matched by key and a topic one side lacks must be said. A keep and a decline need a home: whether the picks' row takes it or a new one does was not decided.
 5. **Needs you by role, the screen for the office, and Approve on their word** (M, with one migration). The record of an approval on someone's word shows on the paper, on its line in Documents → Agreements and on the job's Activity. Two wordings of the line for a GC's first levels. The screen opens to the controller, an assistant and a Leader. The migration lets those three read a GC's picks, and keeps whose word an approval was, who entered it, and the named person's answer. `docs/ACCESS_CONTROL.md` changes with it. The Document builder tab's other builders stay a dev's.
 6. **Words changed for one job** (L, not sized). Any words on a job's paper can be pressed and changed for that job. A job's paper is put together from the library's clauses today (`src/lib/contracts/assemble.ts`), so changed words need a home on the job's paper, and a signed copy must keep the words it was signed with. A change after someone signed makes a new version, and the person who made it picks who signs it: everyone again, or only new signers. With it, every prompt that asks whether an attorney read the words comes off this road: the builder's header mark, the settings page's warning and the database's refusal. Read first: what the settings page warns since v2.8842, and the held migration of card #389 that lifts the database's refusal.
@@ -188,4 +188,12 @@ What step 2 found:
 - **Levels set has no row today.** A job's levels are set by the press that requires its paper, so today's rows give three of the five states. The kernel (`src/lib/documentBuilder/jobFirstStanding.ts`) carries *The GC's levels wait on you* and *Levels set*, fed by two facts that step 4 fills.
 - **One live send a GC.** The database keeps one live send of the builder to a GC, about one job or about all their jobs, and a second ask moves it. Step 3 has to say which job a GC's send leaves, or the send has to become one a job, which owes a migration and a deploy. Not decided.
 
-Steps 3 to 8 are not built. Fifteen calls are answered and none is open.
+**Step 3 is built (v2.9048).** A pick on a job with no paper shows the second step, **Who sets the levels?**, under the job's line: **Set them myself** opens the job's settings window (`&set=mine`), and **Ask the GC** sends the builder to the job's GC about that job, so the send's row keeps `about_job_id` and the line reads *Asked the GC*. A job that already requires its paper opens its window at once. Looked at on the dev server over live data with no send pressed.
+
+What step 3 found, and left as it is:
+
+- **One live send a GC.** Asking a GC about a second job moves their builder off the first. The ask says which job it leaves and asks first. One send a GC a job owes a migration and a function deploy, and it matters most to step 4, since a GC's picks hang off the send: a GC with two jobs can hold picks for one of them at a time.
+- **Every send takes *Send it anyway*.** The Sub NDA's read mark is gone from the builder, so no revision of it can be marked read, and the send's gate asks for the tick each time. Step 6 takes that prompt off.
+- **On prod, Ask the GC is the half that works today.** With no paper built from settings in the library, **Set them myself** is held, and the ask is not: it sends the builder's published words.
+
+Steps 4 to 8 are not built. Fifteen calls are answered and none is open.

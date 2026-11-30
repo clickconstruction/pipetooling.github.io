@@ -2,7 +2,7 @@
 title: use the document builder
 category: Office
 roles: dev
-keywords: document builder, which job, pick the job, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
+keywords: document builder, which job, pick the job, who sets the levels, set them myself, ask the gc, ask about a job, pick another job, move it and ask, find a job, find by address, address, not started, asked the gc, required, how far, job first, standard words, change the builder's standard words, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
 The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
@@ -50,15 +50,43 @@ A chip on each job's line says how far its paper has come. The words beside the 
 
 A send about all of a GC's jobs marks each of their jobs as asked.
 
-The job's own settings window opens over the list. The window is the one on the job's Documents tab. See [Set a job's settings for a paper](/help/require-papers-before-a-job-opens#set-a-job-s-settings-for-a-paper).
+A job that already requires the paper opens its settings window at once. You change its levels there, on one page.
 
-- A job with no such paper yet walks the levels. The review's button requires the paper on the job.
-- A job that already requires the paper opens on one page. You change its levels there.
+Any other job shows the second step, **Who sets the levels?**. The list folds to the job's line, marked {{chip:blue|Picked}}. Press {{button:outline-blue|Pick another job}} to open the list again.
+
+The address keeps the job you picked. A reload lands on the same job.
+
+## Set the levels yourself, or ask the GC
+
+**Who sets the levels?** has two ways on.
+
+1. Press {{button:blue|Set them myself}} to walk the levels for the job.
+2. Or press the button that names the job's GC, like {{button:outline|Ask Tumblebrook Construction}}.
+
+**Set them myself** opens the job's own settings window. The window is the one on the job's Documents tab. See [Set a job's settings for a paper](/help/require-papers-before-a-job-opens#set-a-job-s-settings-for-a-paper).
+
+- The review's button requires the paper on the job.
 - The window asks **Which paper is it built from?** when the Contract library holds more than one.
+- Press **Close** to go back to the second step. Nothing is saved until the window's own blue button.
 
-Press **Close** to go back to the list. Nothing is saved until the window's own blue button.
+The button that asks the GC opens a small box.
 
-The address keeps the job you picked. A reload opens the same job's window again.
+1. Pick who at the GC gets the email.
+2. Read the note and change it if you want.
+3. Press the blue button. The button names who gets the email, like {{button:blue|Send to Dana Whitlock}}.
+
+The GC gets an email with a link to their own page. The builder sits on that page under the job's name. The job's line then reads {{chip:gray|Asked the GC}}.
+
+Their picks set nothing until you take them. You read them under **Picks sent to you**, on the standard words.
+
+A GC's page shows one builder under one job at a time. Asking the same GC about a second job moves it. A window says which job the builder leaves. Press **Move it and ask** to go on, or **Cancel** to leave it.
+
+A GC you already asked shows the day, with {{button:outline|Send it again}} under it.
+
+- A job with no GC has nobody to ask. Name the GC on the job first.
+- A GC whose page is off gets nothing. Press **Turn their page on** in the box first.
+- A revision no attorney has read goes only after you tick **Send it anyway**.
+- The button stays grey until the builder's standard words are published.
 
 A yellow note at the top of **Which job?** shows when the Contract library has no paper built from settings. No job's window opens until the library has one. Press **Open Contracts and clauses** in the note to make one.
 
