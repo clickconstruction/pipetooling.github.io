@@ -119,7 +119,7 @@ export function engagementsBlock(rows: ReadonlyArray<PersonEngagementRow>, today
   const live = liveEngagements(rows)
   const today = standingOn(rows, todayYmd)
   return {
-    standing: standingWords(rows),
+    standing: standingWords(rows, todayYmd),
     today: today ? today.kind : null,
     stretches: live.map((e) => ({ id: e.id, kind: e.kind, started_on: e.startedOn, ended_on: e.endedOn, source: e.source, ...(e.sourceRef.trim() ? { source_ref: e.sourceRef.trim() } : {}), ...(e.note.trim() ? { note: e.note.trim() } : {}), words: engagementLineWords(e) })),
     taken_off: rows.filter((r) => r.withdrawn_at).length,

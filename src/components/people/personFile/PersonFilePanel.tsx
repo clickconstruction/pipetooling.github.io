@@ -2328,7 +2328,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   // The strip's Matter chip (v2.6582): the matter's stage once one stands on the person, a press to the Matter view.
   const matterChip = personMatterChipWords(matterStanding)
   // The strip's standing press (#315, upgrade 4b): what the person is, or was last, and the door to Standing…
-  const standingChip = viewer.isDev && personId ? (standingHeld ? 'Standing not read' : standingWords(standingRows) ?? 'Standing…') : null
+  const standingChip = viewer.isDev && personId ? (standingHeld ? 'Standing not read' : standingWords(standingRows, todayYmd) ?? 'Standing…') : null
 
   // The three reads of their own (#315) are named beside the Timeline's sources when one fails: a file with its
   // correction chips, its Ev numbers or its standing missing must not read as a file that has none (v2.8061).

@@ -52,6 +52,26 @@ describe('the words', () => {
     expect(standingWords([ROWS[2]!])).toBeNull()
   })
 
+  it('read on a day, the strip answers for that day: a change dated ahead is never today’s standing (the audit)', () => {
+    // An employee since June, changed to a subcontractor from Dec 15. Read on Nov 29 the change is still ahead.
+    const CHANGE = [row('e', 'employee', '2026-06-01', '2026-12-14'), row('s', 'subcontractor', '2026-12-15', null)]
+    expect(standingWords(CHANGE)).toBe('Subcontractor · since Dec 15, 2026 · still engaged')
+    expect(standingWords(CHANGE, '2026-11-29')).toBe('Employee · since Jun 1, 2026 · until Dec 14, 2026')
+    // Both ends count, and the day after it the new stretch runs.
+    expect(standingWords(CHANGE, '2026-12-14')).toBe('Employee · since Jun 1, 2026 · until Dec 14, 2026')
+    expect(standingWords(CHANGE, '2026-12-15')).toBe('Subcontractor · since Dec 15, 2026 · still engaged')
+    // Nothing has begun yet: the first stretch on file is named with the day it starts.
+    expect(standingWords([row('s', 'subcontractor', '2026-12-15', null)], '2026-11-29')).toBe('Subcontractor · from Dec 15, 2026')
+    // Between two stretches it speaks of the one that ended, never of the one to come.
+    expect(standingWords([row('e', 'employee', '2026-06-01', '2026-10-31'), row('s', 'subcontractor', '2026-12-15', null)], '2026-11-29')).toBe('Employee · Jun 1, 2026 to Oct 31, 2026')
+    // A stretch that runs and one that has closed read as they always did.
+    expect(standingWords(ROWS, '2026-11-29')).toBe(standingWords(ROWS))
+    expect(standingWords([ROWS[1]!], '2026-11-29')).toBe(standingWords([ROWS[1]!]))
+    expect(standingWords([], '2026-11-29')).toBeNull()
+    // A day that is not a day falls back to the old words.
+    expect(standingWords(CHANGE, 'soon')).toBe(standingWords(CHANGE))
+  })
+
   it('a stretch reads as one line with where the fact comes from', () => {
     const [a, b] = liveEngagements(ROWS)
     expect(engagementLineWords(a!)).toBe('Employee from Mar 3, 2025 to Aug 31, 2025, by a signed paper')

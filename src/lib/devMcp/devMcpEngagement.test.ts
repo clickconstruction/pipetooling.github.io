@@ -133,6 +133,12 @@ describe('the block the reads carry', () => {
     ])
     expect(block.taken_off).toBe(1)
     expect(engagementsBlock([], '2026-11-19')).toEqual({ standing: null, today: null, stretches: [], taken_off: 0 })
+    // The strip's words are read on the day asked: before the employee's stretch began, the standing is the one that had ended.
+    const early = engagementsBlock(STRETCHES as never, '2026-06-01')
+    expect(early.standing).toBe('Employee · since Jun 1, 2026 · still engaged')
+    const between = engagementsBlock((STRETCHES as never[]).map((r) => ((r as { kind: string }).kind === 'employee' ? { ...(r as object), started_on: '2026-12-15' } : r)) as never, '2026-11-19')
+    expect(between.standing).toBe('Subcontractor · Feb 2, 2026 to May 31, 2026')
+    expect(between.today).toBeNull()
   })
 
   it('get_person_file carries engagements and draws each change on the Timeline; another role reads none', async () => {

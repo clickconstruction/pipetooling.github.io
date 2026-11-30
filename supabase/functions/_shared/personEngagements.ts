@@ -103,8 +103,27 @@ export function engagementDayLabel(ymd: string): string {
 /**
  * What the fact strip wears: *Subcontractor · since Mar 3, 2025 · still engaged* while a stretch runs, *Employee ·
  * Mar 3, 2025 to Aug 29, 2025* for the newest closed one, and null when nothing is on file.
+ *
+ * Given the day it is read on, it answers for that day (punch list #315, the audit of 2026-11-20: a change dated
+ * ahead read as today's standing, since the stretch with no last day was taken for the one that runs):
+ *
+ *   - the stretch that covers the day: *… · since … · still engaged*, or *… · since … · until …* when its last day
+ *     is set and still to come;
+ *   - none covers it: the newest one that has ended, *… · Mar 3, 2025 to Aug 29, 2025*;
+ *   - nothing has begun yet: the first one on file, *… · from Dec 15, 2026*.
+ *
+ * Without a day it speaks as it always did, for a caller that holds no clock.
  */
-export function standingWords(rows: ReadonlyArray<PersonEngagementRow>): string | null {
+export function standingWords(rows: ReadonlyArray<PersonEngagementRow>, todayYmd?: string): string | null {
+  if (todayYmd && YMD_RE.test(todayYmd)) {
+    const live = liveEngagements(rows)
+    const cover = live.find((e) => engagementCovers(e, todayYmd))
+    if (cover) return `${engagementKindWords(cover.kind)} · since ${engagementDayLabel(cover.startedOn)} · ${cover.endedOn === null ? 'still engaged' : `until ${engagementDayLabel(cover.endedOn)}`}`
+    const last = [...live].reverse().find((e) => e.endedOn !== null && e.endedOn < todayYmd)
+    if (last && last.endedOn !== null) return `${engagementKindWords(last.kind)} · ${engagementDayLabel(last.startedOn)} to ${engagementDayLabel(last.endedOn)}`
+    const next = live.find((e) => e.startedOn > todayYmd)
+    return next ? `${engagementKindWords(next.kind)} · from ${engagementDayLabel(next.startedOn)}` : null
+  }
   const running = runningEngagement(rows)
   if (running) return `${engagementKindWords(running.kind)} · since ${engagementDayLabel(running.startedOn)} · still engaged`
   const last = latestEngagement(rows)
