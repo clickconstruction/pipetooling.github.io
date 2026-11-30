@@ -168,6 +168,14 @@ export function gcLevelsStandingWords(job: JobGcLevels, revision: number): GcLev
   }
 }
 
+/** The words of the card that reads one job's levels, around the review. */
+export const GC_LEVELS_CARD_WORDS = {
+  step: 'Review the paper',
+  reading: "Reading the GC's levels",
+  readFailed: "The GC's levels did not read.",
+  notPublished: 'The builder is not published. Its levels cannot be named.',
+} as const
+
 /** The decline's window, as the office reads it. */
 export const GC_LEVELS_DECLINE_WORDS = {
   title: "Decline the GC's levels?",

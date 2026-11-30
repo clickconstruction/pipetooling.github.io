@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PaperDef } from '../../lib/documentBuilder/documentBuilder'
-import type { JobGcLevels } from '../../lib/documentBuilder/gcLevels'
+import { GC_LEVELS_CARD_WORDS, type JobGcLevels } from '../../lib/documentBuilder/gcLevels'
 import { supabaseGcLevelsIo, type GcLevelsIo } from '../../lib/documentBuilder/gcLevelsIo'
 import type { BookSettingsPaper } from '../../lib/jobs/jobPaperSettingsIo'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -34,13 +34,6 @@ const CARD: CSSProperties = { background: 'var(--surface)', border: '1px solid v
 const CARD_TITLE: CSSProperties = { margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-strong)', lineHeight: 1.25 }
 const MUTED: CSSProperties = { margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }
 const NUMBER: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 999, fontSize: '0.78rem', fontWeight: 700, flex: '0 0 auto', background: '#2563eb', color: 'white' }
-
-export const GC_LEVELS_CARD_WORDS = {
-  step: 'Review the paper',
-  reading: "Reading the GC's levels",
-  readFailed: "The GC's levels did not read.",
-  notPublished: 'The builder is not published. Its levels cannot be named.',
-} as const
 
 export function GcLevelsReviewCard({ jobId, builderKey, bookDocumentId, io = supabaseGcLevelsIo, canDecide = true, onDecided }: Props) {
   const [read, setRead] = useState<Read | null>(null)
