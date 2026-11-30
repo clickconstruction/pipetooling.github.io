@@ -106,6 +106,20 @@ export type PartyPaperRow = {
   party_name?: string | null
   /** The name a person's own paper is filed under, when the read asks for it (punch list #439): a roster sub's paper for a site. */
   person_name?: string | null
+  /** The moment the paper's *Please sign* email did not go, when the read asks for it (finding 513's mark). Null once one went. */
+  email_failed_at?: string | null
+}
+
+/** What a line says of a paper whose email did not go, in place of *never opened*: the Agreements tab's own words. */
+export const PAPER_EMAIL_DID_NOT_GO_WORDS = 'email did not go'
+
+/**
+ * Whether a paper's email did not go (finding 645): it waits, it carries the mark, and nobody has opened its link.
+ * Nobody was written to, so its line says so and reads *Made*, never *Sent*. Once the signer has opened the link it
+ * reached them some other way, and the line reads as any other. The Agreements tab's own rule (`emailDidNotGoOnRow`).
+ */
+export function paperEmailDidNotGo(row: Pick<PartyPaperRow, 'status' | 'email_failed_at' | 'signer_last_viewed_at'>): boolean {
+  return row.status === 'sent' && (row.email_failed_at ?? '') !== '' && row.signer_last_viewed_at == null
 }
 
 /** The moment a paper sorts on: the day it was signed, the moment it was sent, or the moment it was made. */
@@ -196,17 +210,21 @@ function ymdWords(ymd: string, todayYmd: string): string {
 /**
  * One paper's line. The state's words are the Agreements tab's own for a paper that waits or is signed
  * (`agreementStateChip`), so a line here and its line there never disagree. A paper that was made and never sent reads
- * *not sent*, which the tab has no line for. `todayYmd` is the company's day. `partyName` is the name of the party whose
+ * *not sent*, which the tab has no line for. A paper whose email did not go reads *email did not go* and *Made*, as
+ * its line on the tab does (finding 645). `todayYmd` is the company's day. `partyName` is the name of the party whose
  * page this is, today: a paper that names another business says so.
  */
 export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>, todayYmd: string, partyName?: string | null, developments?: DevelopmentNames): PartyPaperLine {
   const kind = partyPaperKindWords(row.doc_type)
   const signed = row.status === 'signed' || row.status === 'received'
   const sent = row.status === 'sent'
+  // Its email did not go and nobody has opened its link (finding 645): nothing was sent to anyone.
+  const notEmailed = paperEmailDidNotGo(row)
   let state: PartyPaperLine['state']
   if (replaced.has(row.id)) state = { words: 'replaced by a newer one', tone: 'ended' }
   else if (row.status === 'received') state = { words: 'received ✓', tone: 'signed' }
   else if (signed) state = { words: 'signed ✓', tone: 'signed' }
+  else if (notEmailed) state = { words: PAPER_EMAIL_DID_NOT_GO_WORDS, tone: 'waiting' }
   else if (sent) state = { words: row.signer_last_viewed_at != null ? 'viewed, not signed' : 'never opened', tone: 'waiting' }
   else state = { words: 'not sent', tone: 'unsent' }
 
@@ -216,7 +234,8 @@ export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>
     day = words ? `Signed ${val('day', words)}` : ''
   } else if (sent && row.sent_at) {
     const words = ymdWords(calendarYmdInAppTzFromIso(row.sent_at), todayYmd)
-    day = words ? `Sent ${val('day', words)}` : ''
+    // A paper whose email did not go was made that day and its link works: *Made Nov 29*, as its Agreements line reads.
+    day = words ? `${notEmailed ? 'Made' : 'Sent'} ${val('day', words)}` : ''
   } else if (!signed && !sent && row.created_at) {
     const words = ymdWords(calendarYmdInAppTzFromIso(row.created_at), todayYmd)
     day = words ? `Made ${val('day', words)}` : ''

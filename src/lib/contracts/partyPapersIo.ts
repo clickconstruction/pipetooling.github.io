@@ -19,8 +19,12 @@ const papersDb = supabase as unknown as SupabaseClient
 
 const CONTACT_SELECT = 'id, customer_id, customer_contact_person_id, supply_house_id, supply_house_contact_id'
 
+/**
+ * `email_failed_at` is finding 513's mark (`20261130035956_paper_email_did_not_go.sql`): a line whose paper's email
+ * did not go says so (finding 645).
+ */
 export const PARTY_PAPER_SELECT =
-  'id, document_name, doc_type, status, party_contact_id, signer_name, signer_title, signer_printed_name, signing_for, signed_at, sent_at, created_at, signer_last_viewed_at, supersedes_person_contract_document_id, site_address, site_address_key, site_development_id, site_prints_address'
+  'id, document_name, doc_type, status, party_contact_id, signer_name, signer_title, signer_printed_name, signing_for, signed_at, sent_at, created_at, signer_last_viewed_at, supersedes_person_contract_document_id, site_address, site_address_key, site_development_id, site_prints_address, email_failed_at'
 
 /** The people at a party: the people on file at a customer, or the reps of a supply house, archived ones among them. */
 async function readPartyPeopleIds(party: PartyRecord): Promise<string[]> {

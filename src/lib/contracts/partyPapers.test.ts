@@ -2,12 +2,15 @@
  * The party's own page (punch list #403, step 4): which papers are a party's, and what a line says. Every name is made up.
  */
 import { describe, expect, it } from 'vitest'
+import { EMAIL_DID_NOT_GO_WORDS } from '../documents/agreementsLedger'
 import { plainSentence } from '../valuesInPlace'
 import {
   canOpenSignedRecord,
   canReadPartyPapers,
   canSendPartyPapers,
   contactIsOfParty,
+  PAPER_EMAIL_DID_NOT_GO_WORDS,
+  paperEmailDidNotGo,
   papersOfParty,
   partyContactIds,
   partyPaperCountWords,
@@ -150,6 +153,32 @@ describe('what a line says', () => {
     expect(plainSentence(l.day)).toBe('Sent Nov 16')
     expect(l.opens).toBe(false)
     expect(partyPaperLine(paper('a', { signer_last_viewed_at: '2026-11-17T10:00:00Z' }), new Set(), TODAY).state.words).toBe('viewed, not signed')
+  })
+
+  it('says the email did not go, and Made for its day, on a paper nobody was written to (finding 645)', () => {
+    const failed = paper('a', { email_failed_at: '2026-11-16T15:00:05Z' })
+    expect(paperEmailDidNotGo(failed)).toBe(true)
+    const l = partyPaperLine(failed, new Set(), TODAY)
+    expect(l.state).toEqual({ words: 'email did not go', tone: 'waiting' })
+    expect(plainSentence(l.day)).toBe('Made Nov 16')
+    // The words are the Agreements tab's own, so a line here and its line there never disagree.
+    expect(PAPER_EMAIL_DID_NOT_GO_WORDS).toBe(EMAIL_DID_NOT_GO_WORDS)
+  })
+
+  it('reads as any other paper once its link is opened, once an email went, and when it is not out (finding 645)', () => {
+    // Opened: the link reached them some other way.
+    const opened = paper('a', { email_failed_at: '2026-11-16T15:00:05Z', signer_last_viewed_at: '2026-11-17T10:00:00Z' })
+    expect(paperEmailDidNotGo(opened)).toBe(false)
+    expect(partyPaperLine(opened, new Set(), TODAY).state.words).toBe('viewed, not signed')
+    expect(plainSentence(partyPaperLine(opened, new Set(), TODAY).day)).toBe('Sent Nov 16')
+    // A later email that went clears the mark, and a read that did not ask for it has none.
+    expect(paperEmailDidNotGo(paper('a', { email_failed_at: null }))).toBe(false)
+    expect(paperEmailDidNotGo(paper('a'))).toBe(false)
+    // A signed paper and one never sent say nothing of an email, whatever the mark.
+    expect(partyPaperLine(paper('a', { status: 'signed', signed_at: '2026-11-18', email_failed_at: '2026-11-16T15:00:05Z' }), new Set(), TODAY).state.words).toBe('signed ✓')
+    expect(partyPaperLine(paper('a', { status: 'unsent', sent_at: null, email_failed_at: '2026-11-16T15:00:05Z' }), new Set(), TODAY).state.words).toBe('not sent')
+    // A paper a newer one replaced still says so first.
+    expect(partyPaperLine(paper('a', { email_failed_at: '2026-11-16T15:00:05Z' }), new Set(['a']), TODAY).state.words).toBe('replaced by a newer one')
   })
 
   it('says the site on a paper that names an address, and nothing on one that names none (punch list #439)', () => {
