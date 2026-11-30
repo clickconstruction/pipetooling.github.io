@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -652,6 +652,7 @@ last_updated: 2026-11-29
 > `lienWindowHeadFolded` folds the header (`data-lien-window-head`, `data-folded`) once the paper is 48 px down, only when the paper would still scroll with the header gone, and unfolds it at the paper's top;
 > the stylesheet hides every child of the header but its title line, so nothing unmounts.
 > The press on the title line (`data-lien-window-head-fold`) folds and unfolds by hand and holds the fold against the scroll.
+> Since v2.9088 a computer folds the same way, where the timeline took 376 px of a 662 px card and left the paper 230: its title line, the press (*Hide the steps*, *Show the steps*, `lienWindowHeadFoldWords().short`) and × are the header's first child (`data-lien-window-head-top`), which folded also draws the next step and its press (`data-lien-window-next-line`), only a scroller that is the card's own child counts as the paper, and it never opens folded (`lienWindowHeadStartsFolded` stays a phone's).
 > `lienWindowHeadStartsFolded` is read after every draw until that press: a header that leaves the paper under 140 px starts folded.
 > `LienRunJourney` on a phone is one line from `lienRunJourneyLine` (`data-testid="run-journey-line"`) that unfolds the nodes (the run's three steps since v2.7477, six envelope stages until then);
 > `LienDeskRunModal`'s panel is `.lienRunWindow`, which a phone-width rule makes the whole screen with 40 px presses and 16 px fields.

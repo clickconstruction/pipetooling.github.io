@@ -42,8 +42,8 @@ describe('a header too tall for the screen', () => {
   })
 
   it('its press says what it will do', () => {
-    expect(lienWindowHeadFoldWords(true)).toEqual({ label: 'Show the next step and the job’s details', mark: '▾' })
-    expect(lienWindowHeadFoldWords(false)).toEqual({ label: 'Hide the next step and the job’s details', mark: '▴' })
+    expect(lienWindowHeadFoldWords(true)).toEqual({ label: 'Show the next step and the job’s details', mark: '▾', short: 'Show the steps' })
+    expect(lienWindowHeadFoldWords(false)).toEqual({ label: 'Hide the next step and the job’s details', mark: '▴', short: 'Hide the steps' })
   })
 })
 

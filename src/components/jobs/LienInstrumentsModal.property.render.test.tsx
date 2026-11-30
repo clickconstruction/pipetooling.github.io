@@ -93,7 +93,7 @@ function job891(over: Record<string, unknown> = {}) {
 
 const props = { open: true, onClose: () => {}, invoice: null, signerNameFallback: 'Malachi Whites, Master Plumber', authEmail: 'office@clickplumbing.test' }
 
-const header = () => document.getElementById('lien-instruments-title')?.parentElement?.textContent ?? ''
+const header = () => document.querySelector('[data-lien-window-head]')?.textContent ?? ''
 const stepText = (key: string) => (document.querySelector(`[data-lien-window-timeline] [data-lien-timeline-step="${key}"]`) as HTMLElement | null)?.textContent ?? ''
 
 beforeEach(() => {

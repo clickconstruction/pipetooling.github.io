@@ -865,7 +865,8 @@ export default function LienInstrumentsModal({
   const suppliers = useLienJobSuppliers(supplierJobIds, open && job != null)
   const supplierJob = job ? suppliers.byJob.get(job.id) : undefined
   const papersBar = useScrollEdgeFade<HTMLDivElement>()
-  // A phone (punch list #352, PR 7): the header folds to its title line once the paper under it is scrolled, and comes back at the paper's top.
+  // The header folds to its title line once the paper under it is scrolled, and comes back at the paper's top: a phone since punch list #352 (PR 7),
+  // a computer since v2.9088, where the timeline took two thirds of a laptop's window and the paper scrolled in the strip left under it.
   const headRef = useRef<HTMLDivElement | null>(null)
   const [headFolded, setHeadFolded] = useState(false)
   // Folded because the screen is too small for the header, or by its own press: a scroll does not bring it back.
@@ -879,6 +880,7 @@ export default function LienInstrumentsModal({
   }, [activeTab, isMobile])
   // The header grows as the job's facts arrive, so the room is read after every draw until the reader presses the fold: a paper left under 140 px folds the header.
   useLayoutEffect(() => {
+    // A phone alone: a computer's timeline is hidden while folded and redraws at its own width as it returns, so its header is too tall for one draw.
     if (!isMobile || headFolded || headTouched.current) return
     const head = headRef.current
     const card = head?.parentElement
@@ -891,9 +893,17 @@ export default function LienInstrumentsModal({
     const t = ev.target
     const head = headRef.current
     if (!(t instanceof HTMLElement) || !head) return
+    // On a computer the paper is the card's own pane: a list or a box that scrolls inside it is not the paper.
+    if (!isMobile && t.parentElement !== head.parentElement) return
     if (!lienWindowScrollIsPaper({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, insideHead: head.contains(t) })) return
     const titleLine = head.firstElementChild instanceof HTMLElement ? head.firstElementChild.offsetHeight : 0
     setHeadFolded((folded) => lienWindowHeadFolded({ folded, held: headHeld.current, scrollTop: t.scrollTop, scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, foldable: folded ? 0 : Math.max(0, head.offsetHeight - titleLine) }))
+  }
+  // The fold's own press: folded or shown by hand, a scroll no longer decides.
+  const toggleHeadFold = () => {
+    headTouched.current = true
+    headHeld.current = !headFolded
+    setHeadFolded(!headFolded)
   }
   // The opener's word on the notice (v2.7077), read by value so a fresh object each render does not rebuild the path.
   const deskNoticeState = deskNotice?.state ?? ''
@@ -1316,7 +1326,7 @@ export default function LienInstrumentsModal({
         onClick={(e) => e.stopPropagation()}
         onClickCapture={heldOverWords ? dropHeldLine : undefined}
         onInputCapture={heldOverWords ? dropHeldLine : undefined}
-        onScrollCapture={isMobile ? onPaperScroll : undefined}
+        onScrollCapture={onPaperScroll}
         {...unsavedWords.watch}
         data-lien-window-card
       >
@@ -1339,7 +1349,7 @@ export default function LienInstrumentsModal({
           />
         ) : null}
         {/* The title bar. On a phone (v2.4398) the title, § Rules and × share one line and the steps fold to a strip, so the paper below gets the window; a computer keeps the steps as a row and gains the ×. */}
-        <div ref={headRef} data-lien-window-head data-folded={isMobile && headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
+        <div ref={headRef} data-lien-window-head data-folded={headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : headFolded ? '0.6rem 1.25rem' : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
           {isMobile ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: 44 }}>
               <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
@@ -1350,11 +1360,7 @@ export default function LienInstrumentsModal({
                 data-lien-window-head-fold
                 aria-expanded={!headFolded}
                 aria-label={lienWindowHeadFoldWords(headFolded).label}
-                onClick={() => {
-                  headTouched.current = true
-                  headHeld.current = !headFolded
-                  setHeadFolded(!headFolded)
-                }}
+                onClick={toggleHeadFold}
                 style={{ flexShrink: 0, width: 44, height: 44, border: 'none', background: 'none', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, color: 'var(--text-muted)' }}
               >
                 <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
@@ -1363,12 +1369,24 @@ export default function LienInstrumentsModal({
               <button type="button" onClick={onClose} aria-label="Close" style={{ flexShrink: 0, width: 44, height: 44, marginRight: '-0.6rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
             </div>
           ) : (
-            <>
-              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, paddingRight: '2rem' }}>
-                Liens on job {jobNumber}
-              </h2>
-              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
-            </>
+            // A computer (v2.9088): the title line carries the fold's press, and folded it keeps the next step with its press under it. All of it is the header's first child, which the fold leaves showing.
+            <div data-lien-window-head-top>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', paddingRight: '2rem' }}>
+                <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+                  Liens on job {jobNumber}
+                </h2>
+                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', padding: 0, fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer' }}>
+                  {lienWindowHeadFoldWords(headFolded).short} <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
+                </button>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: headFolded ? '0.3rem' : '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
+              {headFolded && nextStep ? (
+                <div data-lien-window-next-line data-tone={nextStep.tone} style={{ marginTop: '0.4rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ flex: '1 1 16rem', minWidth: 0, fontSize: '0.875rem', fontWeight: 700, color: nextStep.tone === 'red' ? 'var(--text-red-700)' : nextStep.tone === 'amber' ? 'var(--text-amber-800)' : nextStep.tone === 'green' ? 'var(--text-green-700)' : undefined }}>{nextStep.words}</span>
+                  {nextStepButton}
+                </div>
+              ) : null}
+            </div>
           )}
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             {(job.job_name ?? '').trim() || 'Job'} · {jobNumber} · <MoneyText text={demandMoney(fields.outstanding)} /> open
