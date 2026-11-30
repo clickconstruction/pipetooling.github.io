@@ -407,8 +407,10 @@ by line after that day's walk of five of them.
 - From the looks of v2.8991 and v2.8966 on 2026-11-29 (run 13's sitting 4), in the Contract library: two papers made and deleted inside three minutes, a copy of *ZZ Test vendor NDA* made from its Version 3, and *ZZ Test paper run13* in a packet made with it (row 29).
   Read through the dev seat on 2026-11-30: five `contract_text_versions` rows, two under the copy's name for its save and its delete, and three under the second paper's name for its save, one edit and its delete, all between 03:26 and 03:29 UTC.
   The packet is gone and left no row that was found. Nothing was sent. The ZZ Test bid's sent day was set three times and emptied in the same sitting, and reads empty.
-- **Open the PDF** on a paper that was sent or signed leaves nothing, and is not a press for this list. Read in the code on 2026-11-30: the `person-paper-pdf` function reads the paper and makes a link or a file, and writes no row.
-  An earlier run's note said a signed copy's press logs an open that stays. The function on main holds no such write.
+- **Open the PDF** on a paper of words, sent or signed, leaves nothing. Read in the code on 2026-11-30: the `person-paper-pdf` function reads the paper and makes a link or a file, and writes no row.
+  **Open the PDF** on a signed form is another door and does leave a row: `open-contract-form-pdf` writes one `contract_form_pdf_opens` row for each open, with who opened it, and hands the link over only once the row is written.
+  The table is read by a dev and the controller and has no rule that lets anyone signed in delete a row, by design: it is the record of who opened a signed form, which holds the sensitive answers. A row goes only with its paper. So a walk opens a signed ZZ Test form's PDF once at most, and names the row.
+  This line first said that no **Open the PDF** leaves anything, from a read of the first function alone. It was corrected the same day.
 
 ## When a take-back is built
 
