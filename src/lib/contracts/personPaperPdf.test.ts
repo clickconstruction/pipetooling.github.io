@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as pdfLib from 'pdf-lib'
 import type { PdfLibLike } from '../../../supabase/functions/_shared/jobContractPdf'
-import { buildPersonPaperPdf, PAPER_PDF_REFUSALS, paperAuditLine, paperMakesAPdf, paperParagraphs, paperPdfOpener, paperPdfPath, paperPdfRefusal, paperPdfSafe } from '../../../supabase/functions/_shared/personPaperPdf'
+import { buildPersonPaperPdf, PAPER_PDF_REFUSALS, paperAsSentLine, paperAuditLine, paperMakesAnAsSentPdf, paperMakesAPdf, paperParagraphs, paperPdfOpener, paperPdfPath, paperPdfRefusal, paperPdfSafe } from '../../../supabase/functions/_shared/personPaperPdf'
 
 const lib = pdfLib as unknown as PdfLibLike
 const signature = { printedName: 'Dana Whitfield', signedLabel: 'Nov 20, 2026', auditLine: paperAuditLine({ drawn: false, consentedLabel: 'Nov 20, 2026, 9:14 AM CT', ip: '203.0.113.7' }) }
@@ -117,6 +117,38 @@ describe('the PDF', () => {
       signature: { ...signature, png: new Uint8Array([1, 2, 3]) },
     })
     expect((await pdfLib.PDFDocument.load(bytes)).getPageCount()).toBe(1)
+  })
+})
+
+describe('a paper as it went, not signed (the contract editor’s pick 9)', () => {
+  it('is drawn for a paper that is out with words of its own, and for no other', () => {
+    expect(paperMakesAnAsSentPdf({ status: 'sent', signing_body_html: 'Words.', signing_body_format: 'plain' })).toBe(true)
+    expect(paperMakesAnAsSentPdf({ status: 'signed', signing_body_html: 'Words.', signing_body_format: 'plain' })).toBe(false)
+    expect(paperMakesAnAsSentPdf({ status: 'unsent', signing_body_html: 'Words.', signing_body_format: 'plain' })).toBe(false)
+    expect(paperMakesAnAsSentPdf({ status: 'sent', form_template_id: 't1', signing_body_html: 'Words.', signing_body_format: 'plain' })).toBe(false)
+    expect(paperMakesAnAsSentPdf({ status: 'sent', signing_body_html: null })).toBe(false)
+  })
+
+  it('closes with the day it went and that nobody has signed it', () => {
+    expect(paperAsSentLine('Nov 5, 2026')).toBe('Sent for signature on Nov 5, 2026. Not signed. These are the words as they went.')
+    expect(paperAsSentLine(null)).toBe('Sent for signature. Not signed. These are the words as they went.')
+  })
+
+  it('draws the words with no signature block, and says AS SENT where the block would stand', async () => {
+    const input = { title: 'Vendor secrecy agreement', company: 'Click Plumbing and Electrical', forWords: 'Harbor Ridge Supply, signed by Mina Okafor', paragraphs: ['The vendor keeps the job to itself.'] }
+    const sent = await buildPersonPaperPdf(lib, { ...input, asSent: { line: paperAsSentLine('Nov 5, 2026') } })
+    const signed = await buildPersonPaperPdf(lib, { ...input, signature })
+    const doc = await pdfLib.PDFDocument.load(sent)
+    expect(doc.getPageCount()).toBe(1)
+    expect(doc.getTitle()).toBe('Vendor secrecy agreement')
+    // The two are not the same file: one has the frame and the audit line, the other its closing line.
+    expect(Buffer.from(sent).equals(Buffer.from(signed))).toBe(false)
+  })
+
+  it('a long paper as sent still runs over pages', async () => {
+    const paragraphs = Array.from({ length: 60 }, (_, i) => `${i + 1}. ` + 'The parties agree to the words of this clause as written here. '.repeat(4))
+    const bytes = await buildPersonPaperPdf(lib, { title: 'Subcontractor agreement', company: 'Click Plumbing and Electrical', forWords: 'Hillside Excavation', paragraphs, asSent: { line: paperAsSentLine('Nov 5, 2026') } })
+    expect((await pdfLib.PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(2)
   })
 })
 
