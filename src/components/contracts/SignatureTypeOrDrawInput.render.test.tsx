@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createRef, useState, type RefObject } from 'react'
@@ -130,6 +131,17 @@ describe('the pad’s picture is the size of its box (finding 681)', () => {
 
     unmount()
     expect(stopped).toHaveLength(1)
+  })
+
+  it('each place that draws this pad makes no pad of its own, so the one mend reaches all three', () => {
+    // A paper's signing page, the Bid Room and a checklist's signature sheet. A place that sized a canvas itself
+    // would keep its own fault: an estimate's approval and a report form's field still do (findings 682 and 699).
+    for (const file of ['src/components/contracts/ContractAcceptSignatureForm.tsx', 'src/pages/BidRoom.tsx', 'src/components/stageChecklists/ChecklistSignatureSheet.tsx']) {
+      const src = readFileSync(file, 'utf8')
+      expect(src, file).toContain('<SignatureTypeOrDrawInput')
+      expect(src, file).not.toContain('new SignaturePad')
+      expect(src, file).not.toContain('<canvas')
+    }
   })
 
   it('Clear signature stands a thumb tall (finding 683)', () => {
