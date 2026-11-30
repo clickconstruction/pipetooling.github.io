@@ -75,6 +75,8 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'route', ref: '/t/:token', audience: 'sub', steps: [S('gc-trade-portal')] },
   { kind: 'route', ref: '/f/:link', audience: 'sub', steps: [S('gc-file-link')] },
   { kind: 'route', ref: '/contract/accept', audience: 'sub', steps: [S('sub-contract'), S('sub-contract-signed')] },
+  // A signing code's page (punch list #458): a walk-up says who they are here, then signs on /contract/accept.
+  { kind: 'route', ref: '/contract/code', audience: 'sub', steps: [S('sub-contract')] },
   { kind: 'route', ref: '/q/:token', audience: 'house', steps: [HS('quote-page'), HS('quote-submitted')] },
   // The same page with its key cut off (finding 612): it says the link is incomplete.
   { kind: 'route', ref: '/q', audience: 'house', steps: [HS('quote-page')] },

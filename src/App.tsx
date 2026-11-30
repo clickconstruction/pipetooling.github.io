@@ -77,6 +77,7 @@ const PayLink = lazyWindow(() => import('./pages/PayLink'))
 const CustomerRating = lazyWindow(() => import('./pages/CustomerRating'))
 const JobContractSign = lazyWindow(() => import('./pages/JobContractSign'))
 const ContractAccept = lazyWindow(() => import('./pages/ContractAccept'))
+const SigningCodePage = lazyWindow(() => import('./pages/SigningCodePage'))
 const SubPortal = lazyWindow(() => import('./pages/SubPortal'))
 const BidRoom = lazyWindow(() => import('./pages/BidRoom'))
 const SubmittalRoom = lazyWindow(() => import('./pages/SubmittalRoom'))
@@ -288,6 +289,8 @@ function AppContent() {
         {/* Finding 612: a quote link with its key cut off (`/q` or `/q/`) was no page of the app, so it fell to the app's start. It draws the quote page, which says the link is incomplete. */}
         <Route path="/q" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />
         <Route path="/contract/accept" element={<PublicPage tone="landing"><ContractAccept /></PublicPage>} />
+        {/* A signing code (punch list #458): whoever scans a Leader's code lands here, says who they are, and goes on to /contract/accept. */}
+        <Route path="/contract/code" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
         <Route path="/contract/sign" element={<PublicPage tone="landing"><JobContractSign /></PublicPage>} />
         <Route path="/estimate/terms" element={<PublicPage tone="plain"><EstimatePublicTerms /></PublicPage>} />
         <Route path="/hazmat-notice" element={<PublicPage tone="plain"><HazmatNoticePublic /></PublicPage>} />
