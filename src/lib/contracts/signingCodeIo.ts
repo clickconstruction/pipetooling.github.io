@@ -73,18 +73,10 @@ export type CodeRowRead = { ends_at: string; ended_at: string | null; papers_mad
 export async function readSigningCode(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }> {
   const [code, papers] = await Promise.all([
     withSupabaseRetry<CodeRowRead | null>(async () => supabase.from('signing_codes' as never).select('ends_at, ended_at, papers_made').eq('id', codeId).maybeSingle(), 'read the signing code', { maxRetries: 0 }),
-    withSupabaseRetry<CodePaperRow[]>(
-      async () =>
-        supabase
-          .from('person_contract_documents')
-          .select(CODE_PAPER_COLUMNS as never)
-          .eq('signing_code_id' as never, codeId as never)
-          .limit(60),
-      'read who scanned the code',
-      { maxRetries: 0 },
-    ),
+    // The code's column is younger than the generated types, so the table is read untyped and the rows are named here.
+    withSupabaseRetry<unknown>(async () => supabase.from('person_contract_documents' as never).select(CODE_PAPER_COLUMNS).eq('signing_code_id', codeId).limit(60), 'read who scanned the code', { maxRetries: 0 }),
   ])
-  return { code: code ?? null, papers: (papers ?? []) as CodePaperRow[] }
+  return { code: code ?? null, papers: ((papers ?? []) as CodePaperRow[]).filter((p) => typeof p?.id === 'string') }
 }
 
 /** What the window reads before it makes a code: the library, the paper the site asks and the one shown last. */
