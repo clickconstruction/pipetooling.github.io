@@ -1,7 +1,8 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { groupLienNextUp, lienNextUpNowHead, type LienNextUpGrouped, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import { groupLienNextUpByBin, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
+import { foldLienRows, groupLienNextUpByBin, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
+import { groupLienNextUpByAct, type LienActSection } from '../../lib/jobs/lienNextUpViews'
 import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
@@ -128,6 +129,7 @@ export default function LienDeskNextUp({
   noticeFor,
   trackPress,
   byBin,
+  byAct,
 }: {
   rows: ReadonlyArray<LienNextUpRow>
   loading: boolean
@@ -172,6 +174,12 @@ export default function LienDeskNextUp({
   trackPress?: { button: string; onPress: () => void } | null
   /** A computer's list in the Board's order (v2.7456, punch list #362 step 4): the bin of each row, and the folds the desk has a press for. Absent, the list is by the day, as before. */
   byBin?: { binFor: (row: LienNextUpRow) => LienRowBin | null; folds?: ReadonlyArray<LienBinFoldRule>; /** The list is narrowed (a pressed bin, the tile's red line): Later opens. */ narrowed?: boolean } | null
+  /**
+   * A computer's list by what you do (v2.9094, punch list #460 step D; the owner's pick of 2026-11-30): a section an
+   * act, *Print and mail* to *Waiting on someone else* (`lienNextUpViews.ts`), in place of a group a bin. `byBin`
+   * still names each row's bin, for the folds and for the stage a row says. A phone keeps its list by the day.
+   */
+  byAct?: boolean
 }) {
   const card = useLienStepCard(isMobile)
   // The row whose card is open, for the card's own button.
@@ -183,8 +191,14 @@ export default function LienDeskNextUp({
   if (loading) return <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading…</div>
   const byDay = groupLienNextUp(rows, { waitingOn, risk, riskLabel, amount: amountFor })
   // A computer's list follows the Board when the desk says which bin a row stands in; a phone keeps its days.
-  const binned = byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
-  const groups: ReadonlyArray<LienNextUpGrouped & Partial<LienBinGroup>> = binned ? binned.groups : byDay
+  // By what you do (v2.9094): the same rows, the desk's folds kept, a section an act. It takes the list from the bins.
+  const acted = byAct && !isMobile ? groupLienNextUpByAct(byBin ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor, leader: waitingOn }) : null
+  const binned = !acted && byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
+  type DrawnGroup = LienNextUpGrouped & Partial<LienBinGroup> & { /** A section of the list by what you do: its key, and the line under its name. */ act?: LienActSection; sub?: string }
+  const actGroups: DrawnGroup[] | null = acted
+    ? acted.map((s) => ({ group: s.key === 'waiting' ? 'waiting' : s.key === 'yours' ? 'mine' : s.key === 'follow' ? 'reminders' : 'now', label: s.label, rows: s.rows, key: `act:${s.key}`, bin: null, papers: s.papers, countWords: `${s.papers} ${s.papers === 1 ? 'paper' : 'papers'}`, total: s.total, act: s.key, sub: s.sub }))
+    : null
+  const groups: ReadonlyArray<DrawnGroup> = actGroups ?? (binned ? binned.groups : byDay)
   const laterOpen = Boolean(foldsOpen) || Boolean(byBin?.narrowed) || (laterPicked ?? !binned?.now)
   if (byDay.length === 0) {
     return (
@@ -523,7 +537,7 @@ export default function LienDeskNextUp({
             {binned?.now?.total != null ? <span data-lien-next-up-now-total style={{ marginLeft: 'auto', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-700)' }}>{formatUsdNoCents(binned.now.total)}</span> : null}
           </div>
         ) : null}
-        <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem' }}>
+        <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: g.part ? '0 0 0.35rem' : '0 0 0.4rem' }}>
             {/* The paper every row under this head is of (v2.9091): a bin's name alone does not say whether it is a notice or a lien. */}
             {headPaper(g)}
@@ -533,7 +547,7 @@ export default function LienDeskNextUp({
               </h4>
             ) : (
               <>
-                <h3 data-lien-next-up-group-head style={{ ...HEAD_TYPE, minWidth: 0, color: g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
+                <h3 data-lien-next-up-group-head style={{ ...HEAD_TYPE, minWidth: 0, color: g.act && g.group === 'now' ? 'var(--text-700)' : g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
                   {g.label} · {g.countWords ?? g.rows.length}
                 </h3>
                 <span style={{ flex: 1, minWidth: 0, fontSize: '0.8125rem' }}>{dayWords(headDayOf(g))}</span>
@@ -542,8 +556,10 @@ export default function LienDeskNextUp({
             {/* A bin's head says what its papers still owe (v2.7456). */}
             {g.total != null ? <span data-lien-next-up-group-total style={{ flex: 'none', fontSize: '0.8125rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-700)' }}>{formatUsdNoCents(g.total)}</span> : null}
             {(binned ? g.remind : g.group === 'waiting') ? remindPress : null}
-            {!binned && g.group === 'now' ? trackPressButton : null}
+            {!binned && !acted && g.group === 'now' ? trackPressButton : null}
           </div>
+          {/* A section of the list by what you do says in one line what it holds (v2.9094). */}
+          {g.sub ? <div data-lien-next-up-section-sub style={{ margin: '-0.15rem 0 0.4rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{g.sub}</div> : null}
           {/* Later (v2.7456): one line says which bins hold how many, and a press shows the rows. A find or a pressed bin opens it. */}
           {g.later ? (
             <div data-lien-next-up-later style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '2px 10px', margin: '0 0 0.4rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>

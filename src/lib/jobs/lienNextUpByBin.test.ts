@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
-import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin, lienGroupPaper } from './lienNextUpByBin'
+import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
 const BINS: Record<string, LienRowBin> = {
@@ -177,5 +177,25 @@ describe('the paper a group’s head says (punch list #460, step B)', () => {
   it('says none for a group of more than one paper, or of no rows: each row says its own', () => {
     expect(lienGroupPaper([{ kind: 'notice' }, { kind: 'affidavit' }])).toBeNull()
     expect(lienGroupPaper([])).toBeNull()
+  })
+})
+
+describe('the folds on a list that is not grouped by bin (punch list #460, step D)', () => {
+  const r = (key: string, over: Partial<LienNextUpRow> = {}): LienNextUpRow => ({ key, kind: 'affidavit', jobId: key.split(':')[1]!, gcId: null, title: key, sub: '', dueOn: '2026-12-15', daysLeft: 15, severity: 'amber', group: 'coming', action: 'file_affidavit', button: 'File the affidavit', target: { open: 'affidavits', jobId: key.split(':')[1]! }, ...over })
+  const READY: LienRowBin = { key: 'affidavit:ready', label: 'Ready to file', kind: 'affidavit', order: 10 }
+  const SEND: LienRowBin = { key: 'notice:to_send', label: 'To send for Master approval', kind: 'notice', order: 1 }
+  const rule: LienBinFoldRule = { bin: 'affidavit:ready', action: 'file_affidavit', title: (n) => `${n} affidavits approved and ready to file`, sub: 'One stack.', button: 'Print 3 for notarization ›', target: { open: 'affidavit_pile', pile: 'ready' } }
+
+  it('makes one row of the papers a rule takes, and passes every other row through', () => {
+    const rows = [r('affidavit:a'), r('notice:n', { kind: 'notice', action: 'draft', button: 'Open the notice' }), r('affidavit:b', { dueOn: '2026-12-10' }), r('affidavit:c'), r('retainage:x', { kind: 'retainage', action: 'record_retainage', button: 'Record the retainage' })]
+    const binFor = (row: LienNextUpRow) => (row.kind === 'affidavit' ? READY : row.kind === 'notice' ? SEND : null)
+    const out = foldLienRows(rows, binFor, [rule])
+    // The bins in the Board's order, then the row with none.
+    expect(out.map((x) => x.key)).toEqual(['notice:n', 'fold:affidavit:ready:file_affidavit', 'retainage:x'])
+    const fold = out[1]!
+    expect([fold.title, fold.button, fold.dueOn, fold.jobs?.map((j) => j.jobId)]).toEqual(['3 affidavits approved and ready to file', 'Print 3 for notarization ›', '2026-12-10', ['a', 'b', 'c']])
+    // No rule, or a single paper: the rows as they came.
+    expect(foldLienRows(rows, binFor).map((x) => x.key).sort()).toEqual(rows.map((x) => x.key).sort())
+    expect(foldLienRows([rows[0]!], binFor, [rule]).map((x) => x.key)).toEqual(['affidavit:a'])
   })
 })

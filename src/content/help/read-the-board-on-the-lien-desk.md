@@ -147,21 +147,29 @@ Press {{button:outline|↑ The Board}} to go back to the top.
 
 On a very tall screen the Board and the list fit together. There the Board stays put and the list scrolls under it.
 
-## The list follows the Board
+## The list by what you do
 
-On a computer the list under the Board is the Board written out. It has one group for each bin, under the bin's own name. The groups run in the Board's order. The notices come first, from **Needs the owner** down. The affidavits follow.
+On a computer the list under the Board is sorted by what you do. Each section is one kind of act, in the order you would work a stack.
 
-Each heading says how many papers the bin holds and what their jobs still owe. Inside a bin the papers that will not make their day come first. These are the chips with the red mark. Start there. A paper that needs a fact needs it today to go out with the rest.
+- **Print and mail** holds the papers that are approved and ready for the printer.
+- **Record what was mailed** holds printed papers that still need their mail numbers.
+- **Send for approval** holds drafted papers the leader has not seen. The heading names the leader.
+- **Answer what the app found** holds papers stopped on one question, like a missing owner.
+- **Close out what passed** holds papers whose day went by.
+- **Follow up on a sent notice** holds the reminders on a mailed notice that is still unpaid.
+- **Waiting on someone else** comes last. It holds what you cannot move.
 
-The red heading over the list reads like *Needs you now · 27 papers*. It counts papers, as the bins do. A paper that waits on the leader is in that count. Beside it a grey line reads like *12 more under Later*. The first tab counts another thing. It counts the rows you can move, and one row can hold several papers. So the two numbers can differ.
+Each heading says how many papers the section holds and what their jobs still owe. A line under it says what the section is for. Inside a section the soonest day comes first.
+
+Each row names its paper on a chip. It also says the stage it stands in, in the Board's own words. So a row reads like *Window closed · no notice* beside a **Notice** chip. Press a bin on the Board to narrow the list to that bin's papers.
+
+The first tab counts the rows you can move. The list shows those rows and the ones that wait on someone else.
 
 Papers that share one act are one row. Twelve affidavits ready to file read as one row, *12 affidavits approved and ready to file*. Its press is {{button:blue|Print 10 for notarization ›}}. It opens the affidavits list at **Ready to file**. The button of the same name there prints the batch. Press **The 12 jobs** on the row to see each job, its notice and what it owes. Affidavits not yet sent for approval fold the same way, under {{button:blue|Send 3 for approval ›}}.
 
-A paper the office waits on sits in its **Awaiting Master approval** bin. The office cannot approve these papers. It can remind the leader. Press {{button:outline|Remind Malachi of 3 papers}} on that heading. When only a retainage notice waits, the press is on the **Other lien papers** heading. The desk asks first. Then the leader gets the message again, on the phone or by email. A text with the link goes too, from the company number. Anyone in the office can send it, whoever sent the paper. A notice is one message each. A retainage notice is one message too. The affidavits share one message. An approved notice the leader has yet to sign is in the same press. The notices to sign share one message too. On a day with nothing to approve, the press is on the Board, beside the line that counts them. Nothing on the papers changes. The desk then says how many papers the leader was reminded of. A reminder that did not go is named with its reason, so you can tell the leader another way. The desk also says whether the text went. When no text went, it says why, like no mobile number on the leader's account. **Send texts** must be on for the text to go. Read [turn on texts from the company number](/help/turn-on-texts-from-the-company-number). After a send the button says when, like *Reminded at 2:14 PM*.
+A paper the office waits on sits under **Waiting on someone else**. The office cannot approve these papers. It can remind the leader. Press {{button:outline|Remind Malachi of 3 papers}} on that heading. The desk asks first. Then the leader gets the message again, on the phone or by email. A text with the link goes too, from the company number. Anyone in the office can send it, whoever sent the paper. A notice is one message each. A retainage notice is one message too. The affidavits share one message. An approved notice the leader has yet to sign is in the same press. The notices to sign share one message too. On a day with nothing to approve, the press is on the Board, beside the line that counts them. Nothing on the papers changes. The desk then says how many papers the leader was reminded of. A reminder that did not go is named with its reason, so you can tell the leader another way. The desk also says whether the text went. When no text went, it says why, like no mobile number on the leader's account. **Send texts** must be on for the text to go. Read [turn on texts from the company number](/help/turn-on-texts-from-the-company-number). After a send the button says when, like *Reminded at 2:14 PM*.
 
-The leader's own rows stay on top, under **Only you can sign** and **Only you can approve**. **Reminders** keep their own heading. A paper with no bin, like a retainage notice, sits under **Other lien papers**.
-
-Everything due later than a week waits under **Later**. One line says which bins hold how many. Press **Show the 8** to read the rows. A find or a pressed bin opens them for you.
+The leader's own rows stay on top, under **Approve and sign**. A paper due later than a week is in the list too, under its own act. Its row says its day.
 
 On a phone the list is drawn by day. The papers at risk lead their day. The waiting rows follow the days that need you. Rows with no day set are one group at the end. Each row has its words at the left and one button at the right.
 

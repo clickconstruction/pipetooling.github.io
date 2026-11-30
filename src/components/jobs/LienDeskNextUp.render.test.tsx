@@ -741,6 +741,59 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
   })
 
+  it('by what you do: a section an act in the order a person works, each row saying its stage, the folds and the reminder kept (punch list #460, step D)', () => {
+    const onAct = vi.fn()
+    const onPress = vi.fn()
+    const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
+    const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the courtesy notice' })
+    const closed = row({ key: 'notice:j9', jobId: 'j9', title: '1170 · ZZ Birch', sub: 'A window closed with nothing recorded', dueOn: '2026-09-15', daysLeft: -20, action: 'note_missed', button: 'Note it' })
+    draw({ byAct: true, rows: [...rows, retainage, reminder, closed], onAct, remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
+    const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
+    expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), (s.querySelector('h3') as HTMLElement).textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent])).toEqual([
+      ['print', 'Print and mail · 3 papers', 'Each stack has its own press.'],
+      ['send', 'Send to Malachi for approval · 2 papers', 'Drafted and not yet seen by Malachi.'],
+      ['answer', 'Answer what the app found · 1 paper', 'Each paper is stopped on one question.'],
+      ['close', 'Close out what passed · 1 paper', 'The day went by. Each needs a decision on the record.'],
+      ['follow', 'Follow up on a sent notice · 1 paper', 'Mailed and still unpaid. None has a legal day.'],
+      ['waiting', 'Waiting on someone else · 1 paper', 'Nothing for you to do. Here so nothing is out of sight.'],
+    ])
+    // No group is a bin, nothing waits under Later, and the head over the bins is gone.
+    expect(document.querySelector('[data-lien-next-up-bin]')).toBeNull()
+    expect(document.querySelector('[data-lien-next-up-later]')).toBeNull()
+    expect(document.querySelector('[data-lien-next-up-now-head]')).toBeNull()
+    // Three affidavits ready to file are still one row with one press, under Print and mail, and the batch door is the row's alone.
+    const print = sections[0]!
+    expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1)
+    expect(print.textContent).toContain('3 affidavits approved and ready to file')
+    expect(print.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$20,700')
+    expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
+    fireEvent.click(within(print).getByRole('button', { name: 'Print 3 for notarization ›' }))
+    expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
+    // A row says the stage it stands in, since its section is an act: the Board's own word for the bin.
+    const send = sections[1]!
+    expect(send.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-stage]')!.textContent).toBe('To send for Master approval')
+    // A section of one paper says it, as a bin's head did; a section of several papers leaves it to the rows.
+    expect(send.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Monthly notices')
+    expect(sections[2]!.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Retainage')
+    // What waits on the leader is the last section, with the one press that reminds him.
+    const waiting = sections[5]!
+    expect(waiting.querySelector('[data-lien-next-up-row="notice:j2"]')).toBeTruthy()
+    fireEvent.click(within(waiting).getByRole('button', { name: 'Remind Malachi of 1 paper' }))
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(document.querySelectorAll('[data-lien-next-up-remind]')).toHaveLength(1)
+    // Every row of the list is drawn once.
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(7)
+  })
+
+  it('by what you do is a computer’s list: a phone keeps its days, and without the word the list stays by bin', () => {
+    const phone = draw({ byAct: true, isMobile: true })
+    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+    phone.unmount()
+    draw()
+    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+    expect(document.querySelector('[data-lien-next-up-bin="affidavit:ready"]')).toBeTruthy()
+  })
+
   it('every head is one size with no capitals, and says the paper its rows are of (punch list #460, step B)', () => {
     const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
     const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', action: 'courtesy', button: 'Send the courtesy notice' })
