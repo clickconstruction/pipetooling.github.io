@@ -46,6 +46,8 @@ export function ContractPaperHistory({
   const [read, setRead] = useState<PaperHistoryRead | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  /** The copy whose own words, as it went, are open. */
+  const [openCopyId, setOpenCopyId] = useState<string | null>(null)
   const paperId = paper.id
   const paperName = paper.document_name
 
@@ -61,6 +63,7 @@ export function ContractPaperHistory({
   useEffect(() => {
     setRead(null)
     setOpenId(null)
+    setOpenCopyId(null)
     void load()
   }, [load])
 
@@ -228,6 +231,25 @@ export function ContractPaperHistory({
                     <ValueLine label="Carries">{c.versionId ? <WorkedOutValue>{c.wording}</WorkedOutValue> : c.wording}</ValueLine>
                   </ValueLines>
                   </div>
+                  {/* The copy's own words, as it went: the one place a copy changed for its send can be read. */}
+                  {c.body ? (
+                    <div style={{ marginTop: '0.4rem' }}>
+                      <button
+                        type="button"
+                        aria-expanded={openCopyId === c.id}
+                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.who}`}
+                        onClick={() => setOpenCopyId(openCopyId === c.id ? null : c.id)}
+                        style={quietPress}
+                      >
+                        {openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords}
+                      </button>
+                      {openCopyId === c.id ? (
+                        <div data-copy-words style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+                          <ContractBodyDisplay format={c.format} bodyHtml={c.body} scrollStyles={{ maxHeight: 320 }} />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

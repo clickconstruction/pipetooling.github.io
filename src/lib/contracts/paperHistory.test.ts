@@ -131,6 +131,11 @@ describe('paperCopyLines', () => {
     expect(of('r2').stateWords).toBe('Signed, then deleted')
     expect(of('c1').removed).toBe(false)
   })
+  it('hands each copy’s own words as it went, and none for a form or a link alone', () => {
+    expect([of('c3').body, of('c3').format]).toEqual(['<p>Words changed for him.</p>', 'html'])
+    expect(of('c2').body).toBe('<p>Second words.</p>')
+    expect(of('c6').body).toBe('')
+  })
   it('counts the copies of each version, and the page’s totals', () => {
     expect(out.versions.map((v) => [v.title, v.copies])).toEqual([['Version 3', 2], ['Version 2', 1], ['Version 1', 2]])
     expect(paperCopyCounts(out.copies)).toEqual({ sent: 7, signed: 2, waiting: 3, removed: 2 })

@@ -125,6 +125,12 @@ describe('a paper’s own page', () => {
     // A copy made before copies named their paper is found by the paper's name, and matched by its words.
     expect(rows[2]!.textContent).toContain('Version 1')
     expect(screen.getByTestId('contract-paper-history-counts').textContent).toBe('3 copies, 1 signed, 2 waiting, 0 taken back or deleted')
+    // A copy's own words open as it went: a copy changed for its send is read here.
+    expect(rows[0]!.textContent).not.toContain('Words for them alone.')
+    fireEvent.click(screen.getByRole('button', { name: 'Open the words sent to ZZ Test Supply' }))
+    expect(rows[0]!.querySelector('[data-copy-words]')?.textContent).toContain('Words for them alone.')
+    fireEvent.click(screen.getByRole('button', { name: 'Close the words sent to ZZ Test Supply' }))
+    expect(rows[0]!.querySelector('[data-copy-words]')).toBeNull()
   })
 
   it('a paper with no version and no copy says what fills each list, with its press', async () => {

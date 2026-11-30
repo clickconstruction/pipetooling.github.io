@@ -159,6 +159,9 @@ export interface PaperCopyLine {
   versionId: string | null
   /** *Version 2*, or the words that say why it names none. */
   wording: string
+  /** The copy's own words as it went, and their format. Empty for a form or a link alone. */
+  body: string
+  format: string
 }
 
 const PREFIXED = /^[a-z-]+:[0-9a-f-]{36}$/i
@@ -223,6 +226,8 @@ export function paperCopyLines(input: {
       removedOn,
       versionId: version?.id ?? null,
       wording: version ? version.title : words ? PAPER_HISTORY_WORDS.changedForSend : PAPER_HISTORY_WORDS.noWords,
+      body: words,
+      format,
       at: c.sent_at ?? c.signed_at ?? c.removed_at ?? '',
     }
   })

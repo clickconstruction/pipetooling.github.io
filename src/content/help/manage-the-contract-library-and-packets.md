@@ -71,7 +71,7 @@ The top says the paper's packet, the version that stands today and how many copi
 
 **Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
 
-**Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so.
+**Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so. **Open the words** on a copy shows its words as they went.
 
 Nothing on this page changes a paper. Press **Back to the library** to return to the list.
 
