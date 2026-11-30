@@ -420,6 +420,8 @@ by line after that day's walk of five of them.
   The mail service refused all four sends, so no email left the building and the email log took no line. No wording was saved: the paper stands at its seventh version.
 - From the picture tour of the contract editor on 2026-11-29 (run 13's sitting 10): one more library copy of *ZZ Test vendor NDA* made and deleted, and one more copy for the ZZ Test learner, sent once to that person's example.com address and deleted a minute later (rows 29 and 30).
   Read through the dev seat on 2026-11-30: two `contract_text_versions` rows under the copy's name, of 05:01 and 05:03 UTC, and `person_contract_documents_removed` row `6925e136`, removed at 05:06 UTC, the sixth for that person. The mail service refused the send.
+- From the looks of v2.9008 and v2.9015 on 2026-11-29 (run 13's sitting 12): two more kept records of copies for the ZZ Test learner, each sent from People → Contracts to that person's example.com address and deleted within two minutes (row 30).
+  Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `41b0d010` and `5dc6474f`, removed at 05:19 and 05:22 UTC, so eight stand for that person. The mail service refused all three sends, and no wording was saved.
 
 ## When a take-back is built
 
