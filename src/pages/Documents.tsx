@@ -67,6 +67,8 @@ import { DocumentsWhereFilesGo } from '../components/documents/DocumentsWhereFil
 import { DocumentsCompanyFolder } from '../components/documents/DocumentsCompanyFolder'
 import { canSetWhereFilesGo } from '../lib/documents/whereFilesGoTab'
 import { MoneyText } from '../components/Money'
+import { AddressBandRow, AddressSortControl, AddressSortSentence } from '../components/documents/DocumentsAddressSort'
+import { useAddressSort } from '../hooks/useAddressSort'
 
 type LedgerEstimateRow = Tables<'estimates'> & {
   customers: { name: string | null; address: string | null; contact_info: unknown } | null
@@ -560,6 +562,13 @@ type LedgerJobRow = Pick<
 
 type DocumentsJobLedgerInvoiceRow = Tables<'jobs_ledger_invoices'>
 
+/** The most rows a ledger reads: its newest. A list sorted by address says so when it was cut here (punch list #456). */
+const DOCUMENTS_LEDGER_CAP = 200
+
+/** Where a job is, and its key in the list, for the sort by address. Module scope: the sort reads them on every draw. */
+const jobRowAddresses = (r: LedgerJobRow): ReadonlyArray<string | null> => [r.job_address]
+const jobRowId = (r: LedgerJobRow): string => r.id
+
 function jobLedgerCustomerLines(r: LedgerJobRow): { primary: string; secondary: string | null } {
   const cust = r.customers
   if (cust) {
@@ -719,6 +728,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
       documentsJobsRowMatchesSearch(r, effectiveSearch, invoicesByJobId.get(r.id) ?? [], testReportsByJobId.get(r.id) ?? []),
     )
   }, [rows, effectiveSearch, embedded, invoicesByJobId, testReportsByJobId])
+  // Sort by address (punch list #456, step 8): the jobs under their addresses, the ones with no address last.
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: jobRowAddresses, idOf: jobRowId, noun: 'job', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -738,7 +749,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
             // Account Man for (RLS enforces it; stated here so the page filters on purpose).
             .match(role === 'primary' ? { account_manager_user_id: user.id } : {})
             .order('updated_at', { ascending: false, nullsFirst: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents jobs ledger',
       )
       const jobList = (data ?? []) as LedgerJobRow[]
@@ -936,7 +947,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-jobs-search"
             type="search"
@@ -947,6 +958,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
             aria-label="Search jobs in ledger"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -970,7 +983,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.map(({ row: r, id: lineId, band }) => {
                 const cx = jobLedgerCustomerLines(r)
                 const hcp = (r.hcp_number ?? '').trim()
                 const jn = (r.job_name ?? '').trim()
@@ -985,7 +998,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
                 const jobContracts = contractsByJobId.get(r.id) ?? []
                 const jobTestReports = testReportsByJobId.get(r.id) ?? []
                 return (
-                  <Fragment key={r.id}>
+                  <Fragment key={lineId}>
+                    {band ? <AddressBandRow group={band} noun="job" colSpan={5} /> : null}
                     <tr>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>

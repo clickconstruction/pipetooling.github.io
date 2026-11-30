@@ -7347,6 +7347,18 @@ The reminders are behind one switch that ships off, **Settings → People & team
 Since v2.8016 a person who signs an agreement the office emailed gets their **signed copy** by email as a PDF, and a paper of plain words or clauses has a PDF, opened with **Open the PDF** on its signed record ([`personPaperPdf.ts`](../supabase/functions/_shared/personPaperPdf.ts)).
 An older signed paper's PDF is made the first time someone opens it, and an hours statement, a W-9 and a certificate are never emailed.
 
+### Sort by address (Documents)
+
+v2.9043 (punch list #456, step 8).
+A Documents list drawn under its addresses in place of newest first: **Sort**, with **Newest first** and **By address**, under the list's search box.
+Each address is a band with its count, the addresses in street order and one street's houses in number order (`compareAddressKeys`).
+Two spellings are one address when their cleaned keys match (`normalizeAddressKey`) or a person answered **Same place** for them in **Addresses that look alike**.
+A row with no address is never dropped: it stands under the last band, **No address**, which says how many name none.
+A row at two addresses, as a supply invoice split over two jobs, stands under each.
+The line over a sorted list counts the addresses and says when the list holds only its newest 200 rows.
+The rules are `src/lib/addresses/byAddress.ts`, the state `src/hooks/useAddressSort.ts`, the presses and the band `src/components/documents/DocumentsAddressSort.tsx`.
+The Jobs list is the first to carry it.
+
 ### Party and signer (of a paper)
 
 v2.7977 (punch list #403), the ground.
