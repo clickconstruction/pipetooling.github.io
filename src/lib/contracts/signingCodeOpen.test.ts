@@ -1,0 +1,491 @@
+/**
+ * A signing code's two functions, run over a made-up database (punch list #458, step 4): the public open, and the
+ * make, the end and the witness of whoever shows it. Every name, company, address and number here is made up.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
+import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
+import { WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
+import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
+
+const source = (file: string): string => readFileSync(resolve(__dirname, '../../../supabase', file), 'utf8')
+
+const NOW = Date.parse('2026-11-30T20:14:00.000Z')
+const TOKEN = 'a'.repeat(64)
+const LEADER = '11111111-2222-4333-8444-555555555555'
+const CODE_ID = '99999999-2222-4333-8444-555555555555'
+const BOOK_ID = '77777777-2222-4333-8444-555555555555'
+
+type Query = { table: string; op: 'select' | 'insert' | 'update'; columns?: string; payload?: Record<string, unknown>; filters: Record<string, unknown>; ilike?: Record<string, string> }
+type Reply = { data?: unknown; error?: unknown }
+type Handler = (q: Query) => Reply | undefined
+
+/** A made-up admin client: it records every query and call, and answers what the test's handler says. */
+function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, unknown>) => Reply> = {}) {
+  const queries: Query[] = []
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = []
+  const builder = (q: Query) => {
+    const done = async () => {
+      const reply = handler(q) ?? {}
+      return { data: reply.data ?? null, error: reply.error ?? null }
+    }
+    const chain: Record<string, unknown> = {
+      select(columns: string) {
+        q.columns = columns
+        return chain
+      },
+      eq(column: string, value: unknown) {
+        q.filters[column] = value
+        return chain
+      },
+      is(column: string, value: unknown) {
+        q.filters[column] = value
+        return chain
+      },
+      ilike(column: string, value: string) {
+        q.ilike = { ...(q.ilike ?? {}), [column]: value }
+        return chain
+      },
+      limit() {
+        return chain
+      },
+      maybeSingle: done,
+      single: done,
+      then: (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => done().then(ok, bad),
+    }
+    return chain
+  }
+  return {
+    queries,
+    calls,
+    from(table: string) {
+      return {
+        select(columns: string) {
+          const q: Query = { table, op: 'select', columns, filters: {} }
+          queries.push(q)
+          return builder(q)
+        },
+        insert(payload: Record<string, unknown>) {
+          const q: Query = { table, op: 'insert', payload, filters: {} }
+          queries.push(q)
+          return builder(q)
+        },
+        update(payload: Record<string, unknown>) {
+          const q: Query = { table, op: 'update', payload, filters: {} }
+          queries.push(q)
+          return builder(q)
+        },
+      }
+    },
+    rpc(fn: string, args: Record<string, unknown>) {
+      calls.push({ fn, args })
+      const reply = rpcs[fn]?.(args) ?? {}
+      return Promise.resolve({ data: reply.data ?? null, error: reply.error ?? null })
+    },
+  }
+}
+
+const deps = (over: Partial<SigningCodeDeps> = {}): SigningCodeDeps => ({ nowMs: () => NOW, randomToken: () => 'b'.repeat(64), sha256Hex: async (v) => `hash-of-${v.slice(0, 4)}`, uuid: () => 'lineage-1', company: 'Sample Plumbing', ...over })
+
+const code = (over: Record<string, unknown> = {}) => ({
+  id: CODE_ID,
+  shown_by: LEADER,
+  book_document_id: BOOK_ID,
+  ends_at: '2026-11-30T21:00:00.000Z',
+  ended_at: null,
+  paper_cap: 25,
+  papers_made: 2,
+  site_development_id: null,
+  site_address_key: '118 old quarry trl sampleton tx',
+  site_address: '118 Old Quarry Trl, Sampleton, TX',
+  ...over,
+})
+const leader = (over: Record<string, unknown> = {}) => ({ name: 'Morgan Hale', role: 'master_technician', read_only: false, is_digital_twin: false, archived_at: null, ...over })
+const paper = (over: Record<string, unknown> = {}) => ({ id: BOOK_ID, document_name: 'Site secrecy agreement', book_body_html: '<p>The words.</p>', book_body_format: 'html', form_template_id: null, name_es: null, ...over })
+
+/** A database with one live code, its maker and its paper. `over` answers first, for the query a test changes. */
+const world =
+  (over: Handler = () => undefined): Handler =>
+  (q) => {
+    const first = over(q)
+    if (first) return first
+    if (q.op === 'select' && q.table === 'signing_codes') return { data: code() }
+    if (q.op === 'select' && q.table === 'users') return { data: leader() }
+    if (q.op === 'select' && q.table === 'contract_template_documents') return { data: paper() }
+    if (q.op === 'select' && q.table === 'person_contract_documents') return { data: null }
+    if (q.op === 'insert' && q.table === 'person_contract_documents') return { data: { id: 'doc-new' } }
+    if (q.op === 'select' && ['supply_houses', 'gc_companies', 'customers'].includes(q.table)) return { data: [] }
+    return {}
+  }
+const seatAndPlace = { signing_code_take_seat: () => ({ data: 3 }), email_place_address: () => ({ data: [{ placed_contact: 'contact-walk-up', made: true }] }), quo_place_number: () => ({ data: { placed_contact: 'contact-by-phone' } }) }
+const WALK_UP = { name: 'Lena Park', company: 'Parkside Welding', email: 'lena@example.com' }
+const open = (admin: ReturnType<typeof fakeAdmin>, body: Record<string, unknown> = WALK_UP, d = deps()) => openSigningCode(admin, d, { token: TOKEN, body, origin: 'https://app.example.com' })
+
+describe('the first page', () => {
+  it('reads our company, who shows the code and the paper, and writes nothing', async () => {
+    const admin = fakeAdmin(world())
+    expect(await readSigningCodeFacts(admin, deps(), TOKEN)).toEqual({ status: 200, body: { company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Site secrecy agreement', document_name_es: null } })
+    expect(admin.queries.every((q) => q.op === 'select')).toBe(true)
+    expect(admin.calls).toEqual([])
+    expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', filters: { token_hash: 'hash-of-aaaa' } })
+  })
+
+  it('says ended, and nothing else, for every code that does not work', async () => {
+    const ended = { status: 410, body: { code: 'ended', error: SIGNING_CODE_WORDS.ended, hint: SIGNING_CODE_WORDS.endedHint } }
+    const cases: Array<[string, Handler]> = [
+      ['a token nobody made', (q) => (q.table === 'signing_codes' ? { data: null } : undefined)],
+      ['a code ended by hand', (q) => (q.table === 'signing_codes' ? { data: code({ ended_at: '2026-11-30T20:00:00.000Z' }) } : undefined)],
+      ['a code whose hour is up', (q) => (q.table === 'signing_codes' ? { data: code({ ends_at: '2026-11-30T20:14:00.000Z' }) } : undefined)],
+      ['a maker who is archived', (q) => (q.table === 'users' ? { data: leader({ archived_at: '2026-11-30T20:00:00.000Z' }) } : undefined)],
+      ['a maker moved to a role that sends no paper', (q) => (q.table === 'users' ? { data: leader({ role: 'estimator' }) } : undefined)],
+      ['a maker put in training mode', (q) => (q.table === 'users' ? { data: leader({ read_only: true }) } : undefined)],
+      ['a maker who is gone', (q) => (q.table === 'users' ? { data: null } : undefined)],
+      ['a paper that is gone', (q) => (q.table === 'contract_template_documents' ? { data: null } : undefined)],
+    ]
+    for (const [name, over] of cases) {
+      expect(await readSigningCodeFacts(fakeAdmin(world(over)), deps(), TOKEN), name).toEqual(ended)
+      const admin = fakeAdmin(world(over), seatAndPlace)
+      expect(await open(admin), name).toEqual(ended)
+      expect(admin.queries.some((q) => q.op !== 'select'), name).toBe(false)
+      expect(admin.calls, name).toEqual([])
+    }
+  })
+
+  it('reads no code for a token of the wrong shape', async () => {
+    for (const token of [null, '', 'abc', 'g'.repeat(64), 'a'.repeat(63)]) {
+      const admin = fakeAdmin(world())
+      expect((await readSigningCodeFacts(admin, deps(), token)).status).toBe(410)
+      expect(admin.queries).toEqual([])
+    }
+  })
+
+  it('says the paper cannot be signed now when the send would hold it, and never why', async () => {
+    const held = deps({ blankHold: () => 'This paper holds a blank.' })
+    const facts = await readSigningCodeFacts(fakeAdmin(world()), held, TOKEN)
+    expect(facts.status).toBe(409)
+    expect(facts.body.code).toBe('paper_not_ready')
+    expect(JSON.stringify(facts.body)).not.toMatch(/blank/)
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect((await open(admin, WALK_UP, held)).body.code).toBe('paper_not_ready')
+    expect(admin.calls).toEqual([])
+    const form = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f1' }) } : undefined))), deps(), TOKEN)
+    expect(form.body.code).toBe('paper_not_ready')
+  })
+
+  it('answers a failure it cannot name with one plain line', async () => {
+    const answer = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'signing_codes' ? { error: { message: 'boom' } } : undefined))), deps(), TOKEN)
+    expect(answer).toEqual({ status: 500, body: { code: 'failed', error: 'That did not go through. Press it again.' } })
+  })
+})
+
+describe('a walk-up types who they are', () => {
+  it('gets a paper of their own on a link of their own', async () => {
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect(await open(admin)).toEqual({ status: 200, body: { ok: true, accept_url: `https://app.example.com/contract/accept?t=${'b'.repeat(64)}` } })
+    expect(admin.calls).toEqual([
+      { fn: 'signing_code_take_seat', args: { p_code_id: CODE_ID } },
+      { fn: 'email_place_address', args: { p_value: 'lena@example.com', p_name: 'Lena Park' } },
+    ])
+    const insert = admin.queries.find((q) => q.op === 'insert')!
+    expect(insert.table).toBe('person_contract_documents')
+    expect(insert.payload).toMatchObject({
+      person_name: 'party:contact-walk-up',
+      party_contact_id: 'contact-walk-up',
+      party_name: 'Parkside Welding',
+      signer_name: 'Lena Park',
+      signing_for: 'Parkside Welding',
+      signer_email: 'lena@example.com',
+      status: 'sent',
+      document_name: 'Site secrecy agreement',
+      signing_body_html: '<p>The words.</p>',
+      applied_contract_template_document_id: BOOK_ID,
+      site_address_key: '118 old quarry trl sampleton tx',
+      site_prints_address: false,
+      public_token_hash: 'hash-of-bbbb',
+      public_token_expires_at: '2026-12-14T20:14:00.000Z',
+      link_made_by: LEADER,
+      signing_code_id: CODE_ID,
+      signing_code_person_key: 'email:lena@example.com',
+      contract_lineage_id: 'lineage-1',
+    })
+  })
+
+  it('is placed by their mobile when they gave no email', async () => {
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect((await open(admin, { name: 'Dana Ruiz', mobile: '(512) 555-0142' })).status).toBe(200)
+    expect(admin.calls[1]).toEqual({ fn: 'quo_place_number', args: { p_value: '5125550142', p_name: 'Dana Ruiz' } })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-by-phone', party_name: 'Dana Ruiz', signing_for: null, signer_email: null, signer_phone: '5125550142', signing_code_person_key: 'phone:5125550142' })
+  })
+
+  it('is told which box to fix before anything is read of the paper or written', async () => {
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect(await open(admin, { name: 'Lena Park' })).toEqual({ status: 400, body: { code: 'bad_entry', box: 'reach', error: SIGNING_CODE_WORDS.reach } })
+    expect(admin.calls).toEqual([])
+    expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
+  })
+
+  it('is filed under a company on file when the cleaned names are equal, and the page is not told', async () => {
+    const admin = fakeAdmin(
+      world((q) => {
+        if (q.op === 'select' && q.table === 'supply_houses') return { data: [{ id: 'house-1', name: 'Parkside Welding Co.' }, { id: 'house-2', name: 'Parkside Welding Supply' }] }
+        if (q.op === 'select' && q.table === 'contacts') return { data: { id: 'contact-house' } }
+        return undefined
+      }),
+      seatAndPlace,
+    )
+    const answer = await open(admin)
+    expect(Object.keys(answer.body).sort()).toEqual(['accept_url', 'ok'])
+    expect(admin.calls.map((c) => c.fn)).toEqual(['signing_code_take_seat'])
+    expect(admin.queries.find((q) => q.table === 'supply_houses')!.ilike).toEqual({ name: '%parkside%' })
+    expect(admin.queries.find((q) => q.table === 'customers')!.filters).toEqual({ archived_at: null })
+    expect(admin.queries.find((q) => q.table === 'contacts')!.filters).toEqual({ supply_house_id: 'house-1', name: null })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-house', party_name: 'Parkside Welding Co.', signing_for: 'Parkside Welding Co.', signer_name: 'Lena Park' })
+  })
+
+  it('is handed the paper they started, on a fresh link, and takes no second seat', async () => {
+    const admin = fakeAdmin(
+      world((q) => {
+        if (q.table === 'person_contract_documents' && q.op === 'select') return { data: { id: 'doc-1', status: 'sent' } }
+        if (q.table === 'person_contract_documents' && q.op === 'update') return { data: [{ id: 'doc-1' }] }
+        return undefined
+      }),
+      seatAndPlace,
+    )
+    expect((await open(admin)).body).toEqual({ ok: true, accept_url: `https://app.example.com/contract/accept?t=${'b'.repeat(64)}` })
+    expect(admin.calls).toEqual([])
+    expect(admin.queries.find((q) => q.op === 'select' && q.table === 'person_contract_documents')!.filters).toEqual({ signing_code_id: CODE_ID, signing_code_person_key: 'email:lena@example.com' })
+    const update = admin.queries.find((q) => q.op === 'update')!
+    expect(update.payload).toEqual({ public_token_hash: 'hash-of-bbbb', public_token_expires_at: '2026-12-14T20:14:00.000Z' })
+    expect(update.filters).toEqual({ id: 'doc-1', status: 'sent' })
+    expect(admin.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('is told when they already signed', async () => {
+    const admin = fakeAdmin(world((q) => (q.table === 'person_contract_documents' && q.op === 'select' ? { data: { id: 'doc-1', status: 'signed' } } : undefined)), seatAndPlace)
+    expect(await open(admin)).toEqual({ status: 409, body: { code: 'already_signed', error: SIGNING_CODE_WORDS.alreadySigned } })
+    expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
+  })
+
+  it('gets no paper off a code that has made every one it may', async () => {
+    const admin = fakeAdmin(world((q) => (q.table === 'signing_codes' ? { data: code({ papers_made: 25 }) } : undefined)), seatAndPlace)
+    expect(await open(admin)).toEqual({ status: 409, body: { code: 'full', error: SIGNING_CODE_WORDS.full } })
+    expect(admin.calls).toEqual([])
+  })
+
+  it('gets no paper when the last seat went between the read and the press', async () => {
+    let reads = 0
+    const admin = fakeAdmin(
+      world((q) => (q.table === 'signing_codes' ? { data: code({ papers_made: reads++ === 0 ? 24 : 25 }) } : undefined)),
+      { ...seatAndPlace, signing_code_take_seat: () => ({ data: null }) },
+    )
+    expect((await open(admin)).body.code).toBe('full')
+    expect(admin.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('gets ended when the code ended between the read and the press', async () => {
+    let reads = 0
+    const admin = fakeAdmin(
+      world((q) => (q.table === 'signing_codes' ? { data: code(reads++ === 0 ? {} : { ended_at: '2026-11-30T20:14:01.000Z' }) } : undefined)),
+      { ...seatAndPlace, signing_code_take_seat: () => ({ data: null }) },
+    )
+    expect((await open(admin)).status).toBe(410)
+  })
+
+  it('is handed the first paper when two presses race, since the table keeps one', async () => {
+    let looked = 0
+    const admin = fakeAdmin(
+      world((q) => {
+        if (q.table === 'person_contract_documents' && q.op === 'select') return { data: looked++ === 0 ? null : { id: 'doc-first', status: 'sent' } }
+        if (q.table === 'person_contract_documents' && q.op === 'insert') return { error: { code: '23505', message: 'duplicate key' } }
+        if (q.table === 'person_contract_documents' && q.op === 'update') return { data: [{ id: 'doc-first' }] }
+        return undefined
+      }),
+      seatAndPlace,
+    )
+    expect((await open(admin)).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'update')!.filters).toEqual({ id: 'doc-first', status: 'sent' })
+  })
+
+  it('answers one plain line when the paper cannot be written', async () => {
+    const admin = fakeAdmin(world((q) => (q.table === 'person_contract_documents' && q.op === 'insert' ? { error: { code: '23514', message: 'check' } } : undefined)), seatAndPlace)
+    expect(await open(admin)).toEqual({ status: 500, body: { code: 'failed', error: 'That did not go through. Press it again.' } })
+  })
+})
+
+describe('a company on file', () => {
+  it('is none for an empty box, and reads no table for it', async () => {
+    const admin = fakeAdmin(world())
+    expect(await findCompanyOnFile(admin, null)).toBeNull()
+    expect(admin.queries).toEqual([])
+  })
+
+  it('is none when a list cannot be read: the paper is still made', async () => {
+    const admin = fakeAdmin(world((q) => (q.table === 'gc_companies' ? { error: { message: 'down' } } : q.table === 'supply_houses' ? { data: [{ id: 'h', name: 'Parkside Welding' }] } : undefined)))
+    expect(await findCompanyOnFile(admin, 'Parkside Welding')).toBeNull()
+  })
+
+  it('has its own contact made when it has none, as a party’s is made, with its number', async () => {
+    let finds = 0
+    const admin = fakeAdmin((q) => {
+      if (q.table === 'contacts' && q.op === 'select') return { data: finds++ === 0 ? null : { id: 'never' } }
+      if (q.table === 'contacts' && q.op === 'insert') return { data: { id: 'contact-made' } }
+      if (q.table === 'gc_companies') return { data: { phone: '(512) 555-0100', email: 'office@example.com' } }
+      return {}
+    })
+    expect(await companyContact(admin, { table: 'gc_companies', id: 'gc-1', name: 'Ridgeline Mechanical' })).toBe('contact-made')
+    expect(admin.queries.find((q) => q.table === 'contacts' && q.op === 'insert')!.payload).toEqual({ kind: 'trade', gc_company_id: 'gc-1' })
+    expect(admin.queries.filter((q) => q.table === 'contact_channels').map((q) => q.payload)).toEqual([
+      { contact_id: 'contact-made', kind: 'phone', value: '(512) 555-0100' },
+      { contact_id: 'contact-made', kind: 'email', value: 'office@example.com' },
+    ])
+  })
+
+  it('reads the other press’s contact when two make one at once', async () => {
+    let finds = 0
+    const admin = fakeAdmin((q) => {
+      if (q.table === 'contacts' && q.op === 'select') return { data: finds++ === 0 ? null : { id: 'contact-first' } }
+      if (q.table === 'contacts' && q.op === 'insert') return { error: { code: '23505' } }
+      return {}
+    })
+    expect(await companyContact(admin, { table: 'customers', id: 'cust-1', name: 'Harbor Builders' })).toBe('contact-first')
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toEqual({ kind: 'customer', customer_id: 'cust-1' })
+  })
+})
+
+describe('whoever shows a code', () => {
+  const make = (admin: ReturnType<typeof fakeAdmin>, body: Record<string, unknown>, d = deps()) => makeSigningCode(admin, d, { userId: LEADER, body, fallbackOrigin: 'https://fallback.example.com' })
+  const desk =
+    (over: Handler = () => undefined): Handler =>
+    (q) => {
+      const first = over(q)
+      if (first) return first
+      if (q.table === 'users') return { data: leader() }
+      if (q.table === 'contract_template_documents') return { data: paper() }
+      if (q.table === 'signing_codes' && q.op === 'insert') return { data: { id: CODE_ID, ends_at: '2026-11-30T21:14:00.000Z' } }
+      return {}
+    }
+
+  it('makes one for a paper and a site, and is handed the address to draw once', async () => {
+    const admin = fakeAdmin(desk())
+    const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', document_name: 'Site secrecy agreement' } })
+    const insert = admin.queries.find((q) => q.op === 'insert')!
+    expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
+    expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
+  })
+
+  it('ends the code they showed before, first', async () => {
+    const admin = fakeAdmin(desk())
+    await make(admin, { book_document_id: BOOK_ID })
+    const order = admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)
+    expect(order).toEqual(['update', 'insert'])
+    const update = admin.queries.find((q) => q.op === 'update')!
+    expect(update.payload).toEqual({ ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER })
+    expect(update.filters).toEqual({ shown_by: LEADER, ended_at: null })
+  })
+
+  it('falls back to the function’s own origin for an address that is no http one', async () => {
+    const answer = await make(fakeAdmin(desk()), { book_document_id: BOOK_ID, public_origin: 'javascript:alert(1)' })
+    expect(String(answer.body.url).startsWith('https://fallback.example.com/')).toBe(true)
+    expect(linkOrigin('http://localhost:5173', 'x')).toBe('http://localhost:5173')
+    expect(linkOrigin(undefined, 'https://f.example.com')).toBe('https://f.example.com')
+  })
+
+  it('is refused in the send’s own words when they may not send a paper, and nothing is written', async () => {
+    for (const who of [leader({ role: 'estimator' }), leader({ read_only: true }), leader({ is_digital_twin: true }), null]) {
+      const admin = fakeAdmin(desk((q) => (q.table === 'users' ? { data: who } : undefined)))
+      const answer = await make(admin, { book_document_id: BOOK_ID })
+      expect(answer.status).toBe(403)
+      expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
+    }
+  })
+
+  it('is refused a paper that is gone, a form, a held paper and a site that cannot be read', async () => {
+    expect((await make(fakeAdmin(desk()), { book_document_id: 'nope' })).status).toBe(400)
+    expect(await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: null } : undefined))), { book_document_id: BOOK_ID })).toEqual({ status: 404, body: { code: 'paper', error: SIGNING_CODE_WORDS.gone } })
+    expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f' }) } : undefined))), { book_document_id: BOOK_ID })).body.error).toBe(SIGNING_CODE_WORDS.form)
+    expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID }, deps({ blankHold: () => 'This paper holds a blank.' }))).body.error).toBe('This paper holds a blank.')
+    const admin = fakeAdmin(desk())
+    expect(await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k' })).toEqual({ status: 400, body: { code: 'bad_request', error: SIGNING_CODE_WORDS.site } })
+    expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
+  })
+
+  it('ends a code of their own, and only their own', async () => {
+    const admin = fakeAdmin(desk())
+    expect(await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true } })
+    expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', op: 'update', payload: { ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER }, filters: { id: CODE_ID, shown_by: LEADER, ended_at: null } })
+    expect((await endSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: 'x' })).status).toBe(400)
+  })
+
+  it('is kept as the witness of every signed paper off a code they showed', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : q.table === 'person_contract_documents' ? { data: [{ id: 'd1' }, { id: 'd2' }] } : undefined)))
+    expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true, witnessed: 2 } })
+    const update = admin.queries.find((q) => q.op === 'update')!
+    expect(update.payload).toEqual({ witnessed_by: LEADER, witnessed_at: '2026-11-30T20:14:00.000Z' })
+    expect(update.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null })
+  })
+
+  it('is no witness of a code someone else showed', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: 'someone-else' } } : undefined)))
+    expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 403, body: { code: 'forbidden', error: WITNESS_NOT_YOURS } })
+    expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+  })
+})
+
+describe('the token', () => {
+  it('is 64 hex characters, new each time, and only its hash is kept', async () => {
+    const a = randomUrlToken()
+    expect(a).toMatch(/^[0-9a-f]{64}$/)
+    expect(randomUrlToken()).not.toBe(a)
+    expect(await sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  })
+})
+
+describe('the functions and the migration', () => {
+  const desk = source('functions/signing-code/index.ts')
+  const pub = source('functions/signing-code-open/index.ts')
+  const sql = source('migrations/20261130163508_signing_codes.sql')
+
+  it('the office’s function reads its caller and refuses an archived one before it does anything', () => {
+    expect(desk).toContain('.auth.getUser(')
+    expect(desk.indexOf('refuseArchivedCaller(admin')).toBeGreaterThan(desk.indexOf('.auth.getUser('))
+    expect(desk.indexOf('refuseArchivedCaller(admin')).toBeLessThan(desk.indexOf('makeSigningCode(admin'))
+  })
+
+  it('the public function reads no caller and holds one address to a few presses a minute', () => {
+    expect(pub).not.toContain('.auth.getUser(')
+    expect(pub).toContain('rateLimited(ip')
+  })
+
+  it('both are open at the gateway, since each checks its own key', () => {
+    const config = source('config.toml')
+    expect(config).toMatch(/\[functions\.signing-code\]\nverify_jwt = false/)
+    expect(config).toMatch(/\[functions\.signing-code-open\]\nverify_jwt = false/)
+  })
+
+  it('the migration waits three seconds for a lock, makes the table once and closes with the four fences', () => {
+    expect(sql.startsWith("SET lock_timeout = '3s';")).toBe(true)
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS public.signing_codes')
+    for (const fence of ['apply_read_only_write_blocks', 'apply_read_only_stmt_blocks', 'apply_digital_twin_write_blocks', 'apply_archived_read_blocks']) expect(sql).toContain(`SELECT public.${fence}();`)
+  })
+
+  it('no signed-in caller writes a code, and only the service role takes a seat', () => {
+    expect(sql).toContain('REVOKE ALL ON TABLE public.signing_codes FROM anon, authenticated;')
+    expect(sql).toContain('GRANT SELECT ON TABLE public.signing_codes TO authenticated;')
+    expect(sql).not.toMatch(/CREATE POLICY \w+ ON public\.signing_codes FOR (INSERT|UPDATE|DELETE|ALL)/)
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.signing_code_take_seat(uuid) FROM PUBLIC, anon, authenticated;')
+    expect(sql).toContain('GRANT EXECUTE ON FUNCTION public.signing_code_take_seat(uuid) TO service_role;')
+  })
+
+  it('the table holds a code to one hour and 25 papers, and the papers to one for each person on a code', () => {
+    expect(sql).toContain("ends_at <= created_at + interval '1 hour'")
+    expect(sql).toContain('paper_cap BETWEEN 1 AND 25 AND papers_made BETWEEN 0 AND paper_cap')
+    expect(sql).toMatch(/CREATE UNIQUE INDEX IF NOT EXISTS person_contract_documents_code_person_once\s+ON public\.person_contract_documents \(signing_code_id, signing_code_person_key\)/)
+  })
+
+  it('the paper’s new columns are every one the walk-up’s row writes', () => {
+    for (const column of ['signing_code_id', 'signing_code_person_key', 'signer_phone', 'witnessed_by', 'witnessed_at']) expect(sql).toContain(`ADD COLUMN IF NOT EXISTS ${column} `)
+  })
+})
