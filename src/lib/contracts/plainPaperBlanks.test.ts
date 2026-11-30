@@ -75,9 +75,9 @@ describe('filling', () => {
 
 describe('nobody signs a paper that shows braces', () => {
   it('holds every paper with a blank while no page fills blanks', () => {
-    // The switch is off until the signer's page, the signing and the PDF fill blanks on prod.
-    expect(PLAIN_BLANKS_ARE_FILLED).toBe(false)
-    expect(sendHoldForBlanks(BODY, {}, PLAIN_BLANKS_ARE_FILLED)).toBe(BLANK_WORDS.holdSend)
+    // The switch is the app's own (`plainBlanksLive.ts`), on since the three functions were proved on the signing road.
+    expect(PLAIN_BLANKS_ARE_FILLED).toBe(true)
+    expect(sendHoldForBlanks(BODY, {}, false)).toBe(BLANK_WORDS.holdSend)
     expect(sendHoldForBlanks(BODY, { code_name: 'Sample Site A' }, false)).toBe(BLANK_WORDS.holdSend)
     expect(sendHoldForBlanks('<p>Placeholder words in [brackets] and {party}.</p>', {}, false)).toBeNull()
     expect(sendHoldForBlanks(null, {}, false)).toBeNull()

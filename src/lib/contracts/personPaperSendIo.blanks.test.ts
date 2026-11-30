@@ -1,29 +1,148 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+type Row = Record<string, unknown>
+const reads: Array<{ table: string; filters: Row }> = []
 const writes: string[] = []
+/** What each table answers a read with. A write on any table throws, so a held send is seen to write nothing. */
+let tables: Record<string, (filters: Row) => Row | null> = {}
+
 vi.mock('../supabase', () => ({
   supabase: {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'made-up-token' } } }) },
     from: (table: string) => {
-      writes.push(table)
-      throw new Error('nothing should be written')
+      const filters: Row = {}
+      const q = {
+        select: () => q,
+        eq: (col: string, value: unknown) => {
+          filters[col] = value
+          return q
+        },
+        is: (col: string, value: unknown) => {
+          filters[`${col}:is`] = value
+          return q
+        },
+        maybeSingle: async () => {
+          reads.push({ table, filters })
+          return { data: tables[table]?.(filters) ?? null, error: null }
+        },
+        insert: () => {
+          writes.push(table)
+          throw new Error('the row was written')
+        },
+        update: () => {
+          writes.push(table)
+          throw new Error('the row was written')
+        },
+      }
+      return q
     },
   },
 }))
 
-import { materializeQuickSendRow } from './personPaperSendIo'
-import { BLANK_WORDS } from './plainPaperBlanks'
+import { materializeQuickSendRow, sendPersonPaperForSignature } from './personPaperSendIo'
+import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 
-/** Punch list #457, step 2: a paper that holds a blank is not sent while no signer's page fills blanks. */
-describe('a quick send of a paper that holds a blank', () => {
-  const plan = (body: string) => ({ kind: 'insert', source: { kind: 'book', signingBodyHtml: body, signingBodyFormat: 'html', canonicalDocumentUrl: null, appliedTemplateDocumentId: 'doc-1' } }) as never
+// Placeholder words, made-up names and a 555-01xx number. No agreement wording is in a test.
+const SITE = { code_name: 'Sample Site A', contact_name: 'Jo Ferris', contact_phone: '512-555-0142' }
+const AT_ADDRESS = { site_development_id: null, site_address_key: 'zz test site key', site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: false }
+const plan = (body: string, kind: 'insert' | 'fill' = 'insert') => ({ kind, docId: 'pcd-1', source: { kind: 'book', signingBodyHtml: body, signingBodyFormat: 'html', canonicalDocumentUrl: null, appliedTemplateDocumentId: 'doc-1' } }) as never
+const copy = (over: Row = {}): Row => ({ signing_body_html: '<p>Placeholder words about {code_name}. Signed by {signer_name}, {signer_title}.</p>', signing_body_format: 'html', person_name: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11', party_name: 'ZZ Test Supply Co.', signer_name: null, signer_title: null, job_required_paper_id: null, ...AT_ADDRESS, ...over })
 
-  it('is refused before anything is written, in the kernel’s words', async () => {
-    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>Placeholder words about {code_name}.</p>') })).rejects.toThrow(BLANK_WORDS.holdSend)
+beforeEach(() => {
+  reads.length = 0
+  writes.length = 0
+  tables = {}
+  vi.unstubAllGlobals()
+})
+
+/** Punch list #457, step 2e: a paper is held only for a blank that has no value, named with its door. */
+describe('writing the row of a paper that holds a blank', () => {
+  it('is on: the signer’s page fills blanks, so a blank alone holds nothing', () => {
+    expect(PLAIN_BLANKS_ARE_FILLED).toBe(true)
+  })
+
+  it('is refused before anything is written when the site has no value for a blank, with the door', async () => {
+    tables = { site_secrecy: () => ({ ...SITE, code_name: null }) }
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>Placeholder words about {code_name}.</p>'), site: AT_ADDRESS })).rejects.toThrow(
+      'This paper is not sent yet. The code name has no value. Set Code name under Secrecy on this site.',
+    )
     expect(writes).toEqual([])
   })
 
-  it('goes on to its write when the paper holds none', async () => {
-    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>Placeholder words with {party} and [brackets].</p>') })).rejects.toThrow('nothing should be written')
+  it('asks for the site first when the new row names none', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>Placeholder words about {code_name}.</p>') })).rejects.toThrow('This paper names no site. Name its site first.')
+    expect(writes).toEqual([])
+    expect(reads).toEqual([])
+  })
+
+  it('is refused for a blank nothing fills yet', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{company_name}</p>') })).rejects.toThrow('Our company’s name has no value. Nothing fills this blank yet.')
+    expect(writes).toEqual([])
+  })
+
+  it('goes on to its write when the site fills every blank, and leaves the signer’s to the send', async () => {
+    tables = { site_secrecy: (f) => (f.address_key === 'zz test site key' && f['turned_off_at:is'] === null ? SITE : null) }
+    await expect(materializeQuickSendRow({ personName: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11', documentName: 'ZZ Test vendor paper', plan: plan('<p>{code_name} {signer_title}</p>'), site: AT_ADDRESS })).rejects.toThrow('the row was written')
     expect(writes).toEqual(['person_contract_documents'])
+  })
+
+  it('leaves the site’s blanks to the send when the row is there already: it keeps the site it has', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{code_name}</p>', 'fill') })).rejects.toThrow('the row was written')
+    expect(writes).toEqual(['person_contract_documents'])
+  })
+
+  it('goes on to its write, with no read, when the paper holds no blank', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>Placeholder words with {party} and [brackets].</p>') })).rejects.toThrow('the row was written')
+    expect(reads).toEqual([])
+  })
+})
+
+describe('sending a saved copy that holds a blank', () => {
+  const sent = () => {
+    const fetched = vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, accept_url: 'https://example.com/sign', emailed: true }) }))
+    vi.stubGlobal('fetch', fetched)
+    return fetched
+  }
+
+  it('is held, and nothing is sent, when the window names no title for a paper that prints one', async () => {
+    const fetched = sent()
+    tables = { person_contract_documents: () => copy(), site_secrecy: () => SITE }
+    await expect(sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'email', signerEmail: 'lena@example.com', signerName: 'Lena Park', signerTitle: '' })).rejects.toThrow(
+      'This paper is not sent yet. The signer’s title has no value. Type Title in this window.',
+    )
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('goes when the window’s boxes and the site fill every blank', async () => {
+    const fetched = sent()
+    tables = { person_contract_documents: () => copy(), site_secrecy: () => SITE }
+    await expect(sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'email', signerEmail: 'lena@example.com', signerName: 'Lena Park', signerTitle: 'Branch manager' })).resolves.toMatchObject({ emailed: true })
+    expect(fetched).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads a link’s signer from the row alone, since a link carries no boxes', async () => {
+    const fetched = sent()
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => ({ ...SITE, contact_name: null }) }
+    await expect(sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'link' })).resolves.toMatchObject({ acceptUrl: 'https://example.com/sign' })
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park' }), site_secrecy: () => SITE }
+    await expect(sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'link' })).rejects.toThrow('The signer’s title has no value.')
+    expect(fetched).toHaveBeenCalledTimes(1)
+  })
+
+  it('is held for the site’s own blank, by the site the copy names', async () => {
+    const fetched = sent()
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => ({ ...SITE, code_name: null }) }
+    await expect(sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'link' })).rejects.toThrow('The code name has no value. Set Code name under Secrecy on this site.')
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('sends a paper with no blank after one read of its row, and one it cannot read with no hold', async () => {
+    const fetched = sent()
+    tables = { person_contract_documents: () => copy({ signing_body_html: '<p>Placeholder words with [brackets].</p>' }) }
+    await sendPersonPaperForSignature({ documentId: 'pcd-1', mode: 'link' })
+    expect(reads.map((r) => r.table)).toEqual(['person_contract_documents'])
+    tables = {}
+    await sendPersonPaperForSignature({ documentId: 'gone', mode: 'link' })
+    expect(fetched).toHaveBeenCalledTimes(2)
   })
 })

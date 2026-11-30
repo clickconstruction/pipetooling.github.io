@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
+import { BLANK_HOLD_WORDS, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankSendHoldWords } from './blankSendHold'
+import { PLAIN_BLANKS, plainBlank, type PlainBlank } from './plainPaperBlanks'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const blank = (key: string): PlainBlank => plainBlank(key)!
+const AT_ADDRESS = { siteNamed: true, addressCanPrint: true }
+const AT_DEVELOPMENT = { siteNamed: true, addressCanPrint: false }
+const NO_SITE = { siteNamed: false, addressCanPrint: false }
+
+/** Punch list #457, step 2e: a send is held for a blank with no value, named with its door. */
+describe('the door of an empty blank', () => {
+  it('sends a blank the site fills to the site’s own block, by the line’s exact name', () => {
+    expect(blankDoor(blank('code_name'), AT_ADDRESS)).toBe('Set Code name under Secrecy on this site.')
+    expect(blankDoor(blank('site_contact_name'), AT_DEVELOPMENT)).toBe('Set Site contact under Secrecy on this site.')
+    expect(blankDoor(blank('site_contact_phone'), AT_ADDRESS)).toBe('Set Contact’s phone under Secrecy on this site.')
+  })
+
+  it('asks for the site first when the paper names none', () => {
+    for (const key of ['code_name', 'site_contact_name', 'site_contact_phone', 'site_address']) expect(blankDoor(blank(key), NO_SITE)).toBe(BLANK_HOLD_WORDS.noSite)
+  })
+
+  it('sends the site’s address to its box, and says so when the site prints none', () => {
+    expect(blankDoor(blank('site_address'), AT_ADDRESS)).toBe('Tick Print the site’s address on the paper.')
+    expect(blankDoor(blank('site_address'), AT_DEVELOPMENT)).toBe(BLANK_HOLD_WORDS.noAddress)
+  })
+
+  it('sends a blank the signer fills to the send window’s own boxes', () => {
+    expect(blankDoor(blank('signer_name'), NO_SITE)).toBe('Type Signer name in this window.')
+    expect(blankDoor(blank('signer_title'), NO_SITE)).toBe('Type Title in this window.')
+    // The window's own labels, read from its file: a renamed box fails here.
+    const window = readFileSync(resolve(here, '../../components/contracts/ContractSendWindow.tsx'), 'utf8')
+    expect(window).toContain(`>${SEND_WINDOW_SIGNER_BOXES.name}<`)
+    expect(window).toContain(`>${SEND_WINDOW_SIGNER_BOXES.title} (optional)<`)
+  })
+
+  it('says plainly that nothing fills the two blanks with no source yet', () => {
+    expect(blankDoor(blank('company_name'), AT_ADDRESS)).toBe(BLANK_HOLD_WORDS.noSource)
+    expect(blankDoor(blank('base_signed_on'), AT_ADDRESS)).toBe(BLANK_HOLD_WORDS.noSource)
+  })
+})
+
+describe('the hold a send window shows', () => {
+  it('is nothing when no blank is empty', () => {
+    expect(blankSendHoldWords([], AT_ADDRESS)).toBeNull()
+    expect(blankHoldLines([], AT_ADDRESS)).toEqual([])
+  })
+
+  it('names each empty blank, then its door', () => {
+    expect(blankSendHoldWords([blank('code_name'), blank('signer_title')], AT_ADDRESS)).toBe(
+      'This paper is not sent yet. The code name has no value. Set Code name under Secrecy on this site. The signer’s title has no value. Type Title in this window.',
+    )
+  })
+
+  it('says a door two blanks share once, after the last of them', () => {
+    expect(blankSendHoldWords([blank('code_name'), blank('site_contact_name')], NO_SITE)).toBe(
+      'This paper is not sent yet. The code name has no value. The site contact’s name has no value. This paper names no site. Name its site first.',
+    )
+    expect(blankSendHoldWords([blank('company_name'), blank('base_signed_on')], AT_ADDRESS)).toBe(
+      'This paper is not sent yet. Our company’s name has no value. The day the base was signed has no value. Nothing fills this blank yet. Take the blank out of the paper to send it.',
+    )
+  })
+
+  it('reads as plain words for every blank, wherever the paper stands', () => {
+    for (const facts of [AT_ADDRESS, AT_DEVELOPMENT, NO_SITE]) {
+      for (const b of PLAIN_BLANKS) expect(plainWordsFailures(blankSendHoldWords([b], facts) ?? '')).toEqual([])
+      expect(plainWordsFailures(blankSendHoldWords(PLAIN_BLANKS, facts) ?? '')).toEqual([])
+    }
+  })
+})

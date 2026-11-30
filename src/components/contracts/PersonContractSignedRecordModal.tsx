@@ -8,6 +8,7 @@ import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling
 import { contractBodyHasRenderableDisplay } from '../../lib/contractBodyFormat'
 import { PDF_WINDOW_WORDS, holdPdfWindow } from '../../lib/contracts/pdfWindow'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
+import { signedCopyWords } from '../../lib/contracts/signedCopyBlanks'
 import { EstimateAcceptTypedSignatureLine } from '../estimates/EstimateAcceptTypedSignatureLine'
 import type { Tables } from '../../types/database'
 import type { FormSchema, FormValues } from '../../lib/forms/formSchema'
@@ -35,6 +36,8 @@ type PersonContractDocumentRow = Pick<
   | 'person_name'
   | 'signing_body_html'
   | 'signing_body_format'
+  // What each blank of a plain paper read when the copy was signed (punch list #457, step 2).
+  | 'blank_values'
   | 'canonical_document_url'
   | 'url'
   | 'status'
@@ -156,7 +159,7 @@ export function PersonContractSignedRecordModal({
             await supabase
               .from('person_contract_documents')
               .select(
-                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
+                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, blank_values, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
               )
               .eq('id', id)
               .maybeSingle(),
@@ -484,7 +487,7 @@ export function PersonContractSignedRecordModal({
                 <details style={{ marginBottom: '0.75rem' }}>
                   <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>The full agreement</summary>
                   <div style={{ maxHeight: 'min(50vh, 420px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem', background: 'var(--bg-subtle)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={row.signing_body_html} />
+                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
                   </div>
                 </details>
               ) : null}
@@ -502,7 +505,7 @@ export function PersonContractSignedRecordModal({
                     marginBottom: '0.75rem',
                   }}
                 >
-                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={row.signing_body_html} />
+                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
                 </div>
               ) : null}
 

@@ -4,8 +4,10 @@
  * mode (the link comes back and nothing is emailed). Either mode mints a new link, so the one sent before stops working.
  * Browser io, not pure; the rules are `personPaperSend.ts`.
  */
+import { blankValuesNow, type BlankAdmin } from '../../../supabase/functions/_shared/paperBlankValues'
+import { blankSendHoldWords } from './blankSendHold'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
-import { sendHoldForBlanks } from './plainPaperBlanks'
+import { BLANK_WORDS, blanksIn, missingBlanks, type BlankSource } from './plainPaperBlanks'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { QuickSendBookRow, QuickSendPlan } from '../contractsQuickSend'
@@ -32,11 +34,62 @@ export type PersonPaperSendInput = {
   intro?: string
 }
 
-/** Send the paper, or mint its link. Throws with the function's own reason. */
+/** A copy's row as far as its blanks read it: the columns the functions' own helper reads (`paperBlankValues.ts`). */
+type BlankHoldRow = {
+  signing_body_html: string | null
+  signing_body_format: string | null
+  person_name: string | null
+  party_name: string | null
+  signer_name: string | null
+  signer_title: string | null
+  job_required_paper_id: string | null
+  site_address_key: string | null
+  site_development_id: string | null
+  site_address: string | null
+  site_prints_address: boolean | null
+}
+const BLANK_HOLD_COLUMNS = 'signing_body_html, signing_body_format, person_name, party_name, signer_name, signer_title, job_required_paper_id, site_address_key, site_development_id, site_address, site_prints_address'
+
+/**
+ * Why a paper with this row cannot be sent now, or null (punch list #457, step 2e). A paper with no blank reads
+ * nothing more and is never held. One with a blank reads its values as the signer's page will, through the functions'
+ * own helper and under the sender's own row security, and is held for each blank that has no value, named with its
+ * door. `skip` leaves out the blanks a caller cannot judge yet: a row written before the window's boxes are known
+ * leaves the signer's to the send. Throws when a value cannot be read, so nothing is sent on a guess.
+ */
+async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<BlankSource> = []): Promise<string | null> {
+  const held = blanksIn(row.signing_body_html)
+  if (held.length === 0) return null
+  if (!PLAIN_BLANKS_ARE_FILLED) return BLANK_WORDS.holdSend
+  const values = await blankValuesNow(supabase as unknown as BlankAdmin, row, held)
+  const missing = missingBlanks(row.signing_body_html, values).filter((b) => !skip.includes(b.source))
+  return blankSendHoldWords(missing, {
+    siteNamed: Boolean(row.job_required_paper_id || row.site_address_key || row.site_development_id),
+    addressCanPrint: Boolean(row.site_address_key && row.site_address),
+  })
+}
+
+/**
+ * The hold on one saved copy as this send would leave it: its own row, with the name and the title the send carries
+ * laid over it, as the send function writes them. A copy that cannot be read here is not held: the send function
+ * answers for it, and the signer's page offers no paper that shows a blank.
+ */
+async function blankHoldForSend(input: PersonPaperSendInput): Promise<string | null> {
+  const { data } = await supabase.from('person_contract_documents').select(BLANK_HOLD_COLUMNS).eq('id', input.documentId).maybeSingle()
+  const row = data as BlankHoldRow | null
+  if (!row) return null
+  if (input.mode === 'link') return blankHoldForRow(row)
+  const name = (input.signerName ?? '').trim()
+  return blankHoldForRow({ ...row, signer_name: name || row.signer_name, signer_title: input.signerTitle !== undefined ? input.signerTitle.trim() || null : row.signer_title })
+}
+
+/** Send the paper, or mint its link. Throws with the function's own reason, or with the hold on a blank with no value. */
 export async function sendPersonPaperForSignature(input: PersonPaperSendInput): Promise<PersonPaperSendResult> {
   const { data: sess } = await supabase.auth.getSession()
   const jwt = sess.session?.access_token
   if (!jwt) throw new Error('Not signed in.')
+  const blankHold = await blankHoldForSend(input)
+  if (blankHold) throw new Error(blankHold)
   const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string
   const subject = (input.subject ?? '').trim()
   const intro = (input.intro ?? '').trim()
@@ -122,9 +175,26 @@ export async function materializeQuickSendRow(pending: {
 }): Promise<string> {
   const { plan } = pending
   const source = plan.source
-  // A paper that holds a blank is not sent while no signer's page fills blanks (punch list #457, step 2): nobody
-  // signs a paper that shows braces. The reason is the kernel's, and the send window shows it.
-  const blankHold = sendHoldForBlanks(source.signingBodyHtml, {}, PLAIN_BLANKS_ARE_FILLED)
+  // A paper is not written for a blank that has no value (punch list #457, step 2e): nobody signs a paper that shows
+  // braces, and nothing is saved for a send that cannot go. Checked here for what this write knows. A new row knows
+  // its site. A row that is there already keeps the site it has, so its site blanks are left to the send, as the
+  // signer's are for both: the send reads the row and the window's boxes.
+  const blankHold = await blankHoldForRow(
+    {
+      signing_body_html: source.signingBodyHtml,
+      signing_body_format: source.signingBodyFormat,
+      person_name: pending.personName,
+      party_name: pending.party?.name ?? null,
+      signer_name: null,
+      signer_title: null,
+      job_required_paper_id: null,
+      site_address_key: pending.site?.site_address_key ?? null,
+      site_development_id: pending.site?.site_development_id ?? null,
+      site_address: pending.site?.site_address ?? null,
+      site_prints_address: pending.site?.site_prints_address ?? null,
+    },
+    plan.kind === 'insert' ? ['signer'] : ['signer', 'site'],
+  )
   if (blankHold) throw new Error(blankHold)
   if (plan.kind === 'fill') {
     await withSupabaseRetry(
