@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
-import { EARLY_ON_CHECK_ROLES, bankCheckAnswer, bankCheckForPayment, bankCheckFromRow, bankCheckTyped, canActBeforeCheckClears, checkAnswerWords, checkName, checkNumberKey, paymentCheckAnswer, type BankCheck, type CheckClearedPayment } from './checkCleared'
+import { EARLY_ON_CHECK_ROLES, bankCheckAnswer, bankCheckForPayment, bankCheckFromRow, bankCheckTyped, canActBeforeCheckClears, checkAnswerWords, checkName, checkNumberKey, isBankReference, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckClearedPayment } from './checkCleared'
 
 // Every check, number, day and amount here is made up.
 const TODAY = '2026-11-24'
@@ -150,6 +150,27 @@ describe('the words', () => {
     ]
     for (const [c, today] of rows) expect(plainWordsFailures(plainSentence(checkAnswerWords(bankCheckAnswer(c, today), checkName(c.checkNumber), c.amount).say))).toEqual([])
     expect(plainWordsFailures(plainSentence(checkAnswerWords(paymentCheckAnswer(paid(), [], TODAY), checkName('1184')).say))).toEqual([])
+  })
+})
+
+describe('a payment’s check number, as a person reads it', () => {
+  // A payment applied from a bank row keeps the bank's id for the transaction as its reference.
+  const BANK_ID = '0a1b2c3d-1111-11f1-8aaa-0123456789ab'
+
+  it('knows the bank’s id by its shape, and a check’s number by its own', () => {
+    expect(isBankReference(BANK_ID)).toBe(true)
+    expect(isBankReference(` ${BANK_ID.toUpperCase()} `)).toBe(true)
+    for (const number of ['1184', '01184', '', null, undefined, 'ck 1184', '0a1b2c3d-1111']) expect(isBankReference(number)).toBe(false)
+  })
+
+  it('reads the number typed by hand, else the number the bank read off the check, and never the bank’s id', () => {
+    expect(paymentCheckNumber({ reference_number: ' 1184 ' }, bank())).toBe('1184')
+    expect(paymentCheckNumber({ reference_number: BANK_ID }, bank())).toBe('01184')
+    expect(paymentCheckNumber({ reference_number: null }, bank())).toBe('01184')
+    expect(paymentCheckNumber({ reference_number: BANK_ID }, bank({ checkNumber: '' }))).toBe('')
+    expect(paymentCheckNumber({ reference_number: BANK_ID }, null)).toBe('')
+    expect(paymentCheckNumber({ reference_number: BANK_ID })).toBe('')
+    expect(checkName(paymentCheckNumber({ reference_number: BANK_ID }))).toBe('the check')
   })
 })
 

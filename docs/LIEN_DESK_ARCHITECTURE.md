@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -704,8 +704,9 @@ last_updated: 2026-11-29
 > The write is [`lienPayoffCheckIo.ts`](../src/lib/jobs/lienPayoffCheckIo.ts), one `mark_invoice_paid` a ready line, tried once, the run going on past a failure.
 > `lienPayoffIo.ts` also reads the same customers' other billed jobs and every job's open bills (`lienPayoffBills`), and `LienPayoffs` takes `onChanged`, which the page hands `refetch`.
 > The pane's seven render tests are `LienPayoffCheck.render.test.tsx`.
-> **v2.8525 (no release before the bank, punch list #437 piece 1):** [`checkCleared.ts`](../src/lib/jobs/checkCleared.ts) (18 tests) answers whether a check has cleared from the bank's own row: posted, and the day the bank names (`raw.estimatedDeliveryDate`) has come.
+> **v2.8525 (no release before the bank, punch list #437 piece 1):** [`checkCleared.ts`](../src/lib/jobs/checkCleared.ts) (21 tests) answers whether a check has cleared from the bank's own row: posted, and the day the bank names (`raw.estimatedDeliveryDate`) has come.
 > A payment finds its deposit by `mercury_transaction_id`, else by the check's number, and a check with no deposit waits seven days from the day typed.
+> Since v2.9087 a check is named by `paymentCheckNumber`: the number typed by hand, else the deposit's own `checkNumber`, and never the bank's id that a payment applied from a bank row keeps in `reference_number` (`isBankReference`), in `payWayWords`, both kernels' check sentences and `lienQueuePaymentLabel`.
 > The read is [`checkClearedIo.ts`](../src/lib/jobs/checkClearedIo.ts): sixty days of `checkDeposit` rows, read by `lienPayoffIo.ts` into `LienPayoffFacts.bank` and by the hook `useBankChecks` on the Release of record tab.
 > `lienPayoffStep` gains the step `bank`, with no press, and `releaseMoneyGate` holds on it with `why: 'check'`, also while the bank is being asked and when its read failed.
 > A reason typed there is saved as `fields.releasedBeforeClearedReason`.

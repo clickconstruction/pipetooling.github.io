@@ -46,7 +46,7 @@ import { calendarYmdInAppTzFromIso, ymdAddDays } from '../../utils/dateUtils'
 import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
 import { formatYmdMonthDay } from './billedExpectedPay'
-import { bankCheckAnswer, checkAnswerWords, checkName, paymentCheckAnswer, type BankCheck, type CheckAnswer } from './checkCleared'
+import { bankCheckAnswer, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckAnswer } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
 import { lienDeskJobNumber } from './lienJobLabel'
 import { fundsConfirmedWords, payoffNote, type FundsConfirmed } from './lienPayoffFields'
@@ -222,12 +222,16 @@ export function lastPayment<P extends LienPayoffPayment>(payments: ReadonlyArray
   return last
 }
 
-/** How a payment came, as the sentence says it: *check 1184*, *cash*, *card*. '' when the row does not say. */
-export function payWayWords(p: Pick<LienPayoffPayment, 'payment_type' | 'reference_number'>): string {
+/**
+ * How a payment came, as the sentence says it: *check 1184*, *cash*, *card*. '' when the row does not say. `check`
+ * is the bank's deposit behind the payment, when one is found: a payment applied from a bank row has no number of
+ * its own, so the number the bank read off the check names it (`paymentCheckNumber`).
+ */
+export function payWayWords(p: Pick<LienPayoffPayment, 'payment_type' | 'reference_number'>, check?: Pick<BankCheck, 'checkNumber'> | null): string {
   const type = (p.payment_type ?? '').trim()
   if (!type) return ''
   if (isCheckPayment({ payment_type: type })) {
-    const ref = (p.reference_number ?? '').trim()
+    const ref = paymentCheckNumber(p, check)
     return ref ? `check ${ref}` : 'check'
   }
   if (/cash/i.test(type)) return 'cash'
@@ -263,14 +267,14 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
   const release = releaseForAffidavit(affidavit, releases, affidavitsOnJob)
   // The last payment and what the bank says of it ride on every step, for the place's card (piece 4) as much as this row.
   const lastPaid = lastPayment(payments)
-  const paid = lastPaid ? { ymd: (lastPaid.paid_on ?? '').slice(0, 10), way: payWayWords(lastPaid) } : null
   const check = lastPaid ? paymentCheckAnswer(lastPaid, input.bank ?? [], todayYmd) : null
+  const paid = lastPaid ? { ymd: (lastPaid.paid_on ?? '').slice(0, 10), way: payWayWords(lastPaid, check?.check) } : null
   // What the release keeps of its way out the door (piece 5): the notary's day, the copies, and whether they are still owed.
   const out = release ? releaseFacts(release.fields) : null
   const way = release && out ? { ...(out.notarizedYmd ? { notarizedYmd: out.notarizedYmd } : {}), ...(out.copies ? { copiesYmd: out.copies.ymd } : {}), ...(releaseRunStage(release, todayYmd) === 'copies' ? { copiesOwed: true } : {}), releaseFields: release.fields ?? null } : {}
   const facts = { paid, check, recordedYmd: null as string | null, ...way }
   // A release never rests on a check the bank sent back (piece 6): what the bank said, and the bills' door.
-  const byBank = release && lastPaid && releaseOnReturnedCheck(check) ? checkAnswerWords(check!, checkName(lastPaid.reference_number)).say : null
+  const byBank = release && lastPaid && releaseOnReturnedCheck(check) ? checkAnswerWords(check!, checkName(paymentCheckNumber(lastPaid, check!.check))).say : null
   // Once the payment is off the job the bank's answer is gone: the mark Accounts Receivable's case left says it, until a payment holds.
   const byMark = !byBank && out?.moneyBack && releaseMarkHolds(out.moneyBack, { open, lastPaidYmd: paid?.ymd ?? null, check }) ? releaseMarkWords(out.moneyBack) : null
   const cameBack = byBank ?? byMark
@@ -333,7 +337,7 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
     if (input.funds && !bad) {
       return { step: 'release', say: `${said} ${fundsConfirmedWords(input.funds)} The release is owed.`, warn: null, warnTone: null, press: makeRelease, releaseId: null, ...facts }
     }
-    const words = checkAnswerWords(check, checkName(lastPaid.reference_number))
+    const words = checkAnswerWords(check, checkName(paymentCheckNumber(lastPaid, check.check)))
     return {
       step: 'bank',
       say: said,

@@ -193,6 +193,28 @@ export function paymentCheckAnswer(payment: CheckClearedPayment, checks: Readonl
 const day = (ymd: string | null): string => val('day', formatYmdMonthDay(ymd ?? ''))
 const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** The bank's own id for a transaction, by its shape. A check's number never has it. */
+const BANK_REFERENCE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+/**
+ * Whether a payment's reference is the bank's id for the transaction and not a check's number. A payment applied
+ * from a bank row keeps that id in `reference_number` (the money verbs write the deposit's `mercury_id` there),
+ * and no screen draws it as a number a person can read.
+ */
+export function isBankReference(reference: string | null | undefined): boolean {
+  return BANK_REFERENCE.test((reference ?? '').trim())
+}
+
+/**
+ * A payment's check number as a person reads it: the number typed by hand, else the number the bank read off the
+ * check on its deposit, else ''. Never the bank's id for the transaction (`isBankReference`).
+ */
+export function paymentCheckNumber(payment: Pick<CheckClearedPayment, 'reference_number'>, check?: Pick<BankCheck, 'checkNumber'> | null): string {
+  const typed = (payment.reference_number ?? '').trim()
+  if (typed && !isBankReference(typed)) return typed
+  return (check?.checkNumber ?? '').trim()
+}
+
 /** A check as a sentence names it: *check 1184*, or *the check* when it has no number. */
 export function checkName(number: string | null | undefined): string {
   const n = (number ?? '').trim()

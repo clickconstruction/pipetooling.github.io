@@ -246,6 +246,10 @@ describe('buildLienUnconditionalQueue (the Dashboard queue)', () => {
 
   it('lienQueuePaymentLabel: type + reference, either alone, or "Payment"', () => {
     expect(lienQueuePaymentLabel({ payment_type: 'check', reference_number: '12' })).toBe('Check #12')
+    // A payment applied from a bank row: the bank's kind reads Check, and its id for the transaction is never drawn.
+    expect(lienQueuePaymentLabel({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' })).toBe('Check')
+    expect(lienQueuePaymentLabel({ payment_type: 'checkDeposit', reference_number: '4471' })).toBe('Check #4471')
+    expect(lienQueuePaymentLabel({ payment_type: null, reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' })).toBe('Payment')
     expect(lienQueuePaymentLabel({ payment_type: 'wire', reference_number: null })).toBe('Wire')
     expect(lienQueuePaymentLabel({ payment_type: null, reference_number: '9' })).toBe('#9')
     expect(lienQueuePaymentLabel({ payment_type: '  ', reference_number: '' })).toBe('Payment')

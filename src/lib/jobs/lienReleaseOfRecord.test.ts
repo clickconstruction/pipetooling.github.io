@@ -72,6 +72,26 @@ describe('releaseMoneyGate', () => {
     expect(back).toMatchObject({ hold: true, tone: 'red', why: 'check' })
   })
 
+  it('names a check applied from the bank’s row by the number the bank read, never by the bank’s id', () => {
+    // The money verbs write the bank's id for the transaction as the payment's reference, and link the deposit.
+    const applied = check({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab', mercury_transaction_id: 'b1' })
+    const posted = gate({ payments: [applied], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-01', mayReleaseAnyway: false })
+    expect(posted).toMatchObject({ hold: true, why: 'check', anyway: 'not_yours' })
+    expect(plainSentence(posted.say)).toBe('Paid Nov 24 by check 01184. The bank posted check 01184 on Nov 25. It can still come back until Dec 2. The release waits until then.')
+    // The bank read no number off the check: the check is named with no number.
+    const bare = gate({ payments: [applied], bank: [bank({ status: 'sent', postedYmd: '2026-11-25', checkNumber: '' })], todayYmd: '2026-12-01' })
+    expect(plainSentence(bare.say)).toBe('Paid Nov 24 by check. The bank posted the check on Nov 25. It can still come back until Dec 2. The release waits until then.')
+    // While the bank is being asked, and when its read failed.
+    expect(plainSentence(gate({ payments: [applied], bank: undefined }).say)).toBe(`Paid Nov 24 by check. ${RELEASE_OF_RECORD_WORDS.asking}`)
+    expect(plainSentence(gate({ payments: [applied], bank: null }).say)).toBe(`Paid Nov 24 by check. ${RELEASE_OF_RECORD_WORDS.bankUnread}`)
+    // The day it clears.
+    expect(plainSentence(gate({ payments: [applied], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-02' }).say)).toBe('Paid Nov 24 by check 01184.')
+    // A check the bank sent back, on a saved release.
+    const back = releaseMoneyBackWords({ recorded: false, payments: [applied], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], todayYmd: '2026-12-01' })
+    expect(plainSentence(back ?? '')).toBe('Do not record this release. Check 01184 came back. The bank said insufficient funds.')
+    for (const say of [posted.say, bare.say, back ?? '']) expect(say).not.toContain('0a1b2c3d')
+  })
+
   it('is green the day the bank clears the check', () => {
     const cleared = gate({ payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-02' })
     expect(cleared).toMatchObject({ hold: false, tone: 'green', why: null })
