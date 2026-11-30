@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · the editor was read in the code and in the live site's pictures the same day · drawn as a canvas of seventeen artboards, critiqued and redrawn as D the same day · the person said the same day to build all of it · step 1 is being built · nothing is on main yet
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 and 2 merged 2026-11-30 · steps 3 and 4 and finding 667's mend are open and armed · steps 5 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -14,9 +14,10 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: Build step 1 of *The plan*, who signed each version, then steps 2 to 7 in order. Each is client only and owes nothing on prod.
-size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left to start: step 1 (S)
+next: See steps 3 and 4 merge, then step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
+size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
+ver: v2.9056 · 9058
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -224,10 +225,10 @@ Smallest first. Each step is one PR and ships alone. Steps 1 to 7 need no migrat
 
 | # | Step | Size | Owes on prod |
 |---|---|---|---|
-| 1 | **Who signed each version.** Per version: signed and waiting, **Who signed** with names, days and each PDF. The top note when the wording is newer than what people signed. `paperHistory.ts`, `ContractPaperHistory.tsx`, the guide. | S | Nothing. |
-| 2 | **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
-| 3 | **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
-| 4 | **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
+| 1 | **Merged, v2.9056 (#10472).** **Who signed each version.** Per version: signed and waiting, **Who signed** with names, days and each PDF. The top note when the wording is newer than what people signed. `paperHistory.ts`, `ContractPaperHistory.tsx`, the guide. | S | Nothing. |
+| 2 | **Merged, v2.9058 (#10475).** **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
+| 3 | **Open and armed, #10480.** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
+| 4 | **Open and armed, #10481, without Next change.** **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
 | 5 | **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
 | 6 | **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. | S to M | Nothing. |
 | 7 | **The editor as its own page.** D's page without the toolbar: the name in place, the facts panel, **In this paper**, the foot. A cut of `ContractBookModal.tsx`. | M | Nothing. |
@@ -267,6 +268,12 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 
 ## Where it stands
 
-Read, drawn, critiqued and written up on 2026-11-30 (UTC). The person said the same day to build all of
-it, and step 1 is being built. Nothing is on main or on prod yet, and no test row was made. The static copy was rendered once: every artboard's content fits its box, and every
-press on a phone artboard measures 44 px or more. The canvas itself was not opened.
+Read, drawn, critiqued and written up on 2026-11-30 (UTC), and the person said the same day to build all
+of it. Steps 1 and 2 are on main. Steps 3 and 4 are open and armed, and so is the mend for finding 667,
+**Preview** saying so when the browser holds its tab back (#10483). Each step's state is in its row of
+*The plan*. Nothing owes a push or a deploy. Steps 5 to 12 are not started: typed words kept through a
+closed window, templates, the editor as its own page, the look of blanks, everyone signs again, the
+toolbar, the PDF drawing headings, and the phone.
+
+Findings on these files that no step has taken yet, from the walks of 2026-11-30: 651 and 655 (where the
+cursor stands when the library opens and after **Cancel**) and 656 (the delete confirm's cursor).
