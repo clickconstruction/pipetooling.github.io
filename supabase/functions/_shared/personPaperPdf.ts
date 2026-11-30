@@ -8,6 +8,8 @@
  * this file. The words come from the row: `clause_versions` when the paper was signed as clauses (the freeze the
  * signing kept), else `signing_body_html` in its format.
  */
+import { keptBlankValues } from './paperBlankValues.ts'
+import { fillPlainBlanks } from './plainPaperBlanks.ts'
 import { contractBodyToPlainText, type PdfLibLike } from './jobContractPdf.ts'
 
 const PAGE_W = 612
@@ -49,6 +51,8 @@ function wrap(text: string, font: FontLike, size: number, width: number): string
 export interface PaperWordsRow {
   signing_body_html?: string | null
   signing_body_format?: string | null
+  /** What each blank of a plain paper read when the copy was signed (`person_contract_documents.blank_values`). */
+  blank_values?: unknown
   clause_versions?: unknown
 }
 
@@ -86,7 +90,10 @@ export function paperParagraphs(row: PaperWordsRow): string[] {
       return out
     }
   }
-  const text = contractBodyToPlainText(row.signing_body_html, row.signing_body_format)
+  // A plain paper's blanks print as the copy kept them at its signature (punch list #457, step 2d). A copy not yet
+  // signed keeps none, so its PDF shows a blank as written: it is the office's own look at a waiting copy.
+  const words = fillPlainBlanks(row.signing_body_html, keptBlankValues(row.blank_values), row.signing_body_format).body
+  const text = contractBodyToPlainText(words, row.signing_body_format)
   if (!text) return []
   return text
     .split(/\n{2,}/)

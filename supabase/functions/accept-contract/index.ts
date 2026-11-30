@@ -8,6 +8,7 @@ import { buildFillPlan, hasOfficeBoxes, schemaForParty, splitFormValuesForStorag
 import { fillFormPdf, type FormPdfLibLike } from '../_shared/fillFormPdf.ts'
 import { formatYmdForContractEmail } from '../_shared/contractSigningEmail.ts'
 import { parseEsignConsent, recordEsignConsent } from '../_shared/esignConsent.ts'
+import { paperBlanksFor } from '../_shared/paperBlankValues.ts'
 import { JOB_PAPER_NOT_READY, PAPER_CHANGED, SETTINGS_PAPER_BARE, clauseFreeze, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { statedByWords, statedDaysFromFormValues } from '../_shared/hoursStatementForm.ts'
 import { sendSignerCopy, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
@@ -255,6 +256,21 @@ serve(async (req) => {
       clauseUpdate = freeze.update
     }
 
+    // A plain paper's blanks (punch list #457, step 2d): what each read is kept with the signature. A blank with no
+    // value means the page had nothing to offer, so nothing is signed, and this says so before anything is stored.
+    let blankUpdate: Record<string, unknown> = {}
+    if (!doc.form_template_id && Object.keys(clauseUpdate).length === 0) {
+      const blanks = await paperBlanksFor(admin, doc.id)
+      if (blanks.missing.length > 0) {
+        console.error('paper blanks', doc.id, blanks.missing.map((b) => b.key).join(','))
+        return new Response(JSON.stringify({ error: JOB_PAPER_NOT_READY, code: 'paper_not_ready' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      if (blanks.held) blankUpdate = { blank_values: blanks.values }
+    }
+
     let storagePath: string | null = null
     let sigBytes: Uint8Array | null = null
     if (hasSig) {
@@ -358,7 +374,7 @@ serve(async (req) => {
           public_token_hash: null,
           public_token_expires_at: null,
         }
-    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate }
+    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate, ...blankUpdate }
 
     const { data: updatedRows, error: updErr } = await admin
       .from('person_contract_documents')

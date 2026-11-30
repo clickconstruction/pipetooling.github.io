@@ -13,6 +13,13 @@ const lib = pdfLib as unknown as PdfLibLike
 const signature = { printedName: 'Dana Whitfield', signedLabel: 'Nov 20, 2026', auditLine: paperAuditLine({ drawn: false, consentedLabel: 'Nov 20, 2026, 9:14 AM CT', ip: '203.0.113.7' }) }
 
 describe('the paper’s words', () => {
+  it('prints a plain paper’s blanks as the copy kept them at its signature, and as written before it (punch list #457)', () => {
+    const html = '<p>Placeholder words about {code_name}.</p><p>Signed by {signer_name}.</p>'
+    expect(paperParagraphs({ signing_body_html: html, signing_body_format: 'html', blank_values: { code_name: 'Sample Site A', signer_name: 'Lena & Co' } })).toEqual(['Placeholder words about Sample Site A.', 'Signed by Lena & Co.'])
+    expect(paperParagraphs({ signing_body_html: html, signing_body_format: 'html' })).toEqual(['Placeholder words about {code_name}.', 'Signed by {signer_name}.'])
+    expect(paperParagraphs({ signing_body_html: '<p>Placeholder {party} words.</p>', signing_body_format: 'html', blank_values: { party: 'x' } })).toEqual(['Placeholder {party} words.'])
+  })
+
   it('reads a body of plain words as paragraphs', () => {
     expect(paperParagraphs({ signing_body_html: 'First.\n\nSecond line one\nSecond line two', signing_body_format: 'plain' })).toEqual(['First.', 'Second line one', 'Second line two'])
   })
