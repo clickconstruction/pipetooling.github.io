@@ -1,6 +1,6 @@
 /**
  * The throttle on wrong keys to the law firm's portal (v2.4756). The address is short on purpose
- * — the owner's call: my.clickplumbing.com/snell-law-f6a, three characters of key after a name
+ * — the owner's call: my.clickplumbing.com/sedge-law-f6a, three characters of key after a name
  * the office picks — so the portal functions count wrong keys by caller and refuse a caller with
  * ten misses in an hour. A right key is never refused: the gate slows a guesser, it cannot lock
  * the firm out. `legal_portal_guess_gate(ip, miss)` (service role) keeps the count.
