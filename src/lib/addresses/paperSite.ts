@@ -74,6 +74,10 @@ export function rowNamesNoSite(row: PaperSiteRow): boolean {
  * key is the same place by the answers kept. A development matches a row that names it, and a row that names one of
  * the address keys the site was handed (`addressKeys`): Send a paper names a site by its address, so a company that
  * signed that way has signed for the development.
+ *
+ * The other way round holds too: an address in a development (`development`, from the window that finds a site)
+ * matches a row that names that development. A paper sent from the development's page covers every address in it, so
+ * a company that signed there has signed for this address.
  */
 export function rowIsForSite(row: PaperSiteRow, site: PaperSite | null, answers: ReadonlyArray<PlaceAnswer> = []): boolean {
   if (!site) return rowNamesNoSite(row)
@@ -81,8 +85,18 @@ export function rowIsForSite(row: PaperSiteRow, site: PaperSite | null, answers:
     if (row.site_development_id === site.developmentId) return true
     return !!row.site_address_key && !row.site_development_id && (site.addressKeys?.has(row.site_address_key) ?? false)
   }
+  if (site.development && row.site_development_id === site.development.id) return true
   const key = row.site_address_key
   return !!key && !row.site_development_id && samePlaceKeys(site.key, answers).has(key)
+}
+
+/**
+ * An address as itself, without the development it is in: the site whose rows name the address and nothing wider. A
+ * send that reuses a row writes to it, and only a row that names the address can take the address's own settings, as
+ * the box that prints it. A development, or no site, is handed back as it came.
+ */
+export function siteItself(site: PaperSite | null): PaperSite | null {
+  return site?.kind === 'address' && site.development ? { kind: 'address', key: site.key, address: site.address } : site
 }
 
 /** The rows of a list that are for `site`. */
@@ -202,6 +216,10 @@ export function signedForSiteWords(partyName: string, documentName: string, day:
  * copy to send again is one for the same site. A paper for another site, or for none, is left as it is, so one
  * signature covers one site. `signed` is the person's signature for this site, which stops the send. With no site
  * named, only the copies that name none count.
+ *
+ * For an address in a development, a signature on the development's paper stops the send, and a development's copy
+ * that is out goes again as it is. A development's copy that was made and never sent is not reused: a row that is
+ * filled in takes the address's own settings, and that one names no address.
  */
 export function personSitePlan<T extends QuickSendPersonRow & PaperSiteRow>(input: {
   documentName: string
@@ -213,7 +231,8 @@ export function personSitePlan<T extends QuickSendPersonRow & PaperSiteRow>(inpu
 }): { existing: T | null; plan: QuickSendPlan; signed: T | null } {
   const here = rowsForSite(input.personDocuments, input.site, input.answers)
   const signed = input.site ? (here.find((d) => d.person_name === input.personName && d.document_name === input.documentName && d.status === 'signed') ?? null) : null
-  const existing = quickSendReusablePersonRow({ documentName: input.documentName, personName: input.personName, personDocuments: here })
+  const own = new Set(rowsForSite(input.personDocuments, siteItself(input.site), input.answers))
+  const existing = quickSendReusablePersonRow({ documentName: input.documentName, personName: input.personName, personDocuments: here.filter((d) => own.has(d) || d.status === 'sent') })
   const source = resolveQuickSendSource({ documentName: input.documentName, templateDocuments: input.book, personDocuments: input.personDocuments })
   return { existing, plan: quickSendPlan({ existing, source }), signed }
 }

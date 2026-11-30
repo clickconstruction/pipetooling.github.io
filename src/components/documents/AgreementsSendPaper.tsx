@@ -24,7 +24,7 @@ import { PaperSiteLine } from './PaperSiteLine'
 import { SiteSecrecy } from '../jobs/SiteSecrecy'
 import { paperSecrecySite } from '../../lib/addresses/siteSecrecy'
 import { usePaperAsk } from './usePaperAsk'
-import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
+import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, siteItself, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { partyPaperName } from '../../lib/contracts/paperParty'
@@ -252,7 +252,7 @@ export function AgreementsSendPaper({
     const storedName = partyPaperName(contactId)
     // A second copy is a row of its own, written from the Book: the copy that is out is never reused for it.
     // The copy to reuse is one for the same site: a paper for another site, or for none, is left as it is.
-    const existing = second ? null : quickSendReusablePersonRow({ documentName, personName: storedName, personDocuments: rowsForSite(data.personDocuments, site, placeAnswers.current) })
+    const existing = second ? null : quickSendReusablePersonRow({ documentName, personName: storedName, personDocuments: rowsForSite(data.personDocuments, siteItself(site), placeAnswers.current) })
     const plan = quickSendPlan({ existing, source })
     if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
     const docId = quickSendPlanWrites(plan)

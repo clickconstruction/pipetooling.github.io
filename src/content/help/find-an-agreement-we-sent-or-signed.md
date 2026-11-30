@@ -202,6 +202,8 @@ A company holds a paper once for each site, and once more for no site.
 
 Two addresses answered **Same place** are one site. See [answer addresses that look alike](/help/answer-addresses-that-look-alike).
 
+An address can be in a development. A paper sent from the development's page covers every address in it. A company that signed that paper is not sent it again for the address. A copy of it that is still out is offered again.
+
 The site is kept when **Send email** is pressed, and not before. Someone on your own team is not asked for a site here.
 
 A sub's paper for a site shows where the site's papers show. The row is filed under the company the sub works for. A sub with no company shows under the sub's own name.
