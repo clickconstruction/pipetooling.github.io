@@ -20,6 +20,7 @@ import { lensSchemaFromDatabaseTs, lensSchemaModule } from './scripts/lens/lensS
 import { parseThemeTokens } from './src/lib/lens/lensTokens'
 import { newestReleaseNoteVersion } from './src/lib/newestReleaseNote'
 import { nameAfterBytes, pageWithImportMap, PRELOAD_HELPER_ID, preloadHelperThroughTheMap, type ChunkLinks } from './src/lib/stableChunkNames'
+import { smallFileFor } from './src/lib/smallChangingFiles'
 
 const bundleAnalyze = process.env.ANALYZE === '1'
 
@@ -474,6 +475,13 @@ export default defineConfig({
     // The app's entry keeps the name `index`: the build names an entry's script after its key, and the deploy's own
     // check, the live-site checks and the docs all look for `assets/index-<hash>.js`. Named `main` (v2.7007), every
     // deploy failed its *Verify build output* step until v2.7027.
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), show: resolve(__dirname, 'show.html') } },
+    //
+    // `manualChunks` gives what changes on every merge small files of its own (src/lib/smallChangingFiles.ts): the
+    // release notes 200 to a file, the guides' words in 32 files, the version in one. Each module it names is a
+    // leaf. Give it no module that imports code: Rollup would move those imports out of the entry with it.
+    rollupOptions: {
+      input: { index: resolve(__dirname, 'index.html'), show: resolve(__dirname, 'show.html') },
+      output: { manualChunks: smallFileFor },
+    },
   },
 })
