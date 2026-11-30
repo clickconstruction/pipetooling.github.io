@@ -337,6 +337,7 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
     if (toJobs && jobFirstScreenFromSearch(location.search) === 'jobs') {
       return (
         <JobFirstBuilder
+          builderKey={open.id}
           bar={<BuilderBar entry={open} rec={rec} onBack={() => setOpen(null)} />}
           pickedJobId={pickedJobFromSearch(location.search)}
           onPickJob={(jobId) => setSearchParams(withPickedJob(searchParams, jobId))}

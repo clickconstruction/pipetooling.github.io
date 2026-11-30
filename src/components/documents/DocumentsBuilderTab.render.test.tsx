@@ -90,7 +90,10 @@ const holding = (...recs: BuilderRecord[]): Read => vi.fn(async () => new Map(re
 
 /** Which job?'s reads: one job that names a GC, and a library with nothing to build from. */
 const jobsIo = (): JobFirstIo => ({
-  readJobs: vi.fn(async () => [{ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcName: 'Pennywhistle Builders', createdAt: '2026-11-29T15:00:00.000Z' }]),
+  readJobs: vi.fn(async () => [{ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', gcName: 'Pennywhistle Builders', createdAt: '2026-11-29T15:00:00.000Z' }]),
+  findJobs: vi.fn(async () => []),
+  readStandings: vi.fn(async () => new Map()),
+  readLibraryBuilds: vi.fn(async () => true),
   readPick: vi.fn(async () => ({ book: [], live: [], set: [] })),
 })
 
