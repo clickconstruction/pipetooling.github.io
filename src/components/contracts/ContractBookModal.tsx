@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
-import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
+import { keptRowWords, tagsAfterLibraryEdit, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
@@ -423,7 +423,9 @@ export function ContractBookModal({
             p_document_name: trimmedName,
             p_book_body_html: bodyStored ?? '',
             p_book_body_format: editBookFormat,
-            p_tags: tags,
+            // A kept paper whose words this save changes is marked, so it stops reading as read by an attorney (punch list #451).
+            // The entry's words go through the same clean-up as the typed ones, so a save that leaves them alone marks nothing.
+            p_tags: tagsAfterLibraryEdit(tags, { html: normalizeContractBodyForSave(editingRow.book_body_html ?? '', parseContractBodyFormat(editingRow.book_body_format)), format: parseContractBodyFormat(editingRow.book_body_format) }, { html: bodyStored, format: editBookFormat }),
             p_canonical_document_url: editCanonicalUrl.trim(),
             // null clears the date (omission hits the keep-current sentinel); the generated Args type drops `| null`.
             p_book_version_date: (editVersionDate.trim() || null) as unknown as string,

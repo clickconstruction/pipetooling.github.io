@@ -172,6 +172,48 @@ describe('the Secrecy agreement tick in the Contract library', () => {
     expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'site', 'north', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict'])
   })
 
+  it('Edit that changes a kept paper’s words marks it, and its row says so (punch list #451)', async () => {
+    const kept = ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict']
+    open([doc({ id: 'k1', document_name: 'ZZ Test kept paper', tags: kept })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    const body = document.getElementById('contract-book-edit-library-body') as HTMLTextAreaElement
+    expect(body.value).toBe('<p>Placeholder words.</p>')
+    fireEvent.change(body, { target: { value: '<p>Placeholder words, typed over.</p>' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.args.p_tags).toEqual([...kept, 'kept-edited:1'])
+    cleanup()
+    // The row of a marked paper says it in words, and never as a chip.
+    open([doc({ id: SOURCE, document_name: 'ZZ Test built paper', tags: [] }), doc({ id: 'k1', document_name: 'ZZ Test kept paper', tags: [...kept, 'kept-edited:1'] })])
+    expect(document.querySelector('[data-kept-words]')!.textContent).toBe('Made from ZZ Test built paper, revision 4, at Strict. Its words were changed in the Contract library.')
+    expect(document.body.textContent).not.toContain('kept-edited')
+  })
+
+  it('Edit that leaves a kept paper’s words alone marks nothing: a new name, a tag and a space are no change', async () => {
+    const kept = ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:4', 'kept-level:Strict']
+    open([doc({ id: 'k1', document_name: 'ZZ Test kept paper', tags: kept })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    fireEvent.change(field('Document name'), { target: { value: 'ZZ Test kept paper, east' } })
+    fireEvent.change(field('Tags (comma-separated)'), { target: { value: 'site' } })
+    const body = document.getElementById('contract-book-edit-library-body') as HTMLTextAreaElement
+    fireEvent.change(body, { target: { value: '  <p>Placeholder   words.</p>\n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'site', ...kept.slice(1)])
+  })
+
+  it('Edit that changes the words of a paper written by hand marks nothing', async () => {
+    open([doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: ['rules'] })])
+    fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+    await settle()
+    fireEvent.change(document.getElementById('contract-book-edit-library-body') as HTMLTextAreaElement, { target: { value: '<p>Other placeholder words.</p>' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+    expect(calls.rpcs[0]!.args.p_tags).toEqual(['rules'])
+  })
+
   it('Edit on an unticked paper ticks it on, and every other tag is kept', async () => {
     open([doc({ id: 'd2', document_name: 'ZZ Test site rules', tags: ['rules'] })])
     fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
