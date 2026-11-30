@@ -65,6 +65,24 @@ export function recentAssigneeIds(
   return out
 }
 
+/**
+ * Who a New task window opens on (finding 487): the person a **Send task** press named, else the
+ * signed-in giver, each only when they are on the roster. Else nobody: the bar then reads *Pick
+ * who it is for.* and Send stays dead until a person is picked. An account the roster leaves out
+ * (a robot's seat) used to fall to one person found by an address written in the code, and then
+ * to the roster's first row, so a task could go to someone nobody picked.
+ */
+export function newTaskFirstPerson(
+  openedOnId: string | null,
+  roster: ReadonlyArray<{ id: string }>,
+  meId: string | null,
+): string | null {
+  const onRoster = (id: string | null): id is string => id != null && roster.some((p) => p.id === id)
+  if (onRoster(openedOnId)) return openedOnId
+  if (onRoster(meId)) return meId
+  return null
+}
+
 /** The letter in a face's circle: the first letter or digit of the name, upper case. */
 export function faceMark(name: string): string {
   const first = /[\p{L}\p{N}]/u.exec(name.trim())

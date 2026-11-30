@@ -17,8 +17,8 @@ opinion: build, one screen at a time, after the shared piece — the owner asked
 
 # Values in place (#399)
 
-The idea and its rules live in [#382, section 5](../before-we-start/README.md#5-values-in-place). This card
-does not repeat them. It holds where else they apply. The words to ask for it on any screen are
+The idea and its rules are `CLAUDE.md` → *Working conventions* → **Values in place**. They were first drawn in #382's
+section 5 (closed on 2026-11-29, its entry in `to-dos/README.md`). This card does not repeat them. It holds where else they apply. The words to ask for it on any screen are
 *give this screen values in place*.
 
 ## The ask, in the owner's words
