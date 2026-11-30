@@ -255,7 +255,7 @@ export function PersonDeskFieldSection({ userId, payName, displayName, viewer, c
                 </button>
               ) : null}
               {userId ? (
-                <Link to={`/logbook/${userId}`} style={{ ...BTN_QUIET, textDecoration: 'none' }} data-testid="person-desk-open-logbook">
+                <Link to={`/logbook/${userId}`} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }} data-testid="person-desk-open-logbook">
                   Logbook
                 </Link>
               ) : null}

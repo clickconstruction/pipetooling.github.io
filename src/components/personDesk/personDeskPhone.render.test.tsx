@@ -47,10 +47,11 @@ describe('the sheet’s links drawn as buttons (finding 583)', () => {
     for (const file of files) {
       const src = readFileSync(`src/components/personDesk/${file}.tsx`, 'utf8')
       // A link styled with the sheet's press style and no mark is the fault: it stays 26 px on a phone.
-      const bare = src.match(/<a href=[^\n]*? style=\{\{ \.\.\.(?:BTN[A-Z_]*|HEAD_PRESS), textDecoration: 'none' \}\}/g)?.filter((tag) => !tag.includes('{...DESK_LINK_PRESS}')) ?? []
+      // A router link is a link too: the simulator found **Logbook** 26.5 px tall, a `<Link to=…>` the first build missed.
+      const bare = src.match(/<(?:a href|Link to)=[^\n]*? style=\{\{ \.\.\.(?:BTN[A-Z_]*|HEAD_PRESS), textDecoration: 'none' \}\}/g)?.filter((tag) => !tag.includes('{...DESK_LINK_PRESS}')) ?? []
       expect(bare, file).toEqual([])
       marked += src.split('{...DESK_LINK_PRESS}').length - 1
     }
-    expect(marked).toBe(10)
+    expect(marked).toBe(11)
   })
 })
