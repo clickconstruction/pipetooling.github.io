@@ -170,8 +170,15 @@ describe('the first page', () => {
     const admin = fakeAdmin(world(), seatAndPlace)
     expect((await open(admin, WALK_UP, held)).body.code).toBe('paper_not_ready')
     expect(admin.calls).toEqual([])
-    const form = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f1' }) } : undefined))), deps(), TOKEN)
-    expect(form.body.code).toBe('paper_not_ready')
+    const bare = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper({ book_body_html: null, settings_def: { topics: [] } }) } : undefined))), deps(), TOKEN)
+    expect(bare.body.code).toBe('paper_not_ready')
+  })
+
+  it('reads a form and a paper that is a link as it reads a paper of words', async () => {
+    for (const over of [{ form_template_id: 'f1', book_body_html: null }, { book_body_html: null, canonical_document_url: 'https://example.com/paper.pdf' }]) {
+      const facts = await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper(over) } : undefined))), deps(), TOKEN)
+      expect(facts.status).toBe(200)
+    }
   })
 
   it('answers a failure it cannot name with one plain line', async () => {
@@ -207,7 +214,7 @@ describe('a walk-up types who they are', () => {
       public_token_expires_at: '2026-12-14T20:14:00.000Z',
       link_made_by: LEADER,
       signing_code_id: CODE_ID,
-      signing_code_person_key: 'email:lena@example.com',
+      signing_code_person_key: 'email:lena@example.com|name:lena park',
       contract_lineage_id: 'lineage-1',
     })
   })
@@ -216,7 +223,7 @@ describe('a walk-up types who they are', () => {
     const admin = fakeAdmin(world(), seatAndPlace)
     expect((await open(admin, { name: 'Dana Ruiz', mobile: '(512) 555-0142' })).status).toBe(200)
     expect(admin.calls[1]).toEqual({ fn: 'quo_place_number', args: { p_value: '5125550142', p_name: 'Dana Ruiz' } })
-    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-by-phone', party_name: 'Dana Ruiz', signing_for: null, signer_email: null, signer_phone: '5125550142', signing_code_person_key: 'phone:5125550142' })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-by-phone', party_name: 'Dana Ruiz', signing_for: null, signer_email: null, signer_phone: '5125550142', signing_code_person_key: 'phone:5125550142|name:dana ruiz' })
   })
 
   it('is told which box to fix before anything is read of the paper or written', async () => {
@@ -255,11 +262,33 @@ describe('a walk-up types who they are', () => {
     )
     expect((await open(admin)).body).toEqual({ ok: true, accept_url: `https://app.example.com/contract/accept?t=${'b'.repeat(64)}` })
     expect(admin.calls).toEqual([])
-    expect(admin.queries.find((q) => q.op === 'select' && q.table === 'person_contract_documents')!.filters).toEqual({ signing_code_id: CODE_ID, signing_code_person_key: 'email:lena@example.com' })
+    expect(admin.queries.find((q) => q.op === 'select' && q.table === 'person_contract_documents')!.filters).toEqual({ signing_code_id: CODE_ID, signing_code_person_key: 'email:lena@example.com|name:lena park' })
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ public_token_hash: 'hash-of-bbbb', public_token_expires_at: '2026-12-14T20:14:00.000Z' })
     expect(update.filters).toEqual({ id: 'doc-1', status: 'sent' })
     expect(admin.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('gets a form’s paper with no words of its own, and a title when one is typed', async () => {
+    const admin = fakeAdmin(world((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f1', book_body_html: null }) } : undefined)), seatAndPlace)
+    expect((await open(admin, { ...WALK_UP, title: 'Owner' })).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ signing_body_html: null, canonical_document_url: null, applied_contract_template_document_id: BOOK_ID, signer_title: 'Owner' })
+  })
+
+  it('gives two people who share one phone and one address a paper each, one after the other', async () => {
+    // The first person's paper is there and signed. The second types another name beside the same address.
+    const admin = fakeAdmin(
+      world((q) => {
+        if (q.table === 'person_contract_documents' && q.op === 'select') return { data: q.filters.signing_code_person_key === 'email:crew@example.com|name:lena park' ? { id: 'doc-1', status: 'signed' } : null }
+        return undefined
+      }),
+      seatAndPlace,
+    )
+    expect((await open(admin, { name: 'Lena Park', email: 'crew@example.com' })).body.code).toBe('already_signed')
+    const second = await open(admin, { name: 'Omar Reyes', email: 'crew@example.com' })
+    expect(second.status).toBe(200)
+    expect(admin.queries.filter((q) => q.op === 'insert').map((q) => q.payload?.signer_name)).toEqual(['Omar Reyes'])
+    expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
   })
 
   it('is told when they already signed', async () => {
@@ -363,14 +392,14 @@ describe('whoever shows a code', () => {
       if (first) return first
       if (q.table === 'users') return { data: leader() }
       if (q.table === 'contract_template_documents') return { data: paper() }
-      if (q.table === 'signing_codes' && q.op === 'insert') return { data: { id: CODE_ID, ends_at: '2026-11-30T21:14:00.000Z' } }
+      if (q.table === 'signing_codes' && q.op === 'insert') return { data: { id: CODE_ID, ends_at: (q.payload?.ends_at as string | undefined) ?? '2026-11-30T21:14:00.000Z', paper_cap: (q.payload?.paper_cap as number | undefined) ?? 25 } }
       return {}
     }
 
   it('makes one for a paper and a site, and is handed the address to draw once', async () => {
     const admin = fakeAdmin(desk())
     const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
-    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', document_name: 'Site secrecy agreement' } })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, document_name: 'Site secrecy agreement' } })
     const insert = admin.queries.find((q) => q.op === 'insert')!
     expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
     expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
@@ -383,7 +412,30 @@ describe('whoever shows a code', () => {
     expect(order).toEqual(['update', 'insert'])
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER })
-    expect(update.filters).toEqual({ shown_by: LEADER, ended_at: null })
+    expect(update.filters).toEqual({ shown_by: LEADER, kind: 'window', ended_at: null })
+  })
+
+  it('makes a code to print with the end and the limit its maker set, and ends no code for it', async () => {
+    const admin = fakeAdmin(desk())
+    const ends = new Date(NOW + 30 * 86400000).toISOString()
+    const answer = await make(admin, { book_document_id: BOOK_ID, kind: 'print', ends_at: ends, paper_cap: 120 })
+    expect(answer.body).toMatchObject({ ok: true, kind: 'print', ends_at: ends, paper_cap: 120 })
+    expect(admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)).toEqual(['insert'])
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ kind: 'print', ends_at: ends, paper_cap: 120, shown_by: LEADER })
+  })
+
+  it('refuses a code to print with no end or no limit, and writes nothing', async () => {
+    const ends = new Date(NOW + 30 * 86400000).toISOString()
+    for (const [body, words] of [
+      [{ kind: 'print', paper_cap: 25 }, SIGNING_CODE_WORDS.printEnds],
+      [{ kind: 'print', ends_at: new Date(NOW + 200 * 86400000).toISOString(), paper_cap: 25 }, SIGNING_CODE_WORDS.printEnds],
+      [{ kind: 'print', ends_at: ends }, SIGNING_CODE_WORDS.printPapers],
+      [{ kind: 'print', ends_at: ends, paper_cap: 5000 }, SIGNING_CODE_WORDS.printPapers],
+    ] as const) {
+      const admin = fakeAdmin(desk())
+      expect(await make(admin, { book_document_id: BOOK_ID, ...body })).toEqual({ status: 400, body: { code: 'bad_request', error: words } })
+      expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
+    }
   })
 
   it('falls back to the function’s own origin for an address that is no http one', async () => {
@@ -402,10 +454,11 @@ describe('whoever shows a code', () => {
     }
   })
 
-  it('is refused a paper that is gone, a form, a held paper and a site that cannot be read', async () => {
+  it('is refused a paper that is gone, one built from settings, a held paper and a site that cannot be read', async () => {
     expect((await make(fakeAdmin(desk()), { book_document_id: 'nope' })).status).toBe(400)
     expect(await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: null } : undefined))), { book_document_id: BOOK_ID })).toEqual({ status: 404, body: { code: 'paper', error: SIGNING_CODE_WORDS.gone } })
-    expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f' }) } : undefined))), { book_document_id: BOOK_ID })).body.error).toBe(SIGNING_CODE_WORDS.form)
+    expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ book_body_html: null, settings_def: {} }) } : undefined))), { book_document_id: BOOK_ID })).body.error).toBe(SIGNING_CODE_WORDS.settings)
+    expect((await make(fakeAdmin(desk((q) => (q.table === 'contract_template_documents' ? { data: paper({ form_template_id: 'f', book_body_html: null }) } : undefined))), { book_document_id: BOOK_ID })).status).toBe(200)
     expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID }, deps({ blankHold: () => 'This paper holds a blank.' }))).body.error).toBe('This paper holds a blank.')
     const admin = fakeAdmin(desk())
     expect(await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k' })).toEqual({ status: 400, body: { code: 'bad_request', error: SIGNING_CODE_WORDS.site } })
@@ -479,9 +532,11 @@ describe('the functions and the migration', () => {
     expect(sql).toContain('GRANT EXECUTE ON FUNCTION public.signing_code_take_seat(uuid) TO service_role;')
   })
 
-  it('the table holds a code to one hour and 25 papers, and the papers to one for each person on a code', () => {
-    expect(sql).toContain("ends_at <= created_at + interval '1 hour'")
-    expect(sql).toContain('paper_cap BETWEEN 1 AND 25 AND papers_made BETWEEN 0 AND paper_cap')
+  it('the table holds a window’s code to one hour and 25 papers, a printed one to a year and 1000, and the papers to one for each person on a code', () => {
+    expect(sql).toContain("kind text NOT NULL DEFAULT 'window' CHECK (kind IN ('window', 'print'))")
+    expect(sql).toContain("ends_at <= created_at + CASE WHEN kind = 'window' THEN interval '1 hour' ELSE interval '366 days' END")
+    expect(sql).toContain("paper_cap BETWEEN 1 AND CASE WHEN kind = 'window' THEN 25 ELSE 1000 END")
+    expect(sql).toContain('papers_made BETWEEN 0 AND paper_cap')
     expect(sql).toMatch(/CREATE UNIQUE INDEX IF NOT EXISTS person_contract_documents_code_person_once\s+ON public\.person_contract_documents \(signing_code_id, signing_code_person_key\)/)
   })
 

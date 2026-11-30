@@ -11,12 +11,13 @@ import type { WalkUpBody } from '../_shared/signingCode.ts'
  *
  *   - `GET ?token=<token>` answers the first page: `{ company, shown_by, document_name, document_name_es }`. It writes
  *     nothing.
- *   - `POST { token, name, company?, email?, mobile?, public_origin? }` answers `{ ok, accept_url }`: the walk-up's
- *     own signing link, on the paper they started off this code or a new one.
+ *   - `POST { token, name, title?, company?, email?, mobile?, public_origin? }` answers `{ ok, accept_url }`: the
+ *     walk-up's own signing link, on the paper they started off this code or a new one.
  *
  * A code that has ended, a token nobody made and a code whose maker may no longer show one all answer 410 `ended`,
- * which names no paper, no site and nobody. One code makes 25 papers at the most, counted in the database. The same
- * email or mobile on the same code is handed the paper it started. The rules are `_shared/signingCode.ts`.
+ * which names no paper, no site and nobody. A code makes no more papers than its limit, counted in the database. The
+ * same name with the same email or mobile on the same code is handed the paper it started, and another name is
+ * another person. The rules are `_shared/signingCode.ts`.
  */
 
 const corsHeaders = {

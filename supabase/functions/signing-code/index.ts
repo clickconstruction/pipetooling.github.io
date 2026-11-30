@@ -10,8 +10,9 @@ import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
  * A signing code, for whoever shows it (punch list #458, step 4). One POST with an `action`:
  *
  *   - `make`: `{ book_document_id, site_development_id? | site_address_key? + site_address?, public_origin? }` makes a
- *     code for one Contract library paper and one site and answers `{ code_id, url, ends_at, document_name }`. The
- *     token is in `url` and is kept nowhere, so a code is drawn once.
+ *     code for one Contract library paper and one site and answers `{ code_id, kind, url, ends_at, paper_cap,
+ *     document_name }`. The token is in `url` and is kept nowhere, so a code is drawn once. With `kind: 'print'`,
+ *     `ends_at` and `paper_cap` it makes a code to be printed, with the end and the limit its maker set.
  *   - `end`: `{ code_id }` ends a code the caller showed.
  *   - `witness`: `{ code_id }` keeps the caller as the witness of every signed paper off a code they showed.
  *

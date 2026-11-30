@@ -4,14 +4,14 @@
  * its caller, with the admin client and the clock handed in so it runs under vitest. The rules are `signingCode.ts`.
  *
  *   - `makeSigningCode` makes a code for one Contract library paper and one site, and answers the address to draw.
- *     The token is in that answer and nowhere else. A code a person made before, still working, is ended first: one
- *     person shows one code.
+ *     The token is in that answer and nowhere else. A window's code ends the window code that person showed before:
+ *     one person shows one code. A printed code ends none, and is ended by hand or by its own day.
  *   - `endSigningCode` ends a code its caller showed. Ending twice is the same as once.
  *   - `witnessSigningCode` keeps the caller as the witness of every signed paper off a code they showed.
  *
  * The function has already refused an archived caller. The role is asked here, in the send's own words.
  */
-import { SIGNING_CODE_WORDS, signingCodeCallerRefusal, signingCodePaperRefusal, signingCodeSite, signingCodeUrl, type CodeLibraryPaper } from './signingCode.ts'
+import { SIGNING_CODE_WORDS, signingCodeCallerRefusal, signingCodeLife, signingCodePaperRefusal, signingCodeSite, signingCodeUrl, type CodeLibraryPaper } from './signingCode.ts'
 import { PAPER_COLUMNS, linkOrigin, type SigningCodeAnswer, type SigningCodeDeps } from './signingCodeOpen.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -29,6 +29,11 @@ export interface MakeCodeBody {
   site_address_key?: unknown
   site_address?: unknown
   public_origin?: unknown
+  /** `print` for a code made to be printed. Anything else is a window's code. */
+  kind?: unknown
+  /** A printed code's end, as an instant, and its limit on papers. Both are its maker's to set. */
+  ends_at?: unknown
+  paper_cap?: unknown
 }
 
 /** Why this caller may not show a code, or null. Read as the service role, in the send's own words. */
@@ -39,10 +44,10 @@ async function callerRefusal(admin: Admin, userId: string): Promise<SigningCodeA
   return refusal ? refuse(refusal.status, refusal.error, 'forbidden') : null
 }
 
-/** End every code this person showed that still works. Best effort: a new code is made whatever happens here. */
+/** End every window code this person showed that still works. A printed code is left alone. Best effort: a new code is made whatever happens here. */
 async function endEarlierCodes(admin: Admin, userId: string, nowIso: string): Promise<void> {
   try {
-    const { error } = await admin.from('signing_codes').update({ ended_at: nowIso, ended_by: userId }).eq('shown_by', userId).is('ended_at', null)
+    const { error } = await admin.from('signing_codes').update({ ended_at: nowIso, ended_by: userId }).eq('shown_by', userId).eq('kind', 'window').is('ended_at', null)
     if (error) console.warn('signing code earlier codes not ended', error)
   } catch (e) {
     console.warn('signing code earlier codes not ended', e)
@@ -62,9 +67,11 @@ export async function makeSigningCode(admin: Admin, deps: SigningCodeDeps, input
   if (paperRefusal || !paper) return refuse(paperRefusal?.status ?? 404, paperRefusal?.error ?? SIGNING_CODE_WORDS.gone, 'paper')
   const site = signingCodeSite(body)
   if (!site) return refuse(400, SIGNING_CODE_WORDS.site, 'bad_request')
+  const life = signingCodeLife(body, deps.nowMs())
+  if (!life.ok) return refuse(life.refusal.status, life.refusal.error, 'bad_request')
 
   const nowIso = new Date(deps.nowMs()).toISOString()
-  await endEarlierCodes(admin, input.userId, nowIso)
+  if (life.kind === 'window') await endEarlierCodes(admin, input.userId, nowIso)
   const rawToken = deps.randomToken()
   const { data: made, error } = await admin
     .from('signing_codes')
@@ -75,12 +82,14 @@ export async function makeSigningCode(admin: Admin, deps: SigningCodeDeps, input
       site_address_key: site.site_address_key,
       site_address: site.site_address,
       shown_by: input.userId,
+      // A window's code takes the table's own hour and limit. A printed code carries what its maker set.
+      ...(life.kind === 'print' ? { kind: 'print', ends_at: life.endsAt, paper_cap: life.paperCap } : {}),
     })
-    .select('id, ends_at')
+    .select('id, ends_at, paper_cap')
     .single()
   if (error) throw error
-  const row = made as { id: string; ends_at: string }
-  return { status: 200, body: { ok: true, code_id: row.id, url: signingCodeUrl(linkOrigin(body.public_origin, input.fallbackOrigin), rawToken), ends_at: row.ends_at, document_name: paper.document_name } }
+  const row = made as { id: string; ends_at: string; paper_cap: number }
+  return { status: 200, body: { ok: true, code_id: row.id, kind: life.kind, url: signingCodeUrl(linkOrigin(body.public_origin, input.fallbackOrigin), rawToken), ends_at: row.ends_at, paper_cap: row.paper_cap, document_name: paper.document_name } }
 }
 
 export async function endSigningCode(admin: Admin, deps: SigningCodeDeps, input: { userId: string; codeId: unknown }): Promise<SigningCodeAnswer> {

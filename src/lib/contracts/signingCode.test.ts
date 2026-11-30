@@ -1,6 +1,6 @@
 /**
- * A signing code's rules (punch list #458, step 4): who may show one, which paper goes off it, how long it lives, how
- * many papers it makes, who a walk-up is, the one paper each gets and the company a typed one is. Every name, company,
+ * A signing code's rules (punch list #458, step 4): who may show one, which paper goes off it, its two kinds, how long
+ * it lives, how many papers it makes, who a walk-up is, the one paper each gets and the company a typed one is. Every name, company,
  * address and number here is made up.
  */
 import { describe, expect, it } from 'vitest'
@@ -14,6 +14,8 @@ import {
   SIGNING_CODE_MINUTES,
   SIGNING_CODE_PAPER_CAP,
   SIGNING_CODE_PATH,
+  SIGNING_CODE_PRINT_MAX_DAYS,
+  SIGNING_CODE_PRINT_MAX_PAPERS,
   SIGNING_CODE_WORDS,
   cleanCompanyName,
   companyOnFile,
@@ -22,6 +24,7 @@ import {
   signingCodeCallerRefusal,
   signingCodeEndsAt,
   signingCodeIsFull,
+  signingCodeLife,
   signingCodeNoWords,
   signingCodePaperRefusal,
   signingCodePublicFacts,
@@ -70,28 +73,30 @@ describe('who may show a code', () => {
 })
 
 describe('which paper goes off a code', () => {
-  it('is a library paper of words', () => {
+  it('is any library paper a send can send: words, a form, or a link', () => {
     expect(signingCodePaperRefusal(PAPER)).toBeNull()
     expect(signingCodePaperRefusal(PAPER, '  ')).toBeNull()
+    expect(signingCodePaperRefusal({ ...PAPER, form_template_id: 'form-1', book_body_html: null })).toBeNull()
+    expect(signingCodePaperRefusal({ ...PAPER, book_body_html: ' ', canonical_document_url: 'https://example.com/paper.pdf' })).toBeNull()
   })
 
-  it('refuses a paper that is gone, a form, and one with no words', () => {
+  it('refuses a paper that is gone, and one with nothing to sign', () => {
     expect(signingCodePaperRefusal(null)).toEqual({ status: 404, error: SIGNING_CODE_WORDS.gone })
-    expect(signingCodePaperRefusal({ ...PAPER, form_template_id: 'form-1' })).toEqual({ status: 400, error: SIGNING_CODE_WORDS.form })
     expect(signingCodePaperRefusal({ ...PAPER, book_body_html: '  \n ' })?.error).toBe(signingCodeNoWords(PAPER.document_name))
-    expect(signingCodePaperRefusal({ ...PAPER, book_body_html: null })?.status).toBe(400)
+    expect(signingCodePaperRefusal({ ...PAPER, book_body_html: null, canonical_document_url: '  ' })?.status).toBe(400)
   })
 
-  it('says of a paper with no words exactly what the send window says', () => {
+  it('says of a paper with nothing to sign exactly what the send window says', () => {
     expect(signingCodeNoWords('Vendor NDA')).toBe(quickSendNoContentWords('Vendor NDA'))
   })
 
-  it('refuses a paper the send holds, in the send’s own reason', () => {
-    expect(signingCodePaperRefusal(PAPER, 'This paper holds a blank.')).toEqual({ status: 400, error: 'This paper holds a blank.' })
+  it('sends a paper built from a job’s settings back to its job', () => {
+    expect(signingCodePaperRefusal({ ...PAPER, book_body_html: null, settings_def: { topics: [] } })).toEqual({ status: 400, error: SIGNING_CODE_WORDS.settings })
   })
 
-  it('refuses a form before it says anything of its words', () => {
-    expect(signingCodePaperRefusal({ ...PAPER, form_template_id: 'form-1', book_body_html: null })?.error).toBe(SIGNING_CODE_WORDS.form)
+  it('refuses a paper held for a blank, in the reason it is handed', () => {
+    expect(signingCodePaperRefusal(PAPER, 'This paper holds a blank.')).toEqual({ status: 400, error: 'This paper holds a blank.' })
+    expect(signingCodePaperRefusal({ ...PAPER, form_template_id: 'form-1' }, 'Set The code name first.')?.error).toBe('Set The code name first.')
   })
 })
 
@@ -152,17 +157,57 @@ describe('how long a code lives', () => {
 })
 
 describe('how many papers a code makes', () => {
-  it('is twenty five', () => {
+  it('is twenty five for a window’s code', () => {
     expect(SIGNING_CODE_PAPER_CAP).toBe(25)
     expect(signingCodeIsFull({ paper_cap: 25, papers_made: 24 })).toBe(false)
     expect(signingCodeIsFull({ paper_cap: 25, papers_made: 25 })).toBe(true)
   })
 
-  it('never more, whatever the row says', () => {
+  it('never more than its kind allows, whatever the row says', () => {
     expect(signingCodeIsFull({ paper_cap: 900, papers_made: 25 })).toBe(true)
+    expect(signingCodeIsFull({ kind: 'window', paper_cap: 900, papers_made: 25 })).toBe(true)
     expect(signingCodeIsFull({ paper_cap: 3, papers_made: 3 })).toBe(true)
     expect(signingCodeIsFull({ paper_cap: 0, papers_made: 0 })).toBe(true)
     expect(signingCodeIsFull({ paper_cap: Number.NaN, papers_made: 0 })).toBe(true)
+  })
+
+  it('is its maker’s own limit for a printed code', () => {
+    expect(signingCodeIsFull({ kind: 'print', paper_cap: 120, papers_made: 25 })).toBe(false)
+    expect(signingCodeIsFull({ kind: 'print', paper_cap: 120, papers_made: 120 })).toBe(true)
+    expect(signingCodeIsFull({ kind: 'print', paper_cap: 9000, papers_made: SIGNING_CODE_PRINT_MAX_PAPERS })).toBe(true)
+  })
+})
+
+describe('the two kinds of code', () => {
+  const day = 86400000
+
+  it('is a window’s code unless it is made to print, with the table’s own hour and 25 papers', () => {
+    for (const body of [null, {}, { kind: 'window' }, { kind: 'banner' }, { ends_at: new Date(NOW + 30 * day).toISOString(), paper_cap: 400 }]) {
+      expect(signingCodeLife(body, NOW)).toEqual({ ok: true, kind: 'window', endsAt: null, paperCap: 25 })
+    }
+  })
+
+  it('is a printed code with the end and the limit its maker set', () => {
+    const ends = new Date(NOW + 30 * day).toISOString()
+    expect(signingCodeLife({ kind: 'print', ends_at: ends, paper_cap: 120 }, NOW)).toEqual({ ok: true, kind: 'print', endsAt: ends, paperCap: 120 })
+    expect(signingCodeLife({ kind: 'print', ends_at: ends, paper_cap: ' 40 ' }, NOW)).toMatchObject({ ok: true, paperCap: 40 })
+  })
+
+  it('asks a printed code for an end that is ahead and no more than 90 days out', () => {
+    expect(SIGNING_CODE_PRINT_MAX_DAYS).toBe(90)
+    const refused = { ok: false, refusal: { status: 400, error: SIGNING_CODE_WORDS.printEnds } }
+    for (const ends_at of [undefined, 'soon', new Date(NOW - day).toISOString(), new Date(NOW + 60000).toISOString(), new Date(NOW + 91 * day).toISOString()]) {
+      expect(signingCodeLife({ kind: 'print', ends_at, paper_cap: 25 }, NOW), String(ends_at)).toEqual(refused)
+    }
+    expect(signingCodeLife({ kind: 'print', ends_at: new Date(NOW + 90 * day).toISOString(), paper_cap: 25 }, NOW).ok).toBe(true)
+  })
+
+  it('asks a printed code for a limit from 1 to 500', () => {
+    const ends_at = new Date(NOW + 30 * day).toISOString()
+    const refused = { ok: false, refusal: { status: 400, error: SIGNING_CODE_WORDS.printPapers } }
+    for (const paper_cap of [undefined, 0, -3, 2.5, 501, 'many', '']) expect(signingCodeLife({ kind: 'print', ends_at, paper_cap }, NOW), String(paper_cap)).toEqual(refused)
+    expect(signingCodeLife({ kind: 'print', ends_at, paper_cap: 500 }, NOW).ok).toBe(true)
+    expect(signingCodeLife({ kind: 'print', ends_at, paper_cap: 1 }, NOW).ok).toBe(true)
   })
 })
 
@@ -170,24 +215,33 @@ describe('who a walk-up is', () => {
   it('is a full name and an email', () => {
     expect(walkUpEntry({ name: '  Lena   Park ', company: ' Tallgrass Supply Co. ', email: ' Lena@Example.com ' })).toEqual({
       ok: true,
-      entry: { name: 'Lena Park', company: 'Tallgrass Supply Co.', email: 'Lena@Example.com', mobile: null, key: 'email:lena@example.com', channel: { kind: 'email', value: 'Lena@Example.com' } },
+      entry: { name: 'Lena Park', title: null, company: 'Tallgrass Supply Co.', email: 'Lena@Example.com', mobile: null, key: 'email:lena@example.com|name:lena park', channel: { kind: 'email', value: 'Lena@Example.com' } },
     })
   })
 
   it('or a full name and a mobile, with the company left empty', () => {
-    expect(entryOf({ name: 'Dana Ruiz', company: '  ', mobile: '(512) 555-0142' })).toEqual({ name: 'Dana Ruiz', company: null, email: null, mobile: '5125550142', key: 'phone:5125550142', channel: { kind: 'phone', value: '5125550142' } })
+    expect(entryOf({ name: 'Dana Ruiz', company: '  ', mobile: '(512) 555-0142' })).toEqual({ name: 'Dana Ruiz', title: null, company: null, email: null, mobile: '5125550142', key: 'phone:5125550142|name:dana ruiz', channel: { kind: 'phone', value: '5125550142' } })
     expect(entryOf({ name: 'Dana Ruiz', mobile: '+1 512 555 0142' }).mobile).toBe('5125550142')
   })
 
   it('keeps both when both are typed, and is known by the email', () => {
     const entry = entryOf({ name: 'Dana Ruiz', email: 'dana@example.com', mobile: '512-555-0142' })
-    expect(entry.key).toBe('email:dana@example.com')
+    expect(entry.key).toBe('email:dana@example.com|name:dana ruiz')
     expect(entry.mobile).toBe('5125550142')
     expect(entry.channel).toEqual({ kind: 'email', value: 'dana@example.com' })
   })
 
-  it('is the same person on a code whatever the case of the address', () => {
-    expect(entryOf({ name: 'A B', email: 'A.B@Example.COM' }).key).toBe(entryOf({ name: 'Someone Else', email: 'a.b@example.com' }).key)
+  it('is the same person on a code whatever the case of the address or of the name', () => {
+    expect(entryOf({ name: 'Lena  PARK', email: 'A.B@Example.COM' }).key).toBe(entryOf({ name: 'lena park', email: 'a.b@example.com' }).key)
+  })
+
+  it('is two people when two names share one address or one phone, so each gets a paper of their own', () => {
+    expect(entryOf({ name: 'Lena Park', email: 'crew@example.com' }).key).not.toBe(entryOf({ name: 'Omar Reyes', email: 'crew@example.com' }).key)
+    expect(entryOf({ name: 'Lena Park', mobile: '5125550142' }).key).not.toBe(entryOf({ name: 'Omar Reyes', mobile: '5125550142' }).key)
+  })
+
+  it('keeps a title when one is typed', () => {
+    expect(entryOf({ name: 'Lena Park', title: ' Branch  manager ', email: 'lena@example.com' }).title).toBe('Branch manager')
   })
 
   it('asks for a name with a letter in it', () => {
@@ -314,6 +368,7 @@ describe('the paper a walk-up gets', () => {
       site_address: '118 Old Quarry Trl, Sampleton, TX',
       site_prints_address: false,
       signer_name: 'Lena Park',
+      signer_title: null,
       signing_for: 'Tallgrass Supply Co.',
       signer_email: 'lena@example.com',
       signer_phone: null,
@@ -322,7 +377,7 @@ describe('the paper a walk-up gets', () => {
       link_made_by: 'leader-1',
       link_made_at: '2026-11-30T20:14:00.000Z',
       signing_code_id: 'code-1',
-      signing_code_person_key: 'email:lena@example.com',
+      signing_code_person_key: 'email:lena@example.com|name:lena park',
     })
   })
 
@@ -336,7 +391,7 @@ describe('the paper a walk-up gets', () => {
     expect(row.signing_for).toBe('Parkside Welding')
     expect(row.signer_email).toBeNull()
     expect(row.signer_phone).toBe('5125550142')
-    expect(row.signing_code_person_key).toBe('phone:5125550142')
+    expect(row.signing_code_person_key).toBe('phone:5125550142|name:lena park')
   })
 
   it('is with the person themselves when they typed no company, and they sign for nobody', () => {
@@ -355,6 +410,13 @@ describe('the paper a walk-up gets', () => {
     expect([dev.site_development_id, dev.site_address_key, dev.site_address, dev.site_prints_address]).toEqual([DEV, null, null, false])
     const none = walkUpPaperRow({ ...base, code: { ...CODE, site_address_key: null, site_address: 'left behind' }, entry: entryOf({ name: 'Lena Park', email: 'lena@example.com' }), party: { contactId: 'c', nameOnFile: null } })
     expect([none.site_development_id, none.site_address_key, none.site_address]).toEqual([null, null, null])
+  })
+
+  it('is a form’s row with no words of its own, and a link’s row with its link', () => {
+    const form = walkUpPaperRow({ ...base, paper: { ...PAPER, form_template_id: 'form-1', book_body_html: '  ' }, entry: entryOf({ name: 'Lena Park', title: 'Owner', email: 'lena@example.com' }), party: { contactId: 'c', nameOnFile: null } })
+    expect([form.signing_body_html, form.canonical_document_url, form.applied_contract_template_document_id, form.signer_title]).toEqual([null, null, 'book-1', 'Owner'])
+    const link = walkUpPaperRow({ ...base, paper: { ...PAPER, book_body_html: null, canonical_document_url: ' https://example.com/paper.pdf ' }, entry: entryOf({ name: 'Lena Park', email: 'lena@example.com' }), party: { contactId: 'c', nameOnFile: null } })
+    expect([link.signing_body_html, link.canonical_document_url]).toEqual([null, 'https://example.com/paper.pdf'])
   })
 
   it('falls back to html for a paper whose format is blank', () => {
@@ -377,9 +439,7 @@ describe('what the public page is told', () => {
 
 describe('the words', () => {
   it('are plain', () => {
-    const { form, ...plain } = SIGNING_CODE_WORDS
-    for (const line of Object.values(plain)) expect(plainWordsFailures(line), line).toEqual([])
-    expect(plainWordsFailures(form), form).toEqual([])
+    for (const line of Object.values(SIGNING_CODE_WORDS)) expect(plainWordsFailures(line), line).toEqual([])
   })
 
   it('say nothing of a paper or a site when a code has ended', () => {

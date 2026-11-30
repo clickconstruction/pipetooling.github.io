@@ -58,8 +58,8 @@ export interface SigningCodeAnswer {
   body: Record<string, unknown>
 }
 
-export const CODE_COLUMNS = 'id, shown_by, book_document_id, ends_at, ended_at, paper_cap, papers_made, site_development_id, site_address_key, site_address'
-export const PAPER_COLUMNS = 'id, document_name, book_body_html, book_body_format, form_template_id, name_es'
+export const CODE_COLUMNS = 'id, shown_by, kind, book_document_id, ends_at, ended_at, paper_cap, papers_made, site_development_id, site_address_key, site_address'
+export const PAPER_COLUMNS = 'id, document_name, book_body_html, book_body_format, form_template_id, canonical_document_url, settings_def, name_es'
 
 const ended = (): SigningCodeAnswer => ({ status: 410, body: { code: 'ended', error: SIGNING_CODE_WORDS.ended, hint: SIGNING_CODE_WORDS.endedHint } })
 const failed = (): SigningCodeAnswer => ({ status: 500, body: { code: 'failed', error: 'That did not go through. Press it again.' } })

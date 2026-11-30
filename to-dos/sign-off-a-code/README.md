@@ -16,7 +16,7 @@ summary: >
 next: Steps 5 and 6 of *The plan*, the page a scan opens and the window that shows the code, then step 7. The person's answers to calls 2 to 20.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 5 to 7 (M · M · S)
-blocker: Calls 2 to 20 have no answer from the person running run 15 yet. Step 7 owes a push or a deploy on prod.
+blocker: None. The calls are answered. Step 4 owes a push and two deploys, and step 7 a deploy.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071
 ---
@@ -221,7 +221,27 @@ Each is the person's. The pick after it is this thread's.
    them. On the job's Documents tab, on the development's page and on Agreements.*
 
 **Asked again in run 15 (2026-11-30), with twelve more the build needs.** Calls 2 to 8 went to the person as one
-sheet with these, each with the pick the build follows until they answer.
+sheet with these, each with the pick the build followed until they answered.
+
+**Answered 2026-11-30 (UTC), by the person in run 15's managing session.** Five in their own words, and yes to
+every other pick, call 21 among them.
+
+- **Call 3:** "A code should work while the window is open, but I think it would be a good idea to also have the
+  ability to make a longer code that could be printed where we set a specific expiration date and on the print it
+  shows the expiration date." So a code has two kinds, and *never a printed standing code* is overturned.
+- **Call 9:** "if we make a code with an expiration date, we should also specify the limit of how many papers a
+  code may make." The 25 stands for a window's code.
+- **Call 10:** "in theory, any paper including forms and papers with blanks can also go off a code. We want codes
+  to cover any kind of agreement and maybe we need to improve our agreements tab to handle PDFs where we have
+  specified where the entry fields are to accommodate this other type." Forms and links go off a code since step
+  4. A paper with a blank goes once the signer's page fills blanks. PDFs with placed entry fields are their own
+  piece.
+- **Call 12:** "There may be situations where two people need to sign 2 papers on the same device, one after the
+  other, and we should accommodate that". So a person on a code is their name with their email or mobile.
+- **Call 15:** "it's fine so long as we as the office can easily find that paperwork later and send it off to that
+  person".
+- **Every other call:** "For the other picks, I I recommend your suggestions, yes will work." And later, of every
+  sheet, call 21 among them: "Yes, every pick on all the sheets".
 
 9. **How many papers may one code make?** *Pick: 25.*
 10. **Which papers go off a code?** *Pick: a library paper of words only. A form, a job's paper built from
@@ -321,6 +341,6 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 - **Step 4, v2.9071.** The ground under the code anyone at the table can use, with no screen of its own. A table for a code, five columns on a paper, and two functions: `signing-code` makes, ends and witnesses a code for the four roles that send a paper, and `signing-code-open` is the public one a scan reads and posts to. It was built as two functions where the plan said three: making and ending share one, since both are the same caller's. A walk-up's paper is an ordinary party's paper that is already out, with whoever showed the code kept as its link's maker, so step 2's notice reaches them with no change to the signing road. It owes a push and two deploys.
 
-**Built in run 15 on the picks of calls 2 to 20**, none of which the person had answered when step 4 was written. Each is one rule in `signingCode.ts` or one constraint of the table, and each can be changed by a later PR.
+**Built in run 15 on the picks of calls 2 to 20, then changed to the person's answers before anything was pushed.** Their answers to calls 3, 9, 10 and 12 are in step 4's table and kernel: a code has a kind, `window` or `print`; a printed code carries the end and the limit its maker sets; a form and a link go off a code; and a person on a code is their name with their email or mobile.
 
 Steps 5 to 7 are not built.

@@ -10,14 +10,17 @@
  *
  *   - **Who may show one.** The four roles that send a paper, never a training account or a digital twin, in the
  *     send's own words (`signingCodeCallerRefusal`).
- *   - **Which paper.** A library paper of words. A form, a paper with no words and a paper the send holds for a blank
- *     are refused (`signingCodePaperRefusal`).
- *   - **How long it lives.** One hour at the most, or until it is ended (`signingCodeState`). A code that has ended
- *     names nothing to whoever scans it.
- *   - **How many papers.** Twenty five (`SIGNING_CODE_PAPER_CAP`). The count is kept on the code's own row and taken
- *     one seat at a time in the database, so two scans at once never pass it.
+ *   - **Which paper.** Any library paper a send can send: words, a form, or a link (the owner's answer of 2026-11-30
+ *     to call 10). A paper with nothing to sign and a paper held for a blank are refused (`signingCodePaperRefusal`).
+ *   - **Two kinds of code** (the owner's answers to calls 3 and 9). A `window` code lives while its window shows, one
+ *     hour and 25 papers at the most. A `print` code is made to be printed: its maker sets the day it ends and how
+ *     many papers it may make (`signingCodeLife`).
+ *   - **When it has ended** (`signingCodeState`). A code that has ended names nothing to whoever scans it.
+ *   - **How many papers.** The count is kept on the code's own row and taken one seat at a time in the database, so
+ *     two scans at once never pass its limit.
  *   - **Who the walk-up is.** A full name, a company that may stay empty, and an email or a mobile number
- *     (`walkUpEntry`). One of the two is the person's key on that code.
+ *     (`walkUpEntry`). Their key on a code is that email or mobile with their name, so two people who share a phone,
+ *     or one address, each get a paper of their own (the owner's answer to call 12).
  *   - **One paper per person per code.** The same key on the same code is handed the paper it started
  *     (`walkUpPlan`). The table's own index holds it when two presses race.
  *   - **A typed company.** It is filed under a company on file only when the cleaned names are equal and exactly one
@@ -30,10 +33,18 @@ import { signingCallerRefusal, type SigningCaller, type SigningRefusal } from '.
 import { normalizeIdentityKey } from './identityKey.ts'
 import { PARTY_PAPER_PREFIX, SIGNER_EMAIL_MAX, paperWord } from './paperSigner.ts'
 
-/** A code works this long at the most. Ending it by hand is sooner. */
+/** A window's code works this long at the most. Ending it by hand is sooner. */
 export const SIGNING_CODE_MINUTES = 60
-/** One code makes this many papers at the most. */
+/** A window's code makes this many papers at the most. */
 export const SIGNING_CODE_PAPER_CAP = 25
+/** A printed code may end this many days out at the most. The table allows a year: this is the pick inside it. */
+export const SIGNING_CODE_PRINT_MAX_DAYS = 90
+/** A printed code may be given this many papers at the most. The table allows 1000. */
+export const SIGNING_CODE_PRINT_MAX_PAPERS = 500
+/** The limit a printed code starts on, before its maker changes it. */
+export const SIGNING_CODE_PRINT_PAPERS_START = 25
+/** A printed code must work at least this long, so one is never made already over. */
+export const SIGNING_CODE_PRINT_MIN_MINUTES = 10
 /** A walk-up's own signing link works this long, as every signing link does. */
 export const SIGNING_CODE_LINK_DAYS = 14
 /** The public page a code opens. The token rides in `c`. */
@@ -46,7 +57,9 @@ export const SIGNING_CODE_WORDS = {
   endedHint: 'Ask the person who showed it for a new one.',
   full: 'This code has made every paper it can. Ask the person who showed it for a new one.',
   alreadySigned: 'You already signed this paper. Nothing more is needed from you.',
-  form: 'A form cannot be signed off a code yet. Pick a paper of words.',
+  settings: 'This paper is built from a job’s settings, so it is signed from the job. Pick another.',
+  printEnds: `Pick the day the code ends. It can be up to ${SIGNING_CODE_PRINT_MAX_DAYS} days out.`,
+  printPapers: `Type how many papers the code may make, from 1 to ${SIGNING_CODE_PRINT_MAX_PAPERS}.`,
   gone: 'That paper is not in the Contract library any more. Pick another.',
   site: 'The site could not be read. Close this and show the code again.',
   name: 'Type your full name.',
@@ -71,8 +84,17 @@ export interface CodeLibraryPaper {
   book_body_html: string | null
   book_body_format: string | null
   form_template_id?: string | null
+  /** A link to the paper, for one that is read somewhere else and signed here. */
+  canonical_document_url?: string | null
+  /** The settings list of a paper built from a job's settings: such a paper has no words of its own. */
+  settings_def?: unknown
   /** The paper's Spanish name, when the library keeps one. */
   name_es?: string | null
+}
+
+/** True for a paper built from a job's settings: its row carries a settings list. */
+function builtFromSettings(paper: CodeLibraryPaper): boolean {
+  return typeof paper.settings_def === 'object' && paper.settings_def !== null
 }
 
 /** What the send window says of a paper with nothing to sign. One sentence, held equal to `quickSendNoContentWords`. */
@@ -81,14 +103,18 @@ export function signingCodeNoWords(documentName: string): string {
 }
 
 /**
- * Why a library paper cannot go off a code, or null when it can. Only a paper of words goes: a form waits. `blankHold`
- * is the send's own reason for a paper that holds a blank, handed in by the caller, so a code refuses exactly what a
- * send refuses and stops refusing when the send does.
+ * Why a library paper cannot go off a code, or null when it can. Any paper a send can send goes: words, a form, or a
+ * link. A paper built from a job's settings is signed from its job, and a paper with nothing to sign is refused in the
+ * send window's own sentence. `blankHold` is the reason a paper that holds a blank cannot be signed now, handed in by
+ * the caller, so a code refuses exactly what the signer's page would not offer.
  */
 export function signingCodePaperRefusal(paper: CodeLibraryPaper | null | undefined, blankHold?: string | null): SigningRefusal | null {
   if (!paper) return { status: 404, error: SIGNING_CODE_WORDS.gone }
-  if (paper.form_template_id) return { status: 400, error: SIGNING_CODE_WORDS.form }
-  if (!(paper.book_body_html ?? '').trim()) return { status: 400, error: signingCodeNoWords(paper.document_name) }
+  const words = (paper.book_body_html ?? '').trim()
+  const link = (paper.canonical_document_url ?? '').trim()
+  if (!paper.form_template_id && !words && !link) {
+    return { status: 400, error: builtFromSettings(paper) ? SIGNING_CODE_WORDS.settings : signingCodeNoWords(paper.document_name) }
+  }
   const hold = (blankHold ?? '').trim()
   if (hold) return { status: 400, error: hold }
   return null
@@ -132,10 +158,15 @@ export function signingCodeSite(input: { site_development_id?: unknown; site_add
 
 // ── How long it lives, and how many papers ────────────────────────────────────────────────────────────────────────────
 
+/** The two kinds of code. */
+export type SigningCodeKind = 'window' | 'print'
+
 /** A code's row as far as these rules read it. */
 export interface SigningCodeRow {
   id: string
   shown_by: string
+  /** Left out on a row read before the column was asked for: a window's code. */
+  kind?: SigningCodeKind | null
   book_document_id: string
   ends_at: string
   ended_at: string | null
@@ -146,9 +177,36 @@ export interface SigningCodeRow {
   site_address: string | null
 }
 
-/** When a code made now ends, at the latest. */
+/** When a window's code made now ends, at the latest. */
 export function signingCodeEndsAt(nowMs: number): string {
   return new Date(nowMs + SIGNING_CODE_MINUTES * 60000).toISOString()
+}
+
+/** What the window posts about a code's kind and life. */
+export interface CodeLifeBody {
+  kind?: unknown
+  /** A printed code's end, as an instant. */
+  ends_at?: unknown
+  /** A printed code's limit on papers. */
+  paper_cap?: unknown
+}
+
+/**
+ * The kind, the end and the limit a new code is written with. A window's code takes the table's own hour and 25
+ * papers, and anything posted for either is passed over. A printed code needs both from its maker: an end at least
+ * ten minutes off and at most 90 days out, and a limit from 1 to 500.
+ */
+export function signingCodeLife(body: CodeLifeBody | null | undefined, nowMs: number): { ok: true; kind: SigningCodeKind; endsAt: string | null; paperCap: number } | { ok: false; refusal: SigningRefusal } {
+  if (body?.kind !== 'print') return { ok: true, kind: 'window', endsAt: null, paperCap: SIGNING_CODE_PAPER_CAP }
+  const ends = typeof body.ends_at === 'string' ? Date.parse(body.ends_at) : NaN
+  if (!Number.isFinite(ends) || ends < nowMs + SIGNING_CODE_PRINT_MIN_MINUTES * 60000 || ends > nowMs + SIGNING_CODE_PRINT_MAX_DAYS * 86400000) {
+    return { ok: false, refusal: { status: 400, error: SIGNING_CODE_WORDS.printEnds } }
+  }
+  const cap = typeof body.paper_cap === 'number' ? body.paper_cap : typeof body.paper_cap === 'string' && /^\d+$/.test(body.paper_cap.trim()) ? Number(body.paper_cap.trim()) : NaN
+  if (!Number.isInteger(cap) || cap < 1 || cap > SIGNING_CODE_PRINT_MAX_PAPERS) {
+    return { ok: false, refusal: { status: 400, error: SIGNING_CODE_WORDS.printPapers } }
+  }
+  return { ok: true, kind: 'print', endsAt: new Date(ends).toISOString(), paperCap: cap }
 }
 
 /** Where a code stands: it works, someone ended it, or its hour is up. A date that cannot be read is an ended code. */
@@ -160,9 +218,10 @@ export function signingCodeState(code: Pick<SigningCodeRow, 'ends_at' | 'ended_a
   return Number.isFinite(ends) && ends > nowMs ? 'live' : 'timeUp'
 }
 
-/** True when a code has made every paper it may. */
-export function signingCodeIsFull(code: Pick<SigningCodeRow, 'paper_cap' | 'papers_made'>): boolean {
-  const cap = Math.min(Math.max(Math.trunc(Number(code.paper_cap)) || 0, 0), SIGNING_CODE_PAPER_CAP)
+/** True when a code has made every paper it may: its own limit, and never more than its kind allows. */
+export function signingCodeIsFull(code: Pick<SigningCodeRow, 'paper_cap' | 'papers_made' | 'kind'>): boolean {
+  const most = code.kind === 'print' ? SIGNING_CODE_PRINT_MAX_PAPERS : SIGNING_CODE_PAPER_CAP
+  const cap = Math.min(Math.max(Math.trunc(Number(code.paper_cap)) || 0, 0), most)
   return (Math.trunc(Number(code.papers_made)) || 0) >= cap
 }
 
@@ -176,6 +235,8 @@ export function signingCodeUrl(origin: string, rawToken: string): string {
 /** What the public page posts. */
 export interface WalkUpBody {
   name?: unknown
+  /** Their title, for a paper that prints it. */
+  title?: unknown
   company?: unknown
   email?: unknown
   mobile?: unknown
@@ -187,12 +248,14 @@ export type WalkUpBox = 'name' | 'reach' | 'email' | 'mobile'
 /** A walk-up as the paper keeps them. */
 export interface WalkUpEntry {
   name: string
+  /** Their title, or null when they typed none. */
+  title: string | null
   /** The company they typed, or null when they sign for themselves. */
   company: string | null
   email: string | null
   /** Ten digits. */
   mobile: string | null
-  /** Who they are on one code: the email in lower case, else the mobile. */
+  /** Who they are on one code: the email in lower case, else the mobile, then their name cleaned. */
   key: string
   /** The channel their record is found or started by: the email when there is one, else the mobile. */
   channel: { kind: 'email' | 'phone'; value: string }
@@ -209,13 +272,14 @@ export function mobileDigits(value: unknown): string | null {
 }
 
 /**
- * Read what a walk-up typed. A full name is needed, with a letter in it. A company may stay empty. An email or a
- * mobile is needed, one of the two, and one that was typed must read right even when the other is good.
+ * Read what a walk-up typed. A full name is needed, with a letter in it. A company and a title may stay empty. An
+ * email or a mobile is needed, one of the two, and one that was typed must read right even when the other is good.
  */
 export function walkUpEntry(body: WalkUpBody | null | undefined): { ok: true; entry: WalkUpEntry } | { ok: false; box: WalkUpBox; error: string } {
   const name = paperWord(body?.name)
   if (!name || name.length < 2 || !/\p{L}/u.test(name)) return { ok: false, box: 'name', error: SIGNING_CODE_WORDS.name }
   const company = paperWord(body?.company)
+  const title = paperWord(body?.title)
   const emailTyped = text(body?.email)
   const mobileTyped = text(body?.mobile)
   if (!emailTyped && !mobileTyped) return { ok: false, box: 'reach', error: SIGNING_CODE_WORDS.reach }
@@ -223,9 +287,10 @@ export function walkUpEntry(body: WalkUpBody | null | undefined): { ok: true; en
   if (emailTyped && !email) return { ok: false, box: 'email', error: SIGNING_CODE_WORDS.email }
   const mobile = mobileTyped ? mobileDigits(mobileTyped) : null
   if (mobileTyped && !mobile) return { ok: false, box: 'mobile', error: SIGNING_CODE_WORDS.mobile }
-  const key = email ? `email:${email.toLowerCase()}` : `phone:${mobile}`
+  // The name is part of the key, so two people who share a phone or an address each get a paper of their own.
+  const key = `${email ? `email:${email.toLowerCase()}` : `phone:${mobile}`}|name:${normalizeIdentityKey(name)}`
   const channel = email ? { kind: 'email' as const, value: email } : { kind: 'phone' as const, value: mobile! }
-  return { ok: true, entry: { name, company, email, mobile, key, channel } }
+  return { ok: true, entry: { name, title, company, email, mobile, key, channel } }
 }
 
 // ── A typed company ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -312,8 +377,9 @@ const sameWords = (a: string | null, b: string | null): boolean => !!a && !!b &&
 
 /**
  * The row of `person_contract_documents` a walk-up's paper is written as. It is an ordinary party's paper that is
- * already out: filed under the party's stored name, with the library's words as they stand now, the code's site with
- * the print off, who signs and for whom, and a signing link of its own. Whoever showed the code is kept as the link's
+ * already out: filed under the party's stored name, with the library's words or link as they stand now, the code's
+ * site with the print off, who signs and for whom, and a signing link of its own. A form's row names its library
+ * paper and the table's own trigger gives it the form, as it does for a send. Whoever showed the code is kept as the link's
  * maker, so the signed notice of step 2 reaches them with no other change.
  */
 export function walkUpPaperRow(args: {
@@ -329,6 +395,8 @@ export function walkUpPaperRow(args: {
 }): Record<string, string | number | boolean | null> {
   const { code, paper, entry, party } = args
   const partyName = paperWord(party.nameOnFile) ?? entry.company ?? entry.name
+  const words = (paper.book_body_html ?? '').trim() ? paper.book_body_html : null
+  const link = (paper.canonical_document_url ?? '').trim() || null
   return {
     person_name: `${PARTY_PAPER_PREFIX}${party.contactId}`,
     party_contact_id: party.contactId,
@@ -339,15 +407,16 @@ export function walkUpPaperRow(args: {
     supersedes_person_contract_document_id: null,
     status: 'sent',
     sent_at: args.nowIso,
-    signing_body_html: paper.book_body_html,
+    signing_body_html: words,
     signing_body_format: (paper.book_body_format ?? '').trim() || 'html',
-    canonical_document_url: null,
+    canonical_document_url: link,
     applied_contract_template_document_id: paper.id,
     site_development_id: code.site_development_id,
     site_address_key: code.site_address_key,
     site_address: code.site_address_key ? code.site_address : null,
     site_prints_address: false,
     signer_name: entry.name,
+    signer_title: entry.title,
     signing_for: sameWords(partyName, entry.name) ? null : partyName,
     signer_email: entry.email,
     signer_phone: entry.mobile,
