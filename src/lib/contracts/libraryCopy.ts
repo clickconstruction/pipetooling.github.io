@@ -134,6 +134,20 @@ export function libraryPapersMatching<T extends Pick<LibraryCopySource, 'documen
   })
 }
 
+/**
+ * Why **Save and send…** cannot go, or null when it can. Send a paper sends a paper's words or its link, so a paper
+ * with neither is saved by **Save** and sent once it has one.
+ */
+export function saveAndSendRefusal(input: { body: string; canonicalUrl: string }): string | null {
+  if (input.body.trim() || input.canonicalUrl.trim()) return null
+  return 'Write the paper’s words or give its link first. A paper with neither cannot be sent.'
+}
+
+/** The find box's count, as its two values: how many papers it keeps, of how many. */
+export function libraryFindCount(kept: number, all: number): { kept: string; all: string; noun: string } {
+  return { kept: String(kept), all: String(all), noun: all === 1 ? 'paper' : 'papers' }
+}
+
 /** Whether the library draws its find box: a short list is read at a glance and needs none. */
 export function libraryShowsFind(paperCount: number): boolean {
   return paperCount > 6

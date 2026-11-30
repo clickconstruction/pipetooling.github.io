@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
+keywords: contracts, contract library, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -14,6 +14,7 @@ You open it with the {{button:blue|Contract library}} button on **People → Con
 There is one entry per library document. This is the Contract Book. Each entry shows its text, version date, tags, and now **how many people it's been sent to**. A {{button:blue|Send to…}} sits on every entry for one-off sends.
 
 - {{button:green|Add Contract}} creates a new library document.
+- {{button:outline|Make a copy}} starts a new paper from one you have. The first paper stays as it is.
 - A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
 - {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 
@@ -29,6 +30,36 @@ The app says the paper is in the library, and names its packet. The form closes 
 **Save** says what is missing when it cannot go. It names the box.
 
 No packet fits? Pick **New packet…** at the foot of the **Packet** list. A box asks the new packet's name. **Save** makes the packet, then keeps the paper in it.
+
+## Make a new paper from one you have
+
+You want a paper like one in the library, with a few words changed. Do not press **Edit** for that. **Edit** changes the paper for everyone who gets it next.
+
+1. Press {{button:outline|Make a copy}} on the paper.
+2. A form opens above the list. It holds the same words, in the same packet.
+3. Change the name under **Document name**. It starts as the first paper's name with the word copy after it.
+4. Change the words under **Library body**.
+5. Press **Save**.
+
+Nothing is saved until you press **Save**. The first paper is never changed.
+
+A copy does not carry the **Secrecy agreement** tick. Tick it on the form if the copy is one too. A copy of a kept paper is not marked as read by an attorney. The form says both.
+
+A form has no **Make a copy**. Its boxes are drawn on its pages in the **Forms** tab. A paper built from settings has none either.
+
+## Save a paper and send it
+
+Press {{button:blue|Save and send…}} in place of **Save**. It is on the form of a new paper and of a copy.
+
+The paper is saved first. Then the app asks who it goes to, as **Send to…** does.
+
+**Save and send…** needs words or a link. A paper with neither cannot be sent, and the form says so.
+
+## Find a paper in the library
+
+With more than six papers, a **Find a paper** box shows above the list.
+
+Type part of a paper's name, one of its tags or its packet's name. The list keeps the papers that hold every word you typed. The box says how many it kept.
 
 ## Delete a paper from the library
 

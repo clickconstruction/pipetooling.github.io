@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COPY_LEFT_WORDS, copyDraft, copyFormWords, copyName, copyRefusal, libraryPapersMatching, libraryShowsFind, type LibraryCopySource } from './libraryCopy'
+import { COPY_LEFT_WORDS, copyDraft, copyFormWords, copyName, copyRefusal, libraryFindCount, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal, type LibraryCopySource } from './libraryCopy'
 
 const paper = (over: Partial<LibraryCopySource> = {}): LibraryCopySource => ({
   id: 'd1',
@@ -107,5 +107,22 @@ describe('libraryShowsFind', () => {
   it('draws the box once the list is longer than a glance', () => {
     expect(libraryShowsFind(6)).toBe(false)
     expect(libraryShowsFind(7)).toBe(true)
+  })
+})
+
+describe('saveAndSendRefusal', () => {
+  it('lets a paper with words or a link go', () => {
+    expect(saveAndSendRefusal({ body: '<p>Words.</p>', canonicalUrl: '' })).toBeNull()
+    expect(saveAndSendRefusal({ body: '  ', canonicalUrl: 'https://example.test/paper.pdf' })).toBeNull()
+  })
+  it('holds a paper with neither, and says what it needs', () => {
+    expect(saveAndSendRefusal({ body: ' \n', canonicalUrl: ' ' })).toBe('Write the paper’s words or give its link first. A paper with neither cannot be sent.')
+  })
+})
+
+describe('libraryFindCount', () => {
+  it('hands the two values apart from their noun', () => {
+    expect(libraryFindCount(3, 12)).toEqual({ kept: '3', all: '12', noun: 'papers' })
+    expect(libraryFindCount(1, 1).noun).toBe('paper')
   })
 })
