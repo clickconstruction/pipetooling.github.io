@@ -20,7 +20,8 @@ vi.mock('../lib/supabase', () => {
     const builder: Record<string, unknown> = {}
     for (const m of ['select', 'eq', 'in', 'order', 'limit']) builder[m] = () => builder
     builder.single = () => Promise.resolve({ data: table === 'users' && db.role ? { role: db.role } : null, error: null })
-    builder.maybeSingle = () => Promise.resolve({ data: db.viewerRow, error: db.viewerError })
+    // The role read ends in `maybeSingle` since finding 582 (a person with no row is an answer); the viewers read always did.
+    builder.maybeSingle = () => (table === 'users' ? Promise.resolve({ data: db.role ? { role: db.role } : null, error: null }) : Promise.resolve({ data: db.viewerRow, error: db.viewerError }))
     builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
       Promise.resolve({ data: [], error: null }).then(onFulfilled, onRejected)
     return builder

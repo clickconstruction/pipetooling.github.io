@@ -10,7 +10,7 @@ covers:
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
 sections: What this surface is; Shared substrate; Master summary table; PeopleContractsTab dossiers; PeopleOverheadTab dossiers; Stage-A candidates; Test coverage; Cross-surface duplication; Recommended extraction order; What must stay in the parents; Preserve-quirks list; Recent churn
-last_updated: 2026-11-20
+last_updated: 2026-11-30
 ---
 
 ## What this surface is
@@ -48,7 +48,7 @@ Two **cross-component couplings via the DB, not via props** (neither blocks extr
 | Quick send (picker + plan) | C | 774–858, 3463–3472 | ~95 | med (feeds Send modal state) | med | kernel tested; `materializeQuickSendRow` none | picker **extracted**; plan/write inline |
 | Assign packets modal | C | 280–283, 331–340, 1771–1902, render 2453–2698 | ~130 + 246 | med (caches, `selectedContractsPersonName`) | low-med | consequence kernel only | inline → `ContractsAssignPacketsModal` |
 | Add/Edit document modal | C | state 202–274; fields 285–633; handlers 1433–1672; render 2700–3375 | ~25 states, ~520 + 676 | high (Book pick, save-and-send chain, paper entry) | high | date kernels only | inline — extract last |
-| Delete-confirm dialog | C | 1569–1594, render 3377–3461 | ~110 | low | low | none | inline |
+| Delete-confirm dialog | C | 1569–1594, render 3377–3461 | ~110 | low | low | `personPaperDelete.test.ts`, `PeopleContractsTab.signedKept.render.test.tsx` (v2.8984) | inline; the rule in `lib/contracts/personPaperDelete.ts` |
 | Send-for-signature modal | C | state 228–249; 1299–1363; 1674–1768; render 3536–3667 | ~8 states, ~160 + 132 | low-med (send request set by 3 openers) | low | email builder tested; `ContractSendWindow.render.test.tsx` | **extracted** (v2.7932: [`ContractSendWindow`](../src/components/contracts/ContractSendWindow.tsx), rules in `lib/contracts/personPaperSend.ts`, calls in `personPaperSendIo.ts`; Documents → Agreements mounts the same window) |
 | Extracted children (Library, Book, Signed record, Help, Office form, Paper entry) | C | 3474–3534 | ~60 wiring | — | — | Help modal render test | wiring stays in tab |
 | Weekly data engine (4 fetch effects + bucket effect + memos) | O | 421–682, 690–709, 818–918 | ~400 | highest | — | libs tested; `overheadTableTotals` none | stays in tab (or `usePeopleOverheadWeek`) |
@@ -96,7 +96,7 @@ Two **cross-component couplings via the DB, not via props** (neither blocks extr
 - **Memos:** `contractsNames` (1150–1160 — `splitNamesByArchived` over the `people` rows by `person_id` and the accounts by `user_id`, v2.4867), whose `active` is `contractsPersonNamesSorted` and whose `archived` is `contractsArchivedNames`; `contractsSearchNormalized`, `contractsRosterBuckets` (1189–1208 — per-person bucket via `countPersonContractStatuses` + `officeSectionPending` → `contractsRosterBucket`, plus chip totals), `contractsRosterFilterActive` (1209 — a plain derived const, not a memo: stored filter or `defaultContractsRosterFilter(attention)`), `contractsPersonNamesFiltered` (1220–1244 — filter chips when no search; search matches person OR document name across everyone), `contractsArchivedVisible` (1246–1261), `contractDocumentSearchLines` (1265–1290).
 - **Handlers:** `jumpToContractsPerson` (861–873 — select, open Archived if needed, flip filter to Everyone if hidden, scroll to `data-contracts-person-row`), `setContractsRosterFilter` (1211–1218), `toggleContractDashboardPrompt` (1523–1538, UPDATE `dashboard_prompt_after_clock_in`).
 - **Render:** search (1973–1994); **office-sections queue** (1995–2022, `officeQueue(personContractDocuments, twoPartyTemplateIds)` → button opens `ContractFormOfficeModal`); filter chips Needs attention / Waiting / Done / Everyone (2023–2066); search match lines (2067–2091); roster table with `PersonNameDoor` names + status counts (2092–~2410), expanded row (2178–2404: **Assign packets** and **+ Add document** openers — the latter resets ~20 form states inline — then docs as table or cards); Archived section (2411–2426); Agreements panel (2434–2447).
-- **Row actions `renderContractDocActions` (876–1060):** one JSX cluster shared by the desktop cell and the cards — "office section pending" pill, View signed, Send/Resend (sets send state inline), Dashboard checkbox, ⋯ menu (Edit → `openContractDocumentEditModal`; Delete when `canDeletePeopleContracts`).
+- **Row actions `renderContractDocActions` (876–1060):** one JSX cluster shared by the desktop cell and the cards — "office section pending" pill, View signed, Send/Resend (sets send state inline), Dashboard checkbox, ⋯ menu (Edit → `openContractDocumentEditModal`; Delete when `canDeletePeopleContracts` and the paper is unsent or sent (`personPaperDeletable`, v2.8984); a signed or received paper reads *A signed paper is kept* in its place).
 - **Extraction:** medium risk. Presentational once the row builders are in lib, but it opens every modal — extract after the modals, or accept a wide callback surface (`onAssign`, `onAddDocument`, `onEdit`, `onSend`, `onDelete`, `onViewSigned`, `onToggleDashboard`, `onOpenOfficeSection`). `renderContractDocActions` → `ContractDocActions` component is the cheap first cut.
 
 ### Agreements panel + quick send

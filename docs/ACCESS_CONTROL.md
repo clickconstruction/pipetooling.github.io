@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -984,7 +984,7 @@ Since v2.8933 (punch list #453, first drawn for a dev alone in v2.8911) the tab'
 Since v2.8929 the tab's list **Documents you uploaded** is drawn for the same roles, reads `contract_form_templates`, `contract_template_documents` and `person_contract_documents` under their own policies, and deletes a draft through `contract_form_templates`' delete policy.
 Since v2.7726 a person's copy of a paper a job requires is in it with its job, under the same read as every person's agreement: the office.
 `primary` and `superintendent` open `/documents` without the tab, and an old link to `?tab=agreements` shows them Estimates.
-Since v2.8175 (punch list #403, the owner's call 8) an `estimator` has the tab to read, and an old link to it lands them on it: the kind chips are the ones their role reads (*All*, *Outside companies*, *Work orders*), with no **Send a paper**, no **Contract library**, and no act on a line, and since v2.8668 with **Find by site…**, which narrows the same read by `site_address_key`.
+Since v2.8175 (punch list #403, the owner's call 8) an `estimator` has the tab to read, and an old link to it lands them on it: the kind chips are the ones their role reads (*All*, *Outside companies*, *Work orders*), with no **Send a paper**, no **Contract library**, and no act on a line, and since v2.8668 with **Find by site…**, which narrows the same read by `site_address_key` and, since v2.8961, by `site_development_id` when the picked address is in a development.
 Since v2.8388 (the owner's second decision) a signed line's name is a press that opens the signed record for an estimator (`agreementReaderDoor`), and a waiting paper, a work order and a job stay plain words.
 A training estimator's lines open nothing, on the tab and on a company's own page (`canOpenSignedRecord`), the default it was built on, which the owner has yet to read: a training account reads the line only.
 Their list is what the view answers them under each table's own read, an outside company's papers from `person_contract_documents` and work orders from `step_commitments`, so no policy changed for it.
@@ -996,10 +996,11 @@ It is a read alone: the four roles still write.
 Since v2.8162 the party's own page lists them: a supply house's window has a **Papers** section and the Customer page's **Agreements** card has *Papers with this customer*, each for the four roles and the estimator (`canReadPartyPapers`), and a primary or a superintendent is drawn no section and nothing is read for them.
 That list reads `person_contract_documents` itself, every kind and every state, under the reader's own policy, so it changes no policy and an estimator is answered an outside company's papers alone.
 An estimator opens a signed paper's record from its name there.
-Since v2.8665 (punch list #439) the same gate draws **Papers for this site** on a job's Documents tab, and since v2.8669 on a development's page: the outside companies' papers that name the site, read from `person_contract_documents` under the reader's own policy with no press on a line, so no policy changed for it.
+Since v2.8665 (punch list #439) the same gate draws **Papers for this site** on a job's Documents tab, and since v2.8669 on a development's page: the outside companies' papers that name the site, read from `person_contract_documents` under the reader's own policy, so no policy changed for it.
+Since v2.8916 a signed paper's name on that list is a press that opens its signed record, for a reader who opens signed records (`canOpenSignedRecord`), and a paper that is out or was never sent has no press.
 Since v2.8710 **The proof** and **Make the packet** on a development's page are drawn by that same gate, `canReadPartyPapers`, for the office and an estimator: the packet reads, and its **Print** files a copy under Sent copies by `fileSentCopy`, which that table's own policy decides.
 Since v2.8962 the same gate draws **The proof** and **Make the packet** on a lone job's Documents tab, under its **Papers for this site**.
-Since v2.8715 the packet's **Download** asks `person-paper-pdf` for each signed copy as the caller, so that function's own gate decides each one: the four office roles, and an estimator on a paper with an outside company, never a twin or an estimator in training, whose copies are left out with the function's words, and it files the PDF under Sent copies by `fileSentCopy` as **Print** does, which that table's own policy decides.
+Since v2.8715 the packet's **Download** asks `person-paper-pdf` for each signed copy of a paper of words as the caller and, since v2.8914, `open-contract-form-pdf` for a signed form's (`proofCopyFunction`), so each function's own gate decides each one, for a paper of words: the four office roles, and an estimator on a paper with an outside company, never a twin or an estimator in training, whose copies are left out with the function's words, and it files the PDF under Sent copies by `fileSentCopy` as **Print** does, which that table's own policy decides.
 Since v2.8693 a development's page draws **Secrecy on this site** for the office and the estimator (`canReadSecrecy`) and its presses for the four office roles alone (`canTurnSecrecy`), the same line the database holds in the functions of `20261127052337_site_secrecy.sql`.
 Since v2.8694 a lone job's Documents tab draws the same block by the same two rules, and on a job in a development nobody presses: the block reads there, and its presses are on the development's page (`jobSecrecyDoor`).
 Since v2.8701 the question under a named site in Send a paper is drawn for the four office roles alone (`secrecyDraws`), and it offers no **Turn it off…**: that press stays on the development's page and a lone job's Documents tab.
@@ -1010,7 +1011,8 @@ A training estimator still reads the paper's row and reads neither, and the four
 Since v2.8388 `open-contract-form-pdf` and `person-paper-pdf` refuse an estimator in training the signed file (`users.read_only`, read by each handler with the role), and a dev, the controller, a pay-approved master and the four roles open theirs in training as before.
 Since v2.8108 (calls 10 and 11) an estimator also opens a signed form's PDF, and its scan, through `open-contract-form-pdf` when the paper is with an outside company, a signed W-9 with its whole tax number among them.
 That function asks `estimator_reads_paper`, the policy's own rule, as the caller, refuses a digital twin and a signed hours statement itself, and logs the open as every other.
-An assistant still reads the row and is refused the file, and a person's signed form opens for a dev, the controller and a pay-approved master alone, as before.
+Until v2.8934 an assistant read the row and was refused the file, and a person's signed form opened for a dev, the controller and a pay-approved master alone.
+Since v2.8934 the office also opens a signed form that asks for no hidden number, as the lines on `open-contract-form-pdf` below say.
 Every function that reads a paper as its caller and then acts with the service role names the roles it takes first (`src/lib/paperCallerReadGates.test.ts`), so this read hands an estimator no send, no link and no write.
 `paper_party_contact` finds a party's contact, and makes one when the record has none, for the four roles that send a paper: a training account and a digital twin find one and never make one.
 `contacts_fold_papers` moves a party's papers when two contacts fold, as a definer that moves nothing for a caller off the office team, a training account, a digital twin or an archived account.
@@ -1018,6 +1020,7 @@ Since v2.7995 **Who is it with?** sends an outside party's paper as the four rol
 Someone on no list is a contact made through `contact_make_for_channel`, the office team's, and named by the sender.
 Since v2.7998 **Add to a list** says what such a contact is through `name_contact`, as the caller: a new customer is made in the app's own New customer form, a new supply house and a person kept with a company are written under their own tables' policies, and the paper follows through `contacts_fold_papers` when the contact folds.
 Since v2.8419 **Who is it with?** reads who works for which trade company through `person_trade_companies`, which answers the four roles alone, so anyone else's roster shows no company.
+Since v2.8998 **Who is it with?** reads `gc_companies` and `gc_company_people` under the GC office team's policy to list trade companies and their people, so a role outside that team is shown none.
 Since v2.8419 **Add to a list** makes a trade company through `gc_add_company` and keeps a person at one as a `gc_company_people` row, both under the GC office team's policy, then names the contact through `name_contact` with the kind *trade*.
 Since v2.8378 (the owner's second decision, `20261123184149_estimator_reach.sql`) a contact that holds a paper is named by the four roles alone (`is_office_staff()`), where the whole office team named it before and an estimator then read its papers.
 The trigger `paper_holder_named_by_office` on `contacts` refuses anyone else signed in who gives a contact on no list a kind or a record, or who makes a contact an outside company's when it was not, through `name_contact` or a statement of their own (`officeNamesPaperHolder`).
@@ -2189,7 +2192,7 @@ since v2.8934 an `assistant` and a `master_technician` who is not pay-approved t
 each open is logged in `contract_form_pdf_opens`, which a dev and the controller read and nobody signed in can write, and since v2.8108 the link is handed over only once that line is kept.
 Since v2.8323 (punch list #403, the owner's fourth decision of 2026-11-22, `20261123030000_form_pdf_opens_outlive_paper.sql`) a line of that log outlives its paper: deleting a paper empties the line's link and leaves the line, with the paper's name and who it was with kept on it, and who reads the log is unchanged.
 No client-side storage policy exists on that bucket.
-The template bucket `contract-form-templates` has one storage policy: devs manage;
+The template bucket `contract-form-templates` has five storage policies since v2.8930: devs manage, and the four the office's roles hold (above);
 the signer page receives a 15-minute signed URL from `get-contract-for-signer`.
 
 **Enter from paper** (v2.2801): `contract-form-paper-entry` lets dev · master_technician · assistant · controller key a hand-filled form into a person's row as signed on paper (the roles that may insert person copies);
@@ -2560,7 +2563,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   assistant 4 / 8;
   plain master 2 / 5.
 - **People → Person** (`?tab=person`, v2.2710): the Person Desk as a page for the same office set;
-  no URL gate (the Scoreboard/HR async-role pattern), render-site gated by `canOpenPersonDesk`.
+  no URL gate (the Scoreboard async-role pattern), render-site gated by `canOpenPersonDesk`.
 - **People → Review → Scoreboard** (v2.6666, punch list #234 PR 4): the superintendents against their baselines for a month, for a **dev, anyone with payroll access or, since v2.6757, the owner** (`canSeeScoreboardTab`;
   dev-only sample until v2.6666, v2.1312).
   Its read `superintendent_scores` lets labor dollars, and since v2.6779 the roster's loaded rate the labor kept is priced at, out only with `has_payroll_access()`;

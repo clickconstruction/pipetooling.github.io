@@ -14,4 +14,4 @@ The Document builder, punch list #416, a fault of walk 1j: a certificate marked 
 
 Checked before the push: `supabase/tests/coi_checked_against_a_sheet/20_scenario.sql`, in the bed `coi-checked-against-a-sheet`, which re-applies both migrations in version order. New in the bed: a good certificate sent back is received with no filed day; the company's older signed certificate is then its newest; marked good again it is signed today; and the `UPDATE`'s own statement moves a row put in the old state and leaves a good one alone. This Mac has no Docker, so the bed's run is CI's.
 
-Apply: `supabase db push` after the merge.
+**Applied** to prod on 2026-11-30 at 02:19 UTC with `supabase db push --include-all`, after #10372 merged, its stamp being older than two on the ledger, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).

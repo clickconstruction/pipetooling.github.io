@@ -404,6 +404,11 @@ by line after that day's walk of five of them.
 - From the same looks (run 12's sittings 15, 18 and 19): three kept records of copies for the ZZ Test learner, each sent to that person's example.com address, never signed, and deleted from People → Contracts within three minutes (row 30).
   Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `664af331`, `36cf1fd2` and `ffd5d4da`, each of status sent, removed at 01:43, 02:17 and 02:35 UTC on 2026-11-30.
   No email left the building: the mail service refused every send. Read in the code: `send-contract-for-signature` writes its line in the email log only after the mail service takes the mail, so a refused send leaves none.
+- From the looks of v2.8991 and v2.8966 on 2026-11-29 (run 13's sitting 4), in the Contract library: two papers made and deleted inside three minutes, a copy of *ZZ Test vendor NDA* made from its Version 3, and *ZZ Test paper run13* in a packet made with it (row 29).
+  Read through the dev seat on 2026-11-30: five `contract_text_versions` rows, two under the copy's name for its save and its delete, and three under the second paper's name for its save, one edit and its delete, all between 03:26 and 03:29 UTC.
+  The packet is gone and left no row that was found. Nothing was sent. The ZZ Test bid's sent day was set three times and emptied in the same sitting, and reads empty.
+- **Open the PDF** on a paper that was sent or signed leaves nothing, and is not a press for this list. Read in the code on 2026-11-30: the `person-paper-pdf` function reads the paper and makes a link or a file, and writes no row.
+  An earlier run's note said a signed copy's press logs an open that stays. The function on main holds no such write.
 
 ## When a take-back is built
 

@@ -223,3 +223,45 @@ describe('usePercentRows: a price typed over a rule row', () => {
     expect(hook.result.current.ruleRowIds.has('conn')).toBe(true)
   })
 })
+
+describe('usePercentRows: nothing is set once the tab is gone (finding 594)', () => {
+  const markTimers = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter((c) => c[1] === 2500)
+
+  it('clears the followed mark’s timer when the tab goes', async () => {
+    const set = vi.spyOn(window, 'setTimeout')
+    const clear = vi.spyOn(window, 'clearTimeout')
+    try {
+      const { hook, base } = setup({ derivedRows: rowsWith(1200) })
+      await act(async () => {})
+      hook.rerender({ ...base, derivedRows: rowsWith(1200, 90) })
+      await waitFor(() => expect(hook.result.current.followed).toEqual({ conn: true }))
+      expect(markTimers(set)).toHaveLength(1)
+      const timer: unknown = set.mock.results[set.mock.calls.findIndex((c) => c[1] === 2500)]?.value
+      hook.unmount()
+      expect(clear.mock.calls.some((c) => c[0] === timer)).toBe(true)
+    } finally {
+      set.mockRestore()
+      clear.mockRestore()
+    }
+  })
+
+  it('starts no timer for a price that lands after the tab is gone', async () => {
+    const set = vi.spyOn(window, 'setTimeout')
+    let land: (v: null) => void = () => undefined
+    const held = new Promise<null>((resolve) => {
+      land = resolve
+    })
+    const writePrice = vi.fn(() => held as Promise<{ message: string } | null>)
+    try {
+      const { calls, hook } = setup({ writePrice })
+      await waitFor(() => expect(writePrice).toHaveBeenCalledTimes(1))
+      hook.unmount()
+      land(null)
+      await waitFor(() => expect(calls.afterPriceWrites).toHaveBeenCalledTimes(1))
+      await new Promise((r) => setTimeout(r, 0))
+      expect(markTimers(set)).toHaveLength(0)
+    } finally {
+      set.mockRestore()
+    }
+  })
+})

@@ -38,6 +38,12 @@ describe('paperVersionLines', () => {
     expect(lines[1]!.changed).toEqual(['The words changed.', 'The name changed from Vendor secrecy agreement.'])
     expect(lines[2]!.changed).toEqual(['The paper as it stood when its history began.'])
   })
+  it('holds the wording before a save that changed the words, and none for a first version or a save of the name alone', () => {
+    expect(lines[0]!.before).toEqual({ title: 'Version 2', body: '<p>Second words.</p>', format: 'html' })
+    expect(lines[2]!.before).toBeNull()
+    const renamed = paperVersionLines([...ROWS, version({ id: 'v4', body: '<p>Third words.</p>', name: 'New name', changed_at: '2026-11-11T15:00:00Z' })], PAPER)
+    expect(renamed[0]!.before).toBeNull()
+  })
   it('says a change of format and of version date', () => {
     const more = paperVersionLines([...ROWS, version({ id: 'v4', body: '<p>Third words.</p>', body_format: 'markdown', version_date: '2026-11-10', changed_at: '2026-11-11T15:00:00Z' })], PAPER)
     expect(more[0]!.changed).toEqual(['The format changed from HTML to Markdown.', 'The version date was set to Nov 10, 2026.'])

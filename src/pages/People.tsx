@@ -11,12 +11,14 @@ import { payReportPeriodWord, typedConfirmMessage, typedWordMatches } from '../l
 import { isControllerOrDev } from '../lib/doorRoles'
 import { canManageActivityGrants, canPickOfficeJob, canSeePayrollViews, canSeeReviewTab, canSeeScoreboardTab, canUseUsersTags } from '../lib/people/peopleDoorGates'
 import {
+  PEOPLE_ROLE_READING_WORDS,
   PEOPLE_TAB_GROUP_MEMORY_KEY,
   fallbackViewFor,
   groupOfTab,
   isPeopleTab,
   landingViewForGroup,
   parseGroupMemory,
+  peopleRoleWait,
   rememberTab,
   visibleTabGroups,
   type PeopleTab,
@@ -135,6 +137,7 @@ import { PeopleHoursDashboardClockStrip } from '../components/people/PeopleHours
 import { buildHoursGridLiveByCell } from '../lib/people/hoursGridLiveByCell'
 import { buildHoursGridRoster, EMPTY_HOURS_ROSTER_MESSAGE, payConfigRowsForRoster } from '../lib/people/hoursGridRoster'
 import { EmptyState } from '../components/EmptyState'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import { jobHighlightEmptyWords } from '../lib/people/peopleEmptyWords'
 import { hoursGridDayCost, recordedHoursLookup, sortPeopleByTotalDesc } from '../lib/people/hoursGridCost'
 import { buildArchivedRoster, buildPayRosterIndex, fetchRosterPeople, NO_ARCHIVED_ROSTER, type ArchivedRoster, type PayRosterIndex } from '../lib/people/rosterPeople'
@@ -355,7 +358,9 @@ export default function People() {
   const hoursTabFirstLoadCycleStartedRef = useRef(false)
   const hoursTableScrollRef = useRef<HTMLDivElement>(null)
   const hoursFocusClearTimeoutRef = useRef<number | null>(null)
-  const { canAccessPay, canAccessVehicles, canAccessHours, canAccessLicenses, canAccessContracts, isDev, isAssistant, canSeePushStatus, canSeeDayBook, canPickDayBookPerson, canSeeWhosWhere, accessResolved, canSeeActivityTab, activityAccessResolved } = usePeopleAccess(authUser?.id, PEOPLE_PAGE_ACCESS_OPTIONS)
+  const { canAccessPay, canAccessVehicles, canAccessHours, canAccessLicenses, canAccessContracts, isDev, isAssistant, canSeePushStatus, canSeeDayBook, canPickDayBookPerson, canSeeWhosWhere, accessResolved, accessFailure, retryAccess, canSeeActivityTab, activityAccessResolved } = usePeopleAccess(authUser?.id, PEOPLE_PAGE_ACCESS_OPTIONS)
+  /** The role is read and it answered: a read that failed is a failure, never *no role* (finding 582). */
+  const roleRead = accessResolved && !accessFailure
   const canOpenHoursTab = canAccessPay || canAccessHours
   // Role gates that say something (v2.2882): a deep link to a Pay tab this role
   // can't open toasts once and lands on Users — no more tab strip over a blank page.
@@ -775,7 +780,7 @@ export default function People() {
         setActiveTab('users')
         return
       }
-      if (tab === 'activity' && activityAccessResolved && !canSeeActivityTab) {
+      if (tab === 'activity' && roleRead && activityAccessResolved && !canSeeActivityTab) {
         setSearchParams((p) => {
           const next = new URLSearchParams(p)
           next.set('tab', 'users')
@@ -790,7 +795,7 @@ export default function People() {
       // tab is set and the (already flag-gated) render site simply waits. A role
       // that never gets the flag used to see the tab strip and then nothing.
       const payGated = tab === 'employment' || tab === 'pay_stubs' || tab === 'offsets'
-      if (accessResolved && ((payGated && !canAccessPay) || (tab === 'hours' && !canOpenHoursTab))) {
+      if (roleRead && ((payGated && !canAccessPay) || (tab === 'hours' && !canOpenHoursTab))) {
         const { toTab } = roleGateBounce(tab === 'hours' ? 'hours' : 'payroll', `/people?tab=${tab}`)
         const target = (toTab ?? 'users') as PeopleTab
         setSearchParams((p) => {
@@ -803,7 +808,7 @@ export default function People() {
       }
       // Writeups waits for `accessResolved` the same way (v2.6419): gated on the flag alone, a
       // dev's cold `/people?tab=writeups` bounced to Users before the role had been read.
-      if (accessResolved && tab === 'writeups' && !canAccessContracts) {
+      if (roleRead && tab === 'writeups' && !canAccessContracts) {
         setSearchParams((p) => {
           const next = new URLSearchParams(p)
           next.set('tab', 'users')
@@ -815,7 +820,7 @@ export default function People() {
       // HR is a dev's alone, and its render site is gated. A link to it opened by anyone else drew Paperwork with no
       // section chosen and an empty page (punch list #315). Once the role is read it lands on the group's first
       // section that person may open, and the file's person and theme leave the address with it.
-      if (accessResolved && tab === 'hr' && !isDev) {
+      if (roleRead && tab === 'hr' && !isDev) {
         const target = fallbackViewFor('hr', { contracts: canAccessContracts, licenses: canAccessLicenses, writeups: canAccessContracts })
         setSearchParams((p) => {
           const next = new URLSearchParams(p)
@@ -833,7 +838,7 @@ export default function People() {
         return next
       }, { replace: true })
     }
-  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessLicenses, canAccessOverheadTab, canAccessPay, canOpenHoursTab, accessResolved, isDev, roleGateBounce, setSearchParams])
+  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessLicenses, canAccessOverheadTab, canAccessPay, canOpenHoursTab, roleRead, isDev, roleGateBounce, setSearchParams])
 
   useEffect(() => {
     if (searchParams.get('tab') !== 'contracts') return
@@ -1933,6 +1938,7 @@ export default function People() {
     feedback: isDev,
   }
   const tabGroups = visibleTabGroups(visiblePeopleTabs)
+  const roleWait = peopleRoleWait({ roleRead, failed: accessFailure != null, tabVisible: visiblePeopleTabs[activeTab] === true })
   const activeGroupId = groupOfTab(activeTab)
   const activeGroup = tabGroups.find((g) => g.id === activeGroupId)
   /** The second row: only when the active group offers a choice. */
@@ -1973,6 +1979,15 @@ export default function People() {
         }}
         onView={goToPeopleTab}
       />
+      {/* Until the role is read the page cannot say what this person may open (finding 582). A section that waits on
+          it says so, and a read that failed says why and offers Retry, where the body stood empty with no word. */}
+      {roleWait === 'failed' ? (
+        <OfflineRetryPanel failure={accessFailure} onRetry={retryAccess} surface="people-role" idempotent />
+      ) : roleWait === 'reading' ? (
+        <p role="status" data-testid="people-role-reading" style={{ margin: '0.75rem 0', color: 'var(--text-muted)' }}>
+          {PEOPLE_ROLE_READING_WORDS}
+        </p>
+      ) : null}
 
       {activeTab === 'subs' && <PeopleSubsTab onOpenHire={canCreatePeopleInRoster && authUser?.id ? () => openHire('sub') : undefined} />}
 

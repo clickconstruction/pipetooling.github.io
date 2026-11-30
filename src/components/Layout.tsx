@@ -93,7 +93,7 @@ import {
   showHeaderTaskChecklistButton,
   showTaskDispatchButton,
 } from '../lib/headerTaskDispatchEstimatorEligible'
-import { impersonationExitDisplayLabel, impersonationExitPlacement, impersonationExitTitle } from '../lib/impersonationUiLabels'
+import { impersonationExitDisplayLabel, impersonationExitPlacement, impersonationExitPressName, impersonationExitTitle } from '../lib/impersonationUiLabels'
 import { ViewAsExitStrip } from './layout/ViewAsExitStrip'
 import { AppTopBanner } from './layout/AppTopBanner'
 import { GearModeList } from './layout/GearModeList'
@@ -2288,7 +2288,7 @@ export default function Layout() {
               type="button"
               onClick={handleBackToMyAccount}
               title={impersonationTooltipTitle}
-              aria-label="Back to your original signed-in account"
+              aria-label={impersonationExitPressName(impersonationExitLabel)}
               data-nav-row-squeeze
               style={{
                 ...IMPERSONATION_CHROME_BUTTON_STYLE,
