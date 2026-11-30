@@ -30,7 +30,7 @@ import { fetchBidBoardNotesUnreadCounts } from '../../lib/bidBoardNotesUnreadCou
 import { upsertBidNotesReadWatermark } from '../../lib/userBidNotesReadState'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { formatAddressWithoutZip } from '../../lib/bids/bidContactInfo'
-import { bidDisplayName, formatBidValueShort, formatCompactCurrency } from '../../lib/bids/bidFormatting'
+import { bidDisplayName, bidEditPressName, formatBidValueShort, formatCompactCurrency } from '../../lib/bids/bidFormatting'
 import { photosSlot } from '../../lib/bids/bidPhotoWindow'
 import { BOARD_LINK_ORDER, boardLinkSlotCount, boardLinkSlots, boardLinksClusterStyle, boardSlotBoxStyle, boardSlotRowStyle, type BoardLinkKind } from '../../lib/bids/bidBoardLinkSlots'
 import { BOARD_LINK_MISSING_TITLE, bidFileRows, type BidFileKind } from '../../lib/bids/bidFilesWindow'
@@ -965,7 +965,7 @@ export function BidsBidBoardTab({
           type="button"
           onClick={() => onEditBid(bid)}
           title="Edit bid"
-          aria-label="Edit bid"
+          aria-label={bidEditPressName(bid)}
           style={actionStyle}
           onMouseEnter={(e) => { e.currentTarget.style.color = '#3b82f6' }}
           onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)' }}
