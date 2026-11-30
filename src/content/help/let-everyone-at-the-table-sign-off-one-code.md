@@ -20,6 +20,14 @@ The window says which paper the code asks for. The window also says which site t
 
 A job with no address has a dead press. Add the address first.
 
+## Show a code from another page
+
+The same press is in two more places.
+
+A development's page has **Signing code** too. The papers then name the development as their site.
+
+Documents → Signatures → Agreements has {{button:outline|Show a signing code}} beside **Send a paper**. No job is open there, so the app asks **Which site is the code for?** first. Pick an address on file, or press **It is not for a site**.
+
 ## What each person does
 
 1. The person points a phone's camera at the code.

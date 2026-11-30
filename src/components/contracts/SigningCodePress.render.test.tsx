@@ -28,6 +28,24 @@ vi.mock('./SigningCodeWindow', () => ({
   },
 }))
 
+// The window that finds a site has its own tests. Here it offers one address, no site, and a way out.
+vi.mock('../documents/PaperSitePicker', () => ({
+  PaperSitePicker: (props: { title?: string; lead?: string; none?: { label: string }; onPick: (site: unknown) => void; onClose: () => void }) => (
+    <div role="dialog" aria-label={props.title}>
+      <p>{props.lead}</p>
+      <button type="button" onClick={() => props.onPick({ kind: 'address', key: '9 mill rd sampleton tx', address: '9 Mill Rd, Sampleton, TX' })}>
+        9 Mill Rd, Sampleton, TX
+      </button>
+      <button type="button" onClick={() => props.onPick(null)}>
+        {props.none?.label}
+      </button>
+      <button type="button" onClick={props.onClose}>
+        Close the picker
+      </button>
+    </div>
+  ),
+}))
+
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { SigningCodePress } from './SigningCodePress'
 import { JOB_CODE_NO_ADDRESS } from '../../lib/contracts/signingCodeWindow'
@@ -73,6 +91,36 @@ describe('SigningCodePress', () => {
     expect(screen.getByTestId('job-signing-code-dead').textContent).toBe(JOB_CODE_NO_ADDRESS)
     fireEvent.click(press)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks which site first on a page that holds none, then shows the code for the site picked', async () => {
+    const onOpenChange = vi.fn()
+    renderWithProviders(<SigningCodePress role="assistant" site={null} askSite bare testId="agreements-signing-code" onOpenChange={onOpenChange} />)
+    // On a bar the press stands alone: no heading and no lead.
+    expect(screen.queryByText('One code for everyone at the table.', { exact: false })).toBeNull()
+    fireEvent.click(screen.getByTestId('agreements-signing-code'))
+    const picker = await screen.findByRole('dialog', { name: 'Which site is the code for?' })
+    expect(picker.textContent).toContain('Pick the address the papers name. The signer never reads it.')
+    expect(seen.props).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: '9 Mill Rd, Sampleton, TX' }))
+    expect(await screen.findByRole('dialog', { name: 'Signing code' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Which site is the code for?' })).toBeNull()
+    expect(seen.props[0]).toMatchObject({ site: { kind: 'address', key: '9 mill rd sampleton tx', address: '9 Mill Rd, Sampleton, TX' } })
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('shows a code that names no site when that is the pick, and nothing when the picker is closed', async () => {
+    const onOpenChange = vi.fn()
+    renderWithProviders(<SigningCodePress role="assistant" site={null} askSite bare testId="agreements-signing-code" onOpenChange={onOpenChange} />)
+    fireEvent.click(screen.getByTestId('agreements-signing-code'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close the picker' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(seen.props).toEqual([])
+    fireEvent.click(screen.getByTestId('agreements-signing-code'))
+    fireEvent.click(await screen.findByRole('button', { name: 'It is not for a site' }))
+    expect(await screen.findByRole('dialog', { name: 'Signing code' })).toBeTruthy()
+    expect(seen.props[0]?.site).toBeNull()
   })
 
   it('stands 44 px tall', () => {

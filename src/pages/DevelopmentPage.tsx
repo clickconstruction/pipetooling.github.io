@@ -36,6 +36,7 @@ import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useAuth } from '../hooks/useAuth'
 import { DevelopmentSitePapers } from '../components/developments/DevelopmentSitePapers'
 import { SiteAskPress } from '../components/developments/SiteAskPress'
+import { SigningCodePress } from '../components/contracts/SigningCodePress'
 import { SiteSecrecy } from '../components/jobs/SiteSecrecy'
 import { DevelopmentPartsCard, type SitePlansWrites } from '../components/developments/DevelopmentPartsCard'
 import { DevelopmentPlansByDate } from '../components/developments/DevelopmentPlansByDate'
@@ -1863,6 +1864,9 @@ export default function DevelopmentPage() {
           }}
           onAsked={() => setPapersLook((n) => n + 1)}
         />
+
+        {/* Show a signing code (punch list #458): one code for everyone at the table, for this development. The office's four roles. */}
+        <SigningCodePress role={role} site={{ kind: 'development', developmentId: dev.id, name: dev.name }} testId="development-signing-code" onChanged={() => setPapersLook((n) => n + 1)} />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
         <SiteSecrecy

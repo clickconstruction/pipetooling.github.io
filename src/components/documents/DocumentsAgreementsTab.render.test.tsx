@@ -892,6 +892,9 @@ describe('DocumentsAgreementsTab', () => {
     await screen.findByTestId('documents-agreements-empty')
     const row = screen.getByLabelText('Find an agreement').parentElement
     expect(row?.contains(screen.getByRole('button', { name: 'Send a paper' }))).toBe(true)
+    // Punch list #458: the code anyone at the table can use has its press on the same bar, and opens nothing by itself.
+    expect(row?.contains(screen.getByRole('button', { name: 'Show a signing code' }))).toBe(true)
+    expect(screen.queryByRole('dialog', { name: 'Signing code' })).toBeNull()
     expect(screen.queryByTestId('contract-library')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Contract library' }))
     expect((await screen.findByTestId('contract-library')).textContent).toContain('open')

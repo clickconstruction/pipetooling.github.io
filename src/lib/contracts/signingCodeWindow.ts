@@ -69,6 +69,14 @@ export const SIGNING_CODE_WINDOW_WORDS = {
 
 // ── The site ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** The window that asks which site a code is for, on a page that holds none: the site picker's words for a code. */
+export const CODE_SITE_PICK_WORDS = {
+  title: 'Which site is the code for?',
+  lead: 'Pick the address the papers name. The signer never reads it.',
+  none: 'It is not for a site',
+  noneHint: 'The papers name no place.',
+} as const
+
 /** Why a job's press is dead. */
 export const JOB_CODE_NO_ADDRESS = 'This job has no address yet. Add one, and a code can name its site.'
 

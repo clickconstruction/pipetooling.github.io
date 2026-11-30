@@ -163,6 +163,7 @@ describe('DocumentsAgreementsTab · an estimator', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findAllByTestId('documents-agreements-row')
     expect(screen.queryByRole('button', { name: 'Send a paper' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show a signing code' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
     expect(io.mounted).toEqual([])
   })
