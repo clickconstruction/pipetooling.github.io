@@ -36,10 +36,11 @@ describe('a date box that fits its column on an iPhone (finding 498)', () => {
     expect(rule).toContain('text-align: inherit;')
   })
 
-  it('the box is filled and worded as a type box is, not in Safari’s grey and blue', () => {
+  it('the class names no fill and no words of its own: `Field` read white on an iPhone’s dark theme (finding 625)', () => {
     const rule = ruleOf(`.${DATE_BOX_FIT_CLASS}`)
-    expect(rule).toContain('background-color: Field;')
-    expect(rule).toContain('color: FieldText;')
+    expect(rule).not.toContain('background-color')
+    expect(rule).not.toMatch(/(^|[ ;])color:/)
+    expect(css).not.toMatch(/color: FieldText;|background-color: Field;/)
   })
 
   it('on a phone the box keeps a fingertip’s height', () => {
@@ -67,13 +68,23 @@ describe('every date, time and date-and-time box fits its column on an iPhone (f
   })
 
   it('a live box is filled and worded as a type box is, and a dead box keeps the browser’s dead look', () => {
-    const live = ruleOf(`${ALL}:where(:enabled)`)
-    expect(live).toContain('background-color: Field;')
-    expect(live).toContain('color: FieldText;')
+    // The page's own fill and words, which follow the theme, and only where Safari on an iPhone would paint grey
+    // and blue: no other browser knows `-webkit-touch-callout`, so nothing changes at a desk.
+    expect(css).toContain(`@supports (-webkit-touch-callout: none) { ${ALL}:where(:enabled) { background-color: Canvas; color: CanvasText; } }`)
     // Painted white with black words, a dead box read as live. The rule for every box names no fill and no words.
     const every = ruleOf(ALL)
     expect(every).not.toContain('background-color')
     expect(every).not.toMatch(/(^|[ ;])color:/)
+  })
+
+  it('an empty box with no width of its own keeps the width its kind of value takes, never a sliver', () => {
+    // On the bench an empty date box with no width set stood 18 points wide: its padding and its border alone.
+    const widths: Array<[string, string]> = [['date', '6.25em'], ['time', '4.5em'], ['datetime-local', '11em'], ['month', '7.5em']]
+    for (const [type, width] of widths) {
+      expect(ruleOf(`:where(input[type='${type}'])::-webkit-date-and-time-value`), type).toContain(`min-width: ${width};`)
+    }
+    // The width is the value's, inside the box: a box that sets its own width keeps it.
+    expect(ruleOf(ALL)).not.toContain('min-width')
   })
 
   it('the rule has no weight, so a box’s own class or style wins every line of it', () => {

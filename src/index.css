@@ -131,24 +131,44 @@ input.rough-takeoff-qty-input[type="number"]:focus-visible {
 /* Every date, time and date-and-time box (finding 558). Safari on an iPhone draws these boxes as a control of its
    own and sizes that control by its content whatever `box-sizing` the page set, so a box told to fill its column
    stood wider than the column by its own padding and border: 18 points past in Edit Bid and in Add clock session.
-   One rule takes Safari's control off them all, and then the page's sizing holds. A box with no control has no
-   line of its own while it is empty and Safari centres its value, so the value keeps a line and reads from the
-   start. Safari still fills such a box grey and writes its value in blue, so it takes a type box's own fill and
-   words. A dead box takes neither: painted white with black words it read as live, so it keeps the browser's own
-   dead fill and words. On a phone a box keeps a fingertip's height, which Safari's control gave it. `:where` gives
-   the rule no weight: a box's own class or style wins every line of it. */
+   One rule takes Safari's control off them all, and then the page's sizing holds. `:where` gives the rule no
+   weight: a box's own class or style wins every line of it.
+
+   A box with no control has no line and no width of its own while it is empty, and Safari centres its value. So
+   the value keeps a line, reads from the start, and keeps the width its kind of value takes: on the bench an empty
+   box with no width set fell to a sliver 18 points wide, its padding and its border alone.
+
+   Safari on an iPhone still fills such a box grey and writes its value in blue, so there a live box takes the
+   page's own fill and words, which follow the theme (`Field` reads white on an iPhone's dark theme: finding 625).
+   Only an iPhone's Safari knows `-webkit-touch-callout`, so no other browser takes those two lines. A dead box
+   takes neither: painted as a live one it read as live, so it keeps the browser's own dead fill and words. On a
+   phone a box keeps a fingertip's height, which Safari's control gave it. */
 :where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
 }
-:where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']):where(:enabled) {
-  background-color: Field;
-  color: FieldText;
-}
 :where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-date-and-time-value {
   min-height: 1.5em;
   text-align: inherit;
+}
+:where(input[type='date'])::-webkit-date-and-time-value {
+  min-width: 6.25em;
+}
+:where(input[type='time'])::-webkit-date-and-time-value {
+  min-width: 4.5em;
+}
+:where(input[type='datetime-local'])::-webkit-date-and-time-value {
+  min-width: 11em;
+}
+:where(input[type='month'])::-webkit-date-and-time-value {
+  min-width: 7.5em;
+}
+@supports (-webkit-touch-callout: none) {
+  :where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']):where(:enabled) {
+    background-color: Canvas;
+    color: CanvasText;
+  }
 }
 @media (max-width: 640px) {
   :where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
@@ -161,17 +181,15 @@ input.rough-takeoff-qty-input[type="number"]:focus-visible {
    page set: a box of `width: 100%` stood wider than its column by its own padding and border, 361 points in a
    343-point column. With Safari's control taken off, the page's sizing holds. A box with no control has no line
    of its own while it is empty and Safari centres its value, so the value keeps a line and reads from the start;
-   on a phone the box keeps a fingertip's height. Safari still fills such a box grey and writes its value in blue,
-   so the box takes a type box's own fill and words, the browser's `Field` and `FieldText` in either theme; a box
-   that sets its own in its style keeps them. The class name is `DATE_BOX_FIT_CLASS` in `src/lib/dateBoxFit.ts`. */
+   on a phone the box keeps a fingertip's height. Its fill and its words are the rule's above, as every date box's
+   are: the class's own `Field` and `FieldText` read white on an iPhone's dark theme (finding 625). The class name
+   is `DATE_BOX_FIT_CLASS` in `src/lib/dateBoxFit.ts`. */
 .dateBoxFit {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  background-color: Field;
-  color: FieldText;
 }
 .dateBoxFit::-webkit-date-and-time-value {
   min-height: 1.5em;
