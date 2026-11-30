@@ -294,6 +294,8 @@ The leak is the first bullet, and of the two fixes it names the answer takes the
 - ~~As the assistant, a cold load of `/people?tab=hr` draws an empty Paperwork page with no section chosen (2026-11-23). It shows nothing it should not, but an empty state names the next press, so the page could fall back to Contracts.~~ Mended in v2.8959: once the role is read, the link lands on the first section of Paperwork that person may open, else on Users, and the file's person leaves the address. Not yet looked at on the live site.
 - The branch `claude/315-hr-seat-section-freshness` is still on GitHub. Its work is on main as v2.8197, so it can be deleted.
 
+**On a phone, 2026-11-30** (the simulator's sitting at 375 points, findings 627 and 629). v2.9016: the strip's chips and the row of views stand a fingertip tall, the row of views slides and marks an edge with more past it, and **Take it off…** has its box. The two typed boxes it measured are left by the shell rule. Not yet looked at on a phone.
+
 ## How to verify each PR
 
 Kernel tests on made-up rows. A pgtest for each migration (the trigger refuses a link across people; a

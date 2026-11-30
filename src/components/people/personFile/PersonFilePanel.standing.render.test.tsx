@@ -78,6 +78,25 @@ describe('PersonFilePanel · the standing press', () => {
     expect(screen.queryByTestId('person-standing-window')).toBeNull()
   })
 
+  it('on a phone the strip’s chips stand a fingertip tall, and the view row is one row that slides (findings 627 and 629)', async () => {
+    TABLE_ROWS.person_engagements = STRETCHES
+    renderWithProviders(<PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Marcus Reed" viewer={VIEWER} />)
+    const chip = await screen.findByTestId('person-file-standing-chip')
+    // The standing's press sits in the strip of facts, which carries the app's one rule for a shell.
+    const strip = chip.closest('[data-person-file-facts]') as HTMLElement
+    expect(strip).toBeTruthy()
+    const css = strip.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('@media (max-width: 640px)')
+    expect(css).toContain('[data-person-file-facts] button { min-height: 44px !important; }')
+    // The views are one tablist inside the strip that slides and marks an edge with more past it. Each tab carries
+    // its key, so the strip keeps the chosen one in view.
+    const row = screen.getByRole('tablist', { name: 'The file' })
+    expect(row.closest('[data-person-file-views]')).toBeTruthy()
+    expect(row.closest('[data-person-file-views]')?.querySelector('style')?.textContent ?? '').toContain('[data-person-file-views] button { min-height: 44px !important; }')
+    expect(row.className).toContain('tab-strip-scroll')
+    expect([...row.querySelectorAll('[role="tab"]')].map((t) => (t as HTMLElement).dataset.tabkey)).toEqual(['timeline', 'evidence', 'narrative', 'case', 'matter'])
+  })
+
   it('offers Standing… on a file with no stretch, and the window says what fills it', async () => {
     renderWithProviders(<PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Marcus Reed" viewer={VIEWER} />)
     const chip = await screen.findByTestId('person-file-standing-chip')

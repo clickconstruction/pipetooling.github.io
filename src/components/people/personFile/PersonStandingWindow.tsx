@@ -229,7 +229,7 @@ export function PersonStandingWindow({
                         setWhy('')
                         setTakingOff(e.id)
                       }}
-                      style={{ ...press(false), border: 'none', padding: '0.2rem 0', marginTop: '0.25rem', textDecoration: 'underline' }}
+                      style={{ ...press(false), marginTop: '0.35rem' }}
                     >
                       Take it off…
                     </button>

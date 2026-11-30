@@ -60,6 +60,10 @@ describe('PersonStandingWindow (punch list #315, upgrade 4b)', () => {
     const css = win.querySelector('style')?.textContent ?? ''
     expect(css).toContain('@media (max-width: 640px)')
     expect(css).toContain('[data-person-standing] button { min-height: 44px !important; }')
+    // Take it off… is drawn as a press with its own box, where it was underlined words with none (finding 627).
+    const off = screen.getAllByRole('button', { name: 'Take it off…' })[0] as HTMLElement
+    expect(off.style.border).toContain('1px solid')
+    expect(off.style.textDecoration).toBe('')
   })
 
   it('changes the standing from a day: the other kind is offered, and the door takes one change', async () => {

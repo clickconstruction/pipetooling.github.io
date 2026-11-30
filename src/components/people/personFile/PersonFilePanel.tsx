@@ -65,6 +65,9 @@ import { fileEvidenceToDrive, savePersonEvidence } from '../../../lib/people/per
 import { shrinkPhoto } from '../../../lib/materials/photoShrink'
 import { EmptyState } from '../../EmptyState'
 import { EMPTY_MARK_DRAFT, linesWithTheme, markIsProposed, markTargetOfLine, markedWords, marksOnTarget, provesByWords, sortThemes, themeCountsOnLines, themeStands, tickedWords, type LegalTheme, type LegalThemeMark, type MarkDraft, type MarkTarget } from '../../../lib/legal/legalThemes'
+import { ScrollableTabStrip } from '../../ScrollableTabStrip'
+import { PHONE_TAB_FADE_SLACK_PX, PHONE_TAB_PEEK_PX } from '../../../lib/phoneLayout/phoneTabRows'
+import { phoneThumbPressesCss } from '../../../lib/phonePress'
 import { addMarks, keepMark, loadThemes, removeMark } from '../../../lib/legal/legalThemesIo'
 import { ThemeMarkPicker } from '../../legal/ThemeMarkPicker'
 import { PersonThemesView } from './PersonThemesView'
@@ -95,6 +98,10 @@ const SOURCE_LABELS: Record<string, string> = {
 }
 
 const HR_FILES_BUCKET = 'hr-files'
+/** On a phone every chip on the strip of facts stands a fingertip tall, by the app's one rule for a shell (finding 627: the standing's stood 19). */
+const FACTS_THUMB_CSS = phoneThumbPressesCss('[data-person-file-facts]')
+/** The same for the row of views under it, whose tabs stood 36. */
+const VIEWS_THUMB_CSS = phoneThumbPressesCss('[data-person-file-views]')
 const PEOPLE_FOLDER_WORDS = 'People'
 
 export type PersonFileView = 'timeline' | 'evidence' | 'narrative' | 'case' | 'themes' | 'matter'
@@ -2362,7 +2369,8 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   return (
     <div data-person-file-panel>
       {facts ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.6rem', alignItems: 'center' }}>
+        <div data-person-file-facts style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.6rem', alignItems: 'center' }}>
+          <style>{FACTS_THUMB_CSS}</style>
           {personFileFactChips(facts).map((c) => {
             // v2.6820: a chip is a press that narrows the Timeline to what it counts — *1 paper signed* lists the papers, each with
             // its door to the signed record — and a second press on the same chip clears the filter.
@@ -2400,31 +2408,36 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', gap: '0.25rem', margin: '0 0 0.9rem', borderBottom: '1px solid var(--border)', overflowX: 'auto' }} role="tablist" aria-label="The file">
-        <button type="button" role="tab" aria-selected={view === 'timeline'} onClick={() => setView('timeline')} style={viewTab(view === 'timeline')}>
+      {/* One row that slides, with an arrow at an edge that has more past it (finding 629): on a phone the row ended
+          cleanly after Documents, with Case, By theme and Matter off the right edge and nothing to show it. */}
+      <div style={{ margin: '0 0 0.9rem', borderBottom: '1px solid var(--border)' }} data-person-file-views>
+       <style>{VIEWS_THUMB_CSS}</style>
+       <ScrollableTabStrip role="tablist" ariaLabel="The file" activeKey={view} activePeek={PHONE_TAB_PEEK_PX} fadeSlack={PHONE_TAB_FADE_SLACK_PX} edgeMarks align="start">
+        <button type="button" role="tab" data-tabkey="timeline" aria-selected={view === 'timeline'} onClick={() => setView('timeline')} style={viewTab(view === 'timeline')}>
           Timeline{counts.total > 0 ? ` (${counts.total})` : ''}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'evidence'} onClick={() => setView('evidence')} style={viewTab(view === 'evidence')}>
+        <button type="button" role="tab" data-tabkey="evidence" aria-selected={view === 'evidence'} onClick={() => setView('evidence')} style={viewTab(view === 'evidence')}>
           Evidence{(sources ? sources.evidence.length + sources.attachments.length : 0) > 0 ? ` (${(sources?.evidence.length ?? 0) + (sources?.attachments.length ?? 0)})` : ''}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'narrative'} onClick={() => setView('narrative')} style={viewTab(view === 'narrative')}>
+        <button type="button" role="tab" data-tabkey="narrative" aria-selected={view === 'narrative'} onClick={() => setView('narrative')} style={viewTab(view === 'narrative')}>
           Documents{documentsTab > 0 ? ` (${documentsTab})` : ''}
         </button>
         {viewer.isDev ? (
-          <button type="button" role="tab" aria-selected={view === 'case'} onClick={() => setView('case')} style={viewTab(view === 'case')} data-testid="person-file-tab-case">
+          <button type="button" role="tab" data-tabkey="case" aria-selected={view === 'case'} onClick={() => setView('case')} style={viewTab(view === 'case')} data-testid="person-file-tab-case">
             Case{caseItemCounts(caseItems).open > 0 ? ` (${caseItemCounts(caseItems).open})` : ''}
           </button>
         ) : null}
         {viewer.isDev && themes.length > 0 ? (
-          <button type="button" role="tab" aria-selected={view === 'themes'} onClick={() => setView('themes')} style={viewTab(view === 'themes')} data-testid="person-file-tab-themes">
+          <button type="button" role="tab" data-tabkey="themes" aria-selected={view === 'themes'} onClick={() => setView('themes')} style={viewTab(view === 'themes')} data-testid="person-file-tab-themes">
             By theme{marks.some((m) => !m.removed_at) ? ` (${new Set(marks.filter((m) => !m.removed_at).map((m) => `${m.target_kind}:${m.target_id}`)).size})` : ''}
           </button>
         ) : null}
         {viewer.isDev ? (
-          <button type="button" role="tab" aria-selected={view === 'matter'} onClick={() => setView('matter')} style={viewTab(view === 'matter')} data-testid="person-file-tab-matter">
+          <button type="button" role="tab" data-tabkey="matter" aria-selected={view === 'matter'} onClick={() => setView('matter')} style={viewTab(view === 'matter')} data-testid="person-file-tab-matter">
             Matter
           </button>
         ) : null}
+       </ScrollableTabStrip>
       </div>
 
       {loadError ? (
