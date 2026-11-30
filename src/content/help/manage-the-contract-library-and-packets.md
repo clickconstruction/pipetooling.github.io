@@ -45,6 +45,8 @@ You want a paper like one in the library, with a few words changed. Do not press
 
 Nothing is saved until you press **Save**. The first paper is never changed.
 
+A saved copy remembers the paper it came from. Its row in the list says *Copy of* and that paper's name.
+
 A copy does not carry the **Secrecy agreement** tick. Tick it on the form if the copy is one too. A copy of a kept paper is not marked as read by an attorney. The form says both.
 
 A form has no **Make a copy**. Its boxes are drawn on its pages in the **Forms** tab. A paper built from settings has none either.
