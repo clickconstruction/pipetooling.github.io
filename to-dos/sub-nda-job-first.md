@@ -1,19 +1,20 @@
 ---
 name: "Sub NDA, job first: the builder opens on the job, a GC's levels wait on our review, and Needs you says who approves"
 number: 456
-group: gated
-status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · nothing is built
+group: ready
+status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered twelve calls in the thread, and **Approve on their word** was drawn and added at their word · nothing is built
 summary: >
   Documents → Document builder → Sub NDA opens on the builder's own words: the map, the walk and
   Publish. It asks for no job, makes no paper and asks nobody to sign. The road that does make a job's
   paper is on the job's own Documents tab, and nothing joins the two. This card turns the screen round:
   pick the job first, set the levels yourself or ask the GC, review the paper, then require it on the
   job. When a GC sets the levels, they wait on the job's line and on Needs you, where a dev and the
-  controller approve and an assistant and a Leader review. The builder's standard words move behind
-  one quiet press.
-next: Put the seven calls under *Calls, each with a pick* to the owner. Then build step 1 of *The plan*, which is a reorder and client only.
-size: L as six steps (S · S · M · M · S with a migration · L with a migration), each alone
-blocker: the seven calls; step 1 can be built on call 1 alone
+  controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
+  word. Any words on one job's paper can be changed for that job. The builder's standard words move
+  behind one quiet press.
+next: Build step 1 of *The plan*, a reorder and client only. Every call it stands on is answered. Three small calls are left under *Calls still open*, each with a pick, and none holds step 1.
+size: L as seven steps (S · S · M · M · M with a migration · L, not sized · L with a migration), each alone
+blocker: none for steps 1 to 4
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
 ---
 
@@ -27,7 +28,7 @@ The mock-up page is `sub-nda-job-first-mockup.html`, beside this card. Every nam
 
 > Document builder sub NDA is confusing because I can't follow what I should do first. As a user, my first impression is that I should Identify the job, and then go through the process for the G C or offer it to the G C and then review the final and make any specific changes, being able to edit specific words. Do you think my theory is logical and if it's not let's change it and then if it is logical, help me reorient this part of the app to support it.
 
-After the drawing: *I really like this. Do we have a home for when the G C sets the levels and then we have to review it?* Then: *when a GC is waiting on us, it needs to show up on the Needs You section for devs and controllers to approve and assistants and leaders to review.*
+After the drawing: *I really like this. Do we have a home for when the G C sets the levels and then we have to review it?* Then: *when a GC is waiting on us, it needs to show up on the Needs You section for devs and controllers to approve and assistants and leaders to review.* Then: *I think we need a tool to allow for an assistant or a leader to mark something as approved claiming that the controller or the dev said it was approved And they were standing near them. How could I offer this? Maybe it's just a button?*
 
 ## The short answer
 
@@ -59,6 +60,10 @@ So it ends in a published set of standard words and a list of what GCs picked. I
 | Its press | opens the job, where `JobPaperProposalCard` takes it or declines | opens the builder's Share side |
 | What it sets | the job's paper, once taken | nothing |
 | Who may answer | the office's four roles (`is_office_staff()` in `20261125023655_job_paper_gc_proposals.sql`) | nobody answers |
+| Who reads it | the office's four roles | a dev alone (`document_builder_picks`' row security) |
+| Its job | the job's own paper | the send it hangs off, which keeps `about_job_id`, or null for all of that GC's jobs (`document_builder_sends`, `20261120034225_document_builder_sheets.sql`) |
+
+So a GC's picks already reach a job, through the send, when the send named one. What they lack is a reader beyond a dev, and a way onto the job's paper.
 
 ## The design
 
@@ -66,7 +71,7 @@ So it ends in a published set of standard words and a list of what GCs picked. I
 
 1. **Which job?** A list of jobs, each line saying how far its paper has come: *Not started*, *Asked the GC*, **The GC's levels wait on you** in amber, *Levels set*, *Required* with how many signed. What waits on the reader is first.
 2. **Who sets the levels?** *Set them myself* walks the steps as the GC would. *Ask the GC* sends them the walk for that job, and their picks come back to it.
-3. **Review the paper.** Each topic's level and each blank is a value changed where it sits. When the GC went first, a column *The GC picked* stands beside *On the paper*, a changed level is marked, and a count says how many differ. The presses are **Keep these levels** and **Decline their levels**. **Read the paper** shows the words, and **Keep these words as a paper** (card #451) makes a one-off.
+3. **Review the paper.** Each topic's level and each blank is a value changed where it sits. When the GC went first, a column *The GC picked* stands beside *On the paper*, a changed level is marked, and a count says how many differ. The presses are **Keep these levels** and **Decline their levels**. **Read the paper** shows the words, and any of them can be pressed and changed for that job (the owner's answer). **Keep these words as a paper** (card #451) still makes a one-off for a site.
 4. **Require it on the job.** Who signs before the job opens for them, how many have, and what the GC sees.
 
 **The builder's standard words** move behind one quiet press at the foot, **Change the builder's standard words**. It opens today's screen as it is.
@@ -80,7 +85,14 @@ So it ends in a published set of standard words and a list of what GCs picked. I
 
 The line leaves Needs you for all four when the levels are kept or declined.
 
-**This narrows a right.** Today an assistant and a Leader may take or decline a GC's stricter proposal. Under this design they read it. The database's rule changes with the screen, so the press is not merely hidden.
+**A stricter proposal stays as today** (the owner's answer). The split covers a GC's first levels. A stricter proposal on a paper already set is still taken or declined by all four office roles, so no right is narrowed and the answer function keeps its rule.
+
+**Approve on their word.** For when a dev or the controller is standing there and says yes. It records a claim, never an approval of the presser's own.
+
+1. On step 3 an assistant or a Leader has one quiet press, **Approve on their word**.
+2. It asks *On whose word*, a value changed where it sits. Only a dev or the controller can be named, never the person pressing, and never a training account. The main press then reads **Keep these levels on [name]'s word**.
+3. It takes effect at once. The paper's record says *Approved on [name]'s word*, who entered it, and the date and time. It never reads as if the named person pressed it.
+4. The named person reads a line on Needs you, *[Who] approved a GC's levels on your word*, with **That's right** and **I did not say that**. The second puts the levels back to waiting and tells the one who entered it. It is offered until the paper is required on the job.
 
 ## What exists, and what is new
 
@@ -88,35 +100,50 @@ The line leaves Needs you for all four when the levels are kept or declined.
 |---|---|---|
 | 1. Which job? | a job's Documents tab lists and adds its required papers | the list of jobs on the builder's screen, with each job's standing |
 | 2. Who sets the levels? | the walk on a job; the send to a GC; a GC's picks coming back | a GC's picks tied to one job, and the job's walk started from them |
-| 3. Review the paper | the review, the one page of sliders and blanks, the kept paper | the column of the GC's picks; call 2 on a clause's words |
+| 3. Review the paper | the review, the one page of sliders and blanks, the kept paper | the column of the GC's picks; pressing any words to change them for one job |
 | 4. Require it | all of it | nothing |
-| Needs you, by role | one amber line for the office's four roles, all four answer; a blue line for a dev | two wordings by role; the approve presses for a dev and the controller alone, in the app and the database |
+| Needs you, by role | one amber line for the office's four roles on a stricter proposal; a blue line for a dev when picks come in | for a GC's first levels, two wordings by role, and the approve presses for a dev and the controller |
+| On their word | nothing | the press, the pick of whose word, the record of who entered it, the named person's line and its two answers |
 | Standard words | today's whole screen | only its place |
 
 ## The plan
 
 Smallest first. Each step is its own PR, cut from fresh `main`. None is started.
 
-1. **Open on the job, not the words** (S, client only). The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind **Change the builder's standard words**, and the address keeps it (`?tab=builder&builder=sub-nda`, with a key for the standard words). It touches `DocumentsBuilderTab.tsx` and mounts `JobPaperSettingsWindow`.
-2. **Each job's line says how far its paper has come** (S, client only), from rows the job road keeps.
-3. **Ask the GC from step 2, and step 3 opens on their picks** (M). A GC's picks are tied to one job. Whether that is client only was not checked: today the picks belong to the builder.
-4. **The standing and the review** (M). *The GC's levels wait on you* on the job's line, the column of their picks, **Keep these levels**, **Decline their levels**.
-5. **Needs you by role** (S, with one migration). Two wordings of the line. The answer function admits a dev and the controller, where it admits the office's four today. `docs/ACCESS_CONTROL.md` changes with it.
-6. **One set of standard words** (L, likely a migration, not sized). The builder's published words feed a job's walk, so a change on the builder reaches a job's paper. Until then the standard words screen says they do not reach a job's paper yet.
+1. **Open on the job, not the words** (S, client only). The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind **Change the builder's standard words**, and the address keeps it (`?tab=builder&builder=sub-nda`, with a key for the standard words). It touches `DocumentsBuilderTab.tsx` and mounts `JobPaperSettingsWindow`. The standard words screen says its words do not reach a job's paper yet.
+2. **Each job's line says how far its paper has come** (S, client only), from rows the job road keeps. The list is jobs with a GC, newest first, with a box to find any other.
+3. **Ask the GC from step 2** (M, client only for a dev). The send that exists, made for the picked job, so its row keeps `about_job_id`. The job's line then reads *Asked the GC*.
+4. **The standing and the review** (M). *The GC's levels wait on you* on the job's line, step 3 opened on their picks with the column beside the paper's, **Keep these levels**, **Decline their levels**. Read first how a GC's picks, made on the builder's published words, map onto the job's settings list: the two stores are not joined, so the topics must be matched by key and a topic one side lacks must be said. A keep and a decline need a home: whether the picks' row takes it or a new one does was not decided.
+5. **Needs you by role, the screen for the office, and Approve on their word** (M, with one migration). Two wordings of the line for a GC's first levels. The screen opens to the controller, an assistant and a Leader. The migration lets those three read a GC's picks, and keeps whose word an approval was, who entered it, and the named person's answer. `docs/ACCESS_CONTROL.md` changes with it. The Document builder tab's other builders stay a dev's.
+6. **Words changed for one job** (L, not sized). Any words on a job's paper can be pressed and changed for that job. A job's paper is put together from the library's clauses today (`src/lib/contracts/assemble.ts`), so changed words need a home on the job's paper, and a signed copy must keep the words it was signed with. With it, every prompt that asks whether an attorney read the words comes off this road. Read first: what the settings page warns since v2.8842, and the held migration of card #389 that lifts the database's refusal.
+7. **One set of standard words** (L, likely a migration, not sized). The builder's published words feed a job's walk, so a change on the builder reaches a job's paper.
 
 Each step ships its help guide's change, its release note and its fragment. The guide for the builder is rewritten at step 1, since its first press changes.
 
-## Calls, each with a pick
+## Answered by the owner, 2026-11-30
 
-None is answered. The picks are the drawing's.
+Asked in the thread as three sheets, each call with a pick. The answers, in the owner's words where they wrote their own:
 
-1. **Does the Sub NDA open on the job?** Pick: yes, with the standard words behind one quiet press.
-2. **May a clause's words change for one job?** Pick: no. The levels and the blanks change for a job. A clause's wording changes in the Contract library for every job, so an attorney reads it once. A one-off uses **Keep these words as a paper**.
-3. **Do a GC's picks set the levels?** Pick: they fill the walk, and a dev or the controller presses the last press.
-4. **Which jobs does step 1 list?** Pick: jobs that have a GC, newest first, with a box to find any other.
-5. **Is the join of the two stores worth its migration now?** Pick: not yet. Build steps 1 and 2 first.
-6. **What does review mean for an assistant and a Leader?** Pick: they read the levels and see who approves. The other answer adds a note they can leave for the approver.
-7. **Does the split of approve and review cover setting the levels yourself?** Pick: not yet. It covers a GC's levels alone.
+1. **Does the Sub NDA open on the job?** *Open on the job.*
+2. **May a clause's words change for one job?** *Words can change per job but we need to remove a prompt that an attorney has read them Because an attorney is not going to read them all. We're going to do this.* The pick was levels and blanks only, and the owner chose otherwise.
+3. **Do a GC's picks set the levels?** *They wait on our approval.*
+4. **Which jobs does step 1 list?** *Jobs with a GC.*
+5. **When is the join of the two stores built?** *After the reorder.*
+6. **What can an assistant or a Leader do with a GC's levels?** *They can read them and they can also say override I was told to approve. And it marks the date and time and that person In our company's internal record somewhere.*
+7. **Do they lose take and decline on a stricter proposal?** *No, leave it as today.* The pick was one rule for both, and the owner chose otherwise.
+8. **Does the split cover setting a job's levels ourselves?** *Not yet.*
+9. **Does an approval on their word take effect at once?** *At once.*
+10. **How long can the named person say it was not theirs?** *Until the paper is required.*
+11. **When does the screen open to the controller, an assistant and a Leader?** *With Needs you by role.*
+12. **What is the press called?** *Approve on their word.*
+
+## Calls still open, each with a pick
+
+None holds steps 1 to 4.
+
+1. **Where does the company's record of an approval on someone's word show?** Pick: on the paper's own record, on its line in Documents → Agreements, and on the job's Activity.
+2. **A word changed on a job's paper after someone signed.** Pick: it makes a new version, and everyone signs again, as a changed level does today.
+3. **Which prompts about an attorney's read come off, and where?** Pick: every one on the job's road, the builder's header mark, the settings page's warning and the database's refusal, so no screen asks. The disclaimer on the walk's first step stays, since it says what the paper is and not who read it.
 
 ## How to verify
 
@@ -124,7 +151,7 @@ On ZZ Test rows, with a ZZ Test GC whose page is on and a ZZ Test paper built fr
 
 - **Step 1:** as a dev, Documents → Document builder → Sub NDA opens on **Which job?**. Picking the test job opens its settings window. **Change the builder's standard words** opens the map and the walk as they are today, and a reload lands on the same screen.
 - **Steps 3 and 4:** ask the test GC, send picks from the GC's page, and the job's line reads *The GC's levels wait on you*. Step 3 shows their picks beside the paper's. Change one level, and the count reads one. **Keep these levels** sets them and clears the line.
-- **Step 5:** sign in as each of the four roles. A dev and the controller read the amber line and have the two presses. An assistant and a Leader read the blue line and have neither, and a call of the answer function as either is refused with its reason.
+- **Step 5:** sign in as each of the four roles. A dev and the controller read the amber line and have the two presses. An assistant and a Leader read the blue line and have **Approve on their word**: name the controller, press, and the levels are kept at once, the record says whose word and who entered it, and the controller reads the line with its two answers. **I did not say that** puts the levels back to waiting. A stricter proposal on a set paper is still taken or declined by all four.
 - At 390 px every press stands 44 px, and nothing scrolls sideways.
 
 ## How the mock-up is made
@@ -133,4 +160,4 @@ On ZZ Test rows, with a ZZ Test GC whose page is on and a ZZ Test paper built fr
 
 ## Where it stands
 
-Nothing is built. The drawing and this card are all there is.
+Nothing is built. The drawing and this card are all there is. Twelve calls are answered, three small ones are open, and step 1 can start.
