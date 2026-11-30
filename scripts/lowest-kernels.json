@@ -239,6 +239,7 @@
     "../supabase/functions/_shared/paidJobEmail.ts",
     "../supabase/functions/_shared/paintedMapLink.ts",
     "../supabase/functions/_shared/paperChecks.ts",
+    "../supabase/functions/_shared/paperSignedNotice.ts",
     "../supabase/functions/_shared/paperSigner.ts",
     "../supabase/functions/_shared/paperSitePrint.ts",
     "../supabase/functions/_shared/parcelPinMatch.ts",
