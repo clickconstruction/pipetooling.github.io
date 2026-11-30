@@ -60,6 +60,13 @@ describe('SigningLinkWindow', () => {
     expect(io.reads[0]).toBe('d2')
   })
 
+  it('a paper made a moment ago says so, and names no earlier link', () => {
+    open({ first: true })
+    const win = screen.getByRole('dialog', { name: 'Signing link' })
+    expect(win.textContent).toContain('The paper is made. Nothing was emailed.')
+    expect(win.textContent).not.toContain('The link sent before has stopped working.')
+  })
+
   it('says Waiting, then Opened, then Signed by, with no press, and tells the list once', async () => {
     io.rows = [
       row(),

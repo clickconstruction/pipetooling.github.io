@@ -43,6 +43,8 @@ export type SigningLinkWindowProps = {
   before: string | null | undefined
   /** The press that makes a new link, named in the window's foot. */
   pressLabel: string
+  /** True when the paper was made a moment ago, so no earlier link stopped working (punch list #458, step 3). */
+  first?: boolean
   onClose: () => void
   /** Called once when the paper reads signed, so the list behind can read again. */
   onSigned?: () => void
@@ -57,7 +59,7 @@ const TONE: Record<SigningLinkWords['tone'], CSSProperties> = {
 
 const press: CSSProperties = { padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600 }
 
-export function SigningLinkWindow({ url, documentId, paperName, withName, before, pressLabel, onClose, onSigned }: SigningLinkWindowProps) {
+export function SigningLinkWindow({ url, documentId, paperName, withName, before, pressLabel, first = false, onClose, onSigned }: SigningLinkWindowProps) {
   const narrow = useNarrowViewport640()
   const pressFloor = paperPressFloor(narrow)
   const isTopmost = useModalStackEntry(true)
@@ -150,7 +152,7 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
           {name ? <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>with {name}</span> : null}
         </div>
         <div role="note" style={{ padding: '0.5rem 0.7rem', borderRadius: 8, fontSize: '0.8125rem', ...TONE.waiting }}>
-          {SIGNING_LINK_WINDOW_WORDS.made}
+          {first ? SIGNING_LINK_WINDOW_WORDS.madeFirst : SIGNING_LINK_WINDOW_WORDS.made}
         </div>
         <SigningLinkCode url={url} label={`Signing code for ${paperName}`} />
         <div style={{ textAlign: 'center', fontSize: '0.9375rem' }}>{signingCodeHint(withName)}</div>

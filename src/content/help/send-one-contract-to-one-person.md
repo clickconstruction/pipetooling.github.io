@@ -2,7 +2,7 @@
 title: send one contract to one person
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, send for signature, quick send, agreements panel, add document, contract book, one document, email, what the sub sees
+keywords: contracts, send for signature, show a code to scan, qr code, sign on their phone, quick send, agreements panel, add document, contract book, one document, email, what the sub sees
 order: 75
 ---
 You do not need to assign a whole packet just to get one document signed. There are two fast paths, both in People → Contracts.
@@ -43,6 +43,25 @@ The **Send for signature** window has two boxes above the email address.
 - ***Title (optional)*** is the signer's title, such as Owner. Leave it empty when it does not matter.
 
 The paper keeps the name, the title and the address it went to. Sending again opens on the same name and title.
+
+## Show a code for someone standing with you
+
+Use this when the person is in front of you. They sign on their own phone, and no email is sent.
+
+1. Open the **Send for signature** window, as above.
+2. Check **Signer name**. Type a title if it matters.
+3. Press {{button:outline|Show a code to scan}}. The **Signing link** window opens with a code.
+4. Turn your screen to the person. Ask them to point their phone's camera at the code.
+5. Watch the line under the code. The line reads *Waiting*, then *Opened*, then *Signed by* with their name.
+6. Press **Close** when they have signed.
+
+The paper is made when you press **Show a code to scan**. Its line is then on Documents → Signatures → Agreements, like any paper you send.
+
+Someone already on file needs no email address for a code. Someone on no list needs their email typed first. Their record starts from the address.
+
+You get a push and an email when they sign.
+
+The press is not there for a paper that is already out. Find that paper's line on Agreements and press **Show the signing link**. See [Let someone scan a code and sign](/help/find-an-agreement-we-sent-or-signed#let-someone-scan-a-code-and-sign).
 
 ## Read the paper before you send
 

@@ -7,11 +7,12 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
 import { SEND_WORDING_WORDS, sendWordingAskWords, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
 import { readThePaperSource, readThePaperViews } from '../../lib/contracts/readThePaper'
-import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
 import { readContactForAddress, type KnownAddress } from '../../lib/documents/paperPartyIo'
-import { materializeQuickSendRow, readKeptSigner, readPortalSlugIfLive, sendPersonPaperForSignature } from '../../lib/contracts/personPaperSendIo'
+import { materializeQuickSendRow, readKeptSigner, readPortalSlugIfLive, sendPersonPaperForSignature, writePaperSigner } from '../../lib/contracts/personPaperSendIo'
+import { SHOW_SIGNING_LINK_LABEL } from '../../lib/documents/agreementsActs'
 import { useToastContext } from '../../contexts/ToastContext'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -20,6 +21,7 @@ import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPh
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
 import { SigningLinkCode } from './SigningLinkCode'
+import { SigningLinkWindow } from './SigningLinkWindow'
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
 export type SendWindowSigner = { name: string; title: string; email: string; company: string }
@@ -156,6 +158,8 @@ export function ContractSendWindow({
   const [unsentNote, setUnsentNote] = useState<string | null>(null)
   /** A quick-send row written by an earlier press that then failed to send: the next press sends that same row. */
   const [writtenDocId, setWrittenDocId] = useState<string | null>(null)
+  /** The code made by Show a code to scan (punch list #458): the paper's row and its link, shown until the window is closed. */
+  const [shownCode, setShownCode] = useState<{ docId: string; planKind: QuickSendPlan['kind'] | null; url: string } | null>(null)
   /** Today's wording is on the copy: a press that then failed to send asks nothing a second time. */
   const [wordingWritten, setWordingWritten] = useState(false)
   /**
@@ -354,6 +358,83 @@ export function ContractSendWindow({
       onSent({ docId: id, emailed: result.emailed, planKind })
     } catch (e) {
       setError(formatErrorMessage(e, 'Send failed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  /**
+   * Show a code to scan (punch list #458, step 3): the paper is made exactly as Send email makes it, then its link is
+   * made with nothing emailed and shown as a code, for someone standing there. Send email's own road above is not
+   * touched: the steps it shares are repeated here on purpose, so a change to this press cannot change a send.
+   */
+  async function showCode() {
+    const refusal = showCodeRefusal({ signerName, email, unlisted: party?.unlisted === true })
+    if (refusal) {
+      setError(refusal)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    setUnsentNote(null)
+    if (lookUpAddress) {
+      // Someone on no list is written from their address, so whose it is must be known first, as at Send email.
+      const address = email.trim()
+      const namedBefore = lookedUpFor.current === address
+      let who = known
+      if (!namedBefore) {
+        try {
+          who = await readContactForAddress(address)
+        } catch (e) {
+          setError(`${ADDRESS_NOT_CHECKED} ${formatErrorMessage(e, '')}`.trim())
+          setSaving(false)
+          return
+        }
+        lookedUpFor.current = address
+        setKnown(who)
+      }
+      const verdict = addressLookUpVerdict(who, namedBefore)
+      if (verdict.kind === 'hold') {
+        setError(verdict.why)
+        setSaving(false)
+        return
+      }
+    }
+    try {
+      let id = writtenDocId ?? docId
+      const planKind = quickSendPlan?.kind ?? null
+      if (!writtenDocId && party && preparePartyPaper) {
+        id = await preparePartyPaper({ signerName, signerEmail: email, typedCompany: company, keep: party.keepWith != null && keep })
+        setWrittenDocId(id)
+        onRowWritten?.(id)
+      } else if (!writtenDocId && target && quickSendPlan && quickSendPlanWrites(quickSendPlan)) {
+        id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: quickSendPlan, ...(rowSite ? { site: rowSite } : {}) })
+        setWrittenDocId(id)
+        onRowWritten?.(id)
+      }
+      if (!id) {
+        setError('Could not prepare the document to send')
+        return
+      }
+      if (seedRow) {
+        try {
+          await seedRow(id, { name: signerName, title: signerTitle, email, company })
+        } catch (e) {
+          showToast(`Nothing was filled in ahead on the paper. ${formatErrorMessage(e, 'The paper’s row did not take it.')}`, 'info')
+        }
+      }
+      // A link made with nothing emailed carries no signer, so the row is told who signs first. A row that refuses it
+      // still gets its code: the signer types their own name when they sign.
+      try {
+        await writePaperSigner(id, { name: signerName, title: signerTitle, email, ...(party ? { signingFor: partySigningFor(party, company, signerName) ?? '' } : {}) })
+      } catch (e) {
+        showToast(`${SHOW_CODE_WORDS.signerNotKept} ${formatErrorMessage(e, '')}`.trim(), 'info')
+      }
+      const result = await sendPersonPaperForSignature({ documentId: id, mode: 'link' })
+      if (!result.acceptUrl) throw new Error('The signing link did not come back.')
+      setShownCode({ docId: id, planKind, url: result.acceptUrl })
+    } catch (e) {
+      setError(formatErrorMessage(e, 'The code was not made.'))
     } finally {
       setSaving(false)
     }
@@ -617,17 +698,44 @@ export function ContractSendWindow({
               </button>
             ))
           ) : (
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={saving}
-              style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
-            >
-              {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
-            </button>
+            <>
+              {!again && unsent == null ? (
+                // A second way on, for someone standing there (punch list #458, step 3). A paper that is already out has
+                // Show the signing link on its own line, and a send whose email did not go draws its code above.
+                <button
+                  type="button"
+                  onClick={() => void showCode()}
+                  disabled={saving}
+                  title={SHOW_CODE_WORDS.hint}
+                  style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
+                >
+                  {SHOW_CODE_WORDS.press}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={saving}
+                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
+              >
+                {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
+              </button>
+            </>
           )}
         </div>
       </div>
+      {shownCode ? (
+        <SigningLinkWindow
+          url={shownCode.url}
+          documentId={shownCode.docId}
+          paperName={target?.documentName ?? 'This paper'}
+          withName={party ? signerName.trim() || party.name || null : (target?.personName ?? null)}
+          before={null}
+          first
+          pressLabel={SHOW_SIGNING_LINK_LABEL}
+          onClose={() => onSent({ docId: shownCode.docId, emailed: false, planKind: shownCode.planKind })}
+        />
+      ) : null}
     </div>
   )
 }
