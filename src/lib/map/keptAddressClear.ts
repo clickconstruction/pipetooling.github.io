@@ -69,6 +69,8 @@ export const KEPT_ADDRESS_SOURCES: ReadonlyArray<KeptAddressSource> = [
   { table: 'mail_pieces', column: 'address1', one: '1 piece of mail', many: '{n} pieces of mail' },
   // The site a paper names, as written when it was sent (punch list #439). Its made key is left out below.
   { table: 'person_contract_documents', column: 'site_address', one: '1 paper’s site', many: '{n} papers’ sites' },
+  // The site a removed paper named, kept with its record (v2.8981). A kept record keeps its address in the map's cache.
+  { table: 'person_contract_documents_removed', column: 'site_address', one: '1 removed paper’s site', many: '{n} removed papers’ sites' },
   // The site secrecy was turned on for, as written then (punch list #439, piece 4). Its made key is left out below.
   { table: 'site_secrecy', column: 'address', one: '1 site’s secrecy', many: '{n} sites’ secrecy' },
   // The address the state lists for a responsible master's company (punch list #411). No screen maps it yet, and a

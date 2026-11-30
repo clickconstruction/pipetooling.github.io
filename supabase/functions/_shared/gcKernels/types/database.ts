@@ -9022,6 +9022,7 @@ export type Database = {
       person_contract_documents: {
         Row: {
           applied_contract_template_document_id: string | null
+          applied_text_version_id: string | null
           applied_version_date: string | null
           canonical_document_url: string | null
           clause_versions: Json | null
@@ -9097,6 +9098,7 @@ export type Database = {
         }
         Insert: {
           applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
           applied_version_date?: string | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
@@ -9172,6 +9174,7 @@ export type Database = {
         }
         Update: {
           applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
           applied_version_date?: string | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
@@ -9251,6 +9254,13 @@ export type Database = {
             columns: ["applied_contract_template_document_id"]
             isOneToOne: false
             referencedRelation: "contract_template_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_contract_documents_applied_text_version_id_fkey"
+            columns: ["applied_text_version_id"]
+            isOneToOne: false
+            referencedRelation: "contract_text_versions"
             referencedColumns: ["id"]
           },
           {
