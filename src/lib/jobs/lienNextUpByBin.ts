@@ -18,7 +18,7 @@
  * Pure: rows in, groups out. It writes nothing and reads nothing but the rows and the bin the desk names for each.
  * A phone keeps its list by the day (`lienPhoneGroups`).
  */
-import { groupLienNextUp, type LienNextUpAction, type LienNextUpGroup, type LienNextUpGrouped, type LienNextUpGroupOpts, type LienNextUpRow, type LienNextUpTarget } from './lienNextUp'
+import { groupLienNextUp, type LienNextUpAction, type LienNextUpGroup, type LienNextUpGrouped, type LienNextUpGroupOpts, type LienNextUpKind, type LienNextUpRow, type LienNextUpTarget } from './lienNextUp'
 import type { LienDeskSeverity } from './lienDesk'
 import { countedLabel } from '../batchWords'
 
@@ -65,6 +65,22 @@ export type LienByBin = {
   groups: LienBinGroup[]
   /** The head over the bins that need someone now; null when no row does. */
   now: { label: string; papers: number; total: number | null } | null
+}
+
+/** A paper's name as a group's head says it (punch list #460, step B): the desk's own words for the three papers. */
+export const LIEN_PAPER_HEAD_WORDS: Record<LienNextUpKind, string> = { notice: 'Monthly notices', affidavit: 'Lien affidavits', retainage: 'Retainage' }
+
+/**
+ * The paper a group's rows are all of, for its head (punch list #460, step B; the owner's words of 2026-11-30:
+ * *"Window Closed" doesn't well specify if it's for a lien or a notice*). A bin's name is shared by two papers
+ * (*To send for Master approval*, *Awaiting Master approval*, *Held*) or names none (*Other lien papers*,
+ * *Reminders*), so the head says the paper beside it. Null for a group with no rows or with rows of more than one
+ * paper, whose rows each say their own.
+ */
+export function lienGroupPaper(rows: ReadonlyArray<Pick<LienNextUpRow, 'kind'>>): { kind: LienNextUpKind; words: string } | null {
+  const first = rows[0]
+  if (!first || rows.some((r) => r.kind !== first.kind)) return null
+  return { kind: first.kind, words: LIEN_PAPER_HEAD_WORDS[first.kind] }
 }
 
 /** A row that stands for several papers folded by a rule here (never a GC's run row, which is `run:`). */

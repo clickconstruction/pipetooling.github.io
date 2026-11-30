@@ -1,7 +1,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { groupLienNextUp, lienNextUpNowHead, type LienNextUpGrouped, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import { groupLienNextUpByBin, isLienFoldRow, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
+import { groupLienNextUpByBin, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
 import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
@@ -72,6 +72,8 @@ const TAG_TONE: Record<LienRowTag['tone'], CSSProperties> = {
 const ROW_PRESS_PX = LIEN_ROW_PRESS_WIDTH_PX
 /** A computer's second way out of a row (v2.9090): words in the link colour, as the fold's own link is drawn, never a second button. */
 const QUIET_PRESS: CSSProperties = { border: 'none', background: 'none', margin: 0, fontFamily: 'inherit', color: 'var(--text-link)', cursor: 'pointer', ...lienRowQuietBox() }
+/** A computer's group head (v2.9091, punch list #460 step B): one size and one weight for every head on the list, with no capitals. The colour still says whose it is. */
+const HEAD_TYPE: CSSProperties = { margin: 0, fontSize: '0.8125rem', fontWeight: 700 }
 const actBtn: CSSProperties = { padding: '5px 12px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }
 const openBtn: CSSProperties = { padding: '5px 12px', borderRadius: 7, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }
 
@@ -427,6 +429,10 @@ export default function LienDeskNextUp({
       {remind.busy ? 'Reminding…' : remind.button}
     </button>
   ) : null
+  const headPaper = (g: (typeof groups)[number]) => {
+    const paper = g.later ? null : lienGroupPaper(g.rows)
+    return paper ? <span data-lien-next-up-head-paper={paper.kind} style={{ ...tag(paper.kind), flex: 'none' }}>{paper.words}</span> : null
+  }
   const openCard = card.open
   const cardButton = openCard ? openRow : null
   // A phone's list (punch list #352, PR 3): the day-driven groups by the day itself, each head with how long is left
@@ -507,8 +513,8 @@ export default function LienDeskNextUp({
       {isMobile ? phoneGroups.map(phoneGroup) : groups.map((g, gi) => (
         <Fragment key={g.key ?? g.group}>
         {nowHead && gi === firstPart ? (
-          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', margin: '0 0 0.5rem', fontSize: '0.72rem' }}>
-            <h3 data-lien-next-up-now-head style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-red-600)' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', margin: '0 0 0.5rem', fontSize: '0.8125rem' }}>
+            <h3 data-lien-next-up-now-head style={{ ...HEAD_TYPE, color: 'var(--text-red-600)' }}>
               {nowHead.label} · {nowWords ? nowWords.count : nowHead.count}
               {nowWords?.later ? <span data-lien-next-up-now-later style={{ marginLeft: 8, fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: 'var(--text-muted)' }}>{nowWords.later}</span> : null}
               {nowHead.waiting ? <span data-lien-next-up-now-waiting style={{ marginLeft: 8, fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: 'var(--text-muted)' }}>and {nowHead.waiting}</span> : null}
@@ -519,16 +525,18 @@ export default function LienDeskNextUp({
         ) : null}
         <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: g.part ? '0 0 0.35rem' : '0 0 0.4rem' }}>
+            {/* The paper every row under this head is of (v2.9091): a bin's name alone does not say whether it is a notice or a lien. */}
+            {headPaper(g)}
             {g.part ? (
-              <h4 data-lien-next-up-part-head style={{ flex: 1, minWidth: 0, margin: 0, fontSize: '0.8125rem', fontWeight: 700, color: g.group === 'risk' ? 'var(--text-red-600)' : g.group === 'waiting' ? 'var(--text-violet-700)' : 'var(--text-700)' }}>
+              <h4 data-lien-next-up-part-head style={{ ...HEAD_TYPE, flex: 1, minWidth: 0, color: g.group === 'risk' ? 'var(--text-red-600)' : g.group === 'waiting' ? 'var(--text-violet-700)' : 'var(--text-700)' }}>
                 {g.label} · {g.countWords ?? g.rows.length}
               </h4>
             ) : (
               <>
-                <h3 style={{ minWidth: 0, margin: 0, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
+                <h3 data-lien-next-up-group-head style={{ ...HEAD_TYPE, minWidth: 0, color: g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
                   {g.label} · {g.countWords ?? g.rows.length}
                 </h3>
-                <span style={{ flex: 1, minWidth: 0, fontSize: '0.72rem' }}>{dayWords(headDayOf(g))}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: '0.8125rem' }}>{dayWords(headDayOf(g))}</span>
               </>
             )}
             {/* A bin's head says what its papers still owe (v2.7456). */}
