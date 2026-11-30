@@ -20,7 +20,13 @@ export async function readFormSchema(formTemplateId: string): Promise<FormSchema
 /** What a party's own record says of it. A read that finds no row answers nothing known, never an error. */
 export type PartyRecordFacts = Pick<PartyFacts, 'partyName' | 'partyAddress' | 'partyPhone' | 'partyEmail'>
 
-export async function readPartyRecordFacts(business: { table: 'customers' | 'supply_houses'; id: string }): Promise<PartyRecordFacts> {
+export async function readPartyRecordFacts(business: { table: 'customers' | 'supply_houses' | 'gc_companies'; id: string }): Promise<PartyRecordFacts> {
+  if (business.table === 'gc_companies') {
+    // A trade company's own record (punch list #439): its name, its address, and the number and address of its main contact.
+    const row = await withSupabaseRetry(async () => supabase.from('gc_companies').select('name, address, phone, email').eq('id', business.id).maybeSingle(), 'read the trade company')
+    const r = row as { name?: string | null; address?: string | null; phone?: string | null; email?: string | null } | null
+    return { partyName: r?.name ?? null, partyAddress: r?.address || null, partyPhone: r?.phone || null, partyEmail: r?.email || null }
+  }
   if (business.table === 'customers') {
     const row = await withSupabaseRetry(async () => supabase.from('customers').select('name, address, billing_email').eq('id', business.id).maybeSingle(), 'read the customer')
     const r = row as { name?: string | null; address?: string | null; billing_email?: string | null } | null

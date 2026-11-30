@@ -115,7 +115,15 @@ describe('the words of the choice', () => {
 
 describe('where a record’s contact is', () => {
   it('names the column of contacts for each kind of record', () => {
-    expect(PARTY_CONTACT_COLUMN).toEqual({ customers: 'customer_id', customer_contact_persons: 'customer_contact_person_id', supply_houses: 'supply_house_id', supply_house_contacts: 'supply_house_contact_id' })
+    expect(PARTY_CONTACT_COLUMN).toEqual({
+      customers: 'customer_id',
+      customer_contact_persons: 'customer_contact_person_id',
+      supply_houses: 'supply_house_id',
+      supply_house_contacts: 'supply_house_contact_id',
+      // A trade company and a person on file there (punch list #439).
+      gc_companies: 'gc_company_id',
+      gc_company_people: 'gc_company_person_id',
+    })
   })
 
   it('a business’s own contact carries no name, and a person’s is the one that points at them', () => {
@@ -123,5 +131,7 @@ describe('where a record’s contact is', () => {
     expect(partyContactIsOwn('supply_houses')).toBe(true)
     expect(partyContactIsOwn('customer_contact_persons')).toBe(false)
     expect(partyContactIsOwn('supply_house_contacts')).toBe(false)
+    expect(partyContactIsOwn('gc_companies')).toBe(true)
+    expect(partyContactIsOwn('gc_company_people')).toBe(false)
   })
 })

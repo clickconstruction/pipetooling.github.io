@@ -8,8 +8,8 @@ import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/
 
 /**
  * Send a paper's second window: **Who is it with?** (punch list #403, step 3). It finds a person or a company: the
- * roster, the supply houses and their reps, and the customers with the people on file there. Its last row is **Someone
- * not in any list**. One pick names both the party and who signs, and the Send for signature window opens next.
+ * roster, the supply houses and their reps, the trade companies and their people (punch list #439), and the customers
+ * with the people on file there. Its last row is **Someone not in any list**. One pick names both the party and who signs, and the Send for signature window opens next.
  *
  * The short lists are read once when the window opens. A customer is asked of the database as the office types, once
  * the typing rests. Nothing is written here. People → Contracts keeps its own roster picker.
@@ -59,7 +59,7 @@ export function PaperPartyPicker({
     setFailure(null)
     readPartyShortLists().then(
       (read) => live && setShort(read),
-      (e: unknown) => live && setFailure(recoveryFailureFromError(e, 'The customers and supply houses did not read.')),
+      (e: unknown) => live && setFailure(recoveryFailureFromError(e, 'The customers, supply houses and trade companies did not read.')),
     )
     return () => {
       live = false
@@ -100,9 +100,13 @@ export function PaperPartyPicker({
     }
   }, [typed, chip, customerAttempt])
 
-  const lists = useMemo<PartyLists>(() => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], customers }), [roster, short, customers])
+  const lists = useMemo<PartyLists>(
+    () => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], tradeCompanies: short?.tradeCompanies ?? [], tradePeople: short?.tradePeople ?? [], customers }),
+    [roster, short, customers],
+  )
   const rows = useMemo(() => partyRows(lists, typed, chip), [lists, typed, chip])
-  const hint = partyFindHint(typed, chip)
+  // Under Trade companies an empty list says where one is added, once the read has answered.
+  const hint = partyFindHint(typed, chip, short ? lists.tradeCompanies.length : null)
 
   return (
     <div

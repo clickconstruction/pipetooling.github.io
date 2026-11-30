@@ -87,6 +87,14 @@ describe('readPartyRecordFacts', () => {
     db.house = null
     expect(await readPartyRecordFacts({ table: 'customers', id: 'c1' })).toEqual({ partyName: null, partyAddress: null, partyPhone: null, partyEmail: null })
   })
+
+  it('reads a trade company’s own record, and a line it left empty is nothing known (punch list #439)', async () => {
+    db.house = { name: 'Juniper Trenching', address: '88 Mill Road, Cedar Bend, TX 70012', phone: '5125550144', email: 'office@juniper.example' }
+    expect(await readPartyRecordFacts({ table: 'gc_companies', id: 't1' })).toEqual({ partyName: 'Juniper Trenching', partyAddress: '88 Mill Road, Cedar Bend, TX 70012', partyPhone: '5125550144', partyEmail: 'office@juniper.example' })
+    // The table keeps an empty line as '', which must never be filled in ahead as a value.
+    db.house = { name: 'Juniper Trenching', address: '', phone: '', email: '' }
+    expect(await readPartyRecordFacts({ table: 'gc_companies', id: 't1' })).toEqual({ partyName: 'Juniper Trenching', partyAddress: null, partyPhone: null, partyEmail: null })
+  })
 })
 
 describe('readSentValues', () => {

@@ -36,6 +36,8 @@ const io = vi.hoisted(() => ({
   found: null as string | null,
   /** The named people's contacts that point at a picked company: someone put under it by Add to a list. */
   foundNamed: [] as string[],
+  /** The app keeps no trade company, or the role reads none. */
+  noTrades: false,
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: 'assistant', user: { id: 'u1' } })
@@ -53,6 +55,14 @@ vi.mock('../../lib/documents/paperPartyIo', () => ({
     customerPeople: [{ id: 'cp1', name: 'Dana Ruiz', email: 'dana@ridgeway.example', customerId: 'c1', customerName: 'Ridgeway Builders' }],
     supplyHouses: [{ id: 'h1', name: 'Tallgrass Supply Co.' }],
     reps: [{ id: 'r1', name: 'Lena Park', label: 'Branch manager', email: 'lena@tallgrass.example', houseId: 'h1', houseName: 'Tallgrass Supply Co.' }],
+    // Punch list #439: a trade company with its main contact and a person on file, and one with nobody named.
+    tradeCompanies: io.noTrades
+      ? []
+      : [
+          { id: 't1', name: 'Juniper Trenching', contactName: 'Odell Brandt', email: 'odell@juniper.example' },
+          { id: 't2', name: 'Alder Fire Sprinkler', contactName: '', email: '' },
+        ],
+    tradePeople: io.noTrades ? [] : [{ id: 'tp1', name: 'Mira Castellan', role: 'Estimator', email: 'mira@juniper.example', companyId: 't1' }],
   }),
   searchPartyCustomers: async () => {
     if (io.failSearch) throw io.failSearch
@@ -70,7 +80,7 @@ vi.mock('../../lib/documents/paperPartyIo', () => ({
   },
   keepSignerWithBusiness: async (business: { table: string; id: string }, signer: { name: string; email: string }) => {
     io.party.push(`kept ${signer.name} with ${business.table}:${business.id}`)
-    return { table: 'customer_contact_persons', id: 'cp-new' }
+    return business.table === 'gc_companies' ? { table: 'gc_company_people', id: 'tp-new' } : { table: 'customer_contact_persons', id: 'cp-new' }
   },
 }))
 vi.mock('../../lib/contracts/personPaperSendIo', () => ({
@@ -164,6 +174,7 @@ beforeEach(() => {
   io.failSearch = null
   io.found = null
   io.foundNamed = []
+  io.noTrades = false
 })
 afterEach(() => {
   cleanup()
@@ -313,6 +324,55 @@ describe('AgreementsSendPaper', () => {
         'sends party-row',
       ]),
     )
+  })
+
+  it('a person on file at a trade company is picked: the company is the party and they sign (punch list #439)', async () => {
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Mira Castellan/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Juniper Trenching|listed|keep nobody|Mira Castellan|Estimator|mira@juniper.example')
+    expect(io.party).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.party).toEqual(['contact gc_company_people:tp1', 'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Juniper Trenching', 'sends party-row']))
+  })
+
+  it('a trade company’s main contact signs on the company’s own record, with no title and nobody kept', async () => {
+    await openPicker()
+    fireEvent.change(screen.getByLabelText('Find a person or a company'), { target: { value: 'juniper' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Odell Brandt/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Juniper Trenching|listed|keep nobody|Odell Brandt||odell@juniper.example')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.party).toEqual(['contact gc_companies:t1', 'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Juniper Trenching', 'sends party-row']))
+  })
+
+  it('a trade company with nobody picked: the typed signer is kept there, then their contact is found', async () => {
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Alder Fire Sprinkler/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Alder Fire Sprinkler|listed|keep Alder Fire Sprinkler|||')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() =>
+      expect(io.party).toEqual([
+        'kept Wren Castillo with gc_companies:t2',
+        'contact gc_company_people:tp-new',
+        'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Alder Fire Sprinkler',
+        'sends party-row',
+      ]),
+    )
+  })
+
+  it('a trade company that already has the paper out is asked about, as a supply house is', async () => {
+    io.found = '3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d'
+    io.personDocuments = [{ ...sentCopy, id: 'd7', person_name: 'party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d' }]
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Juniper Trenching/ }))
+    expect(await screen.findByRole('dialog', { name: /already/i })).toBeTruthy()
+    expect(io.party).toEqual([])
+  })
+
+  it('with no trade company on file the chip says where one is added, and the last row still takes someone typed', async () => {
+    io.noTrades = true
+    await openPicker('Trade companies')
+    await waitFor(() => expect(screen.getByTestId('paper-party-hint').textContent).toBe('The app keeps no trade company yet. One is added on Trade partners.'))
+    expect(screen.getAllByTestId('paper-party-row').map((r) => r.textContent)).toEqual(['Someone not in any listType their name and email next.Not on a list'])
   })
 
   it('a customer search that fails says so, keeps the other rows, and reads again on Retry', async () => {
@@ -491,7 +551,7 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     expect(close?.style.marginTop).toBe('-11px')
     expect(close?.style.marginRight).toBe('-11.5px')
     const chips = Array.from(picker.querySelectorAll<HTMLButtonElement>('[role="group"] button'))
-    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Team', 'Subs', 'Customers', 'Supply houses'])
+    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Team', 'Subs', 'Customers', 'Supply houses', 'Trade companies'])
     for (const c of chips) expect(`${c.textContent}: ${c.style.minHeight}`).toMatch(/: 44px$/)
   })
 

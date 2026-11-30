@@ -40,7 +40,9 @@ import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
  * Contract library, then who it is with, and opens the Send for signature window on the pick. For a person on the roster
  * it is People → Contracts' quick send on this page: the same plan (`quickSendPickPlan`), the same window and the same
  * sender. Since punch list #403 the second window is **Who is it with?**: it also finds a customer, a supply house and
- * the people on file there, and takes someone on no list. An outside party's paper is filed under the party's contact.
+ * the people on file there, and takes someone on no list. Since punch list #439 it finds a trade company with its main
+ * contact and its people too, and the hand-over is the same: the company is the party, and whoever was picked signs.
+ * An outside party's paper is filed under the party's contact.
  * Nothing is written until **Send email** is pressed, so closing any step leaves nothing behind. Once the email goes,
  * `onSent` lets the list read again and the new line shows on it.
  *
