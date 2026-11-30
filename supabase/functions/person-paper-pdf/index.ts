@@ -11,22 +11,24 @@
  * An older one gets it made here, the first time someone opens it, and kept beside the forms'. Nobody is emailed.
  * Answers a short-lived link that downloads under the paper's name.
  *
- * A paper that is out and not signed answers its PDF *as sent* (the contract editor's design of 2026-11-29, the
- * owner's pick 9): the same gate, the words on the row, no signature block, the day it went. It is drawn on each ask,
- * kept nowhere, and handed back as base64 with a file name, since the words of a paper that waits can still change.
- *
  * `for_client: true` asks for a signed paper's copy for a client (finding 576, the owner's pick of 2026-11-30): the
  * site's proof packet attaches it, and the packet is a file made to hand to someone outside. The same gate and the
  * same paper, drawn now without the signer's network address, kept nowhere, and handed back as base64 with
  * `client_copy: true`. The copy the office keeps is not touched and still says the address.
+ *
+ * A paper that is out and not signed answers its PDF *as sent* (the contract editor's design of 2026-11-29, the
+ * owner's pick 9): the same gate, the words on the row, no signature block, the day it went. It is drawn on each ask,
+ * kept nowhere, and handed back as base64 with a file name, since the words of a paper that waits can still change.
  */
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1'
+// The signed paper's own drawer, for a client's copy. On a line of its own: another change in flight edits the import below.
+import { drawPaperPdf } from '../_shared/personPaperSignedCopy.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { paperMakesAnAsSentPdf, paperMakesAPdf, paperPdfOpener, paperPdfRefusal, type PaperPdfCaller } from '../_shared/personPaperPdf.ts'
-import { drawPaperPdf, drawPaperPdfAsSent, ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { drawPaperPdfAsSent, ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
 
 const LINK_SECONDS = 120
 
