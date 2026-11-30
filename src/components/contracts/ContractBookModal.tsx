@@ -27,7 +27,7 @@ import {
   normalizeContractBodyForSave,
   parseContractBodyFormat,
 } from '../../lib/contractBodyFormat'
-import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
+import { CONTRACT_PREVIEW_WORDS, openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -177,6 +177,8 @@ export function ContractBookModal({
   const [copySource, setCopySource] = useState<{ id: string; name: string; leftBehind: string[]; version?: string } | null>(null)
   /** The paper whose own page is open in place of the list: every version and every copy sent. */
   const [historyId, setHistoryId] = useState<string | null>(null)
+  /** What the last Preview press did when no tab opened, said under that paper's row (finding 667). */
+  const [previewSaid, setPreviewSaid] = useState<{ id: string; words: string; link?: string } | null>(null)
   /** Where the copy form was opened from: a row's **Make a copy**, or a version on that paper's own page. */
   const copyOpenedFrom = useRef<{ id: string; page: boolean } | null>(null)
   /**
@@ -1092,7 +1094,11 @@ export function ContractBookModal({
                               : 'Add a library body to enable preview'
                           }
                           aria-label={pressName('Preview', row)}
-                            onClick={() => openContractBookEntryPreview(row)}
+                            onClick={() => {
+                              // A tab the browser held back drew nothing and said nothing (finding 667): the row now says so, with the link.
+                              const opened = openContractBookEntryPreview(row)
+                              setPreviewSaid(opened.kind === 'opened' ? null : { id: row.id, words: opened.kind === 'held-back' ? CONTRACT_PREVIEW_WORDS.heldBack : CONTRACT_PREVIEW_WORDS.noStorage, link: opened.kind === 'held-back' ? opened.url : undefined })
+                            }}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -1106,6 +1112,19 @@ export function ContractBookModal({
                         >
                           Preview
                         </button>
+                        {previewSaid?.id === row.id ? (
+                          <p role="status" data-testid="contract-book-preview-said" style={{ flexBasis: '100%', margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                            {previewSaid.words}
+                            {previewSaid.link ? (
+                              <>
+                                {' '}
+                                <a href={previewSaid.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                                  {CONTRACT_PREVIEW_WORDS.openHere}
+                                </a>
+                              </>
+                            ) : null}
+                          </p>
+                        ) : null}
                         <button
                           type="button"
                           id={`contract-book-view-trigger-${row.id}`}

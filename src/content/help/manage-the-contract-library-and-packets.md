@@ -16,6 +16,7 @@ There is one entry per library document. This is the Contract Book. Each entry s
 - {{button:green|Add Contract}} creates a new library document.
 - {{button:outline|Make a copy}} starts a new paper from one you have. The first paper stays as it is.
 - {{button:outline|History}} opens the paper's own page. It lists every version and every copy sent.
+- {{button:outline|Preview}} opens the paper on a page of its own, in a new tab. A browser can hold a new tab back. The row then says so and offers **Open the preview here**.
 - A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
 - {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 - Every save keeps the wording it replaced. That is true for a staff paper, a sub's paper and a customer's paper. No screen shows a staff paper's earlier wording yet.

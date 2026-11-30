@@ -280,3 +280,21 @@ describe('the find box', () => {
     expect(names()).toEqual(['ZZ Test paper 1', 'ZZ Test paper 3'])
   })
 })
+
+describe('Preview says so when the browser holds its tab back (finding 667)', () => {
+  it('a held tab is said under the row, with the preview as a link of its own; a tab that opens says nothing', () => {
+    const opener = vi.spyOn(window, 'open').mockReturnValue(null)
+    renderWithProviders(ui([doc()]))
+    fireEvent.click(screen.getByRole('button', { name: 'Preview ZZ Test vendor secrecy' }))
+    const said = screen.getByTestId('contract-book-preview-said')
+    expect(said.textContent).toBe('Your browser held the new tab back. Open the preview here')
+    const link = said.querySelector('a')!
+    expect(link.textContent).toBe('Open the preview here')
+    expect(link.getAttribute('href')).toMatch(/contract\/book-preview\?k=/)
+    expect(link.getAttribute('target')).toBe('_blank')
+    opener.mockReturnValue({ focus: () => {} } as unknown as Window)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview ZZ Test vendor secrecy' }))
+    expect(screen.queryByTestId('contract-book-preview-said')).toBeNull()
+    opener.mockRestore()
+  })
+})
