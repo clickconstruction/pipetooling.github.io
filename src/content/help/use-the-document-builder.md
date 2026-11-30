@@ -5,7 +5,7 @@ roles: dev
 keywords: document builder, link, share, copy the link, switch the link on, switch the link off, make a new link, look only, secrecy on your jobs, map, publish, publish revision, changed, changed somewhere else, load the newer one, save mine over it, two tabs, someone else, back to revision, marks, type on the words, edit, builder, builders, first draft, load the first draft, not loaded yet, draft, published, revision, sub nda, nda, secrecy, secrecy paper, non disclosure, confidentiality, levels, standard, elevated, aggressive, strict, basis, slider, breach, site, disclaimer, review, documents tab, dev only, placeholder, made-up job, send it to a gc, send to a gc, gc, general contractor, find a gc, what it is about, their page, send it again, tell them it changed, take it off their page, opened, picks, send their picks, send these picks, look only, look then send their picks, what a gc can do, picks sent to you, read their picks
 where: /documents?tab=builder
 ---
-The Document builder is a tab on Documents that holds builders. A builder makes one kind of paper from a few settings.
+The Document builder is on Documents, under **Signatures**. It holds builders. A builder makes one kind of paper from a few settings.
 
 Only a dev sees the tab for now. The first builder is the Sub NDA. That paper is a job's secrecy paper for the people you bring onto the job.
 
@@ -16,7 +16,7 @@ Every word in the builder is a placeholder. No attorney has read any of it. The 
 ## Open a builder
 
 1. Open [Documents](/documents?tab=builder).
-2. Press the **Document builder** tab. You find it last in the row.
+2. Press **Signatures**, then **Document builder**.
 3. Find the builder's row. The chips on the row say where the builder stands.
 4. Press {{button:blue|Open}}.
 

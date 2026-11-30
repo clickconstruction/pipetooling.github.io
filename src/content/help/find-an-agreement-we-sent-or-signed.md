@@ -12,7 +12,7 @@ The newest is on top. A press opens the window each agreement already has. A pap
 ## Open the list
 
 1. Open [Documents](/documents?tab=agreements).
-2. Press the **Agreements** tab.
+2. Press **Signatures**, then **Agreements**.
 
 The list sits under one band per month, each with its count.
 
@@ -56,7 +56,7 @@ Every word you type must match. Type `cedar wo` to find the work orders on a job
 
 ## Find one from Search
 
-The **Search** tab finds agreements too. Type in its box and look under **Agreements**, below Jobs.
+**Search**, under **Records**, finds agreements too. Type in its box and look under **Agreements**, below Jobs.
 
 Search looks at every agreement, voided ones included. Each line still says where it stands.
 

@@ -9,7 +9,7 @@ Every job's files live in one Drive folder under its customer's folder, under th
 
 ## Open the tab
 
-Open **Documents** and press **Where files go**. The tab is for the office. An estimator does not see it.
+Open **Documents**. Press **Company**, then **Where files go**. It is for the office. An estimator does not see it.
 
 Five cards sit left to right. The first is the jobs root. The second is the company folder. The third is the People folder. The fourth is how a job's folder is named. The fifth is what is inside. On a phone the cards stack.
 
