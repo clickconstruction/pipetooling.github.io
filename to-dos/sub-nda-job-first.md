@@ -2,7 +2,7 @@
 name: "Sub NDA, job first: the builder opens on the job, a GC's levels wait on our review, and Needs you says who approves"
 number: 456
 group: ready
-status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered twelve calls in the thread, and **Approve on their word** was drawn and added at their word · nothing is built
+status: asked 2026-11-30 (UTC), in run 13 · read in the code the same day · drawn, rendered and shown the same day, and the person said *I really like this* · the GC's review and Needs you by role were added at their word the same day · saved as a card at their word, *We will need to make a card for this. We're not going to finish in time* · 2026-11-30 the owner answered fifteen calls in the thread, and **Approve on their word** was drawn and added at their word · nothing is built
 summary: >
   Documents → Document builder → Sub NDA opens on the builder's own words: the map, the walk and
   Publish. It asks for no job, makes no paper and asks nobody to sign. The road that does make a job's
@@ -12,7 +12,7 @@ summary: >
   controller approve and an assistant and a Leader review, or approve on a dev's or the controller's
   word. Any words on one job's paper can be changed for that job. The builder's standard words move
   behind one quiet press.
-next: Build step 1 of *The plan*, a reorder and client only. Every call it stands on is answered. Three small calls are left under *Calls still open*, each with a pick, and none holds step 1.
+next: Build step 1 of *The plan*, a reorder and client only. Every call it stands on is answered. Fifteen calls are answered and none is open.
 size: L as seven steps (S · S · M · M · M with a migration · L, not sized · L with a migration), each alone
 blocker: none for steps 1 to 4
 opinion: build steps 1 and 2 first — they fix the confusion with a reorder of what exists, and neither owes a migration
@@ -114,8 +114,8 @@ Smallest first. Each step is its own PR, cut from fresh `main`. None is started.
 2. **Each job's line says how far its paper has come** (S, client only), from rows the job road keeps. The list is jobs with a GC, newest first, with a box to find any other.
 3. **Ask the GC from step 2** (M, client only for a dev). The send that exists, made for the picked job, so its row keeps `about_job_id`. The job's line then reads *Asked the GC*.
 4. **The standing and the review** (M). *The GC's levels wait on you* on the job's line, step 3 opened on their picks with the column beside the paper's, **Keep these levels**, **Decline their levels**. Read first how a GC's picks, made on the builder's published words, map onto the job's settings list: the two stores are not joined, so the topics must be matched by key and a topic one side lacks must be said. A keep and a decline need a home: whether the picks' row takes it or a new one does was not decided.
-5. **Needs you by role, the screen for the office, and Approve on their word** (M, with one migration). Two wordings of the line for a GC's first levels. The screen opens to the controller, an assistant and a Leader. The migration lets those three read a GC's picks, and keeps whose word an approval was, who entered it, and the named person's answer. `docs/ACCESS_CONTROL.md` changes with it. The Document builder tab's other builders stay a dev's.
-6. **Words changed for one job** (L, not sized). Any words on a job's paper can be pressed and changed for that job. A job's paper is put together from the library's clauses today (`src/lib/contracts/assemble.ts`), so changed words need a home on the job's paper, and a signed copy must keep the words it was signed with. With it, every prompt that asks whether an attorney read the words comes off this road. Read first: what the settings page warns since v2.8842, and the held migration of card #389 that lifts the database's refusal.
+5. **Needs you by role, the screen for the office, and Approve on their word** (M, with one migration). The record of an approval on someone's word shows on the paper, on its line in Documents → Agreements and on the job's Activity. Two wordings of the line for a GC's first levels. The screen opens to the controller, an assistant and a Leader. The migration lets those three read a GC's picks, and keeps whose word an approval was, who entered it, and the named person's answer. `docs/ACCESS_CONTROL.md` changes with it. The Document builder tab's other builders stay a dev's.
+6. **Words changed for one job** (L, not sized). Any words on a job's paper can be pressed and changed for that job. A job's paper is put together from the library's clauses today (`src/lib/contracts/assemble.ts`), so changed words need a home on the job's paper, and a signed copy must keep the words it was signed with. A change after someone signed makes a new version, and the person who made it picks who signs it: everyone again, or only new signers. With it, every prompt that asks whether an attorney read the words comes off this road: the builder's header mark, the settings page's warning and the database's refusal. Read first: what the settings page warns since v2.8842, and the held migration of card #389 that lifts the database's refusal.
 7. **One set of standard words** (L, likely a migration, not sized). The builder's published words feed a job's walk, so a change on the builder reaches a job's paper.
 
 Each step ships its help guide's change, its release note and its fragment. The guide for the builder is rewritten at step 1, since its first press changes.
@@ -137,13 +137,13 @@ Asked in the thread as three sheets, each call with a pick. The answers, in the 
 11. **When does the screen open to the controller, an assistant and a Leader?** *With Needs you by role.*
 12. **What is the press called?** *Approve on their word.*
 
-## Calls still open, each with a pick
+## Answered by the owner, the last three, 2026-11-30
 
-None holds steps 1 to 4.
+13. **Where does the record of an approval on someone's word show?** *Paper, Agreements and Activity.* On the paper's own record, on its line in Documents → Agreements, and on the job's Activity.
+14. **A word changed on a job's paper after someone signed.** *New version and then the user gets to decide if everyone signs again or only new signers get it.* So a change after a signature makes a new version, and the person who made it picks one of two: everyone signs again, or only people who sign from now on get the new words. Each signed copy keeps the words it was signed with. The pick was that everyone signs again, and the owner chose a choice.
+15. **Which prompts about an attorney's read come off?** *Every one on this road.* The builder's header mark, the settings page's warning and the database's refusal. The walk's first step keeps its disclaimer, which says what the paper is and not who read it.
 
-1. **Where does the company's record of an approval on someone's word show?** Pick: on the paper's own record, on its line in Documents → Agreements, and on the job's Activity.
-2. **A word changed on a job's paper after someone signed.** Pick: it makes a new version, and everyone signs again, as a changed level does today.
-3. **Which prompts about an attorney's read come off, and where?** Pick: every one on the job's road, the builder's header mark, the settings page's warning and the database's refusal, so no screen asks. The disclaimer on the walk's first step stays, since it says what the paper is and not who read it.
+No call is open.
 
 ## How to verify
 
@@ -160,4 +160,4 @@ On ZZ Test rows, with a ZZ Test GC whose page is on and a ZZ Test paper built fr
 
 ## Where it stands
 
-Nothing is built. The drawing and this card are all there is. Twelve calls are answered, three small ones are open, and step 1 can start.
+Nothing is built. The drawing and this card are all there is. Fifteen calls are answered, none is open, and step 1 can start.
