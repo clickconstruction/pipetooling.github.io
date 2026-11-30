@@ -114,7 +114,7 @@ SELECT ppk.same('the kept records outlive the library paper', (SELECT count(*)::
 SELECT ppk.same('the kept table has row security',
   (SELECT c.relrowsecurity::text FROM pg_class c WHERE c.oid = 'public.person_contract_documents_removed'::regclass), 'true');
 SELECT ppk.same('its one permissive policy is a SELECT',
-  (SELECT string_agg(p.polname || ':' || p.polcmd, ',' ORDER BY p.polname) FROM pg_policy p
+  (SELECT string_agg(p.polname::text || ':' || p.polcmd::text, ',' ORDER BY p.polname) FROM pg_policy p
      WHERE p.polrelid = 'public.person_contract_documents_removed'::regclass AND p.polpermissive),
   'person_contract_documents_removed_select_office:r');
 
