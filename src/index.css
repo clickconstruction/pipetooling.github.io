@@ -134,12 +134,15 @@ input.rough-takeoff-qty-input[type="number"]:focus-visible {
    One rule takes Safari's control off them all, and then the page's sizing holds. A box with no control has no
    line of its own while it is empty and Safari centres its value, so the value keeps a line and reads from the
    start. Safari still fills such a box grey and writes its value in blue, so it takes a type box's own fill and
-   words. On a phone it keeps a fingertip's height, which Safari's control gave it. `:where` gives the rule no
-   weight: a box's own class or style wins every line of it. */
+   words. A dead box takes neither: painted white with black words it read as live, so it keeps the browser's own
+   dead fill and words. On a phone a box keeps a fingertip's height, which Safari's control gave it. `:where` gives
+   the rule no weight: a box's own class or style wins every line of it. */
 :where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']) {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
+}
+:where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week']):where(:enabled) {
   background-color: Field;
   color: FieldText;
 }

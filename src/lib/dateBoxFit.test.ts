@@ -64,8 +64,16 @@ describe('every date, time and date-and-time box fits its column on an iPhone (f
     expect(rule).toContain('-webkit-appearance: none;')
     expect(rule).toContain('appearance: none;')
     expect(rule).toContain('box-sizing: border-box;')
-    expect(rule).toContain('background-color: Field;')
-    expect(rule).toContain('color: FieldText;')
+  })
+
+  it('a live box is filled and worded as a type box is, and a dead box keeps the browser’s dead look', () => {
+    const live = ruleOf(`${ALL}:where(:enabled)`)
+    expect(live).toContain('background-color: Field;')
+    expect(live).toContain('color: FieldText;')
+    // Painted white with black words, a dead box read as live. The rule for every box names no fill and no words.
+    const every = ruleOf(ALL)
+    expect(every).not.toContain('background-color')
+    expect(every).not.toMatch(/(^|[ ;])color:/)
   })
 
   it('the rule has no weight, so a box’s own class or style wins every line of it', () => {
