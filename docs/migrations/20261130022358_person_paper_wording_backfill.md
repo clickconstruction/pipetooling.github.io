@@ -39,3 +39,5 @@ Counts only: how many rows of `person_contract_documents` hold a pointer, before
 ## House rules
 
 Opens with `SET lock_timeout = '3s'`. No `CREATE TABLE`, so no fence calls. The update locks only the rows it writes. Idempotent: a second run finds no copy to fill.
+
+**Applied** to prod: the ledger held this version, under this file's name, on 2026-11-30 at 06:20 UTC, 1,539 versions applied against 1,539 files on `origin/main`, read through the dev seat's `check_migration_ledger` in the docs pass after #10416 (`npm run check:migration-drift` was not run: the worktree is not linked).

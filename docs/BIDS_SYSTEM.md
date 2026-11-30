@@ -5,7 +5,7 @@ file: BIDS_SYSTEM.md
 type: System Documentation
 purpose: Complete documentation of the 14-tab Bids system including workflows, book systems, and integrations
 audience: Developers, Estimators, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 estimated_read_time: 30-40 minutes
 difficulty: Intermediate to Advanced
 
@@ -197,7 +197,7 @@ Central hub for viewing and managing all bids. Provides high-level overview of b
 - Within each collapsible section, rows are ordered by **bid due date** ascending (earliest first); bids with **no due date set** (unmarked) appear **after** all dated rows in that section (**[`compareBidsForBidBoardDueDate`](../src/lib/compareBidsForBidBoardDueDate.ts)**; **`RECENT_FEATURES.md`** **v2.507**).
 - **Not yet won or lost** sorts by `bid_date_sent` (v2.1760) and, since **v2.2905**, prints that key on every row — a `sent Wed 9/2` line under the Due chip (`bidBoardSentLabel`, [`bidBoardDateCells.ts`](../src/lib/bids/bidBoardDateCells.ts)); multi-GC rows also carry per-GC sent dates in their pills.
 - **No due date chip (v2.2905, J10-F4)**: an UNSENT, undecided bid with no `bid_due_date` renders a dashed `No due date (+N)` chip (N = days since `created_at`) instead of a dash; red (`overdue` colors) once older than `UNSENT_NO_DUE_DATE_RED_AFTER_DAYS` (14). `bidBoardNoDueDateParts` — null for dated, sent or decided rows.
-- **Loading skeleton (v2.2905, J10-F8)**: `Bids.tsx` keeps `bidsLoaded` (false until the first `loadBids` settles, success or error) and passes `loading` to `BidsBidBoardTab`; with no rows yet the board renders a `role="status"` "Loading bids…" skeleton rather than "No bids yet". Same gate serves the Robot Board.
+- **Loading skeleton (v2.2905, J10-F8)**: `Bids.tsx` keeps `bidsLoaded` (false until the first `loadBids` settles, success or error) and passes `loading` to `BidsBidBoardTab`; with no rows yet the board renders a `role="status"` "Loading bids…" skeleton rather than "No bids yet". Same gate serves the Robot Board. Since v2.9009 (finding 607) a first read that fails draws its reason on `OfflineRetryPanel`, *The bids could not be read*, and never "No bids yet": `bidBoardBody` (`src/lib/bids/bidBoardBody.ts`) says which of the four the board draws under its head, from the `bidsReadFailure` that `useBidsPageData` keeps until a read answers, and the page's own *Failed to load bids* line is written only over bids already drawn; the Robot Board mirror is unchanged. Since v2.9014 (finding 622) each row's Edit press is named with its bid's number and name (`bidEditPressName` in `bidFormatting.ts`).
 - **Robots tab label (v2.2905, J10-F10)**: the tab reads `🤖 Robots` (was the emoji alone); the red pill is titled `N robot audits pending`.
 
 #### Lost Bids

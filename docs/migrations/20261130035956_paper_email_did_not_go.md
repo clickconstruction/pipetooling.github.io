@@ -9,3 +9,5 @@ Additive and idempotent: `ADD COLUMN IF NOT EXISTS`, nullable, no default, no re
 **Order on prod:** push this first, then deploy `send-contract-for-signature`. Either order is safe: the function writes the column by itself after the send and logs a refusal, and the client reads the column by itself and reads its list as before when the database has none. Until both are done, a line reads *Sent* as it does today.
 
 **Read back after the push:** the column exists and is null on every row.
+
+**Applied** to prod: the ledger held this version, under this file's name, on 2026-11-30 at 06:20 UTC, 1,539 versions applied against 1,539 files on `origin/main`, read through the dev seat's `check_migration_ledger` in the docs pass after #10416 (`npm run check:migration-drift` was not run: the worktree is not linked). `send-contract-for-signature` was deployed after it, on 2026-11-30 at 04:54 UTC (version 87, by `supabase functions list` in the same pass), so both halves of the order above are done.
