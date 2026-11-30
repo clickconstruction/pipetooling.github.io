@@ -2,7 +2,8 @@
 /**
  * The Sub NDA's **Which job?** (punch list #456, steps 1 and 2), over fake reads: the list of jobs with a GC and its
  * count, each line led by its address with how far its paper has come, a GC who waits first, the find through every
- * job and its empty words, a pick handed up to whoever keeps the address, the job's own settings window opened
+ * job and its empty words, the second step under a picked job (step 3; its own wiring is
+ * `JobFirstLevels.render.test.tsx`), a pick handed up to whoever keeps the address, the job's own settings window opened
  * on a picked job, the question with more than one paper, the note when the library has nothing to build from, and
  * the quiet press to the standard words. Every name here is made up.
  */
@@ -16,6 +17,7 @@ import type { JobPaperSettingsIo, JobSettingsPaper } from '../../lib/jobs/jobPap
 import type { BookPaperRow } from '../../lib/jobs/jobPapers'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { JobFirstBuilder } from './JobFirstBuilder'
+import type { JobAskIo } from './JobFirstLevels'
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -50,7 +52,7 @@ const set = (over: Partial<JobSettingsPaper> = {}): JobSettingsPaper => ({ requi
 const NONE: JobFirstPick = { book: [], live: [], set: [] }
 
 function fakeIo(over: Partial<JobFirstIo> = {}): JobFirstIo {
-  return { readJobs: vi.fn(async () => JOBS), findJobs: vi.fn(async () => []), readStandings: vi.fn(async () => new Map()), readLibraryBuilds: vi.fn(async () => true), readPick: vi.fn(async () => ({ book: [built()], live: [], set: [] })), ...over }
+  return { readJobs: vi.fn(async () => JOBS), readJob: vi.fn(async () => null), findJobs: vi.fn(async () => []), readStandings: vi.fn(async () => new Map()), readLibraryBuilds: vi.fn(async () => true), readPick: vi.fn(async () => ({ book: [built()], live: [], set: [] })), ...over }
 }
 
 function fakeSettingsIo(): JobPaperSettingsIo {
@@ -65,12 +67,18 @@ function fakeSettingsIo(): JobPaperSettingsIo {
   }
 }
 
-function open(opts: { io?: JobFirstIo; picked?: string | null; settingsIo?: JobPaperSettingsIo } = {}) {
+/** The ask's reads: nobody to ask, and nothing sent. The ask's own smoke hands in more. */
+const noAsk = (): JobAskIo => ({ readGc: vi.fn(async () => null), send: vi.fn(async () => ({ ok: false as const, error: 'Not handed in.' })), turnPageOn: vi.fn(async () => ({ ok: true as const, value: true as const })) })
+
+function open(opts: { io?: JobFirstIo; picked?: string | null; setMine?: boolean; settingsIo?: JobPaperSettingsIo; askIo?: JobAskIo } = {}) {
   const onPickJob = vi.fn()
   const onStandardWords = vi.fn()
+  const onSetMine = vi.fn()
   const io = opts.io ?? fakeIo()
-  renderWithProviders(<JobFirstBuilder builderKey="sub-nda" findAfterMs={0} today="2026-11-30" bar={<div>The bar</div>} pickedJobId={opts.picked ?? null} onPickJob={onPickJob} onStandardWords={onStandardWords} io={io} settingsIo={opts.settingsIo ?? fakeSettingsIo()} />)
-  return { io, onPickJob, onStandardWords }
+  renderWithProviders(
+    <JobFirstBuilder builderKey="sub-nda" findAfterMs={0} today="2026-11-30" revision={2} unread="" setMine={opts.setMine ?? false} onSetMine={onSetMine} askIo={opts.askIo ?? noAsk()} bar={<div>The bar</div>} pickedJobId={opts.picked ?? null} onPickJob={onPickJob} onStandardWords={onStandardWords} io={io} settingsIo={opts.settingsIo ?? fakeSettingsIo()} />,
+  )
+  return { io, onPickJob, onStandardWords, onSetMine }
 }
 
 describe('JobFirstBuilder', () => {
@@ -182,39 +190,77 @@ describe('JobFirstBuilder', () => {
     expect(io.readPick).not.toHaveBeenCalled()
   })
 
-  it('opens the picked job’s own settings window on the paper the library builds, and closes it with no job', async () => {
-    const { io, onPickJob } = open({ picked: 'j1' })
-    expect(await screen.findByRole('dialog', { name: 'Sample secrecy paper, job J900' })).toBeTruthy()
+  it('shows the second step under a picked job with no paper: the list folds to its line, and no window opens yet', async () => {
+    const { io, onPickJob, onSetMine } = open({ picked: 'j1' })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Who sets the levels?' })).toBeTruthy()
     expect(io.readPick).toHaveBeenCalledWith('j1')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // The picked job's line stands alone, marked, and is no press: the find and the other jobs are folded away.
+    const line = document.querySelector('[data-job-first-picked="j1"]')
+    expect(line?.textContent).toContain('200 Example Avenue')
+    expect(line?.textContent).toContain('Picked')
+    expect(line?.tagName).toBe('DIV')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /14 Sample Lane/ })).toBeNull()
+    // Only the steps that still follow are named under it.
+    expect(document.querySelector('[data-job-first-steps]')?.textContent).not.toContain('Who sets the levels?')
+    expect(document.querySelector('[data-job-first-steps]')?.textContent).toContain('Review the paper')
+    fireEvent.click(screen.getByRole('button', { name: 'Set them myself' }))
+    expect(onSetMine).toHaveBeenCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Pick another job' }))
+    expect(onPickJob).toHaveBeenCalledWith(null)
+  })
+
+  it('opens the picked job’s own settings window once Set them myself is in the address, and Close goes back to the second step', async () => {
+    const { onPickJob, onSetMine } = open({ picked: 'j1', setMine: true })
+    expect(await screen.findByRole('dialog', { name: 'Sample secrecy paper, job J900' })).toBeTruthy()
     expect(await screen.findByText('Notice one.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onSetMine).toHaveBeenCalledWith(false)
+    expect(onPickJob).not.toHaveBeenCalled()
+  })
+
+  it('opens a job that already requires the paper on its one page at once, with no second step', async () => {
+    const io = fakeIo({ readPick: vi.fn(async () => ({ book: [built()], live: [{ id: 'req-1', paperName: 'Sample secrecy paper', isForm: false, bookDocumentId: 'book-1' }], set: [set()] })) })
+    const { onPickJob } = open({ io, picked: 'j1' })
+    expect(await screen.findByRole('dialog', { name: 'Sample secrecy paper, job J900' })).toBeTruthy()
+    // The one page of a required paper, and no notice to tick a second time.
+    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
+    expect(screen.queryByText('Notice one.')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Who sets the levels?' })).toBeNull()
+    // The list stays under the window, and Close lets the job go.
     expect(screen.getByRole('button', { name: /ZZ Test clubhouse/ }).getAttribute('aria-current')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onPickJob).toHaveBeenCalledWith(null)
   })
 
-  it('opens a job that already built the paper on its one page, to change it', async () => {
-    const io = fakeIo({ readPick: vi.fn(async () => ({ book: [built()], live: [{ id: 'req-1', paperName: 'Sample secrecy paper', isForm: false, bookDocumentId: 'book-1' }], set: [set()] })) })
-    open({ io, picked: 'j1' })
-    expect(await screen.findByRole('dialog', { name: 'Sample secrecy paper, job J900' })).toBeTruthy()
-    // The one page of a required paper, and no notice to tick a second time.
-    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())
-    expect(screen.queryByText('Notice one.')).toBeNull()
-  })
-
   it('asks which paper when the library builds more than one, and opens the one picked', async () => {
     const io = fakeIo({ readPick: vi.fn(async () => ({ book: [built(), built({ id: 'book-2', document_name: 'Sample site paper' })], live: [], set: [] })) })
-    open({ io, picked: 'j1' })
+    open({ io, picked: 'j1', setMine: true })
     expect(await screen.findByText('Which paper is it built from?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Sample site paper' }))
     expect(await screen.findByRole('dialog', { name: 'Sample site paper, job J900' })).toBeTruthy()
   })
 
-  it('says why nothing opens when the library has no paper built from settings, with the page that makes one', async () => {
-    open({ io: fakeIo({ readPick: vi.fn(async () => NONE) }), picked: 'j1' })
-    const note = await screen.findByRole('status')
-    expect(note.textContent).toContain('No paper in the Contract library is built from settings yet.')
-    expect(screen.getByRole('link', { name: 'Open Contracts and clauses' }).getAttribute('href')).toBe('/settings?tab=settings-clauses')
+  it('holds Set them myself when the library has no paper built from settings, and says why', async () => {
+    const { onSetMine } = open({ io: fakeIo({ readPick: vi.fn(async () => NONE) }), picked: 'j1', setMine: true })
+    const mine = (await screen.findByRole('button', { name: 'Set them myself' })) as HTMLButtonElement
+    expect(mine.disabled).toBe(true)
+    expect(screen.getByText(/No paper in the Contract library is built from settings yet\./)).toBeTruthy()
+    // Even with the key in the address, no window opens.
     expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(mine)
+    expect(onSetMine).not.toHaveBeenCalled()
+  })
+
+  it('reads a picked job the list does not hold by itself, so a reload on an older job still shows its second step', async () => {
+    const readJob = vi.fn<JobFirstIo['readJob']>(async () => OTHER)
+    open({ io: fakeIo({ readJob }), picked: 'j9' })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Who sets the levels?' })).toBeTruthy()
+    expect(readJob).toHaveBeenCalledWith('j9')
+    expect(document.querySelector('[data-job-first-picked="j9"]')?.textContent).toContain('8 Sample Court')
+    // The job names no GC, so there is nobody to ask.
+    expect(await screen.findByText('This job names no GC, so there is nobody to ask. Name the GC on the job first.')).toBeTruthy()
   })
 
   it('says once, before any pick, that the library has nothing to build from, and does not say it again on a pick', async () => {
@@ -227,7 +273,7 @@ describe('JobFirstBuilder', () => {
     expect(await screen.findByRole('button', { name: /ZZ Test clubhouse/ })).toBeTruthy()
     cleanup()
     open({ io: fakeIo({ readLibraryBuilds: vi.fn(async () => false), readPick: vi.fn(async () => NONE) }), picked: 'j1' })
-    await screen.findByRole('button', { name: /ZZ Test clubhouse/ })
+    await screen.findByRole('heading', { level: 2, name: 'Who sets the levels?' })
     await waitFor(() => expect(document.querySelectorAll('[data-job-first-held]')).toHaveLength(1))
     expect(document.querySelector('[data-job-first-held]')?.getAttribute('data-job-first-held')).toBe('library')
   })

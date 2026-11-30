@@ -4,6 +4,9 @@
  * opens that job's own settings window (`JobPaperSettingsWindow`, punch list #389), which walks the levels, shows
  * the review and requires the paper. Nothing here writes: the window does.
  *
+ * A job that already requires its paper opens its window at once. Any other pick shows the second step under the
+ * picked job's line (step 3, `JobFirstLevels`): **Set them myself**, which opens the window, or **Ask the GC**.
+ *
  * Each line leads with the job's address and says how far its paper has come (step 2): a chip and the fact beside
  * it, from `jobFirstStanding.ts`. A job whose GC waits on the reader is first. The box finds a job by its address,
  * and past the list it looks through every job, so one with no GC or an older one can be picked too.
@@ -18,7 +21,7 @@ import { Link } from 'react-router-dom'
 import type { JobBuildPaper } from '../../lib/jobs/jobBuildDoor'
 import { supabaseJobPaperSettingsIo, type JobPaperSettingsIo } from '../../lib/jobs/jobPaperSettingsIo'
 import type { BuilderChipTone } from '../../lib/documentBuilder/builders'
-import { JOB_FIRST_FIND_MIN, JOB_FIRST_NO_LIBRARY, JOB_FIRST_STEPS, JOB_FIRST_WORDS as W, sameHeld, jobFirstCountWords, jobFirstDoor, jobFirstHead, jobFirstLine, jobFirstTargetOf, jobsMatching, otherJobs, otherJobsWords, type JobFirstDoor, type JobFirstHeld, type JobFirstJob, type JobFirstPick, type JobFirstTarget } from '../../lib/documentBuilder/jobFirst'
+import { JOB_FIRST_FIND_MIN, JOB_FIRST_NO_LIBRARY, JOB_FIRST_STEPS, JOB_FIRST_WORDS as W, sameHeld, pickOpensWindow, jobFirstCountWords, jobFirstDoor, jobFirstHead, jobFirstLine, jobFirstTargetOf, jobsMatching, otherJobs, otherJobsWords, type JobFirstDoor, type JobFirstHeld, type JobFirstJob, type JobFirstPick, type JobFirstTarget } from '../../lib/documentBuilder/jobFirst'
 import { jobPaperStanding, jobsWaitingFirst, type JobPaperFacts } from '../../lib/documentBuilder/jobFirstStanding'
 import { JOB_FIRST_LIMIT, supabaseJobFirstIo, type JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
@@ -27,6 +30,7 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { EmptyState } from '../EmptyState'
 import { JobBuildDoorWindow } from '../jobs/JobBuildDoorWindow'
+import { JobFirstLevels, type JobAskIo } from './JobFirstLevels'
 import { JobPaperSettingsWindow } from '../jobs/JobPaperSettingsWindow'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -38,6 +42,15 @@ type Props = {
   findAfterMs?: number
   /** Today in the company's zone, which gives a day in another year its year. A smoke hands its own, so its words do not turn with the calendar. */
   today?: string
+  /** The builder's published revision, and why it is unread: what a send to a GC goes out as. */
+  revision: number
+  unread: string
+  /** True when the address says the person sets the picked job's levels themselves: its window is open. */
+  setMine: boolean
+  /** **Set them myself** pressed, or its window closed with false. The tab writes it to the address. */
+  onSetMine: (on: boolean) => void
+  /** The ask of a picked job's GC. A smoke hands its own in. */
+  askIo?: JobAskIo
   /** The bar over the screen: the way back to the list of builders, the builder's name and where it stands. */
   bar: ReactNode
   /** The job whose window the address opens, or null. */
@@ -98,20 +111,30 @@ function JobLine({ job, facts, today, picked, opening, onPick }: { job: JobFirst
   return (
     <li style={{ display: 'grid', gap: 4, minWidth: 0 }}>
       <button type="button" data-job-first-job={job.id} data-standing={standing?.kind} aria-current={picked ? 'true' : undefined} onClick={onPick} style={{ ...JOB_PRESS, borderColor: picked ? 'var(--text-link)' : standing?.kind === 'gc-waits' ? 'var(--text-amber-700)' : 'var(--border)' }}>
-        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 8px', alignItems: 'center', minWidth: 0 }}>
-          <b style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-strong)', overflowWrap: 'anywhere', minWidth: 0 }}>{jobFirstHead(job)}</b>
-          {standing ? <span style={{ ...CHIP, ...CHIP_TONES[standing.tone] }}>{standing.chip}</span> : null}
-        </span>
-        <span style={{ ...MUTED, overflowWrap: 'anywhere' }}>{picked && opening ? W.opening : <ValueSentence text={jobFirstLine(job, standing?.says)} />}</span>
+        <JobLineWords job={job} standing={standing} second={picked && opening ? W.opening : null} />
       </button>
     </li>
+  )
+}
+
+/** The words of a job's line: its address and chip, then the line under them. `second` stands in for that line. */
+function JobLineWords({ job, standing, second, picked = false }: { job: JobFirstJob; standing: ReturnType<typeof jobPaperStanding> | null; second: string | null; picked?: boolean }) {
+  return (
+    <>
+      <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 8px', alignItems: 'center', minWidth: 0 }}>
+        <b style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-strong)', overflowWrap: 'anywhere', minWidth: 0 }}>{jobFirstHead(job)}</b>
+        {picked ? <span style={{ ...CHIP, background: 'var(--bg-blue-tint)', color: 'var(--text-link)' }}>{W.picked}</span> : null}
+        {standing ? <span style={{ ...CHIP, ...CHIP_TONES[standing.tone] }}>{standing.chip}</span> : null}
+      </span>
+      <span style={{ ...MUTED, overflowWrap: 'anywhere' }}>{second ?? <ValueSentence text={jobFirstLine(job, standing?.says)} />}</span>
+    </>
   )
 }
 
 /** What was read for the picked job, and what its pick does. */
 type Opened = { jobId: string; pick: JobFirstPick; door: JobFirstDoor }
 
-export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYmdInAppTz(), bar, pickedJobId, onPickJob, onStandardWords, io = supabaseJobFirstIo, settingsIo = supabaseJobPaperSettingsIo }: Props) {
+export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYmdInAppTz(), revision, unread, setMine, onSetMine, askIo, bar, pickedJobId, onPickJob, onStandardWords, io = supabaseJobFirstIo, settingsIo = supabaseJobPaperSettingsIo }: Props) {
   const [jobs, setJobs] = useState<JobFirstJob[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [reading, setReading] = useState(true)
@@ -129,6 +152,8 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
   const [findFailed, setFindFailed] = useState<string | null>(null)
   /** False once the library is read and holds nothing to build from. Null before, and when that read fails. */
   const [builds, setBuilds] = useState<boolean | null>(null)
+  /** The picked job, read by itself when neither the list nor the find holds it: a reload on an older job. */
+  const [extra, setExtra] = useState<JobFirstJob | null>(null)
 
   // With nothing in the library to build from, no pick opens a window. The screen says so once, before any pick.
   useEffect(() => {
@@ -238,7 +263,47 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
 
   const close = () => onPickJob(null)
   const door = opened && opened.jobId === pickedJobId ? opened.door : null
-  const target: JobFirstTarget | null = door?.kind === 'window' ? door.target : chosen && chosen.jobId === pickedJobId ? chosen.target : null
+  // A job that already requires its paper opens its window at once. Any other pick shows the second step, and the
+  // window opens from its press, Set them myself.
+  const direct = door != null && pickOpensWindow(door)
+  const levels = door != null && !direct
+  const windowWanted = direct || (levels && setMine)
+  const target: JobFirstTarget | null = !windowWanted ? null : door?.kind === 'window' ? door.target : chosen && chosen.jobId === pickedJobId ? chosen.target : null
+  // A paper picked from *Which paper?* is asked again the next time Set them myself is pressed.
+  useEffect(() => {
+    if (!setMine) setChosen(null)
+  }, [setMine])
+  /** The window's Close: back to the second step when it opened from there, and off the job when it opened at once. */
+  const closeWindow = () => (direct ? close() : onSetMine(false))
+
+  const listed = pickedJobId ? (jobs?.find((j) => j.id === pickedJobId) ?? found?.jobs.find((j) => j.id === pickedJobId) ?? null) : null
+  const pickedJob = listed ?? (extra && extra.id === pickedJobId ? extra : null)
+  // A picked job the list does not hold is read by itself, with how far its paper has come.
+  useEffect(() => {
+    if (!pickedJobId || !jobs || listed) return
+    let cancelled = false
+    void io
+      .readJob(pickedJobId)
+      .then(async (got) => {
+        if (cancelled || !got) return
+        setExtra(got)
+        const more = await io.readStandings(builderKey, [got]).catch(() => null)
+        if (!cancelled && more) setFacts((was) => new Map([...was, ...more]))
+      })
+      .catch(() => {
+        // The second step needs the job's own row. With none, the pick says nothing more than its list does.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [io, builderKey, pickedJobId, jobs, listed])
+
+  /** After an ask: the picked job's line reads again, so it says *Asked the GC*. */
+  const readStandingAgain = (job: JobFirstJob) =>
+    void io
+      .readStandings(builderKey, [job])
+      .then((got) => setFacts((was) => new Map([...was, ...got])))
+      .catch(() => {})
   // What waits on the reader is first, then newest first.
   const shown = useMemo(() => (jobs ? jobsWaitingFirst(jobsMatching(jobs, typed), facts) : []), [jobs, typed, facts])
   const others = useMemo(() => (jobs && found && found.typed === term ? jobsWaitingFirst(otherJobs(found.jobs, jobs), facts) : []), [jobs, found, term, facts])
@@ -262,6 +327,18 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
           <OfflineRetryPanel failure={failure} onRetry={() => setTries((n) => n + 1)} surface="documents-builder-jobs" idempotent busy={reading} />
         ) : jobs == null ? (
           <p style={MUTED}>{`${W.reading}…`}</p>
+        ) : levels && pickedJob ? (
+          // The job is picked and the second step is under it: the list folds to the one line, with the way back.
+          <>
+            <div data-job-first-picked={pickedJob.id} style={{ ...JOB_PRESS, cursor: 'default', borderColor: 'var(--text-link)' }}>
+              <JobLineWords job={pickedJob} standing={facts.get(pickedJob.id) ? jobPaperStanding(facts.get(pickedJob.id)!, today) : null} second={null} picked />
+            </div>
+            <div>
+              <button type="button" style={QUIET_PRESS} onClick={close}>
+                {W.pickAnother}
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={W.find} aria-label={W.findHint} style={FIND} />
@@ -311,15 +388,29 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
             {openFailed.words}
           </p>
         ) : null}
-        {/* A pick's own note. The library's note is at the top already, so it is not said twice. */}
-        {door?.kind === 'held' && !(builds === false && sameHeld(door, JOB_FIRST_NO_LIBRARY)) ? <HeldNote held={door} mark="pick" /> : null}
+        {/* A pick's own note, while its job's row is still being read. The library's note is at the top already, so it is not said twice. */}
+        {door?.kind === 'held' && !pickedJob && !(builds === false && sameHeld(door, JOB_FIRST_NO_LIBRARY)) ? <HeldNote held={door} mark="pick" /> : null}
       </div>
+
+      {levels && pickedJob && door ? (
+        <JobFirstLevels
+          key={pickedJob.id}
+          builderKey={builderKey}
+          job={pickedJob}
+          revision={revision}
+          unread={unread}
+          mineHeld={door.kind === 'held' ? door : null}
+          onMine={() => onSetMine(true)}
+          onAsked={() => readStandingAgain(pickedJob)}
+          io={askIo}
+        />
+      ) : null}
 
       {/* The other three steps are the picked job's window. They are named here so the order is plain before a pick. */}
       <div style={{ ...CARD, gap: 8 }} data-job-first-steps="">
         <p style={{ ...MUTED, fontWeight: 600, color: 'var(--text-700)' }}>{W.after}</p>
         <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
-          {JOB_FIRST_STEPS.filter((s) => s.n > 1).map((s) => (
+          {JOB_FIRST_STEPS.filter((s) => s.n > (levels && pickedJob ? 2 : 1)).map((s) => (
             <li key={s.n} style={{ display: 'flex', gap: 8, alignItems: 'baseline', minWidth: 0 }}>
               <span style={{ ...NUMBER, background: 'var(--bg-muted)', color: 'var(--text-700)', alignSelf: 'center' }} aria-hidden="true">
                 {s.n}
@@ -339,15 +430,15 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYm
         </button>
       </div>
 
-      {pickedJobId && door?.kind === 'choose' && !target ? (
-        <JobBuildDoorWindow door={door} onClose={close} onPick={(paper: JobBuildPaper) => opened && setChosen({ jobId: pickedJobId, target: jobFirstTargetOf(opened.pick, paper) })} />
+      {pickedJobId && windowWanted && door?.kind === 'choose' && !target ? (
+        <JobBuildDoorWindow door={door} onClose={closeWindow} onPick={(paper: JobBuildPaper) => opened && setChosen({ jobId: pickedJobId, target: jobFirstTargetOf(opened.pick, paper) })} />
       ) : null}
       {pickedJobId && target ? (
         <JobPaperSettingsWindow
           job={{ id: pickedJobId }}
           target={target}
           io={settingsIo}
-          onClose={close}
+          onClose={closeWindow}
           onDone={() => {
             close()
             // The job's papers changed: the list reads again, so what it says of each job is as the database now holds it.

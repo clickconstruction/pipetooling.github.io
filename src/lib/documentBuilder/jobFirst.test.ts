@@ -22,10 +22,13 @@ import {
   libraryBuilds,
   otherJobs,
   otherJobsWords,
+  pickOpensWindow,
   pickedJobFromSearch,
   sameHeld,
+  setMineFromSearch,
   withJobFirstScreen,
   withPickedJob,
+  withSetMine,
   type JobFirstJob,
 } from './jobFirst'
 
@@ -64,6 +67,19 @@ describe('the address of a builder that opens on the job', () => {
     expect(pickedJobFromSearch('?tab=builder&builder=sub-nda&job=j1&words=standard')).toBeNull()
     expect(withPickedJob('?tab=builder&builder=sub-nda', 'j1').toString()).toBe('tab=builder&builder=sub-nda&job=j1')
     expect(withPickedJob('?tab=builder&builder=sub-nda&job=j1', null).toString()).toBe('tab=builder&builder=sub-nda')
+  })
+
+  it('keeps Set them myself beside the picked job, and drops it with the job and with the standard words', () => {
+    expect(setMineFromSearch('?tab=builder&builder=sub-nda&job=j1')).toBe(false)
+    expect(setMineFromSearch('?tab=builder&builder=sub-nda&job=j1&set=mine')).toBe(true)
+    // With no job picked the key opens nothing.
+    expect(setMineFromSearch('?tab=builder&builder=sub-nda&set=mine')).toBe(false)
+    expect(setMineFromSearch('?tab=builder&builder=sub-nda&job=j1&set=other')).toBe(false)
+    expect(withSetMine('?tab=builder&builder=sub-nda&job=j1', true).toString()).toBe('tab=builder&builder=sub-nda&job=j1&set=mine')
+    expect(withSetMine('?tab=builder&builder=sub-nda&job=j1&set=mine', false).toString()).toBe('tab=builder&builder=sub-nda&job=j1')
+    expect(withPickedJob('?tab=builder&builder=sub-nda&job=j1&set=mine', 'j2').toString()).toBe('tab=builder&builder=sub-nda&job=j2')
+    expect(withPickedJob('?tab=builder&builder=sub-nda&job=j1&set=mine', null).toString()).toBe('tab=builder&builder=sub-nda')
+    expect(withJobFirstScreen('?tab=builder&builder=sub-nda&job=j1&set=mine', 'words').toString()).toBe('tab=builder&builder=sub-nda&words=standard')
   })
 
   it('round trips each screen', () => {
@@ -165,6 +181,15 @@ describe('what picking a job does', () => {
       lines: ['No paper in the Contract library is built from settings yet.', 'A controller or a dev builds one in Settings. It needs a paper in the library, its clauses and its settings list.'],
       door: { label: 'Open Contracts and clauses', to: '/settings?tab=settings-clauses' },
     })
+  })
+
+  it('opens the window at once only for a job that already requires its paper', () => {
+    const paper = set()
+    expect(pickOpensWindow(jobFirstDoor({ book: [built()], live: [live()], set: [paper] }))).toBe(true)
+    // A job with no paper, a question of which paper and a held pick all show the second step first.
+    expect(pickOpensWindow(jobFirstDoor({ book: [built()], live: [], set: [] }))).toBe(false)
+    expect(pickOpensWindow(jobFirstDoor({ book: [built(), built({ id: 'book-2', document_name: 'Sample site paper' })], live: [], set: [] }))).toBe(false)
+    expect(pickOpensWindow(jobFirstDoor({ book: [], live: [], set: [] }))).toBe(false)
   })
 
   it('says whether the library holds a paper a job can build from, and knows the library’s own note', () => {

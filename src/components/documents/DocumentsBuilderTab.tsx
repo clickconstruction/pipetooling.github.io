@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { FilledBuilder } from '../documentBuilder/FilledBuilder'
 import { JobFirstBuilder } from '../documentBuilder/JobFirstBuilder'
+import type { JobAskIo } from '../documentBuilder/JobFirstLevels'
 import { BuilderGcPicksCard } from '../documentBuilder/BuilderGcPicksCard'
 import { BuilderGcSendCard } from '../documentBuilder/BuilderGcSendCard'
 import { WalkedBuilder as WalkedEditor } from '../documentBuilder/WalkedBuilder'
@@ -40,7 +41,7 @@ import { parsePaperDef } from '../../lib/documentBuilder/definition'
 import { loadFirstDraft, readDocumentBuilders } from '../../lib/documentBuilder/documentBuildersIo'
 import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { firstDraftOf } from '../../lib/documentBuilder/firstDrafts'
-import { BUILDER_JOB_PARAM, BUILDER_WORDS_PARAM, JOB_FIRST_WORDS, jobFirstScreenFromSearch, pickedJobFromSearch, withJobFirstScreen, withPickedJob } from '../../lib/documentBuilder/jobFirst'
+import { BUILDER_JOB_PARAM, BUILDER_SET_PARAM, BUILDER_WORDS_PARAM, JOB_FIRST_WORDS, jobFirstScreenFromSearch, pickedJobFromSearch, setMineFromSearch, withJobFirstScreen, withPickedJob, withSetMine } from '../../lib/documentBuilder/jobFirst'
 import { filledRowChips, type SheetCounts } from '../../lib/documentBuilder/sheetScreen'
 import { readSheetCounts } from '../../lib/documentBuilder/sheetsIo'
 import { builderRowPress, builderStandingChips, builderUnreadWords, type BuilderRecord } from '../../lib/documentBuilder/standing'
@@ -57,6 +58,8 @@ type Props = {
   readCounts?: typeof readSheetCounts
   /** The reads of Which job?, for a builder that opens on the job. For a smoke. */
   jobFirstIo?: JobFirstIo
+  /** The ask of a picked job's GC. For a smoke. */
+  jobAskIo?: JobAskIo
 }
 
 /** A filled builder's count on its row: the numbers once read, or why they were not. Absent while the read is out. */
@@ -224,7 +227,7 @@ export default function DocumentsBuilderTab(props: Props) {
   )
 }
 
-function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCounts = readSheetCounts, jobFirstIo }: Props) {
+function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCounts = readSheetCounts, jobFirstIo, jobAskIo }: Props) {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const open = openBuilderFromSearch(location.search)
@@ -318,6 +321,7 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
     next.delete(BUILDER_SIDE_PARAM)
     next.delete(BUILDER_WORDS_PARAM)
     next.delete(BUILDER_JOB_PARAM)
+    next.delete(BUILDER_SET_PARAM)
     setSearchParams(next)
   }
   /**
@@ -338,6 +342,11 @@ function BuilderTab({ read = readDocumentBuilders, load = loadFirstDraft, readCo
       return (
         <JobFirstBuilder
           builderKey={open.id}
+          revision={rec?.revision ?? 0}
+          unread={builderUnreadWords(rec)}
+          setMine={setMineFromSearch(location.search)}
+          onSetMine={(on) => setSearchParams(withSetMine(searchParams, on))}
+          askIo={jobAskIo}
           bar={<BuilderBar entry={open} rec={rec} onBack={() => setOpen(null)} />}
           pickedJobId={pickedJobFromSearch(location.search)}
           onPickJob={(jobId) => setSearchParams(withPickedJob(searchParams, jobId))}

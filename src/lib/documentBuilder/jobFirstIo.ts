@@ -7,11 +7,15 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
+import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { supabaseJobPaperSettingsIo } from '../jobs/jobPaperSettingsIo'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
 import { buildLeanJobSearchOr, sanitizeLeanSearchTerm } from '../jobs/leanJobSearch'
 import { JOB_FIRST_FIND_MIN, jobFirstJobFromRow, jobsNewestFirst, libraryBuilds, type JobFirstJob, type JobFirstJobRow, type JobFirstPick } from './jobFirst'
+import type { LiveAsk } from './jobFirstAsk'
+import type { SendParty } from './send'
+import { builderPartiesFrom } from './sendIo'
 import { builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, type BuiltPaperRow, type JobPaperCounts, type JobPaperFacts, type LiveSendRow } from './jobFirstStanding'
 
 /** The papers' and the sends' tables are younger than the generated types, so the client is cast once here. */
@@ -20,6 +24,8 @@ const db = supabase as unknown as SupabaseClient
 export type JobFirstIo = {
   /** The jobs that name a GC, newest first. Throws with the reason. */
   readJobs(): Promise<JobFirstJob[]>
+  /** One job by its id, for a picked job the list does not hold. Null when it is gone. */
+  readJob(jobId: string): Promise<JobFirstJob | null>
   /** Any job the typed words find, with a GC or with none, newest first. Too few letters finds none. */
   findJobs(typed: string): Promise<JobFirstJob[]>
   /** How far each of these jobs' paper has come, by job. `builderKey` is the builder whose sends say a GC was asked. */
@@ -59,6 +65,10 @@ export const supabaseJobFirstIo: JobFirstIo = {
         'read the jobs',
       )) as JobFirstJobRow[] | null) ?? []
     return withGcNames(rows)
+  },
+  async readJob(jobId) {
+    const rows = ((await withSupabaseRetry(() => supabase.from('jobs_ledger').select(JOB_SELECT).eq('id', jobId).limit(1), 'read the job')) as JobFirstJobRow[] | null) ?? []
+    return (await withGcNames(rows))[0] ?? null
   },
   async findJobs(typed) {
     const term = sanitizeLeanSearchTerm(typed)
@@ -104,4 +114,30 @@ export const supabaseJobFirstIo: JobFirstIo = {
     const [roster, book, set] = await Promise.all([supabaseJobPapersIo.readRoster(jobId), supabaseJobPapersIo.readBook(), supabaseJobPaperSettingsIo.readSettingsPapers(jobId)])
     return { book, live: roster.papers, set }
   },
+}
+
+/** A send's columns, as the send's own list reads them (`sendIo.ts`). */
+const SEND_SELECT = 'id, company_id, customer_id, about_job_id, contact_name, contact_email, sent_at, sent_revision, times_sent, opened_at, opened_revision'
+type GcSendRow = { id: string; company_id: string | null; customer_id: string | null; about_job_id: string | null; contact_name: string; contact_email: string | null; sent_at: string; sent_revision: number; times_sent: number; opened_at: string | null; opened_revision: number | null }
+
+/** A picked job's GC, as the ask reads them: who can be sent to, where their page stands, and their live send. */
+export type JobGc = { party: SendParty; live: LiveAsk | null }
+
+/**
+ * One GC as the send's list reads them (punch list #456, step 3): the same row `readBuilderParties` builds for every
+ * GC, read here for the one a picked job names. Null when the customer is gone. Throws with the reason.
+ */
+export async function readJobGc(builderKey: string, customerId: string): Promise<JobGc | null> {
+  const read = <T,>(run: () => PromiseLike<{ data: unknown; error: unknown }>, what: string) => withSupabaseRetry<unknown[]>(run as never, what).then((rows) => (rows ?? []) as T[])
+  const [jobs, customers, people, links, sends] = await Promise.all([
+    read<{ id: string; gc_customer_id: string | null; job_name: string | null; hcp_number: string | null; click_number: string | null }>(() => db.from('jobs_ledger').select('id, gc_customer_id, job_name, hcp_number, click_number').eq('gc_customer_id', customerId), 'read the GC’s jobs'),
+    read<{ id: string; name: string | null; contact_info: unknown }>(() => db.from('customers').select('id, name, contact_info').eq('id', customerId), 'read the GC'),
+    read<{ customer_id: string; name: string | null; email: string | null }>(() => db.from('customer_contact_persons').select('customer_id, name, email').eq('customer_id', customerId), 'read the GC’s people'),
+    read<{ customer_id: string; audience: string; revoked_at: string | null }>(() => db.from('customer_portal_links').select('customer_id, audience, revoked_at').eq('customer_id', customerId), 'read the GC’s page'),
+    read<GcSendRow>(() => db.from('document_builder_sends').select(SEND_SELECT).eq('builder_key', builderKey).is('sheet_id', null).eq('customer_id', customerId).is('taken_off_at', null), 'read the send'),
+  ])
+  const party = builderPartiesFrom({ jobs, customers, people, links, sends })[0] ?? null
+  if (!party) return null
+  const row = sends[0]
+  return { party, live: row ? { aboutJobId: row.about_job_id, sentOn: calendarYmdInAppTzFromIso(row.sent_at) } : null }
 }

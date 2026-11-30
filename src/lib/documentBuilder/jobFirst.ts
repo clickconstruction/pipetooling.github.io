@@ -8,7 +8,8 @@
  * The address keeps which of the two is open, so a reload and the browser's Back land where the person was:
  *
  *   - `?tab=builder&builder=sub-nda` is Which job?
- *   - `?tab=builder&builder=sub-nda&job=<id>` is Which job? with that job's window open
+ *   - `?tab=builder&builder=sub-nda&job=<id>` is Which job? with that job picked: its window, or the second step
+ *   - `?tab=builder&builder=sub-nda&job=<id>&set=mine` is the picked job's window, opened from the second step
  *   - `?tab=builder&builder=sub-nda&words=standard` is the standard words
  *
  * An address that names a side (`side=share`) is the standard words too: a link made before this change opened the
@@ -29,8 +30,11 @@ export type JobFirstScreen = 'jobs' | 'words'
 /** The address's key for the standard words, and the one value that opens them. */
 export const BUILDER_WORDS_PARAM = 'words'
 export const BUILDER_WORDS_STANDARD = 'standard'
-/** The address's key for the job whose window is open. */
+/** The address's key for the picked job. */
 export const BUILDER_JOB_PARAM = 'job'
+/** The address's key for who sets the picked job's levels, and the one value: the person at the screen. */
+export const BUILDER_SET_PARAM = 'set'
+export const BUILDER_SET_MINE = 'mine'
 
 const params = (search: string | URLSearchParams): URLSearchParams => (typeof search === 'string' ? new URLSearchParams(search.startsWith('?') ? search.slice(1) : search) : new URLSearchParams(search))
 
@@ -49,6 +53,7 @@ export function withJobFirstScreen(search: string | URLSearchParams, screen: Job
   if (screen === 'words') {
     next.set(BUILDER_WORDS_PARAM, BUILDER_WORDS_STANDARD)
     next.delete(BUILDER_JOB_PARAM)
+    next.delete(BUILDER_SET_PARAM)
   } else {
     next.delete(BUILDER_WORDS_PARAM)
     next.delete(BUILDER_SIDE_PARAM)
@@ -63,18 +68,35 @@ export function pickedJobFromSearch(search: string | URLSearchParams): string | 
   return id || null
 }
 
-/** The address with a job picked, or with none for null. Every other key is kept. */
+/**
+ * The address with a job picked, or with none for null. Who sets the levels belongs to the job that was picked, so a
+ * pick starts without it. Every other key is kept.
+ */
 export function withPickedJob(search: string | URLSearchParams, jobId: string | null): URLSearchParams {
   const next = params(search)
   if (jobId) next.set(BUILDER_JOB_PARAM, jobId)
   else next.delete(BUILDER_JOB_PARAM)
+  next.delete(BUILDER_SET_PARAM)
+  return next
+}
+
+/** True when the address says the person sets the picked job's levels themselves: its window is open. */
+export function setMineFromSearch(search: string | URLSearchParams): boolean {
+  return pickedJobFromSearch(search) != null && params(search).get(BUILDER_SET_PARAM) === BUILDER_SET_MINE
+}
+
+/** The address with **Set them myself** pressed, or taken back. Every other key is kept. */
+export function withSetMine(search: string | URLSearchParams, on: boolean): URLSearchParams {
+  const next = params(search)
+  if (on) next.set(BUILDER_SET_PARAM, BUILDER_SET_MINE)
+  else next.delete(BUILDER_SET_PARAM)
   return next
 }
 
 /** The four steps, in the order the work goes. The first is this screen, and the other three are the job's window. */
 export const JOB_FIRST_STEPS: ReadonlyArray<{ n: number; name: string; says: string }> = [
   { n: 1, name: 'Which job?', says: 'Pick the job this paper is for.' },
-  { n: 2, name: 'Who sets the levels?', says: 'You walk the steps for that job.' },
+  { n: 2, name: 'Who sets the levels?', says: 'You walk the steps for that job, or you ask its GC.' },
   { n: 3, name: 'Review the paper', says: 'Each topic with its level, and the blanks.' },
   { n: 4, name: 'Require it on the job', says: 'The people brought onto the job sign before it opens for them.' },
 ]
@@ -112,6 +134,9 @@ export const JOB_FIRST_WORDS = {
   standardNote: 'These words are what a GC walks on the builder’s link. They do not reach a job’s paper yet. A job’s paper is built from its Contract library entry.',
   /** The way back from the standard words. */
   back: 'Which job?',
+  /** On the picked job's line while the second step shows, and the press that lets it go. */
+  picked: 'Picked',
+  pickAnother: 'Pick another job',
 } as const
 
 /** A job on the list, as the screen reads it. */
@@ -259,6 +284,14 @@ export function sameHeld(a: JobFirstHeld, b: JobFirstHeld): boolean {
 }
 
 const namesListed = (names: ReadonlyArray<string>): string => (names.length <= 1 ? (names[0] ?? 'that paper') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * True when a pick opens the job's window at once: the job already requires its paper, so its levels are set and
+ * there is nothing to ask. Any other pick shows the second step, *Who sets the levels?* (`jobFirstAsk.ts`).
+ */
+export function pickOpensWindow(door: JobFirstDoor): boolean {
+  return door.kind === 'window' && door.target.kind === 'change'
+}
 
 /** The target for the paper picked from *Which paper?*: one the job already set, by its row, or one to build, by its library entry. */
 export function jobFirstTargetOf(pick: JobFirstPick, picked: JobBuildPaper): JobFirstTarget {

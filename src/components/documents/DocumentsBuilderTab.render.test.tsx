@@ -32,6 +32,7 @@ vi.mock('../../hooks/useAuth', () => {
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { loadFirstDraft, readDocumentBuilders } from '../../lib/documentBuilder/documentBuildersIo'
 import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
+import type { JobAskIo } from '../documentBuilder/JobFirstLevels'
 import { INSURANCE_SHEET_FIXTURE } from '../../lib/documentBuilder/insuranceSheet.fixture'
 import { SECRECY_PAPER_FIXTURE } from '../../lib/documentBuilder/secrecyPaper.fixture'
 import type { readSheetCounts } from '../../lib/documentBuilder/sheetsIo'
@@ -94,18 +95,22 @@ const jobsIo = (): JobFirstIo => ({
   findJobs: vi.fn(async () => []),
   readStandings: vi.fn(async () => new Map()),
   readLibraryBuilds: vi.fn(async () => true),
+  readJob: vi.fn(async () => null),
   readPick: vi.fn(async () => ({ book: [], live: [], set: [] })),
 })
 
 /** The Sub NDA's standard words: the editor, behind the quiet press. */
 const WORDS_ROUTE = '/documents?tab=builder&builder=sub-nda&words=standard'
 
+/** The ask's reads: the picked job's GC did not read, so there is nobody to ask and nothing is sent. */
+const askIo = (): JobAskIo => ({ readGc: vi.fn(async () => null), send: vi.fn(async () => ({ ok: false as const, error: 'Not handed in.' })), turnPageOn: vi.fn(async () => ({ ok: true as const, value: true as const })) })
+
 function open(opts: { route?: string; read?: Read; load?: Load; readCounts?: ReadCounts; jobFirstIo?: JobFirstIo } = {}) {
   const read = opts.read ?? holding(subNda())
   const load: Load = opts.load ?? vi.fn(async () => ({ ok: false as const, error: 'Not handed in.' }))
   renderWithProviders(
     <>
-      <DocumentsBuilderTab read={read} load={load} readCounts={opts.readCounts} jobFirstIo={opts.jobFirstIo ?? jobsIo()} />
+      <DocumentsBuilderTab read={read} load={load} readCounts={opts.readCounts} jobFirstIo={opts.jobFirstIo ?? jobsIo()} jobAskIo={askIo()} />
       <Where />
     </>,
     { route: opts.route ?? '/documents?tab=builder' },
@@ -234,14 +239,19 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByRole('button', { name: 'Open Sub NDA' })).toBeTruthy()
   })
 
-  it('keeps the picked job in the address, and drops it when its note is left for the list', async () => {
+  it('keeps the picked job in the address, shows the second step under it, and lets the job go', async () => {
     const io = jobsIo()
     open({ route: '/documents?tab=builder&builder=sub-nda', jobFirstIo: io })
     fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
     expect(where()).toBe('?tab=builder&builder=sub-nda&job=j1')
     expect(io.readPick).toHaveBeenCalledWith('j1')
-    // This made-up library has no paper built from settings, so the pick says so and opens no window.
-    expect((await screen.findByRole('status')).textContent).toContain('No paper in the Contract library is built from settings yet.')
+    // The second step, Who sets the levels?. This made-up library has nothing to build from, so its first press is dead and says why.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Who sets the levels?' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Set them myself' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText(/No paper in the Contract library is built from settings yet\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pick another job' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
     fireEvent.click(screen.getByRole('button', { name: '‹ Document builder' }))
     expect(where()).toBe('?tab=builder')
   })
@@ -250,7 +260,21 @@ describe('DocumentsBuilderTab', () => {
     const io = jobsIo()
     open({ route: '/documents?tab=builder&builder=sub-nda&job=j1', jobFirstIo: io })
     await waitFor(() => expect(io.readPick).toHaveBeenCalledWith('j1'))
-    expect(await screen.findByRole('status')).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Who sets the levels?' })).toBeTruthy()
+  })
+
+  it('keeps Set them myself in the address, and drops it with the job and with the standard words', async () => {
+    const io = jobsIo()
+    io.readPick = vi.fn(async () => ({ book: [{ id: 'book-1', document_name: 'Sample secrecy paper', book_body_html: null, canonical_document_url: null, form_template_id: null, book_version_date: null, updated_at: null, audience: 'sub', flow_kind: null, settings_def: { topics: [] } }], live: [], set: [] })) as unknown as JobFirstIo['readPick']
+    open({ route: '/documents?tab=builder&builder=sub-nda&job=j1', jobFirstIo: io })
+    fireEvent.click(await screen.findByRole('button', { name: 'Set them myself' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda&job=j1&set=mine')
+    // The job's own window is open over the screen.
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda&job=j1')
+    fireEvent.click(screen.getByRole('button', { name: 'Pick another job' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
   })
 
   it('keeps the standard words behind one quiet press, on an address of their own, and comes back to Which job?', async () => {
