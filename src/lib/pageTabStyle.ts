@@ -51,3 +51,14 @@ export function pageSubTabStyle(active: boolean): CSSProperties {
     whiteSpace: 'nowrap',
   }
 }
+
+/**
+ * The row a page's tabs stand in (finding 628). At a desk the row wraps, as it did. On a phone a wrapping row of
+ * Documents' twelve tabs stood six rows deep, 290 points before the page's first press. There it is one row that
+ * slides sideways, with no scrollbar drawn, and the page keeps its lit tab in view (`useLitPillInView`).
+ */
+export function pageTabRowStyle(phone: boolean): CSSProperties {
+  return phone
+    ? { display: 'flex', gap: '0.25rem', flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap' }
+    : { display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }
+}

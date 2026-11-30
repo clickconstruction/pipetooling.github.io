@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { isOwnerOrDev } from '../lib/doorRoles'
@@ -8,7 +8,8 @@ import type { Tables } from '../types/database'
 import { formatErrorMessage, withRetry, withSupabaseRetry } from '../utils/errorHandling'
 import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/updateGuard'
 import { useToastContext } from '../contexts/ToastContext'
-import { pageTabStyle } from '../lib/pageTabStyle'
+import { pageTabRowStyle, pageTabStyle } from '../lib/pageTabStyle'
+import { useLitPillInView } from '../hooks/useLitPillInView'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { getBidServiceTypeTag } from '../utils/unifiedJobBidSearch'
 import CustomerAcceptanceRecordModal from '../components/estimates/CustomerAcceptanceRecordModal'
@@ -1804,6 +1805,10 @@ export default function Documents() {
   const sentTabVisible = canReadSentCopies(documentsAuthRole)
   /** Where files go (punch list #211) is the office's to set: the four office roles, never the estimator. */
   const whereFilesGoVisible = canSetWhereFilesGo(documentsAuthRole)
+  // Finding 628: on a phone the tabs are one row that slides sideways, and the lit tab is kept in view. The key names
+  // the lit tab and every tab that comes and goes, so the row moves when any of them changes.
+  const tabRowRef = useRef<HTMLDivElement | null>(null)
+  useLitPillInView(tabRowRef, `${documentsTab}|${phoneTabs}|${sentTabVisible}|${agreementsTabVisible}|${companyTabVisible}|${whereFilesGoVisible}|${builderTabVisible}`)
 
   function setDocumentsTab(next: DocumentsPageTab) {
     const nextParams = new URLSearchParams(searchParams)
@@ -1824,50 +1829,50 @@ export default function Documents() {
 
       {/* Spike candidate — the tab row: Search first, the four ledgers in the order money moves, what went out and came
           in, then the office's reference and setup tabs last. The address ids are unchanged, so old links still land. */}
-      <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-        <button type="button" style={tabStyle(documentsTab === 'search')} onClick={() => setDocumentsTab('search')}>
+      <div ref={tabRowRef} data-documents-tabs style={{ ...pageTabRowStyle(phoneTabs), marginBottom: '0.75rem' }}>
+        <button type="button" style={tabStyle(documentsTab === 'search')} aria-current={documentsTab === 'search' ? 'true' : undefined} onClick={() => setDocumentsTab('search')}>
           Search
         </button>
-        <button type="button" style={tabStyle(documentsTab === 'estimates')} onClick={() => setDocumentsTab('estimates')}>
+        <button type="button" style={tabStyle(documentsTab === 'estimates')} aria-current={documentsTab === 'estimates' ? 'true' : undefined} onClick={() => setDocumentsTab('estimates')}>
           Estimates
         </button>
-        <button type="button" style={tabStyle(documentsTab === 'bid-proposals')} onClick={() => setDocumentsTab('bid-proposals')}>
+        <button type="button" style={tabStyle(documentsTab === 'bid-proposals')} aria-current={documentsTab === 'bid-proposals' ? 'true' : undefined} onClick={() => setDocumentsTab('bid-proposals')}>
           Bids
         </button>
-        <button type="button" style={tabStyle(documentsTab === 'jobs')} onClick={() => setDocumentsTab('jobs')}>
+        <button type="button" style={tabStyle(documentsTab === 'jobs')} aria-current={documentsTab === 'jobs' ? 'true' : undefined} onClick={() => setDocumentsTab('jobs')}>
           Jobs
         </button>
-        <button type="button" style={tabStyle(documentsTab === 'supply-invoices')} onClick={() => setDocumentsTab('supply-invoices')}>
+        <button type="button" style={tabStyle(documentsTab === 'supply-invoices')} aria-current={documentsTab === 'supply-invoices' ? 'true' : undefined} onClick={() => setDocumentsTab('supply-invoices')}>
           Supply invoices
         </button>
         {sentTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'sent')} onClick={() => setDocumentsTab('sent')}>
+          <button type="button" style={tabStyle(documentsTab === 'sent')} aria-current={documentsTab === 'sent' ? 'true' : undefined} onClick={() => setDocumentsTab('sent')}>
             Sent copies
           </button>
         ) : null}
         {agreementsTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'agreements')} onClick={() => setDocumentsTab('agreements')}>
+          <button type="button" style={tabStyle(documentsTab === 'agreements')} aria-current={documentsTab === 'agreements' ? 'true' : undefined} onClick={() => setDocumentsTab('agreements')}>
             Agreements
           </button>
         ) : null}
-        <button type="button" style={tabStyle(documentsTab === 'photos')} onClick={() => setDocumentsTab('photos')}>
+        <button type="button" style={tabStyle(documentsTab === 'photos')} aria-current={documentsTab === 'photos' ? 'true' : undefined} onClick={() => setDocumentsTab('photos')}>
           Photos
         </button>
-        <button type="button" style={tabStyle(documentsTab === 'painted-maps')} onClick={() => setDocumentsTab('painted-maps')}>
+        <button type="button" style={tabStyle(documentsTab === 'painted-maps')} aria-current={documentsTab === 'painted-maps' ? 'true' : undefined} onClick={() => setDocumentsTab('painted-maps')}>
           Painted maps
         </button>
         {companyTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'company')} onClick={() => setDocumentsTab('company')}>
+          <button type="button" style={tabStyle(documentsTab === 'company')} aria-current={documentsTab === 'company' ? 'true' : undefined} onClick={() => setDocumentsTab('company')}>
             Company
           </button>
         ) : null}
         {whereFilesGoVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'where-files-go')} onClick={() => setDocumentsTab('where-files-go')}>
+          <button type="button" style={tabStyle(documentsTab === 'where-files-go')} aria-current={documentsTab === 'where-files-go' ? 'true' : undefined} onClick={() => setDocumentsTab('where-files-go')}>
             Where files go
           </button>
         ) : null}
         {builderTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'builder')} onClick={() => setDocumentsTab('builder')}>
+          <button type="button" style={tabStyle(documentsTab === 'builder')} aria-current={documentsTab === 'builder' ? 'true' : undefined} onClick={() => setDocumentsTab('builder')}>
             Document builder
           </button>
         ) : null}
