@@ -25,7 +25,14 @@ There is one entry per library document. This is the Contract Book. Each entry s
 1. Press {{button:green|Add Contract}}.
 2. Pick its packet under **Packet**. With more than one packet, none is picked for you.
 3. Type the paper's name under **Document name**.
-4. Press **Save**.
+4. Type or paste the paper's words under **Library body**. The box is right under the name.
+5. Press **Save**.
+
+The words start as **Plain text**. Each line stays as you typed it, and a blank line starts a new paragraph. The signer reads the lines the same way.
+
+Under the words is a fold named **The paper's facts**. The fold's line says who the paper is for, its tags and how its words are kept. Press the line to open the fold and change any of them.
+
+The fold also holds **HTML** and **Markdown**. Pick one only for words that already carry their own markup.
 
 The app says the paper is in the library, and names its packet. The form closes and the paper's row shows in the list.
 

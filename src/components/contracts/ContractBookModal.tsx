@@ -5,7 +5,7 @@ import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tag
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
-import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
+import { ADD_CONTRACT_WORDS, BODY_FORMAT_HINT, NEW_PACKET, NEW_PAPER_FORMAT, PAPER_FACTS_WORDS, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, paperFactsSummary, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
@@ -164,7 +164,10 @@ export function ContractBookModal({
   const [addBody, setAddBody] = useState('')
   const [addSaving, setAddSaving] = useState(false)
   const [editBookFormat, setEditBookFormat] = useState<ContractBodyFormat>('html')
-  const [addBookFormat, setAddBookFormat] = useState<ContractBodyFormat>('html')
+  const [addBookFormat, setAddBookFormat] = useState<ContractBodyFormat>(NEW_PAPER_FORMAT)
+  /** Whether each form's fold of facts is open. It opens itself when a refusal names something inside it. */
+  const [addFactsOpen, setAddFactsOpen] = useState(false)
+  const [editFactsOpen, setEditFactsOpen] = useState(false)
   /** Empty string = version date follows the last edit; 'YYYY-MM-DD' = custom stored date. */
   const [editVersionDate, setEditVersionDate] = useState('')
   const [addVersionDate, setAddVersionDate] = useState('')
@@ -303,7 +306,7 @@ export function ContractBookModal({
       setAddBody('')
       setAddSaving(false)
       setEditBookFormat('html')
-      setAddBookFormat('html')
+      setAddBookFormat(NEW_PAPER_FORMAT)
       setDeleting(false)
       setBookEntryDeleteConfirmOpen(false)
       setCopySource(null)
@@ -353,7 +356,7 @@ export function ContractBookModal({
     setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
-    setAddBookFormat('html')
+    setAddBookFormat(NEW_PAPER_FORMAT)
     setAddVersionDate('')
     setCopySource(null)
     copyOpenedFrom.current = null
@@ -376,6 +379,7 @@ export function ContractBookModal({
   function openAddPanel() {
     setBookEntryDeleteConfirmOpen(false)
     setAddPanelOpen(true)
+    setAddFactsOpen(false)
     setError(null)
     // Finding 518: the pick opened on the first packet in the list, so a paper landed in a packet nobody picked.
     setAddTemplateId(startingPacket(sortedTemplates))
@@ -385,7 +389,7 @@ export function ContractBookModal({
     setAddSecrecy(false)
     setAddCanonicalUrl('')
     setAddBody('')
-    setAddBookFormat('html')
+    setAddBookFormat(NEW_PAPER_FORMAT)
     setAddVersionDate('')
     setCopySource(null)
     copyOpenedFrom.current = null
@@ -422,6 +426,7 @@ export function ContractBookModal({
     setEditDocumentName(row.document_name)
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
+    setEditFactsOpen(false)
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
     setEditTagsStr(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '))
     setEditSecrecy(isSecrecyPaper(row.tags))
@@ -538,6 +543,8 @@ export function ContractBookModal({
       }) ?? (thenSend ? saveAndSendRefusal({ body: addBody, canonicalUrl: addCanonicalUrl }) : null)
     if (refusal) {
       setError(refusal)
+      // Save and send… can ask for a link, which is kept in the fold: it opens, so the box it names is on the screen.
+      if (thenSend && refusal === saveAndSendRefusal({ body: addBody, canonicalUrl: addCanonicalUrl })) setAddFactsOpen(true)
       return
     }
     setAddSaving(true)
@@ -795,6 +802,33 @@ export function ContractBookModal({
                 />
               </div>
               <div>
+                <label htmlFor="contract-book-add-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                  Library body (optional)
+                </label>
+                <textarea id="contract-book-add-library-body"
+                  value={addBody}
+                  onChange={(e) => setAddBody(e.target.value)}
+                  disabled={addSaving}
+                  rows={16}
+                  style={{
+                    width: '100%',
+                    padding: '0.5rem',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 4,
+                    resize: 'vertical',
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+              {/* The words come first. What the paper is kept under folds below them, and the fold's own line says what is in it (punch list #459, step 2). */}
+              <details data-testid="contract-book-add-facts" open={addFactsOpen} onToggle={(e) => setAddFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
+                <summary style={{ cursor: 'pointer', fontSize: '0.875rem' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{PAPER_FACTS_WORDS.heading}</span>{' '}
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: addAudience, tags: parseCommaTags(addTagsStr).length, secrecy: addSecrecy, format: addBookFormat, hasLink: addCanonicalUrl.trim() !== '', hasVersionDate: addVersionDate.trim() !== '' })}</span>
+                </summary>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.65rem' }}>
+              <div>
                 <label htmlFor="contract-book-add-canonical-document-url" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Canonical document URL (optional)
                 </label>
@@ -859,30 +893,11 @@ export function ContractBookModal({
                 />
               </div>
               <div>
-                <label htmlFor="contract-book-add-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
-                  Library body (optional)
-                </label>
                 <BookBodyFormatToggle value={addBookFormat} onChange={setAddBookFormat} disabled={addSaving} />
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.35rem', lineHeight: 1.45 }}>
-                  <strong>HTML:</strong> rich text (sanitized). <strong>Plain:</strong> exact text including angle brackets.{' '}
-                  <strong>Markdown:</strong> rendered on the signing page (then sanitized).
-                </p>
-                <textarea id="contract-book-add-library-body"
-                  value={addBody}
-                  onChange={(e) => setAddBody(e.target.value)}
-                  disabled={addSaving}
-                  rows={8}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 4,
-                    resize: 'vertical',
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box',
-                  }}
-                />
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>{BODY_FORMAT_HINT}</p>
               </div>
+                </div>
+              </details>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
                   <button
@@ -1299,6 +1314,31 @@ export function ContractBookModal({
                         />
                       </div>
                       <div>
+                        <label htmlFor="contract-book-edit-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
+                          Library body
+                        </label>
+                        <textarea id="contract-book-edit-library-body"
+                          value={editBody}
+                          onChange={(e) => setEditBody(e.target.value)}
+                          rows={18}
+                          style={{
+                            width: '100%',
+                            padding: '0.5rem',
+                            border: '1px solid var(--border-strong)',
+                            borderRadius: 4,
+                            resize: 'vertical',
+                            fontFamily: 'inherit',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                      </div>
+                      <details data-testid="contract-book-edit-facts" open={editFactsOpen} onToggle={(e) => setEditFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
+                        <summary style={{ cursor: 'pointer', fontSize: '0.875rem' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{PAPER_FACTS_WORDS.heading}</span>{' '}
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: editAudience, tags: parseCommaTags(editTagsStr).length, secrecy: editSecrecy, format: editBookFormat, hasLink: editCanonicalUrl.trim() !== '', hasVersionDate: editVersionDate.trim() !== '' })}</span>
+                        </summary>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.65rem' }}>
+                      <div>
                         <label htmlFor="contract-book-edit-canonical-document-url" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                           Canonical document URL (optional)
                         </label>
@@ -1415,33 +1455,11 @@ export function ContractBookModal({
                         </p>
                       </div>
                       <div>
-                        <label htmlFor="contract-book-edit-library-body" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
-                          Library body
-                        </label>
-                        <BookBodyFormatToggle
-                          value={editBookFormat}
-                          onChange={setEditBookFormat}
-                          disabled={saving}
-                        />
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.35rem', lineHeight: 1.45 }}>
-                          <strong>HTML:</strong> rich text (sanitized). <strong>Plain:</strong> exact text including angle brackets.{' '}
-                          <strong>Markdown:</strong> rendered on the signing page (then sanitized).
-                        </p>
-                        <textarea id="contract-book-edit-library-body"
-                          value={editBody}
-                          onChange={(e) => setEditBody(e.target.value)}
-                          rows={10}
-                          style={{
-                            width: '100%',
-                            padding: '0.5rem',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 4,
-                            resize: 'vertical',
-                            fontFamily: 'inherit',
-                            boxSizing: 'border-box',
-                          }}
-                        />
+                        <BookBodyFormatToggle value={editBookFormat} onChange={setEditBookFormat} disabled={saving} />
+                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>{BODY_FORMAT_HINT}</p>
                       </div>
+                        </div>
+                      </details>
                       {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
                       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
