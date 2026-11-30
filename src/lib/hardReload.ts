@@ -49,7 +49,7 @@ export const WIPE_DEADLINE_MS = 3_000
  *
  * The wipe alone has no end of its own. A browser runs one registration's jobs in order, so `unregister()`
  * waits behind an install of the same worker, and an install ends only when the whole precache is on the
- * device: workbox fetches it one file at a time. Every load registers the worker at once (`UpdatePrompt`),
+ * device: about 1,000 files, asked for six at a time since v2.8995 and one at a time before it. Every load registers the worker at once (`UpdatePrompt`),
  * and a load that follows a wipe starts that install from nothing. A reload asked for inside it stood on
  * *Updating app…*, or on a grey **Reload**, for as long as the install took. Right after a deploy that is
  * the longest it can be, since no file of the new build is on the device yet.
