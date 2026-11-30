@@ -2,16 +2,16 @@
 name: "A device's install is forgiving, kept across a sign-in, and small after a deploy"
 number: 455
 group: gated
-status: steps 1 to 3 built on the owner's go (step 1 in PR 10407, step 2 in v2.8995, step 3 in v2.9007 by an import map, after `manualChunks` fell short) · step 4 is not to be built, on the owner's answer
+status: steps 1 to 3 built on the owner's go (step 1 in PR 10407, step 2 in v2.8995, step 3 in v2.9007 by an import map, after `manualChunks` fell short) · the bytes cut built in v2.9027 · step 4 is not to be built, on the owner's answer
 summary: >
   Every device downloads the whole app in the background: 1,018 files, about 16 MB over the air. One bad
   answer ends that install with no worker. Every merge renames 742 of the files, so each deploy costs a
   device 13 MB again. A sign-in by link throws everything away. A password sign-in empties the cache and
   leaves the device with nothing offline until the next deploy. Four steps, smallest first, mend these.
-next: A walker makes the three looks: step 1's is in its PR, 10407, step 2's in v2.8995's fragment and step 3's in v2.9007's. Then the bytes: the release notes and the guides' words each ride in one large file that changes on almost every merge.
+next: A walker makes the four looks: step 1's is in its PR, 10407, step 2's in v2.8995's fragment, step 3's in v2.9007's and the bytes cut's in v2.9027's. What is left is the entry script, 3.1 MB, when its own code changes.
 size: M as a train of four (S · M · M · S); step 4 is built only on one answer
 blocker: none
-opinion: move the release notes out of the Settings page's file and the guides' words into files by kind — after step 3 a merge costs 7 files, and those two are 10 of its 14 MB
+opinion: leave the entry script as it is until a deploy's size is read on the live site — it changes in one merge in four, and cutting it means moving shared code, which the leaf-only rule of v2.9027 does not cover
 mockup: not required — the work changes no screen
 ---
 
@@ -73,6 +73,7 @@ Smallest first. Each step is one PR, client only.
 | **1. A sign-in keeps what the device holds** (S) · built, PR 10407 | The three sign-in roads stop deleting caches and stop unregistering the worker. Each keeps its reload. The measure's scripts land with it. | A sign-in costs no download. A password sign-in no longer leaves the phone with nothing offline. | Low. Signing out and in no longer forces a new build; the pill, **Hard Reload** and `/fix` do. | The pane's cache count is the same before and after a sign-in. On the simulator a phone signed in by link draws with no signal. |
 | **2. The install forgives a failed file and fetches several at once** (M) · built, v2.8995 | `src/sw.ts` runs its own install over Workbox's list, cache and keys. Six files at a time, three tries each. It still ends well only when every file is held. A file that fails all three tries ends the install as before, and the next load starts from what arrived. | A first install is several times quicker. One bad answer costs one more try of one file. A new build still takes over only when it is whole. | Medium. It replaces Workbox's install loop. Safari's limit on a long install is not known. | `walk.mjs failed` reads an active worker after a 503. `walking` times a fresh profile. `simulator` reads one deploy's pill. |
 | **3. A new build renames only what changed** (M) · built, v2.9007 | The build writes scripts under plain names, renames each file after its own bytes, and puts an import map in the page. `manualChunks` was tried first on the build's own graph and left 192 to 774 files a merge. | A deploy costs a device 3 to 7 files, not 742, and 4.2 MB over the air, not 12.7. | Medium. It changes how every script is named, in `vite.config.ts`. A browser with no import maps (an iPhone under iOS 16.4) reads a line that says so. | Frozen builds one merge apart through `manifest.mjs`. `open.mjs` in Chromium and WebKit. Then a deploy's install read in the pane. |
+| **3b. What changes on every merge rides in small files** (S) · built, v2.9027 | `manualChunks` names files for leaves only: release notes 200 to a file, the guides' words in 32 files, the version in one. | A merge that leaves the entry alone costs 0.3 MB over the air, not 4.2. One that changes it costs 1.1 MB. | Low. Each module named imports nothing at run time, and a test reads that. 71 more files in the precache. | The notes and the guides imported whole in Chromium and WebKit. Then Settings, Release notes and a guide read in the pane, with and without a signal. |
 | **4. Fetch ahead only what the field needs** (S) · not to be built: the owner answered that every page must open with no signal | The shell and the field windows at install. Every other page when it is first opened. | A first install of perhaps under 100 files; not measured until the field set is drawn up. | An office page never opened does not open with no signal. | The simulator opens each field window with no signal on a new device. |
 
 Step 2 as first written left a file that failed every try out of the install, to be fetched later. It was built without that. A worker that took charge of a part of its build would meet a 404 for each missing file after the next deploy, and the page's own recovery then wipes the device.
