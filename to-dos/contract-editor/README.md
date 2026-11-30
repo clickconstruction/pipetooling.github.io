@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · the editor was read in the code and in the live site's pictures the same day · drawn as a canvas of seventeen artboards, critiqued and redrawn as D the same day · the person said the same day to build all of it · step 1 is being built · nothing is on main yet
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 and 2 merged 2026-11-30 · steps 3 and 4 (one PR) and finding 667's mend are open and armed · steps 5 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -14,9 +14,10 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: Build step 1 of *The plan*, who signed each version, then steps 2 to 7 in order. Each is client only and owes nothing on prod.
-size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left to start: step 1 (S)
+next: See steps 3 and 4 merge, then step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
+size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
+ver: v2.9056 · 9058
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -152,9 +153,10 @@ B's page, with what the critique changed, reached through A's steps so each step
   signer's name and title, the company's name, the day the base was signed. Each row says where its
   value comes from. **What the writer sees:** a chip, the blank's plain name in a dashed pill, at a
   desk and on a phone alike. The key shows only in today's plain box, tinted, until the toolbar step.
-  **What a reader sees:** the value, underlined, in the office's **Read** view and at a send. With
-  nothing to fill it: its name in amber with a warning sign and *not set*. The send is held, the
-  blank is named above the press, and its door opens. The signer's page and the PDF print the value
+  **What a reader sees:** the value in a solid pill on the blue tint, in the office's **Read** view
+  and at a send. With nothing to fill it: an amber dashed pill with a warning sign, its name and
+  *not set*. The send is held, the blank is named above the press, and its door opens.
+  The signer's page and the PDF print the value
   as plain words. The fill happens when the paper is read, never onto a copy's words, so a copy
   still matches its version, and the values are frozen at the signature.
 - **Before the save.** The foot of the page says what the save changes: *This save changes 1
@@ -209,7 +211,7 @@ B's page, with what the critique changed, reached through A's steps so each step
   both people changed stacks, where a desk shows it side by side. A long paste and a twelve-page
   draft are slow on glass. The toolbar must ride above the keyboard, which is the fiddly part of the
   build. The phone is for changing a word or a blank on site, and the card says so.
-- **The blank, tested.** An underline already means a link and a value that can be changed, and the added mark is an underline too. So a filled blank takes the text's own colour and a thin line, the added mark a thick green one, and a link its blue. Eight presses under the box is two rows at a desk and too much of a phone's screen, so on a phone **Blank** is one press that opens the list. A first drawing filled the blanks when a copy was made. That would leave the copy matching no version, so the fill moved to the read.
+- **The blank, tested.** An underline already means a link, a value that can be changed and an added word. So a filled blank is a pill and never an underline. On a site's panel, where its value can be changed, it is the app's own changeable value. Eight presses under the box is two rows at a desk and too much of a phone's screen, so on a phone **Blank** is one press that opens the list. A first drawing filled the blanks when a copy was made. That would leave the copy matching no version, so the fill moved to the read.
 - **Preview.** Today **Preview** opens a new browser tab, and the library says nothing when the browser holds the tab back (a walk of 2026-11-30). In D the signer's view is in the page, and **Preview** on a paper's row opens that page on **Read**. No new tab is needed to read a paper.
 - **A save that sends.** One press that saves and emails six people is heavy. The press carries its
   count, and the same ask also stands on the paper's page after a plain save. Which door comes first
@@ -224,10 +226,10 @@ Smallest first. Each step is one PR and ships alone. Steps 1 to 7 need no migrat
 
 | # | Step | Size | Owes on prod |
 |---|---|---|---|
-| 1 | **Who signed each version.** Per version: signed and waiting, **Who signed** with names, days and each PDF. The top note when the wording is newer than what people signed. `paperHistory.ts`, `ContractPaperHistory.tsx`, the guide. | S | Nothing. |
-| 2 | **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
-| 3 | **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
-| 4 | **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
+| 1 | **Merged, v2.9056 (#10472).** **Who signed each version.** Per version: signed and waiting, **Who signed** with names, days and each PDF. The top note when the wording is newer than what people signed. `paperHistory.ts`, `ContractPaperHistory.tsx`, the guide. | S | Nothing. |
+| 2 | **Merged, v2.9058 (#10475).** **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
+| 3 | **Open and armed, in #10481 with step 4.** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
+| 4 | **Open and armed, #10481, without Next change.** **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
 | 5 | **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
 | 6 | **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. | S to M | Nothing. |
 | 7 | **The editor as its own page.** D's page without the toolbar: the name in place, the facts panel, **In this paper**, the foot. A cut of `ContractBookModal.tsx`. | M | Nothing. |
@@ -253,8 +255,9 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 
 ## How it sits beside the other cards
 
-- **#457, secrecy as three fixed papers.** Its step 2, *a plain paper fills blanks*, is where a blank is built: the fixed list of keys, **Add a blank**, the fill at the read, the held send. Both canvases draw one blank from that cut, sent to both design threads by the managing session on 2026-11-30: an underlined value where it is read, amber by its name when nothing fills it. This card adds only the chip a writer sees in D's page.
+- **#457, secrecy as three fixed papers.** Its step 2, *a plain paper fills blanks*, is where a blank is built: the fixed list of keys, **Add a blank**, the fill at the read, the held send. Both canvases draw one blank, agreed between the two design threads on 2026-11-30: a solid pill on the blue tint where it is filled, and an amber dashed pill with *not set* when nothing fills it. This card adds only the chip a writer sees in D's page.
 - **#456, the Sub NDA builder.** Its step 6, words changed for one job, takes the same pick this card draws at the save: everyone again, or only new signers.
+- **Add a blank in the form is not placed yet.** The kernel is on main (`plainPaperBlanks.ts`, v2.9059). A paper that holds a blank cannot be sent until the signer's page fills blanks, so the press waits for that, and for step 3's box to be on main.
 - **#458, sign off a QR code.** No overlap. A paper started here is sent by any road.
 
 ## How to verify, on ZZ Test rows
@@ -267,6 +270,12 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 
 ## Where it stands
 
-Read, drawn, critiqued and written up on 2026-11-30 (UTC). The person said the same day to build all of
-it, and step 1 is being built. Nothing is on main or on prod yet, and no test row was made. The static copy was rendered once: every artboard's content fits its box, and every
-press on a phone artboard measures 44 px or more. The canvas itself was not opened.
+Read, drawn, critiqued and written up on 2026-11-30 (UTC), and the person said the same day to build all
+of it. Steps 1 and 2 are on main. Steps 3 and 4 are open and armed as one PR (#10481), and so is the mend for finding 667,
+**Preview** saying so when the browser holds its tab back (#10483). Each step's state is in its row of
+*The plan*. Nothing owes a push or a deploy. Steps 5 to 12 are not started: typed words kept through a
+closed window, templates, the editor as its own page, the look of blanks, everyone signs again, the
+toolbar, the PDF drawing headings, and the phone.
+
+Findings on these files that no step has taken yet, from the walks of 2026-11-30: 651 and 655 (where the
+cursor stands when the library opens and after **Cancel**) and 656 (the delete confirm's cursor).
