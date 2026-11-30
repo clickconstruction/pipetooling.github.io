@@ -70,6 +70,8 @@ export interface PaperVersionLine {
   format: string
   /** What this save changed from the one before it, each a sentence. One line for the first. */
   changed: string[]
+  /** The wording before this save, when this save changed the words: what **See what changed** compares with. */
+  before: { title: string; body: string; format: string } | null
   /** How many copies sent carry this wording. */
   copies: number
 }
@@ -92,7 +94,7 @@ export function paperVersionLines(
   let before: ContractTextVersion | null = null
   for (const row of oldestFirst) {
     if (row.change_kind === 'removed') {
-      lines.push({ id: row.id, number: null, title: 'Deleted', kind: 'deleted', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: '', format: row.body_format, changed: ['The paper was deleted from the library. Its words are the version before this.'], copies: 0 })
+      lines.push({ id: row.id, number: null, title: 'Deleted', kind: 'deleted', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: '', format: row.body_format, changed: ['The paper was deleted from the library. Its words are the version before this.'], before: null, copies: 0 })
       continue
     }
     number += 1
@@ -104,7 +106,8 @@ export function paperVersionLines(
       if (before.body_format !== row.body_format) changed.push(`The format changed from ${formatWord(before.body_format)} to ${formatWord(row.body_format)}.`)
       if ((before.version_date ?? '') !== (row.version_date ?? '')) changed.push(row.version_date ? `The version date was set to ${paperDayWords(row.version_date)}.` : 'The version date went back to the day of the last save.')
     }
-    lines.push({ id: row.id, number, title: `Version ${number}`, kind: before ? 'changed' : 'first', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: row.body, format: row.body_format, changed, copies: 0 })
+    const wordsBefore = before && !sameWords(before.body, row.body) ? { title: `Version ${number - 1}`, body: before.body, format: before.body_format } : null
+    lines.push({ id: row.id, number, title: `Version ${number}`, kind: before ? 'changed' : 'first', savedOn: paperDayWords(row.changed_at), savedBy: nameOf(row.changed_by), standsToday: false, name: row.name, body: row.body, format: row.body_format, changed, before: wordsBefore, copies: 0 })
     before = row
   }
   // The version that stands: the newest whose words and format are the paper's own today.

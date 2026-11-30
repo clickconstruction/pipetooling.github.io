@@ -29,6 +29,8 @@ import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+// On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
+import { tagsAfterLibraryEdit } from '../../lib/contracts/keptPaper'
 import type { ContractBookTemplate, ContractBookTemplateDocument } from '../../lib/contracts/contractsLibraryIo'
 
 /** A book's templates and their documents. The types live in `src/lib/contracts/contractsLibraryIo.ts`, beside the read that loads them (punch list #434). */
@@ -423,7 +425,9 @@ export function ContractBookModal({
             p_document_name: trimmedName,
             p_book_body_html: bodyStored ?? '',
             p_book_body_format: editBookFormat,
-            p_tags: tags,
+            // A kept paper whose words this save changes is marked, so it stops reading as read by an attorney (punch list #451).
+            // The entry's words go through the same clean-up as the typed ones, so a save that leaves them alone marks nothing.
+            p_tags: tagsAfterLibraryEdit(tags, { html: normalizeContractBodyForSave(editingRow.book_body_html ?? '', parseContractBodyFormat(editingRow.book_body_format)), format: parseContractBodyFormat(editingRow.book_body_format) }, { html: bodyStored, format: editBookFormat }),
             p_canonical_document_url: editCanonicalUrl.trim(),
             // null clears the date (omission hits the keep-current sentinel); the generated Args type drops `| null`.
             p_book_version_date: (editVersionDate.trim() || null) as unknown as string,

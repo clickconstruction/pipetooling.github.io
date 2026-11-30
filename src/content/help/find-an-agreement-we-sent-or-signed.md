@@ -161,9 +161,11 @@ A paper built from settings is not a press in this list. It goes from a job, wit
 
 The second window is **Who is it with?** It lists your team and your subs first.
 
-Type a name to find a customer or a supply house. Press **Supply houses** to list every one.
+Type a name to find a customer, a supply house or a trade company. Press **Supply houses** to list every supply house.
 
-Type a trade company's name to find the subs who work there. Each sub's line says who they sign for.
+Press **Trade companies** to list every trade company. Each one shows its main contact and the people on file there.
+
+A trade company's name also finds the subs who work there. Each sub's line says who they sign for.
 
 - A person on file at a company signs for that company. Pick them and their name fills in.
 - A company picked alone has no signer yet. You name the signer in the next window.
@@ -182,6 +184,8 @@ The app tells you when it already keeps an address you type. The paper then goes
 Someone on your roster is not sent a paper this way. Close the window and pick them from the list.
 
 The new line sits under **Outside companies**. It can be sent again or copied as a link from its line.
+
+A trade company's line sits under **Staff and subs**. It carries the same presses.
 
 **A company may already have the paper out.** The app checks when you pick the company. The check covers each person you put under that company with **Add to a list**. A window then says who has the paper and the day it went. The window offers two presses.
 

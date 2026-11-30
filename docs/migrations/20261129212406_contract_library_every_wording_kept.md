@@ -2,6 +2,8 @@
 
 The Contract library keeps every wording a paper has had (the contract editor's design, change 4). One function redefined, two triggers replaced, two inserts. No table, no column, no policy. Additive.
 
+**Applied** to prod on 2026-11-30 at 00:52 UTC with `supabase db push`, after #10381 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).
+
 ## What was true before
 
 `contract_text_versions` (`20260928050129`) holds the history of a paper's words, written by two triggers on `contract_template_documents`. Both ran `WHEN (audience = 'customer')`. A staff paper's and a sub's paper's **Edit** and **Save** overwrote `book_body_html` with nothing kept, and a **Delete** left nothing. On prod that was 19 of the library's 20 papers (11 staff, 8 subs, 1 customer).

@@ -9,7 +9,7 @@ covers:
   - src/components/SupplyHousesTab.tsx
 mapped_at: 9c26f3f3e7
 audience: Developers, AI Agents
-last_updated: 2026-11-23
+last_updated: 2026-11-30
 ---
 
 ## Overview
@@ -95,7 +95,7 @@ Each tab section lists: **parent JSX** (range + prop count), **parent-owned stat
 | Template Form modal (`templateFormOpen`; delete branch 1904–1917) | 1866–1938 | 73 | **inline** |
 | `MaterialsPurchaseOrdersTab` | 1942–1980 | 39 | extracted, 37 props |
 | `MaterialsPoGeneratorTab` | 1983–1989 | 7 | extracted, 5 props |
-| `WhatWeBuyTab` (mounted while it is the tab and the role may open it) | 1992 | 1 | extracted, 2 props |
+| `WhatWeBuyTab` (mounted while it is the tab and the role may open it) | 1992 | 1 | extracted, 3 props |
 | `MaterialsJobAccountsTab` (`onOpenSupplyHouse` inline arrow) | 1995–2008 | 14 | extracted, 4 props |
 | `SupplyHousesTab` (office pane) | 2011–2025 | 15 | extracted, 11 props — [region map](#supplyhousestab-region-map) |
 | `MaterialsSupplyHouseDirectoryTab` (estimator pane) | 2028–2036 | 9 | extracted, 5 props |
@@ -192,7 +192,7 @@ Page-level modals: `PartFormModal` (extracted; opened from Parts Book, Assembly 
 
 ### `what-we-buy` — What we buy (born extracted, v2.7114)
 
-- **Parent JSX:** `<WhatWeBuyTab io heldIo>` (1992), mounted while it is the tab and the role may open it; the two reads are module constants of `Materials.tsx` (71–72). The service-type row is hidden on this tab.
+- **Parent JSX:** `<WhatWeBuyTab io heldIo filing>` (1992), mounted while it is the tab and the role may open it; the two reads and, since v2.8917, the price filing (`bookPriceFiling`) are module constants of `Materials.tsx` (71–72), and `heldIo` and `filing` go to the office roles alone (`isMaterialsOfficeRole`). The service-type row is hidden on this tab.
 - **What it is:** punch list #298's stage 4. Every bill's lines that count as purchases (`supply_purchase_lines`), added up per part, or per house and code where no part is matched.
 - **Inside the tab:** all state. Kernel [`whatWeBuy.ts`](../src/lib/materials/lines/whatWeBuy.ts) (tested), reads [`purchaseLinesIo.ts`](../src/lib/materials/lines/purchaseLinesIo.ts) (paged, a ZZ test house left out), a failed read on `OfflineRetryPanel`.
 - **Its views:** a strip inside the tab. *What we buy* is the sums; *Price over time* (v2.7116) is [`PriceOverTime`](../src/components/materials/PriceOverTime.tsx) over [`priceOverTime.ts`](../src/lib/materials/lines/priceOverTime.ts), fed the same read, plus the book's prices for the one part on screen, and since v2.8917 a `PriceFiling` (the price sheets' `filePriceRow` and `takeBackPriceRow`) that the page hands to the office roles for the book card's **Use $…**; *What to stock* (v2.7118) is [`WhatToStock`](../src/components/materials/WhatToStock.tsx) over [`whatToStock.ts`](../src/lib/materials/lines/whatToStock.ts), and the read also answers which bills carry a PO Generator code.

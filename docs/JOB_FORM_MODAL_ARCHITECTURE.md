@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/JobFormModal.tsx
 mapped_at: 6b0b4883a
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 ---
 
 ## Overview
@@ -220,7 +220,7 @@ Module scope holds no functions. Every kernel the shell calls is already in `lib
 | [`lib/jobs/jobFormSliceWrites.ts`](../src/lib/jobs/jobFormSliceWrites.ts), [`lib/jobs/jobFormCloseSideEffects.ts`](../src/lib/jobs/jobFormCloseSideEffects.ts) | the save engine's writes, taking `supabase`: the billing, materials and team slices and a new job's child rows, in their order; `autosaveFailureWords`; the two close checks (`closeDateMetBackfillNeeded`, `closeDemoteToBilledNeeded`) | yes (mocked client, pins the order and where a failure stops) |
 | `lib/bids/openJobFromBidDispatchRequest.ts`, `postJobThreadNote.ts`, `fetchJobWithDetailsById.ts` | IO helpers | no |
 
-**Component-side hooks** (`src/components/jobs/`): `useJobFormAutosaveSlice` (203 lines, debounce default 1,200 ms; two render test files beside it), `useBreakOffSlider` (303), `useJobCostSnapshot` (113), `useJobMigrate` (333) — **the last three have no direct test** (`useBreakOffSlider` is only type-mocked by the BreakOffSection render test). `src/hooks/` used here (`useJobStagePlanInputs`, `useGcPortalLinks`, `useCustomerTermsWarning`, `useJobHazmatIncidents`, `useModalStackEntry`, `useNarrowViewport640`) are untested; the second pass's two, `useStripeMemoBackfill` (v2.7722) and `useJobFormHighlights` (v2.7735), each have a render test beside them.
+**Component-side hooks** (`src/components/jobs/`): `useJobFormAutosaveSlice` (a six-line door since #10333: the hook is `src/hooks/useJobFormAutosaveSlice.ts`, 173 lines, debounce default 1,200 ms; its two render test files stayed beside the door), `useBreakOffSlider` (303), `useJobCostSnapshot` (113), `useJobMigrate` (333) — **the last three have no direct test** (`useBreakOffSlider` is only type-mocked by the BreakOffSection render test). `src/hooks/` used here (`useJobStagePlanInputs`, `useGcPortalLinks`, `useCustomerTermsWarning`, `useJobHazmatIncidents`, `useModalStackEntry`, `useNarrowViewport640`) are untested; the second pass's two, `useStripeMemoBackfill` (v2.7722) and `useJobFormHighlights` (v2.7735), each have a render test beside them.
 
 **Still inline (Stage-A candidates):**
 

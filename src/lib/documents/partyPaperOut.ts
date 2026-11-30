@@ -23,11 +23,13 @@ export const PARTY_CONTACT_COLUMN: Record<PartyRecordTable, string> = {
   customer_contact_persons: 'customer_contact_person_id',
   supply_houses: 'supply_house_id',
   supply_house_contacts: 'supply_house_contact_id',
+  gc_companies: 'gc_company_id',
+  gc_company_people: 'gc_company_person_id',
 }
 
 /** A business's own contact carries no name. A person's contact is the one row that points at them. */
 export function partyContactIsOwn(table: PartyRecordTable): boolean {
-  return table === 'customers' || table === 'supply_houses'
+  return table === 'customers' || table === 'supply_houses' || table === 'gc_companies'
 }
 
 /** A contact as the look reads it: its key, and its name when it is a named person at a company. */

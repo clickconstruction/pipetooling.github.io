@@ -146,6 +146,20 @@ describe('a paper’s own page', () => {
     expect(rows[1]!.textContent).not.toContain('First words.')
   })
 
+  it('See what changed shows what a save took out and what it added, and the first version has no such press', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    expect(screen.queryByRole('button', { name: 'See what changed in Version 1' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'See what changed in Version 2' }))
+    const panel = screen.getByTestId('contract-paper-history-change')
+    expect(panel.textContent).toContain('From Version 1 to Version 2: 1 paragraph added, 1 taken out')
+    expect(Array.from(panel.querySelectorAll('[data-change]')).map((p) => `${p.getAttribute('data-change')}|${p.textContent}`)).toEqual(['removed|Taken out:First words.', 'added|Added:Second words.'])
+    fireEvent.click(screen.getByRole('button', { name: 'Close what changed in Version 2' }))
+    expect(screen.queryByTestId('contract-paper-history-change')).toBeNull()
+    expect(db.writes).toEqual([])
+  })
+
   it('Make a copy from this version opens the library’s copy form on that version’s words, and writes nothing', async () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))

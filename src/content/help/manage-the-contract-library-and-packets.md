@@ -71,6 +71,8 @@ The top says the paper's packet, the version that stands today and how many copi
 
 **Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
 
+{{button:outline|See what changed}} shows what a save took out and what it added, a paragraph at a time. It compares the version with the one before it.
+
 {{button:outline|Make a copy from this version}} starts a new paper on that version's words. The copy form opens in the library, and the paper itself stays as it is.
 
 **Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so. **Open the words** on a copy shows its words as they went. **Open the PDF** on a copy gives you its PDF. A signed copy opens with its signature. A copy that waits opens as it went, marked as sent and not signed.
@@ -116,6 +118,8 @@ Its row says where its words came from. It reads like *Made from Site Secrecy Ag
 The row says so if that built paper has left the library.
 
 Those facts are not in the **Tags** box, and an edit cannot take them off. The box holds only the tags you typed.
+
+**Edit** can change a kept paper's words. A save that changes them marks the paper. Its row then says its words were changed in the Contract library. No list that offers the paper reads it as read by an attorney. A save that changes the name, a tag or the date marks nothing.
 
 A job's own **Add a paper** still lists every paper. So does **Send a paper**.
 
