@@ -702,6 +702,11 @@ export const GO_ANYWHERE_WORDS = {
    * The line says what is hidden, and its press shows them, so it is not read as a search that found nothing.
    */
   zzHidden: (n: number): string => `Nothing shown. ${n === 1 ? '1 ZZ test row matches and is' : `${n} ZZ test rows match and are`} hidden on this device.`,
+  /**
+   * The same count under rows that are shown (finding 617): a search that lists some rows said nothing of the ZZ test
+   * rows it left out, so a job searched by its name looked like a job that is not there.
+   */
+  zzHiddenToo: (n: number): string => (n === 1 ? '1 ZZ test row also matches and is hidden on this device.' : `${n} ZZ test rows also match and are hidden on this device.`),
   zzShow: 'Show ZZ test jobs',
   recent: 'Recent',
   recentHint: 'on this device',

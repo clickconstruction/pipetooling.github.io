@@ -1002,6 +1002,12 @@ export function HeaderGlobalSearchNavLayer() {
                 <HeaderSearchFailedReads failed={failedReads} mode={searchMode} onRetry={ctx.retrySearch} busy={ctx.searching} nothingShown={false} />
               </li>
             ) : null}
+            {ctx.zzHidden > 0 && qTrim.length >= MIN_HEADER_SEARCH_CHARS ? (
+              // Finding 617: rows are shown and more matched that this device hides. Said under the rows, with the same press.
+              <li role="presentation" style={{ borderTop: '1px solid var(--border)', padding: '0.4rem 0.6rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                <ZzHiddenLine words={GO_ANYWHERE_WORDS.zzHiddenToo(ctx.zzHidden)} phone={ctx.isMobile} inputRef={ctx.inputRef} />
+              </li>
+            ) : null}
             {!ctx.isMobile ? (
               <li role="presentation" aria-hidden="true" style={{ padding: '0.35rem 0.6rem 0.2rem', fontSize: '0.72rem', color: 'var(--text-faint)', display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
                 {GO_ANYWHERE_WORDS.keys.map((k) => (
@@ -1028,16 +1034,7 @@ export function HeaderGlobalSearchNavLayer() {
           >
             {ctx.zzHidden > 0 && qTrim.length >= MIN_HEADER_SEARCH_CHARS ? (
               // Finding 571: rows matched and are hidden on this device. Said, with the press that shows them.
-              <span data-testid="header-search-zz-hidden">
-                {GO_ANYWHERE_WORDS.zzHidden(ctx.zzHidden)}{' '}
-                <button
-                  type="button"
-                  onClick={() => setDevShowsZzTestJobs(true)}
-                  style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, color: 'var(--text-link)', minHeight: ctx.isMobile ? 44 : undefined }}
-                >
-                  {GO_ANYWHERE_WORDS.zzShow}
-                </button>
-              </span>
+              <ZzHiddenLine words={GO_ANYWHERE_WORDS.zzHidden(ctx.zzHidden)} phone={ctx.isMobile} inputRef={ctx.inputRef} />
             ) : ctx.fieldLookup ? GO_ANYWHERE_WORDS.modes.field.noMatches : ctx.doorsOnly ? GO_ANYWHERE_WORDS.modes.doors.noMatches : GO_ANYWHERE_WORDS.noMatches}
           </p>
         )
@@ -1047,6 +1044,30 @@ export function HeaderGlobalSearchNavLayer() {
 }
 
 /** The button's name and tip for the box's mode: the office's, a field role's lookup, or the doors alone (PR 4). */
+/**
+ * The line that says rows matched and are hidden on this device, with the press that shows them (findings 571 and
+ * 617). The press sets the Pipeline's own switch and the search runs again. The press itself then leaves the page,
+ * so the cursor goes back to the search box, whose arrow keys walk the rows the press brought (finding 619): it used
+ * to be left on nothing.
+ */
+function ZzHiddenLine({ words, phone, inputRef }: { words: string; phone: boolean; inputRef: RefObject<HTMLInputElement | null> }) {
+  return (
+    <span data-testid="header-search-zz-hidden">
+      {words}{' '}
+      <button
+        type="button"
+        onClick={() => {
+          setDevShowsZzTestJobs(true)
+          inputRef.current?.focus()
+        }}
+        style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, color: 'var(--text-link)', minHeight: phone ? 44 : undefined }}
+      >
+        {GO_ANYWHERE_WORDS.zzShow}
+      </button>
+    </span>
+  )
+}
+
 function modeWords(ctx: Pick<HeaderGlobalSearchContextValue, 'fieldLookup' | 'doorsOnly'>): { button: string; title: string } {
   return ctx.fieldLookup ? GO_ANYWHERE_WORDS.modes.field : ctx.doorsOnly ? GO_ANYWHERE_WORDS.modes.doors : GO_ANYWHERE_WORDS.modes.office
 }
