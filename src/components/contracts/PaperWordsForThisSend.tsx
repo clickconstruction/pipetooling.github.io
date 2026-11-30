@@ -4,7 +4,7 @@
  * `words` (null while the copy goes with the library's words) and hands them to its send through
  * `sourceWithWordsForThisSend`. The rules and the words are `src/lib/contracts/wordsForThisSend.ts`.
  */
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { type ContractBodyFormat } from '../../lib/contractBodyFormat'
 import { WORDS_FOR_THIS_SEND, wordsForThisSendRefusal, wordsKeptForThisSend } from '../../lib/contracts/wordsForThisSend'
 
@@ -41,6 +41,11 @@ export function PaperWordsForThisSend({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [refusal, setRefusal] = useState<string | null>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+  // The box is why the press was made: the cursor goes into it (a walk of 2026-11-29).
+  useEffect(() => {
+    if (editing) box.current?.focus()
+  }, [editing])
 
   const start = () => {
     setDraft(words ?? libraryWords)
@@ -67,6 +72,7 @@ export function PaperWordsForThisSend({
           {WORDS_FOR_THIS_SEND.lead} {documentName.trim() ? `${documentName.trim()} is written as ${FORMAT_WORDS[format]}.` : null}
         </p>
         <textarea
+          ref={box}
           id="words-for-this-send-box"
           value={draft}
           onChange={(e) => {

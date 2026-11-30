@@ -348,6 +348,21 @@ A paper that is only a link has no PDF, so its copy is left out. The line under 
 
 With no company signed yet, the button reads **Download the list**.
 
+### Send the packet to the client
+
+The office can email the packet from its window. An estimator can make the packet but does not send it.
+
+1. Press **Make the packet**.
+2. Press **Send to the client…**. **Who gets it?** lists the people on file at the client who have an email.
+3. Press the person. The window reads back who gets it, at which address, and what the PDF holds.
+4. Press the blue button. It names the person, such as {{button:blue|Send to Dana Ruiz}}.
+
+The email carries the same PDF the download makes. A copy of the email and its PDF is kept under Documents → Sent copies.
+
+No address is typed here. To send to someone new, add them on the customer's page first. **Pick someone else** goes back to the list. **Cancel** sends nothing.
+
+An email that went cannot be taken back. If the email does not go, the window says why. Press the blue button again to try once more.
+
 The office and an estimator can make the packet. Looking at the packet saves nothing. **Print** keeps a copy of the packet under Documents → Sent copies. **Download** keeps a copy of its PDF there too.
 
 A job in no development has its packet on the job. Open the job and press **Documents**. **The proof** sits under **Papers for this site**, and the packet names the job's address as the site.

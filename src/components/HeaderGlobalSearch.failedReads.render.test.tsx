@@ -201,6 +201,34 @@ describe('HeaderGlobalSearch — rows hidden on this device are not No matches (
     expect(localStorage.getItem('jobs-stages-show-zz')).toBe('1')
   })
 
+  it('with other rows shown, the box says under them that a ZZ test row also matches, and the press shows it (finding 617)', async () => {
+    // The job is hidden; a bid by the same words is not. A box that drew the bid said nothing of the job.
+    reads.answers = { search_jobs_ledger: [ZZ_JOB], search_bids_for_clock: [ONE_BID] }
+    renderWithProviders(<Box />)
+    const box = await openAndType(/search/i, 'sample')
+    const line = await screen.findByTestId('header-search-zz-hidden')
+    const list = screen.getByRole('listbox', { name: 'Search results' })
+    expect(list.textContent).toContain('B352')
+    expect(list.contains(line)).toBe(true)
+    expect(line.textContent).toBe('1 ZZ test row also matches and is hidden on this device. Show ZZ test jobs')
+    const press = screen.getByRole('button', { name: 'Show ZZ test jobs' })
+    press.focus()
+    fireEvent.click(press)
+    // Finding 619: the press leaves the page with the line, so the cursor goes back to the search box, never to nothing.
+    expect(document.activeElement).toBe(box)
+    expect(await screen.findByText(/ZZ Test job/)).toBeTruthy()
+    expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
+    expect(document.activeElement).toBe(box)
+  })
+
+  it('with rows shown and nothing hidden, no such line is drawn', async () => {
+    reads.answers = { search_bids_for_clock: [ONE_BID] }
+    renderWithProviders(<Box />)
+    await openAndType(/search/i, 'oakmont')
+    expect((await screen.findByRole('listbox', { name: 'Search results' })).textContent).toContain('B352')
+    expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
+  })
+
   it('any other role has no switch to show them, so its box still says No matches', async () => {
     auth.overrides = { role: 'assistant', estimatorProspectsAccess: false, teamProspectsAccess: false }
     reads.answers = { search_jobs_ledger: [ZZ_JOB] }

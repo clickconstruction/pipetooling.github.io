@@ -91,6 +91,28 @@ export async function findPartyContacts(record: { table: PartyRecordTable; id: s
   return partyContactsToLook(record.table, (rows ?? []) as PartyContactRow[])
 }
 
+/** The people on file at a company, by the table that keeps them and the column of `contacts` that points at one. */
+const COMPANY_PEOPLE: Record<'customers' | 'supply_houses' | 'gc_companies', { table: string; owner: string; contact: string }> = {
+  customers: { table: 'customer_contact_persons', owner: 'customer_id', contact: 'customer_contact_person_id' },
+  supply_houses: { table: 'supply_house_contacts', owner: 'supply_house_id', contact: 'supply_house_contact_id' },
+  gc_companies: { table: 'gc_company_people', owner: 'company_id', contact: 'gc_company_person_id' },
+}
+
+/**
+ * The contacts of the people on file at a company: a customer's people, a supply house's reps, a trade company's
+ * people. A paper sent to one of them from **Who is it with?** is filed under that person's own contact, which does
+ * not point at the company, so `findPartyContacts` on the company never finds it (punch list #439, finding 531). A
+ * read alone: nothing is made. Throws with the reason.
+ */
+export async function findCompanyPeopleContacts(business: { table: 'customers' | 'supply_houses' | 'gc_companies'; id: string }): Promise<string[]> {
+  const where = COMPANY_PEOPLE[business.table]
+  const people = await withSupabaseRetry(async () => db.from(where.table).select('id').eq(where.owner, business.id).limit(SHORT_LIST), 'read who is on file at the company')
+  const ids = ((people ?? []) as Array<{ id: string }>).map((p) => p.id).filter(Boolean)
+  if (ids.length === 0) return []
+  const rows = await withSupabaseRetry(async () => db.from('contacts').select('id').in(where.contact, ids).limit(SHORT_LIST), 'look for their papers')
+  return ((rows ?? []) as Array<{ id: string }>).map((r) => r.id).filter(Boolean)
+}
+
 /** Who each copy that is out went to, in the order asked. A copy that went away since is left out. */
 export async function readCopiesOut(docIds: readonly string[]): Promise<PartyCopyOut[]> {
   if (docIds.length === 0) return []

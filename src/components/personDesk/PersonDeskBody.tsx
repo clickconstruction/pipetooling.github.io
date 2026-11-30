@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PersonDeskPushSection } from './sections/PersonDeskPushSection'
 import { deskSectionDomId } from '../../lib/people/personDeskSections'
+import { PERSON_DESK_MARK, personDeskThumbCss } from '../../lib/people/personDeskPhone'
 import { startDeskSectionAim } from '../../lib/people/deskSectionAim'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
@@ -24,6 +25,9 @@ import { PersonDeskRecordsSection } from './sections/PersonDeskRecordsSection'
 import { PersonDeskScheduleSection } from './sections/PersonDeskScheduleSection'
 import { PersonDeskLifecycleModal } from './PersonDeskLifecycleModal'
 import { PersonDeskBringBackModal } from './PersonDeskBringBackModal'
+
+const DESK_MARK = { [PERSON_DESK_MARK]: '' } as const
+const DESK_THUMB_CSS = personDeskThumbCss()
 
 /**
  * The Person Desk body (PR 3): header + the section registry + the lifecycle
@@ -111,6 +115,9 @@ export function PersonDeskBody({
         </div>
       ) : null}
       <DeskScroll on={pinName}>
+      {/* Finding 583: the sheet's presses stand a fingertip tall on a phone. The mark takes no box of its own. */}
+      <div {...DESK_MARK} style={{ display: 'contents' }}>
+      <style>{DESK_THUMB_CSS}</style>
       <PersonDeskHeader
         pinName={pinName}
         personKey={key}
@@ -164,6 +171,7 @@ export function PersonDeskBody({
             <PersonDeskAccessSection user={user} viewer={viewer} viewerUserId={viewerUserId} serviceTypeNames={serviceTypeNames} onChanged={onChanged} onOpenFlow={viewer.canAccessPay ? (m) => setFlow(m) : undefined} onBringBack={bringBackOffered ? () => setFlow('bring_back') : undefined} openAttach={payload.flow === 'attach_login'} />
           </>
         ) : null}
+      </div>
       </div>
       </DeskScroll>
       {flow && flow !== 'bring_back' && key ? <PersonDeskLifecycleModal mode={flow} personKey={key} viewer={viewer} viewerUserId={viewerUserId} userEmail={user?.email ?? null} userHasLogin={user?.login_attached_at != null} onClose={() => setFlow(null)} onChanged={onChanged} /> : null}

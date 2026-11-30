@@ -238,6 +238,7 @@ when_to_read:
    - [send-hazmat-notice-email](#send-hazmat-notice-email)
    - [send-lien-release-email](#send-lien-release-email)
    - [send-sub-paper-email](#send-sub-paper-email)
+   - [send-site-proof-email](#send-site-proof-email)
    - [sub-statement](#sub-statement)
    - [send-test-report](#send-test-report)
    - [open-test-report-pdf](#open-test-report-pdf)
@@ -3541,6 +3542,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### send-contract-for-signature
 
+> **v2.9015 — the row keeps whether the email went** (punch list #439, finding 513's row half, the owner's pick of 2026-11-30): after each way a send ends the function writes `person_contract_documents.email_failed_at` through `markPaperEmail` ([`_shared/paperEmailFailed.ts`](../supabase/functions/_shared/paperEmailFailed.ts)): the moment, when the mail service refuses the email or no mail key is set, and null when the email goes or a link is made to hand over. A person's paper, a party's and a trade company's own all write it. The write is by itself, after the send, and best effort: the write that makes the link names no such column, so a database behind `20261130035956_paper_email_did_not_go.sql` still makes links and sends, and a refused mark is logged and changes no answer. The answers are unchanged. **Redeploy required, after the migration is pushed.**
+
 > **v2.8958 — Read and sign is safety orange** (the owner's word, 2026-11-29): the email's press fills with `CONTRACT_SIGNING_EMAIL_PRESS`, `#c75000`, safety orange's deep shade under white words, where it was the letterhead's navy `#16283c`. Nothing else in the email moves. The builder is `_shared/contractSigningEmail.ts`, so every function that imports it reads behind until it is deployed again: **Redeploy required** for `send-contract-for-signature`, which sends this email, and the drift check names the shared file's other importers.
 
 > **v2.8500 — redeploy only** (punch list #376): bundles [`_shared/contractSigningEmail.ts`](../supabase/functions/_shared/contractSigningEmail.ts), whose written-out signing link now breaks inside itself (`word-break:break-all;overflow-wrap:anywhere`), so the email fits a phone 320 px wide where it was 457 px. What it sends is otherwise unchanged; the card says it was redeployed on 2026-11-24.
@@ -5479,6 +5482,26 @@ Body: `{ release_id, job_id, customer_email, subject?, email_text?, email_html?,
 **v2.4304 — the account card**: when the recipient has a portal, the email ends with the bill emails' **Your account, any time** card — the QR code (inline `cid:portal-qr` attachment) beside the short address, *Every lien waiver and bill for your jobs, with no login.* — and the text body gains the address. The recipient's customer row is the GC when `customer_email` is the GC's billing email, else the job's customer (`waiverEmailRecipientCustomerId` in [`_shared/lienWaiverEmailCard.ts`](../supabase/functions/_shared/lienWaiverEmailCard.ts)); the address is read with the service role (`ensurePortalShortAddress` + `loadPortalReturnUrl`, as `send-stripe-invoice`), never from the body. Any failure sends the waiver without the card. New secret read: `SUPABASE_SERVICE_ROLE_KEY` (`APP_ORIGIN` optional).
 
 > **v2.6080 — redeploy only**: bundles [`_shared/portalAccountCard.ts`](../supabase/functions/_shared/portalAccountCard.ts), whose statement card's link takes the copper `#9a5b2b` (punch list #199, the portal's colours since v2.6067). What it sends is otherwise unchanged; redeploy after merge so the bundle matches the repo.
+
+### send-site-proof-email
+
+**Purpose** (punch list #439, piece 5's **Send to the client**, v2.9021, the owner's pick of 2026-11-30: a contact picked from the customer's record, shown in a confirm before it goes): email a site's proof packet, one PDF, to a person on file at the site's client. The packet's window calls it after its confirm ([`SiteProofSend.tsx`](../src/components/developments/SiteProofSend.tsx)). **New: deploy required.** Until it is deployed the press answers that the packet was not sent, and nothing else changes.
+
+**Endpoint**: `POST /functions/v1/send-site-proof-email` · **Authentication**: Bearer JWT, `auth.getUser` in-body, `verify_jwt = false` on the gateway. **Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`.
+
+Body: `{ customer_contact_person_id, pdf_base64, file_name, signed_copies?, site_name?, title?, development_id?, message? }`. The PDF is the one **Download** makes, drawn on the office's screen.
+
+Guards, each answered with its reason before anything is sent:
+
+- **Who.** The caller is one of the four roles that send a paper (dev, master technician, assistant, controller), read from `users` with the service role (`siteProofSendRefusal` in [`_shared/siteProofEmail.ts`](../supabase/functions/_shared/siteProofEmail.ts)). An archived account, an account in training and a digital twin are refused.
+- **Where it goes.** The recipient is the `customer_contact_persons` row named by id, read under the caller's own policies with its customer's name. No address in the body is read, so the packet cannot be mailed to an address somebody typed. A person with no email on file is refused with the door to add one.
+- **What.** One PDF of at most 9,000,000 base64 characters. A file name loses any path and always ends in `.pdf`.
+
+The email (`buildSiteProofEmail`): a greeting by name, what is attached and how many signed copies follow the list, and the sender's name. Reply-To is the sender's own address. It is logged as `site_proof_packet` and kept as a sent copy under that kind with its PDF, on the customer and, when the site is a development, on that development. The function reads and writes no row of any paper.
+
+Answers `{ ok, to, to_name, customer, resend_email_id }`. A send the mail service refuses answers 502 with its reason.
+
+---
 
 ### send-sub-paper-email
 

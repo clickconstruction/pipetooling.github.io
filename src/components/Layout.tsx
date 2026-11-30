@@ -2603,7 +2603,7 @@ export default function Layout() {
         />
       ) : null}
       {jobModeFooterActive ? <DispatchModeFooter variant="job" shortHome={jobModeShortHome} compact={phoneBars} /> : null}
-      <TellTheDevRoot isMobile={isMobile} modes={tellTheDevModes} fixMode={fixModeEnabled} />
+      <TellTheDevRoot isMobile={isMobile} phoneWidth={viewportNarrow} modes={tellTheDevModes} fixMode={fixModeEnabled} />
       <ChecklistAddModal />
       {/* Painted maps (punch list #345): the one host that answers a line under an address, whatever window it sits in. */}
       <PaintedMapHost />

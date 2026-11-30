@@ -556,6 +556,8 @@ export function customerJourney(subject: Extract<PersonSubject, { kind: 'custome
     // The Document builder (punch list #416): a send of the Sub NDA to a GC is read on the builder's own send card.
     steps['gc-secrecy-email'] = na('Read on Documents → Document builder → Sub NDA, under Send it to a GC')
     steps['gc-portal-secrecy'] = na('Read on Documents → Document builder → Sub NDA, under Send it to a GC')
+    // A site's proof packet (punch list #439): the email and its PDF are kept under Sent copies.
+    steps['gc-site-proof-email'] = na('Read on Documents → Sent copies, under the site’s proof packet')
     // Messages (cut 3): an email from the reply box is a line in the person's thread.
     steps['gc-reply-email'] = na('Messages: read in their thread')
     // GC mode (O7c): their change order answer and their acceptance, pressed in their portal.

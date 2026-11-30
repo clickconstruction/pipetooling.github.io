@@ -34,7 +34,7 @@ vi.mock('../supabase', () => {
 })
 
 import { AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT } from './agreementsLedger'
-import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, forgetAgreementsViewPrint, readAgreements } from './agreementsLedgerIo'
+import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
 
 const calls = () => db.reads[db.reads.length - 1]?.calls ?? []
 const ops = () => calls().map(([op]) => op)
@@ -45,6 +45,7 @@ beforeEach(() => {
   db.first = []
   db.reads.length = 0
   forgetAgreementsViewPrint()
+  forgetPapersEmailFailed()
 })
 
 describe('readAgreements', () => {
@@ -226,5 +227,57 @@ describe('countAgreementsNotSent', () => {
     expect(await countAgreementsNotSent('all')).toBeNull()
     db.throws = true
     expect(await countAgreementsNotSent('all')).toBeNull()
+  })
+})
+
+describe('the papers whose email did not go (punch list #439, finding 513)', () => {
+  const waiting = { id: 'supply_house_agreement:p1', kind: 'supply_house_agreement', source_id: 'p1', state: 'waiting', facts: { status: 'sent' } }
+  const signed = { id: 'supply_house_agreement:p2', kind: 'supply_house_agreement', source_id: 'p2', state: 'signed', facts: { status: 'signed' } }
+
+  it('asks the papers’ own table for the page’s waiting papers, and marks the ones it answers', async () => {
+    db.first = [
+      { data: [waiting, signed], error: null, count: null },
+      { data: [{ id: 'p1' }], error: null, count: null },
+    ]
+    const { rows } = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
+    expect(db.reads.map((r) => r.table)).toEqual([AGREEMENTS_VIEW, 'person_contract_documents'])
+    expect(db.reads[1]!.calls).toEqual([
+      ['select', ['id']],
+      ['in', ['id', ['p1']]],
+      ['eq', ['status', 'sent']],
+      ['not', ['email_failed_at', 'is', null]],
+    ])
+    expect(rows[0]!.facts).toEqual({ status: 'sent', email_did_not_go: true })
+    expect(rows[1]!.facts).toEqual({ status: 'signed' })
+  })
+
+  it('a page with no waiting paper asks nothing more', async () => {
+    db.first = [{ data: [signed], error: null, count: null }]
+    await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
+    expect(db.reads.map((r) => r.table)).toEqual([AGREEMENTS_VIEW])
+  })
+
+  it('a database behind the migration answers no such column: the list reads as before, and is not asked again', async () => {
+    db.first = [
+      { data: [waiting], error: null, count: null },
+      { data: null, error: { code: '42703', message: 'column person_contract_documents.email_failed_at does not exist' }, count: null },
+      { data: [waiting], error: null, count: null },
+    ]
+    const first = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
+    expect(first.rows[0]!.facts).toEqual({ status: 'sent' })
+    const again = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
+    expect(again.rows[0]!.facts).toEqual({ status: 'sent' })
+    expect(db.reads.map((r) => r.table)).toEqual([AGREEMENTS_VIEW, 'person_contract_documents', AGREEMENTS_VIEW])
+  })
+
+  it('any other refusal, and a lost signal, answer none and are tried again on the next read', async () => {
+    db.first = [{ data: null, error: { code: '42501', message: 'permission denied' }, count: null }]
+    expect(await readPapersWhoseEmailDidNotGo(['p1'])).toEqual(new Set())
+    db.throws = true
+    expect(await readPapersWhoseEmailDidNotGo(['p1'])).toEqual(new Set())
+    db.throws = false
+    db.first = [{ data: [{ id: 'p1' }], error: null, count: null }]
+    expect(await readPapersWhoseEmailDidNotGo(['p1'])).toEqual(new Set(['p1']))
+    expect(await readPapersWhoseEmailDidNotGo([])).toEqual(new Set())
   })
 })

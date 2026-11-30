@@ -8,7 +8,7 @@ import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
 import { buildPaperworkLines, summarizePaperwork, type PaperworkDocInput, type PaperworkState } from '../../../lib/people/paperworkRollup'
 import { materializePacketForPerson, type PacketPersonDoc, type PacketTemplateDoc } from '../../../lib/people/materializePacket'
 import { denverCalendarDayKey } from '../../../utils/dateUtils'
-import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn } from '../personDeskShared'
+import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, DESK_LINK_PRESS } from '../personDeskShared'
 import { SubDocumentAddForm } from '../../people/SubDocumentAddForm'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 
@@ -124,11 +124,11 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
                   </button>
                 ) : null}
                 {summary.unsent > 0 || summary.sent > 0 ? (
-                  <a href={contractsHref} style={{ ...BTN_BLUE, textDecoration: 'none' }}>
+                  <a href={contractsHref} {...DESK_LINK_PRESS} style={{ ...BTN_BLUE, textDecoration: 'none' }}>
                     Send on Contracts
                   </a>
                 ) : null}
-                <a href={contractsHref} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+                <a href={contractsHref} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
                   Upload signed
                 </a>
               </>
@@ -140,7 +140,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
               <span style={{ color: 'var(--text-muted)' }}>No documents yet — assign a packet below</span>
             ) : (
               lines.map((l) => (
-                <Chip key={l.id} tone={TONE[l.state]} title={l.detail}>
+                <Chip key={l.id} tone={TONE[l.state]} title={l.detail} wrap>
                   {l.name}
                   {l.state === 'signed' ? '' : ` · ${l.state === 'unsent' ? 'unsent' : l.state === 'sent' ? 'sent' : l.state}`}
                 </Chip>

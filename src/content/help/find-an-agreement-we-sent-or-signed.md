@@ -402,6 +402,8 @@ The **Not sent** chip is in the second row. It shows only while such a paper exi
 
 The line then reads *never opened*. It moves under **Waiting on a signature**.
 
+Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Copy the signing link** to hand the link over yourself.
+
 :::example A paper that was never sent
 {{chip:blue|Supply house}} {{chip:gray|W-9}} **W-9**, with Tallgrass Supply Co. {{chip:gray|not sent}} Made Nov 21. {{button:outline|Send}} {{button:outline|Take back}}
 :::
