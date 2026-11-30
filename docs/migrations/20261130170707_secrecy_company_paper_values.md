@@ -13,4 +13,4 @@ Punch list #457, step 2: the owner's own write on two rows of `app_settings`, th
 
 **Apply order**: any. Until the push the owner's save on Settings → Company is refused with the policy's own words and a dev's still lands. No function reads the two rows yet, so the signing road reads nothing new.
 
-**Applied**: not yet.
+**Applied** to prod on 2026-11-30 at 21:50 UTC by `scripts/db-push.sh`, in one push with `20261130210442_signing_codes`, this one first. The ledger then held 1,543 versions against 1,543 files on `origin/main` (`check:migration-drift` OK).

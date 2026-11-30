@@ -9084,12 +9084,15 @@ export type Database = {
           signer_ip: string | null
           signer_last_viewed_at: string | null
           signer_name: string | null
+          signer_phone: string | null
           signer_printed_name: string | null
           signer_signature_storage_path: string | null
           signer_title: string | null
           signer_user_agent: string | null
           signing_body_format: string
           signing_body_html: string | null
+          signing_code_id: string | null
+          signing_code_person_key: string | null
           signing_for: string | null
           site_address: string | null
           site_address_key: string | null
@@ -9099,6 +9102,8 @@ export type Database = {
           supersedes_person_contract_document_id: string | null
           updated_at: string | null
           url: string | null
+          witnessed_at: string | null
+          witnessed_by: string | null
         }
         Insert: {
           applied_contract_template_document_id?: string | null
@@ -9164,12 +9169,15 @@ export type Database = {
           signer_ip?: string | null
           signer_last_viewed_at?: string | null
           signer_name?: string | null
+          signer_phone?: string | null
           signer_printed_name?: string | null
           signer_signature_storage_path?: string | null
           signer_title?: string | null
           signer_user_agent?: string | null
           signing_body_format?: string
           signing_body_html?: string | null
+          signing_code_id?: string | null
+          signing_code_person_key?: string | null
           signing_for?: string | null
           site_address?: string | null
           site_address_key?: string | null
@@ -9179,6 +9187,8 @@ export type Database = {
           supersedes_person_contract_document_id?: string | null
           updated_at?: string | null
           url?: string | null
+          witnessed_at?: string | null
+          witnessed_by?: string | null
         }
         Update: {
           applied_contract_template_document_id?: string | null
@@ -9244,12 +9254,15 @@ export type Database = {
           signer_ip?: string | null
           signer_last_viewed_at?: string | null
           signer_name?: string | null
+          signer_phone?: string | null
           signer_printed_name?: string | null
           signer_signature_storage_path?: string | null
           signer_title?: string | null
           signer_user_agent?: string | null
           signing_body_format?: string
           signing_body_html?: string | null
+          signing_code_id?: string | null
+          signing_code_person_key?: string | null
           signing_for?: string | null
           site_address?: string | null
           site_address_key?: string | null
@@ -9259,6 +9272,8 @@ export type Database = {
           supersedes_person_contract_document_id?: string | null
           updated_at?: string | null
           url?: string | null
+          witnessed_at?: string | null
+          witnessed_by?: string | null
         }
         Relationships: [
           {

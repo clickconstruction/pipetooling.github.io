@@ -34881,12 +34881,15 @@ export type Database = {
           signer_ip: string | null
           signer_last_viewed_at: string | null
           signer_name: string | null
+          signer_phone: string | null
           signer_printed_name: string | null
           signer_signature_storage_path: string | null
           signer_title: string | null
           signer_user_agent: string | null
           signing_body_format: string
           signing_body_html: string | null
+          signing_code_id: string | null
+          signing_code_person_key: string | null
           signing_for: string | null
           site_address: string | null
           site_address_key: string | null
@@ -34896,6 +34899,8 @@ export type Database = {
           supersedes_person_contract_document_id: string | null
           updated_at: string | null
           url: string | null
+          witnessed_at: string | null
+          witnessed_by: string | null
         }
         Insert: {
           applied_contract_template_document_id?: string | null
@@ -34961,12 +34966,15 @@ export type Database = {
           signer_ip?: string | null
           signer_last_viewed_at?: string | null
           signer_name?: string | null
+          signer_phone?: string | null
           signer_printed_name?: string | null
           signer_signature_storage_path?: string | null
           signer_title?: string | null
           signer_user_agent?: string | null
           signing_body_format?: string
           signing_body_html?: string | null
+          signing_code_id?: string | null
+          signing_code_person_key?: string | null
           signing_for?: string | null
           site_address?: string | null
           site_address_key?: string | null
@@ -34976,6 +34984,8 @@ export type Database = {
           supersedes_person_contract_document_id?: string | null
           updated_at?: string | null
           url?: string | null
+          witnessed_at?: string | null
+          witnessed_by?: string | null
         }
         Update: {
           applied_contract_template_document_id?: string | null
@@ -35041,12 +35051,15 @@ export type Database = {
           signer_ip?: string | null
           signer_last_viewed_at?: string | null
           signer_name?: string | null
+          signer_phone?: string | null
           signer_printed_name?: string | null
           signer_signature_storage_path?: string | null
           signer_title?: string | null
           signer_user_agent?: string | null
           signing_body_format?: string
           signing_body_html?: string | null
+          signing_code_id?: string | null
+          signing_code_person_key?: string | null
           signing_for?: string | null
           site_address?: string | null
           site_address_key?: string | null
@@ -35056,6 +35069,8 @@ export type Database = {
           supersedes_person_contract_document_id?: string | null
           updated_at?: string | null
           url?: string | null
+          witnessed_at?: string | null
+          witnessed_by?: string | null
         }
         Relationships: [
           {
@@ -39470,6 +39485,60 @@ export type Database = {
           name?: string
           sequence_order?: number
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      signing_codes: {
+        Row: {
+          book_document_id: string
+          created_at: string
+          ended_at: string | null
+          ended_by: string | null
+          ends_at: string
+          id: string
+          kind: string
+          paper_cap: number
+          papers_made: number
+          shown_by: string
+          site_address: string | null
+          site_address_key: string | null
+          site_development_id: string | null
+          tell: Json | null
+          token_hash: string
+        }
+        Insert: {
+          book_document_id: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          ends_at?: string
+          id?: string
+          kind?: string
+          paper_cap?: number
+          papers_made?: number
+          shown_by: string
+          site_address?: string | null
+          site_address_key?: string | null
+          site_development_id?: string | null
+          tell?: Json | null
+          token_hash: string
+        }
+        Update: {
+          book_document_id?: string
+          created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          ends_at?: string
+          id?: string
+          kind?: string
+          paper_cap?: number
+          papers_made?: number
+          shown_by?: string
+          site_address?: string | null
+          site_address_key?: string | null
+          site_development_id?: string | null
+          tell?: Json | null
+          token_hash?: string
         }
         Relationships: []
       }
@@ -55607,6 +55676,7 @@ export type Database = {
         Args: { p_master_user_id: string }
         Returns: string[]
       }
+      signing_code_take_seat: { Args: { p_code_id: string }; Returns: number }
       site_paper_covers_user: {
         Args: { p_site_secrecy_id: string; p_user_id: string }
         Returns: boolean
