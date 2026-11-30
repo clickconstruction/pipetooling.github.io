@@ -5,6 +5,7 @@ import { PORTAL_COMPANY } from '../../../supabase/functions/_shared/portalCompan
 import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
+import { SEND_WORDING_WORDS, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
 import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -50,6 +51,7 @@ export function ContractSendWindow({
   askSlot,
   seedRow,
   rowSite,
+  wordingAsk = null,
   onClose,
   onRowWritten,
   onSent,
@@ -95,6 +97,12 @@ export function ContractSendWindow({
   seedRow?: (docId: string, signer: SendWindowSigner) => Promise<void>
   /** The site a roster sub's new paper names (punch list #439): written with the row, right before the email goes. */
   rowSite?: PaperSiteColumns
+  /**
+   * The copy this send lands on holds words that differ from the Contract library's today (the contract editor's
+   * change 3). The window then says so and asks: **Send today's wording** rewrites that unsigned copy and sends it,
+   * **Send it as it went** sends it as it is. Null when the words are the same, or the send writes its own row.
+   */
+  wordingAsk?: QuickSendWordingAsk | null
   onClose: () => void
   onRowWritten?: (docId: string) => void
   onSent: (sent: { docId: string; emailed: boolean; planKind: QuickSendPlan['kind'] | null }) => void
@@ -126,6 +134,10 @@ export function ContractSendWindow({
   const [unsentNote, setUnsentNote] = useState<string | null>(null)
   /** A quick-send row written by an earlier press that then failed to send: the next press sends that same row. */
   const [writtenDocId, setWrittenDocId] = useState<string | null>(null)
+  /** Today's wording is on the copy: a press that then failed to send asks nothing a second time. */
+  const [wordingWritten, setWordingWritten] = useState(false)
+  /** The ask as it stands: there is one, and no press has answered it by writing. */
+  const asksWording = wordingAsk != null && !wordingWritten
 
   // The signer's portal address, read the way the send function reads it: a saved slug and an unrevoked link.
   useEffect(() => {
@@ -213,7 +225,7 @@ export function ContractSendWindow({
     }
   }, [target, subject, intro, sender, portalUrl, party, signerName])
 
-  async function send() {
+  async function send(wording: 'today' | 'as-went' | null = null) {
     const refusal = signerNameRefusal(signerName) ?? signerEmailRefusal(email)
     if (refusal) {
       setError(refusal)
@@ -259,6 +271,13 @@ export function ContractSendWindow({
       } else if (!writtenDocId && target && quickSendPlan && quickSendPlanWrites(quickSendPlan)) {
         id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: quickSendPlan, ...(rowSite ? { site: rowSite } : {}) })
         setWrittenDocId(id)
+        onRowWritten?.(id)
+      }
+      if (wording === 'today' && wordingAsk && target && !wordingWritten) {
+        // Today's wording: the library's words go onto the same unsigned copy, as a quick-send pick fills a row. No
+        // second row is made, and the send below goes to that copy.
+        id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: todaysWordingPlan(wordingAsk) })
+        setWordingWritten(true)
         onRowWritten?.(id)
       }
       if (!id) {
@@ -485,6 +504,13 @@ export function ContractSendWindow({
             {unsentNote ? <span data-testid="contract-send-link-note">{unsentNote}</span> : null}
           </div>
         ) : null}
+        {asksWording ? (
+          // The copy's words are not the library's words of today: said beside the presses that choose between them.
+          <div role="note" data-testid="contract-send-wording" style={{ display: 'grid', gap: '0.25rem', margin: '0.75rem 0 0', padding: '0.6rem 0.75rem', border: '1px solid var(--border-amber)', borderRadius: 6, background: 'var(--bg-amber-tint)', color: 'var(--text-strong)', fontSize: '0.8125rem' }}>
+            <b>{SEND_WORDING_WORDS.line}</b>
+            <span>{SEND_WORDING_WORDS.hint}</span>
+          </div>
+        ) : null}
         {/* The window scrolls and the press is at its foot: a refusal is drawn beside the press, where the eye is. */}
         {error ? (
           <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0.75rem 0 0' }}>
@@ -503,14 +529,36 @@ export function ContractSendWindow({
               Cancel
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => void send()}
-            disabled={saving}
-            style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
-          >
-            {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
-          </button>
+          {asksWording ? (
+            // Two presses in place of the one: each sends, and the first is today's wording (the person's pick).
+            <>
+              <button
+                type="button"
+                onClick={() => void send('today')}
+                disabled={saving}
+                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
+              >
+                {saving ? 'Sending…' : SEND_WORDING_WORDS.today}
+              </button>
+              <button
+                type="button"
+                onClick={() => void send('as-went')}
+                disabled={saving}
+                style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
+              >
+                {SEND_WORDING_WORDS.asWent}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void send()}
+              disabled={saving}
+              style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
+            >
+              {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
+            </button>
+          )}
         </div>
       </div>
     </div>

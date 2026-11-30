@@ -45,6 +45,7 @@ import {
   type QuickSendPlan,
   resolveQuickSendSource,
 } from '../../lib/contractsQuickSend'
+import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
@@ -3497,6 +3498,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           target={contractSendTarget}
           docId={contractSendDocId}
           quickSendPlan={contractSendQuickSend?.plan ?? null}
+          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the window asks.
+          wordingAsk={contractSendTarget && contractSendQuickSend ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
           initialEmail={contractSendTarget ? rosterEmailForName(contractSendTarget.personName, people, users) : ''}
           sender={sendWindowSender(currentUserId, users)}
           personId={contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null}
