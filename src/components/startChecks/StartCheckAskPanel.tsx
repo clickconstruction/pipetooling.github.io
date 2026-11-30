@@ -10,6 +10,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { ASK_WORDS, askText, countWords, openOnThem, type Site, type Stage } from '../../lib/startChecks/startChecks'
+import { stageForMessage } from '../../lib/startChecks/messageStage'
 import type { StageLine } from '../../lib/startChecks/startCheckRows'
 import type { AskHow, StartChecksIo, StartWho } from '../../lib/startChecks/startChecksIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -32,7 +33,10 @@ export function StartCheckAskPanel({
   press,
   onClose,
   hold,
+  nameJob,
 }: {
+  /** The stages whose message names their job too: those another card shares its part and its stage with (finding 590). */
+  nameJob?: ReadonlySet<string>
   /** The stages the ask covers, each with its line. */
   stages: ReadonlyArray<{ stage: Stage; line: StageLine }>
   site: Site
@@ -46,7 +50,7 @@ export function StartCheckAskPanel({
 }) {
   const { showToast } = useToastContext()
   const asked = useMemo(() => (hold ? [...stages] : stages.filter((s) => openOnThem(s.stage).length > 0)), [stages, hold])
-  const [text, setText] = useState(() => hold?.text ?? askText(site, asked.map((s) => s.stage), { page: door.page === true }))
+  const [text, setText] = useState(() => hold?.text ?? askText(site, asked.map((s) => stageForMessage(s.stage, nameJob)), { page: door.page === true }))
   const [box, setBox] = useState<'text' | 'email' | null>(null)
   const [busy, setBusy] = useState(false)
   const n = asked.reduce((sum, s) => sum + openOnThem(s.stage).length, 0)

@@ -128,7 +128,7 @@ export function DevelopmentScheduleCard({
               </button>
             ) : null}
           </div>
-          {asking && toAsk[0] ? <StartCheckAskPanel stages={toAsk} site={read.site} today={todayYmd} me={me} door={doorFor(toAsk[0].line.jobId)} press={read.press} onClose={() => setAsking(false)} /> : null}
+          {asking && toAsk[0] ? <StartCheckAskPanel stages={toAsk} site={read.site} today={todayYmd} me={me} door={doorFor(toAsk[0].line.jobId)} press={read.press} onClose={() => setAsking(false)} nameJob={alike} /> : null}
 
           {/* The line of time is behind a link and shut until it is asked for: the sentences are the first screen, never a
               chart. The link sits over the cards, where it is found on a site with many stages. */}
@@ -225,6 +225,7 @@ export function DevelopmentScheduleCard({
                         io={read.io}
                         ask={doorFor(line.jobId)}
                         startOn={openOn}
+                        nameJob={alike}
                       />
                     </div>
                   ) : null}

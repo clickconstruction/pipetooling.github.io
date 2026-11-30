@@ -100,9 +100,11 @@ export interface StartCheckStageProps {
   ask?: AskMessagesDoor
   /** Open on the ask or on Go or hold, when the press that opened the stage named one. */
   startOn?: 'ask' | 'decide' | null
+  /** The stages whose messages name their job too, on a site where two jobs share a part and a stage (finding 590). */
+  nameJob?: ReadonlySet<string>
 }
 
-export function StartCheckStage({ stage, line, rows, site, notice, noticeKey, today, me, kind, templates, can, press, io, ask, startOn = null }: StartCheckStageProps) {
+export function StartCheckStage({ stage, line, rows, site, notice, noticeKey, today, me, kind, templates, can, press, io, ask, startOn = null, nameJob }: StartCheckStageProps) {
   const { showToast } = useToastContext()
   const [words, setWords] = useState('')
   const [on, setOn] = useState<'them' | 'us'>('them')
@@ -344,13 +346,14 @@ export function StartCheckStage({ stage, line, rows, site, notice, noticeKey, to
         ) : null}
         {can.decide ? <span style={{ fontSize: '0.78125rem', ...muted }}>Your name goes on the decision.</span> : null}
       </div>
-      {ask && asking ? <StartCheckAskPanel stages={[{ stage, line }]} site={site} today={today} me={me} door={ask} press={press} onClose={() => setAsking(false)} /> : null}
+      {ask && asking ? <StartCheckAskPanel stages={[{ stage, line }]} site={site} today={today} me={me} door={ask} press={press} onClose={() => setAsking(false)} nameJob={nameJob} /> : null}
       {deciding ? (
         <StartCheckDecidePanel
           stage={stage}
           site={site}
           today={today}
           press={press}
+          nameJob={nameJob}
           onClose={() => setDeciding(false)}
           onHeld={(note) => {
             setDeciding(false)
