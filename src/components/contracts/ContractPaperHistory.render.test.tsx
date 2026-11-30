@@ -45,6 +45,18 @@ vi.mock('../../lib/supabase', () => {
   }
 })
 
+const pdf = vi.hoisted(() => ({ asked: [] as string[], handed: [] as unknown[], refuse: null as string | null }))
+vi.mock('../../lib/contracts/paperCopyPdfIo', () => ({
+  readPaperCopyPdf: async (id: string) => {
+    pdf.asked.push(id)
+    if (pdf.refuse) throw new Error(pdf.refuse)
+    return { kind: 'link', url: `https://example.test/${id}.pdf` }
+  },
+  handPaperCopyPdf: (p: unknown) => {
+    pdf.handed.push(p)
+  },
+}))
+
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { ContractBookModal, type ContractBookTemplateDocument } from './ContractBookModal'
 
@@ -61,6 +73,9 @@ beforeEach(() => {
   db.reads.length = 0
   db.writes.length = 0
   db.fail = false
+  pdf.asked.length = 0
+  pdf.handed.length = 0
+  pdf.refuse = null
   db.versions = [version('v1', '<p>First words.</p>', '2026-09-01T15:00:00Z', { change_kind: 'baseline' }), version('v2', '<p>Second words.</p>', '2026-11-03T15:00:00Z', { changed_by: 'u1' })]
   db.copies = [copy('c1', { status: 'signed', signed_at: '2026-11-06' }), copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', signer_name: 'ZZ Test Signer', signing_body_html: '<p>Words for them alone.</p>', sent_at: '2026-11-08T16:00:00Z' }), copy('c3', { person_name: 'ZZ Test Unsent', status: 'unsent', sent_at: null })]
   db.byName = [copy('c4', { person_name: 'ZZ Test Early', applied_contract_template_document_id: null, signing_body_html: '<p>First words.</p>', sent_at: '2026-09-02T16:00:00Z' })]
@@ -131,6 +146,21 @@ describe('a paper’s own page', () => {
     expect(rows[0]!.querySelector('[data-copy-words]')?.textContent).toContain('Words for them alone.')
     fireEvent.click(screen.getByRole('button', { name: 'Close the words sent to ZZ Test Supply' }))
     expect(rows[0]!.querySelector('[data-copy-words]')).toBeNull()
+  })
+
+  it('Open the PDF on a copy asks for that copy’s PDF and hands it on; a refusal is said under the copy', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Person' }))
+    await waitFor(() => expect(pdf.handed).toEqual([{ kind: 'link', url: 'https://example.test/c1.pdf' }]))
+    expect(pdf.asked).toEqual(['c1'])
+    pdf.refuse = 'This paper is not signed yet, so it has no PDF.'
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF sent to ZZ Test Supply' }))
+    expect(await within(rows[0]!).findByRole('alert')).toBeTruthy()
+    expect(within(rows[0]!).getByRole('alert').textContent).toBe('This paper is not signed yet, so it has no PDF.')
+    expect(pdf.handed).toHaveLength(1)
+    expect(db.writes).toEqual([])
   })
 
   it('a paper with no version and no copy says what fills each list, with its press', async () => {

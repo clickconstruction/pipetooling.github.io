@@ -23,6 +23,7 @@ export const PAPER_HISTORY_WORDS = {
   copies: 'Every copy sent',
   standsToday: 'stands today',
   openWords: 'Open the words',
+  openPdf: 'Open the PDF',
   closeWords: 'Close the words',
   back: 'Back to the library',
   /** A copy whose words are no version of the paper. */
@@ -162,6 +163,8 @@ export interface PaperCopyLine {
   /** The copy's own words as it went, and their format. Empty for a form or a link alone. */
   body: string
   format: string
+  /** Whether the copy has a PDF to ask for: it stands, and it has words of its own. A form's PDF is its own press. */
+  hasPdf: boolean
 }
 
 const PREFIXED = /^[a-z-]+:[0-9a-f-]{36}$/i
@@ -228,6 +231,7 @@ export function paperCopyLines(input: {
       wording: version ? version.title : words ? PAPER_HISTORY_WORDS.changedForSend : PAPER_HISTORY_WORDS.noWords,
       body: words,
       format,
+      hasPdf: !removed && words !== '',
       at: c.sent_at ?? c.signed_at ?? c.removed_at ?? '',
     }
   })
