@@ -2,7 +2,7 @@
 name: "Secrecy as three fixed papers: a base agreement, a read-in for a site, and a vendor's agreement with its handling sheet"
 number: 457
 group: ready
-status: asked 2026-11-30 · the three papers were drafted with Diane the same day, each call settled as it came up, and loaded into the Contract library as a packet named Secrecy papers · the cards and the code were read the same day, and the live site was read as a dev · this card is the plan · 2026-11-30 (UTC) the owner answered every call: call 1 *Replace it*, calls 3 to 8 *Yes, every pick*, call 2 acted on, and the papers need not match a client's terms · a mock-up of nine artboards was drawn, critiqued and redrawn the same day · nothing of this card is built
+status: asked 2026-11-30 · the three papers were drafted with Diane the same day, each call settled as it came up, and loaded into the Contract library as a packet named Secrecy papers · the cards and the code were read the same day, and the live site was read as a dev · this card is the plan · 2026-11-30 (UTC) the owner answered every call: call 1 *Replace it*, calls 3 to 8 *Yes, every pick*, call 2 acted on, and the papers need not match a client's terms · a mock-up of nine artboards was drawn, critiqued and redrawn the same day · what is built is listed under *Where it stands*
 summary: >
   The app makes a job's secrecy paper from settings: levels, sliders, clauses picked by each choice, and
   a GC who may propose stricter ones. Diane drafted the company's secrecy papers as three fixed papers
@@ -21,7 +21,7 @@ opinion: your call — the three papers fit what card #439 already built, and th
 
 # Secrecy as three fixed papers (#457)
 
-No mock-up yet. One is proposed under *The plan*, to be drawn before any build.
+The mock-up is [secrecy-three-papers-mockup.html](secrecy-three-papers-mockup.html). It and the six calls it raised are under *Calls*.
 
 ## Made-up names only, and no agreement wording here
 
@@ -233,7 +233,7 @@ Then one PR at a time, smallest first, each cut from fresh `main`, each with its
 | 6 | The company signs too | A witness on the base and the read-in, the company's signature on the vendor paper, both names on the signed copy. | M to L, on card #412 |
 | 7 | The hold | Card #439, piece 6, as planned there. | M to L |
 | 8 | The code name on what a vendor reads | Card #439, piece 7, reading the site's code name from step 2. | M |
-| 9 | The levels road moves behind the dev's tab | Only if call 1 is answered *replace*. A job's **Add a paper** and a site's panel offer the three papers. The guides say one road. | S, client only |
+| 9 | The levels road moves behind the dev's tab | Only if call 1 is answered *replace*. A job's **Add a paper** and a site's panel offer the three papers. The guides say one road. **Built first of what is left, v2.9075:** the press **Build one from settings** is drawn for a dev alone, under a job's **Add a paper** list and on a site's Turn on panel. A paper already built keeps its row. Settings → Contracts and clauses is untouched. | S, client only |
 
 Steps 2 to 5 stand on each other in that order. Steps 6, 7 and 8 stand on none of them and can go beside them. Step 9 is last.
 
@@ -258,4 +258,9 @@ Steps 2 to 5 stand on each other in that order. Steps 6, 7 and 8 stand on none o
 
 ## Where it stands
 
-Nothing is drawn and nothing is built. The three papers are in the Contract library as first drafts, not ticked. Eight calls are open. Call 1 comes first, since four threads are building card #456 today.
+2026-11-30, 17:00 UTC. The mock-up is drawn. Calls 1 to 8 are answered. Calls 9 to 14, the mock-up's, are open, each with the drawing's pick.
+
+- **Merged.** Call 8, the attorney's line off a paper ticked **Secrecy agreement** (v2.9053). Step 2's first three PRs: a paper can hold blanks and one that does is held (v2.9059), a site's contact and a signed copy's blank values in the database (v2.9060), and the code name, the contact and the phone on the site's panel (v2.9062). Step 9's presses (v2.9075).
+- **Being built.** Step 2's last two PRs: the signer's page, the signing and the PDF fill a blank, and the send holds only for a blank with no value, named with its door.
+- **Not built.** Steps 3 to 8. Step 3 and step 4 wait on call 11, since nothing says which paper is the base or the vendor's. Step 3 also needs a way to tell an individual contractor from a worker of a sub that is a company, which the app does not keep. Step 5 waits on call 14. Step 6 waits on card #412's two calls.
+- **The office's part.** The three papers are in the Contract library as first drafts. The tick on each is one press, as *What the three papers still need* says.
