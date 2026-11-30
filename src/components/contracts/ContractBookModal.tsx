@@ -7,6 +7,8 @@ import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperName
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyRefusal, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
+import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
+import { ContractPaperHistory } from './ContractPaperHistory'
 import { useToastContext } from '../../contexts/ToastContext'
 import { EmptyState } from '../EmptyState'
 import {
@@ -157,6 +159,8 @@ export function ContractBookModal({
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
   /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
   const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[] } | null>(null)
+  /** The paper whose own page is open in place of the list: every version and every copy sent. */
+  const [historyId, setHistoryId] = useState<string | null>(null)
   /** What is typed in the find box above the list. */
   const [findTyped, setFindTyped] = useState('')
   /** The paper **Save and send…** just saved. It is handed to Send a paper once the list holds it. */
@@ -252,6 +256,7 @@ export function ContractBookModal({
       setCopySource(null)
       setFindTyped('')
       setSendAfterSave(null)
+      setHistoryId(null)
     }
   }, [open])
 
@@ -548,7 +553,9 @@ export function ContractBookModal({
       </button>
     ) : null
 
-  const body = (
+  const historyRow = historyId ? templateDocuments.find((d) => d.id === historyId) : undefined
+
+  const listBody = (
     <>
         {embedded ? (
           addContractButton ? (
@@ -915,7 +922,7 @@ export function ContractBookModal({
                         style={
                           narrowViewport
                             ? { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.5rem' }
-                            : { justifySelf: 'end', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }
+                            : { justifySelf: 'end', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }
                         }
                       >
                         {onQuickSend && hasLoadableContent ? (
@@ -1041,6 +1048,27 @@ export function ContractBookModal({
                             }}
                           >
                             {MAKE_A_COPY_PRESS}
+                          </button>
+                        ) : null}
+                        {/* The paper's own page: every version it has had and every copy sent. */}
+                        {!onPickEntry ? (
+                          <button
+                            type="button"
+                            aria-label={pressName(PAPER_HISTORY_PRESS, row)}
+                            onClick={() => setHistoryId(row.id)}
+                            disabled={busy}
+                            title="Every version of this paper and every copy sent"
+                            style={{
+                              padding: '0.25rem 0.55rem',
+                              fontSize: '0.8125rem',
+                              fontWeight: 600,
+                              border: '1px solid var(--border-strong)',
+                              borderRadius: 6,
+                              background: 'var(--surface)',
+                              cursor: busy ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            {PAPER_HISTORY_PRESS}
                           </button>
                         ) : null}
                       </div>
@@ -1368,6 +1396,22 @@ export function ContractBookModal({
           </ul>
         )}
     </>
+  )
+
+  // A paper's own page stands in place of the list, and **Back to the library** brings the list back as it was.
+  const body = historyRow ? (
+    <ContractPaperHistory
+      paper={historyRow}
+      packetName={templateById.get(historyRow.template_id)?.name ?? null}
+      onBack={() => setHistoryId(null)}
+      onEdit={() => {
+        setHistoryId(null)
+        startEdit(historyRow)
+      }}
+      onSend={onQuickSend && (historyRow.book_body_html?.trim() || historyRow.canonical_document_url?.trim()) ? () => onQuickSend(historyRow.document_name) : undefined}
+    />
+  ) : (
+    listBody
   )
 
   const deleteConfirm =
