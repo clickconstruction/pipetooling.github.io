@@ -11,7 +11,7 @@ const ctx: SampleEmailContext = {
   origin: 'https://clicktooling.com',
   todayYmd: '2026-09-04',
   dateLabel: 'Sep 4, 2026',
-  sender: { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com', phone: '(512) 555-0142' },
+  sender: { name: 'Wendi Douglas', email: 'perla@clickplumbing.example', phone: '(512) 555-0142' },
 }
 
 describe('sample emails (What customers see)', () => {
@@ -24,7 +24,7 @@ describe('sample emails (What customers see)', () => {
     expect(m.html).toContain('href="https://clicktooling.com/estimate/accept?t=sample"')
     expect(m.html).toContain('Pricing is good through Sep 18, 2026.')
     expect(m.html).toContain(SAMPLE_HOMEOWNER.address)
-    expect(m.replyTo).toBe('wendi@clickplumbing.com')
+    expect(m.replyTo).toBe('perla@clickplumbing.example')
   })
   it('the bid room email reads the cover-letter terms default for its validity line', () => {
     const m = buildSampleBidRoomEmail(ctx, false)
@@ -44,7 +44,7 @@ describe('sample emails (What customers see)', () => {
     expect(m.html).toContain('href="https://clicktooling.com/contract/accept?t=sample"')
     expect(m.html).toContain('works until Sep 18, 2026')
     expect(m.html).toContain('my.clickplumbing.com/sams-plumbing keeps your jobs')
-    expect(m.replyTo).toBe('wendi@clickplumbing.com')
+    expect(m.replyTo).toBe('perla@clickplumbing.example')
     expect(buildSampleEmail('contract', { ...ctx, sender: null }).html).toContain('Sent to you by Click Plumbing and Electrical')
   })
   it('the bill email is the send function\'s builder, with its own QR code inlined', () => {

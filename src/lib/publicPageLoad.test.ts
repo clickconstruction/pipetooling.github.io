@@ -103,7 +103,8 @@ describe('the ask an offline press sends', () => {
   it('the service worker is not told to ignore the key: it would then answer the ask from the phone, with no network', () => {
     const sw = readFileSync(join(__dirname, '..', 'sw.ts'), 'utf8')
     // The icon is precached. The precache matches an address exactly, so the key keeps the ask out of it.
-    expect(sw).toContain('precacheAndRoute(self.__WB_MANIFEST)')
+    // The route is Workbox's own with no options of ours (v2.8995: built by hand, as `precacheAndRoute` built it).
+    expect(sw).toContain('registerRoute(new PrecacheRoute(precache))')
     expect(
       sw,
       'src/sw.ts sets ignoreURLParametersMatching. If it matches "signal", the precache answers an offline Try again with no network, ' +

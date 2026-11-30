@@ -77,6 +77,34 @@ async function signAt(address = '/contract/accept?t=tok-9') {
 const DONE = 'Nothing more is needed from you. You can close this page.'
 const appLinks = () => screen.queryAllByRole('link').filter((a) => ['/dashboard', '/sign-in'].includes(a.getAttribute('href') ?? ''))
 
+describe('the sign page says a signed copy was emailed only when it was (finding 516)', () => {
+  const COPY = 'We emailed you a signed copy.'
+  const answering = (signedCopy?: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('get-contract-for-signer')) return new Response(JSON.stringify(loaded), { status: 200 })
+        return new Response(JSON.stringify({ ok: true, documentId: 'pcd-9', ...(signedCopy ? { signedCopy } : {}) }), { status: 200 })
+      }),
+    )
+
+  it('the function says the copy went: the page says so', async () => {
+    answering('sent')
+    await signAt()
+    expect(screen.getByText(COPY)).toBeTruthy()
+  })
+
+  it('no copy goes, the send is not known yet, or the function is an older one: the page says nothing of a copy', async () => {
+    for (const answer of ['not_sent', 'pending', undefined]) {
+      answering(answer)
+      await signAt()
+      expect(screen.queryByText(COPY), String(answer)).toBeNull()
+      expect(screen.getByText(DONE)).toBeTruthy()
+      cleanup()
+    }
+  })
+})
+
 describe('the sign page after signing (finding 516)', () => {
   it('an outside signer is told they are done, and is offered no Sign in', async () => {
     await signAt()

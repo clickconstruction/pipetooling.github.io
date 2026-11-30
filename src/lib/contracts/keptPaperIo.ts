@@ -11,6 +11,10 @@ import type { Clause, ContractPaper } from './assemble'
 import { clauseFromRow, paperFromRow, type ClauseRow, type PaperRow } from './clauseRows'
 import type { KeptEntry } from './keptPaper'
 import type { SettingsDef } from './paperSettings'
+import { createFormTemplate, publishFormTemplate, type BookEntryLite } from '../forms/formTemplateRepo'
+import { buildPaperForm } from '../forms/paperToForm'
+import { KEPT_FORM_ASKS } from './keptPaperForm'
+import type { PdfLibLike } from '../../../supabase/functions/_shared/jobContractPdf'
 
 /** A paper built from settings, with what it takes to put its words together. */
 export interface BuiltPaper {
@@ -28,6 +32,25 @@ export interface KeptPaperIo {
   readPackets(): Promise<Array<{ id: string; name: string }>>
   /** Write the kept paper as a new entry of a packet, after its last one. Answers the new entry's id. */
   keep(templateId: string, entry: KeptEntry): Promise<string>
+  /**
+   * Make the form an outside company fills in, from the kept paper's words, and publish it in the packet (part 3).
+   * Left out by a caller with no way to make one: the window then draws no tick.
+   */
+  makeForm?(input: KeptFormInput): Promise<{ bookEntryId: string }>
+}
+
+/** What the form is made from. */
+export interface KeptFormInput {
+  packetId: string
+  /** The form's name in the library. */
+  formName: string
+  /** The paper's heading, and each clause as one paragraph. */
+  title: string
+  paragraphs: string[]
+  /** Our own name, as the paper says it. */
+  company: string
+  /** The tags its entry carries beside `form`. */
+  tags: string[]
 }
 
 const PAPER_COLUMNS = 'id, document_name, template_id, form_template_id, sequence_order, revision, published_at, settings_def, read_revision, read_by_name, read_on'
@@ -61,5 +84,17 @@ export const supabaseKeptPaperIo: KeptPaperIo = {
     )) as unknown as { id: string } | null
     if (!made?.id) throw new Error('The paper was not kept.')
     return made.id
+  },
+  async makeForm(input) {
+    // The Form Studio's own road, in one go: the words drawn onto pages with the other side's fields, the layout
+    // filed as an agreement's form, then published into the packet. Each write is under the table's own policy.
+    const lib = (await import('pdf-lib')) as unknown as PdfLibLike
+    const made = await buildPaperForm(lib, { title: input.title, company: input.company, paragraphs: input.paragraphs, asks: KEPT_FORM_ASKS })
+    const pdf = made.bytes.buffer.slice(made.bytes.byteOffset, made.bytes.byteOffset + made.bytes.byteLength) as ArrayBuffer
+    const { data: sess } = await supabase.auth.getSession()
+    const row = await createFormTemplate({ name: input.formName, revisionLabel: `From the words of ${input.title}`, docType: 'agreement', pdf, schema: made.schema, createdBy: sess.session?.user.id ?? null })
+    const existingEntries = ((await withSupabaseRetry(() => supabase.from('contract_template_documents').select('id, template_id, document_name, sequence_order, form_template_id').eq('template_id', input.packetId), 'read the packet’s papers')) as unknown as BookEntryLite[] | null) ?? []
+    const published = await publishFormTemplate({ row, packetTemplateId: input.packetId, documentName: input.formName, audience: 'sub', versionDate: null, existingEntries, tags: input.tags })
+    return { bookEntryId: published.bookEntryId }
   },
 }

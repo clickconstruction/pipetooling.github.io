@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom'
 import SignIn from './SignIn'
 import { supabase } from '../lib/supabase'
 import { settle } from '../test/renderSmokeMocks'
+import { browserReturnAddressStore, forgetStoredReturnAddress, keepReturnAddress } from '../lib/signInReturnAddress'
 import { VIEW_AS_SIGNED_OUT_WORDS } from '../lib/impersonationExit'
 import { SIGN_IN_NOTICE_STORAGE_KEY, leaveSignInNotice } from '../lib/signInNotice'
 
@@ -51,7 +52,7 @@ function renderSignIn() {
 
 function fillFields() {
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'wendi@clickplumbing.com' },
+    target: { value: 'perla@clickplumbing.example' },
   })
   fireEvent.change(screen.getByLabelText('Password'), {
     target: { value: 'hunter2' },
@@ -83,6 +84,28 @@ describe('SignIn after a forced sign-out', () => {
   })
 })
 
+describe('SignIn with a guide waiting (finding 555)', () => {
+  it('says a guide is waiting when the kept way back is a guide’s share address', async () => {
+    keepReturnAddress(browserReturnAddressStore(), '/help?g=bill-a-customer-and-get-paid&via=share')
+    renderSignIn()
+    await settle()
+    expect(screen.getByTestId('sign-in-waiting').textContent).toBe('A guide is waiting for you. Sign in and it opens.')
+    expect(screen.getByRole('status').textContent).toBe('A guide is waiting for you. Sign in and it opens.')
+  })
+
+  it('says nothing for any other place, or for none', async () => {
+    keepReturnAddress(browserReturnAddressStore(), '/jobs?tab=stages')
+    renderSignIn()
+    await settle()
+    expect(screen.queryByTestId('sign-in-waiting')).toBeNull()
+    cleanup()
+    forgetStoredReturnAddress(browserReturnAddressStore())
+    renderSignIn()
+    await settle()
+    expect(screen.queryByTestId('sign-in-waiting')).toBeNull()
+  })
+})
+
 describe('SignIn Enter-to-submit', () => {
   it('Enter in the password field signs in', async () => {
     renderSignIn()
@@ -90,7 +113,7 @@ describe('SignIn Enter-to-submit', () => {
     fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
     await waitFor(() =>
       expect(signInMock).toHaveBeenCalledWith({
-        email: 'wendi@clickplumbing.com',
+        email: 'perla@clickplumbing.example',
         password: 'hunter2',
       }),
     )
@@ -136,14 +159,14 @@ describe('SignIn Enter-to-submit', () => {
 describe('SignIn password storage', () => {
   it('purges a legacy stored password on mount and does not pre-fill from it', () => {
     window.localStorage.setItem('signin_password', 'hunter2')
-    window.localStorage.setItem('signin_email', 'wendi@clickplumbing.com')
+    window.localStorage.setItem('signin_email', 'perla@clickplumbing.example')
     renderSignIn()
     expect(window.localStorage.getItem('signin_password')).toBeNull()
     expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(
       '',
     )
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(
-      'wendi@clickplumbing.com',
+      'perla@clickplumbing.example',
     )
   })
 
@@ -163,7 +186,7 @@ describe('SignIn password storage', () => {
       fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
       await waitFor(() => expect(reload).toHaveBeenCalled())
       expect(window.localStorage.getItem('signin_email')).toBe(
-        'wendi@clickplumbing.com',
+        'perla@clickplumbing.example',
       )
       expect(window.localStorage.getItem('signin_password')).toBeNull()
     } finally {
@@ -210,13 +233,13 @@ describe('SignIn magic-link fallback', () => {
     await failOnce()
     await failOnce()
     fireEvent.change(screen.getByLabelText('Email'), {
-      target: { value: 'other@clickplumbing.com' },
+      target: { value: 'other@clickplumbing.example' },
     })
     expect(
       screen.queryByRole('button', { name: 'Email me a sign-in link' }),
     ).toBeNull()
     fireEvent.change(screen.getByLabelText('Email'), {
-      target: { value: 'wendi@clickplumbing.com' },
+      target: { value: 'perla@clickplumbing.example' },
     })
     expect(
       screen.getByRole('button', { name: 'Email me a sign-in link' }),
@@ -233,7 +256,7 @@ describe('SignIn magic-link fallback', () => {
     )
     await screen.findByText('Check your email')
     expect(otpMock).toHaveBeenCalledWith({
-      email: 'wendi@clickplumbing.com',
+      email: 'perla@clickplumbing.example',
       options: {
         shouldCreateUser: false,
         emailRedirectTo: `${window.location.origin}/dashboard`,
@@ -243,7 +266,7 @@ describe('SignIn magic-link fallback', () => {
       name: /Resend in/,
     }) as HTMLButtonElement
     expect(resend.disabled).toBe(true)
-    expect(screen.getByText('wendi@clickplumbing.com')).toBeTruthy()
+    expect(screen.getByText('perla@clickplumbing.example')).toBeTruthy()
   })
 
   it('Back to password returns to the form with the offer still visible', async () => {
@@ -389,5 +412,51 @@ describe('Continue with Google (v2.8670)', () => {
     renderSignIn()
     expect(await screen.findByText('No account uses that Google address. Sign in with the address the office has for you, or ask the office.')).toBeTruthy()
     expect(window.location.search).toBe('')
+  })
+})
+
+describe('a sign-in keeps what the device holds (v2.8990, punch list #455)', () => {
+  // The caches hold the app's built files alone. Deleting them at a sign-in left the service worker in charge of
+  // an empty cache, so the phone held nothing for a day with no signal. Neither road touches them now.
+  const oauthMock = vi.mocked(supabase.auth.signInWithOAuth)
+  const keys = vi.fn(async () => ['workbox-precache-v2-https://app.example/'])
+  const del = vi.fn(async () => true)
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    keys.mockClear()
+    del.mockClear()
+    oauthMock.mockClear()
+    window.localStorage.clear()
+  })
+
+  it('a password sign-in reloads and deletes no cache', async () => {
+    vi.stubGlobal('caches', { keys, delete: del })
+    signInMock.mockResolvedValueOnce({ error: null } as never)
+    const reload = vi.fn()
+    const originalLocation = window.location
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, reload } })
+    try {
+      renderSignIn()
+      fillFields()
+      fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+      await settle()
+      expect(keys).not.toHaveBeenCalled()
+      expect(del).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
+    }
+  })
+
+  it('Continue with Google leaves for Google and deletes no cache', async () => {
+    vi.stubGlobal('caches', { keys, delete: del })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ external: { email: true, google: true } }) })))
+    renderSignIn()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(oauthMock).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(keys).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
   })
 })

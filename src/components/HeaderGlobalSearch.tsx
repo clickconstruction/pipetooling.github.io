@@ -18,7 +18,7 @@ import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { supabase } from '../lib/supabase'
 import { buildClockBidsSearchParams } from '../lib/clockBidsSearchParams'
 import { useAuth, type UserRole } from '../hooks/useAuth'
-import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
+import { setDevShowsZzTestJobs, useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { loadZzTestJobIds } from '../lib/jobs/zzTestJobRows'
 import { withoutZzTestJobRows } from '../lib/jobs/zzTestJobVisibility'
 import { isZzTestName } from '../lib/jobs/zzTestJobSweep'
@@ -146,6 +146,11 @@ type HeaderGlobalSearchContextValue = {
    * box says what was not searched and why instead of *No matches*. Empty when every read answered.
    */
   failedReads: HeaderSearchFailedRead[]
+  /**
+   * How many rows the last search found and left out because this dev's device hides ZZ test jobs (finding 571).
+   * Zero for every other role, who have no switch to show them, and zero once the switch shows them.
+   */
+  zzHidden: number
   /** Runs the last search again, every read of it: the panel's Retry, and its run by itself when the signal is back. */
   retrySearch: () => void
   /** A search is in flight, so the panel holds its Retry. */
@@ -202,6 +207,9 @@ export function HeaderGlobalSearchProvider({
   const [query, setQueryState] = useState('')
   const [results, setResults] = useState<HeaderSearchResult[]>([])
   const [failedReads, setFailedReads] = useState<HeaderSearchFailedRead[]>([])
+  const [zzHidden, setZzHidden] = useState(0)
+  /** Only a dev has a switch to show them, so only a dev is told they are hidden. */
+  const countsZzHidden = hideZz && authRole === 'dev'
   /** Bumped by Retry; the search effect reads it, so a bump runs the same words again. */
   const [searchAttempt, setSearchAttempt] = useState(0)
   const [searching, setSearching] = useState(false)
@@ -542,7 +550,9 @@ export function HeaderGlobalSearchProvider({
         void Promise.all([supabase.rpc('search_jobs_ledger', { search_text: q }), zzIdsPromise])
           .then(([jobsRes, zzIds]) => {
             if (cancelled) return
-            const jobs = shownJobs((jobsRes.data ?? []) as JobSearchResult[], zzIds)
+            const foundJobs = (jobsRes.data ?? []) as JobSearchResult[]
+            const jobs = shownJobs(foundJobs, zzIds)
+            setZzHidden(countsZzHidden ? foundJobs.length - jobs.length : 0)
             setResults(jobs.map((j) => ({ source: 'job' as const, ...j })))
             // A read that failed is not a read that found nothing: the box says so (v2.6434).
             setFailedReads(jobsRes.error ? [headerSearchFailedRead('jobs', jobsRes.error, mode)] : [])
@@ -590,8 +600,10 @@ export function HeaderGlobalSearchProvider({
       ])
         .then(([jobsRes, bidsRes, estRes, customersRes, zzIds, bills]) => {
         if (cancelled) return
-        const jobs = shownJobs((jobsRes.data ?? []) as JobSearchResult[], zzIds)
+        const foundJobs = (jobsRes.data ?? []) as JobSearchResult[]
+        const jobs = shownJobs(foundJobs, zzIds)
         const customers = hideZz ? customersRes.data.filter((c) => !isZzTestName(c.name)) : customersRes.data
+        setZzHidden(countsZzHidden ? foundJobs.length - jobs.length + (customersRes.data.length - customers.length) : 0)
         const bids = (bidsRes.data ?? []) as BidSearchResult[]
         const estimates = (estRes.data ?? []) as EstimateNavSearchResult[]
         // Each read that failed names its kind; the merged rows below are whatever did answer (v2.6434).
@@ -632,7 +644,7 @@ export function HeaderGlobalSearchProvider({
       cancelled = true
       clearTimeout(t)
     }
-  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, authUserId, searchAttempt, role])
+  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, countsZzHidden, authUserId, searchAttempt, role])
 
   /** Rich-row evidence for job and bid results. `enabled` is already the office gate
    * (dev/master/assistant-like), so job evidence always uses money mode here. */
@@ -702,10 +714,11 @@ export function HeaderGlobalSearchProvider({
         openDoor,
         isMobile,
         failedReads,
+        zzHidden,
         retrySearch,
         searching,
       }) satisfies HeaderGlobalSearchContextValue,
-    [open, openSearch, closeSearch, query, setQuery, results, activeResultIndex, selectResult, fieldLookup, doorsOnly, navOverlayBackground, prefixMap, jobEvidence, bidEvidence, doorGroups, onlyGroup, openDoor, isMobile, failedReads, retrySearch, searching],
+    [open, openSearch, closeSearch, query, setQuery, results, activeResultIndex, selectResult, fieldLookup, doorsOnly, navOverlayBackground, prefixMap, jobEvidence, bidEvidence, doorGroups, onlyGroup, openDoor, isMobile, failedReads, zzHidden, retrySearch, searching],
   )
 
   return (
@@ -1013,7 +1026,19 @@ export function HeaderGlobalSearchNavLayer() {
               maxHeight: 'none',
             }}
           >
-            {ctx.fieldLookup ? GO_ANYWHERE_WORDS.modes.field.noMatches : ctx.doorsOnly ? GO_ANYWHERE_WORDS.modes.doors.noMatches : GO_ANYWHERE_WORDS.noMatches}
+            {ctx.zzHidden > 0 && qTrim.length >= MIN_HEADER_SEARCH_CHARS ? (
+              // Finding 571: rows matched and are hidden on this device. Said, with the press that shows them.
+              <span data-testid="header-search-zz-hidden">
+                {GO_ANYWHERE_WORDS.zzHidden(ctx.zzHidden)}{' '}
+                <button
+                  type="button"
+                  onClick={() => setDevShowsZzTestJobs(true)}
+                  style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, color: 'var(--text-link)', minHeight: ctx.isMobile ? 44 : undefined }}
+                >
+                  {GO_ANYWHERE_WORDS.zzShow}
+                </button>
+              </span>
+            ) : ctx.fieldLookup ? GO_ANYWHERE_WORDS.modes.field.noMatches : ctx.doorsOnly ? GO_ANYWHERE_WORDS.modes.doors.noMatches : GO_ANYWHERE_WORDS.noMatches}
           </p>
         )
       ) : null}

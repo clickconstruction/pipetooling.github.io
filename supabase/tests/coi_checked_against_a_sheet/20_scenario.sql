@@ -1,7 +1,9 @@
 -- A trade's certificate held against a job's insurance sheet (punch list #404, step 6, migration
 -- *_coi_checked_against_a_sheet). A company's certificate gains the job it was checked for, the sheet's lines it was
 -- checked against, and the lines sent back as missing. A dev alone marks one good or sends one back, only on a
--- published sheet, only for a company on a trade of that job, and never across two jobs. Every name here is made up.
+-- published sheet, only for a company on a trade of that job, and never across two jobs. Since punch list #416
+-- (migration *_coi_sent_back_stops_counting) a certificate sent back is received again, so it stops counting and the
+-- company's newest signed certificate before it counts. Every name here is made up.
 -- Everything rolls back. Raises on the first failed assertion; ends with "coi_checked_against_a_sheet PASSED". See
 -- scripts/pgtest-coi-checked-against-a-sheet.sh. Never against prod.
 \set ON_ERROR_STOP 1
@@ -146,10 +148,28 @@ UPDATE public.document_builder_sheets SET published = draft, published_sheet = '
   WHERE id = '00000000-0000-0000-0000-000000404602';
 SELECT cob.refused('marked good for a second job', $q$SELECT public.document_builder_coi_mark_good('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-000000404602', ARRAY['It is for work at 88 Mesa Road.'], DATE '2099-06-30')$q$, 'That certificate was checked for another job.');
 SELECT cob.refused('sent back for a second job', $q$SELECT public.document_builder_coi_send_back('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-000000404602', ARRAY['It is for work at 88 Mesa Road.'])$q$, 'That certificate was checked for another job.');
--- A good certificate can be sent back for its own job, after the sheet changed. It stays filed for the company.
+RESET ROLE;
+-- The company also has an older certificate the office filed by hand, good and signed before this one.
+INSERT INTO public.person_contract_documents (id, person_name, company_id, document_name, doc_type, expires_at, url, status, signed_at, contract_lineage_id, lineage_version) VALUES
+  ('00000000-0000-0000-0000-0000004046f4', 'gc-company:00000000-0000-0000-0000-0000004046e1', '00000000-0000-0000-0000-0000004046e1', 'COI (filed)', 'coi', DATE '2099-01-31', 'https://example.test/capped-older.pdf', 'signed', DATE '2020-01-15', gen_random_uuid(), 1);
+SELECT cob.same('before the send-back the newest signed certificate is the checked one', cob.past($q$SELECT id::text FROM person_contract_documents WHERE company_id = '00000000-0000-0000-0000-0000004046e1' AND doc_type = 'coi' AND status = 'signed' ORDER BY signed_at DESC NULLS LAST, created_at DESC LIMIT 1$q$), '00000000-0000-0000-0000-0000004046f1');
+-- A good certificate can be sent back for its own job, after the sheet changed. It stops counting: it is received
+-- again with no day filed, and the one before it is the company's newest signed certificate (punch list #416).
+SELECT cob.as_user('00000000-0000-0000-0000-0000004046a1'); SET LOCAL ROLE authenticated;
 SELECT public.document_builder_coi_send_back('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-000000404601', ARRAY['Umbrella: a larger made-up amount.']);
 RESET ROLE;
-SELECT cob.same('sent back again, still filed', cob.past($q$SELECT status || ' ' || cardinality(sheet_missing)::text || ' ' || (sheet_sent_back_at IS NOT NULL)::text || ' ' || cardinality(sheet_asks)::text FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'signed 1 true 2');
+SELECT cob.same('sent back after it was good, it stops counting', cob.past($q$SELECT status || ' ' || coalesce(signed_at::text, 'null') || ' ' || cardinality(sheet_missing)::text || ' ' || (sheet_sent_back_at IS NOT NULL)::text || ' ' || cardinality(sheet_asks)::text FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'received null 1 true 2');
+SELECT cob.same('the one before it counts again', cob.past($q$SELECT id::text FROM person_contract_documents WHERE company_id = '00000000-0000-0000-0000-0000004046e1' AND doc_type = 'coi' AND status = 'signed' ORDER BY signed_at DESC NULLS LAST, created_at DESC LIMIT 1$q$), '00000000-0000-0000-0000-0000004046f4');
+SELECT cob.same('the older certificate is untouched', cob.past($q$SELECT status || ' ' || signed_at::text || ' ' || coalesce(sheet_project_id::text, 'null') FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f4'$q$), 'signed 2020-01-15 null');
+-- Marked good again it counts again, filed today, and what was sent back is cleared. Then sent back once more.
+SELECT cob.as_user('00000000-0000-0000-0000-0000004046a1'); SET LOCAL ROLE authenticated;
+SELECT public.document_builder_coi_mark_good('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-000000404601', ARRAY['It is for work at 410 Sample Street.', 'Umbrella: a larger made-up amount.'], DATE '2099-06-30');
+RESET ROLE;
+SELECT cob.same('good again, filed today', cob.past($q$SELECT status || ' ' || (signed_at = public.app_today())::text || ' ' || coalesce(sheet_sent_back_at::text, 'null') FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'signed true null');
+SELECT cob.as_user('00000000-0000-0000-0000-0000004046a1'); SET LOCAL ROLE authenticated;
+SELECT public.document_builder_coi_send_back('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-000000404601', ARRAY['Umbrella: a larger made-up amount.']);
+RESET ROLE;
+SELECT cob.same('sent back again, received again', cob.past($q$SELECT status || ' ' || coalesce(signed_at::text, 'null') || ' ' || cardinality(sheet_missing)::text || ' ' || (sheet_sent_back_at IS NOT NULL)::text || ' ' || cardinality(sheet_asks)::text FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'received null 1 true 2');
 
 -- 6 · A dev in training changes nothing.
 SELECT cob.as_user('00000000-0000-0000-0000-0000004046b1'); SET LOCAL ROLE authenticated;
@@ -162,7 +182,14 @@ SELECT cob.same('the paper is as Dana left it', cob.past($q$SELECT expires_at::t
 --     training fence reads who is signed in, and RESET ROLE leaves Tara's claims in place.
 SELECT cob.as_user('00000000-0000-0000-0000-0000004046a1');
 DELETE FROM public.projects WHERE id = '00000000-0000-0000-0000-0000004046d1';
-SELECT cob.same('the certificate outlives the job', cob.past($q$SELECT status || ' ' || coalesce(sheet_project_id::text, 'null') FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'signed null');
+SELECT cob.same('the certificate outlives the job', cob.past($q$SELECT status || ' ' || coalesce(sheet_project_id::text, 'null') FROM person_contract_documents WHERE id = '00000000-0000-0000-0000-0000004046f1'$q$), 'received null');
+
+-- 8 · The rows already marked good and then sent back take the rule: the migration's own statement, on a row put
+--     in the old state by hand. A signed certificate with nothing sent back is left alone.
+UPDATE public.person_contract_documents SET status = 'signed', signed_at = DATE '2026-11-24' WHERE id = '00000000-0000-0000-0000-0000004046f1';
+UPDATE public.person_contract_documents SET status = 'received', signed_at = NULL
+  WHERE company_id IS NOT NULL AND doc_type = 'coi' AND status = 'signed' AND sheet_sent_back_at IS NOT NULL;
+SELECT cob.same('the old state is received again, and a good one is left alone', cob.past($q$SELECT string_agg(status || ' ' || coalesce(signed_at::text, 'null'), ', ' ORDER BY id) FROM person_contract_documents WHERE id IN ('00000000-0000-0000-0000-0000004046f1', '00000000-0000-0000-0000-0000004046f4')$q$), 'received null, signed 2020-01-15');
 
 DO $$ BEGIN RAISE NOTICE 'coi_checked_against_a_sheet PASSED'; END $$;
 ROLLBACK;

@@ -696,6 +696,13 @@ export const GO_ANYWHERE_CONTROL = 'go_anywhere_door'
 export const GO_ANYWHERE_WORDS = {
   placeholder: 'Jobs, bids, customers, pages, settings, guides…',
   noMatches: 'No matches. The box looks in jobs, bids, estimates, customers, pages, settings and guides.',
+  /**
+   * Nothing is shown, and ZZ test rows that match are hidden on this device (finding 571). Only a dev can meet it:
+   * a dev's device hides ZZ test jobs until the Pipeline's switch shows them, and every other role never sees them.
+   * The line says what is hidden, and its press shows them, so it is not read as a search that found nothing.
+   */
+  zzHidden: (n: number): string => `Nothing shown. ${n === 1 ? '1 ZZ test row matches and is' : `${n} ZZ test rows match and are`} hidden on this device.`,
+  zzShow: 'Show ZZ test jobs',
   recent: 'Recent',
   recentHint: 'on this device',
   allKinds: 'All kinds',

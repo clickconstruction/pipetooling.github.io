@@ -26,9 +26,9 @@ describe('contractWindowWays — the plan', () => {
 })
 
 describe('contractWindowWays — the sentence and the button', () => {
-  const base = { recipientName: 'Sam Sample', email: 'sam@example.com', phone: '', textToo: false, remindersEnabled: true, fromAddress: 'office@clickplumbing.com', paperSend: 'download' as const }
+  const base = { recipientName: 'Sam Sample', email: 'sam@example.com', phone: '', textToo: false, remindersEnabled: true, fromAddress: 'office@clickplumbing.example', paperSend: 'download' as const }
   it('a link: to whom, from where, with what reminders; by text when there is only a mobile; nothing without either', () => {
-    expect(windowWaySentence({ ...base, way: 'link' })).toBe('Emails sam@example.com a Review & sign link from office@clickplumbing.com. Reminders every 3 days until signed, up to 3.')
+    expect(windowWaySentence({ ...base, way: 'link' })).toBe('Emails sam@example.com a Review & sign link from office@clickplumbing.example. Reminders every 3 days until signed, up to 3.')
     expect(windowWaySentence({ ...base, way: 'link', remindersEnabled: false })).toContain('No reminders.')
     expect(windowWaySentence({ ...base, way: 'link', phone: '512-555-0100', textToo: true })).toContain('texts 512-555-0100 the same link from the company number')
     expect(windowWaySentence({ ...base, way: 'link', email: '', phone: '512-555-0100' })).toBe('Opens the customer’s box with the Review & sign link, to text 512-555-0100 from the company number. Add an email for reminders and their signed copy.')

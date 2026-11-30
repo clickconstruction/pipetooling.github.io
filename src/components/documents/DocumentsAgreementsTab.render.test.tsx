@@ -30,6 +30,8 @@ const io = vi.hoisted(() => ({
   facts: [] as string[],
   sends: [] as Array<Record<string, unknown>>,
   sendFail: null as null | Error,
+  /** The ask a saved paper's facts carry when its copy holds older words than the library (change 3). */
+  wordingAsk: null as null | { docId: string; source: Record<string, unknown> },
   reminderSwitch: false,
   reminders: {} as Record<string, Record<string, unknown>>,
   reminderReads: [] as string[][],
@@ -99,7 +101,7 @@ vi.mock('../../lib/documents/agreementsLedgerIo', () => ({
 vi.mock('../../lib/contracts/personPaperSendIo', () => ({
   readPersonPaperSendFacts: async (documentId: string) => {
     io.facts.push(documentId)
-    return { target: { personName: 'Bryce Tolland', documentName: 'Referral partner agreement' }, initialEmail: 'bryce@example.com', personId: null, sender: null }
+    return { target: { personName: 'Bryce Tolland', documentName: 'Referral partner agreement' }, initialEmail: 'bryce@example.com', personId: null, sender: null, ...(io.wordingAsk ? { wordingAsk: io.wordingAsk } : {}) }
   },
   sendPersonPaperForSignature: async (input: Record<string, unknown>) => {
     io.sends.push(input)
@@ -120,9 +122,10 @@ vi.mock('./PaperPartyAddToList', () => ({
   ),
 }))
 vi.mock('../contracts/ContractSendWindow', () => ({
-  ContractSendWindow: (p: { again?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
+  ContractSendWindow: (p: { again?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
     <div data-testid="send-window">
       {`${p.again ? 'again' : 'first'}|${p.docId}|${p.target?.personName}|${p.target?.documentName}|${p.initialEmail}`}
+      <span data-testid="send-window-wording">{p.wordingAsk ? `asks ${p.wordingAsk.docId} ${p.wordingAsk.source.signingBodyHtml}` : 'asks nothing'}</span>
       <button type="button" onClick={() => p.onSent({ docId: p.docId ?? '', emailed: true, planKind: null })}>
         fake send
       </button>
@@ -196,6 +199,7 @@ beforeEach(() => {
   io.facts = []
   io.sends = []
   io.sendFail = null
+  io.wordingAsk = null
   io.reminderSwitch = false
   io.reminders = {}
   io.reminderReads = []
@@ -503,6 +507,24 @@ describe('DocumentsAgreementsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'fake send' }))
     await waitFor(() => expect(screen.queryByTestId('send-window')).toBeNull())
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
+  })
+
+  it('Send again hands the window the ask when the copy holds older words than the library, and nothing when it does not', async () => {
+    io.rows = [waitingPaper()]
+    io.wordingAsk = { docId: 'd2', source: { kind: 'book', appliedTemplateDocumentId: 'book-1', signingBodyHtml: '<p>Today’s placeholder words.</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } }
+    const first = renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window-wording')).textContent).toBe('asks d2 <p>Today’s placeholder words.</p>')
+    // Opening the window writes no words and sends nothing: the press in the window does.
+    expect(io.sends).toEqual([])
+    first.unmount()
+
+    io.wordingAsk = null
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window-wording')).textContent).toBe('asks nothing')
   })
 
   it('Copy the signing link asks first, makes the link with nothing emailed, copies it, and reads again', async () => {

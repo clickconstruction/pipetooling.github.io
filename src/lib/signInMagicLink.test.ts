@@ -10,7 +10,7 @@ import {
 
 describe('normalizeSignInEmail', () => {
   it('trims and lowercases', () => {
-    expect(normalizeSignInEmail('  Wendi@ClickPlumbing.com ')).toBe('wendi@clickplumbing.com')
+    expect(normalizeSignInEmail('  Perla@ClickPlumbing.example ')).toBe('perla@clickplumbing.example')
   })
 })
 

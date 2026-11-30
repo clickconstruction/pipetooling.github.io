@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pairKeys, type PlaceAnswer } from './lookAlikes'
-import { PAPER_SITE_WORDS, SITE_ADDRESS_MAX, SITE_KEY_MAX, SITE_PRINTED_WORDS, SITE_PRINT_BOX_LABEL, SITE_PRINT_HINTS, sitePrintBox, sitePrintsAtSend, type SitePrintReady, paperSiteColumns, paperSiteLabel, paperSiteOfEntry, paperSiteRowNote, paperSiteSentence, rowIsForSite, rowNamesNoSite, paperSiteNote, developmentIdsOfRows, rowsForSite, signedForSiteWords, siteKeysOfAddress, type PaperSite, type PaperSiteRow, personSitePlan } from './paperSite'
+import { PAPER_SITE_WORDS, SITE_ADDRESS_MAX, SITE_KEY_MAX, SITE_PRINTED_WORDS, SITE_PRINT_BOX_LABEL, SITE_PRINT_HINTS, sitePrintBox, sitePrintsAtSend, type SitePrintReady, paperSiteColumns, paperSiteLabel, paperSiteOfEntry, paperSiteRowNote, paperSiteSentence, rowIsForSite, rowNamesNoSite, paperSiteNote, developmentIdsOfRows, rowsForSite, signedForSiteWords, siteItself, siteKeysOfAddress, type PaperSite, type PaperSiteRow, personSitePlan } from './paperSite'
 import { normalizeAddressKey } from '../developments/notInIt'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
@@ -146,6 +146,29 @@ describe('rowIsForSite', () => {
     expect(rowIsForSite(atQuarry, { ...ranch, addressKeys: new Set<string>() })).toBe(false)
   })
 
+  it('an address in a development matches a row that names that development, and no other development (punch list #439)', () => {
+    // A paper sent from the development's page names the development alone, and covers every address in it.
+    const inRanch: PaperSite = { kind: 'address', key: key(QUARRY), address: QUARRY, development: { id: 'd1', name: 'Old Quarry Ranch' } }
+    expect(rowIsForSite(atRanch, inRanch)).toBe(true)
+    expect(rowIsForSite(atQuarry, inRanch)).toBe(true)
+    expect(rowIsForSite({ site_development_id: 'd2' }, inRanch)).toBe(false)
+    expect(rowIsForSite(atBarn, inRanch)).toBe(false)
+    expect(rowIsForSite(none, inRanch)).toBe(false)
+    // An address in no development is as it was: a development's paper is not its paper.
+    expect(rowIsForSite(atRanch, site(QUARRY))).toBe(false)
+  })
+
+  it('an address as itself leaves its development out, and any other site is handed back as it came', () => {
+    const inRanch: PaperSite = { kind: 'address', key: key(QUARRY), address: QUARRY, development: { id: 'd1', name: 'Old Quarry Ranch' } }
+    expect(siteItself(inRanch)).toEqual({ kind: 'address', key: key(QUARRY), address: QUARRY })
+    expect(rowIsForSite(atRanch, siteItself(inRanch))).toBe(false)
+    expect(rowIsForSite(atQuarry, siteItself(inRanch))).toBe(true)
+    const plain = site(QUARRY)
+    expect(siteItself(plain)).toBe(plain)
+    expect(siteItself(ranch)).toBe(ranch)
+    expect(siteItself(null)).toBeNull()
+  })
+
   it('picks the rows of a list that are for a site', () => {
     const rows: Array<PaperSiteRow & { id: string }> = [
       { id: 'a', ...none },
@@ -267,6 +290,24 @@ describe('a roster sub’s own paper for a site (punch list #439)', () => {
     expect(plan([doc('signed-there', { status: 'signed', site_address_key: key(QUARRY), signed_at: '2026-11-21' })], withKeys).signed?.id).toBe('signed-there')
     // Without the keys it is a paper for another site, and a new row is planned: the fault this mends.
     expect(plan([doc('at-address', { status: 'sent', site_address_key: key(QUARRY) })], site).plan.kind).toBe('insert')
+  })
+  it('an address in a development: a signature on the development’s paper stops the send, and its copy that is out goes again', () => {
+    const inRow: PaperSite = { kind: 'address', key: key(QUARRY), address: QUARRY, development: { id: 'dev-1', name: 'Larkspur Row' } }
+    expect(plan([doc('signed-dev', { status: 'signed', site_development_id: 'dev-1', signed_at: '2026-11-21' })], inRow).signed?.id).toBe('signed-dev')
+    const out = plan([doc('out-dev', { status: 'sent', site_development_id: 'dev-1', sent_at: '2026-11-22T15:00:00Z' })], inRow)
+    expect(out.signed).toBeNull()
+    expect(out.plan).toMatchObject({ kind: 'reuse', docId: 'out-dev' })
+    // Another development's paper is nothing to this address.
+    expect(plan([doc('other', { status: 'signed', site_development_id: 'dev-2', signed_at: '2026-11-21' })], inRow)).toMatchObject({ signed: null, existing: null })
+  })
+  it('an address in a development: the development’s copy that was never sent is not filled in for the address', () => {
+    const inRow: PaperSite = { kind: 'address', key: key(QUARRY), address: QUARRY, development: { id: 'dev-1', name: 'Larkspur Row' } }
+    // It names no address, so the address's own settings have nowhere to go on it: a new row is planned.
+    const out = plan([doc('made-dev', { status: 'unsent', site_development_id: 'dev-1' })], inRow)
+    expect(out.existing).toBeNull()
+    expect(out.plan.kind).toBe('insert')
+    // The address's own row that was never sent is filled in, as before.
+    expect(plan([doc('made-here', { status: 'unsent', site_address_key: key(QUARRY) })], inRow).existing?.id).toBe('made-here')
   })
   it('with no site named, only the copies that name no site count', () => {
     const out = plan([doc('here', { status: 'sent', site_development_id: 'dev-1' })], null)

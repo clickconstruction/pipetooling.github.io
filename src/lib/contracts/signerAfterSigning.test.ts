@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SIGNER_DONE_WORDS, signerHasNoAppDoor } from './signerAfterSigning'
+import { SIGNER_DONE_WORDS, signerHasNoAppDoor, SIGNED_COPY_SENT_WORDS, signedCopyWords } from './signerAfterSigning'
 
 describe('signerHasNoAppDoor (finding 516)', () => {
   it('an outside signer and a customer are offered no press into the app', () => {
@@ -25,5 +25,13 @@ describe('signerHasNoAppDoor (finding 516)', () => {
 
   it('the words are plain', () => {
     expect(plainWordsFailures(SIGNER_DONE_WORDS)).toEqual([])
+  })
+})
+
+describe('signedCopyWords: a signed copy is promised only when it went (finding 516)', () => {
+  it('says the copy was emailed for sent, and nothing for any other answer', () => {
+    expect(signedCopyWords('sent')).toBe('We emailed you a signed copy.')
+    for (const answer of ['not_sent', 'pending', undefined, null, '', true, 'SENT', { sent: true }]) expect(signedCopyWords(answer), String(answer)).toBe('')
+    expect(SIGNED_COPY_SENT_WORDS).toBe('We emailed you a signed copy.')
   })
 })

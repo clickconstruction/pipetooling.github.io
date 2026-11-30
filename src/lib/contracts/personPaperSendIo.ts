@@ -6,7 +6,8 @@
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import type { QuickSendPlan } from '../contractsQuickSend'
+import type { QuickSendBookRow, QuickSendPlan } from '../contractsQuickSend'
+import { wordingAskForCopy, type QuickSendWordingAsk } from '../contractsSendWording'
 import { onePersonIdForName, rosterEmailForName, sendWindowSender, type PersonPaperSendResult, type SendRosterPerson, type SendRosterUser } from './personPaperSend'
 import { isPartyPaperName } from './paperParty'
 import type { SendWindowParty } from '../documents/paperPartyPick'
@@ -163,6 +164,11 @@ export type PersonPaperSendFacts = {
   party?: SendWindowParty
   personId: string | null
   sender: { name: string; email: string } | null
+  /**
+   * The saved copy holds words that differ from the Contract library's today (the contract editor's change 3): the
+   * window then asks which words go. Read with a saved paper only; absent or null asks nothing.
+   */
+  wordingAsk?: QuickSendWordingAsk | null
 }
 
 /**
@@ -199,8 +205,11 @@ export async function readSenderFacts(currentUserId: string | null | undefined):
  * paper the caller cannot read throws.
  */
 export async function readPersonPaperSendFacts(documentId: string, currentUserId: string | null | undefined): Promise<PersonPaperSendFacts> {
-  const doc = await readPaperSendRow(documentId)
+  const doc = await readPaperSendRow(documentId, true)
   const kept = keptSignerOf(doc)
+  // Which words go: the copy's own against the library's of today. A copy with no words of its own asks nothing, and
+  // the library is not read for it.
+  const wordingAsk = await readWordingAsk(documentId, doc)
   if (isPartyPaperName(doc.person_name)) {
     // A party's paper is filed under a stored name, which is nobody's on the roster: the window opens on who signed for
     // it and the address it went to, and names the party the paper keeps.
@@ -213,11 +222,29 @@ export async function readPersonPaperSendFacts(documentId: string, currentUserId
       personId: null,
       sender: await readSenderFacts(currentUserId),
       party: { name: partyName, unlisted: false, keepWith: null },
+      wordingAsk,
     }
   }
   const facts = await readPersonSendFactsByName(doc.person_name ?? '', doc.document_name ?? '', currentUserId)
   // The roster's address opens the window, as before. With none on the roster, the address the paper last went to does.
-  return { ...facts, initialEmail: facts.initialEmail || kept.email, signerName: kept.name, signerTitle: kept.title }
+  return { ...facts, initialEmail: facts.initialEmail || kept.email, signerName: kept.name, signerTitle: kept.title, wordingAsk }
+}
+
+/** The library's columns a send reads to find today's wording of one paper. */
+const WORDING_BOOK_COLUMNS = 'id, document_name, book_body_html, book_body_format, canonical_document_url, form_template_id, book_version_date, updated_at'
+
+/**
+ * Whether a saved copy's words differ from the library's today, for a screen that holds neither list. The library is
+ * read by the copy's own paper name, and only for an unsigned copy that has words. A read that fails throws: a window
+ * that could not ask would send the older words and say nothing.
+ */
+async function readWordingAsk(documentId: string, doc: PaperSendRow): Promise<QuickSendWordingAsk | null> {
+  if (doc.status === 'signed' || !(doc.signing_body_html ?? '').trim()) return null
+  const book = await withSupabaseRetry(async () => supabase.from('contract_template_documents').select(WORDING_BOOK_COLUMNS).eq('document_name', doc.document_name), 'read the Contract library’s words for this paper')
+  return wordingAskForCopy({
+    copy: { id: documentId, document_name: doc.document_name, status: doc.status ?? '', signing_body_html: doc.signing_body_html ?? null, signing_body_format: doc.signing_body_format ?? '' },
+    templateDocuments: (book ?? []) as unknown as QuickSendBookRow[],
+  })
 }
 
 /** The signer a paper kept from its last send (punch list #403): '' for each word it never kept. */
@@ -229,12 +256,25 @@ export async function readKeptSigner(documentId: string): Promise<KeptSigner> {
 }
 
 /** What a send reads of a saved paper: who it is filed under, and the signer it kept from its last send. */
-type PaperSendRow = { person_name: string; document_name: string; signer_name: string | null; signer_title: string | null; signer_email: string | null; party_name: string | null }
+type PaperSendRow = {
+  person_name: string
+  document_name: string
+  signer_name: string | null
+  signer_title: string | null
+  signer_email: string | null
+  party_name: string | null
+  /** Where the copy stands and the words it holds: what **Send again** compares with the library's (change 3). */
+  status?: string | null
+  signing_body_html?: string | null
+  signing_body_format?: string | null
+}
 // The signer's columns join the generated types with the push's types PR; until then the list is a plain string.
 const PAPER_SEND_COLUMNS: string = 'person_name, document_name, signer_name, signer_title, signer_email, party_name'
+/** With the copy's own words, for the one read that compares them. The kept signer's read leaves them where they are. */
+const PAPER_SEND_COLUMNS_WITH_WORDS: string = `${PAPER_SEND_COLUMNS}, status, signing_body_html, signing_body_format`
 
-async function readPaperSendRow(documentId: string): Promise<PaperSendRow> {
-  const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select(PAPER_SEND_COLUMNS).eq('id', documentId).single(), 'read the paper')
+async function readPaperSendRow(documentId: string, withWords = false): Promise<PaperSendRow> {
+  const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select(withWords ? PAPER_SEND_COLUMNS_WITH_WORDS : PAPER_SEND_COLUMNS).eq('id', documentId).single(), 'read the paper')
   return row as unknown as PaperSendRow
 }
 

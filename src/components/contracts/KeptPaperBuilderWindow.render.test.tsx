@@ -176,6 +176,66 @@ describe('KeptPaperBuilderWindow', () => {
     expect(words.textContent).toContain('Placeholder: ask before a photo.')
   })
 
+  it('part 3: one tick, and the keep also makes the form an outside company fills in, in the same packet', async () => {
+    const makeForm = vi.fn(async () => ({ bookEntryId: 'form-entry' }))
+    const io = fakeIo({ makeForm })
+    const onKept = vi.fn()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={onKept} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    // The tick starts off, and the press is the plain keep.
+    const tick = screen.getByLabelText('Make its form too') as HTMLInputElement
+    expect(tick.checked).toBe(false)
+    expect(keepPress().disabled).toBe(false)
+    fireEvent.click(tick)
+    // Ticked, the press says what it now does, and is held until our name is typed.
+    const ready = () => screen.getByRole('button', { name: 'Keep it, ready to send' }) as HTMLButtonElement
+    expect(ready().disabled).toBe(true)
+    expect(screen.getByText('Type our name as the paper should say it.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Our name on the paper'), { target: { value: 'Tall Pine Plumbing (sample)' } })
+    expect(ready().disabled).toBe(false)
+    fireEvent.click(ready())
+    await waitFor(() => expect(makeForm).toHaveBeenCalledTimes(1))
+    // The paper is written first, then its form, made from the very words read on the screen.
+    expect(io.keep).toHaveBeenCalledTimes(1)
+    const kept = vi.mocked(io.keep).mock.calls[0]!
+    expect(makeForm).toHaveBeenCalledWith({
+      packetId: kept[0],
+      formName: `${kept[1].document_name} (form)`,
+      title: 'ZZ Test built paper',
+      paragraphs: ['1. Placeholder: secrecy lasts one year, for Ridgeway Sample Holdings.', '2. Placeholder: ask before a photo.'],
+      company: 'Tall Pine Plumbing (sample)',
+      tags: ['secrecy', `kept-from:${DEMO_BUILT_ID}`, 'kept-revision:3', 'kept-level:Standard'],
+    })
+    expect(await screen.findByText(`${kept[1].document_name} is kept in the Contract library. Its form, ${kept[1].document_name} (form), is ready to send.`)).toBeTruthy()
+    expect(onKept).toHaveBeenCalledWith('kept-new')
+  })
+
+  it('a form that fails never takes the paper back: the paper is kept, and the reason is said', async () => {
+    const io = fakeIo({ makeForm: vi.fn(async () => Promise.reject(new Error('new row violates row-level security policy'))) })
+    const onKept = vi.fn()
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={onKept} io={io} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    fireEvent.click(screen.getByLabelText('Make its form too'))
+    fireEvent.change(screen.getByLabelText('Our name on the paper'), { target: { value: 'Tall Pine Plumbing (sample)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it, ready to send' }))
+    expect(await screen.findByText(/is kept\. Its form was not made: new row violates row-level security policy\. A dev or the controller can make it from the Contract library’s Forms tab\./)).toBeTruthy()
+    expect(io.keep).toHaveBeenCalledTimes(1)
+    expect(onKept).toHaveBeenCalledWith('kept-new')
+  })
+
+  it('a caller with no way to make a form draws no tick', async () => {
+    renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow()]} onClose={() => {}} onKept={() => {}} io={fakeIo()} />)
+    await screen.findByText('Pick the level this site’s paper should express.')
+    walkToReview()
+    typeBlank('The protected party', 'Ridgeway Sample Holdings')
+    expect(screen.queryByTestId('kept-paper-form')).toBeNull()
+    expect(keepPress().disabled).toBe(false)
+  })
+
   it('a revision an attorney read says so, in green words', async () => {
     const io = fakeIo({ readBuilt: vi.fn(async () => demoBuilt({ readRevision: 3 })) })
     renderWithProviders(<KeptPaperBuilderWindow book={[demoBuiltRow(3)]} onClose={() => {}} onKept={() => {}} io={io} />)

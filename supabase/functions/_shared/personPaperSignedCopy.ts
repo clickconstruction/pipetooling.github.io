@@ -11,7 +11,7 @@
  * under vitest. This file is the storage, the row and the send. pdf-lib is passed in by the function that loads it.
  */
 import type { PdfLibLike } from './jobContractPdf.ts'
-import { buildPersonPaperPdf, paperAuditLine, paperMakesAPdf, paperParagraphs, paperPdfPath } from './personPaperPdf.ts'
+import { buildPersonPaperPdf, paperAsSentLine, paperAuditLine, paperMakesAPdf, paperParagraphs, paperPdfPath } from './personPaperPdf.ts'
 import { buildSignedCopyEmail, signedCopyFileName, signedCopyHold, type SignedCopyHold } from './personPaperSignedCopyEmail.ts'
 import { isPartyPaperName, paperWord, partyFileWords, signerEmailWord } from './paperSigner.ts'
 import { isCompanyPaperName } from './companyPaper.ts'
@@ -87,6 +87,14 @@ function consentLabel(iso: string | null): string | null {
   return `${new Intl.DateTimeFormat('en-US', { timeZone: APP_CALENDAR_TZ, dateStyle: 'medium', timeStyle: 'short' }).format(at)} CT`
 }
 
+/** The day a paper went, in the app's own calendar: *Nov 5, 2026*. Null when there is no day to read. */
+export function sentDayLabel(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return null
+  return new Intl.DateTimeFormat('en-US', { timeZone: APP_CALENDAR_TZ, dateStyle: 'medium' }).format(at)
+}
+
 async function bytesOf(blob: unknown): Promise<Uint8Array | null> {
   if (!blob || typeof (blob as Blob).arrayBuffer !== 'function') return null
   return new Uint8Array(await (blob as Blob).arrayBuffer())
@@ -121,6 +129,28 @@ export async function drawPaperPdf(admin: Admin, lib: PdfLibLike, row: SignedPap
       recordId: `P-${row.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
     },
   })
+}
+
+/**
+ * The PDF of a paper that is out and not signed, as it went: the same letterhead and words, no signature block, and a
+ * closing line with the day it was sent. Drawn each time and kept nowhere, since the words of a paper that waits can
+ * still change. `sentAt` is the row's `sent_at`.
+ */
+export function drawPaperPdfAsSent(lib: PdfLibLike, row: SignedPaperRow, sentAt: string | null | undefined): Promise<Uint8Array> {
+  const company = [PORTAL_COMPANY.phone, PORTAL_COMPANY.email].filter(Boolean).join('  ·  ')
+  return buildPersonPaperPdf(lib, {
+    title: row.document_name,
+    company: PORTAL_COMPANY.name,
+    companyLine: company || null,
+    forWords: paperPdfForWords(row),
+    paragraphs: withSitePrintLine(paperParagraphs(row), row),
+    asSent: { line: paperAsSentLine(sentDayLabel(sentAt)) },
+  })
+}
+
+/** A PDF's bytes as base64, for an answer that hands the file itself. */
+export function paperPdfBase64(bytes: Uint8Array): string {
+  return base64Of(bytes)
 }
 
 /**

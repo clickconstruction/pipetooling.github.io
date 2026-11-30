@@ -19,6 +19,7 @@ import {
   signInHrefCarrying,
   waitingReturnAddress,
 } from '../lib/signInReturnAddress'
+import { signInWaitingLine } from '../lib/signInWaitingLine'
 
 /** The address a signed-out visitor asked for, if one is waiting: this page's own `?next=`, else the stored one. */
 function waitingAddress(): string | null {
@@ -62,6 +63,8 @@ export default function SignIn() {
   // Continue with Google (v2.8670, punch list #447): shown only while the project has Google switched on.
   const [googleOn, setGoogleOn] = useState(false)
   const [googleError, setGoogleError] = useState<string | null>(null)
+  /** Read once, as the page opens: the place asked for does not change while the person signs in. */
+  const [waitingLine] = useState<string | null>(() => signInWaitingLine(waitingAddress()))
   const [googleLeaving, setGoogleLeaving] = useState(false)
 
   useEffect(() => {
@@ -144,30 +147,22 @@ export default function SignIn() {
       return
     }
     localStorage.setItem('signin_email', email)
-    // Hard reload to clear cache (avoids stale data, service worker cache). With an address waiting (v2.7182) the
-    // reload is onto this page carrying it, never onto wherever the app has moved to by now: a page that opens a
-    // one-shot door from its address has already taken the door off, and a plain reload would lose it.
-    const reload = () => {
-      if (back) window.location.replace(back)
-      else location.reload()
-    }
-    if (typeof caches !== 'undefined') {
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-        .then(reload, reload)
-    } else {
-      reload()
-    }
+    // A reload, so the app starts over with the new session. It clears nothing off the device (v2.8990, punch
+    // list #455): the caches hold the app's built files alone, and deleting them here left the service worker in
+    // charge of an empty cache, so the phone held nothing for a day with no signal until the next deploy. A newer
+    // build is found by `UpdatePrompt`, as on any load. With an address waiting (v2.7182) the reload is onto this
+    // page carrying it, never onto wherever the app has moved to by now: a page that opens a one-shot door from
+    // its address has already taken the door off, and a plain reload would lose it.
+    if (back) window.location.replace(back)
+    else location.reload()
   }
 
   async function handleGoogle() {
     setGoogleError(null)
     setGoogleLeaving(true)
     const redirectTo = googleRedirectTo(window.location.origin, waitingAddress())
-    // The page leaves for Google and loads again on the way back. Clearing the caches first means that load is
-    // the current build, as the hard reload after a password sign-in is.
-    if (typeof caches !== 'undefined') {
-      await caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => undefined)
-    }
+    // The page leaves for Google and loads again on the way back. Nothing is cleared off the device first
+    // (v2.8990): that load is answered by the files the device holds, and `UpdatePrompt` finds a newer build.
     const { error: err } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } })
     if (err) {
       setGoogleLeaving(false)
@@ -275,6 +270,12 @@ export default function SignIn() {
             </div>
           )}
           {googleError ? <p className="auth-public-landing__signin-error" role="alert">{googleError}</p> : null}
+          {/* Finding 555: a guide's share link lands here signed out, and the page said nothing of the guide. */}
+          {waitingLine ? (
+            <p role="status" data-testid="sign-in-waiting" style={{ margin: '0 0 0.75rem', fontSize: '0.9375rem', fontWeight: 600 }}>
+              {waitingLine}
+            </p>
+          ) : null}
           <form className="auth-public-landing__signin-form" onSubmit={handleSubmit}>
             <div className="auth-public-landing__signin-field">
               <input
