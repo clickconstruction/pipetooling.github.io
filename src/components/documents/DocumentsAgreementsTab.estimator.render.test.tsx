@@ -177,7 +177,7 @@ describe('DocumentsAgreementsTab · an estimator', () => {
     const presses = Array.from(lines[1]?.querySelectorAll('button, a') ?? [])
     expect(presses.map((b) => b.textContent)).toEqual(['Site secrecy agreement'])
     expect(screen.queryByRole('button', { name: /^Send again(,|$)/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Copy the signing link(,|$)/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Show the signing link(,|$)/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Take back(,|$)/ })).toBeNull()
     expect(screen.queryByTestId('signed-record-window')).toBeNull()
   })

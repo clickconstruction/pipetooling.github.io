@@ -7,7 +7,7 @@
  * the name and the title with the address.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { stubPhoneWidth } from '../../test/phoneWidth'
 import { ContractSendWindow } from './ContractSendWindow'
@@ -426,6 +426,20 @@ describe('ContractSendWindow · an email that did not go (punch list #439)', () 
     writeText.mockRejectedValueOnce(new Error('denied'))
     fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
     await waitFor(() => expect(screen.getByTestId('contract-send-link-note').textContent).toBe('The link is in the box. Select it and copy it by hand.'))
+  })
+
+  it('the link that was made is drawn as a code too, for someone standing there to scan (punch list #458)', async () => {
+    io.notEmailed = 'Resend 500'
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    // No link, no code: nothing is drawn before a send makes one.
+    expect(screen.queryByTestId('signing-link-code')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    const block = await screen.findByTestId('contract-send-not-emailed')
+    expect(block.textContent).toContain('Or let them scan this code and sign on their own phone.')
+    expect(within(block).getByTestId('signing-link-code')).toBeTruthy()
+    expect(within(block).getByRole('img', { name: /^Signing code for / })).toBeTruthy()
+    // Drawing the code makes no new link.
+    expect(io.sends).toHaveLength(1)
   })
 
   it('a second press sends the same paper again, and a mail that goes closes the window as sent', async () => {

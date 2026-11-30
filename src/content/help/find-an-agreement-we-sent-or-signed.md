@@ -2,7 +2,7 @@
 title: find an agreement we sent or signed
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: agreements, trade company, add to a list, agreement, contract, contracts, warranty, their paper, subcontract, signed paper, work order, staff agreement, sub agreement, partner agreement, documents tab, waiting on a signature, voided, find a contract, signed, sent, send again, resend, signing link, copy the link, chase, send a paper, send for signature, contract library, contract book, write a paper, packet, outside company, supply house, vendor, customer, who is it with, not on a list, take back, sent by mistake, delete a paper, signer, w-9, certificate, papers section, papers with this customer, not sent, estimator, read only
+keywords: agreements, trade company, add to a list, agreement, contract, contracts, warranty, their paper, subcontract, signed paper, work order, staff agreement, sub agreement, partner agreement, documents tab, waiting on a signature, voided, find a contract, signed, sent, send again, resend, signing link, copy the link, show the signing link, qr code, scan a code, sign on their phone, chase, send a paper, send for signature, contract library, contract book, write a paper, packet, outside company, supply house, vendor, customer, who is it with, not on a list, take back, sent by mistake, delete a paper, signer, w-9, certificate, papers section, papers with this customer, not sent, estimator, read only
 where: /documents?tab=agreements
 ---
 The Agreements tab lists every agreement in one place. It holds job contracts, warranties, a GC's own paper, staff and sub agreements, partner agreements and sub work orders. It also holds a paper sent to a customer or a supply house.
@@ -71,7 +71,7 @@ Press **Waiting on a signature** in the second row. The number on that chip is h
 This is the list to chase. A staff, sub or partner paper that waits has two presses on its line.
 
 :::example A line that waits
-{{chip:yellow|Staff}} **Employee handbook**, with Priya Nair. {{chip:yellow|never opened}} Sent Nov 3. {{button:outline|Send again}} {{button:outline|Copy the signing link}}
+{{chip:yellow|Staff}} **Employee handbook**, with Priya Nair. {{chip:yellow|never opened}} Sent Nov 3. {{button:outline|Send again}} {{button:outline|Show the signing link}}
 :::
 
 ## Send a waiting paper again
@@ -99,16 +99,39 @@ Some copies hold words that are in no version of the paper. That happens when th
 
 The window asks only for a paper of words. A link, a form and a paper built from clauses are not asked about.
 
-## Copy a signing link to text
+## Show a signing link, to text or to scan
 
-Use this when the person reads texts and not email.
+Use this when the person reads texts and not email. Use it also when the person is standing with you.
 
-1. Press **Copy the signing link** on the paper's line.
+1. Press **Show the signing link** on the paper's line.
 2. Read the note. The note says the link sent before stops working.
-3. Press **Make and copy the link**.
-4. Paste the link into a text to the person.
+3. Press **Make the link**. The **Signing link** window opens.
+4. Press **Copy the link**, and paste the link into a text to the person.
 
 Nothing is emailed. The link works for 14 days.
+
+## Let someone scan a code and sign
+
+The **Signing link** window also draws the link as a code. A phone's camera reads it.
+
+1. Open the window, as above.
+2. Turn your screen to the person.
+3. Ask them to point their phone's camera at the code. The paper opens on their phone.
+4. Watch the line under the code. You press nothing.
+
+:::example What the line says
+{{chip:yellow|Waiting}} Nobody has opened it yet.
+
+{{chip:blue|Opened 2:14 PM}} Lena Park opened the paper. It is not signed yet.
+
+{{chip:green|Signed by Lena Park}} Signed Nov 30 at 2:16 PM.
+:::
+
+The window reads the paper every few seconds while it is open. The list behind it reads again when they sign.
+
+A press outside the window does not close it. Press **Close** when you are done.
+
+The window cannot be opened a second time on the same link. Press **Show the signing link** again for a new one. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
 
 ## Let the app remind them
 
@@ -135,7 +158,7 @@ A waiting paper's line shows the count and the next day.
 
 The line then reads *Reminders off*. Press **Turn reminders on** to start them again. The next reminder goes 3 days later.
 
-**Copy the signing link** also stops that paper's reminders. You have the link, so the chase is yours.
+**Show the signing link** also stops that paper's reminders. You have the link, so the chase is yours.
 
 An outside company's paper is never reminded by the app. A person who left the team is not reminded.
 
@@ -375,7 +398,7 @@ The paper is deleted and its line leaves the list. The signing link stops workin
 Someone who opens the old link reads that it no longer works. The page tells them to ask the office for a new link.
 
 :::example A waiting paper with an outside company
-{{chip:yellow|never opened}} Sent Nov 18 {{button:outline|Send again}} {{button:outline|Copy the signing link}} {{button:outline|Take back}}
+{{chip:yellow|never opened}} Sent Nov 18 {{button:outline|Send again}} {{button:outline|Show the signing link}} {{button:outline|Take back}}
 :::
 
 A signed paper has no **Take back**. It is the record of what was agreed, so it is kept.
@@ -405,7 +428,7 @@ The **Not sent** chip is in the second row. It shows only while such a paper exi
 
 The line then reads *never opened*. It moves under **Waiting on a signature**.
 
-Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Copy the signing link** to hand the link over yourself.
+Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Show the signing link** to hand the link over yourself.
 
 :::example A paper that was never sent
 {{chip:blue|Supply house}} {{chip:gray|W-9}} **W-9**, with Tallgrass Supply Co. {{chip:gray|not sent}} Made Nov 21. {{button:outline|Send}} {{button:outline|Take back}}
