@@ -85,6 +85,11 @@ type LoadPayload = {
    * above the paper, and sent back with the signature so it is taken only from a page that showed it.
    */
   site_address: string | null
+  /**
+   * What this page showed in a plain paper's blanks, sealed by the signer's function (punch list #457, step 2d); null
+   * for a paper with no blank. Sent back with the signature, so the copy keeps only values its signer read.
+   */
+  blank_seal: string | null
 }
 
 export default function ContractAccept() {
@@ -185,7 +190,9 @@ export default function ContractAccept() {
             headers: await publicFunctionHeaders(sample),
           },
         )
-        const json = (await res.json()) as Omit<LoadPayload, 'form' | 'says' | 'site_address'> & {
+        const json = (await res.json()) as Omit<LoadPayload, 'form' | 'says' | 'site_address' | 'blank_seal'> & {
+          /** Absent from a function older than blanks: the page then hands none back. */
+          blank_seal?: unknown
           form?: FormPayload | null
           /** Absent from a function older than the box that prints it: the page then shows none. */
           site_address?: unknown
@@ -227,6 +234,7 @@ export default function ContractAccept() {
           canonical_document_url: json.canonical_document_url ?? null,
           clause_paper: json.clause_paper && typeof json.clause_paper.revision === 'number' ? json.clause_paper : null,
           site_address: typeof json.site_address === 'string' && json.site_address.trim() ? json.site_address.trim() : null,
+          blank_seal: typeof json.blank_seal === 'string' && json.blank_seal ? json.blank_seal : null,
           // Two-party forms (v2.2802): the signer sees only their boxes; the office's half is completed from the record.
           form: json.form && json.form.schema ? { ...json.form, schema: schemaForParty(json.form.schema, 'signer'), officeRegions: partyRegions(json.form.schema, 'office') } : null,
         })
@@ -293,10 +301,12 @@ export default function ContractAccept() {
       // A paper that prints its site's address (punch list #439) is signed only from a page that showed it: the page
       // says which address it showed, and a signature with none is turned back to read the paper again.
       const sitePart = payload?.site_address ? { siteAddress: payload.site_address } : {}
+      // A plain paper's blanks (punch list #457, step 2d): the page says which values it showed, the same way.
+      const blankPart = payload?.blank_seal ? { blankSeal: payload.blank_seal } : {}
       const inPersonPart = inPerson ? { inPerson: true as const } : {}
       const body =
         p.mode === 'type'
-          ? { token, printedName: p.printedName, agreedTerms: true as const, ...formPart, ...clausePart, ...consentPart, ...inPersonPart, ...sitePart }
+          ? { token, printedName: p.printedName, agreedTerms: true as const, ...formPart, ...clausePart, ...consentPart, ...inPersonPart, ...sitePart, ...blankPart }
           : {
               token,
               printedName: p.printedName,
@@ -307,6 +317,7 @@ export default function ContractAccept() {
               ...consentPart,
               ...inPersonPart,
               ...sitePart,
+              ...blankPart,
             }
       const res = await fetch(`${supabaseUrl}/functions/v1/accept-contract`, {
         method: 'POST',

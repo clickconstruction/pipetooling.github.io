@@ -30,7 +30,7 @@ const SIGNATURE_BUCKET = 'contract-signer-signatures'
 
 /** The columns both callers read. */
 export const SIGNED_PAPER_COLUMNS =
-  'id, status, doc_type, person_id, person_name, party_name, document_name, signing_body_html, signing_body_format, clause_versions, form_template_id, form_pdf_storage_path, office_completed_at, signed_at, signer_consented_at, signer_ip, signer_printed_name, signer_name, signer_title, signing_for, signer_email, signer_signature_storage_path, signed_pdf_storage_path, signed_copy_sent_at, site_address, site_prints_address'
+  'id, status, doc_type, person_id, person_name, party_name, document_name, signing_body_html, signing_body_format, clause_versions, form_template_id, form_pdf_storage_path, office_completed_at, signed_at, signer_consented_at, signer_ip, signer_printed_name, signer_name, signer_title, signing_for, signer_email, signer_signature_storage_path, signed_pdf_storage_path, signed_copy_sent_at, site_address, site_prints_address, blank_values'
 
 export interface SignedPaperRow {
   id: string

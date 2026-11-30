@@ -4,6 +4,7 @@
  * mode (the link comes back and nothing is emailed). Either mode mints a new link, so the one sent before stops working.
  * Browser io, not pure; the rules are `personPaperSend.ts`.
  */
+import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 import { sendHoldForBlanks } from './plainPaperBlanks'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
@@ -123,7 +124,7 @@ export async function materializeQuickSendRow(pending: {
   const source = plan.source
   // A paper that holds a blank is not sent while no signer's page fills blanks (punch list #457, step 2): nobody
   // signs a paper that shows braces. The reason is the kernel's, and the send window shows it.
-  const blankHold = sendHoldForBlanks(source.signingBodyHtml)
+  const blankHold = sendHoldForBlanks(source.signingBodyHtml, {}, PLAIN_BLANKS_ARE_FILLED)
   if (blankHold) throw new Error(blankHold)
   if (plan.kind === 'fill') {
     await withSupabaseRetry(

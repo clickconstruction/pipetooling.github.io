@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { BLANK_WORDS, PLAIN_BLANKS, PLAIN_BLANKS_ARE_FILLED, blankMark, blankPieces, blanksIn, fillPlainBlanks, hasBlanks, insertBlank, missingBlanks, otherBraces, plainBlank, sendHoldForBlanks, showsUnfilledBlank } from './plainPaperBlanks'
+import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
+import { BLANK_WORDS, PLAIN_BLANKS, blankMark, blankPieces, blanksIn, fillPlainBlanks, hasBlanks, insertBlank, missingBlanks, otherBraces, plainBlank, sendHoldForBlanks, showsUnfilledBlank } from './plainPaperBlanks'
 
 // Placeholder words only. No agreement wording is in a test.
 const BODY = '<p>Placeholder words about {code_name}. Call {site_contact_name} at {site_contact_phone}.</p><p>Signed by {signer_name}. Again, {code_name}.</p>'
@@ -76,10 +77,10 @@ describe('nobody signs a paper that shows braces', () => {
   it('holds every paper with a blank while no page fills blanks', () => {
     // The switch is off until the signer's page, the signing and the PDF fill blanks on prod.
     expect(PLAIN_BLANKS_ARE_FILLED).toBe(false)
-    expect(sendHoldForBlanks(BODY)).toBe(BLANK_WORDS.holdSend)
-    expect(sendHoldForBlanks(BODY, { code_name: 'Sample Site A' })).toBe(BLANK_WORDS.holdSend)
-    expect(sendHoldForBlanks('<p>Placeholder words in [brackets] and {party}.</p>')).toBeNull()
-    expect(sendHoldForBlanks(null)).toBeNull()
+    expect(sendHoldForBlanks(BODY, {}, PLAIN_BLANKS_ARE_FILLED)).toBe(BLANK_WORDS.holdSend)
+    expect(sendHoldForBlanks(BODY, { code_name: 'Sample Site A' }, false)).toBe(BLANK_WORDS.holdSend)
+    expect(sendHoldForBlanks('<p>Placeholder words in [brackets] and {party}.</p>', {}, false)).toBeNull()
+    expect(sendHoldForBlanks(null, {}, false)).toBeNull()
   })
 
   it('once blanks are filled, holds only a blank with no value, by name', () => {

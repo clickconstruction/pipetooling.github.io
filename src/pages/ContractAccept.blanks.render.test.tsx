@@ -6,7 +6,7 @@
  * as it always did. Every name here is made up and the words are placeholders.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 
@@ -36,12 +36,20 @@ const PLAIN = {
   clause_paper: null,
 }
 let loaded: Record<string, unknown> = PLAIN
+const posts: Record<string, unknown>[] = []
+let acceptReply: { status: number; json: Record<string, unknown> } = { status: 200, json: { ok: true, documentId: 'pcd-9' } }
 
 beforeEach(() => {
   loaded = PLAIN
+  posts.length = 0
+  acceptReply = { status: 200, json: { ok: true, documentId: 'pcd-9' } }
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify(loaded), { status: 200 })),
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('get-contract-for-signer')) return new Response(JSON.stringify(loaded), { status: 200 })
+      posts.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>)
+      return new Response(JSON.stringify(acceptReply.json), { status: acceptReply.status })
+    }),
   )
 })
 afterEach(() => {
@@ -61,6 +69,46 @@ function open() {
     ),
   })
 }
+
+function sign(name: string) {
+  fireEvent.change(screen.getByPlaceholderText(/full legal name|nombre legal completo/), { target: { value: name } })
+  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fireEvent.click(screen.getByRole('button', { name: 'Submit signature' }))
+}
+
+/** Step 2d: the function answers the words filled, with a seal of the values, and the signature hands the seal back. */
+describe('the sign page and a paper whose blanks came filled', () => {
+  const SEAL = '[["code_name","Sample Site A"],["signer_name","Lena Park"]]'
+  const FILLED = { ...PLAIN, signing_body_html: '<p>Placeholder words about Sample Site A. Signed by Lena Park.</p>', blank_seal: SEAL }
+
+  it('offers the filled words, and the signature says which values the page showed', async () => {
+    loaded = FILLED
+    open()
+    expect(await screen.findByText('Placeholder words about Sample Site A. Signed by Lena Park.')).toBeTruthy()
+    expect(screen.queryByTestId('paper-shows-blank')).toBeNull()
+    sign('Lena Park')
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).toMatchObject({ token: 'tok-9', printedName: 'Lena Park', blankSeal: SEAL })
+  })
+
+  it('says the paper changed when a value changed after the page read it', async () => {
+    loaded = FILLED
+    acceptReply = { status: 409, json: { code: 'paper_changed', error: 'The paper changed since you opened it.' } }
+    open()
+    await screen.findByText('Placeholder words about Sample Site A. Signed by Lena Park.')
+    sign('Lena Park')
+    expect(await screen.findByText('The paper changed since you opened it. Reload to read the new version.')).toBeTruthy()
+  })
+
+  it('hands back no seal for a paper with no blank, or from a function older than blanks', async () => {
+    loaded = { ...PLAIN, blank_seal: null }
+    open()
+    await screen.findByText('Placeholder words to keep secret.')
+    sign('Lena Park')
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).not.toHaveProperty('blankSeal')
+  })
+})
 
 describe('the sign page and a paper that shows a blank', () => {
   it('does not offer a paper whose words still show a blank: it says so, shows no words and has no press', async () => {
