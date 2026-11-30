@@ -7377,7 +7377,8 @@ A row with no address is never dropped: it stands under the last band, **No addr
 A row at two addresses, as a supply invoice split over two jobs, stands under each.
 The line over a sorted list counts the addresses and says when the list holds only its newest 200 rows.
 The rules are `src/lib/addresses/byAddress.ts`, the state `src/hooks/useAddressSort.ts`, the presses and the band `src/components/documents/DocumentsAddressSort.tsx`.
-The Jobs list is the first to carry it.
+The four ledgers under Records carry it: Jobs (v2.9043), then Bids, Estimates and Supply invoices (v2.9050).
+Where a ledger's row is comes from `src/lib/documents/ledgerRowAddresses.ts`: a job's and a bid's own address, an estimate's `for_address` or else its linked job's, and for a supply invoice the address of each job it is allocated to.
 
 ### Party and signer (of a paper)
 
