@@ -10,7 +10,7 @@ Every photo taken in the app shows on one list, newest first. Each row says whic
 
 ## Open the list
 
-Open **Documents** from the gear menu. Press the **Photos** tab. The newest photos are at the top, grouped by day.
+Open **Documents** from the gear menu. Press **Photos & maps**, then **Photos**. The newest photos are at the top, grouped by day.
 
 ## Read a row
 

@@ -31,7 +31,7 @@ The press reads **Photo first** until a photo is in. No camera at hand? Type why
 
 The card shows its photos as a strip under the lines. The strip says *on its way* until the photo is in Drive. Then it says *in Drive*. A photo that could not file says *not in Drive yet*. It tries again on the next pass.
 
-The photos land in the Tasks folder in Drive. Each card has a folder of its own. It is named by the day and the title. A roadmap card's folder sits under its roadmap and stage. Each photo is named by the day, who took it and what it shows. The office sets the Tasks folder on Documents → Where files go. Until it is set, photos wait with the reason on the card.
+The photos land in the Tasks folder in Drive. Each card has a folder of its own. It is named by the day and the title. A roadmap card's folder sits under its roadmap and stage. Each photo is named by the day, who took it and what it shows. The office sets the Tasks folder on Documents → Company → Where files go. Until it is set, photos wait with the reason on the card.
 
 ## With no signal
 

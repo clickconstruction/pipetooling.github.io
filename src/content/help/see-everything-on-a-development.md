@@ -286,7 +286,7 @@ Chips above the row narrow it. Press a job's chip to see that job's photos alone
 
 The open photo shows the job, who took it, when and where it is filed. Press {{button:outline|Open the job}} to go to the job. Press {{button:outline|Only Deon's photos}} to see one person's photos on the row.
 
-The row reads the same photos as Documents → Photos. The guide [find every photo that was uploaded](/help/find-every-photo-that-was-uploaded) explains where each one is saved.
+The row reads the same photos as Documents → Photos & maps → Photos. The guide [find every photo that was uploaded](/help/find-every-photo-that-was-uploaded) explains where each one is saved.
 
 ## The site's papers
 
@@ -332,7 +332,7 @@ The packet on the screen is the list. **Download** makes one PDF: the list first
 2. Press the download button. The button names its count, such as {{button:outline|Download with 3 signed copies}}.
 3. Wait for the line under the buttons. The line reads *Downloaded, with 3 signed copies attached.*
 
-The PDF is saved by your browser. The file is named for the site. A copy of the PDF is kept under Documents → Sent copies.
+The PDF is saved by your browser. The file is named for the site. A copy of the PDF is kept under Documents → Signatures → Sent copies.
 
 A signed form is attached too. Its copy is the form as the company filled and signed it.
 
@@ -357,13 +357,13 @@ The office can email the packet from its window. An estimator can make the packe
 3. Press the person. The window reads back who gets it, at which address, and what the PDF holds.
 4. Press the blue button. It names the person, such as {{button:blue|Send to Dana Ruiz}}.
 
-The email carries the same PDF the download makes. A copy of the email and its PDF is kept under Documents → Sent copies.
+The email carries the same PDF the download makes. A copy of the email and its PDF is kept under Documents → Signatures → Sent copies.
 
 No address is typed here. To send to someone new, add them on the customer's page first. **Pick someone else** goes back to the list. **Cancel** sends nothing.
 
 An email that went cannot be taken back. If the email does not go, the window says why. Press the blue button again to try once more.
 
-The office and an estimator can make the packet. Looking at the packet saves nothing. **Print** keeps a copy of the packet under Documents → Sent copies. **Download** keeps a copy of its PDF there too.
+The office and an estimator can make the packet. Looking at the packet saves nothing. **Print** keeps a copy of the packet under Documents → Signatures → Sent copies. **Download** keeps a copy of its PDF there too.
 
 A job in no development has its packet on the job. Open the job and press **Documents**. **The proof** sits under **Papers for this site**, and the packet names the job's address as the site.
 

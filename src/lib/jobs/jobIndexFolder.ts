@@ -50,7 +50,7 @@ export function wantsAnotherRound(t: IndexJobTally): boolean {
 export const INDEX_FOLDER_WORDS = {
   button: 'Index this job’s files',
   busy: 'Indexing…',
-  hint: 'reads the words inside the job’s files, so Documents → Search finds them in our index.',
+  hint: 'reads the words inside the job’s files, so Documents → Records → Search finds them in our index.',
   failed: 'The index did not run.',
   tryAgain: 'Try again',
   retryHeld: 'Try the held files again',
