@@ -9,6 +9,10 @@ import { BUILT_PAPER_SEND_WORDS, KEEPS_THE_KEYBOARD, SEND_A_PAPER_LABEL, SEND_A_
 import { KEPT_WINDOW_SETTINGS_HREF } from '../../lib/contracts/keptPaperWindow'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
 import { quickSendNoContentWords, quickSendPlan, quickSendPlanWrites, quickSendReusablePersonRow, quickSendRosterSplit, resolveQuickSendSource, type QuickSendPlan } from '../../lib/contractsQuickSend'
+import { parseContractBodyFormat } from '../../lib/contractBodyFormat'
+import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contracts/wordsForThisSend'
+import { PaperWordsForThisSend } from '../contracts/PaperWordsForThisSend'
+import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { materializeQuickSendRow, readPersonSendFactsByName, readSenderFacts, writePaperPrintsAddress, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
 import { readSignerPageShowsSite } from '../../lib/contracts/sitePrintReadyIo'
 import { partyNameToKeep, sendWindowPartyOfPick, type PartyPick, type PartyRecordTable, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -24,7 +28,7 @@ import { PaperSiteLine } from './PaperSiteLine'
 import { SiteSecrecy } from '../jobs/SiteSecrecy'
 import { paperSecrecySite } from '../../lib/addresses/siteSecrecy'
 import { usePaperAsk } from './usePaperAsk'
-import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
+import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, siteItself, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
 import { partyPaperName } from '../../lib/contracts/paperParty'
@@ -81,7 +85,7 @@ type Step =
    * A roster person's own paper. `sub` is a roster sub, whose paper can name the site it is for (punch list #439): a
    * sub is an outside company whose paper is filed under the sub's own name. A teammate's paper names no site.
    */
-  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean }
+  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
   /**
    * An outside party's paper: nothing is decided until Send email, when its contact is found and its row written.
    * `again` is a copy that is already out, sent to the same person again. `second` is a second copy for someone else
@@ -89,7 +93,7 @@ type Step =
    * under a named site, as the office left it. `kept` is set once Send email wrote the row: a send that failed after
    * it is pressed again on that row, so the site and the box stand as written.
    */
-  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean }
+  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
   /** The company already has this paper out: the office says whether it goes to the same person again or to another. */
   | { at: 'party-out'; documentName: string; pick: Extract<PartyPick, { kind: 'record' }>; party: SendWindowParty; sender: PersonPaperSendFacts['sender']; copies: PartyCopyOut[]; site?: PaperSite | null }
 
@@ -142,6 +146,28 @@ export function AgreementsSendPaper({
    * The roster as the person step lists it: the people who have not had the paper and the ones it is out with, as
    * People's picker lists them. Someone who signed it is done, and is not offered a second copy.
    */
+  // **Change the words for this send only** (the contract editor's change 6). Offered for a new send of a library
+  // paper with words of its own: never for a form, and never for a copy that is already out, which is not rewritten
+  // here. Once the row is written the block is dead, since the words are on the copy.
+  const wordsStep = step && (step.at === 'send' || step.at === 'send-party') ? step : null
+  const wordsStepAgain = wordsStep ? (wordsStep.at === 'send' ? wordsStep.again : wordsStep.again != null) : false
+  const sendSource = useMemo(() => {
+    if (!data || !wordsStep || wordsStepAgain) return null
+    const source = resolveQuickSendSource({ documentName: wordsStep.documentName, templateDocuments: data.book, personDocuments: data.personDocuments })
+    return changeableSendSource(source, Boolean(data.book.find((d) => d.document_name === wordsStep.documentName)?.form_template_id))
+  }, [data, wordsStep, wordsStepAgain])
+  const wordsSlot =
+    wordsStep && sendSource ? (
+      <PaperWordsForThisSend
+        documentName={wordsStep.documentName}
+        libraryWords={sendSource.signingBodyHtml ?? ''}
+        format={parseContractBodyFormat(sendSource.signingBodyFormat)}
+        words={wordsStep.wordsForSend ?? null}
+        onChange={(words) => setStep((s) => (s && (s.at === 'send' || s.at === 'send-party') ? { ...s, wordsForSend: words } : s))}
+        disabled={wordsStep.kept === true}
+      />
+    ) : null
+
   const pickDocumentName = step?.at === 'person' ? step.documentName : null
   const rosterToPick = useMemo(() => {
     if (!data || pickDocumentName == null) return []
@@ -227,7 +253,7 @@ export function AgreementsSendPaper({
    * and the paper's row under the party's stored name. A party that already has this paper out gets the same copy again,
    * unless the office asked for a second copy for someone else there.
    */
-  const preparePartyPaper = async (documentName: string, pick: Exclude<PartyPick, { kind: 'roster' }>, party: SendWindowParty, input: PartySendInput, second = false, site: PaperSite | null = null, printsAddress = false): Promise<string> => {
+  const preparePartyPaper = async (documentName: string, pick: Exclude<PartyPick, { kind: 'roster' }>, party: SendWindowParty, input: PartySendInput, second = false, site: PaperSite | null = null, printsAddress = false, wordsForSend: string | null = null): Promise<string> => {
     if (!data) throw new Error(SEND_A_PAPER_WORDS.unread)
     // Nothing anywhere to sign: said before a contact is made or a person is kept with a company, so a send that
     // cannot go leaves nothing behind (punch list #439).
@@ -252,8 +278,11 @@ export function AgreementsSendPaper({
     const storedName = partyPaperName(contactId)
     // A second copy is a row of its own, written from the Book: the copy that is out is never reused for it.
     // The copy to reuse is one for the same site: a paper for another site, or for none, is left as it is.
-    const existing = second ? null : quickSendReusablePersonRow({ documentName, personName: storedName, personDocuments: rowsForSite(data.personDocuments, site, placeAnswers.current) })
-    const plan = quickSendPlan({ existing, source })
+    const existing = second ? null : quickSendReusablePersonRow({ documentName, personName: storedName, personDocuments: rowsForSite(data.personDocuments, siteItself(site), placeAnswers.current) })
+    // Words kept for this send alone (the contract editor's change 6) go onto the copy in the library's place: a new
+    // row is written with them, and a copy that would be reused is filled with them.
+    const changeable = changeableSendSource(source, Boolean(data.book.find((d) => d.document_name === documentName)?.form_template_id))
+    const plan = changeable ? planWithWordsForThisSend(quickSendPlan({ existing, source }), changeable, wordsForSend) : quickSendPlan({ existing, source })
     if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
     const docId = quickSendPlanWrites(plan)
       ? await materializeQuickSendRow({ personName: storedName, documentName, plan, party: { contactId, name: partyNameToKeep(party, input.typedCompany, input.signerName) }, ...(site ? { site: paperSiteColumns(site, printsAddress) } : {}) })
@@ -586,11 +615,14 @@ export function AgreementsSendPaper({
             target={step.facts.target}
             docId={step.again?.docId ?? null}
             party={step.party}
+            // A company's copy that is out and goes again: when its words are older than the library's, the window asks.
+            wordingAsk={data && step.again ? quickSendWordingAskFor({ docId: step.again.docId, documentName: step.documentName, templateDocuments: data.book, personDocuments: data.personDocuments }) : null}
             preparePartyPaper={
-              step.again ? undefined : (input) => preparePartyPaper(step.documentName, step.pick, step.party, input, step.second === true, step.site ?? null, sitePrintsAtSend(step.site ?? null, step.printsAddress === true, printReady))
+              step.again ? undefined : (input) => preparePartyPaper(step.documentName, step.pick, step.party, input, step.second === true, step.site ?? null, sitePrintsAtSend(step.site ?? null, step.printsAddress === true, printReady), step.wordsForSend ?? null)
             }
             askSlot={ask.askSlot}
             seedRow={ask.seedRow}
+            wordsSlot={wordsSlot}
             siteSlot={
               // A copy that is out keeps the site it was sent for: only a new paper is asked.
               step.again ? null : (
@@ -622,7 +654,11 @@ export function AgreementsSendPaper({
             again={step.again}
             target={step.facts.target}
             docId={step.docId}
-            quickSendPlan={step.plan}
+            quickSendPlan={sendSource ? planWithWordsForThisSend(step.plan, sendSource, step.wordsForSend ?? null) : step.plan}
+            wordsSlot={wordsSlot}
+            // The copy this send would reuse holds older words than the library: the window asks which words go. Words
+            // kept for this send answer that already, so nothing is asked.
+            wordingAsk={data && step.wordsForSend == null ? quickSendWordingAskFor({ plan: step.plan, documentName: step.documentName, templateDocuments: data.book, personDocuments: data.personDocuments }) : null}
             initialEmail={step.facts.initialEmail}
             initialSignerName={step.facts.signerName}
             initialSignerTitle={step.facts.signerTitle}

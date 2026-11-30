@@ -17,18 +17,18 @@ vi.mock('../../lib/supabase', async () => {
 
 afterEach(cleanup)
 
-const EMAIL: PreviewEmail = { from: 'Click Plumbing <estimates@clickplumbing.com>', replyTo: 'robert@douglasmining.com', subject: 'Estimate #171 · ZZ walk estimate (delete me)', html: '<html><body><p>Hi ZZ, your estimate is ready.</p></body></html>' }
+const EMAIL: PreviewEmail = { from: 'Click Plumbing <estimates@clickplumbing.example>', replyTo: 'robert@douglasmining.com', subject: 'Estimate #171 · ZZ walk estimate (delete me)', html: '<html><body><p>Hi ZZ, your estimate is ready.</p></body></html>' }
 const WORDS = 'ZZ, this is Robert with Click Plumbing. Your estimate is ready, $1.00. Open it: {link}'
 
 describe('TellCustomerPreview', { timeout: 15_000 }, () => {
   it('shows the email with From, Reply to, To and Subject over a frame, and the pills switch to the text', () => {
     const onKind = vi.fn()
-    renderWithProviders(<TellCustomerPreview first="ZZ" kind="email" onKind={onKind} email={EMAIL} emailTo="bids@clickplumbing.com" textWords={WORDS} number="(737) 300-9478" onClose={vi.fn()} />)
+    renderWithProviders(<TellCustomerPreview first="ZZ" kind="email" onKind={onKind} email={EMAIL} emailTo="bids@clickplumbing.example" textWords={WORDS} number="(737) 300-9478" onClose={vi.fn()} />)
     expect(screen.getByRole('dialog', { name: 'What ZZ sees' })).toBeTruthy()
     expect(screen.getByTestId('tell-preview').getAttribute('data-kind')).toBe('email')
     expect(screen.getByText('The sheet stays open under this. Nothing is sent from here.')).toBeTruthy()
-    expect(screen.getByTestId('tell-preview-email').textContent).toContain('From: Click Plumbing <estimates@clickplumbing.com> · Reply to: robert@douglasmining.com')
-    expect(screen.getByTestId('tell-preview-email').textContent).toContain('To: bids@clickplumbing.com')
+    expect(screen.getByTestId('tell-preview-email').textContent).toContain('From: Click Plumbing <estimates@clickplumbing.example> · Reply to: robert@douglasmining.com')
+    expect(screen.getByTestId('tell-preview-email').textContent).toContain('To: bids@clickplumbing.example')
     expect(screen.getByTestId('tell-preview-subject').textContent).toBe('Subject: Estimate #171 · ZZ walk estimate (delete me)')
     expect((screen.getByTestId('tell-preview-frame') as HTMLIFrameElement).getAttribute('srcdoc')).toBe(EMAIL.html)
     expect(screen.getByTestId('tell-preview-pill-email').getAttribute('aria-selected')).toBe('true')
@@ -36,7 +36,7 @@ describe('TellCustomerPreview', { timeout: 15_000 }, () => {
     expect(onKind).toHaveBeenCalledWith('text')
   })
   it('shows the text as it lands on their phone, the link filled by the sample, with the note', () => {
-    renderWithProviders(<TellCustomerPreview first="ZZ" kind="text" onKind={vi.fn()} email={EMAIL} emailTo="bids@clickplumbing.com" textWords={WORDS} number="(737) 300-9478" onClose={vi.fn()} />)
+    renderWithProviders(<TellCustomerPreview first="ZZ" kind="text" onKind={vi.fn()} email={EMAIL} emailTo="bids@clickplumbing.example" textWords={WORDS} number="(737) 300-9478" onClose={vi.fn()} />)
     expect(screen.getByTestId('tell-preview').getAttribute('data-kind')).toBe('text')
     expect(screen.getByTestId('tell-preview-caption').textContent).toBe('To (737) 300-9478From the company number.')
     expect(screen.getByTestId('tell-preview-words').textContent).toBe('ZZ, this is Robert with Click Plumbing. Your estimate is ready, $1.00. Open it: https://my.clickplumbing.com/e/sample')

@@ -14,7 +14,8 @@
  *   {
  *     "pairs": [["RealWord", "MadeUp"], ["realword", "madeup"]],   // exact text, case kept: list each case that stands
  *     "keep":  ["RealWord Typeface"],                              // phrases that hold a real word and are something else
- *     "skip":  ["supabase/migrations/", "supabase/functions/"]     // path prefixes left as they are
+ *     "skip":  ["supabase/migrations/", "supabase/functions/"],    // path prefixes left as they are
+ *     "only":  ["\\.test\\.tsx?$", "^e2e/"]                          // when given, only paths one of these patterns matches
  *   }
  *
  * A pair is matched as written, anywhere in a line, so a slug or an id that carries the word changes with it. Pairs
@@ -42,6 +43,8 @@ const map = JSON.parse(readFileSync(mapPath, 'utf8'))
 const pairs = [...(map.pairs ?? [])].sort((a, b) => b[0].length - a[0].length)
 const keep = map.keep ?? []
 const skip = ['supabase/migrations/', 'scripts/codemods/made-up-names-sweep.mjs', ...(map.skip ?? [])]
+/** A sweep of one kind of file (the tests, say) names it here: a path no pattern matches is not read at all. */
+const only = (map.only ?? []).map((pattern) => new RegExp(pattern))
 if (pairs.length === 0 || pairs.some((p) => !Array.isArray(p) || p.length !== 2 || !p[0] || p[0] === p[1])) {
   console.error('The map needs "pairs": [[real, made-up], …], each real word non-empty and unlike its made-up one.')
   process.exit(2)
@@ -74,6 +77,7 @@ const hits = new Map()
 let changed = 0
 let skipped = 0
 for (const file of files) {
+  if (only.length > 0 && !only.some((pattern) => pattern.test(file))) continue
   const path = resolve(root, file)
   if (!existsSync(path)) continue
   const buf = readFileSync(path)

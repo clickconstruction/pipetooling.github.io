@@ -791,6 +791,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             party={sendAgain.facts.party ?? null}
             sender={sendAgain.facts.sender}
             personId={sendAgain.facts.personId}
+            // The copy holds older words than the library has today: the window asks which words go (change 3).
+            wordingAsk={sendAgain.facts.wordingAsk ?? null}
             onClose={() => setSendAgain(null)}
             onSent={() => {
               setSendAgain(null)

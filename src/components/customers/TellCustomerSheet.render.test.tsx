@@ -314,7 +314,7 @@ describe('TellCustomerSheet on an estimate (v2.5594)', { timeout: 15_000 }, () =
 
   it('Preview opens What Dana sees over the sheet on the text or the email, and Escape or Back closes it alone (v2.5794)', async () => {
     const io = fakeIo({ loadLines: vi.fn(async () => [ESTIMATE_LINE]) })
-    const est: TellEstimate = { ...estimate(), previewEmail: { from: 'Click Plumbing <estimates@clickplumbing.com>', replyTo: null, subject: 'Estimate #512 · Whitfield water heater', html: '<p>Hi Dana</p>' } }
+    const est: TellEstimate = { ...estimate(), previewEmail: { from: 'Click Plumbing <estimates@clickplumbing.example>', replyTo: null, subject: 'Estimate #512 · Whitfield water heater', html: '<p>Hi Dana</p>' } }
     const { onClose } = mountEstimate(io, est)
     const box = (await screen.findByTestId('tell-body')) as HTMLTextAreaElement
     fireEvent.click(screen.getByTestId('tell-preview-text-press'))

@@ -5,7 +5,7 @@ import { BID_ROOM_LINK_EMAIL_SAMPLE_PAYLOAD, buildBidRoomLinkEmailPreview } from
 
 /** The app twin must produce byte-identical output to the Edge builder (v2.2732). */
 describe('bidRoomLinkEmail app twin ≡ _shared', () => {
-  const sender = { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com', phone: '(512) 555-0142' }
+  const sender = { name: 'Wendi Douglas', email: 'perla@clickplumbing.example', phone: '(512) 555-0142' }
   const cases = [
     { label: 'rev 1 with sender', revNumber: 1, revNote: null, sender, brandImageUrl: 'https://clicktooling.com/brand/click-plum.png' },
     { label: 'rev 2 with note', revNumber: 2, revNote: 'per addendum <2>', sender, brandImageUrl: 'https://clicktooling.com/brand/click-plum.png' },

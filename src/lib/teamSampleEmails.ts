@@ -11,6 +11,7 @@ import { wordAskEmail } from '../../supabase/functions/_shared/gcWordAsk'
 import { SAMPLE_CONTRACT, SAMPLE_GC, SAMPLE_HOMEOWNER, SAMPLE_SUB } from './customerSample'
 import { CONTRACT_SIGNING_EMAIL_COMPANY, formatYmdForContractEmail } from './contractSigningEmail'
 import { buildSignedCopyEmail } from '../../supabase/functions/_shared/personPaperSignedCopyEmail'
+import { buildPaperSignedNotice } from '../../supabase/functions/_shared/paperSignedNotice'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
 import { buildSampleContractEmail, buildSampleContractReminderEmail, type SampleEmailContext } from './customerSampleEmails'
 import { escapeEmailHtml, renderEmailWording } from './emailWording'
@@ -707,6 +708,18 @@ export function buildTeamSampleEmail(id: TeamSampleEmailId, ctx: TeamSampleConte
         signedLabel: formatYmdForContractEmail(ctx.todayYmd) ?? '',
         company: CONTRACT_SIGNING_EMAIL_COMPANY,
         officePhone: PORTAL_COMPANY.phone || null,
+      })
+    case 'contract_signed_notice':
+      return buildPaperSignedNotice({
+        company: 'Sample Supply Co.',
+        documentName: 'Vendor NDA',
+        signerName: 'Lena Sample',
+        signerTitle: 'Branch manager',
+        signedLabel: formatYmdForContractEmail(ctx.todayYmd) ?? '',
+        siteAddress: SAMPLE_HOMEOWNER.address,
+        senderName: ctx.sender?.name ?? '',
+        agreementsUrl: `${origin}/documents?tab=agreements`,
+        ourName: CONTRACT_SIGNING_EMAIL_COMPANY,
       })
     case 'invitation':
       return renderTemplateEmail(templateFor(ctx, 'invitation'), {

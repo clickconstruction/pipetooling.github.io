@@ -34819,6 +34819,7 @@ export type Database = {
       person_contract_documents: {
         Row: {
           applied_contract_template_document_id: string | null
+          applied_text_version_id: string | null
           applied_version_date: string | null
           canonical_document_url: string | null
           clause_versions: Json | null
@@ -34894,6 +34895,7 @@ export type Database = {
         }
         Insert: {
           applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
           applied_version_date?: string | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
@@ -34969,6 +34971,7 @@ export type Database = {
         }
         Update: {
           applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
           applied_version_date?: string | null
           canonical_document_url?: string | null
           clause_versions?: Json | null
@@ -35048,6 +35051,13 @@ export type Database = {
             columns: ["applied_contract_template_document_id"]
             isOneToOne: false
             referencedRelation: "contract_template_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_contract_documents_applied_text_version_id_fkey"
+            columns: ["applied_text_version_id"]
+            isOneToOne: false
+            referencedRelation: "contract_text_versions"
             referencedColumns: ["id"]
           },
           {
@@ -35146,6 +35156,144 @@ export type Database = {
             columns: ["supersedes_person_contract_document_id"]
             isOneToOne: false
             referencedRelation: "person_contract_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      person_contract_documents_removed: {
+        Row: {
+          applied_contract_template_document_id: string | null
+          applied_text_version_id: string | null
+          applied_version_date: string | null
+          canonical_document_url: string | null
+          clause_versions: Json | null
+          company_id: string | null
+          contract_lineage_id: string | null
+          created_at: string | null
+          doc_type: string | null
+          document_name: string | null
+          form_pdf_storage_path: string | null
+          form_template_id: string | null
+          id: string
+          job_id: string | null
+          lineage_version: number | null
+          partnership_id: string | null
+          party_contact_id: string | null
+          party_name: string | null
+          person_id: string | null
+          person_name: string | null
+          removed_at: string
+          removed_by: string | null
+          sent_at: string | null
+          signed_at: string | null
+          signed_pdf_storage_path: string | null
+          signer_consented_at: string | null
+          signer_email: string | null
+          signer_name: string | null
+          signer_printed_name: string | null
+          signer_signature_storage_path: string | null
+          signer_title: string | null
+          signing_body_format: string | null
+          signing_body_html: string | null
+          signing_for: string | null
+          site_address: string | null
+          site_development_id: string | null
+          status: string | null
+          supersedes_person_contract_document_id: string | null
+        }
+        Insert: {
+          applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
+          applied_version_date?: string | null
+          canonical_document_url?: string | null
+          clause_versions?: Json | null
+          company_id?: string | null
+          contract_lineage_id?: string | null
+          created_at?: string | null
+          doc_type?: string | null
+          document_name?: string | null
+          form_pdf_storage_path?: string | null
+          form_template_id?: string | null
+          id: string
+          job_id?: string | null
+          lineage_version?: number | null
+          partnership_id?: string | null
+          party_contact_id?: string | null
+          party_name?: string | null
+          person_id?: string | null
+          person_name?: string | null
+          removed_at?: string
+          removed_by?: string | null
+          sent_at?: string | null
+          signed_at?: string | null
+          signed_pdf_storage_path?: string | null
+          signer_consented_at?: string | null
+          signer_email?: string | null
+          signer_name?: string | null
+          signer_printed_name?: string | null
+          signer_signature_storage_path?: string | null
+          signer_title?: string | null
+          signing_body_format?: string | null
+          signing_body_html?: string | null
+          signing_for?: string | null
+          site_address?: string | null
+          site_development_id?: string | null
+          status?: string | null
+          supersedes_person_contract_document_id?: string | null
+        }
+        Update: {
+          applied_contract_template_document_id?: string | null
+          applied_text_version_id?: string | null
+          applied_version_date?: string | null
+          canonical_document_url?: string | null
+          clause_versions?: Json | null
+          company_id?: string | null
+          contract_lineage_id?: string | null
+          created_at?: string | null
+          doc_type?: string | null
+          document_name?: string | null
+          form_pdf_storage_path?: string | null
+          form_template_id?: string | null
+          id?: string
+          job_id?: string | null
+          lineage_version?: number | null
+          partnership_id?: string | null
+          party_contact_id?: string | null
+          party_name?: string | null
+          person_id?: string | null
+          person_name?: string | null
+          removed_at?: string
+          removed_by?: string | null
+          sent_at?: string | null
+          signed_at?: string | null
+          signed_pdf_storage_path?: string | null
+          signer_consented_at?: string | null
+          signer_email?: string | null
+          signer_name?: string | null
+          signer_printed_name?: string | null
+          signer_signature_storage_path?: string | null
+          signer_title?: string | null
+          signing_body_format?: string | null
+          signing_body_html?: string | null
+          signing_for?: string | null
+          site_address?: string | null
+          site_development_id?: string | null
+          status?: string | null
+          supersedes_person_contract_document_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_contract_documents_removed_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_contract_documents_removed_text_version_fkey"
+            columns: ["applied_text_version_id"]
+            isOneToOne: false
+            referencedRelation: "contract_text_versions"
             referencedColumns: ["id"]
           },
         ]

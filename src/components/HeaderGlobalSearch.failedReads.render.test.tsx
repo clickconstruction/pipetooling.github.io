@@ -183,3 +183,37 @@ describe('HeaderGlobalSearch — a failed read says why', () => {
     expect(screen.queryByTestId('header-search-failed-reads')).toBeNull()
   })
 })
+
+describe('HeaderGlobalSearch — rows hidden on this device are not No matches (finding 571)', () => {
+  const ZZ_JOB: Answer = { data: [{ id: 'job-zz', hcp_number: '1113', click_number: null, job_name: 'ZZ Test job', job_address: '1 Sample St' }], error: null }
+
+  it('a dev whose device hides ZZ test jobs is told a row matches and is hidden, and the press shows it', async () => {
+    reads.answers = { search_jobs_ledger: [ZZ_JOB] }
+    renderWithProviders(<Box />)
+    await openAndType(/search/i, '1113')
+    const line = await screen.findByTestId('header-search-zz-hidden')
+    expect(line.textContent).toBe('Nothing shown. 1 ZZ test row matches and is hidden on this device. Show ZZ test jobs')
+    expect(screen.queryByText(OLD_NO_MATCHES)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show ZZ test jobs' }))
+    // The switch is the Pipeline's own, kept on this device: the search runs again and the row is there.
+    expect(await screen.findByText(/ZZ Test job/)).toBeTruthy()
+    expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
+    expect(localStorage.getItem('jobs-stages-show-zz')).toBe('1')
+  })
+
+  it('any other role has no switch to show them, so its box still says No matches', async () => {
+    auth.overrides = { role: 'assistant', estimatorProspectsAccess: false, teamProspectsAccess: false }
+    reads.answers = { search_jobs_ledger: [ZZ_JOB] }
+    renderWithProviders(<Box />)
+    await openAndType(/search/i, '1113')
+    expect(await screen.findByText(OLD_NO_MATCHES)).toBeTruthy()
+    expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
+  })
+
+  it('a search that finds nothing at all still says No matches', async () => {
+    reads.answers = { search_jobs_ledger: [NONE] }
+    renderWithProviders(<Box />)
+    await openAndType(/search/i, 'zebra')
+    expect(await screen.findByText(OLD_NO_MATCHES)).toBeTruthy()
+  })
+})

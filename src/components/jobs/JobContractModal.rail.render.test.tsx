@@ -11,7 +11,7 @@ import JobContractModal from './JobContractModal'
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: 'dev' }) }))
 vi.mock('../../lib/physicalInvoiceIssuer', () => ({
   fetchPhysicalInvoiceIssuerFromAppSettings: () => Promise.resolve(),
-  getPhysicalInvoiceIssuerForDocument: () => ({ companyName: 'Click', addressText: '', phone: '', email: 'office@clickplumbing.com', tagline: '', licenseLine: '' }),
+  getPhysicalInvoiceIssuerForDocument: () => ({ companyName: 'Click', addressText: '', phone: '', email: 'office@clickplumbing.example', tagline: '', licenseLine: '' }),
 }))
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -32,7 +32,7 @@ describe('JobContractModal — the rail', () => {
     expect(within(rail).getByTestId('contract-way-link').getAttribute('aria-checked')).toBe('true')
     expect((within(rail).getByLabelText("Signer's email") as HTMLInputElement).value).toBe('sam@example.com')
     expect(within(rail).getByTestId('contract-way-go').textContent).toBe('Send the link')
-    expect(within(rail).getByTestId('contract-way-sentence').textContent).toContain('Emails sam@example.com a Review & sign link from office@clickplumbing.com. Reminders every 3 days until signed, up to 3.')
+    expect(within(rail).getByTestId('contract-way-sentence').textContent).toContain('Emails sam@example.com a Review & sign link from office@clickplumbing.example. Reminders every 3 days until signed, up to 3.')
     expect(screen.getByTestId('contract-status-pill').textContent).toBe('Draft · nothing sent yet')
     // the old footer and header door are gone; the exits sit under the rail
     expect(screen.queryByRole('button', { name: 'Send by email' })).toBeNull()

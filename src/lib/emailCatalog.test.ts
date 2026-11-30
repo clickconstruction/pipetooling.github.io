@@ -59,7 +59,8 @@ describe('EMAIL_CATALOG', () => {
     // 59 since v2.8151: a builder sent to a GC from the Document builder (document-builder-send, punch list #404).
     // 60 since v2.8013: a reminder to sign a staff or sub paper (remind-person-papers, punch list #376).
     // 61 since v2.8016: the signer's own copy of a paper they signed (accept-contract, punch list #376).
-    expect(EMAIL_CATALOG).toHaveLength(61)
+    // 62 since v2.8965: the sender is told when an outside company signs their paper (accept-contract, punch list #439).
+    expect(EMAIL_CATALOG).toHaveLength(62)
     for (const e of EMAIL_CATALOG) {
       expect(e.sender.trim().length).toBeGreaterThan(0)
       expect(e.subjectExample.trim().length).toBeGreaterThan(0)

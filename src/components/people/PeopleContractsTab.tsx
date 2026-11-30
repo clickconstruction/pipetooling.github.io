@@ -45,7 +45,9 @@ import {
   type QuickSendPlan,
   resolveQuickSendSource,
 } from '../../lib/contractsQuickSend'
+import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
+import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -93,10 +95,8 @@ function ContractStatusChip({ status, label }: { status: string; label: string }
   )
 }
 
-/** person_contract_documents.status values allowed for staff delete in People → Contracts */
-function isDeletablePersonContractStatus(status: string): boolean {
-  return status === 'unsent' || status === 'sent' || status === 'signed'
-}
+/** The statuses a Delete on People → Contracts takes: never a signed paper (`personPaperDelete.ts`, the owner's pick 6). */
+const isDeletablePersonContractStatus = personPaperDeletable
 
 /** True when the row has URL, signing content, note, or signature date — do not delete as an empty placeholder (Manage templates + unassign). */
 function personContractDocumentHasStaffData(
@@ -987,7 +987,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                           >
                                                             Edit
                                                           </button>
-                                                          {canDeletePeopleContracts ? (
+                                                          {canDeletePeopleContracts && personPaperIsKept(String(doc.status)) ? (
+                                                            // A signed paper is the record that someone agreed. No screen deletes it.
+                                                            <div data-kept-paper-menu style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                                              {KEPT_PAPER_WORDS.menu}
+                                                            </div>
+                                                          ) : null}
+                                                          {canDeletePeopleContracts && isDeletablePersonContractStatus(String(doc.status)) ? (
                                                             <button
                                                               type="button"
                                                               role="menuitem"
@@ -3236,6 +3242,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                     Delete
                   </button>
                 ) : null}
+                {editingContractDocument && canDeletePeopleContracts && personPaperIsKept(String(editingContractDocument.status)) ? (
+                  <span data-kept-paper-line style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                    {KEPT_PAPER_WORDS.line}
+                  </span>
+                ) : null}
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <button
@@ -3352,13 +3363,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                 This removes <strong>{contractDocumentDeleteTarget.document_name}</strong> for{' '}
                 <strong>{contractDocumentDeleteTarget.person_name}</strong>. This cannot be undone.
               </p>
-              {(contractDocumentDeleteTarget.status === 'sent' ||
-                contractDocumentDeleteTarget.status === 'signed') && (
-                <p style={{ fontSize: '0.875rem', color: 'var(--text-600)', margin: '0 0 1rem', lineHeight: 1.45 }}>
-                  <strong>Note:</strong> This removes the contract record from ClickTooling, including any stored
-                  signature. Email or files saved outside this app are not affected.
+              {personPaperDeleteNote(contractDocumentDeleteTarget.status) ? (
+                <p data-testid="contract-delete-out-note" style={{ fontSize: '0.875rem', color: 'var(--text-600)', margin: '0 0 1rem', lineHeight: 1.45 }}>
+                  {personPaperDeleteNote(contractDocumentDeleteTarget.status)}
                 </p>
-              )}
+              ) : null}
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <button
                   type="button"
@@ -3497,6 +3506,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           target={contractSendTarget}
           docId={contractSendDocId}
           quickSendPlan={contractSendQuickSend?.plan ?? null}
+          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the window asks.
+          wordingAsk={contractSendTarget && contractSendQuickSend ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
           initialEmail={contractSendTarget ? rosterEmailForName(contractSendTarget.personName, people, users) : ''}
           sender={sendWindowSender(currentUserId, users)}
           personId={contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null}

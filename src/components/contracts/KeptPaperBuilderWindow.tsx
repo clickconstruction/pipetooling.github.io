@@ -12,7 +12,8 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import ResponsiveModalShell from '../ResponsiveModalShell'
-import { FILL_IN_AND_READ_WORDS as R, paperToRead } from '../../lib/contracts/keptPaperRead'
+import { FILL_IN_AND_READ_WORDS as R, paperToRead, readPaperPlain } from '../../lib/contracts/keptPaperRead'
+import { KEPT_FORM_WORDS as F, keptFormFailedWords, keptFormName, keptFormRefusal, keptFormTags, keptFormToast } from '../../lib/contracts/keptPaperForm'
 import { ChangeableValue, ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PICK_BOX_THUMB } from '../../lib/phonePress'
 
@@ -29,6 +30,9 @@ import { PICK_BOX_THUMB } from '../../lib/phonePress'
  * Before the press a person reads the level the words are built at and whether an attorney has read that revision.
  * A paper already kept at that level is offered first. An unread paper is not refused: its line says so.
  */
+
+/** Our name as a paper says it, as the Form Studio's own window remembers it on this browser. */
+const COMPANY_KEY = 'pt.formStudio.paperCompany'
 
 const muted: CSSProperties = { margin: 0, color: 'var(--text-muted)', fontSize: '0.8125rem' }
 const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.7rem', display: 'grid', gap: '0.45rem', background: 'var(--surface)' }
@@ -65,6 +69,15 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
   /** The final pass: a clause's words as changed by hand, by the clause's id, and the clause being changed now. */
   const [changed, setChanged] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null)
+  /** Part 3: also make the form an outside company fills in, with our own name as the paper says it. */
+  const [withForm, setWithForm] = useState(false)
+  const [company, setCompany] = useState(() => {
+    try {
+      return localStorage.getItem(COMPANY_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [name, setName] = useState<string | null>(null)
   const [packetId, setPacketId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -128,13 +141,28 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
     setError(null)
     try {
       const id = await io.keep(packetId, plan.entry)
-      showToast(keptToast(plan.entry.document_name), 'success')
+      if (withForm && io.makeForm && toRead) {
+        // The paper is kept. Its form is made next, and a form that fails never takes the paper back: it is said,
+        // with the reason and the door that still makes one.
+        const formName = keptFormName(plan.entry.document_name, taken)
+        try {
+          await io.makeForm({ packetId, formName, title: toRead.title, paragraphs: readPaperPlain(toRead), company: company.trim(), tags: keptFormTags(plan.entry.tags) })
+          try {
+            localStorage.setItem(COMPANY_KEY, company.trim())
+          } catch {
+            /* a browser that keeps nothing still made the form */
+          }
+          showToast(keptFormToast(plan.entry.document_name, formName), 'success')
+        } catch (e) {
+          showToast(keptFormFailedWords(plan.entry.document_name, formatErrorMessage(e, 'The form was not made.')), 'error')
+        }
+      } else showToast(keptToast(plan.entry.document_name), 'success')
       onKept(id)
     } catch (e) {
       setError(formatErrorMessage(e, 'The paper was not kept.'))
       setBusy(false)
     }
-  }, [plan, packetId, busy, io, showToast, onKept])
+  }, [plan, packetId, busy, io, showToast, onKept, withForm, toRead, company, taken])
 
   const toBlank = () => {
     // A blank with no value stands open as its own field. One that was closed again is a press: it takes the focus.
@@ -182,8 +210,9 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
     body = <p style={muted}>{W.noLevels}</p>
   } else {
     const blanks = blanksToType(builtPaper.def, picks)
-    const note = missing.length > 0 ? `Type ${missing.join(' and ')} first.` : (plan?.problem ?? (packets.length === 0 ? W.noPacket : undefined))
-    const dead = busy || !plan?.entry || !packetId
+    const formRefusal = keptFormRefusal({ on: withForm && Boolean(io.makeForm), title: toRead?.title ?? '', company, paragraphs: toRead ? readPaperPlain(toRead) : [] })
+    const note = missing.length > 0 ? `Type ${missing.join(' and ')} first.` : (plan?.problem ?? (packets.length === 0 ? W.noPacket : (formRefusal ?? undefined)))
+    const dead = busy || !plan?.entry || !packetId || formRefusal != null
     body = (
       <DocumentBuilderFlow
         def={flowDef}
@@ -195,7 +224,7 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
           // Read by an attorney at this revision: the review leaves out its placeholder line, which the line below would contradict.
           read: plan?.read === 'read',
           onConfirm: () => void keep(),
-          confirm: { label: busy ? W.keeping : KEPT_WORDS.keep, ...(dead ? { dead: true } : {}), ...(note ? { note } : {}), ...(missing.length > 0 ? { onNote: toBlank } : {}) },
+          confirm: { label: busy ? W.keeping : withForm && io.makeForm ? F.press : KEPT_WORDS.keep, ...(dead ? { dead: true } : {}), ...(note ? { note } : {}), ...(missing.length > 0 ? { onNote: toBlank } : {}) },
           reviewExtra: (
             <div ref={blanksRef} style={{ display: 'grid', gap: 12 }} data-testid="kept-paper-review">
               {/* Fill in and read: the paper as the other side will read it, each blank a value where it sits. */}
@@ -327,6 +356,22 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                           </option>
                         ))}
                       </select>
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+              {/* Part 3: one tick, and the keep also makes the form an outside company fills in. */}
+              {plan?.entry && io.makeForm ? (
+                <div style={card} data-testid="kept-paper-form">
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', minHeight: 44, fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-strong)', cursor: 'pointer' }}>
+                    <input type="checkbox" aria-label={F.tick} checked={withForm} onChange={(e) => setWithForm(e.target.checked)} style={{ marginTop: '0.2rem' }} />
+                    <span>{F.tick}</span>
+                  </label>
+                  <p style={muted}>{F.hint}</p>
+                  {withForm ? (
+                    <label style={label}>
+                      <span>{F.company}</span>
+                      <input aria-label={F.company} value={company} onChange={(e) => setCompany(e.target.value)} style={field} />
                     </label>
                   ) : null}
                 </div>

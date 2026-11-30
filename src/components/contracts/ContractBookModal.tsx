@@ -5,6 +5,10 @@ import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tag
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
+import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
+import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
+import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
+import { ContractPaperHistory } from './ContractPaperHistory'
 import { useToastContext } from '../../contexts/ToastContext'
 import { EmptyState } from '../EmptyState'
 import {
@@ -153,6 +157,14 @@ export function ContractBookModal({
   const [addVersionDate, setAddVersionDate] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
+  /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
+  const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[]; version?: string } | null>(null)
+  /** The paper whose own page is open in place of the list: every version and every copy sent. */
+  const [historyId, setHistoryId] = useState<string | null>(null)
+  /** What is typed in the find box above the list. */
+  const [findTyped, setFindTyped] = useState('')
+  /** The paper **Save and send…** just saved. It is handed to Send a paper once the list holds it. */
+  const [sendAfterSave, setSendAfterSave] = useState<{ id: string; name: string } | null>(null)
   /** Phones (v2.1413): title on its own line, chips under it, centered action row — the inline header wraps raggedly there. */
   const narrowViewport = useNarrowViewport660()
 
@@ -186,6 +198,37 @@ export function ContractBookModal({
   const pressName = (press: string, row: { document_name: string; template_id: string }): string =>
     libraryPressName(press, row.document_name, repeatedNames.has(paperNameKey(row.document_name)) ? templateById.get(row.template_id)?.name : null)
 
+  // The find box: drawn once the list is longer than a glance. The paper being edited stays whatever is typed.
+  const showFind = libraryShowsFind(sortedRows.length)
+  const finding = showFind ? findTyped.trim() : ''
+  const foundRows = useMemo(
+    () => libraryPapersMatching(sortedRows, finding, (id) => templateById.get(id)?.name),
+    [sortedRows, finding, templateById],
+  )
+  const shownRows = useMemo(() => {
+    if (!finding || !editingId) return foundRows
+    const found = new Set(foundRows.map((r) => r.id))
+    return sortedRows.filter((r) => found.has(r.id) || r.id === editingId)
+  }, [finding, editingId, foundRows, sortedRows])
+
+  // **Save and send…**: the save's own read brings the new paper into the list, and only then is it handed on, so
+  // Send a paper never opens on a paper it cannot find.
+  useEffect(() => {
+    if (!sendAfterSave || !onQuickSend) return
+    if (!templateDocuments.some((d) => d.id === sendAfterSave.id)) return
+    const name = sendAfterSave.name
+    setSendAfterSave(null)
+    onQuickSend(name)
+  }, [sendAfterSave, templateDocuments, onQuickSend])
+
+  // A copy's form opens above the list, which may be a long way up from the row that was pressed.
+  useEffect(() => {
+    if (!copySource) return
+    const box = document.getElementById('contract-book-add-document-name')
+    box?.scrollIntoView?.({ block: 'center' })
+    box?.focus()
+  }, [copySource])
+
   useEffect(() => {
     if (!open) {
       setEditingId(null)
@@ -210,6 +253,10 @@ export function ContractBookModal({
       setAddBookFormat('html')
       setDeleting(false)
       setBookEntryDeleteConfirmOpen(false)
+      setCopySource(null)
+      setFindTyped('')
+      setSendAfterSave(null)
+      setHistoryId(null)
     }
   }, [open])
 
@@ -250,6 +297,7 @@ export function ContractBookModal({
     setAddBody('')
     setAddBookFormat('html')
     setAddVersionDate('')
+    setCopySource(null)
     setError(null)
   }
 
@@ -267,8 +315,30 @@ export function ContractBookModal({
     setAddBody('')
     setAddBookFormat('html')
     setAddVersionDate('')
+    setCopySource(null)
     setEditingId(null)
     setViewingId(null)
+  }
+
+  /**
+   * **Make a copy**: the new-paper form, opened on the first paper's words. Nothing is written until the form's own
+   * Save, and the first paper is never touched. What a copy carries and leaves behind is `copyDraft`'s to say.
+   */
+  function openCopyPanel(row: ContractBookTemplateDocument, version?: CopyFromVersion) {
+    const names = templateDocuments.filter((d) => d.template_id === row.template_id).map((d) => d.document_name)
+    // From a version of the paper's own page, the copy starts on that version's words. All else is the paper's copy.
+    const draft = version ? copyDraftFromVersion(row, names, version) : copyDraft(row, names)
+    openAddPanel()
+    setAddTemplateId(draft.templateId)
+    setAddDocumentName(draft.documentName)
+    setAddBody(draft.body)
+    setAddBookFormat(parseContractBodyFormat(draft.format))
+    setAddAudience(draft.audience)
+    setAddTagsStr(draft.tags.join(', '))
+    setAddSecrecy(draft.secrecy)
+    setAddCanonicalUrl(draft.canonicalUrl)
+    setAddVersionDate(draft.versionDate)
+    setCopySource({ name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
   }
 
   function startEdit(row: ContractBookTemplateDocument) {
@@ -376,16 +446,18 @@ export function ContractBookModal({
     }
   }
 
-  async function saveNew() {
+  /** `thenSend` is **Save and send…**: the same save, then the paper's name goes to Send a paper's own road. */
+  async function saveNew(thenSend = false) {
     const picked = addTemplateId.trim()
     const docName = addDocumentName.trim()
-    const refusal = addContractRefusal({
-      packet: picked,
-      newPacketName: addNewPacketName,
-      documentName: docName,
-      packetNames: templates.map((t) => t.name),
-      namesInPacket: templateDocuments.filter((d) => d.template_id === picked).map((d) => d.document_name),
-    })
+    const refusal =
+      addContractRefusal({
+        packet: picked,
+        newPacketName: addNewPacketName,
+        documentName: docName,
+        packetNames: templates.map((t) => t.name),
+        namesInPacket: templateDocuments.filter((d) => d.template_id === picked).map((d) => d.document_name),
+      }) ?? (thenSend ? saveAndSendRefusal({ body: addBody, canonicalUrl: addCanonicalUrl }) : null)
     if (refusal) {
       setError(refusal)
       return
@@ -446,6 +518,7 @@ export function ContractBookModal({
       // Finding 521: the save says it is done and the form closes. It opened the new paper's Edit form before, which
       // read as a form that had not saved.
       showToast(librarySavedWords('added', docName, packetName), 'success')
+      if (thenSend && onQuickSend) setSendAfterSave({ id: inserted.id, name: docName })
       cancelAdd()
     } catch (e) {
       setError(formatErrorMessage(e, 'Save failed'))
@@ -479,7 +552,9 @@ export function ContractBookModal({
       </button>
     ) : null
 
-  const body = (
+  const historyRow = historyId ? templateDocuments.find((d) => d.id === historyId) : undefined
+
+  const listBody = (
     <>
         {embedded ? (
           addContractButton ? (
@@ -559,7 +634,11 @@ export function ContractBookModal({
               background: 'var(--bg-subtle)',
             }}
           >
-            <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>New library entry</div>
+            {copySource ? (
+              <CopyFormLead sourceName={copySource.name} leftBehind={copySource.leftBehind} versionTitle={copySource.version} />
+            ) : (
+              <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>New library entry</div>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div>
                 <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
@@ -718,7 +797,7 @@ export function ContractBookModal({
                   }}
                 />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
                   <button
                     type="button"
@@ -735,8 +814,27 @@ export function ContractBookModal({
                     Cancel
                   </button>
                 </div>
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }} aria-hidden={true} />
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                  {/* The one press from a new paper to its send: the same save, then Send a paper's own road. */}
+                  {onQuickSend ? (
+                    <button
+                      type="button"
+                      onClick={() => void saveNew(true)}
+                      disabled={addSaving}
+                      title="Save this paper, then pick who it goes to"
+                      style={{
+                        padding: '0.4rem 0.85rem',
+                        fontWeight: 600,
+                        border: 'none',
+                        borderRadius: 6,
+                        background: addSaving ? DEAD_PRESS_FILL : SKY_UNDER_WORDS,
+                        color: addSaving ? DEAD_PRESS_TEXT : WORDS_ON_SKY,
+                        cursor: addSaving ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {SAVE_AND_SEND_PRESS}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => void saveNew()}
@@ -765,9 +863,12 @@ export function ContractBookModal({
           </p>
         ) : null}
 
-        {sortedRows.length === 0 ? null : (
+        {showFind ? <LibraryFindBox value={findTyped} onChange={setFindTyped} kept={foundRows.length} all={sortedRows.length} /> : null}
+        {finding && shownRows.length === 0 ? <LibraryFindEmpty typed={finding} onClear={() => setFindTyped('')} /> : null}
+
+        {shownRows.length === 0 ? null : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {sortedRows.map((row) => {
+            {shownRows.map((row) => {
               const tname = templateById.get(row.template_id)?.name ?? '—'
               const isEditing = editingId === row.id
               const hasLibraryBody = Boolean(row.book_body_html?.trim())
@@ -820,7 +921,7 @@ export function ContractBookModal({
                         style={
                           narrowViewport
                             ? { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.5rem' }
-                            : { justifySelf: 'end', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }
+                            : { justifySelf: 'end', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }
                         }
                       >
                         {onQuickSend && hasLoadableContent ? (
@@ -925,6 +1026,50 @@ export function ContractBookModal({
                         >
                           Edit
                         </button>
+                        {/* A new paper from this one, with this one left as it is. Never on a form or a built paper, and
+                            not in the window that loads a paper into another form. */}
+                        {!onPickEntry && copyRefusal(row) == null ? (
+                          <button
+                            type="button"
+                            aria-label={pressName(`${MAKE_A_COPY_PRESS} of`, row)}
+                            onClick={() => openCopyPanel(row)}
+                            disabled={busy}
+                            title="Start a new paper with these words. This paper stays as it is."
+                            style={{
+                              padding: '0.25rem 0.55rem',
+                              fontSize: '0.8125rem',
+                              fontWeight: 600,
+                              border: '1px solid var(--border-strong)',
+                              borderRadius: 6,
+                              background: 'var(--surface)',
+                              cursor: busy ? 'not-allowed' : 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {MAKE_A_COPY_PRESS}
+                          </button>
+                        ) : null}
+                        {/* The paper's own page: every version it has had and every copy sent. */}
+                        {!onPickEntry ? (
+                          <button
+                            type="button"
+                            aria-label={pressName(PAPER_HISTORY_PRESS, row)}
+                            onClick={() => setHistoryId(row.id)}
+                            disabled={busy}
+                            title="Every version of this paper and every copy sent"
+                            style={{
+                              padding: '0.25rem 0.55rem',
+                              fontSize: '0.8125rem',
+                              fontWeight: 600,
+                              border: '1px solid var(--border-strong)',
+                              borderRadius: 6,
+                              background: 'var(--surface)',
+                              cursor: busy ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            {PAPER_HISTORY_PRESS}
+                          </button>
+                        ) : null}
                       </div>
               ) : null
               // The version line (v2.2808): inline after the chips on desktop so it can flow under the
@@ -1250,6 +1395,31 @@ export function ContractBookModal({
           </ul>
         )}
     </>
+  )
+
+  // A paper's own page stands in place of the list, and **Back to the library** brings the list back as it was.
+  const body = historyRow ? (
+    <ContractPaperHistory
+      paper={historyRow}
+      packetName={templateById.get(historyRow.template_id)?.name ?? null}
+      onBack={() => setHistoryId(null)}
+      onEdit={() => {
+        setHistoryId(null)
+        startEdit(historyRow)
+      }}
+      onSend={onQuickSend && (historyRow.book_body_html?.trim() || historyRow.canonical_document_url?.trim()) ? () => onQuickSend(historyRow.document_name) : undefined}
+      // A form and a paper built from settings are never copied, from today's words or an earlier version's.
+      onCopyVersion={
+        copyRefusal(historyRow) == null
+          ? (version) => {
+              setHistoryId(null)
+              openCopyPanel(historyRow, version)
+            }
+          : undefined
+      }
+    />
+  ) : (
+    listBody
   )
 
   const deleteConfirm =

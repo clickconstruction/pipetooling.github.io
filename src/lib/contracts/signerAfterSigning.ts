@@ -20,3 +20,22 @@ export function signerHasNoAppDoor(audience: EsignAudience | null | undefined, i
 
 /** What the page says in place of the press. */
 export const SIGNER_DONE_WORDS = 'Nothing more is needed from you. You can close this page.'
+
+/**
+ * What the signing function says of the signer's own copy (finding 516, the other half). `sent`: the copy went.
+ * `not_sent`: none goes, or the send failed. `pending`: the function stopped waiting before it knew. A function
+ * from before this answer sends no such key.
+ */
+export type SignedCopyAnswer = 'sent' | 'not_sent' | 'pending'
+
+/** What the thank-you page says of a signed copy. It is the page's promise, so it is said only when the copy went. */
+export const SIGNED_COPY_SENT_WORDS = 'We emailed you a signed copy.'
+
+/**
+ * The line for the function's answer, or '' for anything but `sent`. A paper that is only a link has no copy to
+ * email, a send can fail, and an answer from an older function says nothing: in each the page says nothing of a copy,
+ * since a line that is not true is worse than no line.
+ */
+export function signedCopyWords(answer: unknown): string {
+  return answer === 'sent' ? SIGNED_COPY_SENT_WORDS : ''
+}

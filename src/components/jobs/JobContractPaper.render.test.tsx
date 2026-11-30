@@ -15,7 +15,7 @@ function props(over: Partial<JobContractPaperProps> = {}): JobContractPaperProps
   return {
     job: { job_address: '1 Test Street, Austin, TX 78701', job_name: 'Water heater', customer_name: 'Sam Sample' },
     jobNumber: '1053',
-    issuer: { companyName: 'Click Plumbing and Electrical', addressText: '5501 Balcones Dr', phone: '512-360-0599', email: 'office@clickplumbing.com', tagline: '', licenseLine: 'Malachi Whites · RMP 41130' },
+    issuer: { companyName: 'Click Plumbing and Electrical', addressText: '5501 Balcones Dr', phone: '512-360-0599', email: 'office@clickplumbing.example', tagline: '', licenseLine: 'Malachi Whites · RMP 41130' },
     dateLabel: 'Sep 29, 2026',
     revision: 1,
     editable: true,
