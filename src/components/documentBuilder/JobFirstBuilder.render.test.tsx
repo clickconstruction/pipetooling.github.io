@@ -69,7 +69,7 @@ function open(opts: { io?: JobFirstIo; picked?: string | null; settingsIo?: JobP
   const onPickJob = vi.fn()
   const onStandardWords = vi.fn()
   const io = opts.io ?? fakeIo()
-  renderWithProviders(<JobFirstBuilder builderKey="sub-nda" findAfterMs={0} bar={<div>The bar</div>} pickedJobId={opts.picked ?? null} onPickJob={onPickJob} onStandardWords={onStandardWords} io={io} settingsIo={opts.settingsIo ?? fakeSettingsIo()} />)
+  renderWithProviders(<JobFirstBuilder builderKey="sub-nda" findAfterMs={0} today="2026-11-30" bar={<div>The bar</div>} pickedJobId={opts.picked ?? null} onPickJob={onPickJob} onStandardWords={onStandardWords} io={io} settingsIo={opts.settingsIo ?? fakeSettingsIo()} />)
   return { io, onPickJob, onStandardWords }
 }
 

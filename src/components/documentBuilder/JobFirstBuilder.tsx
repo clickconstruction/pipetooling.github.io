@@ -36,6 +36,8 @@ type Props = {
   builderKey: string
   /** How long the typing rests before the box looks through every job. A smoke hands 0. */
   findAfterMs?: number
+  /** Today in the company's zone, which gives a day in another year its year. A smoke hands its own, so its words do not turn with the calendar. */
+  today?: string
   /** The bar over the screen: the way back to the list of builders, the builder's name and where it stands. */
   bar: ReactNode
   /** The job whose window the address opens, or null. */
@@ -109,7 +111,7 @@ function JobLine({ job, facts, today, picked, opening, onPick }: { job: JobFirst
 /** What was read for the picked job, and what its pick does. */
 type Opened = { jobId: string; pick: JobFirstPick; door: JobFirstDoor }
 
-export function JobFirstBuilder({ builderKey, findAfterMs = 300, bar, pickedJobId, onPickJob, onStandardWords, io = supabaseJobFirstIo, settingsIo = supabaseJobPaperSettingsIo }: Props) {
+export function JobFirstBuilder({ builderKey, findAfterMs = 300, today = todayYmdInAppTz(), bar, pickedJobId, onPickJob, onStandardWords, io = supabaseJobFirstIo, settingsIo = supabaseJobPaperSettingsIo }: Props) {
   const [jobs, setJobs] = useState<JobFirstJob[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [reading, setReading] = useState(true)
@@ -127,7 +129,6 @@ export function JobFirstBuilder({ builderKey, findAfterMs = 300, bar, pickedJobI
   const [findFailed, setFindFailed] = useState<string | null>(null)
   /** False once the library is read and holds nothing to build from. Null before, and when that read fails. */
   const [builds, setBuilds] = useState<boolean | null>(null)
-  const today = todayYmdInAppTz()
 
   // With nothing in the library to build from, no pick opens a window. The screen says so once, before any pick.
   useEffect(() => {
