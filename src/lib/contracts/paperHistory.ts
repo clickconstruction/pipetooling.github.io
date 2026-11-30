@@ -30,6 +30,8 @@ export const PAPER_HISTORY_WORDS = {
   changedForSend: 'words changed for this send',
   /** A copy with no words of its own: a form, or a link alone. */
   noWords: 'no words of its own',
+  /** Said over Every copy sent when the kept records of removed copies did not read. */
+  removedUnread: 'The copies taken back or deleted did not read, so they are not listed here.',
   /** Said under Every version while the paper's words today are in no row of its history. */
   todayNotKept: 'What the paper says today is not in its history yet. Its next save is kept.',
 } as const

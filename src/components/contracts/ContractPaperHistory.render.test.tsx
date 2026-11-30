@@ -13,7 +13,9 @@ const db = vi.hoisted(() => ({
   versions: [] as unknown[],
   copies: [] as unknown[],
   byName: [] as unknown[],
+  removed: [] as unknown[],
   fail: false,
+  failRemoved: false,
 }))
 
 vi.mock('../../lib/supabase', () => {
@@ -26,8 +28,22 @@ vi.mock('../../lib/supabase', () => {
     b.then = (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
       db.reads.push({ table, filters })
       if (db.fail) return Promise.resolve({ data: null, error: { message: 'permission denied for table contract_text_versions' } }).then(ok, bad)
+      if (table === 'person_contract_documents_removed' && db.failRemoved) return Promise.resolve({ data: null, error: { message: 'permission denied for table person_contract_documents_removed' } }).then(ok, bad)
+      const byName = filters.some((f) => f.includes(' is null'))
       const data =
-        table === 'contract_text_versions' ? db.versions : table === 'users' ? [{ id: 'u1', name: 'Dana Whitlock' }] : filters.some((f) => f.includes(' is null')) ? db.byName : db.copies
+        table === 'contract_text_versions'
+          ? db.versions
+          : table === 'users'
+            ? [{ id: 'u1', name: 'Dana Whitlock' }]
+            : table === 'gc_companies'
+              ? []
+              : table === 'person_contract_documents_removed'
+                ? byName
+                  ? []
+                  : db.removed
+                : byName
+                  ? db.byName
+                  : db.copies
       return Promise.resolve({ data, error: null }).then(ok, bad)
     }
     return b
@@ -73,6 +89,8 @@ beforeEach(() => {
   db.reads.length = 0
   db.writes.length = 0
   db.fail = false
+  db.failRemoved = false
+  db.removed = []
   pdf.asked.length = 0
   pdf.handed.length = 0
   pdf.refuse = null
@@ -102,6 +120,8 @@ describe('a paper’s own page', () => {
       { table: 'contract_text_versions', filters: ['source_kind=contract_book', 'source_key=d1'] },
       { table: 'person_contract_documents', filters: ['applied_contract_template_document_id=d1'] },
       { table: 'person_contract_documents', filters: ['applied_contract_template_document_id is null', 'document_name=ZZ Test vendor secrecy'] },
+      { table: 'person_contract_documents_removed', filters: ['applied_contract_template_document_id=d1'] },
+      { table: 'person_contract_documents_removed', filters: ['applied_contract_template_document_id is null', 'document_name=ZZ Test vendor secrecy'] },
     ])
     expect(db.writes).toEqual([])
   })
@@ -161,6 +181,35 @@ describe('a paper’s own page', () => {
     expect(within(rows[0]!).getByRole('alert').textContent).toBe('This paper is not signed yet, so it has no PDF.')
     expect(pdf.handed).toHaveLength(1)
     expect(db.writes).toEqual([])
+  })
+
+  it('lists a copy that was taken back and one that was signed and deleted, with the day and no PDF press', async () => {
+    db.removed = [
+      copy('r1', { person_name: 'ZZ Test Taken Back', sent_at: '2026-10-01T16:00:00Z', signing_body_html: '<p>First words.</p>', removed_at: '2026-10-03T16:00:00Z', company_id: null }),
+      copy('r2', { person_name: 'ZZ Test Deleted', status: 'signed', signed_at: '2026-10-05', sent_at: '2026-10-04T16:00:00Z', removed_at: '2026-10-09T16:00:00Z', applied_text_version_id: 'v1', signing_body_html: '<p>Anything.</p>', company_id: null }),
+    ]
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    const row = (who: string) => rows.find((r) => r.querySelector('strong')?.textContent === who)!
+    expect(row('ZZ Test Taken Back').textContent).toContain('Taken back')
+    expect(row('ZZ Test Taken Back').textContent).toContain('Oct 3, 2026')
+    expect(row('ZZ Test Taken Back').textContent).toContain('Version 1')
+    // A copy's own pointer names its wording before its words are compared.
+    expect(row('ZZ Test Deleted').textContent).toContain('Signed, then deleted')
+    expect(row('ZZ Test Deleted').textContent).toContain('Version 1')
+    expect(within(row('ZZ Test Deleted')).queryByRole('button', { name: /^Open the PDF/ })).toBeNull()
+    expect(within(row('ZZ Test Deleted')).getByRole('button', { name: /^Open the words/ })).toBeTruthy()
+    expect(screen.getByTestId('contract-paper-history-counts').textContent).toBe('5 copies, 1 signed, 2 waiting, 2 taken back or deleted')
+  })
+
+  it('kept records that do not read are said, and the copies that stand are still listed', async () => {
+    db.failRemoved = true
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    expect(within(await screen.findByTestId('contract-paper-history-copies', {}, { timeout: 5000 })).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByTestId('contract-paper-history-removed-unread').textContent).toContain('The copies taken back or deleted did not read, so they are not listed here.')
+    expect(screen.getByTestId('contract-paper-history-removed-unread').textContent).toContain('permission denied for table person_contract_documents_removed')
   })
 
   it('a paper with no version and no copy says what fills each list, with its press', async () => {
