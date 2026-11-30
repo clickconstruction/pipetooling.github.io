@@ -34,7 +34,7 @@ import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
 import { ymdAddDays } from '../../utils/dateUtils'
 import { formatYmdMonthDay } from './billedExpectedPay'
-import { BANK_CHECK_WINDOW_DAYS, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, type BankCheck } from './checkCleared'
+import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
 import { lastPayment, payWayWords, releaseForAffidavit, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
 import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
@@ -136,7 +136,9 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
   const paid = lastPayment(input.payments)
   if (!paid) return { hold: false, tone: 'green', say: 'The bills read paid.', why: null, anyway: null }
   const ymd = (paid.paid_on ?? '').slice(0, 10)
-  const way = payWayWords(paid)
+  // The bank's deposit behind the payment, when its rows are read: its own check number names the check.
+  const deposit = bankCheckForPayment(paid, input.bank ?? [])
+  const way = payWayWords(paid, deposit)
   const said = `Paid ${val('day', formatYmdMonthDay(ymd))}${way ? ` by ${val('way', way)}` : ''}.`
   // A check that has not cleared: the same three, and no one else.
   const held = (words: string, waits: string, tone: 'red' | 'amber'): ReleaseMoneyGate =>
@@ -148,7 +150,7 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
   if (answer.cleared) return { hold: false, tone: 'green', say: said, why: null, anyway: null }
   // The bank confirmed the funds, on a leader's, a controller's or a dev's word (#435, piece 4): the release may go, unless the check came back.
   if (input.funds && answer.state !== 'came_back' && answer.state !== 'unread') return { hold: false, tone: 'green', say: `${said} ${fundsConfirmedWords(input.funds)}`, why: null, anyway: null }
-  const words = checkAnswerWords(answer, checkName(paid.reference_number))
+  const words = checkAnswerWords(answer, checkName(paymentCheckNumber(paid, answer.check)))
   return held(words.say, `The release waits ${words.wait}.`, words.tone === 'red' ? 'red' : 'amber')
 }
 
@@ -159,7 +161,7 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
 export function releaseMoneyBackWords(input: { recorded: boolean; payments: ReadonlyArray<LienPayoffPayment>; bank: ReadonlyArray<BankCheck> | null | undefined; todayYmd: string; mark?: ReleaseMoneyBackMark | null; open?: number }): string | null {
   const paid = lastPayment(input.payments)
   const answer = paid && input.bank ? paymentCheckAnswer(paid, input.bank, input.todayYmd) : null
-  const byBank = paid && answer && releaseOnReturnedCheck(answer) ? checkAnswerWords(answer, checkName(paid.reference_number)).say : null
+  const byBank = paid && answer && releaseOnReturnedCheck(answer) ? checkAnswerWords(answer, checkName(paymentCheckNumber(paid, answer.check))).say : null
   // The mark Accounts Receivable's case left (`payoffReturned.ts`): it speaks once the payment is off the job, until a payment holds.
   const byMark = !byBank && input.mark && releaseMarkHolds(input.mark, { open: input.open ?? 0, lastPaidYmd: paid ? (paid.paid_on ?? '').slice(0, 10) : null, check: answer }) ? releaseMarkWords(input.mark) : null
   const said = byBank ?? byMark

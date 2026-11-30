@@ -160,9 +160,25 @@ describe('the small readers', () => {
     expect(lastPayment([])).toBeNull()
   })
 
+  it('names a check applied from the bank’s row by the number the bank read, never by the bank’s id', () => {
+    const applied = check({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab', mercury_transaction_id: 'b1' })
+    const posted = step({ payments: [applied], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-01' })
+    expect(posted.step).toBe('bank')
+    expect(posted.paid).toEqual({ ymd: '2026-11-24', way: 'check 01184' })
+    expect(plainSentence(posted.say)).toBe('Paid Nov 24 by check 01184.')
+    expect(plainSentence(posted.warn ?? '')).toBe('The bank posted check 01184 on Nov 25. It can still come back until Dec 2. The release waits until then.')
+    const back = step({ releases: [rel()], payments: [applied], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], todayYmd: '2026-12-01' })
+    expect(JSON.stringify([posted, back])).not.toContain('0a1b2c3d')
+    expect(JSON.stringify(back)).toContain('01184')
+  })
+
   it('says how the money came', () => {
     expect(payWayWords({ payment_type: 'Check', reference_number: ' 1184 ' })).toBe('check 1184')
     expect(payWayWords({ payment_type: 'checkDeposit', reference_number: null })).toBe('check')
+    // A payment applied from a bank row keeps the bank's id as its reference: the bank's own read of the check names it.
+    expect(payWayWords({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' })).toBe('check')
+    expect(payWayWords({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' }, { checkNumber: '01184' })).toBe('check 01184')
+    expect(payWayWords({ payment_type: 'Check', reference_number: '1184' }, { checkNumber: '01184' })).toBe('check 1184')
     expect(payWayWords({ payment_type: 'Cash', reference_number: null })).toBe('cash')
     expect(payWayWords({ payment_type: 'ACH', reference_number: null })).toBe('bank transfer')
     expect(payWayWords({ payment_type: 'Other', reference_number: null })).toBe('')
