@@ -244,6 +244,18 @@ Press a value again to change it. Clear the field and press **Keep** to take a v
 
 The office sets these three. An estimator reads what is set.
 
+## Set the company's name on a secrecy paper
+
+A secrecy paper also prints two things about our company. The first is the company's legal name. The second is who sees a secrecy paper from outside the company first.
+
+1. Open [Settings → Company](/settings?tab=settings-company#settings-company-secrecy-company-values). The card is named **The company on our secrecy papers**.
+2. Press **Set the legal name**, type the name the company signs under and press **Keep**.
+3. Press **Set a name or a title**. Type who that outside paper goes to, then press **Keep**.
+
+Press a value again to change it. Clear the field and press **Keep** to take a value off.
+
+The owner or a dev sets these two. An assistant and the controller read what is set.
+
 ## Ask the outside companies on the site
 
 A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.

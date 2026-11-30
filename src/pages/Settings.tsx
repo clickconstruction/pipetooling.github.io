@@ -60,6 +60,8 @@ import { SettingsWhatTheTeamSeesTab } from '../components/settings/SettingsWhatT
 import { SettingsWhatEveryoneSeesTab } from '../components/settings/SettingsWhatEveryoneSeesTab'
 import { SettingsContractsTab } from '../components/settings/SettingsContractsTab'
 import { SettingsClausesTab } from '../components/settings/SettingsClausesTab'
+import { SecrecyCompanyValuesCard } from '../components/settings/SecrecyCompanyValuesCard'
+import { canReadCompanyPaperValues } from '../lib/contracts/companyPaperValues'
 import { SettingsFlowsTab } from '../components/settings/SettingsFlowsTab'
 import { SettingsTrainingTab } from '../components/settings/SettingsTrainingTab'
 import { canEditClause, canEditFlows } from '../lib/gc/access'
@@ -1362,6 +1364,8 @@ export default function Settings() {
           {isOwnerOrDev(myRole) && <OfficeAddressSettingsBlock />}
           {/* Punch list #307: the names a city lists on a plumbing permit that are us, so a bid reads our own permit as ours. */}
           {isOwnerOrDev(myRole) && <PermitOurNamesSettingsCard />}
+          {/* Punch list #457, step 2: the company's legal name and who an outside secrecy paper goes to, the owner's and a dev's to set, the office's to read. */}
+          {canReadCompanyPaperValues(myRole) && <SecrecyCompanyValuesCard role={myRole} />}
           {/* Punch list #261 PR 2: the office's county beside the office address, off Jobs, bills and liens; its old anchor still lands here. */}
           {myRole === 'dev' && (
             <SettingsFoldCard card={MOVED_SETTINGS_CARDS['office-county']} track="settings-company">
