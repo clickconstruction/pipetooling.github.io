@@ -75,6 +75,21 @@ export async function sendPersonPaperForSignature(input: PersonPaperSendInput): 
 }
 
 /**
+ * Keep who signs on a paper's own row, before a link is made for them (punch list #458, step 3). An emailed send hands
+ * the name, the title and the business to the send function, which writes them with the link. A link made with nothing
+ * emailed carries none of them, so a code shown from the Send window writes them here first: the signer's page and the
+ * signed copy then say who signs and for whom, as an emailed paper's do. The address is kept only when one was typed.
+ * Throws with the reason.
+ */
+export async function writePaperSigner(documentId: string, signer: { name: string; title: string; signingFor?: string; email?: string }): Promise<void> {
+  const email = (signer.email ?? '').trim()
+  const patch: Record<string, string | null> = { signer_name: signer.name.trim() || null, signer_title: signer.title.trim() || null }
+  if (signer.signingFor !== undefined) patch.signing_for = signer.signingFor.trim() || null
+  if (email) patch.signer_email = email
+  await withSupabaseRetry(async () => supabase.from('person_contract_documents').update(patch as never).eq('id', documentId), 'keep who signs the paper')
+}
+
+/**
  * A paper's row as the signing link's window reads it (punch list #458): where it stands, when the signing page was
  * last opened, and who signed. Null when the paper is gone, such as one taken back. One try, with no retry of its
  * own: the window reads again a few seconds later, and a wait behind a retry would only stack the reads.

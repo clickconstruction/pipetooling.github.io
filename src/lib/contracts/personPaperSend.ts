@@ -110,6 +110,29 @@ export const EMAIL_DID_NOT_GO_PRESSES = {
   close: 'Close',
 } as const
 
+/**
+ * The Send window's second way on (punch list #458, step 3): a code the signer scans, for someone standing there. It
+ * makes the paper as Send email does and emails nobody.
+ */
+export const SHOW_CODE_WORDS = {
+  press: 'Show a code to scan',
+  busy: 'Making the code…',
+  hint: 'A code makes the paper now and emails nobody. They scan it and sign on their own phone.',
+  /** Someone on no list has no record until an address starts one. */
+  needsEmail: 'Type their email first. Their record starts from the address.',
+  /** The paper and its link were made, and who signs was not written on the row. */
+  signerNotKept: 'The code is made. The paper did not take the signer’s name.',
+} as const
+
+/** Why a code cannot be shown yet, in the window's words; null when it can. An address is checked only when one is typed. */
+export function showCodeRefusal(input: { signerName: string; email: string; unlisted: boolean }): string | null {
+  const name = signerNameRefusal(input.signerName)
+  if (name) return name
+  const email = input.email.trim()
+  if (!email) return input.unlisted ? SHOW_CODE_WORDS.needsEmail : null
+  return signerEmailRefusal(email)
+}
+
 /** The toast after a send from the window: the email went, or a link was made with no email asked for. */
 export function sentToastWords(result: PersonPaperSendResult): { words: string; tone: 'success' | 'info' | 'error' } {
   if (result.emailed) return { words: 'Signing link emailed.', tone: 'success' }

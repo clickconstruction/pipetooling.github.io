@@ -3,7 +3,7 @@
  * and what the app says once the send comes back. Every name and address here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { EMAIL_DID_NOT_GO_PRESSES, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
 import { plainWordsFailures } from '../plainWords'
 
 const people = [
@@ -114,5 +114,26 @@ describe('who signs', () => {
   it('a stored name is never a signer: the box opens empty', () => {
     expect(initialSignerName('', 'gc-company:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d')).toBe('')
     expect(initialSignerName(undefined, 'party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d')).toBe('')
+  })
+})
+
+describe('Show a code to scan (punch list #458, step 3)', () => {
+  it('needs a signer name, as a send does', () => {
+    expect(showCodeRefusal({ signerName: '  ', email: 'lena@example.com', unlisted: false })).toBe(signerNameRefusal('  '))
+  })
+
+  it('needs no address for someone on file, and checks one that is typed', () => {
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: '', unlisted: false })).toBeNull()
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: 'priya@example.com', unlisted: false })).toBeNull()
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: 'not an address', unlisted: false })).toBe(signerEmailRefusal('not an address'))
+  })
+
+  it('needs an address for someone on no list: their record starts from it', () => {
+    expect(showCodeRefusal({ signerName: 'Lena Park', email: ' ', unlisted: true })).toBe('Type their email first. Their record starts from the address.')
+    expect(showCodeRefusal({ signerName: 'Lena Park', email: 'lena@example.com', unlisted: true })).toBeNull()
+  })
+
+  it('its words are plain', () => {
+    for (const line of [SHOW_CODE_WORDS.hint, SHOW_CODE_WORDS.needsEmail, SHOW_CODE_WORDS.signerNotKept]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })

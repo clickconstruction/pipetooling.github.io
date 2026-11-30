@@ -106,6 +106,8 @@ export function signingLinkLastDayLabel(nowMs: number): string {
 export const SIGNING_LINK_WINDOW_WORDS = {
   title: 'Signing link',
   made: 'A new link was made. The link sent before has stopped working.',
+  /** A paper made a moment ago has no link before this one. */
+  madeFirst: 'The paper is made. Nothing was emailed.',
   copy: 'Copy the link',
   copied: 'Link copied.',
   byHand: 'The app could not reach the clipboard. Select the link and copy it.',

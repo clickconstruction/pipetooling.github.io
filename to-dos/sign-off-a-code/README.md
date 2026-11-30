@@ -2,7 +2,7 @@
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
 group: ready
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051, looked at on a harness and not yet on the live site
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · none of the three has been pressed on the live site by a person yet
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,12 +13,12 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Step 2 of *The plan*, whoever made a link is kept and told. Then steps 3 to 7 in order. Step 1's look on the live site, on a ZZ Test paper that waits.
+next: Steps 4 to 6 of *The plan*, the code anyone at the table can use, then step 7. The looks on the live site of steps 1 to 3, on ZZ Test rows.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 2 to 7
-blocker: None for step 2. Steps 2, 4 and 7 each owe a push or a deploy on prod.
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 4 to 7 (M · M · M · S)
+blocker: None for step 4. Steps 4 and 7 each owe a push or a deploy on prod.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051
+ver: v2.9051 · 9054 · 9064
 ---
 
 # Sign off a QR code (#458)
@@ -288,15 +288,14 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 ## Where it stands
 
-**Step 1 is built, v2.9051.** On a waiting paper's line of Agreements, **Show the signing link** opens the
-**Signing link** window: the link as a code, the link in a box, **Copy the link**, and a line that reads
-*Waiting*, *Opened* and *Signed by …* from the paper's row every four seconds. The Send window's amber block
-draws its link as a code too. Client only, nothing owed on prod. Its record is
-`docs/recent-features/v2.9051.md`.
+**Steps 1 to 3 are built.**
 
-Step 1 was looked at on a harness: the real window bundled over a stubbed read, at 375 px and at a desk's
-width, light and dark, in all three states. Every press measured 44 px at 375 px and nothing scrolled
-sideways. It was not pressed on the live site. That look needs a ZZ Test paper that waits, which needs one
-email to a test inbox, and is the walk under *How to verify*.
+- **Step 1, v2.9051.** On a waiting paper's line of Agreements, **Show the signing link** opens the **Signing link** window: the link as a code, the link in a box, **Copy the link**, and a line that reads *Waiting*, *Opened* and *Signed by …* from the paper's row every four seconds. The Send window's amber block draws its link as a code too. Client only.
+- **Step 2, v2.9054.** The paper keeps who made its link by hand, and that person gets a push and an email when it is signed. Its migration was pushed and `send-contract-for-signature` and `accept-contract` were deployed on 2026-11-30, 09:04 to 09:06 UTC.
+- **Step 3, v2.9064.** The Send window's **Show a code to scan**, beside **Send email**, makes a new paper and shows its code with nothing emailed. Client only. It was built as a client change, so the one function deploy the plan allowed for was not needed: the window writes who signs on the row before it asks for the link. Someone on no list still needs an email typed.
 
-Steps 2 to 7 are not built. This thread wrote nothing on prod.
+**Picked while the owner slept** (2026-11-30): calls 2 to 8 stand as D draws them. Whoever is told gets both the push and the email until step 7 builds the picks. The push names no site. A press outside the Signing link window does not close it.
+
+**Looked at, and not.** Steps 1 and 3 were looked at on a harness: the real window bundled over a stubbed read, at 375 px and a desk's width, light and dark. Nothing was pressed on the live site by a person. Step 2's push and email need a ZZ Test paper signed off a link. The walks are under *How to verify*.
+
+Steps 4 to 7 are not built.

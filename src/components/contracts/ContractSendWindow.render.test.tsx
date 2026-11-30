@@ -26,6 +26,9 @@ const io = vi.hoisted(() => ({
   lookedUp: [] as string[],
   /** What the look-up throws, when it fails. */
   lookUpFails: null as unknown,
+  /** Who signs, as Show a code to scan writes it on the row before the link is made. */
+  signerWrites: [] as Array<Record<string, unknown>>,
+  signerWriteFails: false,
 }))
 vi.mock('../../lib/documents/paperPartyIo', () => ({
   readContactForAddress: async (email: string) => {
@@ -46,11 +49,27 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     return 'new-row'
   },
   readPortalSlugIfLive: async () => null,
+  writePaperSigner: async (documentId: string, signer: Record<string, unknown>) => {
+    io.signerWrites.push({ documentId, ...signer })
+    if (io.signerWriteFails) throw new Error('The row refused it.')
+  },
   readKeptSigner: async (documentId: string) => {
     io.keptReads.push(documentId)
     if (io.keptFails) throw new Error('The paper did not read.')
     return io.kept
   },
+}))
+
+// The signing link's window is its own file's to test: here it says what it was opened on, and its button closes it.
+vi.mock('./SigningLinkWindow', () => ({
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; first?: boolean; pressLabel: string; onClose: () => void }) => (
+    <div data-testid="signing-link-window">
+      {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.first ? 'first' : 'again'}|${p.pressLabel}`}
+      <button type="button" onClick={p.onClose}>
+        fake close
+      </button>
+    </div>
+  ),
 }))
 
 /** Every name and address here is made up. */
@@ -68,6 +87,8 @@ beforeEach(() => {
   io.known = null
   io.lookedUp = []
   io.lookUpFails = null
+  io.signerWrites = []
+  io.signerWriteFails = false
 })
 afterEach(() => {
   cleanup()
@@ -426,6 +447,57 @@ describe('ContractSendWindow · an email that did not go (punch list #439)', () 
     writeText.mockRejectedValueOnce(new Error('denied'))
     fireEvent.click(screen.getByRole('button', { name: 'Copy the signing link' }))
     await waitFor(() => expect(screen.getByTestId('contract-send-link-note').textContent).toBe('The link is in the box. Select it and copy it by hand.'))
+  })
+
+  it('Show a code to scan keeps who signs, makes the link with nothing emailed, and shows it; closing says the paper went', async () => {
+    const onSent = vi.fn()
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={onSent} />)
+    fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: 'Foreman' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    const shown = await screen.findByTestId('signing-link-window')
+    expect(shown.textContent).toContain('https://x/contract/accept?t=1|d1|Employee handbook|Priya Nair|first|Show the signing link')
+    // The signer is on the row before the link is asked for, and the link is asked for with no email.
+    expect(io.signerWrites).toEqual([{ documentId: 'd1', name: 'Priya Nair', title: 'Foreman', email: 'priya@example.com' }])
+    expect(io.sends).toEqual([{ documentId: 'd1', mode: 'link' }])
+    expect(onSent).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    expect(onSent).toHaveBeenCalledWith({ docId: 'd1', emailed: false, planKind: null })
+  })
+
+  it('a code needs no address for someone on file, and a row that refuses the signer still gets its code', async () => {
+    io.signerWriteFails = true
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Signer email'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    expect(await screen.findByTestId('signing-link-window')).toBeTruthy()
+    expect(io.signerWrites).toEqual([{ documentId: 'd1', name: 'Priya Nair', title: '', email: '' }])
+    expect(await screen.findByText(/^The code is made\. The paper did not take the signer’s name\./)).toBeTruthy()
+    expect(io.sends).toEqual([{ documentId: 'd1', mode: 'link' }])
+  })
+
+  it('someone on no list needs an address before a code, and a bad address is refused as at Send email', async () => {
+    const prepare = vi.fn(async () => 'p1')
+    renderWithProviders(<ContractSendWindow {...base} docId={null} initialEmail="" party={{ name: '', unlisted: true, keepWith: null }} preparePartyPaper={prepare} onClose={() => {}} onSent={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Signer name'), { target: { value: 'Lena Park' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    expect(await screen.findByText('Type their email first. Their record starts from the address.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Signer email'), { target: { value: 'not an address' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    await waitFor(() => expect(screen.queryByText('Type their email first. Their record starts from the address.')).toBeNull())
+    expect(prepare).not.toHaveBeenCalled()
+    expect(io.sends).toEqual([])
+    expect(screen.queryByTestId('signing-link-window')).toBeNull()
+  })
+
+  it('a link that fails says why and shows no code; a paper that is already out has no code press', async () => {
+    io.fail = new Error('This document is already signed')
+    const first = renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    expect(await screen.findByText('This document is already signed')).toBeTruthy()
+    expect(screen.queryByTestId('signing-link-window')).toBeNull()
+    first.unmount()
+    renderWithProviders(<ContractSendWindow {...base} again onClose={() => {}} onSent={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Show a code to scan' })).toBeNull()
   })
 
   it('the link that was made is drawn as a code too, for someone standing there to scan (punch list #458)', async () => {
