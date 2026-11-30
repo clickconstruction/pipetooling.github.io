@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
 import { useAddressSort } from '../../hooks/useAddressSort'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { addressBands } from '../../lib/addresses/byAddress'
 import { photoRowThings } from '../../lib/documents/ledgerRowAddresses'
 import { Link, useNavigate } from 'react-router-dom'
@@ -58,10 +60,12 @@ import { UploadedPhotoViewer } from './UploadedPhotoViewer'
 /** Above the job window (1010) and the viewer (1100), so a report's card opened from the viewer reads on top. */
 const REPORT_Z_INDEX = 1150
 
-const chipStyle = (on: boolean): CSSProperties => ({
+/** `phone`: a Source or Where chip stands a fingertip tall, as the Sort presses under it do (finding 649: 28 px at 375). */
+const chipStyle = (on: boolean, phone: boolean): CSSProperties => ({
   ...documentsQuietButton,
   borderRadius: 999,
   ...(on ? { background: 'var(--bg-blue-tint)', border: '1px solid #3b82f6', color: 'var(--text-blue-700)', fontWeight: 600 } : {}),
+  ...(phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' as const } : null),
 })
 const chipLabel: CSSProperties = { fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: '0.2rem' }
 const dayHead: CSSProperties = { fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', padding: '0.6rem 0 0.15rem', borderBottom: '1px solid var(--border)', margin: 0 }
@@ -83,6 +87,7 @@ async function loadReportForView(jobId: string, reportId: string): Promise<Repor
 const photoRowId = (row: UploadedPhotoRow): string => row.id
 
 export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView }: { io?: UploadedPhotosIo; loadReport?: (jobId: string, reportId: string) => Promise<ReportForView | null> }) {
+  const phone = useNarrowViewport640()
   const io = useMemo(() => givenIo ?? supabaseUploadedPhotosIo(), [givenIo])
   const { role } = useAuth()
   const navigate = useNavigate()
@@ -242,7 +247,7 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
               setSource(c.key)
               setLimit(PHOTOS_PAGE)
             }}
-            style={chipStyle(source === c.key)}
+            style={chipStyle(source === c.key, phone)}
           >
             {c.label}
           </button>
@@ -259,7 +264,7 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
               setWhere(c.key)
               setLimit(PHOTOS_PAGE)
             }}
-            style={{ ...chipStyle(where === c.key), ...(c.key === 'waiting' && where !== 'waiting' && (waiting ?? 0) > 0 ? { color: 'var(--text-amber-800)', borderColor: 'var(--text-amber-800)', background: 'var(--bg-amber-100)' } : {}) }}
+            style={{ ...chipStyle(where === c.key, phone), ...(c.key === 'waiting' && where !== 'waiting' && (waiting ?? 0) > 0 ? { color: 'var(--text-amber-800)', borderColor: 'var(--text-amber-800)', background: 'var(--bg-amber-100)' } : {}) }}
           >
             {c.label}
           </button>

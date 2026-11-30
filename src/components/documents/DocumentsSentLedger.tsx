@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
 import { useAddressSort } from '../../hooks/useAddressSort'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { addressBands } from '../../lib/addresses/byAddress'
 import { sentCopyLineThings } from '../../lib/documents/ledgerRowAddresses'
 import { type SentCopy, type SentCopyLine, type SentKindGroup, SENT_GROUP_COLORS, SENT_KIND_GROUPS, sentCopyLines } from '../../lib/sent/sentCopies'
@@ -54,10 +56,14 @@ function kindChipStyle(key: SentKindGroup | 'all', pressed: boolean): CSSPropert
   return { ...base, background: c.background, color: c.color, border: `1px solid ${pressed ? c.color : 'transparent'}` }
 }
 
+/** On a phone a kind chip stands a fingertip tall, as the Sort presses under it do (finding 649: they stood 27 px at 375). */
+const PHONE_CHIP: CSSProperties = { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' }
+
 /** A line's key in the list, for the sort by address. */
 const sentCopyLineId = (line: SentCopyLine): string => line.row.id
 
 export function DocumentsSentLedger() {
+  const phone = useNarrowViewport640()
   const [group, setGroup] = useState<SentKindGroup | 'all'>('all')
   const [typed, setTyped] = useState('')
   const [asked, setAsked] = useState('')
@@ -135,7 +141,7 @@ export function DocumentsSentLedger() {
               setGroup(g.key)
               setLimit(STEP)
             }}
-            style={kindChipStyle(g.key, group === g.key)}
+            style={{ ...kindChipStyle(g.key, group === g.key), ...(phone ? PHONE_CHIP : null) }}
           >
             {g.label}
           </button>
