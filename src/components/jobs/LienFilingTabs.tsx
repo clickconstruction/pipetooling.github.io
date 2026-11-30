@@ -1813,6 +1813,12 @@ export default function LienFilingTabs({
                     {busy ? 'Saving…' : 'Save release record'}
                   </button>
                 </div>
+                {/* The three presses are dead while money or a check holds the release (v2.9092): the reason and the day they open, right under them. */}
+                {releaseGate.hold && releaseGate.pressWhy ? (
+                  <p data-lien-release-held-why role="note" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'var(--text-700)' }}>
+                    <ValueSentence text={releaseGate.pressWhy} />
+                  </p>
+                ) : null}
                 {sheetNote}
               </>
             )}

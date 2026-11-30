@@ -51,9 +51,9 @@ import { lienApprovalWaitWords, type LienApprover } from './lienApprovalWait'
 export type LienTimelineStepKind = 'last_work' | 'notice' | 'retainage' | 'affidavit' | 'serve' | 'hold' | 'suit' | 'release' | 'demand' | 'courtesy'
 
 /** Whose move a live step is (v2.3877). */
-export type LienTimelineMove = 'ours' | 'gc' | 'owner' | 'county' | 'counsel'
+export type LienTimelineMove = 'ours' | 'gc' | 'owner' | 'county' | 'counsel' | 'bank'
 
-/** The word for a move — `us`, `the GC`, `the owner`, `the county`, `counsel`. */
+/** The word for a move — `us`, `the GC`, `the owner`, `the county`, `the bank`, `counsel`. */
 export function lienMoveWords(move: LienTimelineMove): string {
   switch (move) {
     case 'ours':
@@ -64,6 +64,8 @@ export function lienMoveWords(move: LienTimelineMove): string {
       return 'the owner'
     case 'county':
       return 'the county'
+    case 'bank':
+      return 'the bank'
     default:
       return 'counsel'
   }
@@ -246,6 +248,13 @@ export interface LienTimelineInput {
   /** 'YYYY-MM-DD': the release's `filed_at`, else the day its row was made in the company calendar. */
   releasedAt: string | null
   paid: boolean
+  /**
+   * The bills read paid by a check the bank has not cleared (v2.9092): the release waits, so the path does not say
+   * to file it. `ymd` is the day the check clears, or null when the bank has named none or is still being asked.
+   * Absent or null, a paid job's release is owed now, as before. The Lien window alone hands it in: it is the one
+   * reader with the bank's rows.
+   */
+  releaseWaits?: { ymd: string | null } | null
   /** The job's demand letters (v2.3877); absent when the caller has not loaded them — the strip then draws no letter. */
   demandLetters?: ReadonlyArray<LienTimelineDemandLetter>
   /** The courtesy notices sent on the job (punch list #231, v2.6269), from the sent notice's record; absent when the caller has not loaded them. */
@@ -633,6 +642,10 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
   if (filedAt) {
     if (releasedAt) {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: releasedAt, dateWords: `released ${lienDateWords(releasedAt, todayYmd)}`, state: 'done', words: 'the clock stopped', daysLeft: null, door: null })
+    } else if (input.paid && input.releaseWaits) {
+      // Paid by a check that can still come back: the stop reads the day it clears, and is nobody's to file yet.
+      const clears = input.releaseWaits.ymd ?? ''
+      steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: clears, dateWords: clears ? lienDateWords(clears, todayYmd) : 'when the check clears', state: 'later', words: 'paid · waits for the check to clear', daysLeft: clears ? days(todayYmd, clears) : null, door: null })
     } else if (input.paid) {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: '', dateWords: 'now', state: 'due', words: 'paid · file the release of record', daysLeft: 0, door: null })
     } else {
@@ -662,7 +675,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
 
   // Whose move each live step is (v2.3877).
   const paidBy: LienTimelineMove = input.isSub ? 'gc' : 'owner'
-  for (const s of steps) s.move = moveFor(s, input.paid, paidBy)
+  for (const s of steps) s.move = s.kind === 'release' && s.state === 'later' && input.paid && input.releaseWaits ? 'bank' : moveFor(s, input.paid, paidBy)
 
   // Fold consecutive closed months into one node (v2.4111) — the strip draws `folded`; next and waitingOn read the unfolded steps.
   const folded = foldClosedNoticeSteps(steps)
@@ -692,6 +705,9 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       daysLeft: a.daysLeft,
       tone: (a.daysLeft ?? 99) <= 7 ? 'red' : (a.daysLeft ?? 99) <= 14 ? 'amber' : 'quiet',
     }
+  } else if (filedAt && input.paid && input.releaseWaits) {
+    const clears = input.releaseWaits.ymd ?? ''
+    next = { kind: 'release', words: clears ? `Paid. The release waits for the check to clear ${lienDateWords(clears, todayYmd)}.` : 'Paid. The release waits for the check to clear.', aside: 'A check can still come back until the bank clears it. A leader, a controller or a dev can release it sooner.', date: clears, daysLeft: clears ? days(todayYmd, clears) : null, tone: 'amber' }
   } else if (filedAt && input.paid) {
     next = { kind: 'release', words: 'Paid — file the release of record.', aside: 'The owner is waiting for the paper; promise it the day funds clear.', date: '', daysLeft: 0, tone: 'green' }
   } else if (filedAt && !input.affidavit?.servedAt) {
@@ -883,7 +899,7 @@ function waitingOnFor(steps: ReadonlyArray<LienTimelineStep>, next: Omit<LienTim
     case 'serve':
       return { who: 'ours', words: 'the filed affidavit to be served' }
     case 'release':
-      return { who: 'ours', words: 'the release of record to be filed' }
+      return input.paid && input.releaseWaits ? { who: 'bank', words: 'the check to clear' } : { who: 'ours', words: 'the release of record to be filed' }
     case 'suit':
       return next.tone === 'red' ? { who: 'counsel', words: 'the suit — the year has run' } : { who: paidBy, words: `payment · counsel on the suit by ${next.date ? lienDateWords(ymdAddDays(next.date, -LIEN_SUIT_COUNSEL_LEAD_DAYS), todayYmd) : 'the lead date'}` }
     case 'lien_gone':

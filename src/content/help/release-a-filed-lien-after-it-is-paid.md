@@ -103,11 +103,17 @@ Sometimes a lien is settled for less than the bills. The red line holds the butt
 
 Anyone else sees no press there. A grey line says who can release it. Ask one of them, or record the payment first.
 
+The three buttons stay grey while the money is open. A line under them says they open once the payment is recorded.
+
 ## Release a lien before its check clears
 
 A leader, a controller or a dev may decide a release goes out before the bank clears the check. A cashier's check is one case. The amber line holds the buttons. Press **Release it anyway…** and type why. The reason is saved with the release.
 
 Anyone else sees no press there. A grey line says who can release it. Ask one of them, or wait for the day the line names.
+
+**Print for notarization**, **Download PDF** and **Save release record** stay grey until the check clears. A line under them names the day they open. It reads like *Print, download and save open Dec 2, once the check clears.*
+
+The top of the Lien window says the same thing. It reads *Paid. The release waits for the check to clear Dec 2.* and *Waiting on the bank*. Nothing is broken. The release is waiting for the bank.
 
 ## Step 3, record it at the county
 

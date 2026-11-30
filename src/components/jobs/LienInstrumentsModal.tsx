@@ -99,6 +99,9 @@ import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
+import { useBankChecks } from '../../hooks/useBankChecks'
+import { pickReleaseTarget, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { MoneyText } from '../Money'
 
 type JobsLedgerInvoice = Database['public']['Tables']['jobs_ledger_invoices']['Row']
@@ -906,10 +909,25 @@ export default function LienInstrumentsModal({
   const approver = lienApproverFor({ leaderName: deskLeader, masterUserId: job?.master_user_id, viewerUserId: authUser?.id, role: authRole })
   const approverName = approver.name ?? ''
   const approverYours = approver.yours === true
+  // A release that waits on a check (v2.9092): the head must not say to file it. The tab's own rule, read here for the head, with the bank's rows read only when the bills read paid by a recent check.
+  const releaseTargetNow = useMemo(() => {
+    const live = filings.filter((f) => !f.voided_at)
+    return pickReleaseTarget(releaseTargets(live.filter((f) => f.kind === 'affidavit'), live.filter((f) => f.kind === 'release_of_record')), null)
+  }, [filings])
+  const headPayments = linkedJob?.payments
+  const headOwesRelease = Boolean(open && releaseTargetNow && !releaseTargetNow.release)
+  const headAsksBank = useMemo(() => headOwesRelease && releaseNeedsBank(billedOpen, headPayments ?? [], todayYmdLocal()), [headOwesRelease, billedOpen, headPayments])
+  const headBank = useBankChecks(headAsksBank, todayYmdLocal(), (headPayments ?? []).map((p) => p.mercury_transaction_id))
+  const releaseWaitsYmd = useMemo(() => {
+    if (!headOwesRelease || !releaseTargetNow) return undefined
+    const waits = releaseWaitsOnCheck({ open: billedOpen, payments: headPayments ?? [], todayYmd: todayYmdLocal(), bank: headBank, funds: payoffNote(releaseTargetNow.affidavit.fields).funds })
+    return waits ? waits.ymd : undefined
+  }, [headOwesRelease, releaseTargetNow, billedOpen, headPayments, headBank])
   const timeline = useMemo(
     () =>
       job && property
         ? buildLienTimelineFromWindow({
+            releaseWaits: releaseWaitsYmd === undefined ? null : { ymd: releaseWaitsYmd },
             workMonths: windowWorkMonths?.[job.id] ?? null,
             filings,
             servePrinted,
@@ -926,7 +944,7 @@ export default function LienInstrumentsModal({
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours],
+    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.

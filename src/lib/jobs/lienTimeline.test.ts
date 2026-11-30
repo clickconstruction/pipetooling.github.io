@@ -210,6 +210,25 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(t.steps.find((s) => s.kind === 'suit')?.state).toBe('due')
     expect(t.next.tone).toBe('amber')
   })
+  it('paid by a check the bank has not cleared: the path says the release waits and for whom, and does not say to file it (v2.9092)', () => {
+    const served = { ...filed, paid: true, todayYmd: '2026-11-30', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const waits = buildLienTimeline({ ...served, releaseWaits: { ymd: '2026-12-02' } })
+    expect(waits.next).toMatchObject({ kind: 'release', words: 'Paid. The release waits for the check to clear Dec 2.', tone: 'amber', date: '2026-12-02', daysLeft: 2 })
+    expect(waits.next.aside).toBe('A check can still come back until the bank clears it. A leader, a controller or a dev can release it sooner.')
+    expect(waits.waitingOn).toEqual({ who: 'bank', words: 'the check to clear' })
+    const stop = waits.steps.find((s) => s.kind === 'release')!
+    expect([stop.state, stop.date, stop.words, stop.move]).toEqual(['later', '2026-12-02', 'paid · waits for the check to clear', 'bank'])
+    // No day yet: the bank is still being asked, or it has not posted the check.
+    const noDay = buildLienTimeline({ ...served, releaseWaits: { ymd: null } })
+    expect(noDay.next.words).toBe('Paid. The release waits for the check to clear.')
+    expect(noDay.steps.find((s) => s.kind === 'release')!.dateWords).toBe('when the check clears')
+    // Nothing waits: as before.
+    const owed = buildLienTimeline({ ...served, releaseWaits: null })
+    expect(owed.next.words).toBe('Paid — file the release of record.')
+    expect(owed.waitingOn).toEqual({ who: 'ours', words: 'the release of record to be filed' })
+    // Unpaid, the fact is not read.
+    expect(buildLienTimeline({ ...served, paid: false, releaseWaits: { ymd: '2026-12-02' } }).next.kind).not.toBe('release')
+  })
   it('paid and filed asks for the release; released stops the clock', () => {
     const paid = buildLienTimeline({ ...filed, paid: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     expect(paid.next.kind).toBe('release')

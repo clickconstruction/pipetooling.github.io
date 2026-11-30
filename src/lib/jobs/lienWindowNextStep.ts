@@ -48,7 +48,7 @@ export function lienNextStepDaysWords(daysLeft: number | null): string {
   return `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
 }
 
-const WHO: Record<string, string> = { ours: '', gc: 'the GC', owner: 'the owner', county: 'the county', counsel: 'counsel' }
+const WHO: Record<string, string> = { ours: '', gc: 'the GC', owner: 'the owner', county: 'the county', counsel: 'counsel', bank: 'the bank' }
 
 export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimelineWaitingOn | null, /** Where a filed lien's copies stand (`lienServeStage.ts`); absent reads as still to print. */ serveStage?: LienServeStage | null): LienWindowNextStep {
   let button: LienWindowNextStep['button'] = null
