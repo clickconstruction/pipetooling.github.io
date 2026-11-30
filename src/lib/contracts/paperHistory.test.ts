@@ -169,6 +169,12 @@ describe('a paper whose words came back (a walk of 2026-11-29)', () => {
     expect(title('2026-11-03')).toBe('Version 3')
     expect(title('2026-09-01')).toBe('Version 1')
   })
+  it('a plain day ends at the company’s own midnight, not at seven in the evening', () => {
+    // Saved at 8:30 PM Central on Nov 3, which is already Nov 4 by the clock in Greenwich.
+    const late = paperVersionLines([...rows.slice(0, 2), version({ id: 'a3', body: 'Words A.', body_format: 'plain', changed_at: '2026-11-04T02:30:00Z' })], paper)
+    expect(versionOfWords(late, 'Words A.', 'plain', '2026-11-03')?.title).toBe('Version 3')
+    expect(versionOfWords(late, 'Words A.', 'plain', '2026-11-02')?.title).toBe('Version 1')
+  })
   it('a copy older than every one of them carries the oldest, and a copy with no day the newest', () => {
     expect(title('2026-08-01T16:00:00Z')).toBe('Version 1')
     expect(title(null)).toBe('Version 3')

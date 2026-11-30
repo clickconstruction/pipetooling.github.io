@@ -12,6 +12,7 @@
  * by its words when it has none: the newest version whose words and format equal the copy's. A copy whose words are
  * no version of the paper was changed for that send, and the page says so.
  */
+import { endOfYmdInAppTzMs } from '../../utils/dateUtils'
 import { formatAppliedVersionPlainDate, isoToPlainDateInAppTz } from '../personContractAppliedDate'
 import type { ContractTextVersion } from './contractTextHistory'
 import { paperNameKey } from './libraryPressName'
@@ -201,9 +202,9 @@ export function versionOfWords(versions: ReadonlyArray<PaperVersionLine>, words:
   // `versions` are newest first.
   const same = versions.filter((v) => v.kind !== 'deleted' && v.format === format && sameWords(v.body, words))
   if (same.length <= 1 || !at) return same[0] ?? null
-  // A plain day (a signed day) is weighed as the end of that day.
-  const moment = /^\d{4}-\d{2}-\d{2}$/.test(at.trim()) ? `${at.trim()}T23:59:59.999Z` : at
-  const when = Date.parse(moment)
+  // A plain day (a signed day) is weighed as the end of that day, in the company's own calendar.
+  const day = at.trim()
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(day) ? endOfYmdInAppTzMs(day) : Date.parse(at)
   if (Number.isNaN(when)) return same[0] ?? null
   return same.find((v) => Date.parse(v.savedAt) <= when) ?? same[same.length - 1] ?? null
 }
