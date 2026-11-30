@@ -147,30 +147,22 @@ export default function SignIn() {
       return
     }
     localStorage.setItem('signin_email', email)
-    // Hard reload to clear cache (avoids stale data, service worker cache). With an address waiting (v2.7182) the
-    // reload is onto this page carrying it, never onto wherever the app has moved to by now: a page that opens a
-    // one-shot door from its address has already taken the door off, and a plain reload would lose it.
-    const reload = () => {
-      if (back) window.location.replace(back)
-      else location.reload()
-    }
-    if (typeof caches !== 'undefined') {
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-        .then(reload, reload)
-    } else {
-      reload()
-    }
+    // A reload, so the app starts over with the new session. It clears nothing off the device (v2.8990, punch
+    // list #455): the caches hold the app's built files alone, and deleting them here left the service worker in
+    // charge of an empty cache, so the phone held nothing for a day with no signal until the next deploy. A newer
+    // build is found by `UpdatePrompt`, as on any load. With an address waiting (v2.7182) the reload is onto this
+    // page carrying it, never onto wherever the app has moved to by now: a page that opens a one-shot door from
+    // its address has already taken the door off, and a plain reload would lose it.
+    if (back) window.location.replace(back)
+    else location.reload()
   }
 
   async function handleGoogle() {
     setGoogleError(null)
     setGoogleLeaving(true)
     const redirectTo = googleRedirectTo(window.location.origin, waitingAddress())
-    // The page leaves for Google and loads again on the way back. Clearing the caches first means that load is
-    // the current build, as the hard reload after a password sign-in is.
-    if (typeof caches !== 'undefined') {
-      await caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => undefined)
-    }
+    // The page leaves for Google and loads again on the way back. Nothing is cleared off the device first
+    // (v2.8990): that load is answered by the files the device holds, and `UpdatePrompt` finds a newer build.
     const { error: err } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } })
     if (err) {
       setGoogleLeaving(false)

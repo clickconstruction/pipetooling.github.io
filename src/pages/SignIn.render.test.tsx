@@ -414,3 +414,49 @@ describe('Continue with Google (v2.8670)', () => {
     expect(window.location.search).toBe('')
   })
 })
+
+describe('a sign-in keeps what the device holds (v2.8990, punch list #455)', () => {
+  // The caches hold the app's built files alone. Deleting them at a sign-in left the service worker in charge of
+  // an empty cache, so the phone held nothing for a day with no signal. Neither road touches them now.
+  const oauthMock = vi.mocked(supabase.auth.signInWithOAuth)
+  const keys = vi.fn(async () => ['workbox-precache-v2-https://app.example/'])
+  const del = vi.fn(async () => true)
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    keys.mockClear()
+    del.mockClear()
+    oauthMock.mockClear()
+    window.localStorage.clear()
+  })
+
+  it('a password sign-in reloads and deletes no cache', async () => {
+    vi.stubGlobal('caches', { keys, delete: del })
+    signInMock.mockResolvedValueOnce({ error: null } as never)
+    const reload = vi.fn()
+    const originalLocation = window.location
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, reload } })
+    try {
+      renderSignIn()
+      fillFields()
+      fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+      await settle()
+      expect(keys).not.toHaveBeenCalled()
+      expect(del).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
+    }
+  })
+
+  it('Continue with Google leaves for Google and deletes no cache', async () => {
+    vi.stubGlobal('caches', { keys, delete: del })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ external: { email: true, google: true } }) })))
+    renderSignIn()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(oauthMock).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(keys).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+  })
+})
