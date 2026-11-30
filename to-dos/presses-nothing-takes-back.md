@@ -407,8 +407,21 @@ by line after that day's walk of five of them.
 - From the looks of v2.8991 and v2.8966 on 2026-11-29 (run 13's sitting 4), in the Contract library: two papers made and deleted inside three minutes, a copy of *ZZ Test vendor NDA* made from its Version 3, and *ZZ Test paper run13* in a packet made with it (row 29).
   Read through the dev seat on 2026-11-30: five `contract_text_versions` rows, two under the copy's name for its save and its delete, and three under the second paper's name for its save, one edit and its delete, all between 03:26 and 03:29 UTC.
   The packet is gone and left no row that was found. Nothing was sent. The ZZ Test bid's sent day was set three times and emptied in the same sitting, and reads empty.
-- **Open the PDF** on a paper that was sent or signed leaves nothing, and is not a press for this list. Read in the code on 2026-11-30: the `person-paper-pdf` function reads the paper and makes a link or a file, and writes no row.
-  An earlier run's note said a signed copy's press logs an open that stays. The function on main holds no such write.
+- **Open the PDF** on a paper of words, sent or signed, leaves nothing. Read in the code on 2026-11-30: the `person-paper-pdf` function reads the paper and makes a link or a file, and writes no row.
+  **Open the PDF** on a signed form is another door and does leave a row: `open-contract-form-pdf` writes one `contract_form_pdf_opens` row for each open, with who opened it, and hands the link over only once the row is written.
+  The table is read by a dev and the controller and has no rule that lets anyone signed in delete a row, by design: it is the record of who opened a signed form, which holds the sensitive answers. A row goes only with its paper. So a walk opens a signed ZZ Test form's PDF once at most, and names the row.
+  This line first said that no **Open the PDF** leaves anything, from a read of the first function alone. It was corrected the same day.
+- From the looks of v2.8992 and v2.8994 on 2026-11-29 (run 13's sitting 8), in the Contract library: four more papers made and deleted inside twelve minutes, all in the packet *ZZ Test papers* (row 29).
+  They were *ZZ Test eight paragraphs run13*, saved three times to read **See what changed**, and three copies of *ZZ Test vendor NDA*: a copy, a copy from Version 3, and a copy of the copy.
+  Read through the dev seat on 2026-11-30: ten `contract_text_versions` rows between 04:39 and 04:50 UTC, four under the first paper's name and two under each copy's. A save that changed a tag alone wrote no row, as the trigger's rule says.
+  Nothing was sent, and the library read 22 papers and 10 packets after, as before.
+- From the look of v2.9006 on 2026-11-29 (run 13's sitting 9): two more kept records of copies for the ZZ Test learner, each sent to that person's example.com address, never signed, and deleted from People → Contracts within two minutes (row 30).
+  One went with words changed for that send alone and one with the library's words. Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `0da77015` and `40fadbea`, removed at 04:55 and 04:57 UTC, so five stand for that person.
+  The mail service refused all four sends, so no email left the building and the email log took no line. No wording was saved: the paper stands at its seventh version.
+- From the picture tour of the contract editor on 2026-11-29 (run 13's sitting 10): one more library copy of *ZZ Test vendor NDA* made and deleted, and one more copy for the ZZ Test learner, sent once to that person's example.com address and deleted a minute later (rows 29 and 30).
+  Read through the dev seat on 2026-11-30: two `contract_text_versions` rows under the copy's name, of 05:01 and 05:03 UTC, and `person_contract_documents_removed` row `6925e136`, removed at 05:06 UTC, the sixth for that person. The mail service refused the send.
+- From the looks of v2.9008 and v2.9015 on 2026-11-29 (run 13's sitting 12): two more kept records of copies for the ZZ Test learner, each sent from People → Contracts to that person's example.com address and deleted within two minutes (row 30).
+  Read through the dev seat on 2026-11-30: `person_contract_documents_removed` rows `41b0d010` and `5dc6474f`, removed at 05:19 and 05:22 UTC, so eight stand for that person. The mail service refused all three sends, and no wording was saved.
 
 ## When a take-back is built
 
