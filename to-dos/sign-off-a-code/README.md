@@ -2,7 +2,7 @@
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
 group: ready
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · none of the three has been pressed on the live site by a person yet
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · none of steps 1 to 3 has been pressed on the live site by a person yet
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,12 +13,12 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Steps 4 to 6 of *The plan*, the code anyone at the table can use, then step 7. The looks on the live site of steps 1 to 3, on ZZ Test rows.
+next: Steps 5 and 6 of *The plan*, the page a scan opens and the window that shows the code, then step 7. The person's answers to calls 2 to 20.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 4 to 7 (M · M · M · S)
-blocker: None for step 4. Steps 4 and 7 each owe a push or a deploy on prod.
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 5 to 7 (M · M · S)
+blocker: Calls 2 to 20 have no answer from the person running run 15 yet. Step 7 owes a push or a deploy on prod.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051 · 9054 · 9064
+ver: v2.9051 · 9054 · 9064 · 9071
 ---
 
 # Sign off a QR code (#458)
@@ -220,6 +220,27 @@ Each is the person's. The pick after it is this thread's.
 8. **Who may show a code, and where?** *Pick: the four roles that send a paper today, a Leader among
    them. On the job's Documents tab, on the development's page and on Agreements.*
 
+**Asked again in run 15 (2026-11-30), with twelve more the build needs.** Calls 2 to 8 went to the person as one
+sheet with these, each with the pick the build follows until they answer.
+
+9. **How many papers may one code make?** *Pick: 25.*
+10. **Which papers go off a code?** *Pick: a library paper of words only. A form, a job's paper built from
+    settings and a paper the send holds for a blank are refused.*
+11. **When is a typed company filed under one on file?** *Pick: only when the cleaned names are equal and one
+    company has that name. The page never hints, and the person is not added to that company's people.*
+12. **The same person scans the same code twice.** *Pick: they get the paper they started, on a fresh link. Same
+    means the same email or mobile on that code.*
+13. **A walk-up's paper after its code ends.** *Pick: it keeps its own 14-day link.*
+14. **What does the first public page name?** *Pick: our company, the Leader's name and the paper's name.*
+15. **A signer who gives a mobile and no email gets no copy by email.** *Pick: allow it, and say so on the page.*
+16. **Is the Leader told when a paper is started, before a signature?** *Pick: on the code's screen only.*
+17. **Which paper does a code open on?** *Pick: the secrecy paper the site asks, else the Leader's last, else the
+    only one ticked Secrecy agreement, else Which paper? once.*
+18. **Where does the witness show?** *Pick: on the paper's row, its line and The proof. Not on the signed PDF.*
+19. **Sign on this phone.** *Pick: the same page on the Leader's phone, kept as signed in person.*
+20. **The job's card and the Needs you line.** *Pick: the press shows on every job with an address, a job in a
+    development too. One Needs you line for a Leader who walked off.*
+
 ## The plan
 
 Seven PRs, smallest first. Each is alone and leaves the app whole.
@@ -229,7 +250,7 @@ Seven PRs, smallest first. Each is alone and leaves the app whole.
 | 1 | **The link as a code.** On a waiting line of Agreements the press reads **Show the signing link**. Its window shows the link, **Copy the link** and the link as a code (`qrcode.react`, the props of `payQr.ts` made general). The window reads the one row every few seconds while it shows and says *Waiting*, *Opened* or *Signed by …*. The same code shows in the send window's amber block. A kernel for the three states with its tests, a render smoke, the two help guides, a release note. | S | Nothing. Client only. |
 | 2 | **Whoever made a link is kept and told.** Two columns on `person_contract_documents` for who made the link and when. `send-contract-for-signature` writes them in link mode. The signed notice falls back to them when no email was kept, and the same person gets a push (`sendPushHonouringHours`, a new kind). | S | A migration to push. Deploys of `send-contract-for-signature` and `accept-contract`. A types PR. |
 | 3 | **A code for one named person from the send window** (A1, A2). **Show a code to scan** beside **Send email**, with the email box allowed empty. To check first: whether the typed-party road (`preparePartyPaper`) can keep a signer with no address. | M | Nothing if that road allows it, else one function deploy. |
-| 4 | **The signing code's ground.** A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
+| 4 | **The signing code's ground.** *(built, v2.9071)* A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
 | 5 | **The public page.** A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
 | 6 | **The Leader's side.** **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
 | 7 | **The picks and the reminder.** How a Leader is told, kept for each person. The text pick, grey until texts are on. The Needs you line. | S | One function deploy. A setting or a small migration, to be sized when it is built. |
@@ -298,4 +319,8 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 **Looked at, and not.** Steps 1 and 3 were looked at on a harness: the real window bundled over a stubbed read, at 375 px and a desk's width, light and dark. Nothing was pressed on the live site by a person. Step 2's push and email need a ZZ Test paper signed off a link. The walks are under *How to verify*.
 
-Steps 4 to 7 are not built.
+- **Step 4, v2.9071.** The ground under the code anyone at the table can use, with no screen of its own. A table for a code, five columns on a paper, and two functions: `signing-code` makes, ends and witnesses a code for the four roles that send a paper, and `signing-code-open` is the public one a scan reads and posts to. It was built as two functions where the plan said three: making and ending share one, since both are the same caller's. A walk-up's paper is an ordinary party's paper that is already out, with whoever showed the code kept as its link's maker, so step 2's notice reaches them with no change to the signing road. It owes a push and two deploys.
+
+**Built in run 15 on the picks of calls 2 to 20**, none of which the person had answered when step 4 was written. Each is one rule in `signingCode.ts` or one constraint of the table, and each can be changed by a later PR.
+
+Steps 5 to 7 are not built.
