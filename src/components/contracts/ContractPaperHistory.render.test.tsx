@@ -427,3 +427,64 @@ describe('a paper’s own page', () => {
     expect(screen.queryByRole('button', { name: /^History/ })).toBeNull()
   })
 })
+
+describe('who signed each version (punch list #459, step 1)', () => {
+  const page = async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    return within(await screen.findByTestId('contract-paper-history-versions')).getAllByRole('listitem')
+  }
+
+  it('each version says how many signed it and how many wait, and a version nobody signed has no Who signed', async () => {
+    const rows = await page()
+    expect(rows[0]!.textContent).toContain('1 copy sent carries it: 1 signed, 0 waiting')
+    expect(rows[1]!.textContent).toContain('1 copy sent carries it: 0 signed, 1 waiting')
+    expect(screen.getByRole('button', { name: 'Who signed Version 2' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Who signed Version 1' })).toBeNull()
+    // Nobody signed an earlier version, so the head of the page says nothing about it.
+    expect(screen.queryByTestId('contract-paper-history-earlier')).toBeNull()
+  })
+
+  it('Who signed opens the names and days under the version, and closes on a second press', async () => {
+    await page()
+    fireEvent.click(screen.getByRole('button', { name: 'Who signed Version 2' }))
+    const signers = screen.getByTestId('contract-paper-history-signers')
+    expect(signers.textContent).toContain('ZZ Test Person')
+    expect(signers.textContent).toContain('signed Nov 6, 2026')
+    expect(signers.textContent).not.toContain('ZZ Test Supply')
+    fireEvent.click(screen.getByRole('button', { name: 'Close who signed Version 2' }))
+    expect(screen.queryByTestId('contract-paper-history-signers')).toBeNull()
+  })
+
+  it('a signer’s Open the PDF asks for that copy’s PDF and says what it did under the signer, once', async () => {
+    await page()
+    fireEvent.click(screen.getByRole('button', { name: 'Who signed Version 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open the PDF signed by ZZ Test Person' }))
+    await waitFor(() => expect(pdf.asked).toEqual(['c1']))
+    const said = await screen.findAllByRole('status')
+    expect(said).toHaveLength(1)
+    expect(screen.getByTestId('contract-paper-history-signers').contains(said[0]!)).toBe(true)
+  })
+
+  it('a taken-back copy is counted apart under its version', async () => {
+    db.removed = [copy('r1', { person_name: 'ZZ Test Gone', removed_at: '2026-11-09T16:00:00Z' })]
+    const rows = await page()
+    expect(rows[0]!.textContent).toContain('2 copies sent carry it: 1 signed, 0 waiting, 1 taken back or deleted')
+  })
+
+  it('the head of the page says when the wording is newer than what people signed, and who, on a press', async () => {
+    db.byName = [copy('c4', { person_name: 'ZZ Test Early', applied_contract_template_document_id: null, signing_body_html: '<p>First words.</p>', sent_at: '2026-09-02T16:00:00Z', status: 'signed', signed_at: '2026-09-03' })]
+    await page()
+    const note = screen.getByTestId('contract-paper-history-earlier')
+    expect(note.textContent).toContain('The wording is newer than what 1 signer signed.')
+    expect(note.textContent).toContain('1 signed Version 2, the words that stand today. 1 signed an earlier version.')
+    expect(screen.queryByTestId('contract-paper-history-earlier-list')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'See who signed earlier' }))
+    const list = screen.getByTestId('contract-paper-history-earlier-list')
+    expect(list.textContent).toContain('ZZ Test Early')
+    expect(list.textContent).toContain('signed Version 1 on Sep 3, 2026')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide who signed earlier' }))
+    expect(screen.queryByTestId('contract-paper-history-earlier-list')).toBeNull()
+    expect(db.writes).toEqual([])
+  })
+})
