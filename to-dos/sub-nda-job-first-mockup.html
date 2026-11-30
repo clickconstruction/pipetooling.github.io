@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Punch list #456. Every name is made up. The page follows the reader's light or dark setting. -->
+<title>Sub NDA, job first</title>
+<style>
+/* Layout: the answer first, then today's screen, then four steps in the order a person works, then what is new.
+   Each drawing sits in a frame on the app's own tokens (src/index.css). */
+:root {
+  --bg-page: #f0f2f5; --surface: #ffffff; --bg-muted: #f3f4f6;
+  --text-base: #1a1a1a; --text-strong: #111827; --text-700: #374151; --text-muted: #6b7280; --text-faint: #767f8d;
+  --text-link: #2563eb; --text-green-700: #15803d; --text-amber-800: #92400e;
+  --border: #cfd4db; --border-strong: #aab2bd;
+  --bg-blue-tint: #eff6ff; --border-blue: #bfdbfe; --bg-green-tint: #f0fdf4; --bg-amber-tint: #fffbeb; --border-amber: #fcd34d;
+  --dead-fill: #e5e7eb; --dead-text: #4b5563;
+  --press-blue: #2563eb; --press-words: #ffffff; --shade: rgba(17, 24, 39, 0.14);
+  --l1: #94a3b8; --l2: #0ea5e9; --l3: #d97706; --l4: #dc2626;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-page: #111827; --surface: #1f2937; --bg-muted: #374151;
+    --text-base: #f3f4f6; --text-strong: #f9fafb; --text-700: #d1d5db; --text-muted: #9ca3af; --text-faint: #8892a3;
+    --text-link: #60a5fa; --text-green-700: #4ade80; --text-amber-800: #fcd34d;
+    --border: #374151; --border-strong: #4b5563;
+    --bg-blue-tint: #1e3358; --border-blue: #1e40af; --bg-green-tint: #12301f; --bg-amber-tint: #3a2f11; --border-amber: #92400e;
+    --dead-fill: #374151; --dead-text: #d1d5db; --shade: rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg-page: #111827; --surface: #1f2937; --bg-muted: #374151;
+  --text-base: #f3f4f6; --text-strong: #f9fafb; --text-700: #d1d5db; --text-muted: #9ca3af; --text-faint: #8892a3;
+  --text-link: #60a5fa; --text-green-700: #4ade80; --text-amber-800: #fcd34d;
+  --border: #374151; --border-strong: #4b5563;
+  --bg-blue-tint: #1e3358; --border-blue: #1e40af; --bg-green-tint: #12301f; --bg-amber-tint: #3a2f11; --border-amber: #92400e;
+  --dead-fill: #374151; --dead-text: #d1d5db; --shade: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg-page); color: var(--text-base); font-family: var(--sans); font-size: 15px; line-height: 1.5; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 1248px; margin: 0 auto; display: grid; gap: 30px; }
+h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; color: var(--text-strong); text-wrap: balance; }
+h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; color: var(--text-strong); text-wrap: balance; }
+h3 { margin: 0; }
+p { margin: 0; }
+.lead { max-width: 68ch; color: var(--text-700); }
+.head, .sec { display: grid; gap: 10px; min-width: 0; }
+.eyebrow { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
+.facts { margin: 0; padding-left: 1.15rem; display: grid; gap: 4px; max-width: 78ch; color: var(--text-700); font-size: 0.9rem; }
+.facts b { color: var(--text-strong); }
+.pick { color: var(--text-green-700); font-weight: 700; }
+.widths { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; width: fit-content; }
+.widths button { min-height: 40px; padding: 0 14px; border: none; background: var(--surface); color: var(--text-700); font: inherit; font-weight: 600; cursor: pointer; }
+.widths button + button { border-left: 1px solid var(--border-strong); }
+.widths button[aria-pressed="true"] { background: var(--press-blue); color: var(--press-words); }
+button:focus-visible { outline: 2px solid var(--text-link); outline-offset: 2px; }
+
+.frame { container-type: inline-size; width: 100%; max-width: 1200px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-page); padding: 14px 20px 16px; box-shadow: 0 6px 20px var(--shade); min-width: 0; display: grid; gap: 10px; }
+.page[data-width="phone"] .frame { max-width: 390px; padding: 12px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.back { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-link); border-radius: 8px; padding: 3px 10px; font-size: 0.8rem; font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+.name { font-weight: 700; font-size: 1rem; color: var(--text-strong); }
+.chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.chip.ok { background: var(--bg-green-tint); color: var(--text-green-700); }
+.chip.wait { background: var(--bg-muted); color: var(--text-700); }
+.chip.warn { background: var(--bg-amber-tint); color: var(--text-amber-800); }
+.main { border: 0; background: var(--press-blue); color: var(--press-words); border-radius: 9px; padding: 9px 14px; font: inherit; font-size: 0.875rem; font-weight: 700; min-height: 40px; display: inline-flex; align-items: center; }
+.main.dead { background: var(--dead-fill); color: var(--dead-text); }
+.quietPress { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-700); border-radius: 9px; padding: 9px 14px; font-size: 0.875rem; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
+.sides { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.sides span { padding: 5px 14px; font-size: 0.8rem; font-weight: 600; color: var(--text-700); background: var(--surface); }
+.sides span.on { background: var(--text-strong); color: var(--surface); }
+.page[data-width="phone"] .main, .page[data-width="phone"] .quietPress, .page[data-width="phone"] .back { min-height: 44px; }
+.page[data-width="phone"] .sides span { padding: 12px 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+.cardTitle { font-size: 1.05rem; font-weight: 800; color: var(--text-strong); line-height: 1.25; }
+.muted { font-size: 0.8rem; color: var(--text-muted); }
+.fine { font-size: 0.75rem; color: var(--text-muted); }
+
+/* Today's screen: the map on the left, what a GC sees on the right. */
+.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@container (max-width: 700px) { .today { grid-template-columns: minmax(0, 1fr); } }
+.mapWrap { overflow-x: auto; }
+.map { display: grid; grid-template-columns: minmax(7.5rem, 1.4fr) repeat(4, minmax(3.4rem, 1fr)); gap: 3px; font-size: 0.72rem; min-width: 330px; }
+.map .h { font-weight: 700; color: var(--text-700); padding: 2px 4px; }
+.map .t { color: var(--text-strong); font-weight: 600; padding: 4px; }
+.map .c { height: 22px; border-radius: 4px; background: var(--bg-muted); border-bottom: 3px solid var(--l1); }
+.map .c.l2 { border-color: var(--l2); } .map .c.l3 { border-color: var(--l3); } .map .c.l4 { border-color: var(--l4); }
+.stepBar { display: flex; gap: 3px; }
+.stepBar i { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }
+.stepBar i.on { background: var(--press-blue); }
+.field { border-bottom: 2px dotted var(--text-link); background: var(--bg-blue-tint); border-radius: 4px 4px 0 0; padding: 0 3px; font-weight: 700; color: var(--text-strong); }
+.bars { display: grid; gap: 6px; }
+.bars i { height: 9px; border-radius: 4px; background: var(--bg-muted); }
+.callout { border: 1px solid var(--border-amber); background: var(--bg-amber-tint); color: var(--text-amber-800); border-radius: 8px; padding: 9px 12px; font-size: 0.8125rem; max-width: 78ch; }
+
+/* The four steps. */
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@container (max-width: 700px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+.stepNo { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--text-strong); color: var(--surface); font-size: 0.8rem; font-weight: 800; flex: none; }
+.stepHead { display: flex; gap: 8px; align-items: center; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.875rem; }
+.row:first-of-type { border-top: 0; }
+.row b { color: var(--text-strong); }
+.row small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+.row.on { background: var(--bg-blue-tint); margin: 0 -8px; padding: 8px; border-radius: 8px; border-top-color: transparent; }
+.choice { display: block; border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 12px; background: var(--surface); font-size: 0.875rem; font-weight: 700; color: var(--text-strong); }
+.choice small { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.75rem; margin-top: 2px; }
+.choice.on { border-color: var(--press-blue); box-shadow: inset 0 0 0 1px var(--press-blue); }
+.lines { display: grid; grid-template-columns: fit-content(55%) minmax(0, 1fr); gap: 7px 16px; align-items: baseline; font-size: 0.875rem; }
+.lines .l { color: var(--text-muted); }
+.worked { font-weight: 700; color: var(--text-strong); }
+.lines3 { display: grid; grid-template-columns: fit-content(38%) minmax(0, 1fr) minmax(0, 1.25fr); gap: 7px 12px; align-items: baseline; font-size: 0.875rem; }
+.lines3 > span:nth-child(3n+2) { white-space: nowrap; }
+@container (max-width: 700px) { .row { grid-template-columns: minmax(0, 1fr); } .row .chip { justify-self: start; } .lines3 { grid-template-columns: fit-content(32%) auto minmax(0, 1fr); gap: 7px 8px; } }
+.lines3 .l { color: var(--text-muted); }
+.lines3 .h { font-size: 0.72rem; font-weight: 700; color: var(--text-700); }
+.needs { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid var(--border-amber); border-radius: 10px; background: var(--bg-amber-tint); }
+.needs.blue { border-color: var(--border-blue); background: var(--bg-blue-tint); }
+.needs.blue .kicker { color: var(--text-link); }
+.needsText { display: grid; gap: 1px; min-width: 0; font-size: 0.9rem; }
+.needsText b { color: var(--text-strong); }
+.needsText small { color: var(--text-700); font-size: 0.8rem; }
+.kicker { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-amber-800); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 6px; background: var(--l1); }
+.dot.l2 { background: var(--l2); } .dot.l3 { background: var(--l3); } .dot.l4 { background: var(--l4); }
+.pressRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.door { color: var(--text-link); font-weight: 600; font-size: 0.8125rem; }
+.tag { display: inline-block; padding: 0 7px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 0.6875rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.tag.new { border-style: dashed; border-color: var(--text-amber-800); color: var(--text-amber-800); }
+
+.tableWrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.875rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowrap; }
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.ask { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.ask h3 { font-size: 0.9375rem; color: var(--text-strong); }
+.ask p { font-size: 0.875rem; color: var(--text-700); }
+.build { margin: 0; padding-left: 1.3rem; display: grid; gap: 8px; max-width: 78ch; font-size: 0.9rem; color: var(--text-700); }
+.build b { color: var(--text-strong); }
+</style>
+</head>
+<body>
+
+<div class="page" id="page" data-width="desk">
+  <header class="head">
+    <span class="eyebrow">Mock-up · nothing here is built</span>
+    <h1>The Sub NDA, job first</h1>
+    <p class="lead">Your order is the right one: the job, then the levels with the GC, then the paper, then the people who sign. The screen opens on the other end of that work. Names here are made up.</p>
+    <ul class="facts">
+      <li>The screen you opened changes <b>the builder's standard words</b>. It makes no paper, picks no real job, and asks nobody to sign.</li>
+      <li>The job-first road <b>already exists</b>, on a job's own Documents tab. It uses the same step-by-step walk, and it ends with the paper required on the job.</li>
+      <li><b>Nothing joins the two today.</b> Words changed on this screen do not reach a job's paper.</li>
+    </ul>
+    <div class="widths" role="group" aria-label="Width of the drawings">
+      <button type="button" id="width-desk" aria-pressed="true">At a desk</button>
+      <button type="button" id="width-phone" aria-pressed="false">On a phone</button>
+    </div>
+  </header>
+
+  <section class="sec">
+    <h2>Today: the builder opens on its own words</h2>
+    <div class="frame" id="f-today">
+      <div class="bar"><span class="back">‹ Document builder</span><span class="name">Sub NDA</span><span class="chip ok">Published, revision 1</span><span class="main dead">Nothing to publish</span></div>
+      <div class="bar"><span class="sides"><span class="on">Edit</span><span>Share</span></span></div>
+      <div class="today">
+        <div class="card">
+          <span class="muted">The map: a row a topic, a column a level</span>
+          <div class="mapWrap"><div class="map" id="map"></div></div>
+        </div>
+        <div class="card">
+          <span class="muted">What a GC sees. Press any words to change them.</span>
+          <div class="stepBar"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="fine">Step 1 of 11, Before you start</span>
+          <span class="cardTitle"><span class="field">Read this first</span></span>
+          <div class="bars"><i></i><i style="width: 86%"></i><i style="width: 62%"></i></div>
+          <div class="pressRow"><span class="main">Next</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="callout">Nothing on this screen asks which job. A first-timer cannot tell that every press here changes the words for every job, or that the paper itself is made somewhere else.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Job first: four steps, in the order the work goes</h2>
+    <div class="frame" id="f-flow">
+      <div class="bar"><span class="back">‹ Document builder</span><span class="name">Sub NDA</span><span class="chip ok">Published, revision 1</span></div>
+      <div class="steps">
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">1</span><span class="cardTitle">Which job?</span></div>
+          <div>
+            <div class="row"><span><b>ZZ Test school wing</b><small>GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
+            <div class="row on"><span><b>ZZ Test clubhouse</b><small>GC: Pennywhistle Builders · no secrecy paper yet</small></span><span class="chip wait">Picked</span></div>
+            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
+            <div class="row"><span><b>ZZ Test repipe, two baths</b><small>No GC on this job</small></span><span class="chip wait">Not started</span></div>
+          </div>
+          <span class="fine">Each line says how far its paper has come, so the next step is plain.</span>
+        </div>
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">2</span><span class="cardTitle">Who sets the levels?</span></div>
+          <span class="choice on">Set them myself<small>Walk the eleven steps here, as the GC would.</small></span>
+          <span class="choice">Ask Pennywhistle Builders<small>They get an email, walk the same steps on their page, and send their picks. You take them or change them.</small></span>
+          <span class="fine">Their picks set nothing until you take them.</span>
+        </div>
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">3</span><span class="cardTitle">Review the paper</span></div>
+          <div class="lines">
+            <span class="l">Whole paper</span><span><span class="field"><span class="dot l2"></span>Elevated</span></span>
+            <span class="l">Photos and video</span><span><span class="field"><span class="dot l3"></span>Aggressive</span></span>
+            <span class="l">Phones and devices</span><span><span class="field"><span class="dot l2"></span>Elevated</span></span>
+            <span class="l">Getting on site</span><span><span class="field"><span class="dot l2"></span>Elevated</span></span>
+            <span class="l">How long secrecy lasts</span><span><span class="field">2 years</span></span>
+            <span class="l">Off the whole paper's level</span><span class="worked">1 topic</span>
+          </div>
+          <div class="pressRow"><span class="quietPress">Read the paper</span><span class="door">Keep these words as a paper</span></div>
+          <span class="fine">An underlined value is changed where it sits, for this job alone. The clauses' own wording stays in the Contract library.</span>
+        </div>
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">4</span><span class="cardTitle">Require it on the job</span></div>
+          <div class="lines">
+            <span class="l">Signs before opening the job</span><span class="worked">3 people</span>
+            <span class="l">Signed</span><span class="worked">0 of 3</span>
+            <span class="l">The GC sees</span><span><span class="field">the levels in plain words</span></span>
+          </div>
+          <div class="pressRow"><span class="main">Require this paper on ZZ Test clubhouse</span></div>
+          <span class="fine">Each person brought onto the job reads and signs it before the job opens for them.</span>
+        </div>
+      </div>
+      <div class="bar" style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px;">
+        <span class="fine">The words every job starts from are set rarely, and apart from any job.</span>
+        <span class="quietPress">Change the builder's standard words</span>
+      </div>
+    </div>
+    <p class="lead">The quiet press at the foot opens today's screen as it is: the map, the pages changed, Publish, and the link.</p>
+  </section>
+
+  <section class="sec">
+    <h2>When the GC goes first: their levels wait on your review</h2>
+    <ul class="facts">
+      <li>Today a GC's picks land in a list that sets nothing. Here they wait on the job's own line, in amber, until you answer.</li>
+      <li>The review is step 3, opened on their picks. A GC's first levels and a later stricter proposal are the same review.</li>
+    </ul>
+    <div class="frame" id="f-gc">
+      <div class="needs">
+        <span class="needsText"><span class="kicker">Needs you · Papers before a job opens</span><b>A GC's levels wait on your approval</b><small>Tumblebrook Construction set the levels for ZZ Test school wing 2 days ago.</small></span>
+        <span class="main">Review and approve</span>
+      </div>
+      <div class="steps">
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">1</span><span class="cardTitle">Which job?</span></div>
+          <div>
+            <div class="row on"><span><b>ZZ Test school wing</b><small>GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
+            <div class="row"><span><b>ZZ Test clubhouse</b><small>GC: Pennywhistle Builders · asked Nov 29, no answer yet</small></span><span class="chip wait">Asked the GC</span></div>
+            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
+          </div>
+          <span class="fine">What waits on you is first. A job you asked about and have no answer on says so.</span>
+        </div>
+        <div class="card">
+          <div class="stepHead"><span class="stepNo">3</span><span class="cardTitle">Review the paper</span></div>
+          <span class="muted">Step 2 is done: Tumblebrook Construction set the levels.</span>
+          <div class="lines3">
+            <span class="h">Topic</span><span class="h">The GC picked</span><span class="h">On the paper</span>
+            <span class="l">Whole paper</span><span><span class="dot l2"></span>Elevated</span><span><span class="field"><span class="dot l2"></span>Elevated</span></span>
+            <span class="l">Photos and video</span><span><span class="dot l4"></span>Strict</span><span><span class="field"><span class="dot l4"></span>Strict</span></span>
+            <span class="l">Phones and devices</span><span><span class="dot l2"></span>Elevated</span><span><span class="field"><span class="dot l2"></span>Elevated</span></span>
+            <span class="l">Getting on site</span><span><span class="dot l3"></span>Aggressive</span><span><span class="field"><span class="dot l2"></span>Elevated</span> <span class="tag">you changed it</span></span>
+            <span class="l">How long secrecy lasts</span><span>2 years</span><span><span class="field">2 years</span></span>
+          </div>
+          <div class="lines">
+            <span class="l">Changed from the GC's picks</span><span class="worked">1 topic</span>
+          </div>
+          <div class="pressRow"><span class="main">Keep these levels</span><span class="quietPress">Decline their levels</span></div>
+          <span class="fine">Nothing is on the paper until you press. The GC's page then shows the levels you kept. Step 4 requires it of the people on the job.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Needs you, by role: two approve, two review</h2>
+    <ul class="facts">
+      <li><b>A dev and the controller approve.</b> Their line is amber, since the GC waits on them, and step 3 gives them the two presses.</li>
+      <li><b>An assistant and a Leader review.</b> Their line is blue and says who approves. Step 3 shows them the same levels, with no press they cannot use.</li>
+      <li>Today all four may take or decline a GC's stricter proposal. This takes that press from an assistant and a Leader, so the database's rule changes with it.</li>
+    </ul>
+    <div class="frame" id="f-roles">
+      <div class="steps">
+        <div class="card">
+          <span class="eyebrow">A dev or the controller sees</span>
+          <div class="needs">
+            <span class="needsText"><span class="kicker">Needs you · Papers before a job opens</span><b>A GC's levels wait on your approval</b><small>Tumblebrook Construction set the levels for ZZ Test school wing 2 days ago.</small></span>
+            <span class="main">Review and approve</span>
+          </div>
+          <div class="lines3">
+            <span class="h">Topic</span><span class="h">The GC picked</span><span class="h">On the paper</span>
+            <span class="l">Photos and video</span><span><span class="dot l4"></span>Strict</span><span><span class="field"><span class="dot l4"></span>Strict</span></span>
+            <span class="l">Getting on site</span><span><span class="dot l3"></span>Aggressive</span><span><span class="field"><span class="dot l2"></span>Elevated</span> <span class="tag">you changed it</span></span>
+          </div>
+          <div class="pressRow"><span class="main">Keep these levels</span><span class="quietPress">Decline their levels</span></div>
+          <span class="fine">A level is changed where it sits. Nothing is on the paper until one of the two presses.</span>
+        </div>
+        <div class="card">
+          <span class="eyebrow">An assistant or a Leader sees</span>
+          <div class="needs blue">
+            <span class="needsText"><span class="kicker">Needs you · Papers before a job opens</span><b>A GC's levels are in for review</b><small>Tumblebrook Construction set the levels for ZZ Test school wing 2 days ago. A dev or the controller approves them.</small></span>
+            <span class="quietPress">Read their levels</span>
+          </div>
+          <div class="lines3">
+            <span class="h">Topic</span><span class="h">The GC picked</span><span class="h">On the paper</span>
+            <span class="l">Photos and video</span><span><span class="dot l4"></span>Strict</span><span class="worked"><span class="dot l4"></span>Strict</span>
+            <span class="l">Getting on site</span><span><span class="dot l3"></span>Aggressive</span><span class="worked"><span class="dot l3"></span>Aggressive</span>
+          </div>
+          <div class="lines">
+            <span class="l">Waits on</span><span class="worked">a dev or the controller</span>
+            <span class="l">Waiting since</span><span class="worked">Nov 28, 2 days</span>
+          </div>
+          <span class="fine">The levels are bold, not underlined: this reader changes none. The line leaves Needs you when the levels are kept or declined.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>What exists already, and what is new</h2>
+    <div class="tableWrap">
+      <table>
+        <thead><tr><th>Step</th><th>Exists today</th><th>New</th></tr></thead>
+        <tbody>
+          <tr><td>1. Which job?</td><td>A job's Documents tab lists its required papers and adds one.</td><td><span class="tag new">new</span> The list of jobs on this screen, each with how far its paper has come.</td></tr>
+          <tr><td>2. Who sets the levels?</td><td>The walk on a job (the office's settings page). The send to a GC, and a GC's picks coming back.</td><td><span class="tag new">new</span> Starting the job's walk from a GC's picks. Today their picks set nothing.</td></tr>
+          <tr><td>3. Review the paper</td><td>The walk's review, the one page of sliders and blanks after it, and Keep these words as a paper.</td><td><span class="tag">a call</span> Changing a clause's words for one job. See question 2.</td></tr>
+          <tr><td>4. Require it</td><td>The review's press requires the paper. The people brought on sign before the job opens. The GC's page shows the levels.</td><td>Nothing.</td></tr>
+          <tr><td>The GC goes first</td><td>Needs you's amber line and the take or decline card, for a stricter proposal on a paper you already set. A list of picks from the builder that sets nothing.</td><td><span class="tag new">new</span> A GC's picks tied to one job. The standing on the job's line. Step 3 opened on their picks.</td></tr>
+          <tr><td>Needs you, by role</td><td>One amber line for the office's four roles, and all four may take or decline. A blue line for a dev when a GC sends picks.</td><td><span class="tag new">new</span> Two wordings of the line by role. The approve presses for a dev and the controller alone, in the app and in the database.</td></tr>
+          <tr><td>Standard words</td><td>Today's whole screen.</td><td>Only its place: behind one quiet press.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>The smallest build, smallest step first</h2>
+    <ol class="build">
+      <li><b>Open on the job, not the words.</b> The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind Change the builder's standard words. A reorder, client only.</li>
+      <li><b>Say how far each job's paper has come</b> on its line: not started, levels set, required, how many signed. Client only, from rows the job road already keeps.</li>
+      <li><b>Ask the GC from step 2</b>, for the picked job alone, and start the walk from their picks. Client only if the picks are read as they are today.</li>
+      <li><b>Needs you by role.</b> The line reads two ways, and only a dev and the controller get the approve presses. The app's part is client only. The database's rule on who may answer owes one small migration, so the press is not merely hidden.</li>
+      <li><b>One set of standard words.</b> The builder's published words feed a job's walk, so a change here reaches a job's paper. This is the real join, and it is the large one: likely a migration.</li>
+    </ol>
+    <p class="lead">Steps 1 and 2 fix the confusion. Step 5 is the one that makes the screen you opened matter to a job.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Seven questions, each with a pick</h2>
+    <div class="asks">
+      <div class="ask"><h3>1. Does the Sub NDA open on the job?</h3><p><span class="pick">Pick:</span> yes. The standard words move behind one quiet press.</p></div>
+      <div class="ask"><h3>2. May a clause's words change for one job?</h3><p><span class="pick">Pick:</span> no. The levels and the blanks change for a job. A clause's wording changes in the Contract library, for every job, so an attorney reads it once. A one-off uses Keep these words as a paper.</p></div>
+      <div class="ask"><h3>3. Do a GC's picks set the levels?</h3><p><span class="pick">Pick:</span> they fill the walk, and you press the last press. A GC never sets a job's paper alone.</p></div>
+      <div class="ask"><h3>4. Which jobs does step 1 list?</h3><p><span class="pick">Pick:</span> jobs that have a GC, newest first, with a box to find any other.</p></div>
+      <div class="ask"><h3>5. Is the join worth its migration now?</h3><p><span class="pick">Pick:</span> not tonight. Build steps 1 and 2 first, and say on the standard words screen that they do not reach a job's paper yet.</p></div>
+      <div class="ask"><h3>6. What does review mean for an assistant and a Leader?</h3><p><span class="pick">Pick:</span> they read the levels and see who approves. The other answer adds a note they can leave for the approver.</p></div>
+      <div class="ask"><h3>7. Does the same split cover setting the levels yourself?</h3><p><span class="pick">Pick:</span> not yet. It covers a GC's levels alone, and setting a job's levels stays with whoever sets them today.</p></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var topics = ['Photos and video', 'Phones and devices', 'Getting on site', 'Talking on site', 'How long secrecy lasts', 'Files at the end', 'Reporting a leak'];
+  var levels = ['Standard', 'Elevated', 'Aggressive', 'Strict'];
+  var map = document.getElementById('map');
+  function add(cls, text) { var s = document.createElement('span'); s.className = cls; if (text) s.textContent = text; map.appendChild(s); }
+  add('h', ''); levels.forEach(function (l) { add('h', l); });
+  topics.forEach(function (t) { add('t', t); for (var i = 1; i <= 4; i++) add('c l' + i); });
+
+  var page = document.getElementById('page'), desk = document.getElementById('width-desk'), phone = document.getElementById('width-phone');
+  function setWidth(w) { page.setAttribute('data-width', w); desk.setAttribute('aria-pressed', String(w === 'desk')); phone.setAttribute('aria-pressed', String(w === 'phone')); }
+  desk.addEventListener('click', function () { setWidth('desk'); });
+  phone.addEventListener('click', function () { setWidth('phone'); });
+  if (location.hash === '#phone' || window.innerWidth < 560) setWidth('phone');
+})();
+</script>
+</body>
+</html>
