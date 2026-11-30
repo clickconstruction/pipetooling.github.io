@@ -12,6 +12,7 @@
  */
 import { isCompanyPaperName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName } from './paperParty'
+import type { ContractBodyFormat } from '../contractBodyFormat'
 
 /** The pick's value for a packet that does not exist yet: Save makes it first. Never a packet's id, which is a uuid. */
 export const NEW_PACKET = 'new-packet'
@@ -129,4 +130,35 @@ export function libraryDeleteStaysWords(people: number | null | undefined, compa
   }
   const who = [people > 0 ? (people === 1 ? '1 person' : `${people} people`) : null, firms === 1 ? '1 company' : `${firms} companies`].filter(Boolean).join(' and ')
   return `${who} ${people + firms === 1 ? 'holds' : 'hold'} a copy of this paper. Every copy stays, signed or not. Only the library’s entry goes.`
+}
+
+/**
+ * The format a new paper's words start on (punch list #459, step 2; finding 666). It was HTML, where lines typed with
+ * blank lines between them drew as one run-on paragraph for the signer. Plain text keeps each line as it was typed, on
+ * the signing page and on the PDF alike. A paper already kept as HTML or Markdown keeps its format, and so does a copy.
+ */
+export const NEW_PAPER_FORMAT: ContractBodyFormat = 'plain'
+
+/** Said under the three format presses, in each form's fold of facts. */
+export const BODY_FORMAT_HINT = 'Plain text keeps each line as you typed it. HTML and Markdown are for words that already carry their own markup.'
+
+export const PAPER_FACTS_WORDS = {
+  /** The fold under the words, in Add Contract and in Edit. */
+  heading: 'The paper’s facts',
+} as const
+
+const AUDIENCE_WORDS: Record<'staff' | 'customer' | 'sub', string> = { staff: 'For staff', customer: 'For a customer', sub: 'For subs' }
+const FORMAT_WORDS: Record<ContractBodyFormat, string> = { plain: 'plain text', html: 'HTML', markdown: 'Markdown' }
+
+/**
+ * What the fold of facts holds, said on the fold's own line so nothing is hidden by folding it: who the paper is for,
+ * its tags, the secrecy tick, a link to its file, a version date set by hand, and how its words are kept.
+ */
+export function paperFactsSummary(f: { audience: 'staff' | 'customer' | 'sub'; tags: number; secrecy: boolean; format: ContractBodyFormat; hasLink: boolean; hasVersionDate: boolean }): string {
+  const said = [AUDIENCE_WORDS[f.audience], f.tags === 0 ? 'no tags' : f.tags === 1 ? '1 tag' : `${f.tags} tags`]
+  if (f.secrecy) said.push('a secrecy agreement')
+  if (f.hasLink) said.push('a link to its file')
+  if (f.hasVersionDate) said.push('a version date set by hand')
+  said.push(`kept as ${FORMAT_WORDS[f.format]}`)
+  return `${said.join(', ')}.`
 }
