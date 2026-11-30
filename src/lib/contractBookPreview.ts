@@ -20,10 +20,32 @@ export type { ContractBookExportEntry }
  * attributed and is not caught by popup blockers. No-op if storage is
  * unavailable (quota / private mode).
  */
-export function openContractBookEntryPreview(entry: ContractBookExportEntry): void {
+/** What the press did: the tab opened, the browser held it back, or the entry could not be handed over. */
+export type ContractPreviewOpened = { kind: 'opened' } | { kind: 'held-back'; url: string } | { kind: 'no-storage' }
+
+export const CONTRACT_PREVIEW_WORDS = {
+  /** Said under the paper's row when the browser held the new tab back (finding 667). */
+  heldBack: 'Your browser held the new tab back.',
+  /** The link's own press, drawn beside `heldBack`: a link is never held back. */
+  openHere: 'Open the preview here',
+  noStorage: 'The preview could not open. This browser is not keeping what the page hands to a new tab.',
+} as const
+
+/**
+ * `opener` is the browser's own `window.open`, a parameter for the tests. The answer says what happened, so the
+ * library can say so: a tab the browser held back drew nothing and said nothing (finding 667, a walk of 2026-11-30).
+ */
+export function openContractBookEntryPreview(entry: ContractBookExportEntry, opener: (url: string, target: string) => Window | null = (url, target) => window.open(url, target)): ContractPreviewOpened {
   const key = writeContractPreviewEntry(entry)
-  if (!key) return
+  if (!key) return { kind: 'no-storage' }
   const url = `${import.meta.env.BASE_URL}contract/book-preview?k=${encodeURIComponent(key)}`
-  const win = window.open(url, '_blank')
-  win?.focus()
+  let win: Window | null = null
+  try {
+    win = opener(url, '_blank')
+  } catch {
+    win = null
+  }
+  if (!win) return { kind: 'held-back', url }
+  win.focus()
+  return { kind: 'opened' }
 }
