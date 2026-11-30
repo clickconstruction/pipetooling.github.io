@@ -4,8 +4,9 @@
  *
  * The rules, in one place for the send, the timed function and the line on Documents → Agreements:
  *
- * - **Which paper.** An agreement filed under a person, sent by email. A trade company's paper goes out with its trade
- *   email, an outside party's is the office's own chase, and an hours statement is never chased by a robot.
+ * - **Which paper.** An agreement filed under a person, or with an outside party since punch list #439 (the owner's
+ *   answer of 2026-11-30: a vendor is reminded to sign by email, up to three times), sent by email. A trade company's
+ *   own paper goes out with its trade email, and an hours statement is never chased by a robot.
  * - **The switch.** One Settings switch for all, `app_settings` `person_paper_reminders_v1`, and it ships off. A send
  *   reads it: a paper sent while it is off is never reminded, so turning it on reaches no paper already out.
  * - **Per paper.** `reminders_enabled` on the paper's own row, which the line turns off and on.
@@ -17,7 +18,7 @@
  * Dependency-free: the app imports it straight from here.
  */
 import { isCompanyPaperName } from './companyPaper.ts'
-import { isPartyPaperName, signerEmailWord } from './paperSigner.ts'
+import { signerEmailWord } from './paperSigner.ts'
 
 /** The Settings switch for all: `'1'` is on, anything else is off. */
 export const PERSON_PAPER_REMINDERS_KEY = 'person_paper_reminders_v1'
@@ -46,13 +47,18 @@ export interface ReminderPaper {
   next_reminder_at?: string | null
 }
 
-/** Whether a paper is one a reminder may go out for: an agreement filed under a person. */
+/**
+ * Whether a paper is one a reminder may go out for: an agreement filed under a person, or one with an outside party
+ * (a customer, a supply house, a trade company picked in Who is it with?, someone on no list). Never a trade
+ * company's own paper, which its trade email carries.
+ */
 export function paperTakesReminders(row: Pick<ReminderPaper, 'doc_type' | 'person_name'>): boolean {
   if ((row.doc_type ?? 'agreement') !== 'agreement') return false
   const name = (row.person_name ?? '').trim()
   if (!name) return false
-  return !isCompanyPaperName(name) && !isPartyPaperName(name)
+  return !isCompanyPaperName(name)
 }
+
 
 function countOf(row: Pick<ReminderPaper, 'reminder_count'>): number {
   const n = Number(row.reminder_count ?? 0)

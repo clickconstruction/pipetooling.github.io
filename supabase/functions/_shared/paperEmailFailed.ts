@@ -20,9 +20,16 @@ export const PAPER_EMAIL_FAILED_COLUMN = 'email_failed_at'
 /** How a send ended, for the mark: the email went, it did not, or a link was made with no email asked for. */
 export type PaperEmailOutcome = 'emailed' | 'not-emailed' | 'link'
 
-/** What the row keeps after a send: the moment the email did not go, or nothing once one went or a link was handed over. */
-export function paperEmailFailedPatch(outcome: PaperEmailOutcome, nowIso: string): { email_failed_at: string | null } {
-  return { email_failed_at: outcome === 'not-emailed' ? nowIso : null }
+/**
+ * What the row keeps after a send: the moment the email did not go, or nothing once one went or a link was handed over.
+ *
+ * A paper whose email did not go is also not reminded (punch list #439, the reminders to an outside company): nobody
+ * was written to, and each reminder makes a new link, which would end the one the office copied from the window and
+ * handed over by hand. So its next reminder is cleared with the mark. A later email that goes sets it again, in the
+ * send's own write.
+ */
+export function paperEmailFailedPatch(outcome: PaperEmailOutcome, nowIso: string): { email_failed_at: string | null; next_reminder_at?: null } {
+  return outcome === 'not-emailed' ? { email_failed_at: nowIso, next_reminder_at: null } : { email_failed_at: null }
 }
 
 // The function's own admin client, as far as this file drives it. Loose on purpose, as the other shared files take it.
