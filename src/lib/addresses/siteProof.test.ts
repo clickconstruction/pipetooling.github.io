@@ -7,7 +7,7 @@ import type { PartyPaperRow } from '../contracts/partyPapers'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
 import { sentKindGroup } from '../sent/sentCopies'
-import { SITE_PROOF_SENT_KIND, SITE_PROOF_WORDS, asOfWords, ownPeopleWords, proofCompanies, proofCountSentence, proofDraws, proofHeading, proofPacketHtml, proofSentTitle, siteProof } from './siteProof'
+import { SITE_PROOF_SENT_KIND, SITE_PROOF_WORDS, asOfWords, ownPeopleWords, proofCompanies, proofCountSentence, proofDraws, proofHeading, proofLeftOutWords, proofPacketHtml, proofSentTitle, siteProof } from './siteProof'
 import type { SiteScope } from './sitePapers'
 
 const KEY = '118 old quarry trail sampleton tx'
@@ -70,6 +70,46 @@ describe('the packet’s list', () => {
     )
     expect(proof.signed.map((l) => l.id)).toEqual([])
     expect(proof.asked.map((l) => l.id)).toEqual(['new'])
+  })
+
+  it('leaves out a paper whose email did not go, and keeps it for the office’s own line (finding 645)', () => {
+    const failed = paper('f', { status: 'sent', signed_at: null, sent_at: '2026-11-20T18:00:00Z', email_failed_at: '2026-11-20T18:00:04Z' })
+    const proof = siteProof([paper('a'), failed], SCOPE)
+    expect(proof.signed.map((l) => l.id)).toEqual(['a'])
+    expect(proof.asked).toEqual([])
+    expect(proof.leftOut).toEqual([{ id: 'f', company: 'Tallgrass Supply Co.', paper: 'Vendor NDA', signer: 'Lena Park, Branch manager', day: 'Nov 20' }])
+    // The client's page says nothing of it: not the count, not the list.
+    expect(plainSentence(proofCountSentence(proof))).toBe('1 company signed.')
+    const html = proofPacketHtml({ proof, clientName: 'Sample Owner LLC', siteName: 'Old Quarry Ranch', ownWords: null, todayYmd: '2026-11-27' })
+    expect(html).not.toContain(SITE_PROOF_WORDS.asked)
+    expect(html).not.toContain('did not go')
+    expect(html).not.toContain('Left out')
+  })
+
+  it('asks again once the link is opened or an email goes (finding 645)', () => {
+    const opened = paper('o', { status: 'sent', signed_at: null, email_failed_at: '2026-11-20T18:00:04Z', signer_last_viewed_at: '2026-11-21T09:00:00Z' })
+    const resent = paper('r', { status: 'sent', signed_at: null, email_failed_at: null, party_contact_id: 'k2', party_name: 'Placeholder Fence Co.' })
+    const proof = siteProof([opened, resent], SCOPE)
+    expect(proof.asked.map((l) => l.id).sort()).toEqual(['o', 'r'])
+    expect(proof.leftOut).toEqual([])
+  })
+
+  it('draws the block for a site whose only paper was left out, so the office reads why', () => {
+    const failed = paper('f', { status: 'sent', signed_at: null, email_failed_at: '2026-11-20T18:00:04Z' })
+    expect(proofDraws(siteProof([failed], SCOPE))).toBe(true)
+    expect(proofDraws({ signed: [], asked: [] })).toBe(false)
+    expect(proofDraws({ signed: [], asked: [], leftOut: [] })).toBe(false)
+  })
+
+  it('the office’s line names each company once, says why, and names the door', () => {
+    const line = (id: string, company: string) => ({ id, company, paper: 'Vendor NDA', signer: '', day: 'Nov 20' })
+    expect(proofLeftOutWords({ signed: [], asked: [] })).toBeNull()
+    expect(proofLeftOutWords({ signed: [], asked: [], leftOut: [] })).toBeNull()
+    const one = proofLeftOutWords({ signed: [], asked: [], leftOut: [line('f', 'Tallgrass Supply Co.')] })
+    expect(one).toBe('Not in the packet: Tallgrass Supply Co., whose email did not go. Nobody was asked. Press Send again on its line in Documents, Signatures, Agreements.')
+    expect(plainWordsFailures(one!), one!).toEqual([])
+    const many = proofLeftOutWords({ signed: [], asked: [], leftOut: [line('f', 'Example Pipe & Valve'), line('g', 'example pipe & valve'), line('h', 'Placeholder Fence'), line('i', 'Sample Well Drilling')] })
+    expect(many).toBe('Not in the packet: Example Pipe & Valve, Placeholder Fence and Sample Well Drilling, whose emails did not go. Nobody was asked. Press Send again on each line in Documents, Signatures, Agreements.')
   })
 
   it('a paper that names the development is the site’s, and one filed as received counts as signed', () => {

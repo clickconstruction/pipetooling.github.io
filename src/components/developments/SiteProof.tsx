@@ -11,6 +11,7 @@ import {
   proofCountSentence,
   proofDraws,
   proofHeading,
+  proofLeftOutWords,
   proofPacketHtml,
   proofSentTitle,
 } from '../../lib/addresses/siteProof'
@@ -47,6 +48,10 @@ import { SiteProofSend, type SiteProofSendIo } from './SiteProofSend'
  * client, picked in the window and read back in a confirm before it goes (`SiteProofSend.tsx`). It is drawn for the
  * roles that send a paper, where the host says so with `client`.
  *
+ * A paper whose email did not go is not on the packet (finding 645): nobody was asked. The office reads which were
+ * left out, why, and where to send each again, in amber under the count and over the packet's sheet. That line is
+ * the screen's alone: it is never on the page that prints and never in the PDF.
+ *
  * Looking at the packet writes nothing. The client's own page is a later part.
  */
 
@@ -59,6 +64,8 @@ const bluePress: CSSProperties = { ...plainPress, border: '1px solid #2563eb', b
 const sheetHead: CSSProperties = { margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-strong)' }
 const part: CSSProperties = { margin: '0.4rem 0 0', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-strong)', textTransform: 'uppercase', letterSpacing: '0.04em' }
 const row: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.1rem 0.75rem', padding: '0.4rem 0', borderTop: '1px solid var(--border)', breakInside: 'avoid' }
+// The office's own line about a paper left out of the packet. Amber: it waits on them.
+const leftOutLine: CSSProperties = { fontSize: '0.8125rem', margin: 0, color: 'var(--text-amber-800)', overflowWrap: 'anywhere' }
 const sub: CSSProperties = { display: 'block', color: 'var(--text-muted)', fontSize: '0.8125rem', overflowWrap: 'anywhere' }
 
 export interface SiteProofProps {
@@ -208,6 +215,7 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
   if (!proofDraws(proof)) return null
   const title = proofHeading(clientName)
   const site_ = (siteName ?? '').trim()
+  const leftOutWords = proofLeftOutWords(proof)
   // The page that prints is the page on the screen, as a document of its own, and its copy is kept.
   const printPacket = () => {
     const went = print(proofPacketHtml({ proof, clientName, siteName, ownWords, todayYmd }), filing)
@@ -220,6 +228,11 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
       <p style={muted} data-testid="site-proof-count">
         <ValueSentence text={proofCountSentence(proof)} />
       </p>
+      {leftOutWords ? (
+        <p style={leftOutLine} data-testid="site-proof-left-out">
+          {leftOutWords}
+        </p>
+      ) : null}
       <p style={muted}>{W.lead}</p>
       <button type="button" style={linkPress} onClick={() => setOpen(true)}>
         {W.make}
@@ -247,6 +260,11 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
                       </button>
                     ) : null}
                   </div>
+                  {leftOutWords ? (
+                    <p style={{ ...leftOutLine, flexBasis: '100%' }} data-testid="site-proof-window-left-out">
+                      {leftOutWords}
+                    </p>
+                  ) : null}
                   {printed ? (
                     <p role={printed === 'blocked' ? 'alert' : 'status'} data-testid="site-proof-print-outcome" style={{ ...muted, flexBasis: '100%', color: printed === 'blocked' ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
                       {printed === 'blocked' ? W.printBlocked : W.printKept}
