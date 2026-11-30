@@ -7265,6 +7265,7 @@ It reads the `agreements_on_file` view, where each table's own row security deci
 It adds a view and renames nothing: *Contract* under a job on the Jobs tab and in the job window, the Customer page's **Agreements** card, People → Contracts and Partnerships → Agreements keep their names.
 Since v2.7932 a staff, sub or partner paper that waits on a signature acts on its own line: **Send again** emails a new signing link through the window People → Contracts uses, and **Show the signing link** (**Copy the signing link** until v2.9051) makes a link and emails nobody.
 Since v2.9051 that link opens in a **Signing link** window, as a link to copy and as a code the signer scans with a phone, and a line under the code reads *Waiting*, *Opened* and *Signed by …* by itself ([`SigningLinkWindow.tsx`](../src/components/contracts/SigningLinkWindow.tsx), [`signingLinkWatch.ts`](../src/lib/contracts/signingLinkWatch.ts)).
+Since v2.9085 the tab that made a link keeps it for the tab's life, and the line offers **Show the code again**, which opens the same link and makes none ([`signingLinkKept.ts`](../src/lib/contracts/signingLinkKept.ts), finding 691).
 Either one ends the link sent before, and the app says so first.
 A job contract that waits opens its Contract window from the line ([`agreementsActs.ts`](../src/lib/documents/agreementsActs.ts)).
 Since v2.9064 the **Send for signature** window makes a new paper's link the same way from **Show a code to scan**, beside **Send email**, with nothing emailed.

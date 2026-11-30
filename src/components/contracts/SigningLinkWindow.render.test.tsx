@@ -26,6 +26,7 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 }))
 
 import { SigningLinkWindow } from './SigningLinkWindow'
+import { keptSigningLink } from '../../lib/contracts/signingLinkKept'
 
 const row = (over: Partial<SigningLinkRow> = {}): SigningLinkRow => ({ status: 'sent', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, signer_printed_name: null, ...over })
 const URL = 'https://x/contract/accept?t=new'
@@ -51,7 +52,7 @@ describe('SigningLinkWindow', () => {
     const win = screen.getByRole('dialog', { name: 'Signing link' })
     expect(win.textContent).toContain('Site secrecy agreement')
     expect(win.textContent).toContain('with Lena Park')
-    expect(win.textContent).toContain('A new link was made. The link sent before has stopped working.')
+    expect(win.textContent).toContain('A new link was made. The link made before has stopped working.')
     expect(screen.getByRole('img', { name: 'Signing code for Site secrecy agreement' })).toBeTruthy()
     expect(win.textContent).toContain('Lena Park points a phone camera at the code.')
     expect((screen.getByLabelText('The signing link') as HTMLInputElement).value).toBe(URL)
@@ -64,7 +65,34 @@ describe('SigningLinkWindow', () => {
     open({ first: true })
     const win = screen.getByRole('dialog', { name: 'Signing link' })
     expect(win.textContent).toContain('The paper is made. Nothing was emailed.')
-    expect(win.textContent).not.toContain('The link sent before has stopped working.')
+    expect(win.textContent).not.toContain('The link made before has stopped working.')
+  })
+
+  it('a link the tab kept, shown again, says nothing was made, and its foot names the press that shows it again (finding 691)', () => {
+    open({ again: true, againLabel: 'Show the code again' })
+    const win = screen.getByRole('dialog', { name: 'Signing link' })
+    expect(screen.getByTestId('signing-link-made').textContent).toBe('This is the link you made before. No new link was made.')
+    expect(win.textContent).toMatch(/The link works until [A-Z][a-z]{2} \d{1,2}\. Close this window and press Show the code again on the paper’s line to see it again\. Show the signing link makes a new link and ends this one\./)
+  })
+
+  it('keeps the link for the tab while the paper is out, and drops it once the paper is signed (finding 691)', async () => {
+    io.rows = [row(), row({ status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z', signed_at: '2026-11-30', signer_printed_name: 'Lena Park' })]
+    open()
+    await waitFor(() => expect(keptSigningLink('d2')).toBe(URL))
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
+    await waitFor(() => expect(keptSigningLink('d2')).toBeNull())
+  })
+
+  it('draws no code, no link and no Copy once the paper is signed, or is no longer out (finding 697)', async () => {
+    io.rows = [row({ status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z', signed_at: '2026-11-30', signer_printed_name: 'Lena Park' })]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
+    expect(screen.queryByRole('img', { name: /Signing code for/ })).toBeNull()
+    expect(screen.queryByLabelText('The signing link')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy the link' })).toBeNull()
+    expect(screen.queryByTestId('signing-link-foot')).toBeNull()
+    expect(screen.queryByTestId('signing-link-made')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
   it('says Waiting, then Opened, then Signed by, with no press, and tells the list once', async () => {

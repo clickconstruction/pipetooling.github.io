@@ -17,6 +17,7 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { AgreementRow, AgreementsQuery } from '../../lib/documents/agreementsLedger'
 import { stubPhoneWidth } from '../../test/phoneWidth'
 import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
+import { dropSigningLink, keepSigningLink } from '../../lib/contracts/signingLinkKept'
 
 const io = vi.hoisted(() => ({
   rows: [] as unknown[],
@@ -120,8 +121,8 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 }))
 // The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
 vi.mock('../contracts/SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; onClose: () => void; onSigned?: () => void }) => (
-    <div data-testid="signing-link-window">
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
+    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.before === undefined ? 'no stamp' : p.before}|${p.pressLabel}`}
       <button type="button" onClick={() => p.onSigned?.()}>
         fake signed
@@ -221,6 +222,7 @@ beforeEach(() => {
   io.jobs = []
   io.facts = []
   io.sends = []
+  dropSigningLink('d2')
   io.sendFail = null
   io.linkReads = []
   io.linkViewedAt = null
@@ -559,7 +561,7 @@ describe('DocumentsAgreementsTab', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
-    expect(await screen.findByText('This makes a new signing link for Bryce Tolland, to copy or to show as a code. The link sent before stops working. Nothing is emailed.')).toBeTruthy()
+    expect(await screen.findByText('This makes a new signing link for Referral partner agreement with Bryce Tolland, to copy or to show as a code. The link made before stops working. Nothing is emailed.')).toBeTruthy()
     // Nothing is read or made until the confirm's own press.
     expect(io.sends).toEqual([])
     expect(io.linkReads).toEqual([])
@@ -575,6 +577,31 @@ describe('DocumentsAgreementsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
     await waitFor(() => expect(screen.queryByTestId('signing-link-window')).toBeNull())
     await waitFor(() => expect(io.asks.length).toBe(before + 2))
+  })
+
+  it('Show the code again opens the link this tab kept, makes no link and ends none (finding 691)', async () => {
+    io.rows = [waitingPaper()]
+    io.linkViewedAt = '2026-11-20T15:00:00Z'
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    // A tab that made no link for this paper has no such press.
+    expect(screen.queryByRole('button', { name: /^Show the code again(,|$)/ })).toBeNull()
+    // The link is made once, and the window that shows it keeps it for the tab. The stand-in window keeps nothing, so the test does.
+    fireEvent.click(screen.getByRole('button', { name: /^Show the signing link(,|$)/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Make the link' }))
+    await screen.findByTestId('signing-link-window')
+    keepSigningLink('d2', 'https://x/contract/accept?t=new')
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    await waitFor(() => expect(screen.queryByTestId('signing-link-window')).toBeNull())
+    expect(io.sends).toEqual([{ documentId: 'd2', mode: 'link' }])
+    fireEvent.click(await screen.findByRole('button', { name: /^Show the code again(,|$)/ }))
+    const shown = await screen.findByTestId('signing-link-window')
+    expect(shown.textContent).toContain('https://x/contract/accept?t=new|d2|Referral partner agreement|Bryce Tolland|2026-11-20T15:00:00Z|Show the signing link')
+    expect(shown.getAttribute('data-again')).toBe('yes')
+    expect(shown.getAttribute('data-again-label')).toBe('Show the code again')
+    // No confirm was asked and no second link was made: the code just scanned still works.
+    expect(io.sends).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Make the link' })).toBeNull()
   })
 
   it('a row that cannot be read before the link is made still shows the link, with no stamp', async () => {

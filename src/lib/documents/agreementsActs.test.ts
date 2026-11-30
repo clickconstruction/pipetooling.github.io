@@ -3,7 +3,7 @@
  * which job papers open the Contract window, and the words around a new link. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { SEND_LABEL, SHOW_SIGNING_LINK_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, agreementPressName, showSigningLinkConfirm } from './agreementsActs'
+import { SEND_LABEL, SHOW_SIGNING_LINK_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, agreementPressName, linkWindowName, showSigningLinkConfirm } from './agreementsActs'
 
 describe('agreementCanBeSentAgain', () => {
   it('is a staff, sub or partner paper that is out and not signed', () => {
@@ -83,10 +83,26 @@ describe('the words around a new link', () => {
   it('the confirm says the earlier link stops working and that it can be shown as a code, and its button names the act', () => {
     expect(showSigningLinkConfirm({ with_name: 'Priya Nair' })).toEqual({
       title: 'Show the signing link',
-      message: 'This makes a new signing link for Priya Nair, to copy or to show as a code. The link sent before stops working. Nothing is emailed.',
+      message: 'This makes a new signing link for Priya Nair, to copy or to show as a code. The link made before stops working. Nothing is emailed.',
       confirmLabel: 'Make the link',
     })
-    expect(showSigningLinkConfirm({ with_name: '  ' }).message).toBe('This makes a new signing link for this person, to copy or to show as a code. The link sent before stops working. Nothing is emailed.')
+    expect(showSigningLinkConfirm({ with_name: '  ' }).message).toBe('This makes a new signing link for this person, to copy or to show as a code. The link made before stops working. Nothing is emailed.')
+  })
+
+  it('the confirm names the paper as well as who it is with, so two copies that wait are told apart (finding 678)', () => {
+    expect(showSigningLinkConfirm({ with_name: 'Tallgrass Supply Co.', paper_name: 'Vendor NDA' }).message).toBe(
+      'This makes a new signing link for Vendor NDA with Tallgrass Supply Co., to copy or to show as a code. The link made before stops working. Nothing is emailed.',
+    )
+  })
+
+  it('never says the link before was sent: it may have been shown as a code (finding 693)', () => {
+    expect(showSigningLinkConfirm({ with_name: 'Priya Nair', paper_name: 'Vendor NDA' }).message).not.toMatch(/sent before/)
+  })
+
+  it('the window names the signer the paper keeps, else who the paper is with (finding 694)', () => {
+    expect(linkWindowName({ with_name: 'Tallgrass Supply Co.', facts: { signer_name: ' Lena Park ' } })).toBe('Lena Park')
+    expect(linkWindowName({ with_name: 'Tallgrass Supply Co.', facts: {} })).toBe('Tallgrass Supply Co.')
+    expect(linkWindowName({ with_name: '  ', facts: null })).toBeNull()
   })
 })
 
