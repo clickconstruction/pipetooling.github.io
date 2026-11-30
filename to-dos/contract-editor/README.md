@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 and 2 merged 2026-11-30 · steps 3 and 4 and finding 667's mend are open and armed · steps 5 to 12 are not started
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 and 2 merged 2026-11-30 · steps 3 and 4 (one PR) and finding 667's mend are open and armed · steps 5 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -227,7 +227,7 @@ Smallest first. Each step is one PR and ships alone. Steps 1 to 7 need no migrat
 |---|---|---|---|
 | 1 | **Merged, v2.9056 (#10472).** **Who signed each version.** Per version: signed and waiting, **Who signed** with names, days and each PDF. The top note when the wording is newer than what people signed. `paperHistory.ts`, `ContractPaperHistory.tsx`, the guide. | S | Nothing. |
 | 2 | **Merged, v2.9058 (#10475).** **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
-| 3 | **Open and armed, #10480.** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
+| 3 | **Open and armed, in #10481 with step 4.** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
 | 4 | **Open and armed, #10481, without Next change.** **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
 | 5 | **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
 | 6 | **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. | S to M | Nothing. |
@@ -269,7 +269,7 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 ## Where it stands
 
 Read, drawn, critiqued and written up on 2026-11-30 (UTC), and the person said the same day to build all
-of it. Steps 1 and 2 are on main. Steps 3 and 4 are open and armed, and so is the mend for finding 667,
+of it. Steps 1 and 2 are on main. Steps 3 and 4 are open and armed as one PR (#10481), and so is the mend for finding 667,
 **Preview** saying so when the browser holds its tab back (#10483). Each step's state is in its row of
 *The plan*. Nothing owes a push or a deploy. Steps 5 to 12 are not started: typed words kept through a
 closed window, templates, the editor as its own page, the look of blanks, everyone signs again, the
