@@ -9,7 +9,7 @@ const ctx: TeamSampleContext = {
   origin: 'https://clicktooling.com',
   todayYmd: '2026-09-29',
   dateLabel: 'Sep 29, 2026',
-  sender: { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com', phone: '(512) 555-0142' },
+  sender: { name: 'Wendi Douglas', email: 'perla@clickplumbing.example', phone: '(512) 555-0142' },
   templates: [],
   recipient: { name: 'Malachi Sample', email: 'malachi@example.com', role: 'controller' },
 }
@@ -18,7 +18,7 @@ const SAMPLE_IDS = TEAM_EMAILS.flatMap((e) => (e.render.kind === 'sample' ? [e.r
 
 describe('team sample emails (What the team sees)', () => {
   it('every sample row builds a subject and an HTML body', () => {
-    expect(SAMPLE_IDS.length).toBe(32)
+    expect(SAMPLE_IDS.length).toBe(33)
     for (const id of SAMPLE_IDS) {
       const m = buildTeamSampleEmail(id, ctx)
       expect(m.subject.trim().length, id).toBeGreaterThan(3)

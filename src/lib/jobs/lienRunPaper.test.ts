@@ -22,7 +22,7 @@ const notice = (over: Partial<RunNotice> = {}): RunNotice => ({
   recipients: [owner(), gc()],
   ...over,
 })
-const issuer = { companyName: 'Click Plumbing and Electrical', addressText: '5501 Balcones Dr A141\nAustin, TX 78731', phone: '(512) 360-0599', email: 'office@clickplumbing.com', tagline: '', licenseLine: '' }
+const issuer = { companyName: 'Click Plumbing and Electrical', addressText: '5501 Balcones Dr A141\nAustin, TX 78731', phone: '(512) 360-0599', email: 'office@clickplumbing.example', tagline: '', licenseLine: '' }
 const ownerDocs = ['Cover letter', '§ 53.056 notice · copy for owner of record', 'Pay codes', 'Unpaid invoice 1 of 4', 'Unpaid invoice 2 of 4', 'Unpaid invoice 3 of 4', 'Unpaid invoice 4 of 4']
 
 describe('what cannot be mailed is held (v2.4971)', () => {

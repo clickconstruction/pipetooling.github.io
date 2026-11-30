@@ -11,6 +11,8 @@ import { parseEsignConsent, recordEsignConsent } from '../_shared/esignConsent.t
 import { JOB_PAPER_NOT_READY, PAPER_CHANGED, SETTINGS_PAPER_BARE, clauseFreeze, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { statedByWords, statedDaysFromFormValues } from '../_shared/hoursStatementForm.ts'
 import { sendSignerCopy, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { signedCopyAnswer, type SignedCopyAnswer } from '../_shared/paperSignedNotice.ts'
+import { sendPaperSignedNotice } from '../_shared/paperSignedNoticeSend.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { siteShownAtSigning } from '../_shared/paperSitePrint.ts'
 
@@ -444,13 +446,28 @@ serve(async (req) => {
     // The signer's copy (punch list #376): a plain or clause paper gets its PDF made and kept, and the signer is emailed
     // their copy at the address the send kept. Best effort after the signature has committed: a signature never fails,
     // and never waits long, because its copy could not be made or sent. A statement of hours is never emailed.
+    //
+    // The sender is told too (punch list #439): when an outside company signs, whoever pressed Send email on its paper
+    // gets one short email. It runs beside the copy and under the same eight seconds, so it adds no wait of its own.
+    //
+    // The answer says what became of the copy (finding 516), so the page the signer is left on never says a copy was
+    // emailed when none was: `sent`, `not_sent`, or `pending` when the eight seconds ran out first.
+    let signedCopy: SignedCopyAnswer = signedCopyAnswer('none')
     if (!statementId) {
       try {
         const { data: signedRow } = await admin.from('person_contract_documents').select(SIGNED_PAPER_COLUMNS).eq('id', doc.id).maybeSingle()
         if (signedRow) {
-          const copy = sendSignerCopy(admin, pdfLib as unknown as PdfLibLike, signedRow as unknown as SignedPaperRow, Deno.env.get('RESEND_API_KEY'))
-          const outcome = await Promise.race([copy, new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000))])
+          const row = signedRow as unknown as SignedPaperRow
+          const resendKey = Deno.env.get('RESEND_API_KEY')
+          const origin = (Deno.env.get('APP_ORIGIN') ?? 'https://clicktooling.com').replace(/\/$/, '')
+          const wait = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000))
+          const copy = sendSignerCopy(admin, pdfLib as unknown as PdfLibLike, row, resendKey)
+          const notice = sendPaperSignedNotice(admin, row, resendKey, origin)
+          const outcome = await Promise.race([copy, wait])
+          signedCopy = signedCopyAnswer(outcome)
           if (outcome && !outcome.sent && outcome.reason === 'failed') console.error('signer copy', doc.id, outcome.detail)
+          const told = await Promise.race([notice, wait])
+          if (told && !told.told && told.reason === 'failed') console.error('signed notice', doc.id, told.detail)
         }
       } catch (e) {
         console.error('signer copy', doc.id, e)
@@ -458,7 +475,7 @@ serve(async (req) => {
     }
 
     // Two-party forms (PR 8): the thank-you page offers the office step to a signed-in staff member on the same device.
-    return new Response(JSON.stringify({ ok: true, documentId: doc.id, officeSectionPending: officeSectionPending }), {
+    return new Response(JSON.stringify({ ok: true, documentId: doc.id, officeSectionPending: officeSectionPending, signedCopy }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

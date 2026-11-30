@@ -402,12 +402,12 @@ describe('the office’s side', () => {
 
   it('reads a test copy: where it went and who the real one reaches, never a send (B2b-viii-b)', () => {
     const wouldGo = [{ name: 'Dana Ortiz', email: 'dana@example.com' }]
-    expect(readTradeEmailTestAnswer({ companyId: COMPANY, test: true, email: 'bids@clickplumbing.com', to: ['Dana Ortiz'], wouldGo }, null)).toEqual({ ok: true, test: true, email: 'bids@clickplumbing.com', wouldGo })
+    expect(readTradeEmailTestAnswer({ companyId: COMPANY, test: true, email: 'bids@clickplumbing.example', to: ['Dana Ortiz'], wouldGo }, null)).toEqual({ ok: true, test: true, email: 'bids@clickplumbing.example', wouldGo })
     expect(readTradeEmailTestAnswer(null, { error: 'spanishHeld' })).toEqual({ ok: false, key: 'spanishHeld', detail: null })
     // A real send's answer to a test is not taken as a test.
     expect(readTradeEmailTestAnswer({ companyId: COMPANY, messageId: 'm1', emailSendLogId: 'l1', to: ['Dana Ortiz'] }, null)).toMatchObject({ ok: false, key: 'failed' })
     // And a test's answer is never read as a send.
-    expect(readTradeEmailAnswer({ companyId: COMPANY, test: true, email: 'bids@clickplumbing.com', to: [], wouldGo }, null)).toMatchObject({ ok: false, key: 'failed' })
+    expect(readTradeEmailAnswer({ companyId: COMPANY, test: true, email: 'bids@clickplumbing.example', to: [], wouldGo }, null)).toMatchObject({ ok: false, key: 'failed' })
   })
 
   it('sends an invitation’s words without the greeting, its lines as a list and what it leaves out', () => {

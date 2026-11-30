@@ -28,6 +28,12 @@ On a phone, the pill waits while any window is open. A window can keep its last 
 
 The app also checks for new versions on its own about once an hour. It checks again when you return to a tab that has been sitting in the background. So a phone left open overnight finds the morning's update by itself.
 
+## The first time on a device
+
+The first time you open ClickTooling on a device, it saves its own files there. The save runs in the background while you work. Keep the app open for a minute or two that first time.
+
+Once the files are saved, the app opens with no signal. A new version saves its files the same way before the app reloads onto it.
+
 ## When you press Reload over words you typed
 
 The app does not reload yet. The app takes you to each place you typed. Each place shows an orange ring for a second. If you typed in several places, the page moves from one to the next. Then the pill offers two presses:
@@ -73,6 +79,12 @@ If all else fails, use the fix-it page:
 
 1. Go to `/fix-cache.html`. It is also linked from **Settings** as **Fix app**.
 2. Click **Fix app**. It clears the app's caches and reloads fresh.
+
+## When you sign in
+
+Signing in keeps the app's files on your device. The app does not download itself again. So a phone you just signed in on still opens with no signal.
+
+Signing out and in does not bring a new version. The app finds a new version by itself, at a quiet moment. To get the newest version at once, use **Hard Reload**.
 
 ## Force a fresh copy any time
 

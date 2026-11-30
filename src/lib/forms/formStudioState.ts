@@ -268,14 +268,14 @@ export function schemaSummary(schema: FormSchema): { boxes: number; asked: numbe
 }
 
 /** The Book entry a publish creates or updates for a form template. */
-export function bookEntryForForm(input: { formTemplateId: string; packetTemplateId: string; documentName: string; audience: string; sequenceOrder: number; versionDate: string | null }) {
+export function bookEntryForForm(input: { formTemplateId: string; packetTemplateId: string; documentName: string; audience: string; sequenceOrder: number; versionDate: string | null; /** Tags beside `form`: a form made from a kept paper carries the paper's own, the Secrecy agreement tick among them. */ tags?: ReadonlyArray<string> }) {
   return {
     template_id: input.packetTemplateId,
     document_name: input.documentName.trim(),
     sequence_order: input.sequenceOrder,
     book_body_html: null,
     book_body_format: 'plain',
-    tags: ['form'],
+    tags: [...new Set(['form', ...(input.tags ?? []).map((t) => t.trim()).filter(Boolean)])],
     canonical_document_url: null,
     audience: input.audience,
     book_version_date: input.versionDate,

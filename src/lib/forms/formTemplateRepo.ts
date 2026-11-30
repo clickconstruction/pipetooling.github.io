@@ -152,12 +152,14 @@ export async function publishFormTemplate(input: {
   audience: string
   versionDate: string | null
   existingEntries: BookEntryLite[]
+  /** Tags the new entry carries beside `form`. An entry that is already there keeps its own tags. */
+  tags?: ReadonlyArray<string>
 }): Promise<{ template: FormTemplateRow; bookEntryId: string }> {
   const template = await saveFormTemplate(input.row.id, { status: 'published', published_at: input.row.published_at ?? new Date().toISOString() })
   const mine = input.existingEntries.find((d) => d.form_template_id === input.row.id)
   const inPacket = input.existingEntries.filter((d) => d.template_id === input.packetTemplateId)
   const seq = inPacket.reduce((m, d) => Math.max(m, d.sequence_order), -1) + 1
-  const payload = bookEntryForForm({ formTemplateId: input.row.id, packetTemplateId: input.packetTemplateId, documentName: input.documentName, audience: input.audience, sequenceOrder: mine ? mine.sequence_order : seq, versionDate: input.versionDate })
+  const payload = bookEntryForForm({ formTemplateId: input.row.id, packetTemplateId: input.packetTemplateId, documentName: input.documentName, audience: input.audience, sequenceOrder: mine ? mine.sequence_order : seq, versionDate: input.versionDate, ...(input.tags ? { tags: input.tags } : {}) })
   if (mine) {
     const { template_id, document_name, audience, book_version_date } = payload
     await withSupabaseRetry(async () => supabase.from('contract_template_documents').update({ template_id, document_name, audience, book_version_date } as never).eq('id', mine.id), 'update form book entry')

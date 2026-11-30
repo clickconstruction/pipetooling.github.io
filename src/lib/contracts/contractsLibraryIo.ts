@@ -23,6 +23,8 @@ export type ContractBookTemplateDocument = {
   audience?: string | null
   /** Contract Forms (v2.2794): set = this entry is a fillable form; the signer fills the template's PDF. */
   form_template_id?: string | null
+  /** Set on a paper built from settings (migration `20261120050000_paper_settings`): it has clauses and no words of its own, so the library never copies it. */
+  settings_def?: unknown
   id: string
   template_id: string
   document_name: string
@@ -35,7 +37,7 @@ export type ContractBookTemplateDocument = {
 
 export const CONTRACT_PACKET_COLUMNS = 'id, name, sequence_order, created_at'
 export const CONTRACT_BOOK_COLUMNS =
-  'id, template_id, document_name, sequence_order, book_body_html, book_body_format, tags, canonical_document_url, updated_at, book_version_date, audience, form_template_id'
+  'id, template_id, document_name, sequence_order, book_body_html, book_body_format, tags, canonical_document_url, updated_at, book_version_date, audience, form_template_id, settings_def'
 export const CONTRACT_ASSIGNMENT_COLUMNS = 'id, person_name, template_id'
 export const PERSON_PAPER_COLUMNS =
   'id, person_name, document_name, url, signing_body_html, signing_body_format, canonical_document_url, status, signed_at, sent_at, signer_last_viewed_at, note, dashboard_prompt_after_clock_in, applied_contract_template_document_id, applied_version_date, contract_lineage_id, lineage_version, supersedes_person_contract_document_id, form_template_id, office_completed_at'

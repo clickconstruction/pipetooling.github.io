@@ -67,7 +67,7 @@ describe('mail-config (the Docsmit train, PR 9)', () => {
   })
 
   it('status: what is set and where from, the email and the base URL, never a hash or a software id', async () => {
-    vault.docsmit_email = 'bids@clickplumbing.com'
+    vault.docsmit_email = 'bids@clickplumbing.example'
     const res = await post({ action: 'status' })
     expect(res.status).toBe(200)
     const out = await res.json()
@@ -79,10 +79,10 @@ describe('mail-config (the Docsmit train, PR 9)', () => {
     const bad = await post({ action: 'set', password_sha512: 'not-a-hash' })
     expect(bad.status).toBe(400)
     expect((await bad.json()).error).toMatch(/SHA-512/)
-    const res = await post({ action: 'set', email: 'bids@clickplumbing.com', password_sha512: HASH.toUpperCase(), software_id: 'soft-9' })
+    const res = await post({ action: 'set', email: 'bids@clickplumbing.example', password_sha512: HASH.toUpperCase(), software_id: 'soft-9' })
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ ok: true, ready: true, email: 'bids@clickplumbing.com', base_url: 'https://secure.tracksmit.com/api/v1', env: 'tracksmit', set: { DOCSMIT_PASSWORD_SHA512: true, DOCSMIT_SOFTWARE_ID: true } })
-    expect(vault).toEqual({ docsmit_email: 'bids@clickplumbing.com', docsmit_password_sha512: HASH, docsmit_software_id: 'soft-9' })
+    expect(await res.json()).toMatchObject({ ok: true, ready: true, email: 'bids@clickplumbing.example', base_url: 'https://secure.tracksmit.com/api/v1', env: 'tracksmit', set: { DOCSMIT_PASSWORD_SHA512: true, DOCSMIT_SOFTWARE_ID: true } })
+    expect(vault).toEqual({ docsmit_email: 'bids@clickplumbing.example', docsmit_password_sha512: HASH, docsmit_software_id: 'soft-9' })
     const forget = await post({ action: 'set', software_id: '' })
     expect((await forget.json()).source.DOCSMIT_SOFTWARE_ID).toBe('env')
     expect(vault.docsmit_software_id).toBeUndefined()
@@ -92,13 +92,13 @@ describe('mail-config (the Docsmit train, PR 9)', () => {
 
   it('ping: 409 until set up; then one token and the account, from Vault before the environment', async () => {
     expect((await post({ action: 'ping' })).status).toBe(409)
-    vault.docsmit_email = 'bids@clickplumbing.com'
+    vault.docsmit_email = 'bids@clickplumbing.example'
     vault.docsmit_password_sha512 = HASH
     vault.docsmit_base_url = 'https://secure.docsmit.com/api/v1'
     docsmit.answers['GET /account/info'] = { body: { organization: 'Click Plumbing', creditBalance: 88 } }
     const res = await post({ action: 'ping' })
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ ok: true, env: 'prod', account: { name: 'Click Plumbing', credit_balance: 88 } })
-    expect(docsmit.calls[0]).toMatchObject({ path: '/token', body: { email: 'bids@clickplumbing.com', password: HASH, softwareID: 'env-soft' } })
+    expect(docsmit.calls[0]).toMatchObject({ path: '/token', body: { email: 'bids@clickplumbing.example', password: HASH, softwareID: 'env-soft' } })
   })
 })

@@ -82,6 +82,19 @@ This is the list to chase. A staff, sub or partner paper that waits has two pres
 
 The person gets an email with a new signing link. The link sent before stops working.
 
+## When the paper's words have changed since their copy
+
+A paper's words can change in the Contract library after someone was sent a copy. Their unsigned copy keeps the words it had.
+
+Send that paper to them again. Use **Send a paper**, or press **Send again** on the paper's line. The email window says the copy they hold has older words. Two buttons take the place of the one.
+
+- {{button:blue|Send today’s wording}} puts the library's words on their copy. Then it sends that copy.
+- {{button:outline|Send it as it went}} sends their copy with the words it had.
+
+Either way one copy goes, with a new signing link. A signed copy never changes.
+
+The window asks only for a paper of words. A link, a form and a paper built from clauses are not asked about.
+
 ## Copy a signing link to text
 
 Use this when the person reads texts and not email.
@@ -201,6 +214,8 @@ A company holds a paper once for each site, and once more for no site.
 - A company that signed for the site is not sent the paper again. The reason stays under the site's row, with the day they signed. Press another site, or close the window.
 
 Two addresses answered **Same place** are one site. See [answer addresses that look alike](/help/answer-addresses-that-look-alike).
+
+An address can be in a development. A paper sent from the development's page covers every address in it. A company that signed that paper is not sent it again for the address. A copy of it that is still out is offered again.
 
 The site is kept when **Send email** is pressed, and not before. Someone on your own team is not asked for a site here.
 
@@ -433,6 +448,16 @@ A person who signs an agreement you emailed gets their signed copy by email. The
 The copy goes to the address the paper was sent to. A paper signed in person, with no address, emails nobody.
 
 An hours statement, a W-9 and a certificate are never emailed.
+
+## You are told when an outside company signs
+
+You email a paper to a supply house, a customer or another outside company. When they sign, the app emails you.
+
+The email names the company, the paper, who signed and the day. It names the site when the paper is for an address. Its link opens the Agreements tab, where the signed line is.
+
+The email goes to whoever pressed **Send email** on that paper. A paper sent again tells whoever sent it last.
+
+Nobody is emailed for a paper you handed over as a link alone. Nobody is emailed for a paper whose email did not go. Look for those on the tab.
 
 ## One paper over several jobs
 

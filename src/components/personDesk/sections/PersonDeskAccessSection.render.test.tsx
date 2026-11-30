@@ -161,9 +161,9 @@ describe('PersonDeskAccessSection', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Change email' }))
     expect(await within(dialog).findByText('That is the address they already sign in with.')).toBeTruthy()
     expect(invoke).not.toHaveBeenCalled()
-    fireEvent.change(within(dialog).getByLabelText('New email'), { target: { value: ' Kai@ClickPlumbing.com ' } })
+    fireEvent.change(within(dialog).getByLabelText('New email'), { target: { value: ' Ansel@ClickPlumbing.example ' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Change email' }))
-    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('change-user-email', { body: { user_id: 'u-kai', email: 'kai@clickplumbing.com' } }))
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('change-user-email', { body: { user_id: 'u-kai', email: 'ansel@clickplumbing.example' } }))
     await vi.waitFor(() => expect(onChanged).toHaveBeenCalled())
   })
 

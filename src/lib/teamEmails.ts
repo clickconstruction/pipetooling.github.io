@@ -60,6 +60,7 @@ export type TeamSampleEmailId =
   | 'contract_for_signature'
   | 'contract_reminder'
   | 'contract_signed_copy'
+  | 'contract_signed_notice'
   | 'invitation'
   | 'sign_in'
   | 'task_reminder_fallback'
@@ -474,6 +475,16 @@ export const TEAM_EMAILS: readonly TeamEmail[] = [
     render: { kind: 'sample', sample: 'contract_signed_copy' },
     manage: { tabId: 'settings-contracts', label: 'Contracts & terms' },
     reflects: ['the paper as it was signed'],
+  },
+  {
+    id: 'contract_signed_notice',
+    label: 'An outside company signed',
+    when: { kind: 'event', label: 'When an outside company signs a paper you emailed it', order: 42.8 },
+    recipients: { roles: OFFICE, decidedBy: 'event', rule: 'Whoever pressed Send email on that paper. A paper handed over as a link alone tells nobody.' },
+    sampleSubject: () => 'Sample Supply Co. signed Vendor NDA',
+    render: { kind: 'sample', sample: 'contract_signed_notice' },
+    manage: { tabId: 'settings-contracts', label: 'Contracts & terms' },
+    reflects: ['who signed, the day, and the site the paper names'],
   },
   {
     id: 'test_email',

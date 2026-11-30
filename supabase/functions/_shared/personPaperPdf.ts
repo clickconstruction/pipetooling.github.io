@@ -150,6 +150,22 @@ export function paperPdfRefusal(caller: PaperPdfCaller | null | undefined, facts
 }
 
 /** Where a paper's PDF is kept, in the forms' bucket beside a form's `signed.pdf`. */
+/**
+ * Whether a paper that is out and not signed is one this draws *as sent* (the contract editor's design of
+ * 2026-11-29, the owner's pick 9: a PDF as sent is made when asked, from the kept words). It has words of its own and
+ * is not a form. Nothing is kept for it: the words of a paper that waits can still change, so it is drawn each time.
+ */
+export function paperMakesAnAsSentPdf(row: PaperWordsRow & { status?: string | null; form_template_id?: string | null }): boolean {
+  if (row.status !== 'sent' || row.form_template_id) return false
+  return paperParagraphs(row).length > 0
+}
+
+/** The line that closes an as-sent PDF, in place of a signature: the day it went, and that nobody has signed it. */
+export function paperAsSentLine(sentLabel: string | null | undefined): string {
+  const when = (sentLabel ?? '').trim()
+  return `Sent for signature${when ? ` on ${when}` : ''}. Not signed. These are the words as they went.`
+}
+
 export function paperPdfPath(documentId: string): string {
   return `${documentId}/signed-paper.pdf`
 }
@@ -172,7 +188,10 @@ export interface PersonPaperPdfInput {
   /** Who the paper is for: the person, or the party and who signs. */
   forWords: string
   paragraphs: string[]
-  signature: {
+  /** Set in place of `signature` for a paper that is out and not signed: its closing line, drawn in a frame. */
+  asSent?: { line: string } | null
+  /** The signature block. Left out for an as-sent paper, which has none. */
+  signature?: {
     printedName: string
     /** *Purchasing Manager, for Lone Pine Supply*, when the paper kept a title or a business. */
     capacity?: string | null
@@ -235,8 +254,19 @@ export async function buildPersonPaperPdf(lib: PdfLibLike, input: PersonPaperPdf
     y -= 6
   }
 
-  // The signature block. It never splits from its audit line across a page.
+  // A paper that is out and not signed closes with what it is, and no signature block.
   const sig = input.signature
+  if (!sig) {
+    const line = (input.asSent?.line ?? '').trim()
+    if (line) {
+      y -= 12
+      ensure(60)
+      page.drawText('AS SENT', { x: MARGIN, y: y - 8, size: 8, font: bold, color: accent })
+      y -= 18
+      text(line, 9.5, font, muted)
+    }
+  } else {
+  // The signature block. It never splits from its audit line across a page.
   y -= 12
   ensure(150)
   page.drawText('SIGNATURE', { x: MARGIN, y: y - 8, size: 8, font: bold, color: accent })
@@ -290,6 +320,7 @@ export async function buildPersonPaperPdf(lib: PdfLibLike, input: PersonPaperPdf
   if (sig.signedLabel.trim()) side(`Signed ${sig.signedLabel.trim()}`, 8.5, font, muted)
   y = Math.min(frameBottom, sideY) - 14
   text(sig.auditLine, 8.5, font, muted)
+  }
 
   pages.forEach((p, i) => {
     const pn = `Page ${i + 1} of ${pages.length}`

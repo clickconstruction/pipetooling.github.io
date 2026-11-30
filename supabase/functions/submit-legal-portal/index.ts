@@ -93,7 +93,7 @@ serve(async (req) => {
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return jsonResponse({ error: 'Bad request' }, 400)
     const token = str(body.token, 128)
-    // 5 and up: since v2.4756 the short address (`snell-law-f6a`, 13) is the key.
+    // 5 and up: since v2.4756 the short address (`sedge-law-f6a`, 13) is the key.
     if (token.length < 5) return jsonResponse({ error: 'Missing token' }, 400)
     const kind = str(body.kind, 40)
     const matterId = str(body.matterId, 64)
