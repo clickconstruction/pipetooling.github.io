@@ -8,7 +8,8 @@
 # supabase/migrations applied in order, then the migration a second time, which must change nothing. The scenario,
 # inside one transaction that rolls back: the seven columns are there and empty; only a company's certificate takes a
 # job; a dev alone marks one good or sends one back, only on a published sheet, only for a company on a trade of that
-# job, with a line ticked and a day that has not passed; a certificate sent back keeps the lines it did not show;
+# job, with a line ticked and a day that has not passed; a certificate sent back keeps the lines it did not show,
+# and one sent back after it was marked good is received again, so the company's signed one before it counts;
 # one marked good keeps the job, the revision and the lines; one checked for a job is never moved to another; a dev
 # in training changes nothing; and a job that goes leaves the certificate with no job on it. It raises on its first
 # failed assertion and ends with "coi_checked_against_a_sheet PASSED". PGTEST_KEEP=1 leaves the container up. Needs
@@ -20,7 +21,8 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55908}"
 NAME="pgtest-coi-checked-against-a-sheet"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_coi_checked_against_a_sheet.sql)"
+# In version order, so the send-back's newer body (punch list #416) is the one left standing after the second run.
+WRITES="$(ls supabase/migrations/*_coi_checked_against_a_sheet.sql supabase/migrations/*_coi_sent_back_stops_counting.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
