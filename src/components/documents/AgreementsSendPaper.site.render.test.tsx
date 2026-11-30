@@ -270,6 +270,38 @@ describe('Send a paper · the site', () => {
     expect(io.wrote).toEqual([])
   })
 
+  it('a signature on the development’s paper stops the send for an address in that development (punch list #439)', async () => {
+    io.found = CONTACT
+    // Sent from the development's page: the row names the development alone. The jobs at the address are in it.
+    io.personDocuments = [paper({ id: 'signed-dev', status: 'signed', signed_at: '2026-11-12', site_development_id: 'd1' })]
+    await openOn(/^Tallgrass Supply Co\./)
+    await screen.findByTestId('send-window')
+    await pickSite('118 old', /^118 Old Quarry Trl, Sampleton, TX/)
+    expect((await screen.findByTestId('paper-site-hold')).textContent).toBe('Tallgrass Supply Co. signed Vendor NDA for this site on Nov 12. One signature covers a site.')
+    expect(siteLine().textContent).toBe('This paper names no site.Name a site…')
+    expect(io.wrote).toEqual([])
+  })
+
+  it('the development’s copy that is out is offered again for an address in it, and an address outside it is asked as before', async () => {
+    io.found = CONTACT
+    io.personDocuments = [paper({ id: 'out-dev', site_development_id: 'd1' })]
+    await openOn(/^Tallgrass Supply Co\./)
+    await screen.findByTestId('send-window')
+    await pickSite('118 old', /^118 Old Quarry Trl, Sampleton, TX/)
+    expect(await screen.findByRole('dialog', { name: 'Vendor NDA is already out' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Send it to Lena Park again/ }))
+    expect((await screen.findByTestId('send-window')).textContent).toBe('again|out-dev')
+    expect(io.wrote).toEqual([])
+    cleanup()
+
+    // The barn's bid is in no development: the development's paper is not its paper, and the site is named.
+    await openOn(/^Tallgrass Supply Co\./)
+    await screen.findByTestId('send-window')
+    await pickSite('118 old quarry trl barn', /Barn/)
+    await waitFor(() => expect(siteLine().textContent).toContain('For the site at'))
+    expect(screen.queryByRole('dialog', { name: 'Vendor NDA is already out' })).toBeNull()
+  })
+
   it('the reason stands under the site’s row while the window is open, and another site clears it (finding 549)', async () => {
     io.found = CONTACT
     io.personDocuments = [paper({ id: 'signed', status: 'signed', signed_at: '2026-11-12', site_address_key: KEY_QUARRY })]
