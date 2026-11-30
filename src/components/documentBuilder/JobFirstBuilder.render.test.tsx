@@ -11,13 +11,12 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseSettingsDef, type SettingsDef } from '../../lib/contracts/paperSettings'
 import type { JobFirstJob, JobFirstPick } from '../../lib/documentBuilder/jobFirst'
-import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
+import type { JobAskIo, JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { NO_JOB_PAPER_FACTS, type JobPaperFacts } from '../../lib/documentBuilder/jobFirstStanding'
 import type { JobPaperSettingsIo, JobSettingsPaper } from '../../lib/jobs/jobPaperSettingsIo'
 import type { BookPaperRow } from '../../lib/jobs/jobPapers'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { JobFirstBuilder } from './JobFirstBuilder'
-import type { JobAskIo } from './JobFirstLevels'
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')

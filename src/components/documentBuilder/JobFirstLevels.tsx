@@ -16,25 +16,12 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { Landed } from '../../lib/documentBuilder/documentBuildersIo'
 import { jobFirstHead, type JobFirstHeld, type JobFirstJob } from '../../lib/documentBuilder/jobFirst'
 import { JOB_ASK_WORDS as W, askMovesConfirm, askPressLabel, jobAsk } from '../../lib/documentBuilder/jobFirstAsk'
-import { readJobGc, type JobGc } from '../../lib/documentBuilder/jobFirstIo'
+import { JOB_ASK_IO, type JobAskIo, type JobGc } from '../../lib/documentBuilder/jobFirstIo'
 import { resendHold, resendTo, sendBox, unreadGateWords, type PartyContact } from '../../lib/documentBuilder/send'
-import { sendBuilder } from '../../lib/documentBuilder/sendIo'
 import { BUILDER_SEND_NOTE } from '../../lib/documentBuilder/sendWords'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { BUILDER_GC_SEND_IO } from './BuilderGcSendCard'
-
-/** The ask's reads and its send. A smoke hands its own in. */
-export type JobAskIo = {
-  /** The picked job's GC, as the send's list reads them. Null when the customer is gone. */
-  readGc: typeof readJobGc
-  send: typeof sendBuilder
-  /** Turns the GC's own page on again. Its own press: a send never does it. */
-  turnPageOn: (customerId: string) => Promise<Landed<true>>
-}
-
-export const JOB_ASK_IO: JobAskIo = { readGc: readJobGc, send: sendBuilder, turnPageOn: BUILDER_GC_SEND_IO.turnPageOn }
 
 type Props = {
   builderKey: string

@@ -8,10 +8,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JobFirstHeld, JobFirstJob } from '../../lib/documentBuilder/jobFirst'
-import type { JobGc } from '../../lib/documentBuilder/jobFirstIo'
+import type { JobAskIo, JobGc } from '../../lib/documentBuilder/jobFirstIo'
 import type { SendParty, SendRecord } from '../../lib/documentBuilder/send'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import { JobFirstLevels, type JobAskIo } from './JobFirstLevels'
+import { JobFirstLevels } from './JobFirstLevels'
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')

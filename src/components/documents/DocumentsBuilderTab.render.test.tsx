@@ -31,8 +31,7 @@ vi.mock('../../hooks/useAuth', () => {
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { loadFirstDraft, readDocumentBuilders } from '../../lib/documentBuilder/documentBuildersIo'
-import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
-import type { JobAskIo } from '../documentBuilder/JobFirstLevels'
+import type { JobAskIo, JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { INSURANCE_SHEET_FIXTURE } from '../../lib/documentBuilder/insuranceSheet.fixture'
 import { SECRECY_PAPER_FIXTURE } from '../../lib/documentBuilder/secrecyPaper.fixture'
 import type { readSheetCounts } from '../../lib/documentBuilder/sheetsIo'

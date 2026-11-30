@@ -8,14 +8,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
-import { withSupabaseRetry } from '../../utils/errorHandling'
+import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
+import { mintCustomerPortalLink } from '../portal/mintCustomerPortalLink'
+import type { Landed } from './documentBuildersIo'
 import { supabaseJobPaperSettingsIo } from '../jobs/jobPaperSettingsIo'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
 import { buildLeanJobSearchOr, sanitizeLeanSearchTerm } from '../jobs/leanJobSearch'
 import { JOB_FIRST_FIND_MIN, jobFirstJobFromRow, jobsNewestFirst, libraryBuilds, type JobFirstJob, type JobFirstJobRow, type JobFirstPick } from './jobFirst'
 import type { LiveAsk } from './jobFirstAsk'
 import type { SendParty } from './send'
-import { builderPartiesFrom } from './sendIo'
+import { builderPartiesFrom, sendBuilder } from './sendIo'
 import { builtPapersByJob, jobPaperCountsFromRoster, jobPaperFactsFrom, type BuiltPaperRow, type JobPaperCounts, type JobPaperFacts, type LiveSendRow, type SentCopyRow } from './jobFirstStanding'
 import { BUILDER_SEND_SENT_KIND } from './sendWords'
 
@@ -146,3 +148,23 @@ export async function readJobGc(builderKey: string, customerId: string): Promise
   const row = sends[0]
   return { party, live: row ? { aboutJobId: row.about_job_id, sentOn: calendarYmdInAppTzFromIso(row.sent_at) } : null }
 }
+
+/** Turns a GC's own page on again, as the send list's own press does. Its own press: a send never does it. */
+async function turnGcPageOn(customerId: string): Promise<Landed<true>> {
+  try {
+    await mintCustomerPortalLink(customerId, 'all', false)
+    return { ok: true, value: true }
+  } catch (e) {
+    return { ok: false, error: formatErrorMessage(e, 'Their page was not turned on.') }
+  }
+}
+
+/** The ask's reads and its send (`JobFirstLevels`). A smoke hands its own in. */
+export type JobAskIo = {
+  /** The picked job's GC, as the send's list reads them. Null when the customer is gone. */
+  readGc: typeof readJobGc
+  send: typeof sendBuilder
+  turnPageOn: (customerId: string) => Promise<Landed<true>>
+}
+
+export const JOB_ASK_IO: JobAskIo = { readGc: readJobGc, send: sendBuilder, turnPageOn: turnGcPageOn }
