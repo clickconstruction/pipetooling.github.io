@@ -98,12 +98,23 @@ describe('readAgreements', () => {
     expect(ops()).not.toContain('ilike')
   })
 
+  it('asks for an address’s papers and its development’s in one filter, when the address is in a development (punch list #439)', async () => {
+    const DEV = '3f0c2a44-1111-4222-8333-444455556666'
+    await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100, site: { keys: ['118 old quarry trail sampleton tx'], developmentId: DEV } })
+    expect(calls()).toContainEqual(['or', [`site_address_key.in.("118 old quarry trail sampleton tx"),site_development_id.eq.${DEV}`]])
+    expect(calls().some(([op, args]) => op === 'in' && args[0] === 'site_address_key')).toBe(false)
+    // The chips still narrow it: the state filter stands beside the site's.
+    expect(calls()).toContainEqual(['in', ['state', ['waiting', 'signed']]])
+  })
+
   it('asks for one site’s papers by its keys, forty at most, and for every line with no site asked (punch list #439)', async () => {
     await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100, site: { keys: ['118 old quarry trail sampleton tx', '118 old quarry trail barn sampleton tx'] } })
     expect(calls()).toContainEqual(['in', ['site_address_key', ['118 old quarry trail sampleton tx', '118 old quarry trail barn sampleton tx']]])
     await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100, site: { keys: Array.from({ length: 60 }, (_, i) => `k${i}`) } })
     const asked = calls().find(([op, args]) => op === 'in' && args[0] === 'site_address_key')
     expect((asked?.[1][1] as string[]).length).toBe(40)
+    // No development named: the plain filter, and never an `or`.
+    expect(ops()).not.toContain('or')
     for (const site of [null, undefined, { keys: [] }]) {
       await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100, site })
       expect(calls().some(([op, args]) => op === 'in' && args[0] === 'site_address_key')).toBe(false)

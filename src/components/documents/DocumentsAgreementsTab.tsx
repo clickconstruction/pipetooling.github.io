@@ -200,7 +200,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const [asked, setAsked] = useState('')
   const [limit, setLimit] = useState(AGREEMENTS_PAGE)
   /** One site's papers alone (punch list #439): the picked address, and its keys with every spelling answered Same place. */
-  const [site, setSite] = useState<{ address: string; keys: string[] } | null>(null)
+  const [site, setSite] = useState<{ address: string; keys: string[]; development: { id: string; name: string } | null } | null>(null)
   const [sitePicking, setSitePicking] = useState(false)
   const [siteBusy, setSiteBusy] = useState(false)
   const [rows, setRows] = useState<AgreementRow[] | null>(null)
@@ -250,7 +250,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const stateAsk: StateAsk = embedded ? 'any' : state
   // The Search tab finds by words alone. The keys are held as one string, so the read runs again only when they change.
   const siteKeysAsked = embedded || !site ? '' : site.keys.join('|')
-  const siteAsk = useMemo(() => (siteKeysAsked ? { keys: siteKeysAsked.split('|') } : null), [siteKeysAsked])
+  // An address in a development also asks for the papers that name the development (punch list #439).
+  const siteDevelopmentAsked = embedded || !site ? null : (site.development?.id ?? null)
+  const siteAsk = useMemo(() => (siteKeysAsked ? { keys: siteKeysAsked.split('|'), developmentId: siteDevelopmentAsked } : null), [siteKeysAsked, siteDevelopmentAsked])
 
   useEffect(() => {
     if (quietEmbed) {
@@ -349,7 +351,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
     setSiteBusy(true)
     // Without the answers the picked spelling is still asked for.
     const answers = await readAnswers().catch(() => [])
-    setSite({ address: picked.address, keys: [...samePlaceKeys(picked.key, answers)].slice(0, AGREEMENTS_SITE_KEYS_MAX) })
+    setSite({ address: picked.address, keys: [...samePlaceKeys(picked.key, answers)].slice(0, AGREEMENTS_SITE_KEYS_MAX), development: picked.development ?? null })
     setSiteBusy(false)
     setSitePicking(false)
     setLimit(AGREEMENTS_PAGE)
@@ -509,7 +511,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
       {!embedded && site ? (
         <p style={{ ...quiet, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.15rem 0.6rem' }} data-testid="documents-agreements-site">
           <span>
-            <ValueSentence text={agreementsSiteSentence(site.address)} />
+            <ValueSentence text={agreementsSiteSentence(site.address, site.development?.name)} />
           </span>
           <button type="button" style={{ ...documentsLinkButton, ...pressFloor }} onClick={() => void pickSite(null)}>
             {AGREEMENTS_SITE_WORDS.clear}

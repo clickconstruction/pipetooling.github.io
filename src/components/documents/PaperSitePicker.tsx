@@ -25,6 +25,9 @@ import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
  * On a phone the backdrop follows the part of the page that shows, and the head never scrolls, so the title and the ×
  * stay on the screen with the keyboard up (finding 337, `paperSitePickerFrame.ts`). While that part is short the lead
  * gives way, and the first choice too once something is typed.
+ *
+ * A caller that cannot take the site just pressed hands back why (`hold`): the words stand under that row, which is
+ * drawn held, until another site is pressed (finding 549).
  */
 
 const ROWS = 8
@@ -33,6 +36,17 @@ const rowNote: CSSProperties = { display: 'block', color: 'var(--text-muted)', f
 const choice: CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '0.55rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, textAlign: 'left', boxSizing: 'border-box' }
 const closeX: CSSProperties = { minWidth: 44, minHeight: 44, margin: '-0.6rem -0.6rem 0 0', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.15rem', lineHeight: 1, color: 'var(--text-muted)', flexShrink: 0 }
 const hint: CSSProperties = { margin: '0.4rem 0', fontSize: '0.75rem', color: 'var(--text-muted)' }
+const heldRow: CSSProperties = { cursor: 'default', color: 'var(--text-muted)', borderBottom: 'none' }
+const HOLD_ID = 'paper-site-hold'
+
+/** Why a site cannot be taken, said where it was pressed and announced once. It stays until another site is pressed. */
+function holdLine(words: string) {
+  return (
+    <p id={HOLD_ID} role="alert" data-testid="paper-site-hold" style={{ margin: 0, padding: '0 0.6rem 0.55rem', fontSize: '0.8125rem', color: 'var(--text-red-700)', borderBottom: '1px solid var(--border)' }}>
+      {words}
+    </p>
+  )
+}
 
 export function PaperSitePicker({
   busy,
@@ -41,7 +55,13 @@ export function PaperSitePicker({
   lead = PAPER_SITE_WORDS.lead,
   none = { label: PAPER_SITE_WORDS.notForASite, hint: PAPER_SITE_WORDS.notForASiteHint },
   closesOnEscape = false,
+  hold = null,
 }: {
+  /**
+   * Why the site just pressed cannot be taken: the caller's words, said under its row for as long as they stand
+   * (finding 549). The row is drawn held and a press on it does nothing. Another row can still be pressed.
+   */
+  hold?: string | null
   /** The line under the title. A list that finds by site says its own (punch list #439, the Agreements filter). */
   lead?: string
   /** The first choice, which answers no site: its words. */
@@ -55,6 +75,8 @@ export function PaperSitePicker({
   onClose: () => void
 }) {
   const [typed, setTyped] = useState('')
+  /** The row pressed last: a hold the caller answers is that row's. */
+  const [pressedKey, setPressedKey] = useState<string | null>(null)
   const [list, setList] = useState<AddressOnFile[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -146,23 +168,36 @@ export function PaperSitePicker({
               </p>
             </>
           ) : null}
+          {/* The held row is typed out of the list: its reason still stands, over the rows. */}
+          {hold && !rows.some((m) => m.key === pressedKey) ? holdLine(hold) : null}
           <div>
-            {rows.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                style={{ ...row, ...(busy ? { cursor: 'wait' } : {}) }}
-                disabled={busy}
-                data-testid="paper-site-row"
-                onClick={() => {
-                  const site = paperSiteOfEntry(m)
-                  if (site) onPick(site)
-                }}
-              >
-                {m.address}
-                <span style={rowNote}>{paperSiteRowNote(m)}</span>
-              </button>
-            ))}
+            {rows.map((m) => {
+              const held = hold != null && hold !== '' && m.key === pressedKey
+              return (
+                <div key={m.key}>
+                  <button
+                    type="button"
+                    style={{ ...row, ...(busy ? { cursor: 'wait' } : {}), ...(held ? heldRow : {}) }}
+                    disabled={busy}
+                    aria-disabled={held || undefined}
+                    aria-describedby={held ? HOLD_ID : undefined}
+                    data-testid="paper-site-row"
+                    onClick={() => {
+                      // A held row said why under itself: a second press has nothing new to ask.
+                      if (held) return
+                      const site = paperSiteOfEntry(m)
+                      if (!site) return
+                      setPressedKey(m.key)
+                      onPick(site)
+                    }}
+                  >
+                    {m.address}
+                    <span style={rowNote}>{paperSiteRowNote(m)}</span>
+                  </button>
+                  {held ? holdLine(hold) : null}
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

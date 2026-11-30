@@ -50,12 +50,12 @@ const ROW: FormTemplateRow = {
 }
 
 const seen = { back: 0, done: [] as FormTemplateRow[] }
-function draw(plain: boolean) {
+function draw(plain: boolean, packets: Array<{ id: string; name: string }> = []) {
   return renderWithProviders(
     <FormStudioEditor
       row={ROW}
       pdf={new ArrayBuffer(8)}
-      packets={[]}
+      packets={packets as never}
       bookEntries={[]}
       backLabel="‹ Close"
       plain={plain ? { doneLabel: 'Check it', onDone: (saved) => seen.done.push(saved) } : undefined}
@@ -131,6 +131,25 @@ describe('FormStudioEditor · the plain mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save for later' }))
     await waitFor(() => expect(screen.getAllByText(/row-level security/).length).toBeGreaterThan(0))
     expect(seen.back).toBe(0)
+  })
+
+  it('Publish’s packet pick opens on nobody’s packet when there is more than one, and on the one when there is one (finding 518)', () => {
+    draw(false, [
+      { id: 'p1', name: 'ZZ Test papers' },
+      { id: 'p2', name: 'ZZ Test onboarding' },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Publish…' }))
+    const pick = screen.getByLabelText('Packet') as HTMLSelectElement
+    expect(pick.value).toBe('')
+    expect(Array.from(pick.options).map((o) => o.textContent)).toEqual(['Pick a packet…', 'ZZ Test papers', 'ZZ Test onboarding'])
+    // Nothing is published until a packet is picked.
+    expect((screen.getByRole('button', { name: /^Publish$|^Republish$/ }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(pick, { target: { value: 'p2' } })
+    expect(Array.from(pick.options).map((o) => o.textContent)).toEqual(['ZZ Test papers', 'ZZ Test onboarding'])
+    cleanup()
+    draw(false, [{ id: 'p1', name: 'ZZ Test papers' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Publish…' }))
+    expect((screen.getByLabelText('Packet') as HTMLSelectElement).value).toBe('p1')
   })
 
   it('without the mode the editor is the Form Studio’s as it was', () => {

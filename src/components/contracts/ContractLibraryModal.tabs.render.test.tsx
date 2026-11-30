@@ -124,6 +124,14 @@ describe('the Contract library’s Packets tab on a narrow screen', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /New hire/ }))
     expect((within(panel).getByPlaceholderText('e.g. All Teammates') as HTMLInputElement).value).toBe('New hire')
   })
+
+  it('a packet’s save says it is done, by the packet’s name (finding 521)', async () => {
+    const panel = packets()
+    fireEvent.click(within(panel).getByRole('button', { name: /New hire/ }))
+    fireEvent.change(within(panel).getByPlaceholderText('e.g. All Teammates'), { target: { value: 'New hire crew' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('New hire crew is saved.')).toBeTruthy()
+  })
 })
 
 describe('the stylesheet’s rules for the library’s two parts and its presses', () => {

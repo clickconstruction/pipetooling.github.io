@@ -37,6 +37,7 @@ import {
 } from '../lib/rfq/quotePageState'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -102,7 +103,7 @@ export default function SupplyHouseQuotePage() {
     setDone(null)
     setDraftBox((b) => (b.token === token ? b : { token, draft: loadDraft(token) }))
     if (!token) {
-      setLoadError('This link is incomplete.')
+      setLoadError(LINK_MISSING_KEY)
       setLoading(false)
       return
     }

@@ -362,7 +362,9 @@ export default defineConfig({
         // until that page is split or a build runs before main, then comes down.
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         // Help screen recordings ({{gif:…}} tokens) are lazy-loaded media, never precached.
-        globIgnores: ['**/help/**', '**/easter-eggs/**', '**/fonts/**', '**/to-dos/**', '**/lensEngine-*.js'],
+        // The guides' share pages (dist/g/<slug>/, one per guide) are link previews the app never opens
+        // from its cache, and src/sw.ts already leaves /g/ to the network (finding 554).
+        globIgnores: ['**/help/**', '**/easter-eggs/**', '**/fonts/**', '**/to-dos/**', '**/g/**', '**/lensEngine-*.js'],
       },
       manifest: {
         name: 'ClickTooling',

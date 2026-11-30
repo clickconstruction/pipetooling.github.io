@@ -259,13 +259,43 @@ describe('Send a paper · the site', () => {
 
   it('a signature for the site stops the send with the reason, and the paper still names no site', async () => {
     io.found = CONTACT
-    io.personDocuments = [paper({ id: 'signed', status: 'signed', signed_at: '2026-11-12T18:00:00Z', site_address_key: KEY_QUARRY })]
+    // The signed day as the row keeps it: a day with no time (finding 548: read as an instant it said Nov 11).
+    io.personDocuments = [paper({ id: 'signed', status: 'signed', signed_at: '2026-11-12', site_address_key: KEY_QUARRY })]
     await openOn(/^Tallgrass Supply Co\./)
     await screen.findByTestId('send-window')
     await pickSite('118 old', /^118 Old Quarry Trl, Sampleton, TX/)
-    expect(await screen.findByText('Tallgrass Supply Co. signed Vendor NDA for this site on Nov 12. One signature covers a site.')).toBeTruthy()
+    const words = 'Tallgrass Supply Co. signed Vendor NDA for this site on Nov 12. One signature covers a site.'
+    expect((await screen.findByTestId('paper-site-hold')).textContent).toBe(words)
     expect(siteLine().textContent).toBe('This paper names no site.Name a site…')
     expect(io.wrote).toEqual([])
+  })
+
+  it('the reason stands under the site’s row while the window is open, and another site clears it (finding 549)', async () => {
+    io.found = CONTACT
+    io.personDocuments = [paper({ id: 'signed', status: 'signed', signed_at: '2026-11-12', site_address_key: KEY_QUARRY })]
+    await openOn(/^Tallgrass Supply Co\./)
+    await screen.findByTestId('send-window')
+    await pickSite('118 old', /^118 Old Quarry Trl, Sampleton, TX/)
+    const hold = await screen.findByTestId('paper-site-hold')
+    // Said once, where it was pressed, and announced: no toast says it a second time.
+    expect(hold.getAttribute('role')).toBe('alert')
+    expect(screen.getAllByText(/One signature covers a site\./)).toHaveLength(1)
+    // The window stays open, and the row is drawn held under its reason: a second press asks nothing.
+    expect(screen.getByRole('dialog', { name: 'Which site is it for?' })).toBeTruthy()
+    const held = screen.getByRole('button', { name: /^118 Old Quarry Trl, Sampleton, TX/ })
+    expect(held.getAttribute('aria-disabled')).toBe('true')
+    expect(held.getAttribute('aria-describedby')).toBe(hold.id)
+    expect(held.nextElementSibling).toBe(hold)
+    fireEvent.click(held)
+    expect(screen.getByTestId('paper-site-hold')).toBeTruthy()
+    // Another site is still a press: the hold goes, and that site is taken.
+    fireEvent.click(screen.getByRole('button', { name: /^118 Old Quarry Trl Barn, Sampleton, TX/ }))
+    await waitFor(() => expect(siteLine().textContent).toContain(`For the site at ${BARN}.`))
+    expect(screen.queryByTestId('paper-site-hold')).toBeNull()
+    // Opened again, the window says nothing of the earlier press.
+    fireEvent.click(screen.getByRole('button', { name: 'Change the site…' }))
+    await screen.findByRole('dialog', { name: 'Which site is it for?' })
+    expect(screen.queryByTestId('paper-site-hold')).toBeNull()
   })
 
   it('Take the site off, It is not for a site and Escape each do their one thing', async () => {

@@ -38,6 +38,8 @@ vi.mock('../../lib/supabase', async () => {
 })
 
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import { DATE_BOX_FIT_CLASS } from '../../lib/dateBoxFit'
+import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { BidFormModal, type BidFormAutosaveProps, type BidFormModalProps } from './BidFormModal'
 
 const values: BidEditFormValues = {
@@ -207,9 +209,10 @@ describe('BidFormModal footer (v2.3130)', () => {
 })
 
 describe('BidFormModal date boxes on a phone (finding 498)', () => {
-  // On a phone at 375 points Bid Due Date and Bid Date Sent ran past the right edge of the screen: iOS Safari gives a
-  // date box a least width of its own, and `width: 100%` alone does not hold it. jsdom lays nothing out, so this
-  // holds the two facts that keep a box in its column. The simulator's look proves the fit.
+  // On a phone at 375 points Bid Due Date, Bid Date Sent and the Schedule's End ran past the right edge of the screen:
+  // Safari on an iPhone sizes its own date control by its content whatever `box-sizing` the page set, so a box of
+  // `width: 100%` stood wider than its column by its padding and border. jsdom lays nothing out, so this holds the
+  // facts that keep a box in its column. The simulator's measure proves the fit.
   it('every date and time box is held to its column, and the phone’s one column cannot grow with a box', async () => {
     const props = baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave() })
     const { container } = renderWithProviders(<BidFormModal {...props} />)
@@ -227,11 +230,28 @@ describe('BidFormModal date boxes on a phone (finding 498)', () => {
       expect(parseFloat(box.style.minWidth), box.id || box.type).toBe(0)
       expect(box.style.maxWidth, box.id || box.type).toBe('100%')
     }
+    // Every date and time box of the window, the schedule's two included, has Safari's control taken off by the class.
+    const every = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="datetime-local"], input[type="time"]'))
+    expect(every.filter((box) => box.closest('[data-testid="bid-form-schedule"]')).length).toBe(2)
+    for (const box of every) expect(box.classList.contains(DATE_BOX_FIT_CLASS), box.id || box.type).toBe(true)
     const rules = Array.from(container.querySelectorAll('style')).map((el) => el.textContent ?? '').join('\n')
     expect(rules).toContain('.bid-form-grid-3 { grid-template-columns: minmax(0, 1fr) !important; }')
     expect(rules).toContain('.bid-form-grid-2 { grid-template-columns: minmax(0, 1fr) !important; }')
     // A bare 1fr is as wide as its widest box at the least: the rule that let a box push the column out.
     expect(rules).not.toMatch(/grid-template-columns: 1fr !important/)
+  })
+})
+
+describe('BidFormModal · the line under Bid Date Sent (finding 559)', () => {
+  it('a sent day still to come is not read as sent, and today reads as today', async () => {
+    const today = todayYmdInAppTz()
+    const view = renderWithProviders(<BidFormModal {...baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave(), bidDateSent: ymdAddDays(today, 2) })} />)
+    await settle()
+    expect(screen.getByTestId('bid-form-sent-line').textContent).toBe('This day is still to come. It is 2 days ahead.')
+    view.unmount()
+    renderWithProviders(<BidFormModal {...baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave(), bidDateSent: today })} />)
+    await settle()
+    expect(screen.getByTestId('bid-form-sent-line').textContent).toBe('Sent today.')
   })
 })
 

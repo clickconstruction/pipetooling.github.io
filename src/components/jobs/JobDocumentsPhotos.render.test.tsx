@@ -11,6 +11,10 @@ import type { JobPhotosIo } from '../../lib/photos/jobPhotosIo'
 import type { JobPhotosWindowIo } from '../../lib/photos/jobPhotoNotesIo'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { JobDocumentsPhotos } from './JobDocumentsPhotos'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../photos/JobPhotosWindow'))
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')

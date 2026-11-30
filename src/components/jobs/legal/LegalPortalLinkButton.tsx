@@ -35,7 +35,7 @@ const db = supabase as unknown as SupabaseClient
  * the firm's id, signed in. Never mints on open: "No link yet" until the office creates it.
  *
  * v2.4756 (the owner's call): the address is short and custom — the office types the name part and
- * rolls a three-character tail, my.clickplumbing.com/snell-law-f6a (`legalPortalAddressDraft.ts`);
+ * rolls a three-character tail, my.clickplumbing.com/sedge-law-f6a (`legalPortalAddressDraft.ts`);
  * the server checks the shape and that no customer or sub holds it. Rotate keeps the name part
  * and rolls the tail; Change address… is a rotate to the address typed.
  *

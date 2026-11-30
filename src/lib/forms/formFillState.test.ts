@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormSchema } from './formSchema'
-import { HOLD_LINE_NAMES, acceptDigitsInput, boxHelp, boxLabel, displayValue, errorsByBox, fillProgress, fillString, fitScale, holdLineWords, lensSequence, maskSensitive, setOneOfValue, toggleCheckbox } from './formFillState'
+import { HOLD_LINE_NAMES, acceptDigitsInput, boxHelp, boxLabel, displayValue, errorsByBox, fillProgress, fillString, fitScale, holdLineWords, lensSequence, maskSensitive, setOneOfValue, toggleCheckbox, signerGaveAnAnswer } from './formFillState'
 
 function schema(): FormSchema {
   const s = emptyFormSchema([{ width: 612, height: 792 }])
@@ -99,5 +99,27 @@ describe('holdLineWords, the line that holds a signing (finding 528)', () => {
 
   it('with nothing to name it says what it said before', () => {
     expect(holdLineWords(schema(), { name: 'Lena Park', cls_a: true, ssn: '123456789' }, 'en')).toBe('Please complete the highlighted boxes first.')
+  })
+})
+
+describe('signerGaveAnAnswer, when a half-filled form holds a reload off (finding 557)', () => {
+  it('a form as it opened holds nothing, with or without what the office filled in ahead', () => {
+    expect(signerGaveAnAnswer({})).toBe(false)
+    expect(signerGaveAnAnswer({ company: 'ZZ Test Supply' }, { company: 'ZZ Test Supply' })).toBe(false)
+    // An empty box and a tick that is off are nothing given.
+    expect(signerGaveAnAnswer({ title: '', agree: false }, {})).toBe(false)
+    expect(signerGaveAnAnswer({ title: '  ' }, { title: '' })).toBe(false)
+  })
+
+  it('a tick alone, a picked day alone and a typed box each count', () => {
+    expect(signerGaveAnAnswer({ agree: true })).toBe(true)
+    expect(signerGaveAnAnswer({ signedOn: '2026-11-29' })).toBe(true)
+    expect(signerGaveAnAnswer({ title: 'Owner' }, { company: 'ZZ Test Supply' })).toBe(true)
+  })
+
+  it('changing or clearing what was filled in ahead counts too: a reload would put it back', () => {
+    expect(signerGaveAnAnswer({ company: 'ZZ Test Supply Co.' }, { company: 'ZZ Test Supply' })).toBe(true)
+    expect(signerGaveAnAnswer({ company: '' }, { company: 'ZZ Test Supply' })).toBe(true)
+    expect(signerGaveAnAnswer({}, { agree: true })).toBe(true)
   })
 })

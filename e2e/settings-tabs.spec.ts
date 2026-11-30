@@ -65,10 +65,7 @@ const TABS: Array<{ label: string; marker: RegExp | string; expand?: string }> =
   { label: 'How fast a change ships', marker: 'How long a change takes' },
 ]
 
-test('every dev-visible Settings tab renders its marker without page errors', async ({ page }) => {
-  const pageErrors: string[] = []
-  page.on('pageerror', (e) => pageErrors.push(String(e)))
-
+test('every dev-visible Settings tab renders its marker without page errors', async ({ page, pageErrors }) => {
   await page.goto('/settings')
   const main = page.locator('main')
   // Default landing tab is Your account for every role.
@@ -95,9 +92,7 @@ test('deep link ?tab=settings-data activates the Data & recovery tab', async ({ 
   })
 })
 
-test('Catalogs engines load type lists per service type (v2.855 extraction)', async ({ page }) => {
-  const pageErrors: string[] = []
-  page.on('pageerror', (e) => pageErrors.push(String(e)))
+test('Catalogs engines load type lists per service type (v2.855 extraction)', async ({ page, pageErrors }) => {
   await page.goto('/settings?tab=settings-catalogs')
   const main = page.locator('main')
   // The five type-CRUD engines render inside the collapsed "Manage Parts" section (pre-existing UI).

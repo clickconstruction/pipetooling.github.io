@@ -33,7 +33,7 @@ vi.mock('../../lib/jobs/jobFollowupStore', async () => {
       id: 'idle',
       stage: 'working' as const,
       hcpNumber: '683',
-      jobName: 'The Reading Corner',
+      jobName: 'The Rowan Corner',
       address: '1 Learning Way, Austin, TX',
       customerName: 'Malachi Builders',
       pctComplete: 70,

@@ -6,34 +6,34 @@ import { isLegalPortalSlugKey, legalPortalAddress } from './legalPortalAddress'
 
 describe('the address editor', () => {
   it('starts from the first two words of the firm’s name', () => {
-    expect(legalAddressBase('Snell Law Firm, PLLC')).toBe('snell-law')
+    expect(legalAddressBase('Sedge Law Firm, PLLC')).toBe('sedge-law')
     expect(legalAddressBase('Jones')).toBe('jones')
     expect(legalAddressBase('???')).toBe('firm')
   })
 
   it('cleans what the office types and rolls a three-character tail that reads aloud', () => {
-    expect(cleanBase(' Snell  Law ')).toBe('snell-law')
-    expect(cleanBase('--snell_law!--')).toBe('snell-law')
+    expect(cleanBase(' Sedge  Law ')).toBe('sedge-law')
+    expect(cleanBase('--sedge_law!--')).toBe('sedge-law')
     const tail = rollLegalTail(() => 0.5)
     expect(tail).toHaveLength(3)
     expect(tail).toMatch(/^[abcdefghijkmnpqrstuvwxyz23456789]{3}$/)
-    expect(composeLegalAddress('Snell Law', 'f6a')).toBe('snell-law-f6a')
-    expect(splitLegalAddress('snell-law-f6a')).toEqual({ base: 'snell-law', tail: 'f6a' })
+    expect(composeLegalAddress('Sedge Law', 'f6a')).toBe('sedge-law-f6a')
+    expect(splitLegalAddress('sedge-law-f6a')).toEqual({ base: 'sedge-law', tail: 'f6a' })
     expect(splitLegalAddress('a'.repeat(64))).toEqual({ base: 'a'.repeat(64), tail: '' })
   })
 
   it('says why an address cannot be saved, the way the server does', () => {
-    expect(legalAddressProblem('snell-law-f6a')).toBeNull()
+    expect(legalAddressProblem('sedge-law-f6a')).toBeNull()
     expect(legalAddressProblem('s-f6a')).toBeNull()
     expect(legalAddressProblem('f6a')).toMatch(/5 to 40/)
-    expect(legalAddressProblem('snell-law-f6')).toMatch(/dash and three/)
-    expect(legalAddressProblem('Snell-law-f6a')).toMatch(/5 to 40/)
+    expect(legalAddressProblem('sedge-law-f6')).toMatch(/dash and three/)
+    expect(legalAddressProblem('Sedge-law-f6a')).toMatch(/5 to 40/)
     expect(legalAddressProblem(`${'a'.repeat(40)}-f6a`)).toMatch(/5 to 40/)
   })
 
   it('a short address is still a slug key the short domain carries', () => {
-    expect(isLegalPortalSlugKey('snell-law-f6a')).toBe(true)
-    expect(legalPortalAddress('https://clicktooling.com', 'snell-law-f6a')).toBe('https://my.clickplumbing.com/snell-law-f6a')
+    expect(isLegalPortalSlugKey('sedge-law-f6a')).toBe(true)
+    expect(legalPortalAddress('https://clicktooling.com', 'sedge-law-f6a')).toBe('https://my.clickplumbing.com/sedge-law-f6a')
   })
 })
 

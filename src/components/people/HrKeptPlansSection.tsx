@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { KEPT_PLAN_AMBER_DAYS, daysBetweenYmd, keptByWords, keptPlanAgeWords, keptPlanSubject, keptPlansHeadWords, keptPlansToShow, type KeptPlanRow } from '../../lib/people/keptPlans'
 import { loadKeptPlans } from '../../lib/people/keptPlansIo'
+import { keptPlansNotListedWords } from '../../lib/people/keptPlansRead'
 
 const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1)
 
@@ -17,7 +18,8 @@ const capital = (words: string): string => words.charAt(0).toUpperCase() + words
  * With `personId` the list is that person's alone and says how many wait on other files, each person a press, also
  * when this person has none (v2.8071: a file with no plan of its own used to hide the plans waiting elsewhere, and on a
  * wide screen an open file hides the list of every file). The section hides when nothing waits anywhere and nothing
- * went stale. A read that fails says so with its reason (v2.8071): a hidden list reads as nothing waiting.
+ * went stale. A read that fails says so with its reason (v2.8071): a hidden list reads as nothing waiting. The read
+ * brings every waiting plan back up to its cap, and past the cap the list says how many more wait (v2.8959).
  */
 export function HrKeptPlansSection({
   nameForPerson,
@@ -34,6 +36,7 @@ export function HrKeptPlansSection({
 }) {
   const [rows, setRows] = useState<KeptPlanRow[]>([])
   const [heldWhy, setHeldWhy] = useState<string | null>(null)
+  const [notListed, setNotListed] = useState(0)
   const [again, setAgain] = useState(0)
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export function HrKeptPlansSection({
       if (!live) return
       setRows(r.rows)
       setHeldWhy(r.heldWhy)
+      setNotListed(r.notListed)
     })
     return () => {
       live = false
@@ -84,12 +88,20 @@ export function HrKeptPlansSection({
       </div>
     ) : null
 
+  const notListedWords = keptPlansNotListedWords(notListed)
+  const notListedLine = notListedWords ? (
+    <div style={{ fontSize: '0.78rem', color: 'var(--text-amber-700)', marginTop: '0.5rem' }} data-testid="hr-kept-plans-not-listed">
+      {notListedWords}
+    </div>
+  ) : null
+
   if (waiting.length === 0 && stale.length === 0) {
-    if (!elsewhereLine) return null
+    if (!elsewhereLine && !notListedLine) return null
     return (
       <section aria-label="Waiting on you" data-testid="hr-kept-plans" style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '0.6rem 0.9rem', marginBottom: '0.9rem', maxWidth: '88ch' }}>
         <strong style={{ color: 'var(--text-strong)', marginRight: '0.6rem' }}>Waiting on you</strong>
         {elsewhereLine}
+        {notListedLine}
       </section>
     )
   }
@@ -139,6 +151,7 @@ export function HrKeptPlansSection({
         {stale.map(row)}
       </ul>
       {elsewhereLine}
+      {notListedLine}
     </section>
   )
 }

@@ -28,13 +28,11 @@ const TABS: Array<{ tab: string; marker: RegExp | string }> = [
 ]
 
 for (const { tab, marker } of TABS) {
-  test(`tab ${tab} cold-loads without erroring`, async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(String(e)))
+  test(`tab ${tab} cold-loads without erroring`, async ({ page, pageErrors }) => {
     await page.goto(`/jobs?tab=${tab}`)
     await expect(page.locator('main')).toContainText(marker, { timeout: 30_000 })
     await expect(page.locator('main')).not.toContainText('Something went wrong')
-    expect(errors).toEqual([])
+    expect(pageErrors).toEqual([])
   })
 }
 

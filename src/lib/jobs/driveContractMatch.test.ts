@@ -8,7 +8,7 @@ const JOBS: DriveMatchJob[] = [
   { id: 'j523', jobNumber: '523', jobName: 'Mission Flats', jobAddress: '9345 Iverson Dr, New Braunfels, TX 78130', customerName: 'TF Halden', gcName: 'TF Halden' },
   { id: 'j804', jobNumber: '804', jobName: 'Selwick GC- Tire Barn', jobAddress: '6873 N Loop 1604 E, San Antonio, TX 78247', customerName: 'Selwick General Contractors', gcName: 'Selwick GC' },
   { id: 'j651', jobNumber: '651', jobName: 'Dunmere Mallin', jobAddress: '524 Pickford Trail, Natalia, TX 78059', customerName: 'RLC- Dunmere Mallin', gcName: null },
-  { id: 'j683', jobNumber: '683', jobName: 'Job', jobAddress: '71490 State Hwy 71, Bee Cave, TX 78738', customerName: 'The Reading Corner', gcName: null },
+  { id: 'j683', jobNumber: '683', jobName: 'Job', jobAddress: '71490 State Hwy 71, Bee Cave, TX 78738', customerName: 'The Rowan Corner', gcName: null },
 ]
 
 describe('the Drive pass matcher', () => {

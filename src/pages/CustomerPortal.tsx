@@ -53,6 +53,7 @@ import { phoneContact } from '../lib/phoneContact'
 import { PORTAL_TAGLINE } from '../../supabase/functions/_shared/portalLetterhead'
 import { portalCauseKind, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
 
 /**
  * Customer / GC portal (portal train PR 1): the no-login "account statement"
@@ -187,7 +188,7 @@ export default function CustomerPortal() {
 
   useEffect(() => {
     if (!token && !slug) {
-      setState({ kind: 'error', message: 'This link is missing its key. Please use the exact link we sent you.' })
+      setState({ kind: 'error', message: LINK_MISSING_KEY })
       return
     }
     const gen = ++genRef.current

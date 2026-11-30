@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useToastContext } from '../../contexts/ToastContext'
+import { packetSavedWords } from '../../lib/contracts/libraryAddContract'
 import { withSupabaseRetry, formatErrorMessage } from '@/utils/errorHandling'
 import { effectiveBookVersionLabel } from '../../lib/contractBookVersionDate'
 import { listQuickAddBookDocuments, type QuickSendPersonRow } from '../../lib/contractsQuickSend'
@@ -77,6 +79,7 @@ export function ContractLibraryModal({
   const [packetMode, setPacketMode] = useState<'view' | 'new'>('view')
   const [packetName, setPacketName] = useState('')
   const [packetCheckedDocNames, setPacketCheckedDocNames] = useState<Set<string>>(new Set())
+  const { showToast } = useToastContext()
   const [packetSaving, setPacketSaving] = useState(false)
   const [packetDeleteConfirmOpen, setPacketDeleteConfirmOpen] = useState(false)
   const [packetDeleting, setPacketDeleting] = useState(false)
@@ -355,6 +358,8 @@ export function ContractLibraryModal({
         }
       }
       onSaved()
+      // Finding 521: a packet's save said nothing.
+      showToast(packetSavedWords(name), 'success')
       if (packetMode === 'new') {
         setPacketMode('view')
         setSelectedPacketId(tid)

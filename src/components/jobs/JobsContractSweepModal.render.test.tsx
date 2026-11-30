@@ -111,7 +111,7 @@ const JOBS: JobWithDetails[] = [
   job({ id: 'j523', hcp_number: '523' }),
   job({ id: 'j363', hcp_number: '363', job_name: 'Michael Palvern', customer_name: 'Michael Palvern', customer_email: 'palverntexashomes@example.com', revenue: 31400, created_at: '2026-09-02T00:00:00Z' }),
   // v2.3707: the amount is the job's — a thin scope with a number on the job (no fixture rows: an import), so typing the scope alone makes it Ready.
-  job({ id: 'j683', hcp_number: '683', job_name: 'Job', customer_name: 'The Reading Corner', customer_email: 'may@corewell.example', revenue: 2400, fixtures: [] }),
+  job({ id: 'j683', hcp_number: '683', job_name: 'Job', customer_name: 'The Rowan Corner', customer_email: 'may@corewell.example', revenue: 2400, fixtures: [] }),
   job({ id: 'j778', hcp_number: '778', job_name: 'Austin Real Estate', customer_email: null, revenue: null }),
   job({ id: 'j804', hcp_number: '804', job_name: 'Tire Barn', customer_name: 'Selwick GC', customer_email: 'estimating@selwickgc.example', customer_id: 'c9', gc_customer_id: 'gc1', gcCustomer: { id: 'gc1', name: 'Selwick GC' }, revenue: 32600 }),
   job({ id: 'jpaid', hcp_number: '900', status: 'paid' }),

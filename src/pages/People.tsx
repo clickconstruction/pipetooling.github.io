@@ -12,6 +12,7 @@ import { isControllerOrDev } from '../lib/doorRoles'
 import { canManageActivityGrants, canPickOfficeJob, canSeePayrollViews, canSeeReviewTab, canSeeScoreboardTab, canUseUsersTags } from '../lib/people/peopleDoorGates'
 import {
   PEOPLE_TAB_GROUP_MEMORY_KEY,
+  fallbackViewFor,
   groupOfTab,
   isPeopleTab,
   landingViewForGroup,
@@ -156,6 +157,7 @@ import {
   type PeopleHoursPendingCellEntry,
 } from '../lib/peopleHoursPendingByCell'
 import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
@@ -810,6 +812,19 @@ export default function People() {
         setActiveTab('users')
         return
       }
+      // HR is a dev's alone, and its render site is gated. A link to it opened by anyone else drew Paperwork with no
+      // section chosen and an empty page (punch list #315). Once the role is read it lands on the group's first
+      // section that person may open, and the file's person and theme leave the address with it.
+      if (accessResolved && tab === 'hr' && !isDev) {
+        const target = fallbackViewFor('hr', { contracts: canAccessContracts, licenses: canAccessLicenses, writeups: canAccessContracts })
+        setSearchParams((p) => {
+          const next = new URLSearchParams(p)
+          next.set('tab', target)
+          return dropHrPersonParams(next)
+        }, { replace: true })
+        setActiveTab(target)
+        return
+      }
       setActiveTab(tab)
     } else if (!tab) {
       setSearchParams((p) => {
@@ -818,7 +833,7 @@ export default function People() {
         return next
       }, { replace: true })
     }
-  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessOverheadTab, canAccessPay, canOpenHoursTab, accessResolved, roleGateBounce, setSearchParams])
+  }, [searchParams, activityAccessResolved, canSeeActivityTab, canAccessContracts, canAccessLicenses, canAccessOverheadTab, canAccessPay, canOpenHoursTab, accessResolved, isDev, roleGateBounce, setSearchParams])
 
   useEffect(() => {
     if (searchParams.get('tab') !== 'contracts') return
@@ -1765,6 +1780,17 @@ export default function People() {
     [pendingApprovalsAllWeeks?.sessions, pendingClockSessions, hoursDateEnd],
   )
 
+  /** The same count by itself, for a week that holds no pending session (finding 565). */
+  const pendingOutsideWeekAloneLine = useMemo(
+    () =>
+      describePendingElsewhereAlone(
+        pendingOutsideVisibleWeek(pendingApprovalsAllWeeks?.sessions ?? null, countClosedPendingSessions(pendingClockSessions)),
+        hoursDateEnd,
+        denverCalendarDayKey(Date.now()),
+      ),
+    [pendingApprovalsAllWeeks?.sessions, pendingClockSessions, hoursDateEnd],
+  )
+
   /** Refresh / dismiss the per-cell pending popover when the underlying data changes (post-approve / post-reject). */
   useEffect(() => {
     if (!pendingCellPopover) return
@@ -2545,6 +2571,7 @@ export default function People() {
                 onReviewApprove={() => setBulkApprovePendingOpen(true)}
                 onOpenQueue={() => setApprovalsQueueOpen(true)}
                 outsideWeekLine={pendingOutsideWeekLine}
+                outsideWeekAloneLine={pendingOutsideWeekAloneLine}
               />
               <PeopleHoursGrid
                 hoursTableScrollRef={hoursTableScrollRef}

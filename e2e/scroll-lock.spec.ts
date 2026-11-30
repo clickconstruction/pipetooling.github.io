@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
+import { LINK_MISSING_KEY } from '../src/lib/portal/linkMissingKey'
 
 /**
  * The page behind a window (v2.4399 – v2.4403). Two invariants, on a phone:
@@ -120,7 +121,7 @@ test('the lock runs on a public page too (v2.4402)', async ({ page }) => {
   // No public window opens without a customer's link, so a stand-in window is put on the page:
   // what is pinned is that the watcher is mounted outside the signed-in layout.
   await page.goto('/submittal')
-  await expect(page.getByText('This link is incomplete.')).toBeVisible()
+  await expect(page.getByText(LINK_MISSING_KEY)).toBeVisible()
   await expectFree(page, '/submittal')
   await page.evaluate(() => {
     const backdrop = document.createElement('div')

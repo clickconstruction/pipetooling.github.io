@@ -33,6 +33,8 @@ import {
   agreementFindWords,
   agreementSiteWords,
   agreementsSiteAsked,
+  agreementsSiteDevelopment,
+  agreementsSiteOrFilter,
   agreementsSiteSentence,
   agreementGroup,
   agreementJobTail,
@@ -311,8 +313,27 @@ describe('the site (punch list #439)', () => {
     for (const none of [null, undefined, 'site_prints_address', 42703]) expect(agreementsViewLacksPrint(none)).toBe(false)
   })
 
+  it('an address in a development asks for the development’s papers too, and says so over the list (punch list #439)', () => {
+    const DEV = '3F0C2A44-1111-4222-8333-444455556666'
+    const ask = { keys: ['118 old quarry trail sampleton tx', '118 old quarry trail barn sampleton tx'], developmentId: DEV }
+    expect(agreementsSiteDevelopment(ask)).toBe(DEV.toLowerCase())
+    expect(agreementsSiteOrFilter(ask)).toBe(`site_address_key.in.("118 old quarry trail sampleton tx","118 old quarry trail barn sampleton tx"),site_development_id.eq.${DEV.toLowerCase()}`)
+    // No development, or words that are no id, ask for the keys alone, by the plain filter.
+    for (const developmentId of [undefined, null, '', 'old-quarry', `${DEV}),kind.eq.x`]) {
+      expect(agreementsSiteDevelopment({ keys: ['k'], developmentId })).toBeNull()
+      expect(agreementsSiteOrFilter({ keys: ['k'], developmentId })).toBeNull()
+    }
+    // A quote or a backslash in a key cannot end the list early, and forty keys are the most asked.
+    expect(agreementsSiteOrFilter({ keys: ['a"b', 'c\\d'], developmentId: DEV })).toBe(`site_address_key.in.("a\\"b","c\\\\d"),site_development_id.eq.${DEV.toLowerCase()}`)
+    expect(agreementsSiteOrFilter({ keys: Array.from({ length: 60 }, (_, i) => `k${i}`), developmentId: DEV })?.match(/"k\d+"/g)).toHaveLength(AGREEMENTS_SITE_KEYS_MAX)
+    expect(agreementsSiteOrFilter({ keys: [], developmentId: DEV })).toBe(`site_development_id.eq.${DEV.toLowerCase()}`)
+    expect(agreementsSiteAsked({ keys: [], developmentId: DEV })).toBe(true)
+    expect(plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', ' Old Quarry Ranch '))).toBe('Papers for the site at 118 Old Quarry Trl, Sampleton, TX, and for its development Old Quarry Ranch.')
+    expect(plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', null))).toBe('Papers for the site at 118 Old Quarry Trl, Sampleton, TX.')
+  })
+
   it('passes the plain-words rules', () => {
-    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX'))]) expect(plainWordsFailures(line), line).toEqual([])
+    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
     expect(AGREEMENTS_SITE_KEYS_MAX).toBe(40)
   })
 })

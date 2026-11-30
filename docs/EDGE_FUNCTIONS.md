@@ -3181,7 +3181,7 @@ The customer's signed-copy email (subject *Signed: … — Job #…*, PDF attach
 
 > **v2.4810 — documents from the office**: each matter carries `documents[]` (`id, title, shows, mime, sizeBytes, addedOn, addedByName, url`) and `heldDocumentCount`, from `legal_matter_documents` (live rows; a held one only counts), each `url` a 15-minute signed link from the private `legal-matter-documents` bucket ([`_shared/legalMatterDocuments.ts`](../supabase/functions/_shared/legalMatterDocuments.ts); `shapeMatterForCounsel` cuts each to those keys, never the storage path or a hold reason). Until migration `20261007230000` is pushed the read fails quietly and the list is empty. **Redeploy required.**
 
-> **v2.4789 — the key's floor is 5 characters** (a short address such as `snell-law-e77` is 13; before, 16 refused it as *Missing token*), the ceiling 128. `submit-legal-portal` keeps the same floor. **Redeploy required.**
+> **v2.4789 — the key's floor is 5 characters** (a short address such as `sedge-law-e77` is 13; before, 16 refused it as *Missing token*), the ceiling 128. `submit-legal-portal` keeps the same floor. **Redeploy required.**
 
 > **v2.4771 — the precinct**: the lien book's and the matter's address columns (`LIEN_BOOK_ADDRESS_COLUMNS`, [`_shared/legalLienBookShape.ts`](../supabase/functions/_shared/legalLienBookShape.ts)) add `jp_precinct` and `jp_precinct_note` from the office's court map (migration `20261007110000`). **Redeploy after that migration is pushed** — before it the select names a column that does not exist.
 

@@ -7,6 +7,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { loadAhead } from '../../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../documentBuilder/DocumentBuilderFlow'))
 
 const JOB = 'job-whitfield'
 const opened = vi.hoisted(() => [] as string[])

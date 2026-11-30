@@ -17,7 +17,7 @@ const ROWS: KeptPlanRow[] = [
   row({ id: 'k3', verb: 'plan_person_doc', words: 'Section 2 rewritten.', state: 'stale', decided_at: '2026-11-12T18:00:00.000Z', decided_label: 'Robert', decided_why: 'The document was saved after this plan was made.' }),
 ]
 
-vi.mock('../../lib/people/keptPlansIo', () => ({ loadKeptPlans: vi.fn(async () => ({ rows: [] as KeptPlanRow[], heldWhy: null })) }))
+vi.mock('../../lib/people/keptPlansIo', () => ({ loadKeptPlans: vi.fn(async () => ({ rows: [] as KeptPlanRow[], heldWhy: null, notListed: 0 })) }))
 
 // Today is Nov 12, 2026 on the app's calendar: only the clock's reading is held, so the waits below still run.
 beforeEach(() => {
@@ -34,7 +34,7 @@ const section = (personId: string | null, onOpenPerson = vi.fn()) => <HrKeptPlan
 
 describe('HrKeptPlansSection · Waiting on you (punch list #315)', () => {
   it('lists every file’s waiting plans oldest first, then the stale one with why, and opens a person from a row', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 0 })
     const onOpenPerson = vi.fn()
     render(section(null, onOpenPerson))
     const list = await screen.findByTestId('hr-kept-plans')
@@ -55,7 +55,7 @@ describe('HrKeptPlansSection · Waiting on you (punch list #315)', () => {
   })
 
   it('words only: the only presses are the people’s names, and nothing applies or drops a plan', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 0 })
     render(section(null))
     const list = await screen.findByTestId('hr-kept-plans')
     expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(['Pat Sample', 'Sam Sample', 'Pat Sample'])
@@ -63,7 +63,7 @@ describe('HrKeptPlansSection · Waiting on you (punch list #315)', () => {
   })
 
   it('on a person’s file it is that person’s alone and says how many wait on other files', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 0 })
     render(section('p-pat'))
     const list = await screen.findByTestId('hr-kept-plans')
     expect(within(list).getByText('Waiting on you (1)')).toBeTruthy()
@@ -81,7 +81,7 @@ describe('HrKeptPlansSection · Waiting on you (punch list #315)', () => {
   })
 
   it('on a file with no plan of its own it still says a plan waits on another file (v2.8071)', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [row({ id: 'k1' })], heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [row({ id: 'k1' })], heldWhy: null, notListed: 0 })
     const onOpenPerson = vi.fn()
     render(section('p-sam', onOpenPerson))
     const list = await screen.findByTestId('hr-kept-plans')
@@ -92,22 +92,34 @@ describe('HrKeptPlansSection · Waiting on you (punch list #315)', () => {
   })
 
   it('draws nothing when nothing waits', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [], heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [], heldWhy: null, notListed: 0 })
     const { container } = render(section(null))
     await vi.waitFor(() => expect(loadKeptPlans).toHaveBeenCalledTimes(1))
     expect(container.innerHTML).toBe('')
   })
 
   it('says so with the reason when the read fails, and reads again on the press (v2.8071)', async () => {
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [], heldWhy: 'the list timed out' })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: [], heldWhy: 'the list timed out', notListed: 0 })
     render(section(null))
     const held = await screen.findByTestId('hr-kept-plans-held')
     expect(held.textContent).toBe('Waiting on you could not be read: the list timed out Read it again')
     expect(screen.queryByTestId('hr-kept-plans')).toBeNull()
-    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null })
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 0 })
     fireEvent.click(within(held).getByRole('button', { name: 'Read it again' }))
     const list = await screen.findByTestId('hr-kept-plans')
     expect(within(list).getByText('Waiting on you (2)')).toBeTruthy()
     expect(screen.queryByTestId('hr-kept-plans-held')).toBeNull()
+  })
+
+  it('says how many more wait when the read left waiting plans behind, and says nothing when it brought every one (v2.8959)', async () => {
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 37 })
+    render(section(null))
+    const list = await screen.findByTestId('hr-kept-plans')
+    expect(within(list).getByTestId('hr-kept-plans-not-listed').textContent).toBe('37 newer plans wait and are not listed here.')
+    cleanup()
+    vi.mocked(loadKeptPlans).mockResolvedValue({ rows: ROWS, heldWhy: null, notListed: 0 })
+    render(section(null))
+    await screen.findByTestId('hr-kept-plans')
+    expect(screen.queryByTestId('hr-kept-plans-not-listed')).toBeNull()
   })
 })

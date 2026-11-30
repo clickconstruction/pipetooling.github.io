@@ -395,7 +395,7 @@ export function ContractSendWindow({
         ) : null}
         {party?.keepWith && !docId && keepSignerWords(signerName, party.keepWith) ? (
           <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', marginTop: '0.6rem', fontSize: '0.8125rem', cursor: 'pointer' }}>
-            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} style={{ marginTop: '0.15rem' }} />
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} aria-label={keepSignerWords(signerName, party.keepWith)} style={{ marginTop: '0.15rem' }} />
             <span>
               <span style={{ fontWeight: 600, display: 'block' }}>{keepSignerWords(signerName, party.keepWith)}</span>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>The next paper offers them by name.</span>

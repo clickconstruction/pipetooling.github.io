@@ -8,7 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { AGREEMENTS_PAGE, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
+import { AGREEMENTS_PAGE, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -16,7 +16,7 @@ export const AGREEMENTS_VIEW = 'agreements_on_file'
 
 export type AgreementsRead = { rows: AgreementRow[]; more: boolean }
 
-type Narrowable<T> = { in: (column: string, values: ReadonlyArray<string>) => T; ilike: (column: string, pattern: string) => T }
+type Narrowable<T> = { in: (column: string, values: ReadonlyArray<string>) => T; ilike: (column: string, pattern: string) => T; or: (filters: string) => T }
 
 /** The list's read as far as this file drives it: narrowed, ordered, cut to a page, then awaited. */
 interface PageQuery extends Narrowable<PageQuery> {
@@ -33,7 +33,11 @@ function applyFilters<T extends Narrowable<T>>(q: T, query: Pick<AgreementsQuery
   if (states) out = out.in('state', states)
   for (const word of agreementFindWords(query.typed)) out = out.ilike('find_text', `*${word}*`)
   // One site's papers (punch list #439): the lines whose paper names one of the site's keys. Every other kind of line names none.
-  if (agreementsSiteAsked(query.site)) out = out.in('site_address_key', (query.site?.keys ?? []).slice(0, AGREEMENTS_SITE_KEYS_MAX))
+  // An address in a development also asks for the papers that name the development, which cover every address in it.
+  if (agreementsSiteAsked(query.site)) {
+    const either = agreementsSiteOrFilter(query.site)
+    out = either ? out.or(either) : out.in('site_address_key', (query.site?.keys ?? []).slice(0, AGREEMENTS_SITE_KEYS_MAX))
+  }
   return out
 }
 

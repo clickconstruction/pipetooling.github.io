@@ -44,6 +44,11 @@ type Props = {
   /** Label for the unassigned 'default' trigger (default "Assign") — e.g. "Search jobs & bids…" in the Match sessions modal. */
   assignTriggerLabel?: string
   /**
+   * The trigger's name for a screen reader, from the words on it (*Assign*, *Change*). A list that draws one press
+   * a row says whose row it is (finding 563). Left off, the press is named by its words alone.
+   */
+  triggerName?: (words: string) => string
+  /**
    * When both set, load Dispatch (`job_schedule_blocks`) jobs for this assignee + work date and show quick-picks above search.
    */
   dispatchScheduleAssigneeUserId?: string
@@ -126,6 +131,7 @@ export function AssignSessionJobPopover({
   compactTrigger = false,
   showChangeWhenAssigned = true,
   assignTriggerLabel = 'Assign',
+  triggerName,
   dispatchScheduleAssigneeUserId,
   dispatchScheduleWorkDateYmd,
   draftLocalJobBidAssign,
@@ -375,6 +381,7 @@ export function AssignSessionJobPopover({
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={loading}
+        aria-label={triggerName?.('Change')}
         style={{ ...changeSt, opacity: loading ? 0.7 : 1 }}
       >
         Change
@@ -425,6 +432,7 @@ export function AssignSessionJobPopover({
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={loading}
+        aria-label={triggerName?.(assignTriggerLabel)}
         style={{ ...assignSt, opacity: loading ? 0.7 : 1 }}
       >
         {assignTriggerLabel}

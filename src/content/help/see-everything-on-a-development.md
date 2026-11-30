@@ -344,6 +344,8 @@ With no company signed yet, the button reads **Download the list**.
 
 The office and an estimator can make the packet. Looking at the packet saves nothing. **Print** keeps a copy of the packet under Documents → Sent copies. **Download** keeps a copy of its PDF there too.
 
+A job in no development has its packet on the job. Open the job and press **Documents**. **The proof** sits under **Papers for this site**, and the packet names the job's address as the site.
+
 ## What an estimator sees
 
 An estimator opens the same page with the jobs and bids, the history, the plans and the questions. The page shows no money. The Money look is one line that says the office reads it.

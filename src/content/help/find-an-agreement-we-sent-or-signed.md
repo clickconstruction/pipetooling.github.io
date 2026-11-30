@@ -131,7 +131,7 @@ Press **Resend email** there to send it again. **Void & redo** starts it over. *
 ## Send a paper to sign
 
 1. Press **Send a paper**, beside the find box.
-2. Pick the paper. The list is the Contract Book.
+2. Pick the paper. The list is the Contract library.
 3. Pick who it is with. People who have signed it are not listed.
 4. Check **Signer name** and the address under **Signer email**.
 5. Press **Send email**.
@@ -198,7 +198,7 @@ Tallgrass Supply Co. signed the paper for 118 Old Quarry Trl. You send the same 
 A company holds a paper once for each site, and once more for no site.
 
 - A copy that is already out for the site is offered again, as above.
-- A company that signed for the site is not sent the paper again. The app says the day they signed.
+- A company that signed for the site is not sent the paper again. The reason stays under the site's row, with the day they signed. Press another site, or close the window.
 
 Two addresses answered **Same place** are one site. See [answer addresses that look alike](/help/answer-addresses-that-look-alike).
 
@@ -290,6 +290,10 @@ Nothing is sent from that list. To send a paper again, find its line on the Agre
 
 A development's page has the same section. That list holds the papers for every job in the development.
 
+A job in no development has **The proof** under its list. Press **Make the packet** there to show the client who signed. The steps are in [show the client who signed](/help/see-everything-on-a-development#show-the-client-who-signed).
+
+The same tab has **Outside companies on this site**, for the office. Its press asks every company at the job's address to sign. See [ask the outside companies on the site](/help/require-papers-before-a-job-opens#ask-the-outside-companies-on-the-site).
+
 ## Find a site's papers on the tab
 
 The Agreements tab can show one site's papers alone.
@@ -299,6 +303,8 @@ The Agreements tab can show one site's papers alone.
 3. Press the address.
 
 A line over the list then reads *Papers for the site at* with the address. The list holds the papers that name that site, and no others.
+
+An address can be in a development. The list then holds that development's papers too. A paper sent from the development's page covers every address in it. The line over the list names the development after the address.
 
 The chips and the find box still work on that shorter list. Press **Clear the site** to see every paper again. **Every site**, in the window, does the same.
 

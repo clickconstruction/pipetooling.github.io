@@ -11,7 +11,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 
 const FIRMS = [
-  { id: 'firm-a', name: 'Snell Law Firm, PLLC', handling_name: 'A. Snell', email: 'a@snell.example', phone: '', contingency_pct: 33, filing_cost: 350, active: true, created_at: '2026-09-01T00:00:00Z' },
+  { id: 'firm-a', name: 'Sedge Law Firm, PLLC', handling_name: 'A. Sedge', email: 'a@sedge.example', phone: '', contingency_pct: 33, filing_cost: 350, active: true, created_at: '2026-09-01T00:00:00Z' },
   { id: 'firm-b', name: 'Austin Collections Firm', handling_name: '', email: '', phone: '', contingency_pct: 30, filing_cost: 300, active: true, created_at: '2026-10-22T00:00:00Z' },
 ]
 const COUNTIES = [
@@ -42,7 +42,7 @@ vi.mock('../../hooks/useLegalFirmMapCases', () => ({
   useLegalFirmMapCases: () => ({
     loading: false,
     cases: [
-      { id: 'c:tle|live', key: 'c:tle', name: 'The Reading Corner', balance: 15781.82, jobLabels: '707 · 717', jobCount: 2, viaGc: false, stand: 'firm', note: 'with Austin Collections Firm since 10/06', lat: 30.3, lng: -97.98, county: 'Travis', countyFrom: 'point' },
+      { id: 'c:tle|live', key: 'c:tle', name: 'The Rowan Corner', balance: 15781.82, jobLabels: '707 · 717', jobCount: 2, viaGc: false, stand: 'firm', note: 'with Austin Collections Firm since 10/06', lat: 30.3, lng: -97.98, county: 'Travis', countyFrom: 'point' },
       { id: 'c:rlc|live', key: 'c:rlc', name: 'RLC- Dunmere Mallin', balance: 1712.5, jobLabels: '790', jobCount: 1, viaGc: true, stand: 'eyes', note: 'needs a dev’s eyes', lat: 29.47, lng: -98.45, county: 'Bexar', countyFrom: 'point' },
     ],
   }),
@@ -84,9 +84,9 @@ describe('LegalFirmSettingsBlock', () => {
     expect(screen.getByText('1 county changed. Save to make it so.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Save counties' }) as HTMLButtonElement).disabled).toBe(false)
 
-    // v2.6227: a held county asks three ways; Share it keeps Austin first call and adds Snell.
+    // v2.6227: a held county asks three ways; Share it keeps Austin first call and adds Sedge.
     fireEvent.click(container.querySelector('path[data-county="Travis"]')!)
-    await screen.findByText('Travis is Austin Collections Firm’s. How should Snell Law Firm, PLLC cover it? Matters already with Austin Collections Firm stay there.')
+    await screen.findByText('Travis is Austin Collections Firm’s. How should Sedge Law Firm, PLLC cover it? Matters already with Austin Collections Firm stay there.')
     expect(container.querySelector('path[data-county="Travis"]')?.getAttribute('data-firm')).toBe('firm-b')
     fireEvent.click(screen.getByRole('button', { name: /^Share it/ }))
     await waitFor(() => expect(container.querySelector('[data-legal-firm-card="firm-a"] [data-legal-firm-counties]')?.textContent).toBe('3 counties · Bexar, Comal, Travis (also)'))

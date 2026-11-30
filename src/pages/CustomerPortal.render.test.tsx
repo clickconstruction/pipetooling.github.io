@@ -9,6 +9,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import CustomerPortal from './CustomerPortal'
 import { sampleCustomerPortalResponse } from '../../supabase/functions/_shared/customerSampleFixtures'
+import { loadAhead } from '../test/loadAhead'
+
+// A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
+loadAhead(() => import('../components/documentBuilder/DocumentBuilderFlow'))
 
 const payload = {
   company: { name: 'Click Plumbing and Electrical', cityLine: 'San Antonio, Texas', licenseLine: '', phone: '', email: '' },

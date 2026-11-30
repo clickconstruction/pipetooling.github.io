@@ -35,6 +35,8 @@ export type AddressOnFile = {
   bids: number
   /** The development, when every job and bid here that has one has the same one. */
   developmentName: string | null
+  /** That development's id, beside its name and never without it: a list that finds a site's papers asks for the development's too. */
+  developmentId?: string | null
 }
 
 /** A row of the dropdown: an address on file, and how much of its start the person typed. */
@@ -79,7 +81,8 @@ export function addressesOnFile(
     let address = b.order[0] ?? ''
     for (const spelling of b.order) if ((b.spellings.get(spelling) ?? 0) > (b.spellings.get(address) ?? 0)) address = spelling
     const only = b.developments.size === 1 ? [...b.developments][0] : undefined
-    out.push({ key: b.key, address, spellings: [...b.order], labels: b.labels, things: b.things, jobs: b.jobs, bids: b.bids, developmentName: (only && developmentNames.get(only)) || null })
+    const developmentName = (only && developmentNames.get(only)) || null
+    out.push({ key: b.key, address, spellings: [...b.order], labels: b.labels, things: b.things, jobs: b.jobs, bids: b.bids, developmentName, developmentId: developmentName && only ? only : null })
   }
   return out
 }

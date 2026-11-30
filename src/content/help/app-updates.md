@@ -41,6 +41,8 @@ Reloading clears what you typed. {{button:amber|Reload anyway}} Not now
 
 Touch anywhere else on the page and the pill goes back to **Reload**. Your words stay where they are.
 
+A form with answers that are not typed words asks too. A ticked box, a picked date or a drawn signature counts. The pill then reads *Reloading clears your answers on this page.* The app also does not reload such a form by itself.
+
 Two other presses ask the same way. One is **Hard Reload** in the gear menu. The other is **Reload** on a page that could not load. The app takes you to each place you typed. Then a small bar offers **Reload anyway** and **Not now**.
 
 ## If a page ever fails to load

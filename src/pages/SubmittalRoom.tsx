@@ -27,6 +27,7 @@ import { rowsThatStand } from '../lib/submittals/standingRows'
 import type { StageSplitRecord, StageSplitSource } from '../lib/bids/materialsByStage'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
 
 // The live build's env carries a trailing slash — strip it so the function URLs read one slash.
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string).replace(/\/+$/, '')
@@ -127,7 +128,7 @@ export default function SubmittalRoom() {
 
   useEffect(() => {
     if (!token) {
-      setView({ kind: 'dead', message: 'This link is incomplete.' })
+      setView({ kind: 'dead', message: LINK_MISSING_KEY })
       return
     }
     const ac = new AbortController()

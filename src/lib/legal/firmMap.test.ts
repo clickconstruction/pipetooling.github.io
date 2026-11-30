@@ -4,7 +4,7 @@ import { bridgeFirmOf, bridgeMapWords, caseNote, caseStand, casesInCounty, count
 const acc = (key: string, name: string, balance: number, jobs: MapAccount['jobs'], viaGc = false): MapAccount => ({ key, name, balance, viaGc, jobs })
 
 const ACCOUNTS = [
-  acc('c:tle', 'The Reading Corner', 15781.82, [
+  acc('c:tle', 'The Rowan Corner', 15781.82, [
     { id: 'j707', click_number: 707, job_address: '12400 Hwy 71 W, Bee Cave, TX' },
     { id: 'j717', click_number: 717, job_address: '12400 Hwy 71 W, Bee Cave, TX' },
   ]),
@@ -24,7 +24,7 @@ const COORDS = new Map([
 ])
 const countyOf = (lng: number, lat: number) => (lat > 30.5 ? 'Williamson' : lat > 30 ? 'Travis' : lng < -98.3 ? 'Bexar' : 'Guadalupe')
 const FIRMS = [
-  { id: 'firm-a', name: 'Snell Law Firm' },
+  { id: 'firm-a', name: 'Sedge Law Firm' },
   { id: 'firm-b', name: 'Austin firm' },
 ]
 const FIRM_NAMES = new Map(FIRMS.map((f) => [f.id, f.name]))
@@ -33,9 +33,9 @@ const cases = shapeMapCases({ accounts: ACCOUNTS, givenUp: GIVEN_UP, byPayerKey:
 
 describe('shapeMapCases', () => {
   it('places each account at its first job, the county from the record else the point, largest first, closed matters off the map', () => {
-    expect(cases.map((c) => c.name)).toEqual(['The Reading Corner', 'Brund & Assoc.', 'RLC- Dunmere Mallin', 'Blake Hendry'])
+    expect(cases.map((c) => c.name)).toEqual(['The Rowan Corner', 'Brund & Assoc.', 'RLC- Dunmere Mallin', 'Blake Hendry'])
     const tle = cases[0]!
-    expect(tle).toMatchObject({ id: 'c:tle|live', key: 'c:tle', jobLabels: '707 · 717', jobCount: 2, stand: 'firm', note: 'with Snell Law Firm since 10/06', county: 'Travis', countyFrom: 'point', lat: 30.3169 })
+    expect(tle).toMatchObject({ id: 'c:tle|live', key: 'c:tle', jobLabels: '707 · 717', jobCount: 2, stand: 'firm', note: 'with Sedge Law Firm since 10/06', county: 'Travis', countyFrom: 'point', lat: 30.3169 })
     expect(cases[1]).toMatchObject({ stand: 'eyes', note: 'needs a dev’s eyes', county: 'Williamson', countyFrom: 'record', jobLabels: '891' })
     expect(cases[2]).toMatchObject({ stand: 'eyes', county: 'Bexar', viaGc: true })
     expect(cases[3]).toMatchObject({ id: 'c:hall|gave', stand: 'gave', note: 'given up on', lat: null, county: null, countyFrom: null })
@@ -74,8 +74,8 @@ describe('against the county map', () => {
   })
   it('the legend counts cases and dollars per firm, then the uncovered', () => {
     expect(legendCounts(cases, assignments, FIRMS)).toEqual([
-      // TLE is with firm-a (Snell) though Travis is firm-b's county: a case counts for the firm it is with (v2.5784).
-      { firmId: 'firm-a', name: 'Snell Law Firm', count: 2, dollars: 17494.32, moneyWords: '$17,494.32' },
+      // TLE is with firm-a (Sedge) though Travis is firm-b's county: a case counts for the firm it is with (v2.5784).
+      { firmId: 'firm-a', name: 'Sedge Law Firm', count: 2, dollars: 17494.32, moneyWords: '$17,494.32' },
       { firmId: 'firm-b', name: 'Austin firm', count: 0, dollars: 0, moneyWords: '$0.00' },
       { firmId: null, name: 'No firm covers it', count: 2, dollars: 2378.04, moneyWords: '$2,378.04' },
     ])
@@ -99,24 +99,24 @@ describe('the lens (v2.5784)', () => {
 describe('the bridge on the Map (v2.6233, punch list #222)', () => {
   const none = new Map<string, string>()
   it('one firm and no county colored is the bridge; a second firm or a colored county ends it', () => {
-    expect(bridgeFirmOf(none, [{ id: 'snell' }])).toBe('snell')
-    expect(bridgeFirmOf(none, [{ id: 'snell' }, { id: 'alamo' }])).toBeNull()
-    expect(bridgeFirmOf(new Map([['Bexar', 'snell']]), [{ id: 'snell' }])).toBeNull()
+    expect(bridgeFirmOf(none, [{ id: 'sedge' }])).toBe('sedge')
+    expect(bridgeFirmOf(none, [{ id: 'sedge' }, { id: 'alamo' }])).toBeNull()
+    expect(bridgeFirmOf(new Map([['Bexar', 'sedge']]), [{ id: 'sedge' }])).toBeNull()
   })
   it('under the bridge no case is red, the one firm counts every case, the flag is silent and the card names the firm by default', () => {
     expect(cases.some((c) => effectiveStand(c, none) === 'none')).toBe(true)
-    expect(cases.some((c) => effectiveStand(c, none, 'snell') === 'none')).toBe(false)
-    expect(uncoveredWords(cases, none, 'snell')).toBeNull()
-    expect(uncoveredCounties(cases, none, 'snell')).toEqual([])
-    const counts = legendCounts(cases, none, [{ id: 'snell', name: 'Snell' }], 'snell')
+    expect(cases.some((c) => effectiveStand(c, none, 'sedge') === 'none')).toBe(false)
+    expect(uncoveredWords(cases, none, 'sedge')).toBeNull()
+    expect(uncoveredCounties(cases, none, 'sedge')).toEqual([])
+    const counts = legendCounts(cases, none, [{ id: 'sedge', name: 'Sedge' }], 'sedge')
     // Every case with no firm yet counts for the one firm; a case already released to another firm keeps its own row.
-    const elsewhere = cases.filter((c) => c.firmId && c.firmId !== 'snell').length
-    expect(counts.find((r) => r.firmId === 'snell')!.count).toBe(cases.length - elsewhere)
+    const elsewhere = cases.filter((c) => c.firmId && c.firmId !== 'sedge').length
+    expect(counts.find((r) => r.firmId === 'sedge')!.count).toBe(cases.length - elsewhere)
     expect(counts.find((r) => r.firmId === null)!.count).toBe(elsewhere)
-    const card = countyCardFacts('Williamson', cases, none, new Map([['snell', 'Snell']]), 'snell')
-    expect(card.firmName).toBe('Snell')
+    const card = countyCardFacts('Williamson', cases, none, new Map([['sedge', 'Sedge']]), 'sedge')
+    expect(card.firmName).toBe('Sedge')
     expect(card.rows.every((r) => r.stand !== 'none')).toBe(true)
-    expect(bridgeMapWords('Snell')).toBe('Snell takes every account today, by default. No county is colored yet. The first county colored for any firm ends that.')
+    expect(bridgeMapWords('Sedge')).toBe('Sedge takes every account today, by default. No county is colored yet. The first county colored for any firm ends that.')
   })
 })
 

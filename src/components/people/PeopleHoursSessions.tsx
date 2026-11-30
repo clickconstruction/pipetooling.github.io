@@ -293,6 +293,8 @@ export function PeopleHoursSessions({
                   <span style={{ flexShrink: 0 }}>
                     <AssignSessionJobPopover
                       session={s}
+                      // Finding 563: the row's other presses say whose session; Assign read alike on every row.
+                      triggerName={(words) => sessionPressName(words, s)}
                       onSaved={() => {
                         showToast?.('Job assigned', 'success')
                         reloadSessions()

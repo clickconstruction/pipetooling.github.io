@@ -10,6 +10,8 @@ import {
   UPDATE_PILL_BAND_PX,
   updatePillIgnoresPress,
   updatePillPress,
+  updatePillStake,
+  UPDATE_PILL_ANSWERS_WORDS,
   updatePillSide,
   updatePillView,
 } from './updatePillWarn'
@@ -91,5 +93,26 @@ describe('updatePillSide: the pill never sits on the words it warns about', () =
     expect(updatePillSide([{ top: 20, bottom: 80 }, { top: 770, bottom: 830 }], screen)).toBe('bottom')
     // One box taller than the screen.
     expect(updatePillSide([{ top: -40, bottom: 900 }], screen)).toBe('bottom')
+  })
+})
+
+describe('a form that holds answers makes Reload ask too (finding 557)', () => {
+  it('a hold with no typed words warns on the first press, and reloads on the press after the warning was shown', () => {
+    expect(updatePillPress('ready', false, true)).toBe('show')
+    expect(updatePillPress('showing', false, true)).toBe('nothing')
+    expect(updatePillPress('shown', false, true)).toBe('reload')
+    // With no hold and no words, a press reloads as it always did.
+    expect(updatePillPress('ready', false, false)).toBe('reload')
+    expect(updatePillPress('ready', false)).toBe('reload')
+  })
+
+  it('the warning names what goes: typed words when there are any, else the form’s answers', () => {
+    expect(updatePillStake(true)).toBe('typed')
+    expect(updatePillStake(false)).toBe('answers')
+    expect(updatePillView('shown', 'answers').words).toBe('Reloading clears your answers on this page.')
+    expect(updatePillView('shown', 'typed').words).toBe('Reloading clears what you typed.')
+    expect(updatePillView('shown').words).toBe('Reloading clears what you typed.')
+    expect(updatePillView('ready', 'answers').words).toBe('A new version is ready.')
+    expect(UPDATE_PILL_ANSWERS_WORDS).toBe('Reloading clears your answers on this page.')
   })
 })
