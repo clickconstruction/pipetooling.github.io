@@ -112,4 +112,9 @@ describe('thumbPress (finding 626)', () => {
     ]
     for (const [file, mark] of takes) expect(readFileSync(file, 'utf8'), file).toMatch(mark)
   })
+  it('the Plans by date sheet’s own ✕ is a fingertip tall and wide on a phone, and its line stays as drawn', () => {
+    const src = readFileSync('src/components/developments/PlansByDateItemCard.tsx', 'utf8')
+    expect(src).toContain("const SHEET_CLOSE_THUMB: CSSProperties = { ...thumbPress(true), ...thumbInLine(IN_LINE_PRESS_DRAWN), minWidth: PHONE_PRESS_MIN_HEIGHT, marginRight: -13 }")
+    expect(src).toContain("...(sheet ? SHEET_CLOSE_THUMB : null) }} data-testid=\"pbd-card-close\">")
+  })
 })

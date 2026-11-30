@@ -20,12 +20,17 @@ import { createPortal } from 'react-dom'
 import { dayWords } from '../../lib/plans/plansByDate'
 import { pbdFactIsWords, pbdFactValues, type PbdCard, type PbdCardAction } from '../../lib/plans/plansByDateCards'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
-import { thumbPress } from '../../lib/phonePress'
+import { IN_LINE_PRESS_DRAWN, PHONE_PRESS_MIN_HEIGHT, thumbInLine, thumbPress } from '../../lib/phonePress'
 import { PBD_CARD_MARGIN, PBD_CARD_WIDTH, PBD_CARD_Z, placeItemCard } from '../../hooks/usePlansByDateItemCard'
 import { capStyle } from './developmentPageBits'
 
 const pressStyle: CSSProperties = { border: '1px solid var(--border-strong)', borderRadius: 6, padding: '4px 10px', font: 'inherit', fontSize: '0.78rem', fontWeight: 600, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', textDecoration: 'none', whiteSpace: 'nowrap', display: 'inline-block' }
 const linkStyle: CSSProperties = { border: 0, background: 'none', padding: 0, font: 'inherit', fontSize: '0.78rem', color: 'var(--text-link)', cursor: 'pointer' }
+/**
+ * The sheet's own ✕ on a phone (seen on finding 626's bench: about 17 by 14 px, the sheet's one way out by a press).
+ * A fingertip tall and wide, with the margin giving back what it grew by so the title's line stays as it was drawn.
+ */
+const SHEET_CLOSE_THUMB: CSSProperties = { ...thumbPress(true), ...thumbInLine(IN_LINE_PRESS_DRAWN), minWidth: PHONE_PRESS_MIN_HEIGHT, marginRight: -13 }
 
 export function PlansByDateItemCard({
   card,
@@ -90,7 +95,7 @@ export function PlansByDateItemCard({
           ) : null}
         </div>
         {pinned || sheet ? (
-          <button type="button" onClick={onClose} aria-label="Close" title="Close" style={{ ...linkStyle, fontSize: '1.05rem', lineHeight: 1, color: 'var(--text-muted)', padding: '0 2px' }} data-testid="pbd-card-close">
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" style={{ ...linkStyle, fontSize: '1.05rem', lineHeight: 1, color: 'var(--text-muted)', padding: '0 2px', ...(sheet ? SHEET_CLOSE_THUMB : null) }} data-testid="pbd-card-close">
             ×
           </button>
         ) : null}
