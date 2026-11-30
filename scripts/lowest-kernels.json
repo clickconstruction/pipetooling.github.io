@@ -303,6 +303,7 @@
     "../supabase/functions/_shared/sheetParties.ts",
     "../supabase/functions/_shared/shipPace.ts",
     "../supabase/functions/_shared/signInEmailChange.ts",
+    "../supabase/functions/_shared/siteProofEmail.ts",
     "../supabase/functions/_shared/stageAsk.ts",
     "../supabase/functions/_shared/stagePlan.ts",
     "../supabase/functions/_shared/stripeArCase.ts",
