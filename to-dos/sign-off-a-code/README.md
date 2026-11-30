@@ -2,7 +2,7 @@
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
 group: ready
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · step 5 built, v2.9073 · step 6's first half built, v2.9078 · none of steps 1 to 3 has been pressed on the live site by a person yet
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · step 5 built, v2.9073 · step 6 built, v2.9078 and v2.9082 · none of steps 1 to 3 has been pressed on the live site by a person yet
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,12 +13,12 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: The second half of step 6, the press on a development's page and on Agreements, then step 7. The person's answers to calls 2 to 20.
+next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6, once step 4 is pushed and deployed. The person's answers to calls 2 to 20.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: half of step 6, and step 7 (S · S)
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
 blocker: None. The calls are answered. Step 4 owes a push and two deploys, and step 7 a deploy.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078
+ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082
 ---
 
 # Sign off a QR code (#458)
@@ -274,7 +274,7 @@ Seven PRs, smallest first. Each is alone and leaves the app whole.
 | 3 | **A code for one named person from the send window** (A1, A2). **Show a code to scan** beside **Send email**, with the email box allowed empty. To check first: whether the typed-party road (`preparePartyPaper`) can keep a signer with no address. | M | Nothing if that road allows it, else one function deploy. |
 | 4 | **The signing code's ground.** *(built, v2.9071)* A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
 | 5 | **The public page.** *(built, v2.9073)* A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
-| 6 | **The Leader's side.** *(the window and the job's press built, v2.9078)* **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
+| 6 | **The Leader's side.** *(built, v2.9078 and v2.9082)* **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
 | 7 | **The picks and the reminder.** How a Leader is told, kept for each person. The text pick, grey until texts are on. The Needs you line. | S | One function deploy. A setting or a small migration, to be sized when it is built. |
 
 Later, each its own card when asked for: a code that redraws every minute, a code for the crew on a job's
@@ -349,4 +349,6 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 - **Step 6, first half, v2.9078.** **Show a signing code** on a job's Documents tab, and the **Signing code** window: the code with no pick before it, **Paper**, **Site** and **Tell me** as values on their own lines, the list that fills in by itself, **I saw these N sign**, **Sign on this phone** and **End the code**. The site is the job's own address, in a development or not. **Take it back** follows the owner's rule of 2026-11-24 and shows for a dev and the controller alone, which is call 21. Client only.
 
-The second half of step 6 and step 7 are not built.
+- **Step 6, second half, v2.9082.** The same press on a development's page, where the papers name the development, and beside **Send a paper** on Agreements, where it asks **Which site is the code for?** first. Client only.
+
+Step 7 is not built.

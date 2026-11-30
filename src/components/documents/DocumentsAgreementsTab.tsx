@@ -74,6 +74,7 @@ import type { JobWithDetails } from '../../types/jobWithDetails'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { AgreementsSendPaper } from './AgreementsSendPaper'
 import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptSigningLink } from '../../lib/contracts/signingLinkKept'
+import { SigningCodePress } from '../contracts/SigningCodePress'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
@@ -512,6 +513,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
           {canAct ? (
             <>
               <AgreementsSendPaper onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
+              {/* Punch list #458: one code for everyone at the table. No job is open here, so the press asks which site first. */}
+              <SigningCodePress role={role} site={null} askSite bare buttonStyle={{ ...documentsQuietButton, ...pressFloor }} testId="agreements-signing-code" onChanged={retry} />
               <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setLibraryOpen(true)}>
                 Contract library
               </button>
