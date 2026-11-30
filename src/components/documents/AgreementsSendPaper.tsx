@@ -9,6 +9,7 @@ import { BUILT_PAPER_SEND_WORDS, KEEPS_THE_KEYBOARD, SEND_A_PAPER_LABEL, SEND_A_
 import { KEPT_WINDOW_SETTINGS_HREF } from '../../lib/contracts/keptPaperWindow'
 import { readAgreementsSendBook, type AgreementsSendBook } from '../../lib/documents/agreementsSendIo'
 import { quickSendNoContentWords, quickSendPlan, quickSendPlanWrites, quickSendReusablePersonRow, quickSendRosterSplit, resolveQuickSendSource, type QuickSendPlan } from '../../lib/contractsQuickSend'
+import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { materializeQuickSendRow, readPersonSendFactsByName, readSenderFacts, writePaperPrintsAddress, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
 import { readSignerPageShowsSite } from '../../lib/contracts/sitePrintReadyIo'
 import { partyNameToKeep, sendWindowPartyOfPick, type PartyPick, type PartyRecordTable, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -586,6 +587,8 @@ export function AgreementsSendPaper({
             target={step.facts.target}
             docId={step.again?.docId ?? null}
             party={step.party}
+            // A company's copy that is out and goes again: when its words are older than the library's, the window asks.
+            wordingAsk={data && step.again ? quickSendWordingAskFor({ docId: step.again.docId, documentName: step.documentName, templateDocuments: data.book, personDocuments: data.personDocuments }) : null}
             preparePartyPaper={
               step.again ? undefined : (input) => preparePartyPaper(step.documentName, step.pick, step.party, input, step.second === true, step.site ?? null, sitePrintsAtSend(step.site ?? null, step.printsAddress === true, printReady))
             }
@@ -623,6 +626,8 @@ export function AgreementsSendPaper({
             target={step.facts.target}
             docId={step.docId}
             quickSendPlan={step.plan}
+            // The copy this send would reuse holds older words than the library: the window asks which words go.
+            wordingAsk={data ? quickSendWordingAskFor({ plan: step.plan, documentName: step.documentName, templateDocuments: data.book, personDocuments: data.personDocuments }) : null}
             initialEmail={step.facts.initialEmail}
             initialSignerName={step.facts.signerName}
             initialSignerTitle={step.facts.signerTitle}

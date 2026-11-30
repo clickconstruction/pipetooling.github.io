@@ -82,6 +82,19 @@ This is the list to chase. A staff, sub or partner paper that waits has two pres
 
 The person gets an email with a new signing link. The link sent before stops working.
 
+## When the paper's words have changed since their copy
+
+A paper's words can change in the Contract library after someone was sent a copy. Their unsigned copy keeps the words it had.
+
+Send that paper to them again from **Send a paper**. The email window says the copy they hold has older words. Two buttons take the place of the one.
+
+- {{button:blue|Send today’s wording}} puts the library's words on their copy. Then it sends that copy.
+- {{button:outline|Send it as it went}} sends their copy with the words it had.
+
+Either way one copy goes, with a new signing link. A signed copy never changes.
+
+The window asks only for a paper of words. A link, a form and a paper built from clauses are not asked about.
+
 ## Copy a signing link to text
 
 Use this when the person reads texts and not email.
