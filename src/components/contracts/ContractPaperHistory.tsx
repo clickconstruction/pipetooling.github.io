@@ -200,6 +200,11 @@ export function ContractPaperHistory({
           )}
 
           <h5 style={heading}>{PAPER_HISTORY_WORDS.copies}</h5>
+          {read?.removedFailure ? (
+            <p data-testid="contract-paper-history-removed-unread" role="note" style={{ ...muted, margin: '0 0 0.5rem' }}>
+              {PAPER_HISTORY_WORDS.removedUnread} {read.removedFailure}
+            </p>
+          ) : null}
           {page.copies.length === 0 ? (
             onSend ? (
               <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'make', noun: 'copies sent', control: 'Send to…' }), { onPress: onSend })} />
