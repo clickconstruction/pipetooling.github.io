@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import { plainWordsFailures } from '../plainWords'
+import type { LienNextUpRow } from './lienNextUp'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDaySectionOf, lienViewRowKeys } from './lienNextUpViews'
+
+// Every job, GC, day and amount here is made up. Today is 2026-11-30.
+const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
+  key: 'notice:j1', kind: 'notice', jobId: 'j1', gcId: null, title: '701 · Elm Park Retail', sub: 'To send', dueOn: '2026-12-15', daysLeft: 15, severity: 'amber', group: 'coming', action: 'draft', button: 'Open the notice', target: { open: 'notices', jobId: 'j1', pile: 'to_draft' }, ...over,
+})
+
+const rows: LienNextUpRow[] = [
+  row({}),
+  row({ key: 'run:gc1', jobId: null, gcId: 'gc1', title: 'Northgate Builders', action: 'send_run', button: 'Print and mail 1', target: { open: 'run', gcId: 'gc1' } }),
+  row({ key: 'run:printed', jobId: null, title: '6 notices printed', action: 'record_mailing', button: 'Enter mail numbers', target: { open: 'run', gcId: null }, jobs: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ jobId: id, title: id, dueOn: '2026-12-15' })) }),
+  row({ key: 'notice:j2', jobId: 'j2', title: '702 · Juniper Flats', action: 'find_owner', button: 'Find the owner' }),
+  row({ key: 'notice:j3', jobId: 'j3', title: '703 · Fir Ridge', action: 'approve', button: null, sub: 'Waiting on the leader' }),
+  row({ key: 'notice:j4', jobId: 'j4', title: '704 · Garnet Lane', action: 'review_hold', button: 'Review the hold', dueOn: '2026-12-05', daysLeft: 5 }),
+  row({ key: 'notice:j5', jobId: 'j5', title: '705 · Birch Street', action: 'note_missed', button: 'Note it', dueOn: '2026-11-15', daysLeft: -15 }),
+  row({ key: 'affidavit:j6', kind: 'affidavit', jobId: 'j6', title: '706 · Alder Court', action: 'record_service', serveStage: 'print', button: 'Print the copies to mail', dueOn: '2026-11-30', daysLeft: 0, target: { open: 'affidavits', jobId: 'j6' } }),
+  row({ key: 'affidavit:j7', kind: 'affidavit', jobId: 'j7', title: '707 · Cedar Hollow', action: 'fix_property', button: 'Fix the property', dueOn: '2027-01-15', daysLeft: 46, target: { open: 'affidavits', jobId: 'j7' } }),
+  row({ key: 'retainage:j8', kind: 'retainage', jobId: 'j8', title: '708 · Fir Ridge', action: 'record_retainage', button: 'Record the retainage', dueOn: null, daysLeft: null, target: { open: 'retainage_unrecorded', jobId: 'j8' } }),
+  row({ key: 'notice:j9', jobId: 'j9', title: '709 · Dogwood Lofts', action: 'courtesy', button: 'Send the courtesy notice', dueOn: null, daysLeft: null }),
+]
+const amount = (r: Pick<LienNextUpRow, 'jobId'>) => ({ j1: 2850, j2: 4200, j3: 6120, j4: 3300, j5: 1310, j6: 9870, j7: 18400, j8: 2300, j9: 2640, a: 1000, b: 1000, c: 1000, d: 1000, e: 1000, f: 1000 })[r.jobId ?? ''] ?? null
+
+describe('To do by what you do (punch list #460, step C)', () => {
+  it('puts every action under the act a person does, and a row with no press under waiting', () => {
+    const of = (action: LienNextUpRow['action'], over: Partial<LienNextUpRow> = {}) => lienActSectionOf({ action, button: 'x', ...over })
+    expect((['send', 'send_run', 'file_affidavit', 'record_service'] as const).map((a) => of(a))).toEqual(['print', 'print', 'print', 'print'])
+    // A filed lien's copies are printed first, then their mail numbers go in.
+    expect(of('record_service', { serveStage: 'record' })).toBe('record')
+    expect((['record_mailing', 'add_tracking'] as const).map((a) => of(a))).toEqual(['record', 'record'])
+    expect((['draft', 'draft_late'] as const).map((a) => of(a))).toEqual(['send', 'send'])
+    expect((['find_owner', 'fix_property', 'send_notice', 'review_hold', 'mail_needs_you', 'record_retainage'] as const).map((a) => of(a))).toEqual(['answer', 'answer', 'answer', 'answer', 'answer', 'answer'])
+    expect(of('note_missed')).toBe('close')
+    expect((['courtesy', 'letter_two', 'promise'] as const).map((a) => of(a))).toEqual(['follow', 'follow', 'follow'])
+    // The leader's own, and the same rows for anyone else.
+    expect((['approve', 'sign', 'confirm_pen'] as const).map((a) => of(a))).toEqual(['yours', 'yours', 'yours'])
+    expect((['approve', 'sign', 'find_owner'] as const).map((a) => of(a, { button: null }))).toEqual(['waiting', 'waiting', 'waiting'])
+  })
+
+  it('reads in the order a person works a stack, each section with its papers, its money and its first day', () => {
+    const view = groupLienNextUpByAct(rows, { amount, leader: 'Sam' })
+    expect(view.map((s) => [s.key, s.label, s.rows.length, s.papers, s.total, s.firstDay])).toEqual([
+      ['print', 'Print and mail', 2, 2, 9870, '2026-11-30'],
+      ['record', 'Record what was mailed', 1, 6, 6000, '2026-12-15'],
+      ['send', 'Send to Sam for approval', 1, 1, 2850, '2026-12-15'],
+      ['answer', 'Answer what the app found', 4, 4, 28200, '2026-12-05'],
+      ['close', 'Close out what passed', 1, 1, 1310, '2026-11-15'],
+      ['follow', 'Follow up on a sent notice', 1, 1, 2640, null],
+      ['waiting', 'Waiting on someone else', 1, 1, 6120, '2026-12-15'],
+    ])
+    // Inside a section the soonest day leads, and a row with no day comes last.
+    expect(view.find((s) => s.key === 'print')!.rows.map((r) => r.key)).toEqual(['affidavit:j6', 'run:gc1'])
+    expect(view.find((s) => s.key === 'answer')!.rows.map((r) => r.key)).toEqual(['notice:j4', 'notice:j2', 'affidavit:j7', 'retainage:j8'])
+    // By act a section holds no waiting rows of its own: they are the last section's.
+    expect(view.every((s) => s.waiting.length === 0)).toBe(true)
+  })
+
+  it('leads with the leader’s own rows, and names the leader when no name is given', () => {
+    const mine = [row({ key: 'notice:j3', jobId: 'j3', action: 'approve', button: 'Approve' }), row({})]
+    expect(groupLienNextUpByAct(mine).map((s) => [s.key, s.label])).toEqual([
+      ['yours', 'Approve and sign'],
+      ['send', 'Send to the leader for approval'],
+    ])
+    expect(groupLienNextUpByAct([])).toEqual([])
+  })
+})
+
+describe('the same list by the day (punch list #460, step C)', () => {
+  it('places a row by its last day', () => {
+    const of = (dueOn: string | null, daysLeft: number | null) => lienDaySectionOf({ dueOn, daysLeft }, '2026-12-15')
+    expect([of('2026-11-30', 0), of('2026-12-01', 1), of('2026-12-07', 7), of('2026-12-15', 15), of('2027-01-15', 46), of('2026-11-15', -15), of(null, null)]).toEqual(['today', 'week', 'week', 'next', 'later', 'passed', 'none'])
+  })
+
+  it('reads today first and the passed and the undated last, with the rows that wait kept apart in their day', () => {
+    const view = groupLienNextUpByDay(rows, { amount })
+    expect(view.map((s) => [s.key, s.label, s.rows.map((r) => r.key), s.waiting.map((r) => r.key)])).toEqual([
+      ['today', 'Today', ['affidavit:j6'], []],
+      ['week', 'This week', ['notice:j4'], []],
+      ['next', 'By Dec 15', ['notice:j1', 'notice:j2', 'run:gc1', 'run:printed'], ['notice:j3']],
+      ['later', 'Later', ['affidavit:j7'], []],
+      ['passed', 'The day has passed', ['notice:j5'], []],
+      ['none', 'No legal day', ['notice:j9', 'retainage:j8'], []],
+    ])
+    // A section's money and papers count what waits too: it is the day's whole stake.
+    const next = view.find((s) => s.key === 'next')!
+    expect([next.papers, next.total, next.firstDay]).toEqual([10, 6000 + 2850 + 4200 + 6120, '2026-12-15'])
+  })
+
+  it('has no next day when nothing is due past this week', () => {
+    const soon = [row({ dueOn: '2026-12-03', daysLeft: 3 }), row({ key: 'notice:j9', jobId: 'j9', dueOn: null, daysLeft: null })]
+    expect(groupLienNextUpByDay(soon).map((s) => s.key)).toEqual(['week', 'none'])
+  })
+})
+
+describe('one list, two views', () => {
+  it('holds every row once in each view, so the counts agree', () => {
+    const all = rows.map((r) => r.key).sort()
+    expect(lienViewRowKeys(groupLienNextUpByAct(rows))).toEqual(all)
+    expect(lienViewRowKeys(groupLienNextUpByDay(rows))).toEqual(all)
+    const papers = (view: ReadonlyArray<{ papers: number }>) => view.reduce((n, s) => n + s.papers, 0)
+    expect(papers(groupLienNextUpByAct(rows))).toBe(papers(groupLienNextUpByDay(rows)))
+    expect(papers(groupLienNextUpByAct(rows))).toBe(16)
+  })
+
+  it('keeps every section’s words plain', () => {
+    for (const s of [...groupLienNextUpByAct(rows, { leader: 'Sam' }), ...groupLienNextUpByDay(rows), ...groupLienNextUpByAct([row({ key: 'n', action: 'approve', button: 'Approve' })])]) {
+      expect(plainWordsFailures(s.sub)).toEqual([])
+      expect(plainWordsFailures(`${s.label}.`)).toEqual([])
+    }
+  })
+})
