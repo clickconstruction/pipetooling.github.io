@@ -1,0 +1,241 @@
+/**
+ * A Contract library paper's own page: **Every version** it has had and **Every copy sent** (the contract editor's
+ * design of 2026-11-29, change 5). Drawn by `ContractBookModal.tsx` in place of the list when a row's **History** is
+ * pressed. It reads and writes nothing: the rules and the words are `src/lib/contracts/paperHistory.ts`, the reads
+ * `paperHistoryIo.ts`.
+ */
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { formatErrorMessage } from '@/utils/errorHandling'
+import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
+import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
+import { EmptyState } from '../EmptyState'
+import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { ContractBodyDisplay } from './ContractBodyDisplay'
+
+const quietPress: CSSProperties = {
+  padding: '0.25rem 0.55rem',
+  fontSize: '0.8125rem',
+  fontWeight: 600,
+  border: '1px solid var(--border-strong)',
+  borderRadius: 6,
+  background: 'var(--surface)',
+  color: 'inherit',
+  cursor: 'pointer',
+}
+const chip: CSSProperties = { fontSize: '0.7rem', padding: '0.15rem 0.4rem', borderRadius: 4, fontWeight: 600 }
+const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 6, padding: '0.65rem 0.75rem', background: 'var(--surface)' }
+const heading: CSSProperties = { margin: '1.1rem 0 0.5rem', fontSize: '0.95rem' }
+const muted: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }
+
+export function ContractPaperHistory({
+  paper,
+  packetName,
+  onBack,
+  onEdit,
+  onSend,
+}: {
+  paper: PaperToday
+  packetName: string | null
+  onBack: () => void
+  /** Opens the paper's Edit form in the library. Left out, an empty history offers no press. */
+  onEdit?: () => void
+  /** Opens the send road on this paper. Left out, an empty list of copies offers no press. */
+  onSend?: () => void
+}) {
+  const [read, setRead] = useState<PaperHistoryRead | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const paperId = paper.id
+  const paperName = paper.document_name
+
+  const load = useCallback(async () => {
+    setFailure(null)
+    try {
+      setRead(await readPaperHistory({ id: paperId, document_name: paperName }))
+    } catch (e) {
+      setFailure(formatErrorMessage(e, 'The paper’s history did not read.'))
+    }
+  }, [paperId, paperName])
+
+  useEffect(() => {
+    setRead(null)
+    setOpenId(null)
+    void load()
+  }, [load])
+
+  const page = useMemo(() => {
+    if (!read) return null
+    const versions = paperVersionLines(read.versions, paper, (id) => (id ? (read.names.get(id) ?? null) : null))
+    const lines = paperCopyLines({ paper, versions, copies: read.copies, removed: read.removed })
+    return { versions: lines.versions, copies: lines.copies, counts: paperCopyCounts(lines.copies), todayNotKept: paperTodayNotKept(lines.versions, paper) }
+  }, [read, paper])
+
+  const stands = page?.versions.find((v) => v.standsToday) ?? null
+
+  return (
+    <div data-testid="contract-paper-history">
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+        <h4 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{paper.document_name}</h4>
+        <button type="button" onClick={onBack} style={quietPress}>
+          {PAPER_HISTORY_WORDS.back}
+        </button>
+      </div>
+
+      {failure ? (
+        <div role="alert" style={{ marginBottom: '0.75rem' }}>
+          <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.5rem' }}>{failure}</p>
+          <button type="button" onClick={() => void load()} style={quietPress}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {!page && !failure ? <p style={muted}>Reading the paper’s history…</p> : null}
+
+      {page ? (
+        <>
+          <ValueLines>
+            <ValueLine label="Kept in the packet">{packetName ? <WorkedOutValue>{packetName}</WorkedOutValue> : 'none'}</ValueLine>
+            <ValueLine label="Stands at">
+              {stands ? (
+                <>
+                  <WorkedOutValue>{stands.title}</WorkedOutValue>, saved <WorkedOutValue>{stands.savedOn}</WorkedOutValue>
+                  {stands.savedBy ? (
+                    <>
+                      {' '}
+                      by <WorkedOutValue>{stands.savedBy}</WorkedOutValue>
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                'no version kept yet'
+              )}
+            </ValueLine>
+            <ValueLine label="Sent">
+              <span data-testid="contract-paper-history-counts">
+                <WorkedOutValue>{String(page.counts.sent)}</WorkedOutValue> {page.counts.sent === 1 ? 'copy' : 'copies'}, <WorkedOutValue>{String(page.counts.signed)}</WorkedOutValue> signed,{' '}
+                <WorkedOutValue>{String(page.counts.waiting)}</WorkedOutValue> waiting, <WorkedOutValue>{String(page.counts.removed)}</WorkedOutValue> taken back or deleted
+              </span>
+            </ValueLine>
+          </ValueLines>
+
+          <h5 style={heading}>{PAPER_HISTORY_WORDS.versions}</h5>
+          {page.todayNotKept && page.versions.length > 0 ? <p style={{ ...muted, margin: '0 0 0.5rem' }}>{PAPER_HISTORY_WORDS.todayNotKept}</p> : null}
+          {page.versions.length === 0 ? (
+            onEdit ? (
+              <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'make', noun: 'versions', control: 'Edit' }), { onPress: onEdit })} />
+            ) : (
+              <EmptyState compact main="No versions yet." tail="A save of the paper keeps the first." />
+            )
+          ) : (
+            <ul data-testid="contract-paper-history-versions" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {page.versions.map((v) => {
+                const open = openId === v.id
+                const hasWords = v.body.trim() !== ''
+                return (
+                  <li key={v.id} style={card}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <strong style={{ fontSize: '0.9rem' }}>{v.title}</strong>
+                      {v.standsToday ? <span style={{ ...chip, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>{PAPER_HISTORY_WORDS.standsToday}</span> : null}
+                      <span style={muted}>
+                        {v.kind === 'deleted' ? 'Deleted' : 'Saved'} <WorkedOutValue>{v.savedOn}</WorkedOutValue>
+                        {v.savedBy ? (
+                          <>
+                            {' '}
+                            by <WorkedOutValue>{v.savedBy}</WorkedOutValue>
+                          </>
+                        ) : null}
+                      </span>
+                      {hasWords ? (
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-label={`${open ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} of ${v.title}`}
+                          onClick={() => setOpenId(open ? null : v.id)}
+                          style={{ ...quietPress, marginLeft: 'auto' }}
+                        >
+                          {open ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords}
+                        </button>
+                      ) : null}
+                    </div>
+                    {v.changed.map((line) => (
+                      <p key={line} style={{ ...muted, margin: '0.25rem 0 0' }}>
+                        {line}
+                      </p>
+                    ))}
+                    {v.kind !== 'deleted' ? (
+                      <p style={{ ...muted, margin: '0.25rem 0 0' }}>
+                        <WorkedOutValue>{String(v.copies)}</WorkedOutValue> {v.copies === 1 ? 'copy sent carries it' : 'copies sent carry it'}
+                      </p>
+                    ) : null}
+                    {open && hasWords ? (
+                      <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+                        <ContractBodyDisplay format={v.format} bodyHtml={v.body} scrollStyles={{ maxHeight: 320 }} />
+                      </div>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <h5 style={heading}>{PAPER_HISTORY_WORDS.copies}</h5>
+          {page.copies.length === 0 ? (
+            onSend ? (
+              <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'make', noun: 'copies sent', control: 'Send to…' }), { onPress: onSend })} />
+            ) : (
+              <EmptyState compact main="No copies sent yet." tail="Send to… on the paper’s row sends the first." />
+            )
+          ) : (
+            <ul data-testid="contract-paper-history-copies" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {page.copies.map((c) => (
+                <li key={c.id} style={card}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    <strong style={{ fontSize: '0.9rem', overflowWrap: 'anywhere' }}>{c.who}</strong>
+                    {c.signer ? <span style={muted}>{c.signer} signs</span> : null}
+                    <span
+                      style={{
+                        ...chip,
+                        marginLeft: 'auto',
+                        ...(c.removed
+                          ? { backgroundColor: 'var(--bg-200)', color: 'var(--text-700)' }
+                          : c.state === 'waiting'
+                            ? { backgroundColor: 'var(--bg-amber-100)', color: 'var(--text-amber-800)' }
+                            : { backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }),
+                      }}
+                    >
+                      {c.stateWords}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.875rem', marginTop: '0.3rem' }}>
+                  <ValueLines>
+                    {c.sentOn ? (
+                      <ValueLine label="Sent">
+                        <WorkedOutValue>{c.sentOn}</WorkedOutValue>
+                      </ValueLine>
+                    ) : null}
+                    {c.signedOn ? (
+                      <ValueLine label={c.state === 'received' ? 'Received' : 'Signed'}>
+                        <WorkedOutValue>{c.signedOn}</WorkedOutValue>
+                      </ValueLine>
+                    ) : null}
+                    {c.removedOn ? (
+                      <ValueLine label={c.state === 'waiting' ? 'Taken back' : 'Deleted'}>
+                        <WorkedOutValue>{c.removedOn}</WorkedOutValue>
+                      </ValueLine>
+                    ) : null}
+                    <ValueLine label="Carries">{c.versionId ? <WorkedOutValue>{c.wording}</WorkedOutValue> : c.wording}</ValueLine>
+                  </ValueLines>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+export default ContractPaperHistory

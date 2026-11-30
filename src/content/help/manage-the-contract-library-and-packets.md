@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -15,6 +15,7 @@ There is one entry per library document. This is the Contract Book. Each entry s
 
 - {{button:green|Add Contract}} creates a new library document.
 - {{button:outline|Make a copy}} starts a new paper from one you have. The first paper stays as it is.
+- {{button:outline|History}} opens the paper's own page. It lists every version and every copy sent.
 - A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
 - {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 - Every save keeps the wording it replaced. That is true for a staff paper, a sub's paper and a customer's paper. No screen shows a staff paper's earlier wording yet.
@@ -61,6 +62,20 @@ The paper is saved first. Then the app asks who it goes to, as **Send to…** do
 With more than six papers, a **Find a paper** box shows above the list.
 
 Type part of a paper's name, one of its tags or its packet's name. The list keeps the papers that hold every word you typed. The box says how many it kept.
+
+## See every version of a paper and every copy sent
+
+Press {{button:outline|History}} on a paper. Its own page opens in place of the list.
+
+The top says the paper's packet, the version that stands today and how many copies were sent.
+
+**Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
+
+**Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so.
+
+Nothing on this page changes a paper. Press **Back to the library** to return to the list.
+
+A paper's history starts with the first save the app kept. Older wordings were not kept.
 
 ## Delete a paper from the library
 

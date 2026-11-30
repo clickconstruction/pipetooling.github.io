@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import type { ContractTextVersion } from './contractTextHistory'
+import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperTodayNotKept, paperVersionLines, type PaperCopySource, type PaperToday } from './paperHistory'
+
+// Every name here is made up.
+const PAPER: PaperToday = { id: 'p1', document_name: 'Vendor secrecy agreement', book_body_html: '<p>Third words.</p>', book_body_format: 'html' }
+const version = (over: Partial<ContractTextVersion>): ContractTextVersion => ({ id: 'v', source_kind: 'contract_book', source_key: 'p1', name: 'Vendor secrecy agreement', body: '', body_format: 'html', version_date: null, change_kind: 'changed', changed_at: '2026-10-01T15:00:00Z', changed_by: null, ...over })
+const ROWS = [
+  version({ id: 'v3', body: '<p>Third words.</p>', changed_at: '2026-11-03T15:00:00Z', changed_by: 'u2' }),
+  version({ id: 'v1', body: '<p>First words.</p>', change_kind: 'baseline', changed_at: '2026-09-01T15:00:00Z' }),
+  version({ id: 'v2', body: '<p>Second words.</p>', name: 'Vendor NDA', changed_at: '2026-10-12T15:00:00Z', changed_by: 'u1' }),
+]
+const nameOf = (id: string | null) => (id === 'u1' ? 'Dana Whitlock' : id === 'u2' ? 'Priya Nair' : null)
+const copy = (over: Partial<PaperCopySource>): PaperCopySource => ({ id: 'c', person_name: 'Lena Park', document_name: 'Vendor secrecy agreement', status: 'sent', sent_at: '2026-11-05T16:00:00Z', signed_at: null, signing_body_html: '<p>Third words.</p>', signing_body_format: 'html', applied_contract_template_document_id: 'p1', ...over })
+
+describe('paperDayWords', () => {
+  it('reads a plain date and a timestamp, and nothing as nothing', () => {
+    expect(paperDayWords('2026-11-03')).toBe('Nov 3, 2026')
+    expect(paperDayWords('2026-11-03T18:00:00Z')).toBe('Nov 3, 2026')
+    expect(paperDayWords(null)).toBe('')
+    expect(paperDayWords('soon')).toBe('')
+  })
+})
+
+describe('paperVersionLines', () => {
+  const lines = paperVersionLines(ROWS, PAPER, nameOf)
+  it('numbers from the first kept wording and lists newest first', () => {
+    expect(lines.map((l) => l.title)).toEqual(['Version 3', 'Version 2', 'Version 1'])
+    expect(lines.map((l) => l.kind)).toEqual(['changed', 'changed', 'first'])
+    expect(lines.map((l) => l.savedOn)).toEqual(['Nov 3, 2026', 'Oct 12, 2026', 'Sep 1, 2026'])
+    expect(lines.map((l) => l.savedBy)).toEqual(['Priya Nair', 'Dana Whitlock', null])
+  })
+  it('marks the one version the paper says today', () => {
+    expect(lines.map((l) => l.standsToday)).toEqual([true, false, false])
+  })
+  it('says what each save changed from the one before', () => {
+    expect(lines[0]!.changed).toEqual(['The words changed.', 'The name changed from Vendor NDA.'])
+    expect(lines[1]!.changed).toEqual(['The words changed.', 'The name changed from Vendor secrecy agreement.'])
+    expect(lines[2]!.changed).toEqual(['The paper as it stood when its history began.'])
+  })
+  it('says a change of format and of version date', () => {
+    const more = paperVersionLines([...ROWS, version({ id: 'v4', body: '<p>Third words.</p>', body_format: 'markdown', version_date: '2026-11-10', changed_at: '2026-11-11T15:00:00Z' })], PAPER)
+    expect(more[0]!.changed).toEqual(['The format changed from HTML to Markdown.', 'The version date was set to Nov 10, 2026.'])
+    // Its format is not the paper's today, so it does not stand, and no older one is marked in its place.
+    expect(more.some((l) => l.standsToday)).toBe(false)
+  })
+  it('gives the row a delete wrote no number, and no version stands once the paper is gone', () => {
+    const gone = paperVersionLines([...ROWS, version({ id: 'vx', change_kind: 'removed', changed_at: '2026-11-20T15:00:00Z' })], null)
+    expect(gone.map((l) => l.title)).toEqual(['Deleted', 'Version 3', 'Version 2', 'Version 1'])
+    expect(gone[0]!.number).toBeNull()
+    expect(gone.some((l) => l.standsToday)).toBe(false)
+  })
+  it('says a first row that is no baseline was the first save', () => {
+    expect(paperVersionLines([version({ id: 'a', body: 'Words.' })], null)[0]!.changed).toEqual(['The paper as it was first saved.'])
+  })
+})
+
+describe('paperTodayNotKept', () => {
+  it('is true only when the paper has words that no version holds', () => {
+    expect(paperTodayNotKept(paperVersionLines(ROWS, PAPER), PAPER)).toBe(false)
+    const edited = { ...PAPER, book_body_html: '<p>Fourth words.</p>' }
+    expect(paperTodayNotKept(paperVersionLines(ROWS, edited), edited)).toBe(true)
+    expect(paperTodayNotKept([], PAPER)).toBe(true)
+    expect(paperTodayNotKept([], { ...PAPER, book_body_html: ' ' })).toBe(false)
+    expect(paperTodayNotKept([], null)).toBe(false)
+  })
+})
+
+describe('copyWasOut and copyIsOfPaper', () => {
+  it('counts a sent, a signed and a received copy, and one with a day, and never an unsent one', () => {
+    expect(copyWasOut({ status: 'sent', sent_at: null, signed_at: null })).toBe(true)
+    expect(copyWasOut({ status: 'received', sent_at: null, signed_at: null })).toBe(true)
+    expect(copyWasOut({ status: 'unsent', sent_at: '2026-11-01T00:00:00Z', signed_at: null })).toBe(true)
+    expect(copyWasOut({ status: 'unsent', sent_at: null, signed_at: null })).toBe(false)
+  })
+  it('takes a copy that names the paper, and one that names none and has its name', () => {
+    expect(copyIsOfPaper({ applied_contract_template_document_id: 'p1', document_name: 'Another name' }, PAPER)).toBe(true)
+    expect(copyIsOfPaper({ applied_contract_template_document_id: null, document_name: ' vendor SECRECY agreement ' }, PAPER)).toBe(true)
+    expect(copyIsOfPaper({ applied_contract_template_document_id: 'p2', document_name: 'Vendor secrecy agreement' }, PAPER)).toBe(false)
+    expect(copyIsOfPaper({ applied_contract_template_document_id: null, document_name: 'Handbook' }, PAPER)).toBe(false)
+  })
+})
+
+describe('paperCopyLines', () => {
+  const versions = paperVersionLines(ROWS, PAPER, nameOf)
+  const out = paperCopyLines({
+    paper: PAPER,
+    versions,
+    copies: [
+      copy({ id: 'c1', status: 'signed', signed_at: '2026-11-06' }),
+      copy({ id: 'c2', person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'Harbor Ridge Supply', signer_name: 'Mina Okafor', signing_body_html: ' <p>Second words.</p>\n', sent_at: '2026-10-14T16:00:00Z' }),
+      copy({ id: 'c3', person_name: 'Tomas Reyes', signing_body_html: '<p>Words changed for him.</p>', sent_at: '2026-11-18T16:00:00Z' }),
+      copy({ id: 'c4', person_name: 'Never Sent', status: 'unsent', sent_at: null }),
+      copy({ id: 'c5', person_name: 'Other Paper', applied_contract_template_document_id: 'p2' }),
+      copy({ id: 'c6', person_name: 'gc-company:00000000-0000-0000-0000-000000000002', company_name: 'Bayline Fire Protection', signing_body_html: null, status: 'received', sent_at: '2026-09-02T16:00:00Z' }),
+      copy({ id: 'c7', person_name: 'Old Pointer', applied_text_version_id: 'v1', signing_body_html: '<p>Anything.</p>', sent_at: '2026-09-03T16:00:00Z' }),
+    ],
+    removed: [
+      copy({ id: 'r1', person_name: 'Gone Person', signing_body_html: '<p>First words.</p>', sent_at: '2026-09-10T16:00:00Z', removed_at: '2026-09-12T16:00:00Z' }),
+      copy({ id: 'r2', person_name: 'Signed Then Deleted', status: 'signed', signed_at: '2026-09-15', sent_at: '2026-09-14T16:00:00Z', removed_at: '2026-09-20T16:00:00Z' }),
+      // Put back under its id: the standing copy is the one the page reads.
+      copy({ id: 'c1', removed_at: '2026-11-01T16:00:00Z' }),
+    ],
+  })
+  const of = (id: string) => out.copies.find((c) => c.id === id)!
+
+  it('lists the copies that were out, newest first, and leaves out an unsent one and another paper’s', () => {
+    expect(out.copies.map((c) => c.id)).toEqual(['c3', 'c1', 'c2', 'r2', 'r1', 'c7', 'c6'])
+  })
+  it('names who it went to: the party or the company when there is one, with who signs', () => {
+    expect([of('c1').who, of('c1').signer]).toEqual(['Lena Park', null])
+    expect([of('c2').who, of('c2').signer]).toEqual(['Harbor Ridge Supply', 'Mina Okafor'])
+    expect(of('c6').who).toBe('Bayline Fire Protection')
+  })
+  it('never prints a key as a name', () => {
+    const key = paperCopyLines({ paper: PAPER, versions, copies: [copy({ id: 'k', person_name: 'party:00000000-0000-0000-0000-000000000009' })] })
+    expect(key.copies[0]!.who).toBe('An outside company')
+  })
+  it('says the wording each carries: by its pointer, by its words, or that it was changed for the send', () => {
+    expect(of('c1').wording).toBe('Version 3')
+    expect(of('c2').wording).toBe('Version 2')
+    expect(of('c7').wording).toBe('Version 1')
+    expect(of('c3').wording).toBe(PAPER_HISTORY_WORDS.changedForSend)
+    expect(of('c6').wording).toBe(PAPER_HISTORY_WORDS.noWords)
+  })
+  it('says each copy’s state and its days', () => {
+    expect([of('c1').stateWords, of('c1').sentOn, of('c1').signedOn]).toEqual(['Signed', 'Nov 5, 2026', 'Nov 6, 2026'])
+    expect(of('c3').stateWords).toBe('Waiting to be signed')
+    expect(of('c6').stateWords).toBe('Received')
+    expect([of('r1').stateWords, of('r1').removed, of('r1').removedOn]).toEqual(['Taken back', true, 'Sep 12, 2026'])
+    expect(of('r2').stateWords).toBe('Signed, then deleted')
+    expect(of('c1').removed).toBe(false)
+  })
+  it('counts the copies of each version, and the page’s totals', () => {
+    expect(out.versions.map((v) => [v.title, v.copies])).toEqual([['Version 3', 2], ['Version 2', 1], ['Version 1', 2]])
+    expect(paperCopyCounts(out.copies)).toEqual({ sent: 7, signed: 2, waiting: 3, removed: 2 })
+  })
+})

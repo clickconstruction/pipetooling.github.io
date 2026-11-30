@@ -1,0 +1,162 @@
+// @vitest-environment jsdom
+/**
+ * A Contract library paper's own page (the contract editor's change 5): **History** on a row opens it in place of the
+ * list, **Every version** lists the paper's kept wordings with the one that stands today, **Every copy sent** lists
+ * who each copy went to and the wording it carries, and nothing is written. Every name here is made up.
+ */
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const db = vi.hoisted(() => ({
+  reads: [] as Array<{ table: string; filters: string[] }>,
+  writes: [] as string[],
+  versions: [] as unknown[],
+  copies: [] as unknown[],
+  byName: [] as unknown[],
+  fail: false,
+}))
+
+vi.mock('../../lib/supabase', () => {
+  const read = (table: string) => {
+    const filters: string[] = []
+    const b: Record<string, unknown> = {}
+    for (const m of ['select', 'order', 'limit', 'in']) b[m] = () => b
+    b.eq = (col: string, v: unknown) => (filters.push(`${col}=${String(v)}`), b)
+    b.is = (col: string, v: unknown) => (filters.push(`${col} is ${String(v)}`), b)
+    b.then = (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
+      db.reads.push({ table, filters })
+      if (db.fail) return Promise.resolve({ data: null, error: { message: 'permission denied for table contract_text_versions' } }).then(ok, bad)
+      const data =
+        table === 'contract_text_versions' ? db.versions : table === 'users' ? [{ id: 'u1', name: 'Dana Whitlock' }] : filters.some((f) => f.includes(' is null')) ? db.byName : db.copies
+      return Promise.resolve({ data, error: null }).then(ok, bad)
+    }
+    return b
+  }
+  return {
+    supabase: {
+      from: (table: string) => ({
+        select: () => read(table),
+        insert: () => (db.writes.push(`insert ${table}`), read(table)),
+        update: () => (db.writes.push(`update ${table}`), read(table)),
+        delete: () => (db.writes.push(`delete ${table}`), read(table)),
+      }),
+      rpc: (name: string) => (db.writes.push(`rpc ${name}`), Promise.resolve({ data: null, error: null })),
+    },
+  }
+})
+
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { ContractBookModal, type ContractBookTemplateDocument } from './ContractBookModal'
+
+const PACKETS = [{ id: 't1', name: 'ZZ Test outside companies', sequence_order: 1 }] as never[]
+const PAPER = { id: 'd1', template_id: 't1', document_name: 'ZZ Test vendor secrecy', sequence_order: 1, book_body_html: '<p>Second words.</p>', book_body_format: 'html', tags: [], canonical_document_url: null, updated_at: '2026-11-03T15:00:00Z', book_version_date: null, audience: 'sub' } as ContractBookTemplateDocument
+const version = (id: string, body: string, at: string, over: Record<string, unknown> = {}) => ({ id, source_kind: 'contract_book', source_key: 'd1', name: 'ZZ Test vendor secrecy', body, body_format: 'html', version_date: null, change_kind: 'changed', changed_at: at, changed_by: null, ...over })
+const copy = (id: string, over: Record<string, unknown> = {}) => ({ id, person_name: 'ZZ Test Person', party_name: null, signer_name: null, document_name: 'ZZ Test vendor secrecy', status: 'sent', sent_at: '2026-11-05T16:00:00Z', signed_at: null, signing_body_html: '<p>Second words.</p>', signing_body_format: 'html', applied_contract_template_document_id: 'd1', company: null, ...over })
+
+function open(over: { onQuickSend?: (n: string) => void; onPickEntry?: () => void } = {}) {
+  renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={PACKETS} templateDocuments={[PAPER]} onSaved={() => {}} onQuickSend={over.onQuickSend} onPickEntry={over.onPickEntry} />)
+}
+
+beforeEach(() => {
+  db.reads.length = 0
+  db.writes.length = 0
+  db.fail = false
+  db.versions = [version('v1', '<p>First words.</p>', '2026-09-01T15:00:00Z', { change_kind: 'baseline' }), version('v2', '<p>Second words.</p>', '2026-11-03T15:00:00Z', { changed_by: 'u1' })]
+  db.copies = [copy('c1', { status: 'signed', signed_at: '2026-11-06' }), copy('c2', { person_name: 'party:00000000-0000-0000-0000-000000000001', party_name: 'ZZ Test Supply', signer_name: 'ZZ Test Signer', signing_body_html: '<p>Words for them alone.</p>', sent_at: '2026-11-08T16:00:00Z' }), copy('c3', { person_name: 'ZZ Test Unsent', status: 'unsent', sent_at: null })]
+  db.byName = [copy('c4', { person_name: 'ZZ Test Early', applied_contract_template_document_id: null, signing_body_html: '<p>First words.</p>', sent_at: '2026-09-02T16:00:00Z' })]
+})
+afterEach(() => cleanup())
+
+describe('a paper’s own page', () => {
+  it('History opens it in place of the list, and Back to the library brings the list back', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const page = await screen.findByTestId('contract-paper-history')
+    expect(within(page).getByRole('heading', { name: 'ZZ Test vendor secrecy' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add Contract' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the library' }))
+    expect(screen.queryByTestId('contract-paper-history')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add Contract' })).toBeTruthy()
+  })
+
+  it('reads the paper’s versions, the copies that name it and the copies with its name, and writes nothing', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    await screen.findByTestId('contract-paper-history-versions')
+    expect(db.reads.filter((r) => r.table !== 'users')).toEqual([
+      { table: 'contract_text_versions', filters: ['source_kind=contract_book', 'source_key=d1'] },
+      { table: 'person_contract_documents', filters: ['applied_contract_template_document_id=d1'] },
+      { table: 'person_contract_documents', filters: ['applied_contract_template_document_id is null', 'document_name=ZZ Test vendor secrecy'] },
+    ])
+    expect(db.writes).toEqual([])
+  })
+
+  it('Every version: newest first, the one that stands today, who saved it, and its words on a press', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-versions')).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.textContent).toContain('Version 2')
+    expect(rows[0]!.textContent).toContain('stands today')
+    expect(rows[0]!.textContent).toContain('Saved Nov 3, 2026 by Dana Whitlock')
+    expect(rows[0]!.textContent).toContain('The words changed.')
+    expect(rows[0]!.textContent).toContain('1 copy sent carries it')
+    expect(rows[1]!.textContent).toContain('Version 1')
+    expect(rows[1]!.textContent).not.toContain('stands today')
+    expect(rows[1]!.textContent).toContain('The paper as it stood when its history began.')
+    expect(rows[1]!.textContent).not.toContain('First words.')
+    fireEvent.click(screen.getByRole('button', { name: 'Open the words of Version 1' }))
+    expect(rows[1]!.textContent).toContain('First words.')
+    fireEvent.click(screen.getByRole('button', { name: 'Close the words of Version 1' }))
+    expect(rows[1]!.textContent).not.toContain('First words.')
+  })
+
+  it('Every copy sent: who it went to, its state and days, and the wording it carries; an unsent copy is not listed', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const rows = within(await screen.findByTestId('contract-paper-history-copies')).getAllByRole('listitem')
+    expect(rows.map((r) => r.querySelector('strong')?.textContent)).toEqual(['ZZ Test Supply', 'ZZ Test Person', 'ZZ Test Early'])
+    expect(rows[0]!.textContent).toContain('ZZ Test Signer signs')
+    expect(rows[0]!.textContent).toContain('Waiting to be signed')
+    expect(rows[0]!.textContent).toContain('words changed for this send')
+    expect(rows[1]!.textContent).toContain('Signed')
+    expect(rows[1]!.textContent).toContain('Nov 6, 2026')
+    expect(rows[1]!.textContent).toContain('Version 2')
+    // A copy made before copies named their paper is found by the paper's name, and matched by its words.
+    expect(rows[2]!.textContent).toContain('Version 1')
+    expect(screen.getByTestId('contract-paper-history-counts').textContent).toBe('3 copies, 1 signed, 2 waiting, 0 taken back or deleted')
+  })
+
+  it('a paper with no version and no copy says what fills each list, with its press', async () => {
+    db.versions = []
+    db.copies = []
+    db.byName = []
+    const onQuickSend = vi.fn()
+    open({ onQuickSend })
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    const page = await screen.findByTestId('contract-paper-history')
+    await waitFor(() => expect(page.textContent).toContain('No versions yet.'))
+    expect(page.textContent).toContain('No copies sent yet.')
+    fireEvent.click(within(page).getByRole('button', { name: 'Send to…' }))
+    expect(onQuickSend).toHaveBeenCalledWith('ZZ Test vendor secrecy')
+    fireEvent.click(within(page).getByRole('button', { name: 'Edit' }))
+    // The page closes and the paper's Edit form opens in the list.
+    expect(screen.queryByTestId('contract-paper-history')).toBeNull()
+    expect((screen.getByLabelText('Document name') as HTMLInputElement).value).toBe('ZZ Test vendor secrecy')
+  })
+
+  it('a read that fails says why and offers Try again', async () => {
+    db.fail = true
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'History ZZ Test vendor secrecy' }))
+    expect(await screen.findByText(/permission denied for table contract_text_versions/, {}, { timeout: 5000 })).toBeTruthy()
+    db.fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByTestId('contract-paper-history-versions')).toBeTruthy()
+  })
+
+  it('the window that loads a paper into a form has no History', () => {
+    open({ onPickEntry: () => {} })
+    expect(screen.queryByRole('button', { name: /^History/ })).toBeNull()
+  })
+})
