@@ -87,10 +87,10 @@ figure{margin:0 0 26px} figcaption{font-size:13px;color:#4b5563;margin:0 0 6px}
 .ed .caret { display: inline-block; width: 2px; height: 1.15em; background: #2563eb; vertical-align: text-bottom; margin: 0 1px; }
 .ed .box { font-family: inherit; font-size: 15px; line-height: 1.65; white-space: pre-wrap; color: var(--text-base); }
 
-/* a blank: a chip where it is written, an underlined value where it is read, amber by its name when nothing fills it (card #457, step 2) */
+/* a blank: one pill, three looks, the same on card #457's canvas: dashed where it is written, solid on the blue tint where it is filled, amber dashed with not set when nothing fills it */
 .ed .blank { display: inline-block; line-height: 1.35; padding: 0 6px; border-radius: 4px; border: 1px dashed var(--border-strong); background: var(--bg-muted); color: var(--text-700); white-space: nowrap; }
-.ed .blank.filled { border: 0; background: none; padding: 0; border-radius: 0; white-space: normal; color: var(--text-base); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.ed .blank.missing { border: 0; background: var(--bg-amber-tint); padding: 0 3px; border-radius: 3px; white-space: normal; color: var(--text-amber-900); text-decoration: underline; text-decoration-color: var(--text-amber-700); text-underline-offset: 3px; }
+.ed .blank.filled { border-style: solid; border-color: var(--border); background: var(--bg-blue-tint); color: var(--text-base); white-space: normal; }
+.ed .blank.missing { border-color: var(--text-amber-700); background: var(--bg-amber-tint); color: var(--text-amber-900); font-weight: 600; white-space: normal; }
 .ed .key { background: var(--bg-muted); color: var(--text-700); border-radius: 3px; }
 .ed .blank svg { vertical-align: -2px; margin-right: 3px; }
 
