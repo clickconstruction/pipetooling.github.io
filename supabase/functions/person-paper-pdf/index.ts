@@ -14,6 +14,7 @@
  * A paper that is out and not signed answers its PDF *as sent* (the contract editor's design of 2026-11-29, the
  * owner's pick 9): the same gate, the words on the row, no signature block, the day it went. It is drawn on each ask,
  * kept nowhere, and handed back as base64 with a file name, since the words of a paper that waits can still change.
+ * Its *For* line names who was to sign, beside who the paper is with (finding 603). The press writes no log.
  */
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -21,7 +22,8 @@ import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { paperMakesAnAsSentPdf, paperMakesAPdf, paperPdfOpener, paperPdfRefusal, type PaperPdfCaller } from '../_shared/personPaperPdf.ts'
-import { drawPaperPdfAsSent, ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, sentDayLabel, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { drawPaperPdfAsSentNamed } from '../_shared/personPaperAsSent.ts'
 
 const LINK_SECONDS = 120
 
@@ -86,7 +88,8 @@ serve(async (req) => {
     // change, so nothing is stored for it and no link is made.
     if (row.status === 'sent') {
       if (!paperMakesAnAsSentPdf(row)) return json({ error: 'This paper has no words of its own to print. Open its link instead.' }, 404)
-      const bytes = await drawPaperPdfAsSent(pdfLib as unknown as PdfLibLike, row, row.sent_at)
+      // Its *For* line names who was to sign, since a paper that waits has no signature block to say it (finding 603).
+      const bytes = await drawPaperPdfAsSentNamed(pdfLib as unknown as PdfLibLike, row, sentDayLabel(row.sent_at))
       const forWho = paperPdfForWords(row)
       return json({
         ok: true,
