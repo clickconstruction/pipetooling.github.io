@@ -51,6 +51,7 @@ export function ContractSendWindow({
   askSlot,
   seedRow,
   rowSite,
+  wordsSlot = null,
   wordingAsk = null,
   onClose,
   onRowWritten,
@@ -97,6 +98,11 @@ export function ContractSendWindow({
   seedRow?: (docId: string, signer: SendWindowSigner) => Promise<void>
   /** The site a roster sub's new paper names (punch list #439): written with the row, right before the email goes. */
   rowSite?: PaperSiteColumns
+  /**
+   * **Change the words for this send only** (the contract editor's change 6), drawn under what the paper asks. The
+   * caller owns it and hands the changed words in through the plan or its own write, as it owns the site line.
+   */
+  wordsSlot?: ReactNode
   /**
    * The copy this send lands on holds words that differ from the Contract library's today (the contract editor's
    * change 3). The window then says so and asks: **Send today's wording** rewrites that unsigned copy and sends it,
@@ -428,6 +434,7 @@ export function ContractSendWindow({
           </p>
         ) : null}
         {askSlot ? askSlot({ name: signerName, title: signerTitle, email, company }) : null}
+        {wordsSlot ? <div style={{ marginTop: '0.75rem' }}>{wordsSlot}</div> : null}
         <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
           <span style={{ fontWeight: 600 }}>Email subject (optional)</span>
           <input
