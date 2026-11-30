@@ -206,6 +206,10 @@ describe('Release of record: a check holds the release until the bank clears it'
     expect(document.querySelector('[data-lien-release-anyway-reason]')).toBeNull()
     expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('A leader, a controller or a dev can release it before the check clears.')
     expect(actions().every((b) => b.disabled)).toBe(true)
+    // Right under the three dead presses: when they open (v2.9092).
+    const why = document.querySelector('[data-lien-release-held-why]') as HTMLElement
+    expect(why.textContent).toBe('Print, download and save open Dec 2, once the check clears.')
+    expect(document.querySelector('[data-lien-release-actions]')!.nextElementSibling).toBe(why)
   })
 
   it.each(['master_technician', 'controller', 'dev'])('lets a %s release before the check clears once a reason is typed, and saves that reason under its own name', async (role) => {
@@ -251,6 +255,7 @@ describe('Release of record: a check holds the release until the bank clears it'
     expect(money().dataset.lienReleaseMoney).toBe('green')
     expect(money().textContent).toBe('Paid Nov 24 by check 1184.')
     expect(actions().every((b) => !b.disabled)).toBe(true)
+    expect(document.querySelector('[data-lien-release-held-why]')).toBeNull()
   })
 
   it('does not ask the bank about cash', () => {

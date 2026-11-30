@@ -398,6 +398,8 @@ export function buildLienTimelineFromWindow(src: {
   deskAffidavit?: LienWindowDeskAffidavit | null
   /** The leader a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), from the same opener; absent, the header reads *the leader*. */
   approver?: LienApprover | null
+  /** The bills read paid by a check the bank has not cleared (v2.9092): the day it clears, or null when no day is named yet. Absent, a paid job's release is owed now. */
+  releaseWaits?: { ymd: string | null } | null
 }): LienTimeline {
   const live = src.filings.filter((f) => f.job_id === src.job.id && f.voided_at == null)
   const sentMonths = new Map<string, string>()
@@ -449,6 +451,7 @@ export function buildLienTimelineFromWindow(src: {
     originalContractCompletedOn: null,
     releasedAt: releaseFiling ? (releaseFiling.filed_at ?? calendarYmdInAppTzFromIso(releaseFiling.created_at)) : null,
     paid: src.openBalance <= 0,
+    releaseWaits: src.releaseWaits ?? null,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: src.courtesy ?? undefined,
     approver: src.approver ?? null,

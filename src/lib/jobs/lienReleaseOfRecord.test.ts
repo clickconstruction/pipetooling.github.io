@@ -3,7 +3,7 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -90,6 +90,43 @@ describe('releaseMoneyGate', () => {
     const back = releaseMoneyBackWords({ recorded: false, payments: [applied], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], todayYmd: '2026-12-01' })
     expect(plainSentence(back ?? '')).toBe('Do not record this release. Check 01184 came back. The bank said insufficient funds.')
     for (const say of [posted.say, bare.say, back ?? '']) expect(say).not.toContain('0a1b2c3d')
+  })
+
+  it('says under the dead presses when they open, for each thing that holds them (v2.9092)', () => {
+    const why = (g: ReturnType<typeof gate>) => (g.pressWhy == null ? null : plainSentence(g.pressWhy))
+    // Money still open.
+    expect(why(gate({ open: 7420 }))).toBe('Print, download and save open once the payment is recorded.')
+    // A check at the bank with the bank's day, and one posted.
+    const atBank = gate({ payments: [check()], bank: [bank()] })
+    expect(why(atBank)).toBe('Print, download and save open Dec 2, once the check clears.')
+    expect(atBank.waitsUntilYmd).toBe('2026-12-02')
+    expect(why(gate({ payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-01' }))).toBe('Print, download and save open Dec 2, once the check clears.')
+    // No deposit to be found: the seven days from the day typed.
+    expect(why(gate({ payments: [check()], bank: [] }))).toBe('Print, download and save open Dec 1, once the check clears.')
+    // The bank named no day, sent it back, or could not read it.
+    expect(why(gate({ payments: [check()], bank: [bank({ bankDayYmd: null })] }))).toBe('Print, download and save open once the bank posts the check and it clears.')
+    const back = gate({ payments: [check()], bank: [bank({ status: 'failed', failureReason: 'Insufficient funds' })] })
+    expect(why(back)).toBe('Print, download and save open once a payment holds.')
+    expect(back.waitsUntilYmd).toBeNull()
+    // While the bank is asked, and when its read failed.
+    expect(why(gate({ payments: [check()], bank: undefined }))).toBe('Print, download and save open once the bank answers.')
+    expect(why(gate({ payments: [check()], bank: null }))).toBe('Print, download and save open once the bank’s record can be read.')
+    // Nothing holds it: no sentence.
+    expect(why(gate())).toBeNull()
+    expect(why(gate({ payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-02' }))).toBeNull()
+    for (const g of [gate({ open: 7420 }), atBank, back]) expect(plainWordsFailures(plainSentence(g.pressWhy ?? ''))).toEqual([])
+  })
+
+  it('tells the Lien window’s head whether the release waits on a check, by the tab’s own rule (v2.9092)', () => {
+    const facts = { open: 0, payments: [check()], todayYmd: TODAY }
+    expect(releaseWaitsOnCheck({ ...facts, bank: [bank()] })).toEqual({ ymd: '2026-12-02' })
+    // While the bank is asked there is no day yet, and the head still does not say to file it.
+    expect(releaseWaitsOnCheck({ ...facts, bank: undefined })).toEqual({ ymd: null })
+    // Cleared, cash, money still open, or the funds confirmed: nothing waits on a check.
+    expect(releaseWaitsOnCheck({ ...facts, todayYmd: '2026-12-02', bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })] })).toBeNull()
+    expect(releaseWaitsOnCheck({ ...facts, payments: [check({ payment_type: 'Cash', reference_number: null })], bank: [] })).toBeNull()
+    expect(releaseWaitsOnCheck({ ...facts, open: 7420, bank: [bank()] })).toBeNull()
+    expect(releaseWaitsOnCheck({ ...facts, bank: [bank()], funds: { by: 'u1', name: 'Sam', at: '2026-11-24T18:00:00Z', note: '' } })).toBeNull()
   })
 
   it('is green the day the bank clears the check', () => {

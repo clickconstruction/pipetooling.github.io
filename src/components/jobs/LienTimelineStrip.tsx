@@ -255,6 +255,9 @@ function moveLook(move: LienTimelineMove, voice: LienTimelineVoice = 'office'): 
       return { word: 'the owner', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', border: 'transparent' }
     case 'county':
       return { word: 'county', color: 'var(--text-700)', background: 'var(--bg-subtle)', border: 'var(--border)' }
+    case 'bank':
+      // A release that waits on a check (v2.9092): the bank's, in the amber of a thing that is not ours to hurry.
+      return { word: 'the bank', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', border: 'transparent' }
     default:
       return { word: voice === 'firm' ? 'you' : 'counsel', color: 'var(--text-700)', background: 'var(--bg-subtle)', border: 'var(--border)' }
   }

@@ -34,7 +34,7 @@ import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
 import { ymdAddDays } from '../../utils/dateUtils'
 import { formatYmdMonthDay } from './billedExpectedPay'
-import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck } from './checkCleared'
+import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckAnswer } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
 import { lastPayment, payWayWords, releaseForAffidavit, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
 import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
@@ -53,6 +53,9 @@ export const RELEASE_OF_RECORD_WORDS = {
   /** Said in place of the press to someone who may not release with money still open (v2.8740). */
   anywayOpenWho: 'A leader, a controller or a dev can release it with money still open.',
   asking: 'Asking the bank about it.',
+  pressWhyOpen: 'Print, download and save open once the payment is recorded.',
+  pressWhyAsking: 'Print, download and save open once the bank answers.',
+  pressWhyBankUnread: 'Print, download and save open once the bank’s record can be read.',
   bankUnread: 'The bank’s record could not be read. Open this tab again.',
   saved: 'This release is saved. Sign it before a notary. Then record it at the county.',
   stampHead: 'The county’s stamp',
@@ -109,6 +112,10 @@ export type ReleaseMoneyGate = {
    * nothing holds the release.
    */
   anyway: 'offered' | 'not_yours' | null
+  /** While it holds: one sentence for under the dead presses, saying when they open, with its day marked (v2.9092). */
+  pressWhy?: string
+  /** While a check holds it: the day the check clears, when the bank names one or the app counts one. Null when none is known. */
+  waitsUntilYmd?: string | null
 }
 
 /** True when the tab needs the bank's check deposits: the bills read paid, last by a check of the last sixty days. */
@@ -131,7 +138,7 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
     // Money still open: the typed reason lifts the hold for the three who may release it anyway, and for no one else.
     return anyway && input.mayReleaseAnyway
       ? { hold: false, tone: 'amber', say: `${money} is still open on this job’s bills. The release goes out anyway.`, why: 'open', anyway: 'offered' }
-      : { hold: true, tone: 'red', say: `${money} is still open on this job’s bills. Record the payment first.`, why: 'open', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours' }
+      : { hold: true, tone: 'red', say: `${money} is still open on this job’s bills. Record the payment first.`, why: 'open', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
   }
   const paid = lastPayment(input.payments)
   if (!paid) return { hold: false, tone: 'green', say: 'The bills read paid.', why: null, anyway: null }
@@ -141,17 +148,36 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
   const way = payWayWords(paid, deposit)
   const said = `Paid ${val('day', formatYmdMonthDay(ymd))}${way ? ` by ${val('way', way)}` : ''}.`
   // A check that has not cleared: the same three, and no one else.
-  const held = (words: string, waits: string, tone: 'red' | 'amber'): ReleaseMoneyGate =>
+  const held = (words: string, waits: string, tone: 'red' | 'amber', pressWhy: string, waitsUntilYmd: string | null = null): ReleaseMoneyGate =>
     anyway && input.mayReleaseAnyway
       ? { hold: false, tone: 'amber', say: `${said} ${words} The release goes out anyway.`, why: 'check', anyway: 'offered' }
-      : { hold: true, tone, say: [said, words, waits].filter(Boolean).join(' '), why: 'check', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours' }
-  if (!input.bank && releaseNeedsBank(open, input.payments, input.todayYmd)) return held(input.bank === null ? RELEASE_OF_RECORD_WORDS.bankUnread : RELEASE_OF_RECORD_WORDS.asking, '', 'amber')
+      : { hold: true, tone, say: [said, words, waits].filter(Boolean).join(' '), why: 'check', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', pressWhy, waitsUntilYmd }
+  if (!input.bank && releaseNeedsBank(open, input.payments, input.todayYmd)) return held(input.bank === null ? RELEASE_OF_RECORD_WORDS.bankUnread : RELEASE_OF_RECORD_WORDS.asking, '', 'amber', input.bank === null ? RELEASE_OF_RECORD_WORDS.pressWhyBankUnread : RELEASE_OF_RECORD_WORDS.pressWhyAsking)
   const answer = paymentCheckAnswer(paid, input.bank ?? [], input.todayYmd)
   if (answer.cleared) return { hold: false, tone: 'green', say: said, why: null, anyway: null }
   // The bank confirmed the funds, on a leader's, a controller's or a dev's word (#435, piece 4): the release may go, unless the check came back.
   if (input.funds && answer.state !== 'came_back' && answer.state !== 'unread') return { hold: false, tone: 'green', say: `${said} ${fundsConfirmedWords(input.funds)}`, why: null, anyway: null }
   const words = checkAnswerWords(answer, checkName(paymentCheckNumber(paid, answer.check)))
-  return held(words.say, `The release waits ${words.wait}.`, words.tone === 'red' ? 'red' : 'amber')
+  return held(words.say, `The release waits ${words.wait}.`, words.tone === 'red' ? 'red' : 'amber', releasePressWhy(answer), words.wait === 'until then' ? answer.clearsYmd : null)
+}
+
+/** Under the dead presses while a check holds the release (v2.9092): when they open, in one sentence. */
+function releasePressWhy(answer: CheckAnswer): string {
+  const opens = 'Print, download and save open'
+  if (answer.state === 'came_back') return `${opens} once a payment holds.`
+  if (answer.state === 'unread') return `${opens} once the check is deposited again and clears.`
+  if ((answer.state === 'posted' || answer.state === 'at_bank' || answer.state === 'no_deposit') && answer.clearsYmd) return `${opens} ${val('day', formatYmdMonthDay(answer.clearsYmd))}, once the check clears.`
+  return `${opens} once the bank posts the check and it clears.`
+}
+
+/**
+ * For the Lien window's head (v2.9092): whether the release this job owes waits on a check the bank has not cleared,
+ * and until when. The same rule as the tab's own gate, read for someone who may not release early, so the head and
+ * the tab cannot disagree. Null when nothing holds it, or when money still open does (the head then reads unpaid).
+ */
+export function releaseWaitsOnCheck(input: { open: number; payments: ReadonlyArray<LienPayoffPayment>; todayYmd: string; bank?: ReadonlyArray<BankCheck> | null; funds?: FundsConfirmed | null }): { ymd: string | null } | null {
+  const gate = releaseMoneyGate({ ...input, anywayReason: '', mayReleaseAnyway: false })
+  return gate.hold && gate.why === 'check' ? { ymd: gate.waitsUntilYmd ?? null } : null
 }
 
 /**
