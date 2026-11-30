@@ -6,6 +6,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import {
   buildDevelopmentJobCountMap,
+  defaultGcSavedWords,
   developmentUnarchiveClash,
   sortDevelopmentsForSettings,
   validateNewDevelopmentName,
@@ -204,7 +205,14 @@ export default function DevelopmentsSettingsBlock() {
         <td style={{ ...cellStyle, minWidth: '11rem' }}>
           <select
             value={row.gc_customer_id ?? ''}
-            onChange={(e) => void updateRow(row.id, { gc_customer_id: e.target.value || null })}
+            onChange={(e) => {
+              // The pick saves as it changes, so it says so once it is kept (finding 592).
+              const gcId = e.target.value || null
+              const gcName = gcId ? (customers.find((c) => c.id === gcId)?.name ?? null) : null
+              void updateRow(row.id, { gc_customer_id: gcId }).then((kept) => {
+                if (kept) showToast(defaultGcSavedWords(name, gcName), 'success')
+              })
+            }}
             disabled={busy}
             aria-label={`Default GC for ${name}`}
             style={{ width: '100%', padding: '0.3rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem', background: 'var(--surface)', color: 'inherit' }}
