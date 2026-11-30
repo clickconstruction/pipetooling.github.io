@@ -34,8 +34,8 @@ export type PersonPaperSendInput = {
   intro?: string
 }
 
-/** A copy's row as far as its blanks read it: the columns the functions' own helper reads (`paperBlankValues.ts`). */
-type BlankHoldRow = {
+/** A copy's row as far as its blanks read it: the columns the functions' own helper reads (`paperBlankValues.ts`). A row not yet made is these columns as it would be written. */
+export type BlankHoldRow = {
   signing_body_html: string | null
   signing_body_format: string | null
   person_name: string | null
@@ -57,7 +57,7 @@ const BLANK_HOLD_COLUMNS = 'signing_body_html, signing_body_format, person_name,
  * door. `skip` leaves out the blanks a caller cannot judge yet: a row written before the window's boxes are known
  * leaves the signer's to the send. Throws when a value cannot be read, so nothing is sent on a guess.
  */
-async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<BlankSource> = []): Promise<string | null> {
+export async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<BlankSource> = []): Promise<string | null> {
   const held = blanksIn(row.signing_body_html)
   if (held.length === 0) return null
   if (!PLAIN_BLANKS_ARE_FILLED) return BLANK_WORDS.holdSend
