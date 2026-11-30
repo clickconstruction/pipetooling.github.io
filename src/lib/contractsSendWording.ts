@@ -11,6 +11,9 @@
  * **Send today's wording** is the first press. It rewrites that one unsigned copy from the library, as the `fill`
  * plan does, and sends the same row. **Send it as it went** is the send as it always was.
  *
+ * Two doors ask: **Send a paper**, which holds everyone's papers (`quickSendWordingAskFor`), and a paper's own
+ * **Send again** on Documents → Agreements, which reads the one copy (`wordingAskForCopy`).
+ *
  * Pure: no React, no supabase.
  */
 import { resolveQuickSendSource, type QuickSendBookRow, type QuickSendPersonRow, type QuickSendPlan, type QuickSendSource } from './contractsQuickSend'
@@ -67,6 +70,19 @@ export function quickSendWordingAskFor(input: {
   const existing = input.personDocuments.find((d) => d.id === id) ?? null
   if (!existing || existing.document_name !== input.documentName) return null
   return quickSendWordingAsk({ existing, source: resolveQuickSendSource({ documentName: input.documentName, templateDocuments: input.templateDocuments, personDocuments: [] }) })
+}
+
+/** What a paper's own line reads of one copy to ask about it: its name, where it stands and its words. */
+export type WordingCopy = Pick<QuickSendPersonRow, 'id' | 'document_name' | 'status' | 'signing_body_html' | 'signing_body_format'>
+
+/**
+ * The ask for one copy read by itself: a paper's own **Send again** holds that copy and no list of everyone's papers.
+ * `templateDocuments` are the library's papers of the copy's name. The same rule answers as for **Send a paper**.
+ */
+export function wordingAskForCopy(input: { copy: WordingCopy | null | undefined; templateDocuments: readonly QuickSendBookRow[] }): QuickSendWordingAsk | null {
+  const { copy } = input
+  if (!copy) return null
+  return quickSendWordingAsk({ existing: copy, source: resolveQuickSendSource({ documentName: copy.document_name, templateDocuments: input.templateDocuments, personDocuments: [] }) })
 }
 
 /** The line and the two presses, in the order they are drawn. */

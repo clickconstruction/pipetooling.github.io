@@ -86,7 +86,7 @@ The person gets an email with a new signing link. The link sent before stops wor
 
 A paper's words can change in the Contract library after someone was sent a copy. Their unsigned copy keeps the words it had.
 
-Send that paper to them again from **Send a paper**. The email window says the copy they hold has older words. Two buttons take the place of the one.
+Send that paper to them again. Use **Send a paper**, or press **Send again** on the paper's line. The email window says the copy they hold has older words. Two buttons take the place of the one.
 
 - {{button:blue|Send today’s wording}} puts the library's words on their copy. Then it sends that copy.
 - {{button:outline|Send it as it went}} sends their copy with the words it had.
