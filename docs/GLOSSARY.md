@@ -7723,6 +7723,17 @@ Since v2.7159 an answer may be a **price of the site's own** (`on_site_prices`: 
 an open row lists **Priced here**.
 Since v2.7165 a press on Worth shows the chips **No price**, **An old price** (older than 90 days) and **Left out**, and the window also walks the old prices against newer bills.
 
+### Documents page tabs (v2.9037)
+
+The Documents page's two rows: four tabs, and under the open one its pills.
+**Records** holds Search, Estimates, Bids, Jobs and Supply invoices.
+**Signatures** holds Agreements, Document builder and Sent copies.
+**Photos & maps** holds Photos and Painted maps.
+**Company** holds Company documents and Where files go.
+Each pill is one of the twelve tabs the page had in one row, and draws what that tab drew.
+The ids in `?tab=` did not change, so every link still lands, and no role gate moved.
+Every label is in [`documentsPageTab.ts`](../src/lib/documentsPageTab.ts), and the rows are [`DocumentsTabRows.tsx`](../src/components/documents/DocumentsTabRows.tsx).
+
 ### Where files go (punch list #211)
 The office's Documents tab for a job's Google Drive folders (v2.6056 the settings and the function's verbs, v2.6057 the tab): where the app files under and how a job's folder is named, set by the office with no deploy.
 The **jobs root** is the Drive folder every job's and bid's folder is made under (`app_settings.drive_jobs_root_folder_id`;
