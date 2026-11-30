@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { MapLayerChoice } from '../../lib/map/googleMapType'
 import { mapTimeButtonLabel } from '../../lib/map/mapTime'
 import type { MapTime } from '../../hooks/useMapTime'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 const press: CSSProperties = { border: 'none', padding: '0.35rem 0.55rem', cursor: 'pointer', font: 'inherit', fontSize: '0.75rem', fontWeight: 700, background: 'var(--surface)', color: 'var(--text-strong)', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }
 const pressOn: CSSProperties = { ...press, background: 'var(--text-strong)', color: 'var(--surface)' }
@@ -26,8 +27,9 @@ function ClockIcon() {
  */
 export function MapViewControl({ layer, onLayer, time, isMobile, satelliteLabel = 'Satellite', style }: { layer: MapLayerChoice; onLayer: (layer: MapLayerChoice) => void; time?: MapTime | null; isMobile: boolean; /** What this map calls its photograph: a painted map says *From above*. */ satelliteLabel?: string; style?: CSSProperties }) {
   const inTime = time?.on === true
-  // A phone's presses are a finger tall: these sit on maps a crew reads on site.
-  const tall: CSSProperties = isMobile ? { minHeight: 34 } : {}
+  // A phone's presses are a fingertip tall: these sit on maps a crew reads on site. They stood 34, which drew 36
+  // with the box's border (finding 642, on a painted map's shared page).
+  const tall: CSSProperties = isMobile ? { minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
   return (
     // Over the map's own controls (Leaflet's sit at 800 to 1000, Google's far lower), inside the map's own stacking box.
     <div data-map-view-control style={{ position: 'absolute', zIndex: 1001, right: 8, top: 8, display: 'flex', gap: 6, ...style }}>
