@@ -37,7 +37,7 @@ function fakeAdmin(tables: Record<string, (filters: Record<string, unknown>) => 
   return { admin: { from }, reads }
 }
 
-const copy = (over: Row = {}): Row => ({ id: 'pcd-1', status: 'sent', signing_body_html: BODY, signing_body_format: 'html', person_name: 'ZZ Test Supply', party_name: 'ZZ Test Supply Co.', signer_name: 'Lena Park', signer_title: 'Branch manager', job_required_paper_id: null, site_address_key: 'zz test site key', site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: false, blank_values: null, ...over })
+const copy = (over: Row = {}): Row => ({ id: 'pcd-1', status: 'sent', signing_body_html: BODY, signing_body_format: 'html', person_name: 'ZZ Test Supply', party_name: 'ZZ Test Supply Co.', signer_name: 'Lena Park', signer_title: 'Branch manager', job_required_paper_id: null, site_address_key: 'zz test site key', site_development_id: null, site_address: '118 Old Quarry Trl, Sampleton, TX', site_prints_address: false, blank_values: null, ...over })
 
 describe('the kernel the functions carry', () => {
   it('is the app’s own, byte for byte', () => {
@@ -83,6 +83,31 @@ describe('what a copy’s blanks read', () => {
     expect(await blankValuesNow(admin, copy({ site_prints_address: true }), held)).toEqual({ site_address: '118 Old Quarry Trl, Sampleton, TX', signer_name: 'Lena Park', signer_title: 'Branch manager' })
     expect(await blankValuesNow(admin, copy({ signer_name: null, signer_title: null }), held)).toEqual({ signer_name: 'ZZ Test Supply Co.' })
     expect(await blankValuesNow(admin, copy({ signer_name: null, party_name: null }), held)).toMatchObject({ signer_name: 'ZZ Test Supply' })
+  })
+
+  it('never prints the stored name a party’s paper or a trade company’s is filed under', async () => {
+    const held = blanksIn('{signer_name}')
+    const { admin } = fakeAdmin({})
+    const nobody = { signer_name: null, party_name: null }
+    expect(await blankValuesNow(admin, copy({ ...nobody, person_name: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11' }), held)).toEqual({})
+    expect(await blankValuesNow(admin, copy({ ...nobody, person_name: 'gc-company:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11' }), held)).toEqual({})
+    // The office named the signer, or the party has a name: that is what prints.
+    expect(await blankValuesNow(admin, copy({ person_name: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11' }), held)).toEqual({ signer_name: 'Lena Park' })
+    expect(await blankValuesNow(admin, copy({ signer_name: null, person_name: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11' }), held)).toEqual({ signer_name: 'ZZ Test Supply Co.' })
+    // With nobody to name, the blank has no value and the paper is not ready.
+    const { admin: a2 } = fakeAdmin({ person_contract_documents: () => copy({ ...nobody, person_name: 'party:3f0e7a52-1c7e-4a57-9a55-2f6b8f1d0c11', signing_body_html: 'Signed by {signer_name}.' }) })
+    expect((await paperBlanksFor(a2, 'pcd-1')).missing.map((b) => b.key)).toEqual(['signer_name'])
+  })
+
+  it('reads the site a copy names as a development, when its secrecy is on', async () => {
+    const { admin, reads } = fakeAdmin({
+      person_contract_documents: () => copy({ site_address_key: null, site_address: null, site_development_id: 'dev-4' }),
+      site_secrecy: (f) => (f.development_id === 'dev-4' && f['turned_off_at:is'] === null ? SITE : null),
+    })
+    const got = await paperBlanksFor(admin, 'pcd-1')
+    expect(got.missing).toEqual([])
+    expect(got.values.code_name).toBe('Sample Site A')
+    expect(reads.map((r) => r.table)).toEqual(['person_contract_documents', 'site_secrecy'])
   })
 
   it('a signed copy reads the values kept with its signature, and nothing of today’s site', async () => {

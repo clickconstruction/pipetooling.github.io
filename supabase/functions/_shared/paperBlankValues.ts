@@ -8,12 +8,18 @@
  *
  *   - a copy that is signed reads the values kept with its signature (`person_contract_documents.blank_values`);
  *   - a copy not yet signed reads them now: the signer from the copy, the site's code name and contact from the
- *     site's secrecy row (`site_secrecy`, by the required paper's site or by the copy's own site address).
+ *     site's secrecy row (`site_secrecy`, by the required paper's site, else by the site the copy names: an address
+ *     or a development).
+ *
+ * The signer's name is the one the office named, else the outside party, else the person the paper is filed under.
+ * A party's paper and a trade company's are filed under a stored name (`party:…`, `gc-company:…`), which is never
+ * printed: with nobody named, the blank has no value.
  *
  * A blank with no value makes the paper *not ready*: the page shows nothing to sign and the signing stores nothing.
  * So nobody signs words that show braces. Two blanks have no source yet and so hold any paper that carries them: the
  * company's legal name, and the day the base agreement was signed (card #457's step 3).
  */
+import { filedSignerName } from './paperSigner.ts'
 import { blanksIn, fillPlainBlanks, type PlainBlank } from './plainPaperBlanks.ts'
 
 type Result = PromiseLike<{ data: unknown; error: unknown }>
@@ -34,7 +40,7 @@ export interface PaperBlanks {
   missing: PlainBlank[]
 }
 
-const COLUMNS = 'id, status, signing_body_html, signing_body_format, person_name, party_name, signer_name, signer_title, job_required_paper_id, site_address_key, site_address, site_prints_address, blank_values'
+const COLUMNS = 'id, status, signing_body_html, signing_body_format, person_name, party_name, signer_name, signer_title, job_required_paper_id, site_address_key, site_development_id, site_address, site_prints_address, blank_values'
 const word = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 const bag = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
@@ -44,7 +50,12 @@ async function one(q: Result): Promise<Record<string, unknown> | null> {
   return data == null ? null : bag(data)
 }
 
-/** The site's row a copy's blanks read: the required paper's own site first, then the site the copy names by address. */
+/**
+ * The site's row a copy's blanks read: the required paper's own site first, then the site the copy names, by its
+ * address or as a development. A copy names one or the other, never both (the table's check). Only a site whose
+ * secrecy is on is read. A copy that names an address inside a development whose secrecy is on the development is
+ * not matched here: it reads no site.
+ */
 async function siteFor(admin: BlankAdmin, doc: Record<string, unknown>): Promise<Record<string, unknown> | null> {
   const select = 'code_name, contact_name, contact_phone'
   const paperId = word(doc.job_required_paper_id)
@@ -55,6 +66,8 @@ async function siteFor(admin: BlankAdmin, doc: Record<string, unknown>): Promise
   }
   const key = word(doc.site_address_key)
   if (key) return await one(admin.from('site_secrecy').select(select).eq('address_key', key).is('turned_off_at', null).maybeSingle())
+  const development = word(doc.site_development_id)
+  if (development) return await one(admin.from('site_secrecy').select(select).eq('development_id', development).is('turned_off_at', null).maybeSingle())
   return null
 }
 
@@ -64,7 +77,7 @@ export async function blankValuesNow(admin: BlankAdmin, doc: Record<string, unkn
   const set = (key: string, value: string) => {
     if (value && held.some((b) => b.key === key)) out[key] = value
   }
-  set('signer_name', word(doc.signer_name) || word(doc.party_name) || word(doc.person_name))
+  set('signer_name', word(doc.signer_name) || word(doc.party_name) || (filedSignerName(typeof doc.person_name === 'string' ? doc.person_name : null) ?? ''))
   set('signer_title', word(doc.signer_title))
   if (doc.site_prints_address === true) set('site_address', word(doc.site_address))
   if (held.some((b) => b.key === 'code_name' || b.key === 'site_contact_name' || b.key === 'site_contact_phone')) {

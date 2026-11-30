@@ -15,10 +15,12 @@
  * stay as the library's, and the values sit beside them.
  *
  * **Nobody signs a paper that shows braces.** Until the signer's page, the signing and the PDF fill blanks
- * (`PLAIN_BLANKS_ARE_FILLED`), a paper that holds a blank is held at the send (`sendHoldForBlanks`) and the signing
- * page refuses to show it (`showsUnfilledBlank`).
+ * (`PLAIN_BLANKS_ARE_FILLED`, the app's own switch in `plainBlanksLive.ts`), a paper that holds a blank is held at
+ * the send (`sendHoldForBlanks`) and the signing page refuses to show it (`showsUnfilledBlank`).
  *
- * This file is copied to the edge functions when they fill blanks. Keep it free of imports.
+ * This file is copied to the edge functions that fill blanks (`supabase/functions/_shared/plainPaperBlanks.ts`, held
+ * byte for byte by a test), so a change here is a change to each of them and owes their deploys. Keep it free of
+ * imports, and keep what only the app decides, the switch above among it, out of it.
  */
 
 /** Where a blank's value comes from, and so where a person goes to set one that is missing. */
@@ -45,9 +47,6 @@ export const PLAIN_BLANKS: readonly PlainBlank[] = [
   { key: 'site_contact_phone', label: 'The site contact’s phone', says: 'That contact’s phone number.', source: 'site' },
   { key: 'base_signed_on', label: 'The day the base was signed', says: 'The day this person signed the base agreement.', source: 'base' },
 ] as const
-
-/** Whether the signer's page, the signing and the PDF fill blanks yet. While false, a paper with a blank is not sent. */
-export const PLAIN_BLANKS_ARE_FILLED = false
 
 const BY_KEY = new Map(PLAIN_BLANKS.map((b) => [b.key, b]))
 /** A key in braces, as a built paper's clause writes one. */
@@ -163,10 +162,10 @@ export function blankPieces(text: string | null | undefined, values: BlankValues
 }
 
 /**
- * Why a paper with these words cannot be sent now, or null. While no page fills blanks, any blank holds the send.
- * Once they are filled, a blank with no value holds it, named.
+ * Why a paper with these words cannot be sent now, or null. `filled` says whether the signer's page fills blanks yet:
+ * while it does not, any blank holds the send. Once it does, a blank with no value holds it, named.
  */
-export function sendHoldForBlanks(body: string | null | undefined, values: BlankValues = {}, filled: boolean = PLAIN_BLANKS_ARE_FILLED): string | null {
+export function sendHoldForBlanks(body: string | null | undefined, values: BlankValues, filled: boolean): string | null {
   const held = blanksIn(body)
   if (held.length === 0) return null
   if (!filled) return BLANK_WORDS.holdSend
