@@ -57,7 +57,7 @@ describe('personInitial', () => {
 describe('isTwinEmail', () => {
   it('recognises the twins domain and nothing else', () => {
     expect(isTwinEmail('twin-estimator-2@twins.pipetooling.local')).toBe(true)
-    expect(isTwinEmail('wendi@clickplumbing.com')).toBe(false)
+    expect(isTwinEmail('perla@clickplumbing.example')).toBe(false)
     expect(isTwinEmail(null)).toBe(false)
   })
 })

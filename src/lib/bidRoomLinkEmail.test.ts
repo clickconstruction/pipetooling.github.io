@@ -30,7 +30,7 @@ const base: BidRoomLinkEmailInput = {
   brandImageUrl: 'https://clicktooling.com/brand/click-plum.png',
   revNumber: 1,
   revNote: null,
-  sender: { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com', phone: '(512) 555-0142' },
+  sender: { name: 'Wendi Douglas', email: 'perla@clickplumbing.example', phone: '(512) 555-0142' },
   dateLabel: 'Sept 3, 2026',
 }
 
@@ -66,7 +66,7 @@ describe('buildBidRoomLinkEmail (v2.2729 letterhead)', () => {
   })
   it('signature + reply-to come from the sender; none without one', () => {
     const m = buildBidRoomLinkEmail(base)
-    expect(m.replyTo).toBe('wendi@clickplumbing.com')
+    expect(m.replyTo).toBe('perla@clickplumbing.example')
     expect(m.html).toContain('Wendi Douglas')
     expect(m.html).toContain('(512) 555-0142')
     const anon = buildBidRoomLinkEmail({ ...base, sender: null })

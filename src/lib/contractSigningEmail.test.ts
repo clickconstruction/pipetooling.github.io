@@ -20,7 +20,7 @@ const base: ContractSigningEmailInput = {
   sentYmd: '2026-09-04',
   subjectOverride: '',
   introPlain: '',
-  sender: { name: 'Robert Douglas', email: 'robert@clickplumbing.com' },
+  sender: { name: 'Robert Douglas', email: 'corin@clickplumbing.example' },
   portalUrl: 'https://my.clickplumbing.com/misses-taunya-testing',
   officePhone: null,
 }
@@ -31,7 +31,7 @@ describe('buildContractSigningEmail', () => {
     expect(m.subject).toBe('Please sign: Master Subcontract Agreement · Click Plumbing and Electrical')
     expect(m.subject).not.toContain('Taunya')
     expect(m.fromName).toBe('Click Plumbing and Electrical')
-    expect(m.replyTo).toBe('robert@clickplumbing.com')
+    expect(m.replyTo).toBe('corin@clickplumbing.example')
   })
 
   it('renders the paper: wordmark, the document, the sender, three steps, the button, expiry, portal band, Spanish line', () => {

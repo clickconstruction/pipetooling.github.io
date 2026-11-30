@@ -16,7 +16,7 @@ import JobContractModal from './JobContractModal'
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: 'dev' }), useOptionalAuth: () => ({ user: { id: 'u1' }, role: 'dev', profileName: 'Rosa' }) }))
 vi.mock('../../lib/physicalInvoiceIssuer', () => ({
   fetchPhysicalInvoiceIssuerFromAppSettings: () => Promise.resolve(),
-  getPhysicalInvoiceIssuerForDocument: () => ({ companyName: 'Click', addressText: '', phone: '', email: 'office@clickplumbing.com', tagline: '', licenseLine: '' }),
+  getPhysicalInvoiceIssuerForDocument: () => ({ companyName: 'Click', addressText: '', phone: '', email: 'office@clickplumbing.example', tagline: '', licenseLine: '' }),
 }))
 vi.mock('../estimates/CustomerAcceptanceRecordBody', () => ({
   CustomerAcceptanceRecordBody: () => <div data-testid="acceptance-body-stub">acceptance record</div>,
