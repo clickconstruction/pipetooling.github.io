@@ -50,7 +50,7 @@ import { SigningLinkCode } from './SigningLinkCode'
 /** What the window calls, so a test can stand in for the functions and the tables. */
 export interface SigningCodeWindowIo {
   readFacts(site: PaperSite | null, userId: string | null | undefined): Promise<CodePaperFacts>
-  make(input: { bookDocumentId: string; site: PaperSite | null }): Promise<ShownCode>
+  make(input: { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }): Promise<ShownCode>
   end(codeId: string, leaving?: boolean): Promise<void>
   witness(codeId: string): Promise<number>
   read(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }>
@@ -108,6 +108,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   const codeRef = useRef<ShownCode | null>(null)
   const endedRef = useRef(false)
   const making = useRef(false)
+  /** The library as last read, for the press that makes a code before the next draw. */
+  const factsRef = useRef<CodePaperFacts | null>(null)
   const mounted = useRef(true)
 
   const picks = useMemo(() => (facts ? codePaperChoices(facts.book) : { usable: [], held: [] }), [facts])
@@ -135,7 +137,9 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
       try {
         // A paper changed in place: the code shown for the paper before ends, and a new one is made.
         endNow()
-        const next = await io.make({ bookDocumentId: picked.id, site })
+        // The paper's words go with it, so a blank with no value for this site is said before any code is made.
+        const words = factsRef.current?.book.find((r) => r.id === picked.id)
+        const next = await io.make({ bookDocumentId: picked.id, site, body: words?.book_body_html ?? null, format: words?.book_body_format ?? null })
         if (!mounted.current) {
           void io.end(next.codeId)
           return
@@ -171,6 +175,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
       try {
         const read = await io.readFacts(site, userId)
         if (!mounted.current) return
+        factsRef.current = read
         setFacts(read)
         const { usable } = codePaperChoices(read.book)
         const start = codePaperStart({ book: read.book, usable, siteAsksId: read.siteAsksId, lastShownId: read.lastShownId })

@@ -30,7 +30,7 @@ const world = {
   lastShownId: null as string | null,
   papers: [] as CodePaperRow[],
   code: { ends_at: '', ended_at: null as string | null, papers_made: 0 },
-  made: [] as Array<{ bookDocumentId: string; site: PaperSite | null }>,
+  made: [] as Array<{ bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }>,
   ended: [] as Array<{ codeId: string; leaving: boolean }>,
   witnessed: [] as string[],
   takenBack: [] as string[],
@@ -97,7 +97,8 @@ describe('one press, then the code', () => {
   it('makes a code at once for the only secrecy paper and the job’s site, with no pick', async () => {
     open()
     expect(await shown()).toBeTruthy()
-    expect(world.made).toEqual([{ bookDocumentId: 'b-secrecy', site: SITE }])
+    // The paper's words go with the ask, so a blank with no value for this site is said before a code is made.
+    expect(world.made).toEqual([{ bookDocumentId: 'b-secrecy', site: SITE, body: '<p>The words.</p>', format: 'html' }])
     const text = win().textContent ?? ''
     expect(text).toContain('Site secrecy agreement')
     expect(text).toContain('118 Old Quarry Trl, Sampleton, TX')
@@ -144,6 +145,15 @@ describe('one press, then the code', () => {
     open()
     const pick = await screen.findByTestId('signing-code-pick')
     expect(pick.textContent).toContain('The Contract library holds no paper a code can carry yet. Add a paper there first.')
+  })
+
+  it('says in the send’s own words when a blank has no value for this site, and makes no code', async () => {
+    world.failMake = 'This paper has a blank with no value yet. Set the code name on the site’s panel.'
+    open()
+    const failed = await screen.findByTestId('signing-code-failed')
+    expect(failed.textContent).toContain('Set the code name on the site’s panel.')
+    expect(world.made).toEqual([])
+    expect(screen.queryByRole('img', { name: /Signing code for / })).toBeNull()
   })
 
   it('says why a code could not be made, and tries again', async () => {

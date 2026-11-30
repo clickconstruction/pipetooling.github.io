@@ -59,7 +59,9 @@ Press the paper's name beside **Paper**. Pick another paper and press **Keep**. 
 
 The window asks **Which paper?** when the app cannot tell which paper you want.
 
-Any paper you can send can go off a code, a form too. A paper with a blank left to fill cannot go yet.
+Any paper you can send can go off a code, a form too.
+
+A paper with a blank needs the blank's value first. The window says which blank has none and where to set it.
 
 ## When their phone has no signal
 

@@ -7,7 +7,6 @@ import { plainSentence } from '../valuesInPlace'
 import { plainWordsFailures } from '../plainWords'
 import { paperSiteColumns } from '../addresses/paperSite'
 import type { BookPaperRow } from '../jobs/jobPapers'
-import { BLANK_WORDS } from './plainPaperBlanks'
 import { SIGNING_CODE_WORDS, signingCodeNoWords } from '../../../supabase/functions/_shared/signingCode'
 import { quickSendNoContentWords } from '../contractsQuickSend'
 import {
@@ -77,6 +76,7 @@ describe('the papers a code can carry', () => {
 
   it('are any of the library’s papers a send can send, a form and a link among them, each at its newest copy, by name', () => {
     expect(usable).toEqual([
+      { id: 'b-blank', name: 'Blank paper', secrecy: true },
       { id: 'b-link', name: 'Linked paper', secrecy: false },
       { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true },
       { id: 'b-nda', name: 'Vendor NDA', secrecy: false },
@@ -84,9 +84,8 @@ describe('the papers a code can carry', () => {
     ])
   })
 
-  it('leaves off an empty paper, a paper with a blank and one built from a job’s settings, each with the reason', () => {
+  it('leaves off an empty paper and one built from a job’s settings, each with the reason, and offers a paper with a blank', () => {
     expect(held).toEqual([
-      { name: 'Blank paper', why: BLANK_WORDS.holdSend },
       { name: 'Empty paper', why: signingCodeNoWords('Empty paper') },
       { name: 'Sub NDA', why: SIGNING_CODE_WORDS.settings },
     ])
@@ -103,7 +102,8 @@ describe('the papers a code can carry', () => {
 })
 
 describe('the paper a code opens on', () => {
-  const { usable } = codePaperChoices(BOOK)
+  // One usable secrecy paper: the book without the second one.
+  const { usable } = codePaperChoices(BOOK.filter((b) => b.id !== 'b-blank'))
 
   it('is the paper the site already asks, matched by name to its newest copy', () => {
     expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-secrecy-old', lastShownId: 'b-nda' })).toEqual({ choice: { id: 'b-secrecy', name: 'Site secrecy agreement', secrecy: true }, why: 'site' })
@@ -118,7 +118,7 @@ describe('the paper a code opens on', () => {
   })
 
   it('passes over a paper a code cannot carry, and one that left the library', () => {
-    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-blank', lastShownId: 'gone' })?.why).toBe('only')
+    expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-empty', lastShownId: 'gone' })?.why).toBe('only')
     expect(codePaperStart({ book: BOOK, usable, siteAsksId: 'b-settings' })?.why).toBe('only')
   })
 

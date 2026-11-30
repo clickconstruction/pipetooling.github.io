@@ -11,6 +11,7 @@ import type { PaperSite } from '../addresses/paperSite'
 import { paperSecrecySite } from '../addresses/siteSecrecy'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
+import { blankHoldForRow } from './personPaperSendIo'
 import { CODE_PAPER_COLUMNS, codeSiteColumns, shownCodeOf, type CodePaperRow, type ShownCode } from './signingCodeWindow'
 
 const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/signing-code`
@@ -29,9 +30,35 @@ async function call(body: Record<string, unknown>, keepalive = false): Promise<R
   return json
 }
 
-/** Make a code for one library paper and one site. Throws with the function's own reason. */
-export async function makeSigningCode(input: { bookDocumentId: string; site: PaperSite | null }): Promise<ShownCode> {
+/**
+ * Make a code for one library paper and one site. Throws with the reason: the send's own words for a blank that has
+ * no value for this site, else the function's.
+ *
+ * A paper with blanks is checked first, as a send checks a row, with the paper's words and the code's site and nobody
+ * signing yet. The signer's own blanks are left out: the code's page asks for those. So no code is made for a paper
+ * nobody could sign, and the reason names each blank and where it is set.
+ */
+export async function makeSigningCode(input: { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }): Promise<ShownCode> {
   const site = codeSiteColumns(input.site)
+  if ((input.body ?? '').trim()) {
+    const hold = await blankHoldForRow(
+      {
+        signing_body_html: input.body ?? null,
+        signing_body_format: input.format ?? null,
+        person_name: null,
+        party_name: null,
+        signer_name: null,
+        signer_title: null,
+        job_required_paper_id: null,
+        site_address_key: site.site_address_key,
+        site_development_id: site.site_development_id,
+        site_address: site.site_address,
+        site_prints_address: false,
+      },
+      ['signer'],
+    )
+    if (hold) throw new Error(hold)
+  }
   const json = await call({
     action: 'make',
     book_document_id: input.bookDocumentId,
