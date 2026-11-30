@@ -41,9 +41,9 @@ describe('the page’s four tabs and their pills (design C)', () => {
 
   it('names the four tabs and which pills each holds, in the drawing’s order', () => {
     expect(DOCUMENTS_TAB_GROUPS.map((g) => [g.label, g.tabs.map((id) => DOCUMENTS_PILL_LABEL[id])])).toEqual([
-      ['Records', ['Search all', 'Estimates', 'Bids', 'Jobs', 'Supply invoices']],
-      ['Papers to sign', ['Agreements', 'Document builder', 'Sent copies']],
-      ['Pictures', ['Photos', 'Painted maps']],
+      ['Records', ['Search', 'Estimates', 'Bids', 'Jobs', 'Supply invoices']],
+      ['Signatures', ['Agreements', 'Document builder', 'Sent copies']],
+      ['Photos & maps', ['Photos', 'Painted maps']],
       ['Company', ['Company documents', 'Where files go']],
     ])
   })
@@ -62,10 +62,10 @@ describe('the page’s four tabs and their pills (design C)', () => {
     expect(documentsTabGroupsFor(() => true)).toEqual(DOCUMENTS_TAB_GROUPS)
   })
 
-  it('a field role is shown Records and Pictures alone: a tab with no pill they may see is not drawn', () => {
+  it('a field role is shown Records and Photos & maps alone: a tab with no pill they may see is not drawn', () => {
     expect(documentsTabGroupsFor(FIELD).map((g) => [g.label, g.tabs])).toEqual([
       ['Records', ['search', 'estimates', 'bid-proposals', 'jobs', 'supply-invoices']],
-      ['Pictures', ['photos', 'painted-maps']],
+      ['Photos & maps', ['photos', 'painted-maps']],
     ])
   })
 

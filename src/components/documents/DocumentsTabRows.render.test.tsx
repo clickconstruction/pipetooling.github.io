@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Documents page's two rows (design C, the person's pick of 2026-11-30): four tabs and the open tab's pills. A
- * dev sees all four. A field role sees Records and Pictures. A tab with one pill draws no pill row. A press hands
+ * dev sees all four. A field role sees Records and Photos & maps. A tab with one pill draws no pill row. A press hands
  * the page an id it already knows, so every address still lands.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -25,33 +25,33 @@ function rows(canSee: (id: DocumentsPageTab) => boolean, tab: DocumentsPageTab, 
 describe('the Documents page’s tabs and pills', () => {
   it('a dev sees four tabs, and the open tab’s pills with the open one lit', () => {
     rows(DEV, 'estimates')
-    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records*', 'Papers to sign', 'Pictures', 'Company'])
-    expect(names(screen.getByTestId('documents-pills'))).toEqual(['Search all', 'Estimates*', 'Bids', 'Jobs', 'Supply invoices'])
+    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records*', 'Signatures', 'Photos & maps', 'Company'])
+    expect(names(screen.getByTestId('documents-pills'))).toEqual(['Search', 'Estimates*', 'Bids', 'Jobs', 'Supply invoices'])
   })
 
   it('an old address lights its tab and its pill', () => {
     rows(DEV, 'sent')
-    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Papers to sign*', 'Pictures', 'Company'])
+    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Signatures*', 'Photos & maps', 'Company'])
     expect(names(screen.getByTestId('documents-pills'))).toEqual(['Agreements', 'Document builder', 'Sent copies*'])
   })
 
-  it('a field role sees Records and Pictures alone', () => {
+  it('a field role sees Records and Photos & maps alone', () => {
     rows(FIELD, 'photos')
-    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Pictures*'])
+    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Photos & maps*'])
     expect(names(screen.getByTestId('documents-pills'))).toEqual(['Photos*', 'Painted maps'])
-    expect(screen.queryByRole('button', { name: 'Papers to sign' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Signatures' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Company' })).toBeNull()
   })
 
   it('a tab with one pill draws no pill row', () => {
     rows(ESTIMATOR, 'agreements')
-    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Papers to sign*', 'Pictures', 'Company'])
+    expect(names(screen.getByTestId('documents-tabs'))).toEqual(['Records', 'Signatures*', 'Photos & maps', 'Company'])
     expect(screen.queryByTestId('documents-pills')).toBeNull()
   })
 
   it('a press on a tab or a pill hands the page an id it already knows', () => {
     const onPick = rows(DEV, 'jobs')
-    fireEvent.click(screen.getByRole('button', { name: 'Papers to sign' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Signatures' }))
     fireEvent.click(screen.getByRole('button', { name: 'Records' }))
     fireEvent.click(screen.getByRole('button', { name: 'Supply invoices' }))
     fireEvent.click(screen.getByRole('button', { name: 'Company' }))

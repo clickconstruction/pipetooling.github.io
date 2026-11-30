@@ -62,14 +62,18 @@ export type DocumentsTabGroup = { id: DocumentsTabGroupId; label: string; tabs: 
 
 export const DOCUMENTS_TAB_GROUPS: readonly DocumentsTabGroup[] = [
   { id: 'records', label: 'Records', tabs: ['search', 'estimates', 'bid-proposals', 'jobs', 'supply-invoices'] },
-  { id: 'papers', label: 'Papers to sign', tabs: ['agreements', 'builder', 'sent'] },
-  { id: 'pictures', label: 'Pictures', tabs: ['photos', 'painted-maps'] },
+  { id: 'papers', label: 'Signatures', tabs: ['agreements', 'builder', 'sent'] },
+  { id: 'pictures', label: 'Photos & maps', tabs: ['photos', 'painted-maps'] },
   { id: 'company', label: 'Company', tabs: ['company', 'where-files-go'] },
 ]
 
-/** The words on each pill. Two differ from the old tab's: Search covers every record, and Company is now the tab over its pill. */
+/**
+ * The words on each pill: each old tab's own, but for Company documents, since Company is now the tab over it. Every
+ * label of the page, tab or pill, is in this file, here and in `DOCUMENTS_TAB_GROUPS`, so a rename is one line and no
+ * address moves (the person renamed three of them on 2026-11-30: Signatures, Photos & maps, Company documents).
+ */
 export const DOCUMENTS_PILL_LABEL: Record<DocumentsPageTab, string> = {
-  search: 'Search all',
+  search: 'Search',
   estimates: 'Estimates',
   'bid-proposals': 'Bids',
   jobs: 'Jobs',
