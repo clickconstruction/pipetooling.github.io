@@ -108,15 +108,21 @@ import {
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import { THREAD_WINDOW_Z } from '../lib/windowLayers'
 
-function OpenOnMount() {
+/**
+ * Opens the window as a **Send task** press on Robert does. The signed-in giver is not on the one-person roster, and
+ * since finding 487 a window opened on nobody stays on nobody for such an account, so these tests name their person.
+ * A roster without Robert (the crew's, below) leaves the name unmatched and the window opens on the giver.
+ */
+function OpenOnMount({ on = 'smoke-auth-user' }: { on?: string | null }) {
   const modal = useChecklistAddModal()
   const opened = useRef(false)
   useEffect(() => {
     if (modal && !opened.current) {
       opened.current = true
-      modal.openAddModal()
+      if (on) modal.openAddModal(on)
+      else modal.openAddModal()
     }
-  }, [modal])
+  }, [modal, on])
   return null
 }
 
@@ -145,7 +151,7 @@ async function renderOpenModal(keepsOpen?: boolean) {
   return screen.getByPlaceholderText('What needs to be done?') as HTMLTextAreaElement
 }
 
-/** The bar's Send. The one person on the roster is not the signed-in giver, so it names them. */
+/** The bar's Send. The window was opened on Robert, who is not the signed-in giver, so it names them. */
 const sendPress = () => screen.getByRole('button', { name: 'Send to Robert' }) as HTMLButtonElement
 /** A press on the Add row, by its key. */
 const addPress = (key: string) => document.querySelector<HTMLButtonElement>(`[data-add-press="${key}"]`)!
@@ -242,6 +248,34 @@ describe('ChecklistAddModal Send (v2.7085)', () => {
     await vi.waitFor(() => expect(inserted.some((r) => r.table === 'checklist_items')).toBe(true))
     expect((inserted.find((r) => r.table === 'checklist_items')!.row as { notify_creator_on_complete: boolean }).notify_creator_on_complete).toBe(false)
     await vi.waitFor(() => expect(screen.queryByPlaceholderText('What needs to be done?')).toBeNull())
+    cleanup()
+  })
+})
+
+describe('ChecklistAddModal for an account the roster leaves out (finding 487)', () => {
+  it('opens on nobody, asks for a person, and sends only to the person picked', async () => {
+    // The signed-in account is not on the roster, as a robot's seat is not, and no press named a person.
+    renderWithProviders(
+      <ChecklistAddModalProvider>
+        <OpenOnMount on={null} />
+        <ChecklistAddModal />
+      </ChecklistAddModalProvider>,
+    )
+    await screen.findAllByText('Robert')
+    const title = screen.getByPlaceholderText('What needs to be done?') as HTMLTextAreaElement
+    fireEvent.change(title, { target: { value: 'Order the 3/4" copper' } })
+    // Nobody is picked for them: not the roster's first row, and nobody found by an address in the code.
+    const send = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    expect(screen.getByRole('status').textContent).toBe('Pick who it is for.')
+    expect(screen.queryByRole('button', { name: 'Send to Robert' })).toBeNull()
+    // Nobody has a face yet: Robert is in the full list, not ticked.
+    expect(screen.getByTestId('new-task-faces').querySelector('[aria-pressed="true"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Someone else' }))
+    expect((screen.getByLabelText('Robert') as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(screen.getByLabelText('Robert'))
+    expect(sendPress().disabled).toBe(false)
+    expect(screen.getByRole('status').textContent).toBe('Robert gets it today. It stays until it is done. You hear when it is done.')
     cleanup()
   })
 })
@@ -348,7 +382,7 @@ function OpenWithJobOnMount() {
   useEffect(() => {
     if (modal && !opened.current) {
       opened.current = true
-      modal.openAddModal({ preset: JOB_PRESET })
+      modal.openAddModal({ assigneeUserId: 'smoke-auth-user', preset: JOB_PRESET })
     }
   }, [modal])
   return null
@@ -821,7 +855,7 @@ function OpenWithThingOnMount() {
   useEffect(() => {
     if (modal && !opened.current) {
       opened.current = true
-      modal.openAddModal({ preset: THING_PRESET })
+      modal.openAddModal({ assigneeUserId: 'smoke-auth-user', preset: THING_PRESET })
     }
   }, [modal])
   return null
@@ -919,7 +953,7 @@ function OpenWithFollowUpOnMount() {
   useEffect(() => {
     if (modal && !opened.current) {
       opened.current = true
-      modal.openAddModal({ preset: { title: 'After Check the truck fluids: ', links: [], place: { lat: 29.5512, lng: -98.2874, name: 'Shop yard', accuracyM: null }, tellUserId: 'u-giver' } })
+      modal.openAddModal({ assigneeUserId: 'smoke-auth-user', preset: { title: 'After Check the truck fluids: ', links: [], place: { lat: 29.5512, lng: -98.2874, name: 'Shop yard', accuracyM: null }, tellUserId: 'u-giver' } })
     }
   }, [modal])
   return null
@@ -932,7 +966,7 @@ function OpenOnAPlaceWithItsWay() {
     if (modal && !opened.current) {
       opened.current = true
       // What a box's Where is it? sheet hands over (punch list #372, step 5). Every name and point is made up.
-      modal.openAddModal({ preset: { title: 'Find A7 at Laydown yard', links: [], place: { lat: 29.5512, lng: -98.2874, name: 'A7 at Laydown yard', accuracyM: 6, mapId: 'way-1', mapName: 'The way to Laydown yard' } } })
+      modal.openAddModal({ assigneeUserId: 'smoke-auth-user', preset: { title: 'Find A7 at Laydown yard', links: [], place: { lat: 29.5512, lng: -98.2874, name: 'A7 at Laydown yard', accuracyM: 6, mapId: 'way-1', mapName: 'The way to Laydown yard' } } })
     }
   }, [modal])
   return null

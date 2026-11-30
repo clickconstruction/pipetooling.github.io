@@ -25,6 +25,7 @@ import {
   NEW_TASK_PEOPLE_FAILED,
   NEW_TASK_PEOPLE_READING,
   newTaskPeopleArea,
+  newTaskFirstPerson,
 } from './newTaskWindow'
 
 // Made-up people. Rosa gives the tasks.
@@ -60,6 +61,24 @@ describe('recentAssigneeIds', () => {
   it('stops at the limit and skips a task with nobody on it', () => {
     expect(recentAssigneeIds(['t9', 't3', 't2', 't1'], rows, 'rosa', 2)).toEqual(['theo', 'imani'])
     expect(recentAssigneeIds([], rows, 'rosa')).toEqual([])
+  })
+})
+
+describe('newTaskFirstPerson (finding 487)', () => {
+  it('opens on the person a Send task press named, when they are on the roster', () => {
+    expect(newTaskFirstPerson('theo', ROSTER, 'rosa')).toBe('theo')
+  })
+  it('opens on the giver when no press named a person, or named one the roster leaves out', () => {
+    expect(newTaskFirstPerson(null, ROSTER, 'rosa')).toBe('rosa')
+    expect(newTaskFirstPerson('gone', ROSTER, 'rosa')).toBe('rosa')
+  })
+  it('opens on nobody for an account the roster leaves out: never its first row, and nobody by an address', () => {
+    expect(newTaskFirstPerson(null, ROSTER, 'a-robots-seat')).toBeNull()
+    expect(newTaskFirstPerson(null, ROSTER, null)).toBeNull()
+    expect(newTaskFirstPerson('gone', ROSTER, 'a-robots-seat')).toBeNull()
+  })
+  it('opens on nobody while the roster is still being read', () => {
+    expect(newTaskFirstPerson('theo', [], 'rosa')).toBeNull()
   })
 })
 

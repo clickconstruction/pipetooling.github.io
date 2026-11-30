@@ -21,6 +21,7 @@ import { putTaskSpotPhoto } from '../lib/tasks/taskSpotPhotoIo'
 import {
   NEW_TASK_PEOPLE_FAILED,
   NEW_TASK_PEOPLE_READING,
+  newTaskFirstPerson,
   newTaskPeopleArea,
   newTaskSentence,
   newTaskWindowRole,
@@ -39,26 +40,6 @@ import { TASK_WORDS_BOX_STYLE, focusPeopleSearchIfOpen } from './checklist/newTa
 import { TaskSendBar } from './checklist/newTask/TaskSendBar'
 import { TaskWindowClose, TaskWindowShell } from './checklist/newTask/TaskWindowShell'
 import { ADD_TASK_PICKER_Z, ADD_TASK_WINDOW_Z } from '../lib/windowLayers'
-
-const FALLBACK_ASSIGNEE_EMAIL = 'taunya@clickplumbing.com'
-
-function getDefaultAssigneeId(
-  initialAssigneeUserId: string | null,
-  users: Array<{ id: string; email?: string }>,
-  currentUserId: string | null
-): string | null {
-  // Send task flow: use passed userId if valid
-  if (initialAssigneeUserId && users.some((u) => u.id === initialAssigneeUserId)) {
-    return initialAssigneeUserId
-  }
-  // Add checklist flow: current user first
-  if (currentUserId && users.some((u) => u.id === currentUserId)) {
-    return currentUserId
-  }
-  // Fallback: Taunya by email
-  const taunya = users.find((u) => u.email?.toLowerCase() === FALLBACK_ASSIGNEE_EMAIL)
-  return taunya?.id ?? users[0]?.id ?? null
-}
 
 function toLocalDateString(d: Date): string {
   const y = d.getFullYear()
@@ -240,7 +221,7 @@ export default function ChecklistAddModal({
 
   useEffect(() => {
     if (modalContext?.isOpen && users.length > 0 && form.assigned_to_user_ids.length === 0) {
-      const defaultId = getDefaultAssigneeId(
+      const defaultId = newTaskFirstPerson(
         modalContext.initialAssigneeUserId,
         users,
         authUser?.id ?? null
@@ -276,7 +257,7 @@ export default function ChecklistAddModal({
       formResetKeyRef.current = resetKey
     }
     {
-      const defaultAssignee = getDefaultAssigneeId(
+      const defaultAssignee = newTaskFirstPerson(
         modalContext.initialAssigneeUserId,
         users,
         authUser?.id ?? null
