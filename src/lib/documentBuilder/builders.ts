@@ -20,8 +20,13 @@ export type DocumentBuilderEntry = {
   name: string
   /** One line under the name: what the builder makes. */
   says: string
-  /** Who reads a revision before it goes out: an attorney for one builder, an insurance agent for another. */
-  reader: BuilderReader
+  /**
+   * Who reads a revision before it goes out, with the chip and the press that mark it: an insurance agent for the
+   * insurance builder. Null for a builder that draws no read mark. The Sub NDA draws none since the owner's word of
+   * 2026-11-30: its chip *Not read by an attorney* and its press *Mark it read* are gone from the builder. The
+   * columns that kept a mark stay, and nothing is written to them from here.
+   */
+  reader: BuilderReader | null
 }
 
 /** The words of the read mark: its chip while unread and once read, the press beside it, and the form's label and press. */
@@ -39,7 +44,7 @@ export const DOCUMENT_BUILDERS: readonly DocumentBuilderEntry[] = [
     kind: 'walked',
     name: 'Sub NDA',
     says: "A job's secrecy paper for the people you bring onto it. Four levels, seven topics.",
-    reader: { unread: 'Not read by an attorney', readBy: 'Read by', markIt: 'Mark it read', who: 'The attorney who read it', markPress: (revision) => `Mark revision ${revision} as read` },
+    reader: null,
   },
   {
     id: 'insurance',

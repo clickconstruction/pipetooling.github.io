@@ -84,7 +84,7 @@ Press {{button:outline|Print}} to open the PDF in a new tab, ready to print. Pre
 
 After a download, a green line names the file. The line goes when you pick another paper or open the send step.
 
-Each print and each download files a copy. You find it on [Documents → Sent copies](/documents?tab=sent), under **Statements and reports**. The copy is filed on the sub and on each job.
+Each print and each download files a copy. You find it on [Documents → Signatures → Sent copies](/documents?tab=sent), under **Statements and reports**. The copy is filed on the sub and on each job.
 
 ## Send it by email
 
@@ -106,7 +106,7 @@ A sheet's first work statement takes its number on this press. The subject of th
 
 A green line says how many papers went, and to which address. The press turns into {{button:blue|Done}}. Press {{button:outline|Back to the paper}} to print the paper as well. The green line goes when you leave the send step.
 
-The copies are on [Documents → Sent copies](/documents?tab=sent). Each paper has a copy of its own, with the message the sub got.
+The copies are on [Documents → Signatures → Sent copies](/documents?tab=sent). Each paper has a copy of its own, with the message the sub got.
 
 ### Send a payment record right after a payment
 

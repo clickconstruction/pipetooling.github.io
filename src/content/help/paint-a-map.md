@@ -529,7 +529,7 @@ A map there is the map as it is now. It is not a stored copy. A page you printed
 
 ### Every map in one list
 
-Open [Documents](/documents?tab=painted-maps) and press the **Painted maps** tab. It lists every painted map you can open, newest first.
+Open [Documents](/documents?tab=painted-maps). Press **Photos & maps**, then **Painted maps**. It lists every painted map you can open, newest first.
 
 Each row says where the map is, what is on it and who painted it. A map on no job says **On no job yet**. Press a map's name to open it.
 

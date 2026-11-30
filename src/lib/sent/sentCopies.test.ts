@@ -115,6 +115,13 @@ describe('sentCopyWords', () => {
   it('says how, when, to whom and by whom', () => {
     expect(sentCopyWords({ row: row(), times: ['2026-10-05T20:30:00Z'] }, when)).toBe('Printed at 2026-10-05 · to Ulric Karrow · by Robert')
   })
+  it('a file that was saved went to nobody: its line says who it was made for (finding 577)', () => {
+    expect(sentCopyWords({ row: row({ how: 'download', recipientName: 'Sample Owner LLC' }), times: ['x'] }, when)).toBe('Saved as a file at 2026-10-05 · for Sample Owner LLC · by Robert')
+    // With nobody named it says nothing of a person.
+    expect(sentCopyWords({ row: row({ how: 'download', recipientName: '', recipientEmails: [] }), times: ['x'] }, when)).toBe('Saved as a file at 2026-10-05 · by Robert')
+    // Every other way a copy leaves still went to someone.
+    for (const how of ['print', 'email', 'hand', 'mail', 'link', 'other'] as const) expect(sentCopyWords({ row: row({ how }), times: ['x'] }, when)).toContain(' · to Ulric Karrow')
+  })
   it('counts a copy that went more than once, and falls back to the addresses', () => {
     const r = row({ how: 'email', recipientName: '', recipientEmails: ['ap@gc.example', 'pm@gc.example'], sentByName: '' })
     expect(sentCopyWords({ row: r, times: ['x', 'y'] }, when)).toBe('Emailed 2 times, last at 2026-10-05 · to ap@gc.example, pm@gc.example')

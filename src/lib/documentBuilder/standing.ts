@@ -123,7 +123,7 @@ export function hasUnpublishedChanges(rec: BuilderRecord | null): boolean {
 /**
  * Where a builder stands, as the chips on its row and on its open bar. Each says only what is so: nothing reads
  * *Published* before a publish, and the read chip names who read it and the day only while the mark is on the
- * published revision.
+ * published revision. A builder with no reader draws no read chip at all.
  */
 export function builderStandingChips(entry: DocumentBuilderEntry, rec: BuilderRecord | null): BuilderChip[] {
   const standing = builderStanding(rec)
@@ -134,6 +134,8 @@ export function builderStandingChips(entry: DocumentBuilderEntry, rec: BuilderRe
     chips.push({ tone: 'ok', words: `Published, revision ${rec.revision}` })
     if (hasUnpublishedChanges(rec)) chips.push({ tone: 'warn', words: 'Changes not published' })
   }
+  // A builder that draws no read mark says nothing of one: no chip while unread, and none once read.
+  if (!entry.reader) return chips
   if (isBuilderRead(rec) && rec.read) chips.push({ tone: 'ok', words: `${entry.reader.readBy} ${rec.read.byName}, ${formatWorkDateYmdMonthDayShort(rec.read.on)}` })
   else chips.push({ tone: 'warn', words: entry.reader.unread })
   return chips

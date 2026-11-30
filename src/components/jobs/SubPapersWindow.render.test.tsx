@@ -271,7 +271,7 @@ describe('SubPapersWindowView: a payment record and the sub’s Got it', () => {
 })
 
 describe('SubPapersWindowView: the last press’s line', () => {
-  const DOWNLOADED = { tone: 'ok' as const, words: 'Work statement 2057 Ridgeway Builders, Lot 12.pdf is downloaded, and a copy is filed under Documents → Sent copies.' }
+  const DOWNLOADED = { tone: 'ok' as const, words: 'Work statement 2057 Ridgeway Builders, Lot 12.pdf is downloaded, and a copy is filed under Documents → Signatures → Sent copies.' }
 
   it('goes when the window moves to another paper, and stays gone on the way back', () => {
     mountView({ open: { kind: 'work', sheetId: 'ridge-1' }, said: DOWNLOADED })
@@ -283,7 +283,7 @@ describe('SubPapersWindowView: the last press’s line', () => {
   })
 
   it('goes when the step changes: a send step opened again does not read as sent', async () => {
-    const SENT = { tone: 'ok' as const, words: 'Sent 3 papers to Harlan Mechanical at harlan@example.com. The copies are under Documents → Sent copies.' }
+    const SENT = { tone: 'ok' as const, words: 'Sent 3 papers to Harlan Mechanical at harlan@example.com. The copies are under Documents → Signatures → Sent copies.' }
     const props: SubPapersWindowViewProps = { open: { kind: 'statement' }, sheets: SHEETS, ctx: CTX, contact: { email: 'harlan@example.com', phone: null, portalUrl: null }, canSend: true, lastStatement: null, onSend: vi.fn().mockResolvedValue(true), onDownload: vi.fn(), onPrint: vi.fn(), onClose: vi.fn() }
     const view = render(<SubPapersWindowView {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Send to Harlan Mechanical…' }))
@@ -300,7 +300,7 @@ describe('SubPapersWindowView: the last press’s line', () => {
   })
 
   it('stays while only the period changes, and a new line shows wherever the window is', () => {
-    const SAVED = { tone: 'ok' as const, words: 'SA-0007 Statement of account.pdf is downloaded, and a copy is filed under Documents → Sent copies.' }
+    const SAVED = { tone: 'ok' as const, words: 'SA-0007 Statement of account.pdf is downloaded, and a copy is filed under Documents → Signatures → Sent copies.' }
     const props: SubPapersWindowViewProps = { open: { kind: 'statement' }, sheets: SHEETS, ctx: CTX, contact: { email: null, phone: null, portalUrl: null }, canSend: false, onDownload: vi.fn(), onPrint: vi.fn(), onClose: vi.fn() }
     const view = render(<SubPapersWindowView {...props} said={SAVED} />)
     fireEvent.click(screen.getByRole('button', { name: 'This month' }))
@@ -445,7 +445,7 @@ describe('SubPapersWindowView: the send step', () => {
   })
 
   it('what the first email said does not stand over the next one', () => {
-    const SENT = { tone: 'ok' as const, words: 'Sent 12 papers to Harlan Mechanical at harlan@example.com. The copies are under Documents → Sent copies.' }
+    const SENT = { tone: 'ok' as const, words: 'Sent 12 papers to Harlan Mechanical at harlan@example.com. The copies are under Documents → Signatures → Sent copies.' }
     const many: LaborJob[] = Array.from({ length: 14 }, (_, i) => sheet(`s${i + 1}`, 'cedar', String(3001 + i), `2026-10-${String(i + 1).padStart(2, '0')}`, [['Rough-in', 100]]))
     const sheets = paperSheetsFor('id:harlan', many, new Map(many.map((j) => [j.id, [{ personId: 'harlan', personName: 'Harlan Mechanical' }]])), NAMES, ROSTER)
     const props: SubPapersWindowViewProps = { open: { kind: 'statement' }, sheets, ctx: CTX, contact: { email: 'harlan@example.com', phone: null, portalUrl: null }, lastStatement: null, canSend: true, onSend: vi.fn(), onDownload: vi.fn(), onPrint: vi.fn(), onClose: vi.fn() }
@@ -533,7 +533,7 @@ describe('SubPapersWindow, on real rows', () => {
     io.fileSentCopy.mockResolvedValue(true)
     mount('work')
     fireEvent.click(await screen.findByRole('button', { name: 'Download the PDF' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Work statement 2057 Ridgeway Builders, Lot 12.pdf is downloaded, and a copy is filed under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Work statement 2057 Ridgeway Builders, Lot 12.pdf is downloaded, and a copy is filed under Documents → Signatures → Sent copies.'))
     expect(io.saveBlobAs).toHaveBeenCalledTimes(1)
     expect((io.saveBlobAs.mock.calls[0]![0] as Blob).type).toBe('application/pdf')
     expect(io.fileSentCopy).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sub_work_statement', how: 'download', recipientName: 'Harlan Mechanical', personId: 'harlan', jobIds: ['ridge'], source: { table: 'people_labor_jobs', id: 'ridge-1' } }), expect.objectContaining({ contentType: 'application/pdf' }))
@@ -588,7 +588,7 @@ describe('SubPapersWindow, on real rows', () => {
     expect(screen.queryByRole('status')).toBeNull()
     // The next press says its own line.
     fireEvent.click(screen.getByRole('button', { name: 'Download the PDF' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Work statement 2041 Cedar Hollow Clinic.pdf is downloaded, and a copy is filed under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Work statement 2041 Cedar Hollow Clinic.pdf is downloaded, and a copy is filed under Documents → Signatures → Sent copies.'))
   })
 
   it('a work statement names the payment record each payment is on', async () => {
@@ -603,7 +603,7 @@ describe('SubPapersWindow, on real rows', () => {
     io.fileSentCopy.mockResolvedValue(false)
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Download the PDF' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Statement of account.pdf is downloaded. The copy could not be filed under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Statement of account.pdf is downloaded. The copy could not be filed under Documents → Signatures → Sent copies.'))
   })
 
   it('a blocked print tab says how to get the paper', async () => {
@@ -628,7 +628,7 @@ describe('SubPapersWindow, with the register on the database', () => {
     expect((await screen.findByTestId('sub-paper-preview')).textContent).toContain('Not numbered yet')
     expect(screen.getByRole('dialog').textContent).toContain('The file is named for the paper’s number, given as it is made.')
     fireEvent.click(screen.getByRole('button', { name: 'Download the PDF' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('WS-2057-1.pdf is downloaded, and a copy is filed under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('WS-2057-1.pdf is downloaded, and a copy is filed under Documents → Signatures → Sent copies.'))
     expect(db.mint).toHaveBeenCalledTimes(1)
     expect(db.mint).toHaveBeenCalledWith('mint_sub_paper', expect.objectContaining({ p_kind: 'work_statement', p_person_id: 'harlan', p_labor_job_id: 'ridge-1', p_comes_to: 2500, p_still_open: 2500, p_snapshot: expect.objectContaining({ kind: 'work_statement', sheetId: 'ridge-1' }) }))
     expect(io.saveBlobAs.mock.calls[0]![1]).toBe('WS-2057-1.pdf')
@@ -784,7 +784,7 @@ describe('SubPapersWindow: Send', () => {
     // The files are shown as they are named now, and the line under them says the names follow the numbers.
     expect(screen.getByTestId('sub-papers-message').textContent).toContain('A paper with no number yet takes one as it is made, and its file is named for it.')
     fireEvent.click(screen.getByRole('button', { name: 'Send 3 papers by email' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 3 papers to Harlan Mechanical at harlan@harlanmechanical.example. The copies are under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 3 papers to Harlan Mechanical at harlan@harlanmechanical.example. The copies are under Documents → Signatures → Sent copies.'))
     // Every work statement is registered first, then the statement of account that names them.
     expect(db.mint.mock.calls.map((c) => (c[1] as { p_kind: string }).p_kind)).toEqual(['work_statement', 'work_statement', 'statement_of_account'])
     expect(db.invoke).toHaveBeenCalledTimes(1)
@@ -873,7 +873,7 @@ describe('SubPapersWindow: Send', () => {
     expect(screen.queryByTestId('sub-paper-preview')).toBeNull()
     expect(screen.getByTestId('sub-papers-message').textContent).toContain('Payment record PR-0226 from Made-up Plumbing Co.')
     fireEvent.click(screen.getByRole('button', { name: 'Send 1 paper by email' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 1 paper to Harlan Mechanical at harlan@harlanmechanical.example. A copy is under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 1 paper to Harlan Mechanical at harlan@harlanmechanical.example. A copy is under Documents → Signatures → Sent copies.'))
     const [, opts] = db.invoke.mock.calls[0] as [string, { body: { papers: Array<{ kind: string; number: string; file_name: string; job_ids: string[] }> } }]
     expect(opts.body.papers.map((p) => [p.kind, p.number, p.file_name, p.job_ids])).toEqual([['sub_payment_record', 'PR-0226', 'PR-0226 Payment record.pdf', ['cedar']]])
     // Its number is its sending's own: the register is told the paper was made, and gives out none.
@@ -1001,7 +1001,7 @@ describe('SubPapersWindow: Send', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Send 3 papers by email' }))
     // The answer names the address it went to.
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 3 papers to Harlan Mechanical at harlan@harlanmechanical.example. The copies are under Documents → Sent copies.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sent 3 papers to Harlan Mechanical at harlan@harlanmechanical.example. The copies are under Documents → Signatures → Sent copies.'))
   })
 
   it('an email that does not go says the function’s reason, names the statement number it spent, and nothing reads as sent', async () => {
@@ -1024,7 +1024,7 @@ describe('SubPapersWindow: Send', () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Send to Harlan Mechanical…' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send 3 papers by email' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No answer came back, so it is not known whether the email went. Look under Documents → Sent copies before you send again.'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No answer came back, so it is not known whether the email went. Look under Documents → Signatures → Sent copies before you send again.'))
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
   })
 

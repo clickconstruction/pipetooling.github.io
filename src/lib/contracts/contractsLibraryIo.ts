@@ -8,6 +8,7 @@ import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { isCompanyPaperName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName } from './paperParty'
+import { companyHoldersByPaper } from './libraryAddContract'
 import type { QuickSendPersonRow } from '../contractsQuickSend'
 
 /**
@@ -47,6 +48,8 @@ export type ContractsLibrary = {
   templateDocuments: ContractBookTemplateDocument[]
   assignments: Array<{ id: string; person_name: string; template_id: string }>
   personDocuments: Array<QuickSendPersonRow & { note: string | null }>
+  /** How many companies hold a copy of each paper, by its name: the copies `personDocuments` leaves out (finding 620). */
+  companyHoldersByDocName: Map<string, number>
 }
 
 /** The whole library, read together. Throws with the reason. */
@@ -57,12 +60,15 @@ export async function readContractsLibrary(): Promise<ContractsLibrary> {
     withSupabaseRetry(async () => supabase.from('person_contract_assignments').select(CONTRACT_ASSIGNMENT_COLUMNS), 'read who has each packet'),
     withSupabaseRetry(async () => supabase.from('person_contract_documents').select(PERSON_PAPER_COLUMNS), 'read the papers people hold'),
   ])
+  const everyCopy = (personDocuments ?? []) as unknown as ContractsLibrary['personDocuments']
   return {
     templates: (templates ?? []) as unknown as ContractBookTemplate[],
     templateDocuments: (templateDocuments ?? []) as unknown as ContractBookTemplateDocument[],
     assignments: (assignments ?? []) as unknown as ContractsLibrary['assignments'],
     // A trade partner company's papers and an outside party's (punch list #403) share the table and are no person's:
     // never listed, never counted.
-    personDocuments: ((personDocuments ?? []) as unknown as ContractsLibrary['personDocuments']).filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)),
+    personDocuments: everyCopy.filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)),
+    // The delete confirm alone is told of them, so it never says nobody holds a paper a company holds.
+    companyHoldersByDocName: companyHoldersByPaper(everyCopy),
   }
 }

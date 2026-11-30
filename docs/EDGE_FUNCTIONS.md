@@ -238,6 +238,7 @@ when_to_read:
    - [send-hazmat-notice-email](#send-hazmat-notice-email)
    - [send-lien-release-email](#send-lien-release-email)
    - [send-sub-paper-email](#send-sub-paper-email)
+   - [send-site-proof-email](#send-site-proof-email)
    - [sub-statement](#sub-statement)
    - [send-test-report](#send-test-report)
    - [open-test-report-pdf](#open-test-report-pdf)
@@ -3541,6 +3542,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### send-contract-for-signature
 
+> **v2.9015 — the row keeps whether the email went** (punch list #439, finding 513's row half, the owner's pick of 2026-11-30): after each way a send ends the function writes `person_contract_documents.email_failed_at` through `markPaperEmail` ([`_shared/paperEmailFailed.ts`](../supabase/functions/_shared/paperEmailFailed.ts)): the moment, when the mail service refuses the email or no mail key is set, and null when the email goes or a link is made to hand over. A person's paper, a party's and a trade company's own all write it. The write is by itself, after the send, and best effort: the write that makes the link names no such column, so a database behind `20261130035956_paper_email_did_not_go.sql` still makes links and sends, and a refused mark is logged and changes no answer. The answers are unchanged. **Redeploy required, after the migration is pushed.**
+
 > **v2.8958 — Read and sign is safety orange** (the owner's word, 2026-11-29): the email's press fills with `CONTRACT_SIGNING_EMAIL_PRESS`, `#c75000`, safety orange's deep shade under white words, where it was the letterhead's navy `#16283c`. Nothing else in the email moves. The builder is `_shared/contractSigningEmail.ts`, so every function that imports it reads behind until it is deployed again: **Redeploy required** for `send-contract-for-signature`, which sends this email, and the drift check names the shared file's other importers.
 
 > **v2.8500 — redeploy only** (punch list #376): bundles [`_shared/contractSigningEmail.ts`](../supabase/functions/_shared/contractSigningEmail.ts), whose written-out signing link now breaks inside itself (`word-break:break-all;overflow-wrap:anywhere`), so the email fits a phone 320 px wide where it was 457 px. What it sends is otherwise unchanged; the card says it was redeployed on 2026-11-24.
@@ -3590,13 +3593,17 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### person-paper-pdf
 
+> **v2.9012 — a paper as sent names who was to sign** (finding 603, from the first live walk of the contract editor; the person's go of 2026-11-30): the *For* line of an unsigned paper's PDF named who the paper is with and nobody else, so a company's paper read *For ZZ Test Supply* and did not say who was to sign. It now reads *For ZZ Test Supply, to be signed by ZZ Test Signer*, from the signer's name on the row (`paperPdfAsSentForWords`, `drawPaperPdfAsSentNamed` in [`_shared/personPaperAsSent.ts`](../supabase/functions/_shared/personPaperAsSent.ts)). A person's own paper names a signer only when someone else signs for them, and a trade company's paper names the business its signer signs for. The file's name, the gate, the answer's shape and a signed paper's PDF are unchanged. The press still writes nothing: no row, no log, no kept file. The words live in a file of their own, which this function alone reads, so `accept-contract` and `get-contract-for-signer` are not behind for it; `drawPaperPdfAsSent` in `personPaperSignedCopy.ts` is left where it is and no function calls it now. **Redeploy required**, of this function alone.
+
 > **v2.8985 — a paper as it went, not signed** (the contract editor's design of 2026-11-29, the owner's pick 9): a paper whose status is `sent`, with words of its own and no form, answers `{ ok: true, as_sent: true, file_name, pdf_base64 }` under the same gate. The PDF is the signed one's letterhead and words with no signature block, closed by **AS SENT** and the day it went (`paperMakesAnAsSentPdf`, `paperAsSentLine`, `drawPaperPdfAsSent`). It is drawn on each ask and kept nowhere: no file in the bucket, no column set. A signed paper's answer is unchanged, and a paper never sent answers *This paper was never sent, so it has no PDF.* **Redeploy required.** [accept-contract](#accept-contract) shares the builder and needs no deploy for this.
+
+> **v2.9011 — a signed paper's copy for a client** (finding 576, the owner's pick of 2026-11-30: *leave it off the client's copy, keep it on our own record*): a body with `for_client: true` answers `{ ok: true, client_copy: true, file_name, pdf_base64 }` for a signed paper of words, under the same gate and after the same row check. The PDF is the signed paper drawn now with the signer's network address left off its closing line (`drawPaperPdf(…, { forClient: true })` in [`_shared/personPaperSignedCopy.ts`](../supabase/functions/_shared/personPaperSignedCopy.ts)). It is kept nowhere: no file in the bucket, no column set, and the copy the office opens is not touched and still says the address. Only the site's proof packet asks for it (`siteProofCopiesIo.ts`). Without the word the answer is unchanged. **Redeploy required**, and [accept-contract](#accept-contract) with it: it shares the file, and what it draws and sends is unchanged.
 
 > **v2.8676 — the PDF of a paper that prints its site's address** (punch list #439, piece 3, part 3e): the signed row is read with `site_address` and `site_prints_address` (`SIGNED_PAPER_COLUMNS`), and a PDF drawn here opens the paper's words with *Site address: …* when the office ticked the box, as the signer's page showed it (`withSitePrintLine`, [`_shared/paperSitePrint.ts`](../supabase/functions/_shared/paperSitePrint.ts)). A PDF already kept is handed back as it is. The gate and the answer are unchanged. **Redeploy required**, before [get-contract-for-signer](#get-contract-for-signer).
 
 **Purpose**: Open the PDF of a signed paper of plain words or clauses (punch list #376, v2.8016) and, since v2.8985, hand back the PDF of a paper that is out and not signed, as it went. A form's PDF opens through [open-contract-form-pdf](#open-contract-form-pdf), whose gate is unchanged.
 
-**Endpoint**: `POST /functions/v1/person-paper-pdf` — `{ person_contract_document_id }`, the caller's JWT.
+**Endpoint**: `POST /functions/v1/person-paper-pdf` — `{ person_contract_document_id, for_client? }`, the caller's JWT.
 
 **Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 
@@ -5475,6 +5482,26 @@ Body: `{ release_id, job_id, customer_email, subject?, email_text?, email_html?,
 **v2.4304 — the account card**: when the recipient has a portal, the email ends with the bill emails' **Your account, any time** card — the QR code (inline `cid:portal-qr` attachment) beside the short address, *Every lien waiver and bill for your jobs, with no login.* — and the text body gains the address. The recipient's customer row is the GC when `customer_email` is the GC's billing email, else the job's customer (`waiverEmailRecipientCustomerId` in [`_shared/lienWaiverEmailCard.ts`](../supabase/functions/_shared/lienWaiverEmailCard.ts)); the address is read with the service role (`ensurePortalShortAddress` + `loadPortalReturnUrl`, as `send-stripe-invoice`), never from the body. Any failure sends the waiver without the card. New secret read: `SUPABASE_SERVICE_ROLE_KEY` (`APP_ORIGIN` optional).
 
 > **v2.6080 — redeploy only**: bundles [`_shared/portalAccountCard.ts`](../supabase/functions/_shared/portalAccountCard.ts), whose statement card's link takes the copper `#9a5b2b` (punch list #199, the portal's colours since v2.6067). What it sends is otherwise unchanged; redeploy after merge so the bundle matches the repo.
+
+### send-site-proof-email
+
+**Purpose** (punch list #439, piece 5's **Send to the client**, v2.9021, the owner's pick of 2026-11-30: a contact picked from the customer's record, shown in a confirm before it goes): email a site's proof packet, one PDF, to a person on file at the site's client. The packet's window calls it after its confirm ([`SiteProofSend.tsx`](../src/components/developments/SiteProofSend.tsx)). **New: deploy required.** Until it is deployed the press answers that the packet was not sent, and nothing else changes.
+
+**Endpoint**: `POST /functions/v1/send-site-proof-email` · **Authentication**: Bearer JWT, `auth.getUser` in-body, `verify_jwt = false` on the gateway. **Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`.
+
+Body: `{ customer_contact_person_id, pdf_base64, file_name, signed_copies?, site_name?, title?, development_id?, message? }`. The PDF is the one **Download** makes, drawn on the office's screen.
+
+Guards, each answered with its reason before anything is sent:
+
+- **Who.** The caller is one of the four roles that send a paper (dev, master technician, assistant, controller), read from `users` with the service role (`siteProofSendRefusal` in [`_shared/siteProofEmail.ts`](../supabase/functions/_shared/siteProofEmail.ts)). An archived account, an account in training and a digital twin are refused.
+- **Where it goes.** The recipient is the `customer_contact_persons` row named by id, read under the caller's own policies with its customer's name. No address in the body is read, so the packet cannot be mailed to an address somebody typed. A person with no email on file is refused with the door to add one.
+- **What.** One PDF of at most 9,000,000 base64 characters. A file name loses any path and always ends in `.pdf`.
+
+The email (`buildSiteProofEmail`): a greeting by name, what is attached and how many signed copies follow the list, and the sender's name. Reply-To is the sender's own address. It is logged as `site_proof_packet` and kept as a sent copy under that kind with its PDF, on the customer and, when the site is a development, on that development. The function reads and writes no row of any paper.
+
+Answers `{ ok, to, to_name, customer, resend_email_id }`. A send the mail service refuses answers 502 with its reason.
+
+---
 
 ### send-sub-paper-email
 

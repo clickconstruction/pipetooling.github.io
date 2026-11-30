@@ -4,14 +4,15 @@
  * pressed. It reads and writes nothing: the rules and the words are `src/lib/contracts/paperHistory.ts`, the reads
  * `paperHistoryIo.ts`.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
-import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown } from '../../lib/contracts/wordingChange'
-import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
+import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown, wordingChangeSummary } from '../../lib/contracts/wordingChange'
+import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperNoWordsNote, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
+import { PDF_WINDOW_WORDS, holdPdfWindow } from '../../lib/contracts/pdfWindow'
 import { EmptyState } from '../EmptyState'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
@@ -39,17 +40,22 @@ function WordingChangePanel({ before, after }: { before: { title: string; body: 
   const lines = wordingChange(before, after)
   const counts = wordingChangeCounts(lines)
   const shown = wordingChangeShown(lines)
-  const nothing = counts.added === 0 && counts.removed === 0
+  const summary = wordingChangeSummary(counts)
+  const nothing = summary.length === 0
   return (
     <div data-testid="contract-paper-history-change" style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
       <p style={{ ...muted, margin: '0 0 0.5rem' }}>
         From <WorkedOutValue>{before.title}</WorkedOutValue> to <WorkedOutValue>{after.title}</WorkedOutValue>
-        {nothing ? null : (
-          <>
-            : <WorkedOutValue>{String(counts.added)}</WorkedOutValue> {counts.added === 1 ? 'paragraph' : 'paragraphs'} added, <WorkedOutValue>{String(counts.removed)}</WorkedOutValue> taken out
-          </>
-        )}
+        {nothing ? null : ': '}
+        {summary.map((piece, at) => (
+          <span key={piece.words}>
+            {at > 0 ? ', ' : null}
+            <WorkedOutValue>{String(piece.n)}</WorkedOutValue> {piece.words}
+          </span>
+        ))}
       </p>
+      {/* A changed paragraph's marks are said in words, not by tint alone. */}
+      {counts.changed > 0 ? <p style={{ ...muted, margin: '0 0 0.5rem' }}>{WORDING_CHANGE_WORDS.changedLegend}</p> : null}
       {nothing ? (
         <p style={{ ...muted, margin: 0 }}>{WORDING_CHANGE_WORDS.sameWords}</p>
       ) : (
@@ -62,6 +68,24 @@ function WordingChangePanel({ before, after }: { before: { title: string; body: 
             ) : l.kind === 'same' ? (
               <p key={at} style={{ margin: 0, color: 'var(--text-muted)' }}>
                 {l.text}
+              </p>
+            ) : l.kind === 'changed' ? (
+              // One paragraph, drawn once: the words that went are struck through and the words that came underlined,
+              // so a one-word edit in a long clause is found at a glance (finding 634).
+              <p key={at} data-change="changed" style={{ margin: 0, padding: '0.25rem 0.5rem', borderRadius: 4, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-strong)' }}>
+                <b style={{ display: 'inline-block', marginRight: '0.4rem' }}>{WORDING_CHANGE_WORDS.changed}:</b>
+                {l.parts.map((part, k) => (
+                  <span key={k}>
+                    {k > 0 ? ' ' : null}
+                    {part.kind === 'removed' ? (
+                      <del style={{ background: 'var(--bg-red-tint)', color: 'var(--text-red-700)', textDecoration: 'line-through' }}>{part.text}</del>
+                    ) : part.kind === 'added' ? (
+                      <ins style={{ background: 'var(--bg-green-tint)', color: 'var(--text-green-700)', textDecoration: 'underline' }}>{part.text}</ins>
+                    ) : (
+                      part.text
+                    )}
+                  </span>
+                ))}
               </p>
             ) : (
               <p
@@ -113,13 +137,22 @@ export function ContractPaperHistory({
   /** The copy whose PDF is being asked for, and why the last ask for a copy's PDF was refused. */
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null)
   const [pdfRefusal, setPdfRefusal] = useState<{ id: string; why: string } | null>(null)
+  /** What the last PDF press did, said under its copy: a press that worked said nothing (a walk of 2026-11-29). */
+  const [pdfDone, setPdfDone] = useState<{ id: string; words: string; link?: string } | null>(null)
 
-  const openPdf = async (copyId: string) => {
+  const openPdf = async (copyId: string, waits: boolean) => {
+    // A signed copy answers a link, and its tab is opened here, in the press: a browser holds back one opened after
+    // the answer (finding 624). A copy that waits answers a file, which needs no tab.
+    const held = waits ? null : holdPdfWindow()
     setPdfBusyId(copyId)
     setPdfRefusal(null)
+    setPdfDone(null)
     try {
-      handPaperCopyPdf(await readPaperCopyPdf(copyId))
+      const handed = handPaperCopyPdf(await readPaperCopyPdf(copyId), held)
+      if (handed.kind === 'held-back') setPdfDone({ id: copyId, words: PDF_WINDOW_WORDS.heldBack, link: handed.url })
+      else setPdfDone({ id: copyId, words: handed.kind === 'opened' ? PDF_WINDOW_WORDS.opened : `The PDF was saved as ${handed.fileName}.` })
     } catch (e) {
+      held?.close()
       setPdfRefusal({ id: copyId, why: formatErrorMessage(e, 'Its PDF could not be opened.') })
     } finally {
       setPdfBusyId(null)
@@ -153,11 +186,21 @@ export function ContractPaperHistory({
   }, [read, paper])
 
   const stands = page?.versions.find((v) => v.standsToday) ?? null
+  const pageTitle = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // The page stands where the list stood, so it opened scrolled to where the list was (finding 635). The heading
+    // comes to the top, and takes the cursor without a second scroll of its own.
+    pageTitle.current?.scrollIntoView?.({ block: 'start' })
+    pageTitle.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <div data-testid="contract-paper-history">
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-        <h4 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{paper.document_name}</h4>
+        {/* The page's own heading takes the cursor when the page opens, so a keyboard reader starts on the page (finding 608), and the page opens at its head (finding 635). */}
+        <h4 ref={pageTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere', outline: 'none' }}>
+          {paper.document_name}
+        </h4>
         <button type="button" onClick={onBack} style={quietPress}>
           {PAPER_HISTORY_WORDS.back}
         </button>
@@ -282,6 +325,12 @@ export function ContractPaperHistory({
               })}
             </ul>
           )}
+          {/* A form's copy carries no words, so no version counts it: said here, or the counts above read as nobody's. */}
+          {paperNoWordsNote(page.copies) ? (
+            <p data-testid="contract-paper-history-no-words" style={{ ...muted, margin: '0.5rem 0 0' }}>
+              {paperNoWordsNote(page.copies)}
+            </p>
+          ) : null}
 
           <h5 style={heading}>{PAPER_HISTORY_WORDS.copies}</h5>
           {read?.removedFailure ? (
@@ -343,7 +392,7 @@ export function ContractPaperHistory({
                       <button
                         type="button"
                         aria-expanded={openCopyId === c.id}
-                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.who}`}
+                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.pressWho}`}
                         onClick={() => setOpenCopyId(openCopyId === c.id ? null : c.id)}
                         style={quietPress}
                       >
@@ -351,11 +400,25 @@ export function ContractPaperHistory({
                       </button>
                       {/* A signed copy's PDF is the one kept for it. A copy that waits is drawn as it went. */}
                       {c.hasPdf ? (
-                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.who}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.pressWho}`} onClick={() => void openPdf(c.id, c.state === 'waiting')} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
                           {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
                         </button>
                       ) : null}
                       </div>
+                      {pdfDone?.id === c.id ? (
+                        <p role="status" style={{ ...muted, margin: '0.4rem 0 0' }}>
+                          {pdfDone.words}
+                          {/* The link as a press of its own: a browser never holds that back. */}
+                          {pdfDone.link ? (
+                            <>
+                              {' '}
+                              <a href={pdfDone.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                                {PDF_WINDOW_WORDS.openHere}
+                              </a>
+                            </>
+                          ) : null}
+                        </p>
+                      ) : null}
                       {pdfRefusal?.id === c.id ? (
                         <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem', margin: '0.4rem 0 0' }}>
                           {pdfRefusal.why}

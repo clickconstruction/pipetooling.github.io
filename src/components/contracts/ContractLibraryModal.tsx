@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
-import { packetSavedWords } from '../../lib/contracts/libraryAddContract'
+import { packetDeleteStaysWords, packetDeletedWords, packetSavedWords } from '../../lib/contracts/libraryAddContract'
 import { withSupabaseRetry, formatErrorMessage } from '@/utils/errorHandling'
 import { effectiveBookVersionLabel } from '../../lib/contractBookVersionDate'
+import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { listQuickAddBookDocuments, type QuickSendPersonRow } from '../../lib/contractsQuickSend'
 import {
   packetSaveConsequence,
@@ -55,6 +56,7 @@ export function ContractLibraryModal({
   templateDocuments,
   assignments,
   personDocuments,
+  companyHoldersByDocName,
   canDeletePeopleContracts,
   onSaved,
   onQuickSend,
@@ -67,6 +69,11 @@ export function ContractLibraryModal({
   templateDocuments: ContractBookTemplateDocument[]
   assignments: PacketAssignmentRow[]
   personDocuments: LibraryPersonDoc[]
+  /**
+   * How many companies hold a copy of each paper, by its name (finding 620). `personDocuments` holds people's copies
+   * alone, so the delete confirm is told of a trade company's and an outside party's here. Left out, it counts none.
+   */
+  companyHoldersByDocName?: ReadonlyMap<string, number>
   canDeletePeopleContracts: boolean
   onSaved: () => void
   /** Left out, no paper offers Send to…: the door on a development's Secrecy on this site, which sends nothing. */
@@ -75,6 +82,8 @@ export function ContractLibraryModal({
   canUseFormStudio?: boolean
 }) {
   const [tab, setTab] = useState<'documents' | 'packets' | 'scope' | 'forms'>(initialTab)
+  /** A paper's own page stands in place of the Documents list. */
+  const [paperPageOpen, setPaperPageOpen] = useState(false)
   const [selectedPacketId, setSelectedPacketId] = useState<string | null>(null)
   const [packetMode, setPacketMode] = useState<'view' | 'new'>('view')
   const [packetName, setPacketName] = useState('')
@@ -190,10 +199,13 @@ export function ContractLibraryModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial selection only
   }, [open, tab, sortedPackets.length])
 
+  // Escape closes the library only when it is the window on top and nothing above it took the key (finding 595: one
+  // Escape on the send window, opened over the library by Save and send…, closed the library under it too).
+  const isTopmost = useModalStackEntry(open)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented || !isTopmost()) return
       if (packetDeleteConfirmOpen) {
         e.preventDefault()
         setPacketDeleteConfirmOpen(false)
@@ -203,7 +215,7 @@ export function ContractLibraryModal({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen])
+  }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
 
   const consequence = useMemo(
     () =>
@@ -376,11 +388,14 @@ export function ContractLibraryModal({
     if (!canDeletePeopleContracts || !selectedPacketId) return
     setPacketDeleting(true)
     setPacketError(null)
+    const deletedName = selectedPacket?.name ?? ''
     try {
       await withSupabaseRetry(
         async () => supabase.from('contract_templates').delete().eq('id', selectedPacketId),
         'delete contract packet',
       )
+      // A paper's delete and every save say they are done, and so does this (finding 621).
+      showToast(packetDeletedWords(deletedName), 'success')
       setPacketDeleteConfirmOpen(false)
       setSelectedPacketId(null)
       setPacketMode('view')
@@ -472,7 +487,8 @@ export function ContractLibraryModal({
           </button>
         </div>
         <div role="tablist" aria-label="Contract library sections" className="contractLibraryTabs" style={{ borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
-          {tabButton('documents', 'Documents', libraryDocs.length + adHocDocNames.length)}
+          {/* The papers the list below draws, as the find box counts them. A paper outside the library is counted on its own heading (finding 596). */}
+          {tabButton('documents', 'Documents', templateDocuments.length)}
           {tabButton('packets', 'Packets', sortedPackets.length)}
           {tabButton('scope', 'Scope', null)}
           {canUseFormStudio ? tabButton('forms', 'Forms', templateDocuments.filter((d) => d.form_template_id).length) : null}
@@ -491,10 +507,13 @@ export function ContractLibraryModal({
               onSaved={onSaved}
               canDeleteLibraryEntries={canDeletePeopleContracts}
               sentCountByDocName={sentCountByDocName}
+              companyHoldersByDocName={companyHoldersByDocName}
               onQuickSend={onQuickSend}
               onOpenPackets={() => setTab('packets')}
+              onPaperPage={setPaperPageOpen}
             />
-            {adHocDocNames.length > 0 ? (
+            {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
+            {adHocDocNames.length > 0 && !paperPageOpen ? (
               <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-strong)', paddingTop: '0.85rem' }}>
                 <p style={{ margin: '0 0 0.2rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)' }}>
                   Outside the library · {adHocDocNames.length}
@@ -592,6 +611,8 @@ export function ContractLibraryModal({
                     type="button"
                     onClick={() => pickPacket(t.id)}
                     disabled={packetSaving || packetDeleting}
+                    // The picked packet says so in words a screen reader hears, not by its tint alone (finding 621).
+                    aria-pressed={active}
                     style={{
                       display: 'block',
                       width: '100%',
@@ -630,12 +651,15 @@ export function ContractLibraryModal({
               ) : (
                 <>
                   {packetError ? (
-                    <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>{packetError}</p>
+                    <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>
+                      {packetError}
+                    </p>
                   ) : null}
-                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.25rem' }}>
+                  <label htmlFor="contract-library-packet-name" style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.25rem' }}>
                     Packet name
                   </label>
                   <input
+                    id="contract-library-packet-name"
                     type="text"
                     value={packetName}
                     onChange={(e) => setPacketName(e.target.value)}
@@ -864,8 +888,7 @@ export function ContractLibraryModal({
               Delete packet?
             </h4>
             <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-700)', lineHeight: 1.45 }}>
-              Delete <strong>{selectedPacket.name}</strong>? This removes the packet and its document list —
-              people&rsquo;s existing document copies stay on file. This cannot be undone.
+              Delete <strong>{selectedPacket.name}</strong>? {packetDeleteStaysWords(selectedPacketDocNames.length)}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button

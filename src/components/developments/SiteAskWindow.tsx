@@ -19,8 +19,11 @@ import {
   siteAskSummary,
   siteAskable,
   siteHeldDoor,
+  siteOtherHolders,
+  siteOtherPaperIds,
   sitePaperStates,
   type SiteAskOutcome,
+  type SiteOtherHolder,
   type SiteCompany,
   type SiteCompanySeen,
 } from '../../lib/addresses/siteCompanies'
@@ -121,10 +124,33 @@ export function SiteAskWindow({
   const documentName = paper ?? papers[0]?.paperName ?? null
   // The site with the address keys that are its place, once the answers are read: both the list and the send go by it.
   const here = useMemo(() => siteWithItsAddresses(site, addresses, data?.answers ?? []), [site, addresses, data])
+  // The papers that name this site, for the list's states and for whoever else holds one.
+  const sitePapers = useMemo(() => (data ? rowsForSite(data.book.personDocuments, here, data.answers) : []), [data, here])
   const rows = useMemo(() => {
     if (!data || !documentName) return []
-    return siteAskRows(data.companies, sitePaperStates(data.companies, data.names, rowsForSite(data.book.personDocuments, here, data.answers), documentName))
-  }, [data, documentName, here])
+    return siteAskRows(data.companies, sitePaperStates(data.companies, data.names, sitePapers, documentName))
+  }, [data, documentName, sitePapers])
+  // Finding 531: a company that holds this site's paper and is on no job or bid here. The window lists it and asks it nothing.
+  const otherIds = useMemo(() => {
+    if (!data || !documentName) return ''
+    const subs = new Set(data.book.roster.filter((p) => p.sub).map((p) => p.name))
+    return siteOtherPaperIds(data.names, sitePapers, documentName, subs).join(',')
+  }, [data, documentName, sitePapers])
+  const [others, setOthers] = useState<{ holders: SiteOtherHolder[]; unread: boolean }>({ holders: [], unread: false })
+  useEffect(() => {
+    if (!otherIds || !io.otherHolders) {
+      setOthers({ holders: [], unread: false })
+      return
+    }
+    let live = true
+    io.otherHolders(otherIds.split(',')).then(
+      (papers) => live && setOthers({ holders: siteOtherHolders(papers), unread: false }),
+      () => live && setOthers({ holders: [], unread: true }),
+    )
+    return () => {
+      live = false
+    }
+  }, [io, otherIds])
   const ticked = useMemo(() => new Set(siteAskable(rows).filter((k) => !unticked.has(k))), [rows, unticked])
   const button = siteAskButton(ticked.size)
   const summary = siteAskSummary(rows, ticked)
@@ -148,11 +174,34 @@ export function SiteAskWindow({
     if (out.done.length > 0) setAttempt((n) => n + 1)
   }, [busy, data, documentName, ticked, rows, io, here, showToast, confirmDialog, siteLabel])
 
+  const othersBlock =
+    others.holders.length > 0 || others.unread ? (
+      <div style={{ display: 'grid', gap: '0.4rem' }} data-testid="site-ask-others">
+        <b style={{ fontSize: '0.8125rem', color: 'var(--text-strong)' }}>{W.others}</b>
+        <p style={muted}>{others.unread ? W.othersUnread : W.othersLead}</p>
+        {others.holders.map((h) => (
+          <div key={h.key} style={{ ...rowBox, background: 'var(--bg-subtle)' }} data-site-ask-other={h.signed ? 'signed' : 'out'}>
+            <span style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <b style={{ color: 'var(--text-strong)' }}>{h.name}</b>
+              <span style={{ ...chipBase, ...(h.signed ? { background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' } : { background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }) }}>{h.chip}</span>
+            </span>
+            {h.who ? <span style={muted}>{h.who}</span> : null}
+          </div>
+        ))}
+      </div>
+    ) : null
+
   let body
   if (read.kind === 'failed') body = <OfflineRetryPanel failure={read.failure} onRetry={() => setAttempt((n) => n + 1)} surface="site-ask" idempotent />
   else if (read.kind === 'reading') body = <p style={muted}>Loading…</p>
   else if (!documentName) body = <EmptyState compact finger main={SITE_SECRECY_WORDS.noPapers} next={{ label: SITE_SECRECY_WORDS.openLibrary, to: CONTRACT_LIBRARY_PATH }} tail={W.noPaperTail} />
-  else if (rows.length === 0) body = <EmptyState compact main={W.none} />
+  else if (rows.length === 0)
+    body = (
+      <>
+        <EmptyState compact main={W.none} />
+        {othersBlock}
+      </>
+    )
   else {
     const failedHead = outcome && outcome.failed.length > 0 ? siteAskOutcomeWords(outcome.done.length, outcome.failed.length).head : null
     body = (
@@ -216,6 +265,7 @@ export function SiteAskWindow({
             )
           })}
         </div>
+        {othersBlock}
         {failedHead ? (
           <div role="alert" data-testid="site-ask-failed" style={{ display: 'grid', gap: '0.25rem', padding: '0.6rem 0.75rem', border: '1px solid var(--border-amber)', borderRadius: 8, background: 'var(--bg-amber-tint)', fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
             <b>{failedHead}</b>

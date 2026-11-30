@@ -11,17 +11,26 @@
  * An older one gets it made here, the first time someone opens it, and kept beside the forms'. Nobody is emailed.
  * Answers a short-lived link that downloads under the paper's name.
  *
+ * `for_client: true` asks for a signed paper's copy for a client (finding 576, the owner's pick of 2026-11-30): the
+ * site's proof packet attaches it, and the packet is a file made to hand to someone outside. The same gate and the
+ * same paper, drawn now without the signer's network address, kept nowhere, and handed back as base64 with
+ * `client_copy: true`. The copy the office keeps is not touched and still says the address.
+ *
  * A paper that is out and not signed answers its PDF *as sent* (the contract editor's design of 2026-11-29, the
  * owner's pick 9): the same gate, the words on the row, no signature block, the day it went. It is drawn on each ask,
  * kept nowhere, and handed back as base64 with a file name, since the words of a paper that waits can still change.
+ * Its *For* line names who was to sign, beside who the paper is with (finding 603). The press writes no log.
  */
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1'
+// The signed paper's own drawer, for a client's copy. On a line of its own: another change in flight edits the import below.
+import { drawPaperPdf } from '../_shared/personPaperSignedCopy.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { paperMakesAnAsSentPdf, paperMakesAPdf, paperPdfOpener, paperPdfRefusal, type PaperPdfCaller } from '../_shared/personPaperPdf.ts'
-import { drawPaperPdfAsSent, ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { ensurePaperPdf, PAPER_PDF_BUCKET, paperPdfBase64, paperPdfForWords, sentDayLabel, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
+import { drawPaperPdfAsSentNamed } from '../_shared/personPaperAsSent.ts'
 
 const LINK_SECONDS = 120
 
@@ -52,7 +61,8 @@ serve(async (req) => {
     } = await userClient.auth.getUser(token)
     if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-    const body = (await req.json().catch(() => ({}))) as { person_contract_document_id?: unknown }
+    const body = (await req.json().catch(() => ({}))) as { person_contract_document_id?: unknown; for_client?: unknown }
+    const forClient = body.for_client === true
     const docId = typeof body.person_contract_document_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.person_contract_document_id) ? body.person_contract_document_id : null
     if (!docId) return json({ error: 'person_contract_document_id is required' }, 400)
 
@@ -86,7 +96,8 @@ serve(async (req) => {
     // change, so nothing is stored for it and no link is made.
     if (row.status === 'sent') {
       if (!paperMakesAnAsSentPdf(row)) return json({ error: 'This paper has no words of its own to print. Open its link instead.' }, 404)
-      const bytes = await drawPaperPdfAsSent(pdfLib as unknown as PdfLibLike, row, row.sent_at)
+      // Its *For* line names who was to sign, since a paper that waits has no signature block to say it (finding 603).
+      const bytes = await drawPaperPdfAsSentNamed(pdfLib as unknown as PdfLibLike, row, sentDayLabel(row.sent_at))
       const forWho = paperPdfForWords(row)
       return json({
         ok: true,
@@ -97,6 +108,19 @@ serve(async (req) => {
     }
     if (row.status !== 'signed') return json({ error: 'This paper was never sent, so it has no PDF.' }, 404)
     if (!paperMakesAPdf(row)) return json({ error: 'This paper has no words of its own to print. Open its link instead.' }, 404)
+
+    // The copy for a client's proof packet (finding 576): drawn now with no network address on it, and kept nowhere,
+    // so the office's own record stays the one copy on file.
+    if (forClient) {
+      const bytes = await drawPaperPdf(admin, pdfLib as unknown as PdfLibLike, row, { forClient: true })
+      const forWho = paperPdfForWords(row)
+      return json({
+        ok: true,
+        client_copy: true,
+        file_name: `${row.document_name}${forWho ? ` - ${forWho}` : ''} - signed.pdf`.replace(/[\\/:*?"<>|]+/g, ' '),
+        pdf_base64: paperPdfBase64(bytes),
+      })
+    }
 
     const pdf = await ensurePaperPdf(admin, pdfLib as unknown as PdfLibLike, row)
     if (!pdf) return json({ error: 'This paper has no PDF.' }, 404)

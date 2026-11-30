@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { PARTY_CHIPS, partyFindAsksCustomers, partyFindHint, partyRows, type PartyChip, type PartyCustomer, type PartyLists, type PartyPick, type PartyRosterPerson, type PartyRow } from '../../lib/documents/paperPartyPick'
-import { readPartyShortLists, searchPartyCustomers, type PartyShortLists } from '../../lib/documents/paperPartyIo'
+import { PARTY_CHIPS, partyFindAsksCustomers, partyFindHint, partyRows, type PartyChip, type PartyCustomer, type PartyLists, type PartyPastSigner, type PartyPick, type PartyRosterPerson, type PartyRow } from '../../lib/documents/paperPartyPick'
+import { readPartyPastSigners, readPartyShortLists, searchPartyCustomers, type PartyShortLists } from '../../lib/documents/paperPartyIo'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperChipFloor, partyFindTakesCursor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 
 /**
  * Send a paper's second window: **Who is it with?** (punch list #403, step 3). It finds a person or a company: the
@@ -14,7 +14,8 @@ import { paperBoxFloor, paperChipFloor, partyPickerClosePress } from '../../lib/
  * The short lists are read once when the window opens. A customer is asked of the database as the office types, once
  * the typing rests. Nothing is written here. People → Contracts keeps its own roster picker.
  *
- * On a phone the × is a thumb's square and each chip stands a fingertip tall (`lib/documents/agreementsPhonePress.ts`).
+ * On a phone the × is a thumb's square and each chip stands a fingertip tall (`lib/documents/agreementsPhonePress.ts`),
+ * and the find box does not take the cursor as the window opens, so the keyboard stays down and the list shows.
  */
 
 const TAG: Record<PartyRow['tone'], CSSProperties> = {
@@ -52,6 +53,19 @@ export function PaperPartyPicker({
   const [finding, setFinding] = useState(false)
   const [customerFailure, setCustomerFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [customerAttempt, setCustomerAttempt] = useState(0)
+  /** Whoever a company's papers name who is not on file there (finding 616). A help: a read that fails offers nobody. */
+  const [pastSigners, setPastSigners] = useState<PartyPastSigner[]>([])
+
+  useEffect(() => {
+    let live = true
+    readPartyPastSigners().then(
+      (read) => live && setPastSigners(read),
+      () => live && setPastSigners([]),
+    )
+    return () => {
+      live = false
+    }
+  }, [attempt])
 
   // The lists the window holds whole, read when it opens. A read that fails says so and offers to read again.
   useEffect(() => {
@@ -101,8 +115,8 @@ export function PaperPartyPicker({
   }, [typed, chip, customerAttempt])
 
   const lists = useMemo<PartyLists>(
-    () => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], tradeCompanies: short?.tradeCompanies ?? [], tradePeople: short?.tradePeople ?? [], customers }),
-    [roster, short, customers],
+    () => ({ roster, customerPeople: short?.customerPeople ?? [], supplyHouses: short?.supplyHouses ?? [], reps: short?.reps ?? [], tradeCompanies: short?.tradeCompanies ?? [], tradePeople: short?.tradePeople ?? [], pastSigners, customers }),
+    [roster, short, customers, pastSigners],
   )
   const rows = useMemo(() => partyRows(lists, typed, chip), [lists, typed, chip])
   // Under Trade companies an empty list says where one is added, once the read has answered.
@@ -135,7 +149,8 @@ export function PaperPartyPicker({
           onChange={(e) => setTyped(e.target.value)}
           placeholder="Find a person or a company"
           aria-label="Find a person or a company"
-          autoFocus
+          // A desk types a name at once. A phone keeps its keyboard down, so the list shows (finding 637).
+          autoFocus={partyFindTakesCursor(narrow)}
           style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, fontSize: '0.875rem', background: 'var(--surface)', color: 'var(--text-strong)', ...paperBoxFloor(narrow) }}
         />
         <div role="group" aria-label="Who to list" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', margin: '0.5rem 0 0.35rem' }}>

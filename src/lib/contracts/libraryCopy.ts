@@ -17,6 +17,7 @@
  * What is never copied here: a form, whose entry is one per form template and whose boxes live on its pages, and a
  * paper built from settings, which has clauses and no words of its own.
  */
+import { tagsWithoutCopyOf } from './copyOfTag'
 import { tagsWithoutKept } from './keptPaper'
 import { paperNameKey } from './libraryPressName'
 import { isSecrecyPaper, tagsWithoutSecrecy } from './secrecyTag'
@@ -103,7 +104,8 @@ export function copyDraft(row: LibraryCopySource, namesInPacket: ReadonlyArray<s
     body: row.book_body_html ?? '',
     format: row.book_body_format,
     audience: audienceOf(row.audience),
-    tags: tagsWithoutSecrecy(withoutKept),
+    // The tag that says where the first paper was itself copied from stays behind: a copy names the paper it was made from.
+    tags: tagsWithoutCopyOf(tagsWithoutSecrecy(withoutKept)),
     secrecy: false,
     canonicalUrl: (row.canonical_document_url ?? '').trim(),
     versionDate: '',
@@ -140,17 +142,19 @@ export function copyFormWords(sourceName: string, versionTitle?: string | null):
 /**
  * The papers the find box keeps: every word typed is found in the paper's name, one of its own tags or its packet's
  * name, without case. Nothing typed keeps all, in the order given. A kept tag and the secrecy tag are not searched:
- * the row says both in words of its own.
+ * the row says both in words of its own. `rowSaysOf` hands in what else a row reads in words: a copy's *Copy of …*
+ * line, so typing what the row says finds the row (finding 638). The tag behind that line is still not searched.
  */
 export function libraryPapersMatching<T extends Pick<LibraryCopySource, 'document_name' | 'tags' | 'template_id'>>(
   rows: ReadonlyArray<T>,
   typed: string,
   packetNameOf: (templateId: string) => string | null | undefined = () => null,
+  rowSaysOf: (row: T) => string | null | undefined = () => null,
 ): T[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return [...rows]
   return rows.filter((r) => {
-    const hay = [r.document_name, ...tagsWithoutSecrecy(tagsWithoutKept(r.tags)), packetNameOf(r.template_id) ?? ''].join(' ').toLowerCase()
+    const hay = [r.document_name, ...tagsWithoutCopyOf(tagsWithoutSecrecy(tagsWithoutKept(r.tags))), packetNameOf(r.template_id) ?? '', rowSaysOf(r) ?? ''].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
 }

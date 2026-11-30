@@ -197,6 +197,17 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
     subjectExample: 'Your statement of account from Click Plumbing and Electrical',
   },
   {
+    id: 'site_proof_packet',
+    name: 'A site’s proof packet — who signed for the site, to its client',
+    group: 'estimates_contracts',
+    audience: 'customer',
+    attachment: 'the packet as one PDF: the list, then the signed copies',
+    builtWhere: 'server',
+    sender: 'send-site-proof-email',
+    editable: { kind: 'hardcoded' },
+    subjectExample: 'Who signed for Old Quarry Ranch, from Click Plumbing and Electrical',
+  },
+  {
     id: 'gc_trade_email',
     name: 'GC mode — an email to a trade partner (every kind, one sender)',
     group: 'bids',

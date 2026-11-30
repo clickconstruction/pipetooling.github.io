@@ -278,7 +278,8 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
         <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-strong)' }}>{entry.name}</span>
         <Chip chip={rec.revision > 0 ? { tone: 'ok', words: `Published, revision ${rec.revision}` } : { tone: 'wait', words: 'Draft, not published' }} />
         {changed.length > 0 ? <Chip chip={{ tone: 'warn', words: 'Changes not published' }} /> : null}
-        {read.read ? (
+        {/* A builder with no reader draws no read mark: neither the chip nor its press. */}
+        {!read ? null : read.read ? (
           <Chip chip={{ tone: 'ok', words: read.words }} />
         ) : read.canMark ? (
           <button type="button" aria-expanded={readOpen} onClick={() => setReadOpen((o) => !o)} style={{ ...CHIP, ...CHIP_TONES.warn, border: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, minHeight: 24 }}>
@@ -297,7 +298,7 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
       </div>
       <span style={MUTED}>{walkedNote(rec, changed.length)}</span>
 
-      {readOpen && !read.read ? (
+      {read && readOpen && !read.read ? (
         <div style={{ ...CARD, background: 'var(--bg-amber-tint)', borderColor: 'var(--text-amber-700)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 10px', alignItems: 'end' }}>
             <label style={{ ...LABEL, flex: '1 1 220px', maxWidth: 320 }}>

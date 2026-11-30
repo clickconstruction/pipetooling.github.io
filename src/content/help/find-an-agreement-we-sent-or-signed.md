@@ -12,7 +12,7 @@ The newest is on top. A press opens the window each agreement already has. A pap
 ## Open the list
 
 1. Open [Documents](/documents?tab=agreements).
-2. Press the **Agreements** tab.
+2. Press **Signatures**, then **Agreements**.
 
 The list sits under one band per month, each with its count.
 
@@ -56,7 +56,7 @@ Every word you type must match. Type `cedar wo` to find the work orders on a job
 
 ## Find one from Search
 
-The **Search** tab finds agreements too. Type in its box and look under **Agreements**, below Jobs.
+**Search**, under **Records**, finds agreements too. Type in its box and look under **Agreements**, below Jobs.
 
 Search looks at every agreement, voided ones included. Each line still says where it stands.
 
@@ -173,6 +173,7 @@ A trade company's name also finds the subs who work there. Each sub's line says 
 
 - A person on file at a company signs for that company. Pick them and their name fills in.
 - A company picked alone has no signer yet. You name the signer in the next window.
+- Someone who signed that company's paper before is listed too, marked *Signed before* or *Sent before*. Pick them and their name fills in. The tick in the next window keeps them with the company.
 - **Someone not in any list** is the last row. You type their name, their email and their company.
 
 If the customers cannot be read, the window says so. Your team and the supply houses still show. When it offers **Retry**, press it to read them again.
@@ -307,6 +308,8 @@ The papers still to sign come first. One line over the list counts the signed on
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
+**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
 Nothing is sent from that list. To send a paper again, find its line on the Agreements tab.
@@ -401,6 +404,8 @@ The **Not sent** chip is in the second row. It shows only while such a paper exi
 4. Press **Send email**.
 
 The line then reads *never opened*. It moves under **Waiting on a signature**.
+
+Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Copy the signing link** to hand the link over yourself.
 
 :::example A paper that was never sent
 {{chip:blue|Supply house}} {{chip:gray|W-9}} **W-9**, with Tallgrass Supply Co. {{chip:gray|not sent}} Made Nov 21. {{button:outline|Send}} {{button:outline|Take back}}

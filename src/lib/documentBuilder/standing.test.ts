@@ -125,27 +125,42 @@ describe('the chips', () => {
     expect(builderStandingChips(SUB_NDA, null)).toEqual([{ tone: 'wait', words: 'Not loaded yet' }])
   })
 
-  it('say a draft is not published and no attorney has read it', () => {
-    expect(builderStandingChips(SUB_NDA, rec())).toEqual([
-      { tone: 'wait', words: 'Draft, not published' },
-      { tone: 'warn', words: 'Not read by an attorney' },
-    ])
+  // The Sub NDA draws no read mark since the owner's word of 2026-11-30: no chip while unread, and none once read.
+  it('the Sub NDA says a draft is not published, and nothing of an attorney', () => {
+    expect(builderStandingChips(SUB_NDA, rec())).toEqual([{ tone: 'wait', words: 'Draft, not published' }])
   })
 
-  it('name the published revision, and who read it and the day', () => {
+  it('the Sub NDA names the published revision, and draws no read chip even on a row that kept a mark', () => {
     const read = rec({ published: { title: 'A made-up paper' }, revision: 2, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })
-    expect(builderStandingChips(SUB_NDA, read)).toEqual([
-      { tone: 'ok', words: 'Published, revision 2' },
-      { tone: 'ok', words: 'Read by Avery Stone, Nov 20' },
-    ])
+    expect(builderStandingChips(SUB_NDA, read)).toEqual([{ tone: 'ok', words: 'Published, revision 2' }])
   })
 
-  it('say a new revision is unread again, and that the draft has moved on', () => {
+  it('the Sub NDA says the draft has moved on, and nothing of an attorney', () => {
     const moved = rec({ draft: { title: 'A made-up paper, third pass' }, published: { title: 'A made-up paper' }, revision: 3, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })
     expect(builderStandingChips(SUB_NDA, moved)).toEqual([
       { tone: 'ok', words: 'Published, revision 3' },
       { tone: 'warn', words: 'Changes not published' },
-      { tone: 'warn', words: 'Not read by an attorney' },
+    ])
+  })
+
+  // A builder that keeps its reader draws the chips as before: the insurance builder's agent.
+  const INSURANCE = documentBuilderById('insurance') as DocumentBuilderEntry
+
+  it('a builder with a reader says a draft is unread, names who read the published revision, and that a new one is unread again', () => {
+    expect(builderStandingChips(INSURANCE, rec())).toEqual([
+      { tone: 'wait', words: 'Draft, not published' },
+      { tone: 'warn', words: 'Not checked by your insurance agent' },
+    ])
+    const read = rec({ published: { title: 'A made-up paper' }, revision: 2, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })
+    expect(builderStandingChips(INSURANCE, read)).toEqual([
+      { tone: 'ok', words: 'Published, revision 2' },
+      { tone: 'ok', words: 'Checked by Avery Stone, Nov 20' },
+    ])
+    const moved = rec({ draft: { title: 'A made-up paper, third pass' }, published: { title: 'A made-up paper' }, revision: 3, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })
+    expect(builderStandingChips(INSURANCE, moved)).toEqual([
+      { tone: 'ok', words: 'Published, revision 3' },
+      { tone: 'warn', words: 'Changes not published' },
+      { tone: 'warn', words: 'Not checked by your insurance agent' },
     ])
   })
 

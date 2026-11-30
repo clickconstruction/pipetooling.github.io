@@ -88,6 +88,15 @@ describe('libraryPapersMatching', () => {
     paper({ id: 'c', document_name: 'General conditions', tags: null, template_id: 'p2' }),
   ]
   const packet = (id: string) => (id === 'p2' ? 'All Teammates' : 'Outside companies')
+  it('finds a row by what else it reads in words, a copy’s Copy of line, and still not by the tag behind it (finding 638)', () => {
+    const copies = [...rows, paper({ id: 'd', document_name: 'Site rules for one job', tags: ['copy-of:a'] })]
+    const says = (r: { id: string }) => (r.id === 'd' ? 'Copy of Vendor secrecy agreement' : null)
+    expect(libraryPapersMatching(copies, 'copy of', packet, says).map((r) => r.id)).toEqual(['d'])
+    expect(libraryPapersMatching(copies, 'copy of vendor', packet, says).map((r) => r.id)).toEqual(['d'])
+    expect(libraryPapersMatching(copies, 'copy-of', packet, says).map((r) => r.id)).toEqual([])
+    // With nothing handed in, a row is found by its name, its tags and its packet alone.
+    expect(libraryPapersMatching(copies, 'copy of', packet).map((r) => r.id)).toEqual([])
+  })
   it('keeps all when nothing is typed', () => {
     expect(libraryPapersMatching(rows, '  ').map((r) => r.id)).toEqual(['a', 'b', 'c'])
   })
@@ -138,5 +147,20 @@ describe('a copy from an earlier version', () => {
   it('says which version its words are', () => {
     expect(copyFormWords('Vendor secrecy agreement', 'Version 2')).toEqual({ title: 'A copy of Vendor secrecy agreement, from Version 2', lead: 'It starts with the words of Version 2. Change them and save. Vendor secrecy agreement stays as it is.' })
     expect(copyFormWords('Vendor secrecy agreement', ' ').title).toBe('A copy of Vendor secrecy agreement')
+  })
+})
+
+describe('a copy of a copy', () => {
+  const row: LibraryCopySource = { id: 'p2', template_id: 't1', document_name: 'Vendor secrecy agreement (copy)', book_body_html: 'Words.', book_body_format: 'plain', tags: ['vendors', 'copy-of:p1'] }
+  it('does not carry the tag that says where the first copy came from, and names the paper it was made from', () => {
+    const draft = copyDraft(row, [])
+    expect(draft.tags).toEqual(['vendors'])
+    expect(draft.copiedFrom.id).toBe('p2')
+    // Nothing was left behind that the form should say.
+    expect(draft.leftBehind).toEqual([])
+  })
+  it('is not found by its source’s id', () => {
+    expect(libraryPapersMatching([row], 'p1')).toEqual([])
+    expect(libraryPapersMatching([row], 'copy-of')).toEqual([])
   })
 })

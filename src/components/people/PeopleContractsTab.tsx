@@ -12,6 +12,7 @@ import {
   parseContractBodyFormat,
 } from '../../lib/contractBodyFormat'
 import { ContractSendWindow } from '../contracts/ContractSendWindow'
+import { PaperWordsForThisSend } from '../contracts/PaperWordsForThisSend'
 import { onePersonIdForName, rosterEmailForName, sendWindowSender } from '../../lib/contracts/personPaperSend'
 import { normalizeCustomerAttachmentUrl } from '../../lib/estimateCustomerAttachment'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -46,8 +47,10 @@ import {
   resolveQuickSendSource,
 } from '../../lib/contractsQuickSend'
 import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
+import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contracts/wordsForThisSend'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
+import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -232,6 +235,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [companyDocLinkPapers, setCompanyDocLinkPapers] = useState<ContractsDocLinkCompanyPaper[]>([])
   /** The linked companies' own papers (PR 2), and the window open on one company, if any. */
   const [companyPapers, setCompanyPapers] = useState<CompanyPaperRow[]>([])
+  /** How many companies hold a copy of each paper, by its name: the copies the lists here leave out. */
+  const [companyHoldersByDocName, setCompanyHoldersByDocName] = useState<ReadonlyMap<string, number>>(() => new Map())
   const [companyPaperWindow, setCompanyPaperWindow] = useState<{ kind: 'send' | 'enter'; companyId: string } | null>(null)
   /** The company's paper being taken back right now. */
   const [takingBackCompanyPaperId, setTakingBackCompanyPaperId] = useState<string | null>(null)
@@ -282,6 +287,12 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     personName: string
     documentName: string
     plan: QuickSendPlan
+    /** The copy the pick lands on is already out: its words are not changed here. */
+    again?: boolean
+    /** The words kept for this send alone (the contract editor's change 6), or null while the library's go. */
+    wordsForSend?: string | null
+    /** The pick became a row: the words are on the copy, and the box that changes them is dead. */
+    kept?: boolean
   } | null>(null)
   const [canonicalUrlCheckStatus, setCanonicalUrlCheckStatus] = useState<
     'idle' | 'loading' | 'success' | 'warn' | 'error'
@@ -698,6 +709,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       // A trade company's paper and an outside party's (punch list #403) share the table and are no person's: neither is
       // listed here. An outside party's shows on Documents → Agreements.
       const readPapers = (documentsRes.data ?? []) as unknown as PersonContractDocument[]
+      // The library's delete confirm counts the companies that hold a paper beside the people (finding 620).
+      setCompanyHoldersByDocName(companyHoldersByPaper(readPapers))
       setPersonContractDocuments(readPapers.filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)))
       // A company's paper is drawn under its company's row from the companies' own read. These few facts are what a
       // deep link to one is known by.
@@ -801,16 +814,26 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
    */
   function openQuickSendForPerson(documentName: string, personName: string) {
     setContractsError(null)
-    const { plan } = quickSendPickPlan({ documentName, personName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
+    const { existing, plan } = quickSendPickPlan({ documentName, personName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
     if (plan.kind === 'no-content') {
       setContractsError(quickSendNoContentWords(documentName))
       return
     }
     setQuickSendDocumentName(null)
     setContractSendDocId(plan.kind === 'insert' ? null : plan.docId)
-    setContractSendQuickSend({ personName, documentName, plan })
+    setContractSendQuickSend({ personName, documentName, plan, again: existing?.status === 'sent' })
     setContractSendModalOpen(true)
   }
+
+  // **Change the words for this send only** on the quick send (the contract editor's change 6; the person's go of
+  // 2026-11-30), as Send a paper has it. The source whose words a pick may change: a Contract Book paper with words of
+  // its own. Never a form, and never a copy that is already out, which is not rewritten here.
+  const quickSendWordsSource = useMemo(() => {
+    if (!contractSendQuickSend || contractSendQuickSend.again) return null
+    const documentName = contractSendQuickSend.documentName
+    const source = resolveQuickSendSource({ documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
+    return changeableSendSource(source, Boolean(contractTemplateDocuments.find((d) => d.document_name === documentName)?.form_template_id))
+  }, [contractSendQuickSend, contractTemplateDocuments, personContractDocuments])
 
   /** Agreements-panel row click: select the person, un-hide them if the filter would, and scroll their row into view.
    *  With a paper's id (a deep link, v2.7924) the scroll goes to that paper's row instead. */
@@ -928,7 +951,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                     >
                                                       <button
                                                         type="button"
-                                                        aria-label={`More actions for ${document_name}`}
+                                                        // Named for the paper and the person: two people's copies of one paper read alike before (finding 641).
+                                                        aria-label={`More actions for ${document_name}, ${doc.person_name}`}
                                                         aria-haspopup="menu"
                                                         aria-expanded={contractsDocumentActionsMenuOpenId === doc.id}
                                                         onClick={(e) => {
@@ -3493,6 +3517,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           templateDocuments={contractTemplateDocuments}
           assignments={personContractAssignments}
           personDocuments={personContractDocuments}
+          companyHoldersByDocName={companyHoldersByDocName}
           canDeletePeopleContracts={canDeletePeopleContracts}
           canUseFormStudio={canUseFormStudio}
           onSaved={() => void loadContracts()}
@@ -3507,9 +3532,24 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
         <ContractSendWindow
           target={contractSendTarget}
           docId={contractSendDocId}
-          quickSendPlan={contractSendQuickSend?.plan ?? null}
-          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the window asks.
-          wordingAsk={contractSendTarget && contractSendQuickSend ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
+          // Words kept for this send go onto the copy in the library's place: a new row is written with them, and a
+          // copy that would be reused is filled with them. Once the row is written they are on it.
+          quickSendPlan={contractSendQuickSend ? (quickSendWordsSource && !contractSendQuickSend.kept ? planWithWordsForThisSend(contractSendQuickSend.plan, quickSendWordsSource, contractSendQuickSend.wordsForSend ?? null) : contractSendQuickSend.plan) : null}
+          wordsSlot={
+            contractSendQuickSend && quickSendWordsSource ? (
+              <PaperWordsForThisSend
+                documentName={contractSendQuickSend.documentName}
+                libraryWords={quickSendWordsSource.signingBodyHtml ?? ''}
+                format={parseContractBodyFormat(quickSendWordsSource.signingBodyFormat)}
+                words={contractSendQuickSend.wordsForSend ?? null}
+                onChange={(words) => setContractSendQuickSend((pick) => (pick ? { ...pick, wordsForSend: words } : pick))}
+                disabled={contractSendQuickSend.kept === true}
+              />
+            ) : null
+          }
+          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the
+          // window asks. Words kept for this send answer that already, so nothing is asked.
+          wordingAsk={contractSendTarget && contractSendQuickSend && contractSendQuickSend.wordsForSend == null ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
           initialEmail={contractSendTarget ? rosterEmailForName(contractSendTarget.personName, people, users) : ''}
           sender={sendWindowSender(currentUserId, users)}
           personId={contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null}
@@ -3523,7 +3563,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           onRowWritten={(docId) => {
             // The quick-send pick became a row: pin it, so a failed send retries against the same row.
             setContractSendDocId(docId)
-            setContractSendQuickSend((pick) => (pick ? { ...pick, plan: { kind: 'reuse', docId } } : pick))
+            setContractSendQuickSend((pick) => (pick ? { ...pick, plan: { kind: 'reuse', docId }, kept: true } : pick))
             void loadContracts()
           }}
           onSent={({ planKind }) => {

@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
+import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
-import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
+import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
 import { ContractPaperHistory } from './ContractPaperHistory'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -50,6 +52,8 @@ type ContractBookModalProps = {
   embedded?: boolean
   /** Document name → people with a copy; renders "sent to N people" on each entry (v2.1411). */
   sentCountByDocName?: ReadonlyMap<string, number>
+  /** Document name → companies with a copy (finding 620): the delete confirm counts them beside the people. */
+  companyHoldersByDocName?: ReadonlyMap<string, number>
   /** Per-entry "Send to…" quick-send hook (v2.1411). */
   onQuickSend?: (documentName: string) => void
   /**
@@ -57,6 +61,11 @@ type ContractBookModalProps = {
    * **Add Contract** here: the line that says so then offers the press to the tab where a packet is made.
    */
   onOpenPackets?: () => void
+  /**
+   * Told when a paper's own page stands in place of the list, and when the list is back, so the window around the
+   * library puts away what belongs to the list (a walk of 2026-11-29: *Outside the library* drew under the page).
+   */
+  onPaperPage?: (open: boolean) => void
 }
 
 const badgeStyle: CSSProperties = {
@@ -103,13 +112,13 @@ function BookBodyFormatToggle({
       style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.35rem' }}
     >
       <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Format:</span>
-      <button type="button" style={btn(value === 'html')} disabled={disabled} onClick={() => onChange('html')}>
+      <button type="button" aria-pressed={value === 'html'} style={btn(value === 'html')} disabled={disabled} onClick={() => onChange('html')}>
         HTML
       </button>
-      <button type="button" style={btn(value === 'plain')} disabled={disabled} onClick={() => onChange('plain')}>
+      <button type="button" aria-pressed={value === 'plain'} style={btn(value === 'plain')} disabled={disabled} onClick={() => onChange('plain')}>
         Plain text
       </button>
-      <button type="button" style={btn(value === 'markdown')} disabled={disabled} onClick={() => onChange('markdown')}>
+      <button type="button" aria-pressed={value === 'markdown'} style={btn(value === 'markdown')} disabled={disabled} onClick={() => onChange('markdown')}>
         Markdown
       </button>
     </div>
@@ -126,8 +135,10 @@ export function ContractBookModal({
   canDeleteLibraryEntries = true,
   embedded = false,
   sentCountByDocName,
+  companyHoldersByDocName,
   onQuickSend,
   onOpenPackets,
+  onPaperPage,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -160,9 +171,36 @@ export function ContractBookModal({
   const [deleting, setDeleting] = useState(false)
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
   /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
-  const [copySource, setCopySource] = useState<{ name: string; leftBehind: string[]; version?: string } | null>(null)
+  const [copySource, setCopySource] = useState<{ id: string; name: string; leftBehind: string[]; version?: string } | null>(null)
   /** The paper whose own page is open in place of the list: every version and every copy sent. */
   const [historyId, setHistoryId] = useState<string | null>(null)
+  /** Where the copy form was opened from: a row's **Make a copy**, or a version on that paper's own page. */
+  const copyOpenedFrom = useRef<{ id: string; page: boolean } | null>(null)
+  /**
+   * The press that takes the cursor back once it is drawn again (finding 608): after **Back to the library** the
+   * **History** press that opened the page, and after the copy form's **Cancel** the **Make a copy** it came from. The
+   * cursor fell to the page itself, so a keyboard reader started over from the top.
+   */
+  const returnFocusTo = useRef<string | null>(null)
+  /** The Add form's first box and its new-packet box: each takes the cursor when it is drawn (finding 621). */
+  const addPacketPick = useRef<HTMLSelectElement>(null)
+  const addNewPacketBox = useRef<HTMLInputElement>(null)
+  // Add Contract opened with the cursor on no box. It opens on the packet pick, the form's first box.
+  useEffect(() => {
+    if (addPanelOpen) addPacketPick.current?.focus()
+  }, [addPanelOpen])
+  // New packet… left the cursor on the pick. It goes to the box that asks the new packet's name.
+  useEffect(() => {
+    if (addPanelOpen && addTemplateId === NEW_PACKET) addNewPacketBox.current?.focus()
+  }, [addPanelOpen, addTemplateId])
+  useEffect(() => {
+    const selector = returnFocusTo.current
+    if (!selector) return
+    const press = document.querySelector<HTMLElement>(selector)
+    if (!press) return
+    returnFocusTo.current = null
+    press.focus()
+  })
   /** What is typed in the find box above the list. */
   const [findTyped, setFindTyped] = useState('')
   /** The paper **Save and send…** just saved. It is handed to Send a paper once the list holds it. */
@@ -204,8 +242,15 @@ export function ContractBookModal({
   const showFind = libraryShowsFind(sortedRows.length)
   const finding = showFind ? findTyped.trim() : ''
   const foundRows = useMemo(
-    () => libraryPapersMatching(sortedRows, finding, (id) => templateById.get(id)?.name),
-    [sortedRows, finding, templateById],
+    () =>
+      libraryPapersMatching(
+        sortedRows,
+        finding,
+        (id) => templateById.get(id)?.name,
+        // A copy's row reads *Copy of …*, so those words find it too (finding 638).
+        (row) => (copiedFromId(row.tags) ? copyOfWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags))?.document_name ?? null) : null),
+      ),
+    [sortedRows, finding, templateById, templateDocuments],
   )
   const shownRows = useMemo(() => {
     if (!finding || !editingId) return foundRows
@@ -222,6 +267,12 @@ export function ContractBookModal({
     setSendAfterSave(null)
     onQuickSend(name)
   }, [sendAfterSave, templateDocuments, onQuickSend])
+
+  const paperPageOpen = open && historyId != null && templateDocuments.some((d) => d.id === historyId)
+  useEffect(() => {
+    onPaperPage?.(paperPageOpen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's handler is its own to keep steady
+  }, [paperPageOpen])
 
   // A copy's form opens above the list, which may be a long way up from the row that was pressed.
   useEffect(() => {
@@ -263,18 +314,23 @@ export function ContractBookModal({
   }, [open])
 
   useEffect(() => {
-    if (!open || embedded) return
+    if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       if (bookEntryDeleteConfirmOpen) {
+        // The confirm takes the key, so the window around it stays (finding 595's kind: inside the library, Escape
+        // on the delete confirm closed the whole library).
         e.preventDefault()
-        setBookEntryDeleteConfirmOpen(false)
+        if (!deleting) setBookEntryDeleteConfirmOpen(false)
         return
       }
+      // Inside the library the window around this list owns the key.
+      if (embedded) return
       if (!saving && !addSaving && !deleting) onClose()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // On the way down, so the confirm answers before the library's own listener hears the key, whichever was added last.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [open, embedded, onClose, saving, addSaving, deleting, bookEntryDeleteConfirmOpen])
 
   function nextSequenceOrder(templateId: string): number {
@@ -300,7 +356,21 @@ export function ContractBookModal({
     setAddBookFormat('html')
     setAddVersionDate('')
     setCopySource(null)
+    copyOpenedFrom.current = null
     setError(null)
+  }
+
+  /**
+   * The form's own **Cancel**: back where it was opened from. A copy made from a version goes back to that paper's
+   * page, which it was pressed from (finding 609: it landed on the library's list). A copy made from a row hands the
+   * cursor back to that row's press (finding 608).
+   */
+  function cancelAddForm() {
+    const from = copyOpenedFrom.current
+    cancelAdd()
+    if (!from) return
+    if (from.page) setHistoryId(from.id)
+    else returnFocusTo.current = `[data-make-a-copy-press="${from.id}"]`
   }
 
   function openAddPanel() {
@@ -318,6 +388,7 @@ export function ContractBookModal({
     setAddBookFormat('html')
     setAddVersionDate('')
     setCopySource(null)
+    copyOpenedFrom.current = null
     setEditingId(null)
     setViewingId(null)
   }
@@ -340,7 +411,8 @@ export function ContractBookModal({
     setAddSecrecy(draft.secrecy)
     setAddCanonicalUrl(draft.canonicalUrl)
     setAddVersionDate(draft.versionDate)
-    setCopySource({ name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
+    setCopySource({ id: draft.copiedFrom.id, name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
+    copyOpenedFrom.current = { id: row.id, page: Boolean(version) }
   }
 
   function startEdit(row: ContractBookTemplateDocument) {
@@ -351,7 +423,7 @@ export function ContractBookModal({
     setEditBody(row.book_body_html ?? '')
     setEditBookFormat(parseContractBodyFormat(row.book_body_format))
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
-    setEditTagsStr(tagsWithoutKept(tagsWithoutSecrecy(row.tags)).join(', '))
+    setEditTagsStr(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '))
     setEditSecrecy(isSecrecyPaper(row.tags))
     setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
@@ -417,7 +489,9 @@ export function ContractBookModal({
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
       // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
-      const tags = withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), templateDocuments.find((d) => d.id === editingId)?.tags)
+      // A copy keeps the tag that says which paper it was copied from: the Tags box never held it either.
+      const tagsBefore = templateDocuments.find((d) => d.id === editingId)?.tags
+      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore))
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -490,7 +564,8 @@ export function ContractBookModal({
       }
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
-      const tags = withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null)
+      // A paper opened by Make a copy remembers the paper it was copied from, in one tag of the app's own.
+      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null), copySource?.id ?? null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -599,7 +674,12 @@ export function ContractBookModal({
           </button>
         </div>
         )}
-        {error ? <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{error}</p> : null}
+        {/* Said to a screen reader as it is drawn: a refusal that only showed was not heard (finding 621). */}
+        {error ? (
+          <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
+            {error}
+          </p>
+        ) : null}
 
         {onPickEntry ? (
           <p
@@ -647,6 +727,7 @@ export function ContractBookModal({
               <div>
                 <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
                 <select id="contract-book-add-packet"
+                  ref={addPacketPick}
                   value={addTemplateId}
                   onChange={(e) => {
                     setAddTemplateId(e.target.value)
@@ -683,6 +764,7 @@ export function ContractBookModal({
                   </label>
                   <input
                     id="contract-book-add-new-packet"
+                    ref={addNewPacketBox}
                     type="text"
                     value={addNewPacketName}
                     onChange={(e) => setAddNewPacketName(e.target.value)}
@@ -805,7 +887,7 @@ export function ContractBookModal({
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
                   <button
                     type="button"
-                    onClick={() => cancelAdd()}
+                    onClick={() => cancelAddForm()}
                     disabled={addSaving}
                     style={{
                       padding: '0.4rem 0.85rem',
@@ -825,6 +907,7 @@ export function ContractBookModal({
                       type="button"
                       onClick={() => void saveNew(true)}
                       disabled={addSaving}
+                      aria-label={SAVE_AND_SEND_PRESS}
                       title="Save this paper, then pick who it goes to"
                       style={{
                         padding: '0.4rem 0.85rem',
@@ -868,7 +951,14 @@ export function ContractBookModal({
         ) : null}
 
         {showFind ? <LibraryFindBox value={findTyped} onChange={setFindTyped} kept={foundRows.length} all={sortedRows.length} /> : null}
-        {finding && shownRows.length === 0 ? <LibraryFindEmpty typed={finding} onClear={() => setFindTyped('')} /> : null}
+        {finding && shownRows.length === 0 ? <LibraryFindEmpty
+            typed={finding}
+            onClear={() => {
+              setFindTyped('')
+              // The press goes with the line it stood on: the cursor returns to the box it cleared.
+              document.querySelector<HTMLInputElement>('[data-testid="contract-book-find"] input')?.focus()
+            }}
+          /> : null}
 
         {shownRows.length === 0 ? null : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -893,7 +983,7 @@ export function ContractBookModal({
                         {SECRECY_TICK_WORDS.chip}
                       </span>
                     ) : null}
-                    {tagsWithoutKept(tagsWithoutSecrecy(row.tags)).map((tag) => (
+                    {tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
@@ -902,6 +992,12 @@ export function ContractBookModal({
                     {keptWords ? (
                       <span data-kept-words style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         {keptWords}
+                      </span>
+                    ) : null}
+                    {/* A copy says which paper it was made from, by that paper's name today. */}
+                    {copiedFromId(row.tags) ? (
+                      <span data-copy-of style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {copyOfWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags))?.document_name ?? null)}
                       </span>
                     ) : null}
                     {hasCanonicalUrl ? (
@@ -1036,6 +1132,7 @@ export function ContractBookModal({
                           <button
                             type="button"
                             aria-label={pressName(`${MAKE_A_COPY_PRESS} of`, row)}
+                            data-make-a-copy-press={row.id}
                             onClick={() => openCopyPanel(row)}
                             disabled={busy}
                             title="Start a new paper with these words. This paper stays as it is."
@@ -1058,6 +1155,7 @@ export function ContractBookModal({
                           <button
                             type="button"
                             aria-label={pressName(PAPER_HISTORY_PRESS, row)}
+                            data-paper-history-press={row.id}
                             onClick={() => setHistoryId(row.id)}
                             disabled={busy}
                             title="Every version of this paper and every copy sent"
@@ -1174,6 +1272,15 @@ export function ContractBookModal({
 
                   {isEditing ? (
                     <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      {/* The packet is named, never moved, here: the Packets tab sets which packets hold a paper (finding 621f). */}
+                      <p data-testid="contract-book-edit-packet" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                        {editPacketWords(templateById.get(row.template_id)?.name).packet ? (
+                          <>
+                            Kept in the packet <WorkedOutValue>{editPacketWords(templateById.get(row.template_id)?.name).packet}</WorkedOutValue>.{' '}
+                          </>
+                        ) : null}
+                        {editPacketWords(templateById.get(row.template_id)?.name).where}
+                      </p>
                       <div>
                         <label htmlFor="contract-book-edit-document-name" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
                         <input id="contract-book-edit-document-name"
@@ -1406,7 +1513,11 @@ export function ContractBookModal({
     <ContractPaperHistory
       paper={historyRow}
       packetName={templateById.get(historyRow.template_id)?.name ?? null}
-      onBack={() => setHistoryId(null)}
+      onBack={() => {
+        // The cursor goes back to the press that opened the page, once the list is drawn again.
+        returnFocusTo.current = `[data-paper-history-press="${historyRow.id}"]`
+        setHistoryId(null)
+      }}
       onEdit={() => {
         setHistoryId(null)
         startEdit(historyRow)
@@ -1469,7 +1580,7 @@ export function ContractBookModal({
               Delete <strong>{editingRow?.document_name ?? 'this entry'}</strong>? This cannot be undone.
               {/* Finding 527: what happens to the copies people hold, signed ones among them. */}
               <span data-testid="contract-book-delete-stays" style={{ display: 'block', marginTop: '0.5rem' }}>
-                {libraryDeleteStaysWords(sentCountByDocName ? (sentCountByDocName.get(editingRow?.document_name ?? '') ?? 0) : null)}
+                {libraryDeleteStaysWords(sentCountByDocName ? (sentCountByDocName.get(editingRow?.document_name ?? '') ?? 0) : null, companyHoldersByDocName?.get(editingRow?.document_name ?? '') ?? 0)}
               </span>
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>

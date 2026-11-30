@@ -256,10 +256,13 @@ A row can say more.
 
 - {{chip:green|signed Nov 20}} means the company signed for this site. The company is not asked again.
 - A paper sent from **Send a paper** counts too. It must name the address of a job or a bid here.
+- A paper sent to a person on file at the company counts as the company's. A rep's paper counts for the supply house.
 - {{chip:yellow|sent Nov 26, never opened}} means its paper is out. The press sends it again.
 - *Held* means the press skips it, with the reason. A company with no email is held until someone adds one.
 
 A company that fails stays in the window with its reason. The rest are still asked.
+
+Under the list the window may show **Others with this paper for the site**. Those companies signed the paper for this site, or were sent it, from **Send a paper**. They are on no job or bid here. The window sends them nothing.
 
 A job in no development has the same press. Open the job, press **Documents** and find **Outside companies on this site**. The site is the job's address. The window lists each company on any job or bid at that address.
 
@@ -284,7 +287,7 @@ You can also make a final pass of a clause. Press **Change the words** under the
 
 The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
 
-An outside company can fill in the paper as a form. Tick **Make its form too** before you keep it. Type **Our name on the paper**. The press then reads {{button:blue|Keep it, ready to send}}. One press keeps the paper and makes its form in the same packet. The form asks the company its legal name, mailing address, signer and title. Send the form from Documents → Agreements with **Send a paper**.
+An outside company can fill in the paper as a form. Tick **Make its form too** before you keep it. Type **Our name on the paper**. The press then reads {{button:blue|Keep it, ready to send}}. One press keeps the paper and makes its form in the same packet. The form asks the company its legal name, mailing address, signer and title. Send the form from Documents → Signatures → Agreements with **Send a paper**.
 
 A paper already kept at that level is offered first, the ones an attorney read on top. Press **Use this one** to pick it.
 

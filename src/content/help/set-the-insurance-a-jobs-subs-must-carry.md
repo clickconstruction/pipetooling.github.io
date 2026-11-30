@@ -12,7 +12,7 @@ Only a dev sees the builder for now. Every word and every amount on the sheet is
 ## Open the builder
 
 1. Open [Documents](/documents?tab=builder).
-2. Press the **Document builder** tab.
+2. Press **Signatures**, then **Document builder**.
 3. Find **Insurance requirements for subs**.
 4. Press {{button:blue|Load the first draft}} when the row reads {{chip:gray|Not loaded yet}}.
 5. Press {{button:blue|Open}}.

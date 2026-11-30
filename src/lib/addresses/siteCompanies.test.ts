@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SITE_ASK_CONFIRM_NAMED, SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskConfirm, siteAskOutcomeWords, siteAskRows, siteAskSummary, siteCompanySub, siteHeldDoor, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
+import { siteOtherHolders, siteOtherPaperIds, SITE_ASK_CONFIRM_NAMED, SITE_ASK_WORDS, SITE_WHY, gatherSiteCompanies, runSiteAsk, siteAskButton, siteAskConfirm, siteAskOutcomeWords, siteAskRows, siteAskSummary, siteCompanySub, siteHeldDoor, sitePaperStates, supplyHouseSigner, whyAwarded, whyGc, whyWorkOrder, type SiteCompanySeen, type SitePaperState } from './siteCompanies'
 
 // Every company here is made up.
 const seen: SiteCompanySeen[] = [
@@ -236,5 +236,68 @@ describe('a held company’s door, and the words after a run', () => {
     expect(siteAskOutcomeWords(3, 0)).toMatchObject({ line: 'Asked 3 companies.', head: null, tone: 'success' })
     expect(siteAskOutcomeWords(2, 1)).toMatchObject({ line: 'Asked 2 companies. 1 did not send.', tone: 'warning' })
     expect(siteAskOutcomeWords(0, 2).tone).toBe('error')
+  })
+})
+
+describe('whoever else holds the site’s paper (finding 531)', () => {
+  const PAPER = 'Vendor paper'
+  const names = new Map<string, string[]>([
+    ['supply_house:sh-1', ['party:c-own', 'party:c-rep']],
+    ['gc:c-1', ['party:c-gc']],
+  ])
+  const row = (id: string, person: string, status: string, over: Record<string, unknown> = {}) => ({ id, person_name: person, document_name: PAPER, status, signed_at: null, sent_at: null, signer_last_viewed_at: null, ...over })
+
+  it('is the site’s papers no listed company holds, that were sent or signed', () => {
+    const rows = [
+      row('d1', 'party:c-rep', 'signed'),
+      row('d2', 'party:c-other', 'signed'),
+      row('d3', 'party:c-third', 'sent'),
+      // A draft never sent is nothing yet, and another paper is another paper.
+      row('d4', 'party:c-draft', 'unsent'),
+      { ...row('d5', 'party:c-fourth', 'signed'), document_name: 'Another paper' },
+    ]
+    expect(siteOtherPaperIds(names, rows, PAPER)).toEqual(['d2', 'd3'])
+    expect(siteOtherPaperIds(new Map(), [], PAPER)).toEqual([])
+  })
+
+  it('never lists our own people, who sign the same paper for a site: a party’s paper and a roster sub’s own alone', () => {
+    const rows = [row('d1', 'Pat Tallman', 'signed'), row('d2', 'Sample Tile Crew', 'signed'), row('d3', 'party:c-other', 'sent')]
+    expect(siteOtherPaperIds(names, rows, PAPER)).toEqual(['d3'])
+    expect(siteOtherPaperIds(names, rows, PAPER, new Set(['Sample Tile Crew']))).toEqual(['d2', 'd3'])
+  })
+
+  it('one row a holder: a signature wins over a copy that is out, and the newest copy out stands for the rest', () => {
+    const holders = siteOtherHolders([
+      { ...row('d1', 'party:c-a', 'sent', { sent_at: '2026-11-20T15:00:00Z' }), party_name: 'Tallgrass Supply Co.', signer_name: 'Lena Park' },
+      { ...row('d2', 'party:c-a', 'signed', { signed_at: '2026-11-22' }), party_name: 'Tallgrass Supply Co.', signer_printed_name: 'Lena A. Park', signer_name: 'Lena Park' },
+      { ...row('d3', 'party:c-b', 'sent', { sent_at: '2026-11-18T15:00:00Z' }), party_name: 'Example Pipe & Valve', signer_name: 'Lee Example' },
+      { ...row('d4', 'party:c-b', 'sent', { sent_at: '2026-11-24T15:00:00Z', signer_last_viewed_at: '2026-11-25T01:00:00Z' }), party_name: 'Example Pipe & Valve', signer_name: 'Lee Example' },
+    ])
+    expect(holders).toEqual([
+      { key: 'party:c-a', name: 'Tallgrass Supply Co.', who: 'Lena A. Park', chip: 'signed Nov 22', signed: true },
+      { key: 'party:c-b', name: 'Example Pipe & Valve', who: 'Lee Example', chip: 'sent Nov 24, opened, not signed', signed: false },
+    ])
+  })
+
+  it('names a holder by what the paper kept: the party, else whoever signs, and a sub by their own name', () => {
+    const holders = siteOtherHolders([
+      { ...row('d1', 'party:c-a', 'sent'), party_name: ' ', signer_name: 'Noor Haddad' },
+      { ...row('d2', 'Sample Tile Crew', 'signed', { signed_at: '2026-11-21' }), signer_name: 'Lee Tran' },
+      { ...row('d3', 'party:c-z', 'sent') },
+    ])
+    expect(holders.map((h) => `${h.name} | ${h.who} | ${h.chip}`)).toEqual(['Sample Tile Crew | Lee Tran | signed Nov 21', 'A company |  | sent, never opened', 'Noor Haddad |  | sent, never opened'])
+  })
+
+  it('the day a copy went is the company’s own day, not the day in UTC', () => {
+    const [h] = siteOtherHolders([{ ...row('d1', 'party:c-a', 'sent', { sent_at: '2026-11-21T03:30:00Z' }), party_name: 'Tallgrass Supply Co.' }])
+    expect(h!.chip).toBe('sent Nov 20, never opened')
+  })
+
+  it('a draft and a paper with no holder are no row', () => {
+    expect(siteOtherHolders([row('d1', 'party:c-a', 'unsent'), row('d2', ' ', 'signed')])).toEqual([])
+  })
+
+  it('the words pass the plain-words rules', () => {
+    for (const w of [SITE_ASK_WORDS.others, SITE_ASK_WORDS.othersLead, SITE_ASK_WORDS.othersUnread]) expect(plainWordsFailures(w), w).toEqual([])
   })
 })

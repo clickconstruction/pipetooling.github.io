@@ -110,6 +110,34 @@ describe('ContractSendWindow · which words go', () => {
     await waitFor(() => expect(io.order).toEqual(['write fill copy-1 <p>Today’s placeholder words.</p> book-1', 'send copy-1', 'send copy-1']))
   })
 
+  it('a send as it went whose email is refused does not ask which words go again: one press sends the same copy again (finding 605)', async () => {
+    io.emailed = false
+    open({ wordingAsk: ASK, again: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Send it as it went' }))
+    // The email did not go: the window stays, says so, and the choice of words is gone with its amber line.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Send today’s wording' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send it as it went' })).toBeNull()
+    expect(screen.queryByTestId('contract-send-wording')).toBeNull()
+    expect(io.order).toEqual(['send copy-1'])
+    // One press is left to send, and it sends that same copy with no words written.
+    io.emailed = true
+    fireEvent.click(screen.getByRole('button', { name: 'Send the email again' }))
+    await waitFor(() => expect(io.order).toEqual(['send copy-1', 'send copy-1']))
+  })
+
+  it('today’s wording whose email is refused is the same: the words are written once, and one press sends again', async () => {
+    io.emailed = false
+    open({ wordingAsk: ASK, again: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Send today’s wording' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Send today’s wording' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send it as it went' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Send the email again' }))
+    await waitFor(() => expect(io.order.filter((o) => o.startsWith('send '))).toHaveLength(2))
+    expect(io.order.filter((o) => o.startsWith('write '))).toHaveLength(1)
+  })
+
   it('the same words, or a send that reuses a copy with nothing to ask, draw neither press', async () => {
     open({ wordingAsk: null })
     expect(await screen.findByRole('button', { name: 'Send email' })).toBeTruthy()

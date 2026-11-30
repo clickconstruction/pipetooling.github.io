@@ -8,7 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { AGREEMENTS_PAGE, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
+import { AGREEMENTS_PAGE, paperIdsToAskOfEmail, withEmailDidNotGo, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -73,7 +73,40 @@ export async function readAgreements(query: AgreementsQuery): Promise<Agreements
   }
   if (error) throw new Error(formatErrorMessage(error, 'The agreements did not read.'))
   const rows = (data ?? []) as unknown as AgreementRow[]
-  return { rows, more: rows.length >= limit }
+  // The papers on this page whose email did not go (finding 513): their lines say so in place of *Sent*.
+  const failed = await readPapersWhoseEmailDidNotGo(paperIdsToAskOfEmail(rows))
+  return { rows: withEmailDidNotGo(rows, failed), more: rows.length >= limit }
+}
+
+/**
+ * Whether the papers' table answers `email_failed_at`. It is asked until the database says it has no such column: a
+ * database behind `20261130035956_paper_email_did_not_go.sql`. From then on this page does not ask again.
+ */
+let papersAnswerEmailFailed = true
+
+/** For tests: ask the papers' table for the mark again. */
+export function forgetPapersEmailFailed(): void {
+  papersAnswerEmailFailed = true
+}
+
+/**
+ * The papers among `paperIds` whose *Please sign* email did not go. The view does not carry the mark, so it is read
+ * from the papers' own table, under that table's row security, for the page's waiting papers alone. A read that
+ * fails answers none: the list never fails for it, and its lines then read as they did before the mark.
+ */
+export async function readPapersWhoseEmailDidNotGo(paperIds: ReadonlyArray<string>): Promise<Set<string>> {
+  if (paperIds.length === 0 || !papersAnswerEmailFailed) return new Set()
+  try {
+    const { data, error } = await db.from('person_contract_documents').select('id').in('id', [...paperIds]).eq('status', 'sent').not('email_failed_at', 'is', null)
+    if (error) {
+      // No such column: the database is behind the migration. Any other refusal is tried again on the next read.
+      if ((error as { code?: string }).code === '42703') papersAnswerEmailFailed = false
+      return new Set()
+    }
+    return new Set(((data ?? []) as Array<{ id: string }>).map((r) => r.id))
+  } catch {
+    return new Set()
+  }
 }
 
 /** How many agreements wait on a signature under a kind chip, for the chip's count; null when it cannot be read. */

@@ -9,7 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import type { PaperPartyKind } from '../contracts/paperParty'
-import type { PartyBusiness, PartyCustomer, PartyCustomerPerson, PartyRecordTable, PartyRep, PartySupplyHouse, PartyTradeCompany, PartyTradePerson } from './paperPartyPick'
+import type { PartyBusiness, PartyCustomer, PartyCustomerPerson, PartyPastSigner, PartyRecordTable, PartyRep, PartySupplyHouse, PartyTradeCompany, PartyTradePerson } from './paperPartyPick'
 import { PARTY_CONTACT_COLUMN, partyContactsToLook, type PartyContactRow, type PartyCopyOut } from './partyPaperOut'
 import type { ListRecordTable, TradeBusiness } from './paperPartyList'
 
@@ -64,6 +64,41 @@ export async function readPartyShortLists(): Promise<PartyShortLists> {
   }
 }
 
+/**
+ * Whoever a company's papers name as their signer (finding 616): every paper that is out or signed and filed under a
+ * contact that is a company's own. A paper filed under a person on file names someone the record already knows, and
+ * is left out. Two reads when the window opens, and nothing is made. Throws with the reason: the window treats the
+ * read as a help and lists without them when it fails.
+ */
+export async function readPartyPastSigners(): Promise<PartyPastSigner[]> {
+  const papers = (await withSupabaseRetry(
+    async () => db.from('person_contract_documents').select('party_contact_id, signer_name, signer_printed_name, signer_title, signer_email, status').not('party_contact_id', 'is', null).in('status', ['sent', 'signed']).limit(SHORT_LIST),
+    'read who signed before',
+  )) as Array<{ party_contact_id: string | null; signer_name: string | null; signer_printed_name: string | null; signer_title: string | null; signer_email: string | null; status: string }> | null
+  const contactIds = [...new Set((papers ?? []).map((p) => p.party_contact_id).filter((id): id is string => Boolean(id)))]
+  if (contactIds.length === 0) return []
+  const contacts = (await withSupabaseRetry(async () => db.from('contacts').select('id, customer_id, supply_house_id, gc_company_id').in('id', contactIds), 'read whose papers they are')) as Array<{
+    id: string
+    customer_id: string | null
+    supply_house_id: string | null
+    gc_company_id: string | null
+  }> | null
+  const businessOf = new Map<string, Pick<PartyPastSigner, 'table' | 'businessId'>>()
+  for (const c of contacts ?? []) {
+    if (c.customer_id) businessOf.set(c.id, { table: 'customers', businessId: c.customer_id })
+    else if (c.supply_house_id) businessOf.set(c.id, { table: 'supply_houses', businessId: c.supply_house_id })
+    else if (c.gc_company_id) businessOf.set(c.id, { table: 'gc_companies', businessId: c.gc_company_id })
+  }
+  const out: PartyPastSigner[] = []
+  for (const p of papers ?? []) {
+    const business = p.party_contact_id ? businessOf.get(p.party_contact_id) : undefined
+    const name = (p.signer_printed_name ?? '').trim() || (p.signer_name ?? '').trim()
+    if (!business || !name) continue
+    out.push({ ...business, name, title: (p.signer_title ?? '').trim(), email: (p.signer_email ?? '').trim(), signed: p.status === 'signed' })
+  }
+  return out
+}
+
 /** Customers whose name holds what was typed, a few. Throws with the reason. */
 export async function searchPartyCustomers(typed: string): Promise<PartyCustomer[]> {
   const q = typed.trim()
@@ -89,6 +124,28 @@ export async function findPartyContacts(record: { table: PartyRecordTable; id: s
   const column = PARTY_CONTACT_COLUMN[record.table]
   const rows = await withSupabaseRetry(async () => db.from('contacts').select('id, name').eq(column, record.id).order('created_at').limit(50), 'look for who the paper is with')
   return partyContactsToLook(record.table, (rows ?? []) as PartyContactRow[])
+}
+
+/** The people on file at a company, by the table that keeps them and the column of `contacts` that points at one. */
+const COMPANY_PEOPLE: Record<'customers' | 'supply_houses' | 'gc_companies', { table: string; owner: string; contact: string }> = {
+  customers: { table: 'customer_contact_persons', owner: 'customer_id', contact: 'customer_contact_person_id' },
+  supply_houses: { table: 'supply_house_contacts', owner: 'supply_house_id', contact: 'supply_house_contact_id' },
+  gc_companies: { table: 'gc_company_people', owner: 'company_id', contact: 'gc_company_person_id' },
+}
+
+/**
+ * The contacts of the people on file at a company: a customer's people, a supply house's reps, a trade company's
+ * people. A paper sent to one of them from **Who is it with?** is filed under that person's own contact, which does
+ * not point at the company, so `findPartyContacts` on the company never finds it (punch list #439, finding 531). A
+ * read alone: nothing is made. Throws with the reason.
+ */
+export async function findCompanyPeopleContacts(business: { table: 'customers' | 'supply_houses' | 'gc_companies'; id: string }): Promise<string[]> {
+  const where = COMPANY_PEOPLE[business.table]
+  const people = await withSupabaseRetry(async () => db.from(where.table).select('id').eq(where.owner, business.id).limit(SHORT_LIST), 'read who is on file at the company')
+  const ids = ((people ?? []) as Array<{ id: string }>).map((p) => p.id).filter(Boolean)
+  if (ids.length === 0) return []
+  const rows = await withSupabaseRetry(async () => db.from('contacts').select('id').in(where.contact, ids).limit(SHORT_LIST), 'look for their papers')
+  return ((rows ?? []) as Array<{ id: string }>).map((r) => r.id).filter(Boolean)
 }
 
 /** Who each copy that is out went to, in the order asked. A copy that went away since is left out. */

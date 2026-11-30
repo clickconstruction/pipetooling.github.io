@@ -55,7 +55,23 @@ function localStorageOrNull(): Storage | null {
   }
 }
 
-export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean; modes: readonly string[]; fixMode: boolean }) {
+export function TellTheDevRoot({
+  isMobile,
+  phoneWidth = isMobile,
+  modes,
+  fixMode,
+}: {
+  /** The header's shape: true on a phone, and on a desk whose header folded for want of room. It picks the pill or the header's wrench, and the box or the sheet. */
+  isMobile: boolean
+  /**
+   * The screen itself is a phone's width (finding 613). A desk 1024 wide folds its header and opens the sheet, and the
+   * note then said *Screen · Phone* and the sheet took no cursor. The stamp and the cursor go by the screen, not by
+   * the header's shape.
+   */
+  phoneWidth?: boolean
+  modes: readonly string[]
+  fixMode: boolean
+}) {
   const { user: authUser, role, profileName, readOnly } = useAuth()
   const isTwin = useIsDigitalTwin()
   const location = useLocation()
@@ -117,8 +133,8 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
   }, [fixMode, userId, readMyNotes])
 
   // The press reads these, so they are kept where a listener can see the latest.
-  const live = useRef({ location, role, readOnly, isTwin, isMobile, modes })
-  live.current = { location, role, readOnly, isTwin, isMobile, modes }
+  const live = useRef({ location, role, readOnly, isTwin, phoneWidth, modes })
+  live.current = { location, role, readOnly, isTwin, phoneWidth, modes }
 
   const open = useCallback(
     (request: TellTheDevOpenRequest) => {
@@ -134,7 +150,7 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
           training: at.readOnly === true,
           twin: at.isTwin === true,
           viewingAs: isImpersonationSessionActive(),
-          isPhone: at.isMobile,
+          isPhone: at.phoneWidth,
           width: window.innerWidth,
           height: window.innerHeight,
           modes: at.modes,
@@ -181,6 +197,7 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
   /** What had the cursor when the box was asked for: closing hands it back (finding 567). */
   const openerRef = useRef<HTMLElement | null>(null)
   const boxRef = useRef<HTMLDivElement | null>(null)
+  const sheetRef = useRef<HTMLDivElement | null>(null)
 
   const close = useCallback(() => {
     setSnapshot(null)
@@ -192,14 +209,16 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
 
   // Finding 567: opening the box moved no cursor into it, so a keyboard stayed on the page behind and Escape, which
   // the box hears on itself, did nothing. At a desk the cursor goes to the note's box, or to the window when the
-  // note was just sent. A phone's sheet takes its own.
+  // note was just sent. A phone's sheet takes its own: a cursor in the note's box there raises the keyboard over the
+  // sheet before a word is read. A desk whose header folded opens the sheet too, with a keyboard already on the desk,
+  // so there the cursor goes to the note's box as it does in the desk's box (finding 613).
   useEffect(() => {
-    if (!boxOpen || isMobile) return
-    const box = boxRef.current
+    if (!boxOpen || (isMobile && phoneWidth)) return
+    const box = isMobile ? sheetRef.current : boxRef.current
     if (!box || box.contains(document.activeElement)) return
     const field = box.querySelector<HTMLElement>('textarea')
-    ;(field ?? box).focus()
-  }, [boxOpen, isMobile])
+    ;(field ?? (isMobile ? null : box))?.focus()
+  }, [boxOpen, isMobile, phoneWidth])
 
   const send = useCallback(async () => {
     if (!userId || !snapshot || !context || sending) return
@@ -336,7 +355,7 @@ export function TellTheDevRoot({ isMobile, modes, fixMode }: { isMobile: boolean
         </div>
       )}
       {boxOpen && isMobile && (
-        <div {...mark}>
+        <div {...mark} ref={sheetRef}>
           <ResponsiveModalShell title="Tell the dev" onRequestClose={close} zIndex={WRENCH_Z + 1} maxWidthDesktop={420} tellTheDevDoor={false}>
             {box}
           </ResponsiveModalShell>

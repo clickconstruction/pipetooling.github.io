@@ -100,8 +100,14 @@ async function bytesOf(blob: unknown): Promise<Uint8Array | null> {
   return new Uint8Array(await (blob as Blob).arrayBuffer())
 }
 
-/** Draw one signed paper. The drawn signature is read from its bucket; a read that fails draws the typed name. */
-export async function drawPaperPdf(admin: Admin, lib: PdfLibLike, row: SignedPaperRow): Promise<Uint8Array> {
+/**
+ * Draw one signed paper. The drawn signature is read from its bucket; a read that fails draws the typed name.
+ *
+ * `forClient` draws the copy that goes in a site's proof packet, a file made to hand to a client (finding 576, the
+ * owner's pick of 2026-11-30): the same paper, with the signer's network address left off its closing line. The copy
+ * the office keeps and opens, and the copy emailed to the signer, are drawn without it and say the address as before.
+ */
+export async function drawPaperPdf(admin: Admin, lib: PdfLibLike, row: SignedPaperRow, opts: { forClient?: boolean } = {}): Promise<Uint8Array> {
   let png: Uint8Array | null = null
   const sigPath = (row.signer_signature_storage_path ?? '').trim()
   if (sigPath) {
@@ -124,7 +130,7 @@ export async function drawPaperPdf(admin: Admin, lib: PdfLibLike, row: SignedPap
       printedName: paperWord(row.signer_printed_name) ?? paperWord(row.signer_name) ?? '',
       capacity: paperPdfCapacity(row),
       signedLabel: formatYmdForContractEmail(row.signed_at) ?? '',
-      auditLine: paperAuditLine({ drawn: png !== null, consentedLabel: consentLabel(row.signer_consented_at), ip: row.signer_ip }),
+      auditLine: paperAuditLine({ drawn: png !== null, consentedLabel: consentLabel(row.signer_consented_at), ip: opts.forClient ? null : row.signer_ip }),
       png,
       recordId: `P-${row.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
     },

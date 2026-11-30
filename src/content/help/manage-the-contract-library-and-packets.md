@@ -7,7 +7,7 @@ order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
 
-You open it with the {{button:blue|Contract library}} button on **People → Contracts**. The same button is on **Documents → Agreements**. A development's **Secrecy on this site** opens it too, from its Turn on panel.
+You open it with the {{button:blue|Contract library}} button on **People → Contracts**. The same button is on **Documents → Signatures → Agreements**. A development's **Secrecy on this site** opens it too, from its Turn on panel.
 
 ## Documents: the library itself
 
@@ -45,6 +45,8 @@ You want a paper like one in the library, with a few words changed. Do not press
 
 Nothing is saved until you press **Save**. The first paper is never changed.
 
+A saved copy remembers the paper it came from. Its row in the list says *Copy of* and that paper's name.
+
 A copy does not carry the **Secrecy agreement** tick. Tick it on the form if the copy is one too. A copy of a kept paper is not marked as read by an attorney. The form says both.
 
 A form has no **Make a copy**. Its boxes are drawn on its pages in the **Forms** tab. A paper built from settings has none either.
@@ -73,6 +75,8 @@ The top says the paper's packet, the version that stands today and how many copi
 
 {{button:outline|See what changed}} shows what a save took out and what it added, a paragraph at a time. It compares the version with the one before it.
 
+A paragraph that mostly stayed the same shows once. The words taken out are struck through, and the words added are underlined.
+
 {{button:outline|Make a copy from this version}} starts a new paper on that version's words. The copy form opens in the library, and the paper itself stays as it is.
 
 **Every copy sent** lists who each copy went to, the day it was sent and the day it was signed. **Carries** names the version that copy holds. A copy whose words were changed for one send says so. **Open the words** on a copy shows its words as they went. **Open the PDF** on a copy gives you its PDF. A signed copy opens with its signature. A copy that waits opens as it went, marked as sent and not signed.
@@ -87,7 +91,7 @@ A paper's history starts with the first save the app kept. Older wordings were n
 
 Press {{button:outline|Edit}} on the paper, then **Delete…**. A window asks first.
 
-The window says how many people hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
+The window says how many people and how many companies hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
 
 :::example Outside the library
 Documents that were only ever sent one-off (never added to the library) show in their own section at the bottom, with their send counts. They still work — sending uses the most recent copy's text — but adding them to the library gives them one official version.
@@ -131,6 +135,10 @@ A **packet** is a named bundle of library documents, like *All Teammates*. It wa
 2. Pick a packet, or click {{button:blue|+ New packet}}. Its documents are a **checkbox list of the whole library**. Tick to add, untick to remove.
 3. Before you save, the amber note spells out the consequences. It says which documents get created as {{chip:red|unsent}} copies for the assigned people. It also says that removals never touch signed or in-progress documents.
 4. {{button:blue|Save}}.
+
+The **Edit** form on a paper names the packet that keeps it. To change that, use this tab.
+
+**Delete packet** asks first. Deleting a packet takes its papers out of the Contract library with it. The window says how many. Copies people already hold stay on file.
 
 ## Scope: what a sub's work order ticks from
 

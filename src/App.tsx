@@ -285,6 +285,8 @@ function AppContent() {
         <Route path="/bid-room" element={<PublicPage tone="landing"><BidRoom /></PublicPage>} />
         <Route path="/submittal" element={<PublicPage tone="plain"><SubmittalRoom /></PublicPage>} />
         <Route path="/q/:token" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />
+        {/* Finding 612: a quote link with its key cut off (`/q` or `/q/`) was no page of the app, so it fell to the app's start. It draws the quote page, which says the link is incomplete. */}
+        <Route path="/q" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />
         <Route path="/contract/accept" element={<PublicPage tone="landing"><ContractAccept /></PublicPage>} />
         <Route path="/contract/sign" element={<PublicPage tone="landing"><JobContractSign /></PublicPage>} />
         <Route path="/estimate/terms" element={<PublicPage tone="plain"><EstimatePublicTerms /></PublicPage>} />

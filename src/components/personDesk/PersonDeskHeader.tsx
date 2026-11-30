@@ -16,7 +16,7 @@ import { fetchAllPendingClockSessions } from '../../lib/people/fetchAllPendingCl
 import { formatHoursShort } from '../../lib/myTeamApprovals'
 import { shortJobOrBidLabelFromEmbeds } from '../../types/clockSessions'
 import { denverCalendarDayKey, formatDenverTimeOnly } from '../../utils/dateUtils'
-import { BTN, BTN_AMBER, BTN_QUIET, Chip, deskBtn, initials } from './personDeskShared'
+import { BTN, BTN_AMBER, BTN_QUIET, Chip, deskBtn, initials, DESK_LINK_PRESS } from './personDeskShared'
 import type { PersonDeskUserRow } from '../../hooks/usePersonDesk'
 import type { PersonKeyPersonRow } from '../../lib/people/personKey'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -364,7 +364,7 @@ export function PersonDeskHeader({
               </button>
             ) : null}
             {presses.includes('email') ? (
-              <a href={`mailto:${user?.email ?? ''}`} style={{ ...HEAD_PRESS, textDecoration: 'none' }}>
+              <a href={`mailto:${user?.email ?? ''}`} {...DESK_LINK_PRESS} style={{ ...HEAD_PRESS, textDecoration: 'none' }}>
                 Email
               </a>
             ) : null}

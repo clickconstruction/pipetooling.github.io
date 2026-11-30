@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 const sendDevNote = vi.hoisted(() => vi.fn(async (_args: Record<string, unknown>) => ({ id: 'note-1' })))
 const loadMyNotes = vi.hoisted(() => vi.fn(async (_userId: string): Promise<Record<string, unknown>[]> => []))
@@ -161,6 +161,38 @@ describe('TellTheDevRoot', () => {
     expect(screen.getByRole('dialog', { name: 'Tell the dev' })).toBeTruthy()
     expect(screen.getByText('Phone, Job Mode on')).toBeTruthy()
     expect(recordNavClick).toHaveBeenCalledWith(expect.any(String), 'assistant', 'tell_the_dev_open', '/header')
+  })
+
+  it('a desk whose header folded opens the sheet, stamps the note as a desk’s, and puts the cursor in the note’s box (finding 613)', async () => {
+    // At 1024 px the header's row does not fit and folds, so the header's shape reads as a phone's while the screen is a desk's.
+    renderWithProviders(
+      <>
+        <TellTheDevHeaderButton />
+        <TellTheDevRoot isMobile phoneWidth={false} modes={[]} fixMode />
+      </>,
+      { route: '/dashboard' },
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Tell the dev' }))
+    await settle()
+    const sheet = screen.getByRole('dialog', { name: 'Tell the dev' })
+    expect(within(sheet).queryByText(/^Phone/)).toBeNull()
+    expect(within(sheet).getByText(/^Desk, \d+ wide/)).toBeTruthy()
+    expect(document.activeElement).toBe(sheet.querySelector('textarea'))
+  })
+
+  it('on a phone the sheet still takes no cursor of its own: a cursor in the box would raise the keyboard over it', async () => {
+    renderWithProviders(
+      <>
+        <TellTheDevHeaderButton />
+        <TellTheDevRoot isMobile modes={[]} fixMode />
+      </>,
+      { route: '/dashboard' },
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Tell the dev' }))
+    await settle()
+    const sheet = screen.getByRole('dialog', { name: 'Tell the dev' })
+    expect(within(sheet).getByText(/^Phone/)).toBeTruthy()
+    expect(document.activeElement).not.toBe(sheet.querySelector('textarea'))
   })
 
   it('lists the last error line, and keeps the words when a send fails', async () => {
