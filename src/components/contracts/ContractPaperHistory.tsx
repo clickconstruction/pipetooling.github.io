@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
+import { WORDING_CHANGE_WORDS, wordingChange, wordingChangeCounts, wordingChangeShown } from '../../lib/contracts/wordingChange'
 import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
@@ -30,6 +31,60 @@ const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 6
 const heading: CSSProperties = { margin: '1.1rem 0 0.5rem', fontSize: '0.95rem' }
 const muted: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }
 
+/**
+ * What one save changed, a paragraph at a time: the ones taken out and the ones added, each said in words as well as
+ * tinted, with the long runs between them folded.
+ */
+function WordingChangePanel({ before, after }: { before: { title: string; body: string; format: string }; after: { title: string; body: string; format: string } }) {
+  const lines = wordingChange(before, after)
+  const counts = wordingChangeCounts(lines)
+  const shown = wordingChangeShown(lines)
+  const nothing = counts.added === 0 && counts.removed === 0
+  return (
+    <div data-testid="contract-paper-history-change" style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+      <p style={{ ...muted, margin: '0 0 0.5rem' }}>
+        From <WorkedOutValue>{before.title}</WorkedOutValue> to <WorkedOutValue>{after.title}</WorkedOutValue>
+        {nothing ? null : (
+          <>
+            : <WorkedOutValue>{String(counts.added)}</WorkedOutValue> {counts.added === 1 ? 'paragraph' : 'paragraphs'} added, <WorkedOutValue>{String(counts.removed)}</WorkedOutValue> taken out
+          </>
+        )}
+      </p>
+      {nothing ? (
+        <p style={{ ...muted, margin: 0 }}>{WORDING_CHANGE_WORDS.sameWords}</p>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', maxHeight: 360, overflow: 'auto' }}>
+          {shown.map((l, at) =>
+            l.kind === 'gap' ? (
+              <p key={at} style={{ ...muted, margin: 0, fontStyle: 'italic' }}>
+                {l.count} {l.count === 1 ? 'paragraph' : 'paragraphs'} the same
+              </p>
+            ) : l.kind === 'same' ? (
+              <p key={at} style={{ margin: 0, color: 'var(--text-muted)' }}>
+                {l.text}
+              </p>
+            ) : (
+              <p
+                key={at}
+                data-change={l.kind}
+                style={{
+                  margin: 0,
+                  padding: '0.25rem 0.5rem',
+                  borderRadius: 4,
+                  ...(l.kind === 'added' ? { background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' } : { background: 'var(--bg-red-tint)', color: 'var(--text-red-700)', textDecoration: 'line-through' }),
+                }}
+              >
+                <b style={{ textDecoration: 'none', display: 'inline-block', marginRight: '0.4rem' }}>{l.kind === 'added' ? WORDING_CHANGE_WORDS.added : WORDING_CHANGE_WORDS.removed}:</b>
+                {l.text}
+              </p>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ContractPaperHistory({
   paper,
   packetName,
@@ -51,6 +106,8 @@ export function ContractPaperHistory({
   const [read, setRead] = useState<PaperHistoryRead | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  /** The version whose change from the one before it is open. */
+  const [changeId, setChangeId] = useState<string | null>(null)
   /** The copy whose own words, as it went, are open. */
   const [openCopyId, setOpenCopyId] = useState<string | null>(null)
   /** The copy whose PDF is being asked for, and why the last ask for a copy's PDF was refused. */
@@ -83,6 +140,7 @@ export function ContractPaperHistory({
   useEffect(() => {
     setRead(null)
     setOpenId(null)
+    setChangeId(null)
     setOpenCopyId(null)
     void load()
   }, [load])
@@ -192,14 +250,28 @@ export function ContractPaperHistory({
                         <WorkedOutValue>{String(v.copies)}</WorkedOutValue> {v.copies === 1 ? 'copy sent carries it' : 'copies sent carry it'}
                       </p>
                     ) : null}
-                    {/* A new paper from this wording, with the paper and its history left as they are. */}
-                    {onCopyVersion && hasWords && v.kind !== 'deleted' ? (
-                      <div style={{ marginTop: '0.4rem' }}>
-                        <button type="button" aria-label={`Make a copy from ${v.title}`} onClick={() => onCopyVersion({ title: v.title, body: v.body, format: v.format })} style={quietPress}>
-                          {COPY_FROM_VERSION_PRESS}
-                        </button>
+                    {/* A new paper from this wording, and what this save changed, paragraph by paragraph. */}
+                    {(onCopyVersion && hasWords && v.kind !== 'deleted') || v.before ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
+                        {v.before ? (
+                          <button
+                            type="button"
+                            aria-expanded={changeId === v.id}
+                            aria-label={`${changeId === v.id ? WORDING_CHANGE_WORDS.close : WORDING_CHANGE_WORDS.press} in ${v.title}`}
+                            onClick={() => setChangeId(changeId === v.id ? null : v.id)}
+                            style={quietPress}
+                          >
+                            {changeId === v.id ? WORDING_CHANGE_WORDS.close : WORDING_CHANGE_WORDS.press}
+                          </button>
+                        ) : null}
+                        {onCopyVersion && hasWords && v.kind !== 'deleted' ? (
+                          <button type="button" aria-label={`Make a copy from ${v.title}`} onClick={() => onCopyVersion({ title: v.title, body: v.body, format: v.format })} style={quietPress}>
+                            {COPY_FROM_VERSION_PRESS}
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
+                    {v.before && changeId === v.id ? <WordingChangePanel before={v.before} after={{ title: v.title, body: v.body, format: v.format }} /> : null}
                     {open && hasWords ? (
                       <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
                         <ContractBodyDisplay format={v.format} bodyHtml={v.body} scrollStyles={{ maxHeight: 320 }} />
