@@ -38,7 +38,8 @@ import {
   withReplaces,
   type KeptPlanRead,
 } from '../../../supabase/functions/_shared/devMcpKeptPlans'
-import { WRITE_VERBS, isWriteVerb, writeRpcBody } from '../../../supabase/functions/_shared/devMcpWrites'
+const PERSON_OF_PLAN = '11111111-2222-4333-8444-555555555555'
+import { WRITE_VERBS, isWriteVerb, planCommitment, planHash, planHashNamingCaller, planNamesCaller, stateGuarded, writeRpcBody } from '../../../supabase/functions/_shared/devMcpWrites'
 import { CATALOG_RPCS, CATALOG_TABLES } from '../../../supabase/functions/dev-mcp/catalog'
 
 const SERVER = readFileSync('supabase/functions/dev-mcp/index.ts', 'utf8')
@@ -323,5 +324,55 @@ describe('the seat, its docs and the migration carry the list', () => {
     expect(README).toContain('refused before anything is written (v2.8102 / 0.122.0)')
     expect(EDGE).toContain('**v2.8102 (server 0.122.0) — a plan taken off is not applied**')
     expect(HR).toContain('v2.8102')
+  })
+
+  it('the audit · a plan does not commit to who ran it, so any dev may apply a plan kept for a yes', async () => {
+    const payload = { person_id: PERSON_OF_PLAN, entries: [{ entry_date: '2026-11-20', content: 'Late on the 3rd.' }] }
+    const reply = (by: string) => ({ dry_run: true, person: { id: PERSON_OF_PLAN, name: 'Pat Doe' }, author_label: by, entries: [{ entry_date: '2026-11-20', source: 'conversation', chars: 16 }], entries_inserted: 1 })
+    // Two devs' dry runs differ only in the caller's name: one hash.
+    const a = await planHash('plan_hr_entry', payload, reply('Dana Dev'))
+    expect(await planHash('apply_hr_entry', payload, reply('Lee Dev'))).toBe(a)
+    // What the plan says of the file still counts.
+    expect(await planHash('plan_hr_entry', payload, { ...reply('Dana Dev'), entries_inserted: 2 })).not.toBe(a)
+    // The hash as it was made before names the caller: it differs by dev, and it is the old commitment whole.
+    const old = await planHashNamingCaller('plan_hr_entry', payload, reply('Dana Dev'))
+    expect(old).not.toBe(a)
+    expect(await planHashNamingCaller('apply_hr_entry', payload, reply('Lee Dev'))).not.toBe(old)
+    expect(planCommitment('plan_hr_entry', reply('Dana Dev'), true)).toEqual({ person: { id: PERSON_OF_PLAN, name: 'Pat Doe' }, author_label: 'Dana Dev', entries: [{ entry_date: '2026-11-20', source: 'conversation', chars: 16 }], entries_inserted: 1 })
+    expect(planCommitment('plan_hr_entry', reply('Dana Dev'))).not.toHaveProperty('author_label')
+    // A person's document: the caller's name is left out, and the file's own author, its state before, stays in.
+    const doc = (by: string, before: string) => ({ dry_run: true, person: { id: PERSON_OF_PLAN, name: 'Pat Doe' }, document: null, before: { author_label: before, chars: 10 }, after: { chars: 12 }, author_label: by })
+    const d = await planHash('plan_person_doc', {}, doc('Dana Dev', 'Sam Earlier'))
+    expect(await planHash('plan_person_doc', {}, doc('Lee Dev', 'Sam Earlier'))).toBe(d)
+    expect(await planHash('plan_person_doc', {}, doc('Dana Dev', 'Someone Else'))).not.toBe(d)
+    // No other verb ever named its caller, so none has a second hash, and its commitment keeps every key.
+    expect(planNamesCaller('plan_engagement')).toBe(false)
+    expect(await planHashNamingCaller('plan_engagement', {}, { author_label: 'x' })).toBeNull()
+    expect(planCommitment('plan_engagement', { dry_run: true, author_label: 'x', done: [] })).toEqual({ author_label: 'x', done: [] })
+    // The server honours a quoted hash of either kind, and reads the log under both before it writes.
+    expect(SERVER).toContain('const fresh = plain !== built.planHash && named !== null && named === built.planHash ? named : plain')
+    expect(SERVER).toContain('const priorOther = otherHash === null || stateGuarded(name) ? null : await hooks.priorApply(name, otherHash)')
+  })
+
+  it('the audit · a document id is stored as the write reads it, so the door’s counsel-only check sees it', () => {
+    const DOC = 'bbbbbbb1-2222-4333-8444-555555555555'
+    const sent = { doc: { person_id: PERSON_OF_PLAN, doc_id: ` ${DOC}\n`, markdown: 'New words.' }, keep: true, words: 'Tighten the summary.' }
+    const stored = keptPlanStoredArgs(sent)
+    expect(stored).toEqual({ doc: { person_id: PERSON_OF_PLAN, doc_id: DOC, markdown: 'New words.' } })
+    // The arguments handed in are not changed, and a clean id is handed back as it was.
+    expect(sent.doc.doc_id).toBe(` ${DOC}\n`)
+    const clean = { doc: { person_id: PERSON_OF_PLAN, doc_id: DOC } }
+    expect(keptPlanStoredArgs(clean).doc).toBe(clean.doc)
+    // An apply that sends the id either way is the plan that was kept, whichever way it was stored.
+    expect(sameKeptArgs(stored, sent)).toBe(true)
+    expect(sameKeptArgs({ doc: { person_id: PERSON_OF_PLAN, doc_id: ` ${DOC}\n`, markdown: 'New words.' } }, { doc: { person_id: PERSON_OF_PLAN, doc_id: DOC, markdown: 'New words.' } })).toBe(true)
+    expect(sameKeptArgs(stored, { doc: { person_id: PERSON_OF_PLAN, doc_id: DOC, markdown: 'Other words.' } })).toBe(false)
+  })
+
+  it('the audit · a standing is guarded by its own state, so a stretch taken off can be recorded again alike', () => {
+    expect(stateGuarded('apply_engagement')).toBe(true)
+    // An HR entry has no state of its own to refuse a replay: the log's rule still holds it.
+    expect(stateGuarded('apply_hr_entry')).toBe(false)
+    expect(stateGuarded('apply_person_doc')).toBe(false)
   })
 })

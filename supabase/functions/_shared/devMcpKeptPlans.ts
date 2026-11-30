@@ -45,16 +45,25 @@ function stableJson(value: unknown): string {
   return value === undefined ? 'null' : JSON.stringify(value)
 }
 
-/** A plan verb's arguments as a kept plan stores them: the verb's own, without the seat's keys. */
+/**
+ * A plan verb's arguments as a kept plan stores them: the verb's own, without the seat's keys.
+ *
+ * A document's id is stored as the write reads it, with no space around it (punch list #315's audit). The write trims
+ * `doc.doc_id`; the door that keeps a plan read it as sent, and an id with a stray space did not look like an id to
+ * its counsel-only check, so a change to a counsel-only document was kept. Trimmed here, the door sees the id.
+ */
 export function keptPlanStoredArgs(args: Json): Json {
   const out: Json = {}
   for (const [k, v] of Object.entries(args)) if (!(SEAT_KEYS as readonly string[]).includes(k)) out[k] = v
+  const doc = obj(out.doc)
+  if (doc && typeof doc.doc_id === 'string' && doc.doc_id !== doc.doc_id.trim()) out.doc = { ...doc, doc_id: doc.doc_id.trim() }
   return out
 }
 
-/** Whether the arguments an apply sent are the arguments a kept plan holds. */
+/** Whether the arguments an apply sent are the arguments a kept plan holds. Both sides are read as they are stored. */
 export function sameKeptArgs(stored: unknown, sent: Json): boolean {
-  return stableJson(stored) === stableJson(keptPlanStoredArgs(sent))
+  const kept = obj(stored)
+  return stableJson(kept ? keptPlanStoredArgs(kept) : stored) === stableJson(keptPlanStoredArgs(sent))
 }
 
 export type KeepAsk = { ok: true; verb: KeepablePlanVerb; words: string; session: string | null; stored: Json } | { ok: false; error: string }

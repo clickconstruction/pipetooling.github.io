@@ -16,7 +16,7 @@ import { getMatterDocument } from '../_shared/devMcpMatterDocRead.ts'
 import { searchCase } from '../_shared/devMcpCaseSearch.ts'
 import { PERSON_REPORT_SELECT, personReportAppliedWords, personReportDryRun, personReportRpc, type PersonReportPayload, type PersonReportRow } from '../_shared/devMcpPersonReport.ts'
 import { PERSON_MATTER_PERSON_SELECT, PERSON_MATTER_STANDING_SELECT, personMatterAppliedWords, personMatterDryRun, personMatterRpc, type PersonMatterPayload, type PersonMatterPersonRow, type PersonMatterStandingRow } from '../_shared/devMcpPersonMatter.ts'
-import { EVIDENCE_MAX_FILES, WRITE_VERBS, alreadyApplied, driveFilingRefusal, isWriteVerb, planHash, planMismatch, planReply, stateGuarded, writeRpcBody } from '../_shared/devMcpWrites.ts'
+import { EVIDENCE_MAX_FILES, WRITE_VERBS, alreadyApplied, driveFilingRefusal, isWriteVerb, planHash, planHashNamingCaller, planMismatch, planReply, stateGuarded, writeRpcBody } from '../_shared/devMcpWrites.ts'
 import { BILL_TIE_COLUMN, billAppliedWords, billDryRun, billInput, fullyInvoiced, readBillWorld, withBillLink, type BillPayload, type BillReads, type InvoiceRow, type PaymentRow, type SendOutcome } from '../_shared/devMcpBill.ts'
 import { billTextLink } from '../_shared/gcKernels/lib/billing/billTextLink.ts'
 import { billDollars } from '../_shared/gcKernels/lib/billing/newestBill.ts'
@@ -6363,7 +6363,12 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
         const dry = await restPost(session, rpcPath, built.dryRunBody ?? built.body)
         if (!dry.ok) return fail(dry.status, dry.body)
         dry.body = await hrEntryReply(session, name, built.body.p, dry.body)
-        const fresh = await planHash(name, built.body.p, dry.body)
+        // Punch list #315's audit: an HR entry's and a person document's plan no longer commit to the caller's name, so
+        // any dev may apply a plan kept for a yes. A plan made or kept before that quotes the hash with the name in it,
+        // and is honoured: `fresh` is whichever of the two the apply quoted.
+        const plain = await planHash(name, built.body.p, dry.body)
+        const named = await planHashNamingCaller(name, built.body.p, dry.body)
+        const fresh = plain !== built.planHash && named !== null && named === built.planHash ? named : plain
         if (fresh !== built.planHash) {
           const mismatch = planMismatch(name, built.planHash ?? '', fresh)
           // v2.7987: a plan kept for a yes with these arguments no longer matches, so it turns stale and the refusal says so.
@@ -6377,6 +6382,10 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
         if (off) return refused(off, { target: built.target })
         const prior = stateGuarded(name) ? null : await hooks.priorApply(name, fresh)
         if (prior) return refused(alreadyApplied(name, prior), { target: built.target })
+        // The same plan under its other hash: an entry applied before the name left the hash is not let in again by a fresh plan of the same words.
+        const otherHash = named === null ? null : fresh === named ? plain : named
+        const priorOther = otherHash === null || stateGuarded(name) ? null : await hooks.priorApply(name, otherHash)
+        if (priorOther) return refused(alreadyApplied(name, priorOther), { target: built.target })
         if (file && !('error' in file)) {
           // The file first, as the dev, under the matter's folder; the RPC refuses the row unless it is there.
           const id = crypto.randomUUID()

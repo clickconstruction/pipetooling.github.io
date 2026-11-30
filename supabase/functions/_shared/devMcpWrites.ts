@@ -1668,15 +1668,24 @@ export function canonicalJson(value: unknown): string {
  * own now(), the same fault, and the instant before is still held under `changes`. For a twin's
  * key revoke (v2.7918): the reply whole, each key without its two usage dates, which move while
  * its robot works. For an HR entry the whole reply is stable.
+ *
+ * An HR entry's and a person document's dry run name the caller at the top of the reply (`author_label`, the dev
+ * whose key ran it). Since punch list #315's audit the plan does not commit to that name: with it in, a plan kept for
+ * a yes could be applied by its keeper alone, and another dev's apply read as a changed world and turned the plan
+ * stale. The owner's call is that any dev may apply. The door still stamps whoever applies. `namingCaller` is the
+ * commitment as it was made before, so a plan made or kept before the change still applies (`planHashNamingCaller`).
+ * What the plan says of the file is untouched: a document's `before.author_label` is the file's state and stays in.
  */
-export function planCommitment(verb: WriteVerb, reply: unknown): unknown {
+export function planCommitment(verb: WriteVerb, reply: unknown, namingCaller = false): unknown {
   const r = obj(reply)
   if (!r) return reply
   if (verb === 'plan_cost_batch' || verb === 'apply_cost_batch') {
     const ops = Array.isArray(r.ops) ? r.ops.map((o) => ({ seq: obj(o)?.seq ?? null, op: obj(o)?.op ?? null, before: obj(o)?.before ?? null })) : []
     return { op_count: r.op_count ?? null, by_job: r.by_job ?? null, ops }
   }
-  const { dry_run: _dryRun, ...rest } = r
+  const { dry_run: _dryRun, ...whole } = r
+  const { author_label: _caller, ...unnamed } = whole
+  const rest = planNamesCaller(verb) && !namingCaller ? unnamed : whole
   if (verb === 'plan_clock_sessions' || verb === 'apply_clock_sessions') {
     return { ...rest, ops: Array.isArray(r.ops) ? r.ops.map(clockOpCommitment) : r.ops ?? null }
   }
@@ -1734,6 +1743,21 @@ export async function planHash(verb: WriteVerb, payload: unknown, reply: unknown
   return sha256Hex(canonicalJson({ payload, plan: planCommitment(verb, reply) }))
 }
 
+/** The verbs whose dry run names the caller at the top of its reply: an HR entry and a person's document. */
+export function planNamesCaller(verb: string): boolean {
+  return verb === 'plan_hr_entry' || verb === 'apply_hr_entry' || verb === 'plan_person_doc' || verb === 'apply_person_doc'
+}
+
+/**
+ * The plan hash as it was made while a plan committed to the caller's name, or null for a verb that never did. An
+ * apply that quotes it is honoured, so a plan made before the change, or kept for a yes before it, still applies for
+ * the dev who made it. The one-apply rule reads the log under both hashes, so an entry applied before the change is
+ * not let in a second time by a fresh plan of the same words.
+ */
+export async function planHashNamingCaller(verb: WriteVerb, payload: unknown, reply: unknown): Promise<string | null> {
+  return planNamesCaller(verb) ? sha256Hex(canonicalJson({ payload, plan: planCommitment(verb, reply, true) })) : null
+}
+
 /** The plan reply as the agent sees it: the hash first, then what the RPC said. */
 export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
   const r = obj(reply) ?? { result: reply }
@@ -1765,9 +1789,13 @@ export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
  * read before.
  * A task closed as no longer applying (v2.7823) is refused a second time by its day row, which is already done; the
  * log would only turn away a task closed, reopened in the app and closed again for the same reason.
+ * A person's standing (punch list #315's audit) is refused a second time by `dev_engagement_write` itself: a stretch
+ * recorded again shares its days with the one that stands, a change finds the running stretch already of that kind, a
+ * close finds none running, and a withdraw finds the stretch withdrawn already. The log only turned away a real
+ * second act: a stretch recorded, taken off and recorded again alike.
  */
 export function stateGuarded(verb: string): boolean {
-  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip'
+  return verb === 'apply_engagement' || verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip'
 }
 
 /**
