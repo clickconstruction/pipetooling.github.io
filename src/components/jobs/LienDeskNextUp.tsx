@@ -8,6 +8,7 @@ import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../
 import { lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
 import { lienPhoneGroups, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
+import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { LIEN_JOB_DOOR_TITLE } from './LienJobNumber'
 import { splitLienJobLabel } from '../../lib/jobs/lienJobLabel'
@@ -67,8 +68,10 @@ const TAG_TONE: Record<LienRowTag['tone'], CSSProperties> = {
   none: { background: 'var(--bg-subtle)', color: 'var(--text-muted)' },
   warn: { background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' },
 }
-/** The width a computer's row keeps for its press, so the dollars line up whatever the press says; longer words wrap inside it. */
-const ROW_PRESS_PX = 172
+/** The width a computer's row keeps for its press, so the dollars line up whatever the press says; longer words wrap inside it. Since v2.9090 every press on the list is this wide (`lienRowPress.ts`). */
+const ROW_PRESS_PX = LIEN_ROW_PRESS_WIDTH_PX
+/** A computer's second way out of a row (v2.9090): words in the link colour, as the fold's own link is drawn, never a second button. */
+const QUIET_PRESS: CSSProperties = { border: 'none', background: 'none', margin: 0, fontFamily: 'inherit', color: 'var(--text-link)', cursor: 'pointer', ...lienRowQuietBox() }
 const actBtn: CSSProperties = { padding: '5px 12px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }
 const openBtn: CSSProperties = { padding: '5px 12px', borderRadius: 7, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', whiteSpace: 'nowrap' }
 
@@ -284,7 +287,7 @@ export default function LienDeskNextUp({
           ev.stopPropagation()
           onAct({ ...r, target: d.target })
         }}
-        style={isMobile ? PHONE_QUIET_PRESS : { ...openBtn, padding: '2px 10px', fontSize: '0.78rem' }}
+        style={isMobile ? PHONE_QUIET_PRESS : QUIET_PRESS}
         {...d.hook}
       >
         {d.words}
@@ -346,7 +349,7 @@ export default function LienDeskNextUp({
           ev.stopPropagation()
           onAct(r)
         }}
-        style={{ ...(r.button ? actBtn : openBtn), ...(isMobile ? PHONE_ROW_PRESS : { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.2 }) }}
+        style={{ ...(r.button ? actBtn : openBtn), ...(isMobile ? PHONE_ROW_PRESS : lienRowPressBox()) }}
         data-lien-next-up-act={r.action}
         {...(short ? { title: words, 'aria-label': words } : null)}
       >
@@ -398,7 +401,7 @@ export default function LienDeskNextUp({
         ev.stopPropagation()
         trackPress.onPress()
       }}
-      style={{ ...openBtn, flex: 'none', padding: '2px 10px', fontSize: '0.78rem' }}
+      style={{ ...openBtn, flex: 'none', ...lienRowPressBox() }}
     >
       {trackPress.button}
     </button>
@@ -419,7 +422,7 @@ export default function LienDeskNextUp({
         ev.stopPropagation()
         remind.onPress()
       }}
-      style={{ ...openBtn, flex: 'none', padding: '2px 10px', fontSize: '0.78rem', ...(isMobile ? PHONE_HEAD_PRESS : null), ...(remindOff ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, borderColor: 'transparent', cursor: 'default' } : null) }}
+      style={{ ...openBtn, flex: 'none', ...(isMobile ? { padding: '2px 10px', fontSize: '0.78rem', ...PHONE_HEAD_PRESS } : lienRowPressBox()), ...(remindOff ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, borderColor: 'transparent', cursor: 'default' } : null) }}
     >
       {remind.busy ? 'Reminding…' : remind.button}
     </button>
@@ -515,7 +518,7 @@ export default function LienDeskNextUp({
           </div>
         ) : null}
         <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: g.part ? '0 0 0.35rem' : '0 0 0.4rem', minHeight: (binned ? g.remind : g.group === 'waiting') && remindPress ? 26 : undefined }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: g.part ? '0 0 0.35rem' : '0 0 0.4rem' }}>
             {g.part ? (
               <h4 data-lien-next-up-part-head style={{ flex: 1, minWidth: 0, margin: 0, fontSize: '0.8125rem', fontWeight: 700, color: g.group === 'risk' ? 'var(--text-red-600)' : g.group === 'waiting' ? 'var(--text-violet-700)' : 'var(--text-700)' }}>
                 {g.label} · {g.countWords ?? g.rows.length}
@@ -567,7 +570,7 @@ export default function LienDeskNextUp({
                   <span>{chip(r)}</span>
                   <span style={{ minWidth: 0, overflow: 'hidden' }}>{title(r, { fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' })}</span>
                   {amount != null ? <span data-lien-next-up-amount style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', textAlign: 'right' }}>{formatUsdNoCents(amount)}</span> : <span />}
-                  <span style={{ gridColumn: 4, gridRow: '1 / 3', justifySelf: 'end', maxWidth: ROW_PRESS_PX }}>{button(r)}</span>
+                  <span data-lien-next-up-press style={{ gridColumn: 4, gridRow: '1 / 3', width: ROW_PRESS_PX }}>{button(r)}</span>
                   {/* Under the job: its day when the head does not carry it, the Board's bin, the one thing to know, and an affidavit's notice. */}
                   <span data-lien-next-up-line style={{ gridColumn: '2 / 4', gridRow: 2, minWidth: 0, fontSize: '0.8125rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
                     {due ? <span data-lien-next-up-due style={{ fontWeight: 600, color: dueColor(r), whiteSpace: 'nowrap', marginRight: 8 }}>{due}</span> : null}
@@ -603,7 +606,7 @@ export default function LienDeskNextUp({
                   card.close()
                   onAct(cardButton)
                 }}
-                style={{ ...actBtn, padding: '4px 10px', fontSize: '0.78rem' }}
+                style={{ ...actBtn, ...(isMobile ? { padding: '4px 10px', fontSize: '0.78rem' } : lienRowPressBox()) }}
                 data-testid="lien-step-card-act"
               >
                 {cardButton.button}
