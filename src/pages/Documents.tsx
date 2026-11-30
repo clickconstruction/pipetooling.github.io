@@ -8,8 +8,8 @@ import type { Tables } from '../types/database'
 import { formatErrorMessage, withRetry, withSupabaseRetry } from '../utils/errorHandling'
 import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/updateGuard'
 import { useToastContext } from '../contexts/ToastContext'
-import { pageTabRowStyle, pageTabStyle } from '../lib/pageTabStyle'
-import { useLitPillInView } from '../hooks/useLitPillInView'
+import { PAGE_TAB_PEEK, pageTabRowStyle, pageTabStyle } from '../lib/pageTabStyle'
+import { LIT_CURRENT, useLitPillInView } from '../hooks/useLitPillInView'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { getBidServiceTypeTag } from '../utils/unifiedJobBidSearch'
 import CustomerAcceptanceRecordModal from '../components/estimates/CustomerAcceptanceRecordModal'
@@ -1808,7 +1808,7 @@ export default function Documents() {
   // Finding 628: on a phone the tabs are one row that slides sideways, and the lit tab is kept in view. The key names
   // the lit tab and every tab that comes and goes, so the row moves when any of them changes.
   const tabRowRef = useRef<HTMLDivElement | null>(null)
-  useLitPillInView(tabRowRef, `${documentsTab}|${phoneTabs}|${sentTabVisible}|${agreementsTabVisible}|${companyTabVisible}|${whereFilesGoVisible}|${builderTabVisible}`)
+  useLitPillInView(tabRowRef, `${documentsTab}|${phoneTabs}|${sentTabVisible}|${agreementsTabVisible}|${companyTabVisible}|${whereFilesGoVisible}|${builderTabVisible}`, LIT_CURRENT, PAGE_TAB_PEEK)
 
   function setDocumentsTab(next: DocumentsPageTab) {
     const nextParams = new URLSearchParams(searchParams)

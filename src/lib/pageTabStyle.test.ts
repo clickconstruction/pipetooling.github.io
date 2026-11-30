@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { pageTabStyle, pageTabRowStyle } from './pageTabStyle'
+import { pageTabStyle, pageTabRowStyle, PAGE_TAB_PEEK } from './pageTabStyle'
 
 describe('pageTabStyle', () => {
   it('at a desk a tab is as it was: 6 px of line and 6 px of padding above and below, and no floor', () => {
@@ -35,6 +35,9 @@ describe('pageTabRowStyle (finding 628)', () => {
     const src = readFileSync('src/pages/Documents.tsx', 'utf8')
     expect(src).toContain('<div ref={tabRowRef} data-documents-tabs style={{ ...pageTabRowStyle(phoneTabs), marginBottom: \'0.75rem\' }}>')
     expect(src).toContain('useLitPillInView(tabRowRef, `${documentsTab}|${phoneTabs}|')
+    // The next tab's name shows beside the lit one, not only its blank padding: more than a tab's 24 px of side padding.
+    expect(src).toContain('LIT_CURRENT, PAGE_TAB_PEEK)')
+    expect(PAGE_TAB_PEEK).toBeGreaterThan(24 + 4 + 24)
     const tabs = src.match(/style=\{tabStyle\(documentsTab === '[a-z-]+'\)\}/g) ?? []
     const lit = src.match(/style=\{tabStyle\(documentsTab === '([a-z-]+)'\)\} aria-current=\{documentsTab === '\1' \? 'true' : undefined\}/g) ?? []
     expect(tabs.length).toBe(12)

@@ -62,3 +62,11 @@ export function pageTabRowStyle(phone: boolean): CSSProperties {
     ? { display: 'flex', gap: '0.25rem', flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', whiteSpace: 'nowrap' }
     : { display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }
 }
+
+/**
+ * How much of the next tab stays in view beside the lit one in a sliding row of page tabs (finding 628's bench). A
+ * page tab has 1.5rem of padding at each side, so the hook's usual 24 px showed only the neighbour's blank padding:
+ * opened on a later tab, the row ended cleanly on the lit tab and nothing said more tabs lay to its right. This
+ * shows the gap, the padding and about 36 px of the neighbour's name.
+ */
+export const PAGE_TAB_PEEK = 64

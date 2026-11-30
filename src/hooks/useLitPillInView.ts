@@ -18,10 +18,13 @@ export const LIT_SELECTED = '[aria-selected="true"]'
  * row sideways, and only the row: it sets `scrollLeft` and never calls `scrollIntoView`, which
  * can move the page.
  *
+ * `peek` is how much of the neighbour stays in view (`LIT_PILL_PEEK` unless a row says more: a row whose pills have
+ * wide padding shows only that padding in 24 px, which reads as the row's end).
+ *
  * It runs when the row first draws, when `litKey` changes (the lit pill, and anything that adds or
  * removes a pill) and when the window changes width.
  */
-export function useLitPillInView(rowRef: RefObject<HTMLElement | null>, litKey: string, litSelector: string = LIT_CURRENT): void {
+export function useLitPillInView(rowRef: RefObject<HTMLElement | null>, litKey: string, litSelector: string = LIT_CURRENT, peek: number = LIT_PILL_PEEK): void {
   useLayoutEffect(() => {
     const show = () => {
       const row = rowRef.current
@@ -37,12 +40,12 @@ export function useLitPillInView(rowRef: RefObject<HTMLElement | null>, litKey: 
         contentWidth: row.scrollWidth + 1,
         itemLeft: litBox.left - rowBox.left + row.scrollLeft,
         itemWidth: litBox.width,
-        peek: LIT_PILL_PEEK,
+        peek,
       })
       if (next !== row.scrollLeft) row.scrollLeft = next
     }
     show()
     window.addEventListener('resize', show)
     return () => window.removeEventListener('resize', show)
-  }, [rowRef, litKey, litSelector])
+  }, [rowRef, litKey, litSelector, peek])
 }
