@@ -5,6 +5,13 @@ import { PERSON_DESK_LINK_PRESS_MARK } from '../../lib/people/personDeskPhone'
 /** Spread on a link drawn as a button (`BTN` and its kin), so a phone stands it a fingertip tall (finding 583). */
 export const DESK_LINK_PRESS = { [PERSON_DESK_LINK_PRESS_MARK]: '' } as const
 
+/**
+ * A pick box in a sheet's row never stands wider than its column (finding 662). A pick is as wide as its longest
+ * choice, and as a flex item it will not shrink under that by itself, so at 375 px a long packet name pushed
+ * **Add a packet…** 9 px past the row. With these the box takes the column's width and cuts the name inside itself.
+ */
+export const DESK_PICK_FITS: CSSProperties = { maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }
+
 /** Shared chrome for Person Desk sections (v2.2701): one row grammar so every section reads the same. */
 
 export const DESK_Z = 760

@@ -8,7 +8,7 @@ import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
 import { buildPaperworkLines, summarizePaperwork, type PaperworkDocInput, type PaperworkState } from '../../../lib/people/paperworkRollup'
 import { materializePacketForPerson, type PacketPersonDoc, type PacketTemplateDoc } from '../../../lib/people/materializePacket'
 import { denverCalendarDayKey } from '../../../utils/dateUtils'
-import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, DESK_LINK_PRESS } from '../personDeskShared'
+import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, DESK_LINK_PRESS, DESK_PICK_FITS } from '../personDeskShared'
 import { SubDocumentAddForm } from '../../people/SubDocumentAddForm'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 
@@ -189,7 +189,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
           >
             {assigned.length > 0 ? assigned.map((id) => <Chip key={id} tone="gray">{templates.find((t) => t.id === id)?.name ?? 'packet'}</Chip>) : <span style={{ color: 'var(--text-muted)' }}>None assigned</span>}
             {canEdit && payName && unassigned.length > 0 ? (
-              <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ fontSize: '0.8125rem', padding: '0.1rem 0.3rem' }} aria-label="Packet to assign">
+              <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ fontSize: '0.8125rem', padding: '0.1rem 0.3rem', ...DESK_PICK_FITS }} aria-label="Packet to assign">
                 <option value="">Add a packet…</option>
                 {unassigned.map((t) => (
                   <option key={t.id} value={t.id}>
