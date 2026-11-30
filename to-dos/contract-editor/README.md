@@ -17,7 +17,7 @@ summary: >
 next: See steps 3 and 4 merge, then step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
-ver: v2.9056 · 9058 · 9074
+ver: v2.9056 · 9058 · 9074 · 9080 · 9083
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -257,7 +257,7 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 
 - **#457, secrecy as three fixed papers.** Its step 2, *a plain paper fills blanks*, is where a blank is built: the fixed list of keys, **Add a blank**, the fill at the read, the held send. Both canvases draw one blank, agreed between the two design threads on 2026-11-30: a solid pill on the blue tint where it is filled, and an amber dashed pill with *not set* when nothing fills it. This card adds only the chip a writer sees in D's page.
 - **#456, the Sub NDA builder.** Its step 6, words changed for one job, takes the same pick this card draws at the save: everyone again, or only new signers.
-- **Add a blank in the form is not placed yet.** The kernel is on main (`plainPaperBlanks.ts`, v2.9059). A paper that holds a blank cannot be sent until the signer's page fills blanks, so the press waits for that, and for step 3's box to be on main.
+- **Add a blank is in both forms since v2.9080.** The press stands under the words box, offers the six blanks that fill, and **As the signer reads it** draws each as a pill. A paper that holds a blank can be sent since v2.9068, and a blank with no value holds the send by name.
 - **#458, sign off a QR code.** No overlap. A paper started here is sent by any road.
 
 ## How to verify, on ZZ Test rows
