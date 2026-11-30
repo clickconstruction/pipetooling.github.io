@@ -1,7 +1,11 @@
 /**
- * Documents → **Find by address…** (punch list #456, step 8). One pick of an address gathers what is filed there,
- * under the one address: the jobs, the bids and the estimates, with two spellings of the place read as one. The page
- * draws the press over its lists, and this view in their place while an address is picked.
+ * Documents → **Find by address…** (punch list #456, step 8). One pick of an address gathers every paper filed there,
+ * under the one address: the jobs, the bids and the estimates, the signed and waiting papers, the supply invoices, the
+ * photos and the painted maps, with two spellings of the place read as one. A line that waits on the reader says so
+ * in amber. The page draws the press over its lists, and this view in their place while an address is picked.
+ *
+ * Each list keeps its own gate: a role the Agreements pill is closed to is drawn no papers, and row security decides
+ * every other row.
  *
  * The rules are `lib/documents/addressGather.ts` and `lib/addresses/byAddress.ts`, the reads `addressGatherIo.ts`. The
  * window that finds the address is the one a paper's site is picked in (`PaperSitePicker`): an address a job or a bid
@@ -13,15 +17,19 @@ import { addressesOnFile } from '../../lib/addresses/addressesOnFile'
 import { addressScope, type AddressScope } from '../../lib/addresses/byAddress'
 import type { PaperSite } from '../../lib/addresses/paperSite'
 import { readAnswers } from '../../lib/addresses/placeAnswersIo'
-import { FIND_BY_ADDRESS_WORDS, estimateStateWords, gatherSectionCount, gatherSections, gatherSentence, type GatherLine, type GatherSection } from '../../lib/documents/addressGather'
+import { FIND_BY_ADDRESS_WORDS, estimateStateWords, gatherSectionCount, gatherSections, gatherSentence, gatherWaitingSentence, type GatherLine, type GatherSection } from '../../lib/documents/addressGather'
+import { AGREEMENT_STATE_COLORS, agreementsReader, canSeeAgreements } from '../../lib/documents/agreementsLedger'
 import { readAddressGather } from '../../lib/documents/addressGatherIo'
 import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import { dayWithItsYear } from '../../lib/dayWithItsYear'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { bidSearchStatusChip } from '../../lib/jobSearchEvidence'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
+import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
+import { openPaintedMap } from '../../lib/paintedMap/paintedMapDoor'
 import { jobPickerStatusChip } from '../../lib/scheduleDispatchHub'
 import { readAddresses } from '../../hooks/useAddressesOnFile'
+import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
@@ -41,6 +49,9 @@ type Chip = { label: string; background: string; color: string }
 function chipOf(line: GatherLine): Chip | null {
   if (line.state.kind === 'job') return jobPickerStatusChip(line.state.status)
   if (line.state.kind === 'bid') return bidSearchStatusChip(line.state.outcome, line.state.dateSent)
+  if (line.state.kind === 'agreement') return { label: line.state.words, ...AGREEMENT_STATE_COLORS[line.state.tone] }
+  if (line.state.kind === 'invoice') return line.state.paid ? { label: 'Paid', background: 'var(--bg-green-tint)', color: 'var(--text-green-800)' } : { label: 'Unpaid', background: 'var(--bg-muted)', color: 'var(--text-muted)' }
+  if (line.state.kind === 'none') return null
   const label = estimateStateWords(line.state.status)
   if (!label) return null
   if (line.state.status === 'customer_accepted') return { label, background: 'var(--bg-green-tint)', color: 'var(--text-green-800)' }
@@ -76,6 +87,26 @@ export function FindByAddressPress({ onPick }: { onPick: (site: PaperSite | null
   )
 }
 
+const nameStyle: CSSProperties = { color: 'var(--text-link)', fontWeight: 600 }
+
+/** A line's name as its press: a page of the app, a link outside it, a painted map, or plain words when it opens nothing. */
+function LineName({ line }: { line: GatherLine }) {
+  const door = line.door
+  if (door.kind === 'page') {
+    return (
+      <Link to={door.to} style={nameStyle}>
+        {line.title}
+      </Link>
+    )
+  }
+  if (door.kind === 'none') return <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{line.title}</span>
+  return (
+    <button type="button" style={documentsLinkButton} onClick={() => (door.kind === 'link' ? openInExternalBrowser(door.href) : void openPaintedMap(door.mapId))}>
+      {line.title}
+    </button>
+  )
+}
+
 function GatherSectionList({ section, today }: { section: GatherSection; today: string }) {
   return (
     <section data-testid={`documents-address-${section.kind}s`}>
@@ -88,14 +119,18 @@ function GatherSectionList({ section, today }: { section: GatherSection; today: 
       <div>
         {section.lines.map((line) => {
           const chip = chipOf(line)
-          const day = line.at ? dayWithItsYear(calendarYmdInAppTzFromIso(line.at), today) : ''
+          const day = dayWithItsYear(line.ymd ?? (line.at ? calendarYmdInAppTzFromIso(line.at) : ''), today)
           return (
             <div key={line.id} style={lineStyle} data-testid="documents-address-line">
               <span style={{ flex: '1 1 14rem', minWidth: 0, overflowWrap: 'anywhere' }}>
-                <Link to={line.to} style={{ color: 'var(--text-link)', fontWeight: 600 }}>
-                  {line.title}
-                </Link>
+                <LineName line={line} />
                 {chip ? <span style={{ ...documentsChip, background: chip.background, color: chip.color }}>{chip.label}</span> : null}
+                {line.note ? <span style={{ ...quiet, marginLeft: '0.5rem' }}>{line.note}</span> : null}
+                {line.waits ? (
+                  <span data-testid="documents-address-waits" style={{ display: 'block', marginTop: '0.15rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-amber-800)' }}>
+                    {line.waits}
+                  </span>
+                ) : null}
                 {line.writtenAs ? (
                   <span style={{ display: 'block', ...quiet }}>
                     Written as <WorkedOutValue>{line.writtenAs}</WorkedOutValue>
@@ -123,6 +158,9 @@ export function DocumentsAddressGather({ site, onClear }: { site: Extract<PaperS
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [attempt, setAttempt] = useState(0)
   const phone = useNarrowViewport640()
+  const { role } = useAuth()
+  // Who reads the Agreements list, or nobody: a role that pill is closed to is drawn no papers.
+  const reader = canSeeAgreements(role) ? agreementsReader(role) : null
   const siteKey = site.key
 
   useEffect(() => {
@@ -134,8 +172,9 @@ export function DocumentsAddressGather({ site, onClear }: { site: Extract<PaperS
       const [onFile, answers] = await Promise.all([readAddresses(), readAnswers().catch(() => [])])
       const found = addressScope(addressesOnFile(onFile.rows, onFile.developments), siteKey, answers)
       if (!found) return { found: null, sections: [] as GatherSection[] }
-      const rows = await readAddressGather(found)
-      return { found, sections: gatherSections({ scope: found, ...rows }) }
+      const rows = await readAddressGather(found, reader)
+      const agreements = rows.agreements && reader ? { rows: rows.agreements, reader, todayYmd: todayYmdInAppTz() } : null
+      return { found, sections: gatherSections({ scope: found, jobs: rows.jobs, bids: rows.bids, estimates: rows.estimates, agreements, invoices: rows.invoices, photos: rows.photos, maps: rows.maps }) }
     }
     read().then(
       (done) => {
@@ -150,7 +189,7 @@ export function DocumentsAddressGather({ site, onClear }: { site: Extract<PaperS
     return () => {
       live = false
     }
-  }, [siteKey, attempt])
+  }, [siteKey, attempt, reader])
 
   const today = todayYmdInAppTz()
   const heading = scope ?? { address: site.address, spellings: [], development: site.development ?? null }
@@ -167,12 +206,16 @@ export function DocumentsAddressGather({ site, onClear }: { site: Extract<PaperS
       {failure ? <OfflineRetryPanel failure={failure} onRetry={() => setAttempt((n) => n + 1)} surface="documents-by-address" idempotent /> : null}
       {!failure && sections == null ? <p style={{ ...quiet, marginTop: '0.6rem' }}>{FIND_BY_ADDRESS_WORDS.reading}</p> : null}
       {sections != null && sections.length === 0 ? (
-        <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'jobs, bids or estimates at this address', page: { label: FIND_BY_ADDRESS_WORDS.clear, tail: 'shows the lists again.' } }), { onPress: onClear })} />
+        <EmptyState {...emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'jobs or papers at this address', page: { label: FIND_BY_ADDRESS_WORDS.clear, tail: 'shows the lists again.' } }), { onPress: onClear })} />
+      ) : null}
+      {sections != null && gatherWaitingSentence(sections) ? (
+        <p data-testid="documents-address-waiting" style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-amber-800)' }}>
+          <ValueSentence text={gatherWaitingSentence(sections)} />
+        </p>
       ) : null}
       {(sections ?? []).map((section) => (
         <GatherSectionList key={section.kind} section={section} today={today} />
       ))}
-      {sections != null ? <p style={{ ...quiet, marginTop: '0.9rem' }}>{FIND_BY_ADDRESS_WORDS.notYet}</p> : null}
     </div>
   )
 }

@@ -265,14 +265,29 @@ export interface AgreementsQuery {
  * `developmentId`, the papers that name the address's development are asked for too: a paper sent from a development's
  * page names the development alone, and it covers every address in it.
  */
-export type AgreementsSiteAsk = { keys: ReadonlyArray<string>; developmentId?: string | null }
+export type AgreementsSiteAsk = {
+  keys: ReadonlyArray<string>
+  developmentId?: string | null
+  /**
+   * The jobs at the site (punch list #456, Documents → Find by address…). A job's own contract, warranty and work
+   * order name no site: they carry their job, so an ask for everything at an address names its jobs too.
+   */
+  jobIds?: ReadonlyArray<string>
+}
 
 /** The most keys one ask carries, so a long chain of answers stays one request. */
 export const AGREEMENTS_SITE_KEYS_MAX = 40
+/** The most jobs one ask carries. */
+export const AGREEMENTS_SITE_JOBS_MAX = 60
+
+/** The jobs an ask names, as the database is asked for them: real ids in lower case, each once, cut at the most one ask carries. */
+export function agreementsSiteJobs(site: AgreementsSiteAsk | null | undefined): string[] {
+  return [...new Set((site?.jobIds ?? []).map((id) => id.trim().toLowerCase()).filter((id) => SITE_UUID_RE.test(id)))].slice(0, AGREEMENTS_SITE_JOBS_MAX)
+}
 
 /** True when the list is asked for one site's papers. */
 export function agreementsSiteAsked(site: AgreementsSiteAsk | null | undefined): boolean {
-  return (site?.keys.length ?? 0) > 0 || agreementsSiteDevelopment(site) != null
+  return (site?.keys.length ?? 0) > 0 || agreementsSiteDevelopment(site) != null || agreementsSiteJobs(site).length > 0
 }
 
 /** The words of the site's press and its line on the tab. */
@@ -304,15 +319,19 @@ export function agreementsSiteDevelopment(site: AgreementsSiteAsk | null | undef
 
 /**
  * One site's papers as one `or` filter, for an address in a development: the lines that name one of the address's
- * keys, or the development. Null when the ask names no development, and the keys alone are asked for. A key is the
+ * keys, or the development, or are the papers of one of the site's jobs. Null when the ask names no development and
+ * no job, and the keys alone are asked for. A key is the
  * cleaned form, letters, digits and spaces; each is quoted, with a quote or a backslash escaped, so no key can end
  * the list early.
  */
 export function agreementsSiteOrFilter(site: AgreementsSiteAsk | null | undefined): string | null {
   const development = agreementsSiteDevelopment(site)
-  if (!development) return null
+  const jobs = agreementsSiteJobs(site)
+  if (!development && jobs.length === 0) return null
   const keys = (site?.keys ?? []).slice(0, AGREEMENTS_SITE_KEYS_MAX).map((k) => `"${k.replace(/[\\"]/g, '\\$&')}"`)
-  return keys.length > 0 ? `site_address_key.in.(${keys.join(',')}),site_development_id.eq.${development}` : `site_development_id.eq.${development}`
+  // Each part is one way a line is at the site: its paper names the address, or the development, or it is a job's own paper.
+  const parts = [keys.length > 0 ? `site_address_key.in.(${keys.join(',')})` : '', development ? `site_development_id.eq.${development}` : '', jobs.length > 0 ? `job_id.in.(${jobs.join(',')})` : '']
+  return parts.filter(Boolean).join(',')
 }
 
 /**
