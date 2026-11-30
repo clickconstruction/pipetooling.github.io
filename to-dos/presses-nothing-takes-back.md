@@ -440,6 +440,10 @@ by line after that day's walk of five of them.
   That signed copy stays for good, the fourth of the day and the first that is not the ZZ Test supply house's. The row names no roster person and no company: it sits on a contact the app already kept (`party_contact_id` `eecfeddb`), because the address typed for the signer was one on file. So one test paper now stands on a record that is not a ZZ Test one, and it shows on Agreements and in that site's proof.
   The same row reads `sent_at` and `link_made_at` at 15:53:13 UTC, `signed_copy_sent_at` at 15:53:51 UTC and no `email_failed_at`.
   By the walker's report, not read back: one email at 15:52 UTC, the send itself, and one signed-copy email at 15:53 UTC, both to the person's own inbox. They are the first sends of these walks that the mail service took, and nothing takes an email back. One signing link made by hand at 15:53 UTC, which ended the link in the first email. No file was saved, **Show a code to scan** was not pressed and the packet's download was not pressed.
+- From the first walk of the QR road on 2026-11-30 (run 15, 16:27 to 16:41 UTC), made on v2.9065: one copy of the library paper *ZZ Test vendor NDA* made by **Show a code to scan** for a ZZ Test company's contact with no email on file, given a second link by **Make the link**, and signed off that link (row 25). No library paper was made and none was deleted.
+  Read through the dev seat on 2026-11-30: `person_contract_documents` row `9387437a`, signed, made at 16:27 UTC. Its `sent_at` and `link_made_at` both read 16:34:49 UTC, the minute of the second link, and its `signed_copy_sent_at` is empty.
+  That signed copy stays for good, the fifth of the day, on the ZZ Test company it was made for.
+  By the walker's report, not read back: two links made, the first by the code press and the second by hand, which ended the first; one signature refused on the first link's page, which wrote nothing; and the signer's page opened once on a simulator, signed out, which stamped the copy's last-opened time. No email was typed or sent, no contact was made and no file was saved.
 
 ## When a take-back is built
 
