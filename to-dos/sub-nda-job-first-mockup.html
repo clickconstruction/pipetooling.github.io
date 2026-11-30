@@ -197,10 +197,10 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
         <div class="card">
           <div class="stepHead"><span class="stepNo">1</span><span class="cardTitle">Which job?</span></div>
           <div>
-            <div class="row"><span><b>ZZ Test school wing</b><small>GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
-            <div class="row on"><span><b>ZZ Test clubhouse</b><small>GC: Pennywhistle Builders · no secrecy paper yet</small></span><span class="chip wait">Picked</span></div>
-            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
-            <div class="row"><span><b>ZZ Test repipe, two baths</b><small>No GC on this job</small></span><span class="chip wait">Not started</span></div>
+            <div class="row"><span><b>ZZ Test school wing</b><small>100 Example Street · GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
+            <div class="row on"><span><b>ZZ Test clubhouse</b><small>200 Example Avenue · GC: Pennywhistle Builders · no secrecy paper yet</small></span><span class="chip wait">Picked</span></div>
+            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>14 Sample Lane · GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
+            <div class="row"><span><b>ZZ Test repipe, two baths</b><small>8 Sample Court · No GC on this job</small></span><span class="chip wait">Not started</span></div>
           </div>
           <span class="fine">Each line says how far its paper has come, so the next step is plain.</span>
         </div>
@@ -257,9 +257,9 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
         <div class="card">
           <div class="stepHead"><span class="stepNo">1</span><span class="cardTitle">Which job?</span></div>
           <div>
-            <div class="row on"><span><b>ZZ Test school wing</b><small>GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
-            <div class="row"><span><b>ZZ Test clubhouse</b><small>GC: Pennywhistle Builders · asked Nov 29, no answer yet</small></span><span class="chip wait">Asked the GC</span></div>
-            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
+            <div class="row on"><span><b>ZZ Test school wing</b><small>100 Example Street · GC: Tumblebrook Construction · sent their levels Nov 28</small></span><span class="chip warn">The GC's levels wait on you</span></div>
+            <div class="row"><span><b>ZZ Test clubhouse</b><small>200 Example Avenue · GC: Pennywhistle Builders · asked Nov 29, no answer yet</small></span><span class="chip wait">Asked the GC</span></div>
+            <div class="row"><span><b>ZZ Test duplex, lot 4</b><small>14 Sample Lane · GC: Quillfeather Homes · levels set, 2 of 3 signed</small></span><span class="chip ok">Required</span></div>
           </div>
           <span class="fine">What waits on you is first. A job you asked about and have no answer on says so.</span>
         </div>
@@ -369,6 +369,48 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
   </section>
 
   <section class="sec">
+    <h2>By address: every paper for one place</h2>
+    <ul class="facts">
+      <li>A job happens at an address, so the address is the surest way back to its papers. Step 1's lines lead with it, and its box finds a job by it.</li>
+      <li>On Documents, one pick of an address gathers everything filed there. Agreements has this today as <b>Find by site…</b>. The other lists do not.</li>
+    </ul>
+    <div class="frame" id="f-address">
+      <div class="bar"><span class="name">Documents</span><span class="muted">any list on the page</span></div>
+      <div class="lines">
+        <span class="l">Showing</span><span><span class="field">100 Example Street</span> <span class="door">Every address</span></span>
+        <span class="l">Sorted by</span><span><span class="field">address</span></span>
+      </div>
+      <div class="steps">
+        <div class="card">
+          <span class="cardTitle">100 Example Street</span>
+          <span class="muted">Two spellings of one place are answered once and then read as one address.</span>
+          <div>
+            <div class="row"><span><b>Job</b><small>ZZ Test school wing · Tumblebrook Construction</small></span><span class="chip wait">Working</span></div>
+            <div class="row"><span><b>Bid</b><small>ZZ Test school wing, plumbing</small></span><span class="chip ok">Won</span></div>
+            <div class="row"><span><b>Estimate</b><small>ZZ Test added hose bibs</small></span><span class="chip wait">Sent</span></div>
+            <div class="row"><span><b>Sub NDA</b><small>the job's secrecy paper</small></span><span class="chip warn">The GC's levels wait on you</span></div>
+            <div class="row"><span><b>Subcontractor agreement</b><small>ZZ Test Pipe Crew</small></span><span class="chip ok">Signed</span></div>
+            <div class="row"><span><b>Supply invoices</b><small>3 for this job</small></span><span class="chip wait">3</span></div>
+            <div class="row"><span><b>Photos and painted maps</b><small>14 photos, 1 map</small></span><span class="chip wait">15</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <span class="cardTitle">Sorted by address, with no pick</span>
+          <span class="muted">The same list, grouped under each address, in the order of the street's name and number.</span>
+          <div>
+            <div class="row"><span><b>8 Sample Court</b><small>1 job, 1 estimate</small></span><span class="chip wait">2</span></div>
+            <div class="row"><span><b>14 Sample Lane</b><small>1 job, 1 bid, 1 signed paper</small></span><span class="chip wait">3</span></div>
+            <div class="row"><span><b>100 Example Street</b><small>1 job, 1 bid, 1 estimate, 2 papers, 3 invoices</small></span><span class="chip warn">1 waits on you</span></div>
+            <div class="row"><span><b>200 Example Avenue</b><small>1 job, 1 paper</small></span><span class="chip wait">2</span></div>
+            <div class="row"><span><b>No address on file</b><small>4 papers</small></span><span class="chip wait">4</span></div>
+          </div>
+          <span class="fine">A paper with no address is listed last and says so, so nothing is lost from the list.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
     <h2>What exists already, and what is new</h2>
     <div class="tableWrap">
       <table>
@@ -381,6 +423,7 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
           <tr><td>The GC goes first</td><td>Needs you's amber line and the take or decline card, for a stricter proposal on a paper you already set. A list of picks from the builder that sets nothing.</td><td><span class="tag new">new</span> A GC's picks tied to one job. The standing on the job's line. Step 3 opened on their picks.</td></tr>
           <tr><td>Needs you, by role</td><td>One amber line for the office's four roles, and all four may take or decline. A blue line for a dev when a GC sends picks.</td><td><span class="tag new">new</span> Two wordings of the line by role. The approve presses for a dev and the controller alone, in the app and in the database.</td></tr>
           <tr><td>On their word</td><td>Nothing.</td><td><span class="tag new">new</span> The press, the pick of whose word, the record of who entered it, and the named person's line with its two answers.</td></tr>
+          <tr><td>By address</td><td>Find by site on Documents → Agreements, which reads two spellings of one place as one site.</td><td><span class="tag new">new</span> The address on step 1's lines and in its box. The same find and a sort by address on the other lists.</td></tr>
           <tr><td>Standard words</td><td>Today's whole screen.</td><td>Only its place: behind one quiet press.</td></tr>
         </tbody>
       </table>
@@ -391,11 +434,12 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
     <h2>The smallest build, smallest step first</h2>
     <ol class="build">
       <li><b>Open on the job, not the words.</b> The Sub NDA opens on step 1. Picking a job opens that job's existing settings window. Today's editor moves behind Change the builder's standard words. A reorder, client only.</li>
-      <li><b>Say how far each job's paper has come</b> on its line: not started, levels set, required, how many signed. Client only, from rows the job road already keeps.</li>
+      <li><b>Say how far each job's paper has come</b> on its line, which leads with the job's address: not started, levels set, required, how many signed. The box finds a job by its address. Client only, from rows the job road already keeps.</li>
       <li><b>Ask the GC from step 2</b>, for the picked job alone, and start the walk from their picks. Client only if the picks are read as they are today.</li>
       <li><b>Needs you by role.</b> The line reads two ways, and only a dev and the controller get the approve presses. The screen opens to the controller, an assistant and a Leader with this step. It owes a migration, since a GC's picks are read by a dev alone today.</li>
       <li><b>Approve on their word.</b> It rides with the step above and its migration: the record keeps whose word it was and who entered it, and the database takes the press from an assistant or a Leader only with a name.</li>
       <li><b>Words changed for one job.</b> Any words on a job's paper can be pressed and changed for that job, and no prompt asks whether an attorney read them. Not sized: a job's changed words need a home on its paper.</li>
+      <li><b>By address, across Documents.</b> One pick of an address gathers every paper filed there, and any list sorts by address. Agreements' Find by site is the piece to build on. Not sized: the other lists carry no shared address key today.</li>
       <li><b>One set of standard words.</b> The builder's published words feed a job's walk, so a change here reaches a job's paper. This is the real join, and it is the large one: likely a migration.</li>
     </ol>
     <p class="lead">Steps 1 and 2 fix the confusion. The last step is the one that makes the screen you opened matter to a job.</p>
@@ -413,6 +457,7 @@ td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowra
       <div class="ask"><h3>A stricter proposal</h3><p>As today: all four office roles take it or decline it.</p></div>
       <div class="ask"><h3>Setting the levels ourselves</h3><p>As today. The split covers a GC's levels alone.</p></div>
       <div class="ask"><h3>Approve on their word</h3><p>Takes effect at once. The named person can say it was not theirs until the paper is required on the job.</p></div>
+      <div class="ask"><h3>By address</h3><p>Every paper for one address must be quick to find, and a list can be sorted by address.</p></div>
       <div class="ask"><h3>Who opens the screen</h3><p>A dev first. The controller, an assistant and a Leader when Needs you by role is built.</p></div>
     </div>
   </section>
