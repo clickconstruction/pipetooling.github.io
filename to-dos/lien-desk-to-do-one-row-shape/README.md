@@ -2,19 +2,20 @@
 name: "Lien desk To do: one row shape, and every row says its paper and why it is here"
 number: 460
 group: waiting
-status: asked 2026-11-30 · the whole surface read, a canvas of mock-ups drawn the same day (today's page, three shapes, the pick) · nothing built · waits on the owner's pick of a shape and on calls 1 to 9
+status: asked 2026-11-30 · the whole surface read, a canvas of mock-ups drawn the same day (today's page, three shapes, the pick) · the owner looked the same day and is between B and C, so the pick is redrawn as one list in two views · nothing built · waits on the owner's yes to that and on calls 1 to 11
 summary: >
   The owner does not like how everything on the Lien desk's To do page is a different size, and
   cannot tell at first glance where things fit: *Window closed* does not say whether it is a lien
   or a notice. The ask is to do the thinking for the person and hand them one easy decision. The
   page today has three head styles, twelve press sizes, a card, a fold and three row shapes, and
-  seven group names that two papers share or that name no paper. The pick is sections by paper in
-  the order a lien travels, one row shape for everything, one or two sentences a row that say why
-  it is here and what happens, and one press a row named for the act.
-next: The owner looks at the canvas and picks a shape. Then step 1, the kernel that writes each row's sentence, with no screen changed.
-ask: owner · decide · Look at the canvas and say which shape you want, the pick or another, and yes or no on calls 1 to 9.
-size: L as a train of six (S · M · M · S · S · S)
-blocker: The owner's pick of a shape. Nothing is built on it before that.
+  seven group names that two papers share or that name no paper. The owner looked at three shapes
+  and is between two of them, by what you do and by the day. The pick is one list seen two ways:
+  To do by what you do, Date by the day, with one row shape in both, the paper named on every row,
+  one or two sentences that say why it is here and what happens, and one press named for the act.
+next: The owner's yes to one list in two views, and to where the view by the day lives (call 10). Then step 1, the kernel that writes each row's sentence, with no screen changed.
+ask: owner · decide · Is one list in two views right, To do by what you do and Date by the day, and yes or no on calls 1 to 11?
+size: L as a train of seven (S · M · M · S · M · S · S)
+blocker: The owner's yes to the two views and to call 10. Nothing is built on it before that.
 opinion: build — the complaint is about the page the lien office works from all day, and the kernels already hold every fact the new rows need
 ---
 
@@ -36,7 +37,17 @@ opinion: build — the complaint is about the page the lien office works from al
 - The canvas: *Lien desk To do: one row shape* — https://claude.ai/artifact/2okMiyxsbu86eS3aoz5fYA (private to the account that made it until it is shared).
 - The static copy: [`mockup.html`](mockup.html), the same drawings on one page.
 
-Ten drawings on one set of made-up data: today's page as it is, three shapes, and the pick, each at a laptop's width and a phone's. The three alternatives' phone drawings show the top of the list. The pick's phone drawing shows every item.
+Ten drawings on one set of made-up data: today's page as it is, three shapes, and the pick, each at a laptop's width and a phone's. The three shapes' phone drawings show the top of the list. The pick's phone drawing shows every item. In the pick's drawings the **Date** tab goes to Shape C's drawing and its **To do** tab comes back.
+
+## The owner's look, 2026-11-30
+
+The owner looked at the canvas the same day, with Shape C and the first pick on screen. Their words:
+
+> I am between Shape B and Shape C, these both seem like important views, should we offer both for a user?
+
+So the lean is B, by what you do, and C, by the day, and not A, by paper. The first pick, sections by paper, is set aside. Its two drawings were redrawn as B.
+
+The managing session's answer to the owner, which this card takes as the direction: yes, as one list seen two ways and not two screens. The desk's tab row already offers **Date**, **Paper** and **Job** beside To do. B becomes the To do view. C becomes what **Date** shows. Both draw the same row, the same presses and counts that agree, with *Start here* above either. Each row still names its paper in plain words, so *Window closed* can never read bare. What Shape A gave is kept as that label on the row and as the **Paper** view.
 
 ## The surface today
 
@@ -75,52 +86,57 @@ Measured on the static copy's drawing of today's page, which follows the compone
 
 ## The pick
 
-Sections by paper, in the order a lien travels: **Monthly notices**, **Lien affidavits**, **Retainage**, **After a notice went out**, **Releases**.
+One list, seen two ways.
 
-- **One head style.** The paper's name, one line that says what the paper is, then its count, its money and its first day as values.
-- **One row shape, a batch included.** The job. One or two sentences that say why it is here and what happens. The day and the money as values in a column. One press, one size, named for the act with its count.
+- **To do is the list by what you do** (Shape B). Its sections are acts: *Print and mail*, *Record what was mailed*, *Send to* the leader *for approval*, *Answer what the app found*, *Close out what passed*, *Follow up and release*, and last *Waiting on someone else*.
+- **Date is the same rows by the day** (Shape C): today, this week, by the next legal day, later, the day has passed, no legal day.
+- **One row shape in both, a batch included.** The paper named in plain words on the row. The job. One or two sentences that say why it is here and what happens. The day and the money as values in a column. One press, one size, named for the act with its count.
+- **One head style in both.** The section's name, one line that says what it holds, then its count, its money and its first day as values. A section that one act takes has that act's press on its head (*Send 2 to* the leader).
 - **A second way out is a quiet link** under the sentence: *Take back…*, *None is held*, *Change the last day of work…*.
-- **Start here.** What is due today is lifted to a band at the top with its press.
-- **Waiting is one line.** What waits on someone else (the leader, the bank) folds to one line at the foot of its paper, with one press where there is one (*Remind … of 2*).
-- **A phone keeps its two columns**, the words and one press (the owner's go of 2026-11-23). The day and the money become the words' last line.
-
-From A it keeps the papers. From B it keeps the batch press. From C it keeps the day.
+- **Start here sits above either view.** What is due today, with its press.
+- **Waiting is its own last section**, one line a kind, with one press where there is one (*Remind … of 2*).
+- **The counts agree.** The tab's number, each view's sections and *Start here* are one count of the same rows.
+- **A phone keeps its two columns**, the words and one press (the owner's go of 2026-11-23). The paper's label leads the sentence, and the day and the money are the words' last line.
 
 ## The calls, each with a pick
 
-1. **Group by paper.** Pick: yes, the pick above. It answers *where things fit* directly. The Board keeps the bins for anyone who wants the stage view.
-2. **The five section names.** Pick: *Monthly notices*, *Lien affidavits*, *Retainage*, *After a notice went out*, *Releases*. *Reminders* becomes *After a notice went out*, since it is a notice's follow-up.
-3. **Releases join the list.** Pick: yes, as the last section, read from the Payoffs facts. The Payoffs strip stays as the door for *Someone paid*.
+1. **One list in two views.** The owner is between B and C and asked whether both can be offered. Pick: yes, as the pick above. Two groupings of one list of rows, never two lists, so a row cannot be in one and missing from the other.
+2. **The section names.** Pick: for To do, the seven acts named in the pick. For Date, *Today*, *This week*, *By* the next legal day, *Later*, *The day has passed*, *No legal day*. *Reminders* as a group name goes. A reminder's row says *Reminder on a notice*.
+3. **Releases join the list.** Pick: yes. A release owed is a row under *Follow up and release*, and paid liens the bank has not cleared are a line under *Waiting on someone else*, both read from the Payoffs facts. The Payoffs strip stays as the door for *Someone paid*.
 4. **What a sentence may say about what is lost.** The app counts the days and does not judge the law (`lienClosedEnd.ts`). Pick: a sentence says what the count shows and what the paper can no longer do (*A notice can no longer cover that month.*), never that a right is lost, and a closed end keeps *ask the attorney* in its window.
 5. **One press a row, in one size.** Pick: yes, 196 px wide on a computer with words that wrap, and the phone's press as it is. The second way out is a link.
 6. **Press words.** Pick: *Record it closed* for a closed notice window and *Choose how to close it* for a lien day that passed, in place of *Note it* on both. *Send to* the leader's first name in place of *Open the notice* on a paper ready for approval. *See what came back* for a returned envelope. *Enter 6 mail numbers* with its count.
 7. **Waiting rows fold to one line.** Pick: yes, with the names behind the line, and the reminder press beside it.
 8. **The four dots.** Pick: off the row. The step card they open moves behind the row's sentence, which already says the step.
 9. **The three colours of counts.** Pick: replaced by the *Start here* band and each section's own count.
+10. **Where the view by the day lives.** The direction is that **Date** shows it. One part of that I would change. **Date** today is *By date*, the view the owner drew on 2026-11-14 (v2.7254): every job's lien days in three levels, the papers with nothing to do among them. Shape C holds only what there is to do. Pick: **Date** opens on the to-do rows by the day, as drawn, and keeps the three levels it has under them, so the owner's own view of two weeks ago is not lost. If the owner wants **Date** to be Shape C alone, that is a yes to say in words, since it takes a view away.
+11. **The words that name a paper on a row.** Pick: *Monthly notice*, *Lien affidavit*, *Retainage*, *Retainage notice*, *Release of a lien*, *Reminder on a notice*, in place of *Notice ✓*, *Affidavit* and *Retainage* with a tick or a number.
 
 ## Where it plugs in
 
 - `src/lib/jobs/lienNextUp.ts`: `LienNextUpRow` already carries `kind`, `action`, `dueOn`, `daysLeft`, `sub`, `detail`, `button`, `secondary`, `doors` and `jobs`. New: a `why` sentence a row, written by a kernel with its values marked (`val`), and the press's words with a count from `batchWords`.
-- `src/lib/jobs/lienNextUpByBin.ts`: a sibling grouping, by paper, beside the grouping by bin. The folds (`lienBinFolds`) stay.
+- `src/lib/jobs/lienNextUpByBin.ts`: two sibling groupings beside the grouping by bin, by act and by day, over one list of rows. The folds (`lienBinFolds`) stay.
+- `LienDeskCalendarTab` and its kernels (`lienCalendarBuckets`, `lienCalendarRows.ts`): **Date** today. The view by the day sits at its top (call 10).
 - `src/lib/jobs/lienPayoff.ts`: the Payoffs facts feed the *Releases* section. No new read.
 - `src/components/jobs/LienDeskNextUp.tsx`: one row component and one head component in place of the table, the card, the fold row and the part heads. `ValueSentence`, `ValueLines` and `Money` draw the values (`CLAUDE.md`, values in place).
-- `src/lib/jobs/lienPhoneRows.ts` and `lienPhonePress.ts`: a phone's groups become the same five sections. The press column stays.
+- `src/lib/jobs/lienPhoneRows.ts` and `lienPhonePress.ts`: a phone's groups become the same sections as a computer's, in both views. The press column stays.
 - Guides: `send-lien-notices-from-the-lien-desk`, `read-the-board-on-the-lien-desk` and `file-a-lien-and-never-miss-its-deadlines` describe the To do list and change with it.
 - No table, no function and no migration: every fact is already read.
 
 ## The plan, in small steps
 
 1. **The sentence kernel (S).** `lienRowWhy.ts`: one function a kind of row, tests for every `LienNextUpAction`, plain words held by `plainWordsFailures`. No screen changes.
-2. **Group by paper (M).** `groupLienNextUpByPaper` with the heads' counts, money and first day, the waiting line and *Start here*. Tests. No screen changes.
-3. **The row and the head on a computer (M).** `LienDeskNextUp.tsx` draws the new groups with one row and one head. The press words of call 6. Render tests, the guides, the release note.
-4. **A phone (S).** The same sections in two columns.
-5. **Releases in the list (S).** The fifth section from the Payoffs facts.
-6. **Take out what is left (S).** The dots on a row, the three colours of counts, the unused styles, and the docs' map.
+2. **The two groupings (M).** `groupLienNextUpByAct` and `groupLienNextUpByDay` over one list of rows, with the heads' counts, money and first day, the waiting section and *Start here*. A test holds that both hold the same rows. No screen changes.
+3. **To do on a computer (M).** `LienDeskNextUp.tsx` draws the grouping by act with one row and one head. The press words of call 6 and the paper's words of call 11. Render tests, the guides, the release note.
+4. **To do on a phone (S).** The same sections in two columns.
+5. **Date shows the same rows by the day (M).** The grouping by day at the top of **Date**, on a computer and a phone, as call 10 is answered.
+6. **Releases in the list (S).** A release owed and the paid liens that wait on the bank, from the Payoffs facts.
+7. **Take out what is left (S).** The dots on a row, the three colours of counts, the unused styles, and the docs' map.
 
 Each step is client only and goes back with one revert.
 
 ## How to verify
 
 - Steps 1 and 2: the kernels' tests.
-- Steps 3 to 5: the To do page on the live site at a laptop's width and a phone's, as the office and as the leader, against the pick's two drawings. Every press on a ZZ Test job only.
-- A count to hold: the tab's number, the sections' numbers and *Start here* agree.
+- Steps 3 to 6: To do and **Date** on the live site at a laptop's width and a phone's, as the office and as the leader, against the pick's drawings and Shape C's. Every press on a ZZ Test job only.
+- A count to hold: the tab's number, both views' sections and *Start here* agree.

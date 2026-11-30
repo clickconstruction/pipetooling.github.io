@@ -78,6 +78,11 @@ body{margin:0}
 .go h3{margin:0 0 2px;font-size:16px}
 .go .btn{min-height:40px;padding:8px 16px;font-size:14px}
 
+/* The pick: a tab that is a link, and a head press as wide as a row press */
+a.tab{text-decoration:none;display:inline-block}
+.sh .btn{width:196px;min-height:38px;margin-left:4px}
+.sh.p .btn{width:100%;min-height:48px;margin:8px 0 0}
+
 body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}
 .mk{max-width:1700px;margin:0 auto;padding:24px 16px 64px}
 .mk h1{font-size:26px;margin:0 0 6px}
@@ -91,8 +96,8 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 <body>
 <div class="mk">
 <h1>Lien desk To do: one row shape</h1>
-<p>Punch list #460. Today's page drawn as it is, three shapes for it, and the pick, each at a laptop's width and a phone's. Every job, GC, person, day and amount here is made up. The three alternatives' phone drawings show the top of the list. The pick's phone drawing shows every item.</p>
-<h2>Today</h2>
+<p>Punch list #460. Today's page drawn as it is, three shapes for it, and the pick, each at a laptop's width and a phone's. Every job, GC, person, day and amount here is made up. The three shapes' phone drawings show the top of the list. The pick's phone drawing shows every item. In the pick, the <b>Date</b> tab goes to Shape C and its <b>To do</b> tab comes back.</p>
+<h2 id="today">Today</h2>
 <p>TODAY, DRAWN AS IT IS. Three head styles: red capitals, a bold sentence, violet capitals. Twelve press sizes in four styles. A card, a fold and three row shapes. Seven group names are shared by two papers or name none: Window closed, Held, To send for Master approval, Awaiting Master approval, Needs the owner, Other lien papers, Reminders. The day, what happens if it is missed and what the app found are left to the reader. Releases are not in the list at all.</p>
 <div class="pair"><div><div class="cap">On a laptop</div><div class="pg" style="width: 1180px">
 <div class="wh fx" style="padding: 10px 14px"><b>Payoffs</b><span class="gr">3 paid liens wait for the bank to clear a check.</span><button class="btn">Someone paid ›</button></div>
@@ -179,7 +184,7 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 <div class="mu sm" style="padding: 10px; border-top: 1px solid #eef0f2">The list goes on in the same way: by the day, then Reminders, then Coming up.</div>
 </div>
 </div></div></div>
-<h2>Shape A: a table by paper</h2>
+<h2 id="shape-a">Shape A: a table by paper</h2>
 <p>SHAPE A, A TABLE BY PAPER. For: it answers where things fit at a glance, one row height, dense. Against: a stage name is not a reason. It does not say what the app found or what happens. Five columns do not fit a phone, so the phone becomes a different page.</p>
 <div class="pair"><div><div class="cap">On a laptop</div><div class="pg" style="width: 1180px">
 <div class="fx" style="margin-bottom: 12px"><button class="tab on">Lien desk · 19 to do</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
@@ -240,7 +245,7 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 </div>
 <div class="mu sm" style="padding: 10px">The table's five columns do not fit. Each row stacks, and the stage is the only reason given. Lien affidavits, Retainage, After a notice went out and Releases follow in the same way.</div>
 </div></div></div>
-<h2>Shape B: by what you do</h2>
+<h2 id="shape-b">Shape B: by what you do</h2>
 <p>SHAPE B, BY WHAT YOU DO. For: one press takes a whole section, which is how a person works a stack. Against: one lien&#x27;s story is split across four sections, and the paper is only a chip again, which is today&#x27;s complaint.</p>
 <div class="pair"><div><div class="cap">On a laptop</div><div class="pg" style="width: 1180px">
 <div class="fx" style="margin-bottom: 12px"><button class="tab on">Lien desk · 19 to do</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
@@ -311,10 +316,10 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 </div>
 <div class="mu sm" style="padding: 10px">Answer what the app found, Close out what passed, Follow up and release, and Waiting on someone else follow in the same way.</div>
 </div></div></div>
-<h2>Shape C: by the day</h2>
+<h2 id="shape-c">Shape C: by the day. In the pick, this is what Date shows</h2>
 <p>SHAPE C, BY THE DAY. For: the clock leads and the first thing to do is named. Against: half of the items have no legal day, a batch is split across days, and the paper is only a chip again.</p>
 <div class="pair"><div><div class="cap">On a laptop</div><div class="pg" style="width: 1180px">
-<div class="fx" style="margin-bottom: 12px"><button class="tab on">Lien desk · 19 to do</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
+<div class="fx" style="margin-bottom: 12px"><a class="tab" href="#the-pick">To do · 19</a><button class="tab on">Date</button><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
 
 <div class="go"><div class="gr"><h3>Start here: Alder Court Remodel's copies are due today</h3><div class="w">The lien was filed Nov 25. The owner and the GC are owed a copy within five days.</div></div><button class="btn">Print the copies</button></div>
 
@@ -363,7 +368,7 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 <div class="ft"><span class="gr">3 paid liens wait on <b>the bank</b>. The first check clears <b>Dec 2</b>.</span></div>
 </div>
 </div></div><div><div class="cap">On a phone</div><div class="pg ph" style="width: 390px">
-<div class="fx" style="margin-bottom: 10px"><button class="tab on">To do · 19</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button></div>
+<div class="fx" style="margin-bottom: 10px"><a class="tab" href="#the-pick">To do · 19</a><button class="tab on">Date</button><button class="tab">Paper</button><button class="tab">Job</button></div>
 <div class="go" style="display: block"><h3>Start here: Alder Court Remodel's copies are due today</h3><div class="w">The lien was filed Nov 25. The owner and the GC are owed a copy within five days.</div><button class="btn" style="width: 100%; min-height: 48px; margin-top: 10px">Print the copies</button></div>
 <div class="wh sec">
 <div class="sh p"><h3 class="red">Today, Nov 30</h3><span class="st">2 papers · <b>$17,290</b></span></div>
@@ -380,97 +385,115 @@ body{margin:0;background:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",
 </div>
 <div class="mu sm" style="padding: 10px">Later, The day has passed and No legal day follow in the same way.</div>
 </div></div></div>
-<h2>The pick: by paper, one row shape, one decision a row</h2>
-<p>THE PICK. Sections by paper, in the order a lien travels: monthly notices, lien affidavits, retainage, after a notice went out, releases. Every head says what the paper is in one line. Every row is the same four parts: the job, one or two sentences that say why it is here and what happens, the day and the money as values in a column, and one press named for the act with its count. A second way out is a quiet link. What is due today is lifted to Start here. What waits on someone else is one line at the foot of its paper with one press. From A it keeps the papers. From B it keeps the batch press. From C it keeps the day.</p>
+<h2 id="the-pick">The pick: one list, two views. To do is by what you do, Date is by the day</h2>
+<p>THE PICK, AFTER THE OWNER&#x27;S LOOK. The owner is between B and C and asked whether both can be offered. Yes, as one list seen two ways and not two screens. To do is the list by what you do (Shape B). Date is the same rows by the day (Shape C). The tab row that is already on the desk switches between them, and Paper keeps the view by paper. Both views draw the same row: the paper named in plain words on the row itself, the job, one or two sentences that say why it is here and what happens, the day and the money as values, and one press in one size named for the act. The counts agree in both. Start here sits above either. What waits on someone else is its own last section. A group of rows that one act takes has that act&#x27;s press on its head.</p>
 <div class="pair"><div><div class="cap">On a laptop</div><div class="pg" style="width: 1180px">
-<div class="fx" style="margin-bottom: 12px"><button class="tab on">Lien desk · 19 to do</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
+<div class="fx" style="margin-bottom: 4px"><button class="tab on">To do · 19</button><a class="tab" href="#shape-c">Date</a><button class="tab">Paper</button><button class="tab">Job</button><span class="gr"></span><button class="tab">§ Rules</button><button class="tab">?</button><button class="tab">Share</button></div>
+<div class="mu sm" style="margin-bottom: 12px"><b>To do</b> is this list by what you do. <b>Date</b> is the same 19 rows by the day. <b>Paper</b> is the same rows by paper.</div>
 
 <div class="go"><div class="gr"><h3>Start here: 2 papers are due today</h3><div class="w">The copies of Alder Court Remodel's filed lien, then Pine Street Bakery's release. After those, 17 more can be done now and 5 wait on Sam or the bank.</div></div><button class="btn">Print the copies</button></div>
 
 <div class="wh sec">
-<div class="sh"><h3>Monthly notices</h3><span class="mu">The § 53.056 notice to the owner and the GC, one for each unpaid month of work.</span><span class="st"><b>7</b> to do · <b>$39,760</b> · first day <b>Dec 5</b></span></div>
-<div class="r"><div><div class="j">Garnet Lane Addition</div><div class="w">September's notice is held until Dec 5 because the GC promised a check. Dec 15 is still its last day to mail.</div></div><div class="dy"><b>Dec 5</b><span>5 days</span></div><span class="amt">$3,300</span><button class="btn">Review the hold</button></div>
-<div class="r"><div><div class="j">Northgate Builders · 1 notice</div><div class="w">Approved and signed, ready for the printer. Mail it by Dec 15 so September's work keeps its notice. 7 more are not ready.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$3,980</span><button class="btn">Print and mail 1 notice</button></div>
-<div class="r"><div><div class="j">6 notices printed Nov 17 to Nov 19</div><div class="w">The app has no mail numbers for them, so they do not count as mailed yet. <button class="lk">▸ The 6 jobs</button> · <button class="lk">Take back…</button></div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$21,480</span><button class="btn">Enter 6 mail numbers</button></div>
-<div class="r"><div><div class="j">Juniper Flats <span class="mu" style="font-weight:400">· Tallgrass Construction</span></div><div class="w">September's notice has no owner to mail to. The appraisal roll has no match for the address.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$4,200</span><button class="btn">Find the owner</button></div>
-<div class="r"><div><div class="j">Elm Park Retail</div><div class="w">September's notice is drafted and every check passes. Sam has not seen it yet.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$2,850</span><button class="btn">Send to Sam</button></div>
-<div class="r"><div><div class="j">Dogwood Lofts</div><div class="w">The owner's envelope came back unclaimed on Nov 26. The GC's copy was delivered.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,640</span><button class="btn">See what came back</button></div>
-<div class="r"><div><div class="j">Birch Street Duplex <span class="mu" style="font-weight:400">· Northgate Builders</span></div><div class="w">August's window closed on Nov 15 with nothing sent. A notice can no longer cover that month. <button class="lk">Change the last day of work…</button></div></div><div class="dy"><b class="red">Nov 15</b><span>15 days ago</span></div><span class="amt">$1,310</span><button class="btn">Record it closed</button></div>
-<div class="ft"><span class="gr"><b>2 notices wait on Sam to approve</b>, 3 days now: Fir Ridge Townhomes and Hazel Yard Offices. Their last day is Dec 15.</span><button class="btn o">Remind Sam of 2</button></div>
+<div class="sh"><h3>Print and mail</h3><span class="mu">3 stacks at the printer, each with its own press.</span><span class="st"><b>3</b> to do · <b>$45,800</b> · first day <b>today</b></span></div>
+<div class="r"><div><div class="j"><span class="chip ca">Lien affidavit</span> Alder Court Remodel</div><div class="w">Filed with the county on Nov 25. The owner and the GC are owed a copy within five days, which is today.</div></div><div class="dy"><b class="red">Today</b><span>5 days from filing</span></div><span class="amt">$9,870</span><button class="btn">Print the copies</button></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Northgate Builders · 1 notice</div><div class="w">Approved and signed, ready for the printer. Mail it by Dec 15 so September's work keeps its notice. 7 more are not ready.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$3,980</span><button class="btn">Print and mail 1 notice</button></div>
+<div class="r"><div><div class="j"><span class="chip ca">Lien affidavit</span> 3 affidavits approved and ready to file</div><div class="w">One stack for the notary, then the county clerk. The first lien day among them is Dec 15. <button class="lk">▸ The 3 jobs</button></div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$31,950</span><button class="btn">Print 3 for notarization</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh"><h3>Lien affidavits</h3><span class="mu">The § 53.052 paper filed with the county. It is the lien itself.</span><span class="st"><b>5</b> to do · <b>$68,030</b> · first day <b>today</b></span></div>
-<div class="r"><div><div class="j">Alder Court Remodel</div><div class="w">Filed with the county on Nov 25. The owner and the GC are owed a copy within five days, which is today.</div></div><div class="dy"><b class="red">Today</b><span>5 days from filing</span></div><span class="amt">$9,870</span><button class="btn">Print the copies</button></div>
-<div class="r"><div><div class="j">3 affidavits approved and ready to file</div><div class="w">One stack for the notary, then the county clerk. The first lien day among them is Dec 15. <button class="lk">▸ The 3 jobs</button></div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$31,950</span><button class="btn">Print 3 for notarization</button></div>
-<div class="r"><div><div class="j">Cedar Hollow Clinic</div><div class="w">The affidavit cannot be drafted without the legal description. The county's record has not answered.</div></div><div class="dy"><b>Jan 15</b><span>46 days</span></div><span class="amt">$18,400</span><button class="btn">Fix the property</button></div>
-<div class="r"><div><div class="j">Maple Row Shops</div><div class="w">Its September notice has not gone out. An affidavit cannot swear to a month with no notice.</div></div><div class="dy"><b>Jan 15</b><span>46 days</span></div><span class="amt">$5,600</span><button class="btn">Send the notice first</button></div>
-<div class="r"><div><div class="j">Oak Bend Cafe</div><div class="w">The lien day passed on Nov 16 with nothing filed. The money is still owed and can still be collected.</div></div><div class="dy"><b class="red">Nov 16</b><span>14 days ago</span></div><span class="amt">$2,210</span><button class="btn">Choose how to close it</button></div>
+<div class="sh"><h3>Record what was mailed</h3><span class="mu">A printed paper counts as mailed once its mail number is in.</span><span class="st"><b>1</b> to do · <b>$21,480</b> · first day <b>Dec 15</b></span></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> 6 notices printed Nov 17 to Nov 19</div><div class="w">The app has no mail numbers for them, so they do not count as mailed yet. <button class="lk">▸ The 6 jobs</button> · <button class="lk">Take back…</button></div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$21,480</span><button class="btn">Enter 6 mail numbers</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh"><h3>Retainage</h3><span class="mu">Money the GC holds back until the job ends, and the § 53.057 notice that claims it.</span><span class="st"><b>3</b> to do · <b>$8,200</b> · first day <b>Dec 30</b></span></div>
-<div class="r"><div><div class="j">Cedar Hollow Clinic</div><div class="w">The retainage notice is drafted and every check passes. Sam has not seen it yet.</div></div><div class="dy"><b>Dec 30</b><span>30 days</span></div><span class="amt">$4,750</span><button class="btn">Send to Sam</button></div>
-<div class="r"><div><div class="j">Fir Ridge Townhomes</div><div class="w">The Oct 3 bill holds back 10 percent, and no retainage is on the job. Is $2,300 being held? <button class="lk">None is held</button></div></div><div class="dy"><span>no day yet</span></div><span class="amt">$2,300</span><button class="btn">Record the retainage</button></div>
-<div class="r"><div><div class="j">Juniper Flats</div><div class="w">A note of Sep 18 says 5 percent is held, and no retainage is on the job. Is $1,150 being held? <button class="lk">None is held</button></div></div><div class="dy"><span>no day yet</span></div><span class="amt">$1,150</span><button class="btn">Record the retainage</button></div>
+<div class="sh"><h3>Send to Sam for approval</h3><span class="mu">Drafted, every check passes. Sam has not seen them.</span><span class="st"><b>2</b> to do · <b>$7,600</b> · first day <b>Dec 15</b></span><button class="btn">Send 2 to Sam</button></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Elm Park Retail</div><div class="w">September's notice is drafted and every check passes.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$2,850</span><button class="btn">Send to Sam</button></div>
+<div class="r"><div><div class="j"><span class="chip cr">Retainage notice</span> Cedar Hollow Clinic</div><div class="w">The retainage notice is drafted and every check passes.</div></div><div class="dy"><b>Dec 30</b><span>30 days</span></div><span class="amt">$4,750</span><button class="btn">Send to Sam</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh"><h3>After a notice went out</h3><span class="mu">Follow-ups on a mailed notice that is still unpaid. None has a legal day.</span><span class="st"><b>3</b> to do · <b>$8,090</b></span></div>
-<div class="r"><div><div class="j">Dogwood Lofts</div><div class="w">The notice was mailed Nov 20 and nothing has come in for 10 days. A plain reminder by email and text is next.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,640</span><button class="btn">Send the reminder</button></div>
-<div class="r"><div><div class="j">Juniper Flats</div><div class="w">The reminder went on Nov 12 and nothing came in. The attorney's letter is next.</div></div><div class="dy"><span>no day</span></div><span class="amt">$3,150</span><button class="btn">Send the attorney’s letter</button></div>
-<div class="r"><div><div class="j">Garnet Lane Addition</div><div class="w">They paid $1,000 on Nov 24, so the reminders are paused. Ask what they promised for the rest.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,300</span><button class="btn">Record the promise</button></div>
+<div class="sh"><h3>Answer what the app found</h3><span class="mu">Each paper is stopped on one question only you can answer.</span><span class="st"><b>7</b> to do · <b>$37,590</b> · first day <b>Dec 5</b></span></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Garnet Lane Addition</div><div class="w">September's notice is held until Dec 5 because the GC promised a check. Dec 15 is still its last day to mail.</div></div><div class="dy"><b>Dec 5</b><span>5 days</span></div><span class="amt">$3,300</span><button class="btn">Review the hold</button></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Juniper Flats <span class="mu" style="font-weight:400">· Tallgrass Construction</span></div><div class="w">September's notice has no owner to mail to. The appraisal roll has no match for the address.</div></div><div class="dy"><b>Dec 15</b><span>15 days</span></div><span class="amt">$4,200</span><button class="btn">Find the owner</button></div>
+<div class="r"><div><div class="j"><span class="chip ca">Lien affidavit</span> Cedar Hollow Clinic</div><div class="w">The affidavit cannot be drafted without the legal description. The county's record has not answered.</div></div><div class="dy"><b>Jan 15</b><span>46 days</span></div><span class="amt">$18,400</span><button class="btn">Fix the property</button></div>
+<div class="r"><div><div class="j"><span class="chip ca">Lien affidavit</span> Maple Row Shops</div><div class="w">Its September notice has not gone out. An affidavit cannot swear to a month with no notice.</div></div><div class="dy"><b>Jan 15</b><span>46 days</span></div><span class="amt">$5,600</span><button class="btn">Send the notice first</button></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Dogwood Lofts</div><div class="w">The owner's envelope came back unclaimed on Nov 26. The GC's copy was delivered.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,640</span><button class="btn">See what came back</button></div>
+<div class="r"><div><div class="j"><span class="chip cr">Retainage</span> Fir Ridge Townhomes</div><div class="w">The Oct 3 bill holds back 10 percent, and no retainage is on the job. Is $2,300 being held? <button class="lk">None is held</button></div></div><div class="dy"><span>no day yet</span></div><span class="amt">$2,300</span><button class="btn">Record the retainage</button></div>
+<div class="r"><div><div class="j"><span class="chip cr">Retainage</span> Juniper Flats</div><div class="w">A note of Sep 18 says 5 percent is held, and no retainage is on the job. Is $1,150 being held? <button class="lk">None is held</button></div></div><div class="dy"><span>no day yet</span></div><span class="amt">$1,150</span><button class="btn">Record the retainage</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh"><h3>Releases</h3><span class="mu">A paid lien is released of record. The owner is owed the paper 10 days after asking.</span><span class="st"><b>1</b> to do · <b>$7,420</b> · first day <b>today</b></span></div>
-<div class="r"><div><div class="j">Pine Street Bakery</div><div class="w">Paid Nov 12 by check 01184, which cleared Nov 20. The owner asked that day, so the release is due today.</div></div><div class="dy"><b class="red">Today</b><span>10 days from asking</span></div><span class="amt">$7,420</span><button class="btn">Make the release</button></div>
-<div class="ft"><span class="gr"><b>3 paid liens wait on the bank.</b> The first check clears Dec 2. Nothing to do until then.</span><button class="btn o">Someone paid</button></div>
+<div class="sh"><h3>Close out what passed</h3><span class="mu">The day went by. Each needs a decision on the record.</span><span class="st"><b>2</b> to do · <b>$3,520</b></span></div>
+<div class="r"><div><div class="j"><span class="chip cn">Monthly notice</span> Birch Street Duplex <span class="mu" style="font-weight:400">· Northgate Builders</span></div><div class="w">August's window closed on Nov 15 with nothing sent. A notice can no longer cover that month. <button class="lk">Change the last day of work…</button></div></div><div class="dy"><b class="red">Nov 15</b><span>15 days ago</span></div><span class="amt">$1,310</span><button class="btn">Record it closed</button></div>
+<div class="r"><div><div class="j"><span class="chip ca">Lien affidavit</span> Oak Bend Cafe</div><div class="w">The lien day passed on Nov 16 with nothing filed. The money is still owed and can still be collected.</div></div><div class="dy"><b class="red">Nov 16</b><span>14 days ago</span></div><span class="amt">$2,210</span><button class="btn">Choose how to close it</button></div>
+</div>
+
+<div class="wh sec">
+<div class="sh"><h3>Follow up and release</h3><span class="mu">A paid lien to release, and mailed notices that are still unpaid.</span><span class="st"><b>4</b> to do · <b>$15,510</b> · first day <b>today</b></span></div>
+<div class="r"><div><div class="j"><span class="chip cg">Release of a lien</span> Pine Street Bakery</div><div class="w">Paid Nov 12 by check 01184, which cleared Nov 20. The owner asked that day, so the release is due today.</div></div><div class="dy"><b class="red">Today</b><span>10 days from asking</span></div><span class="amt">$7,420</span><button class="btn">Make the release</button></div>
+<div class="r"><div><div class="j"><span class="chip cv">Reminder on a notice</span> Dogwood Lofts</div><div class="w">The notice was mailed Nov 20 and nothing has come in for 10 days. A plain reminder by email and text is next.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,640</span><button class="btn">Send the reminder</button></div>
+<div class="r"><div><div class="j"><span class="chip cv">Reminder on a notice</span> Juniper Flats</div><div class="w">The reminder went on Nov 12 and nothing came in. The attorney's letter is next.</div></div><div class="dy"><span>no day</span></div><span class="amt">$3,150</span><button class="btn">Send the attorney’s letter</button></div>
+<div class="r"><div><div class="j"><span class="chip cv">Reminder on a notice</span> Garnet Lane Addition</div><div class="w">They paid $1,000 on Nov 24, so the reminders are paused. Ask what they promised for the rest.</div></div><div class="dy"><span>no day</span></div><span class="amt">$2,300</span><button class="btn">Record the promise</button></div>
+</div>
+
+<div class="wh sec">
+<div class="sh"><h3>Waiting on someone else</h3><span class="mu">Nothing for you to do. Here so nothing is out of sight.</span></div>
+<div class="ft" style="border-top: 0"><span class="gr"><span class="chip cn">Monthly notice</span> <b>2 wait on Sam to approve</b>, 3 days now: Fir Ridge Townhomes and Hazel Yard Offices. Their last day is Dec 15.</span><button class="btn o">Remind Sam of 2</button></div>
+<div class="ft"><span class="gr"><span class="chip cg">Release of a lien</span> <b>3 paid liens wait on the bank.</b> The first check clears Dec 2. Nothing to do until then.</span><button class="btn o">Someone paid</button></div>
 </div>
 </div></div><div><div class="cap">On a phone</div><div class="pg ph" style="width: 390px">
-<div class="fx" style="margin-bottom: 10px"><button class="tab on">To do · 19</button><button class="tab">Date</button><button class="tab">Paper</button><button class="tab">Job</button></div>
+<div class="fx" style="margin-bottom: 4px"><button class="tab on">To do · 19</button><a class="tab" href="#shape-c">Date</a><button class="tab">Paper</button><button class="tab">Job</button></div>
+<div class="mu sm" style="margin-bottom: 10px"><b>To do</b> is this list by what you do. <b>Date</b> is the same 19 rows by the day.</div>
 
 <div class="go" style="display: block"><h3>Start here: 2 papers are due today</h3><div class="w">The copies of Alder Court Remodel's filed lien, then Pine Street Bakery's release.</div><button class="btn" style="width: 100%; min-height: 48px; margin-top: 10px">Print the copies</button></div>
 
 <div class="wh sec">
-<div class="sh p"><h3>Monthly notices</h3><span class="mu sm">The § 53.056 notice to the owner and the GC, one for each unpaid month.</span><span class="st"><b>7</b> to do · <b>$39,760</b> · first day <b>Dec 5</b></span></div>
-<div class="r p"><div><div class="j">Garnet Lane Addition</div><div class="w">September's notice is held until Dec 5 because the GC promised a check. Dec 15 is still its last day to mail.</div><div class="vl"><b>Dec 5</b> · 5 days · <b>$3,300</b></div></div><button class="btn">Review the hold</button></div>
-<div class="r p"><div><div class="j">Northgate Builders · 1 notice</div><div class="w">Approved and signed, ready for the printer. Mail it by Dec 15 so September's work keeps its notice.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$3,980</b></div></div><button class="btn">Print and mail 1 notice</button></div>
-<div class="r p"><div><div class="j">6 notices printed Nov 17 to Nov 19</div><div class="w">The app has no mail numbers for them, so they do not count as mailed yet.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$21,480</b></div><button class="lk" style="min-height: 40px">▸ The 6 jobs</button> · <button class="lk" style="min-height: 40px">Take back…</button></div><button class="btn">Enter 6 mail numbers</button></div>
-<div class="r p"><div><div class="j">Juniper Flats</div><div class="w">September's notice has no owner to mail to. The appraisal roll has no match for the address.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$4,200</b></div></div><button class="btn">Find the owner</button></div>
-<div class="r p"><div><div class="j">Elm Park Retail</div><div class="w">September's notice is drafted and every check passes. Sam has not seen it yet.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$2,850</b></div></div><button class="btn">Send to Sam</button></div>
-<div class="r p"><div><div class="j">Dogwood Lofts</div><div class="w">The owner's envelope came back unclaimed on Nov 26. The GC's copy was delivered.</div><div class="vl">no day · <b>$2,640</b></div></div><button class="btn">See what came back</button></div>
-<div class="r p"><div><div class="j">Birch Street Duplex</div><div class="w">August's window closed on Nov 15 with nothing sent. A notice can no longer cover that month.</div><div class="vl"><b class="red">Nov 15</b> · 15 days ago · <b>$1,310</b></div><button class="lk" style="min-height: 40px">Change the last day of work…</button></div><button class="btn">Record it closed</button></div>
-<div class="ft p"><span><b>2 notices wait on Sam to approve</b>, 3 days now. Their last day is Dec 15.</span><button class="btn o">Remind Sam of 2</button></div>
+<div class="sh p"><h3>Print and mail</h3><span class="mu sm">3 stacks at the printer, each with its own press.</span><span class="st"><b>3</b> to do · <b>$45,800</b> · first day <b>today</b></span></div>
+<div class="r p"><div><div class="j">Alder Court Remodel</div><div class="w"><span class="chip ca">Lien affidavit</span> Filed with the county on Nov 25. The owner and the GC are owed a copy within five days, which is today.</div><div class="vl"><b class="red">Today</b> · <b>$9,870</b></div></div><button class="btn">Print the copies</button></div>
+<div class="r p"><div><div class="j">Northgate Builders · 1 notice</div><div class="w"><span class="chip cn">Monthly notice</span> Approved and signed, ready for the printer. Mail it by Dec 15 so September's work keeps its notice.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$3,980</b></div></div><button class="btn">Print and mail 1 notice</button></div>
+<div class="r p"><div><div class="j">3 affidavits approved and ready to file</div><div class="w"><span class="chip ca">Lien affidavit</span> One stack for the notary, then the county clerk. The first lien day among them is Dec 15.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$31,950</b></div><button class="lk" style="min-height: 40px">▸ The 3 jobs</button></div><button class="btn">Print 3 for notarization</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh p"><h3>Lien affidavits</h3><span class="mu sm">The § 53.052 paper filed with the county. It is the lien itself.</span><span class="st"><b>5</b> to do · <b>$68,030</b> · first day <b>today</b></span></div>
-<div class="r p"><div><div class="j">Alder Court Remodel</div><div class="w">Filed with the county on Nov 25. The owner and the GC are owed a copy within five days, which is today.</div><div class="vl"><b class="red">Today</b> · <b>$9,870</b></div></div><button class="btn">Print the copies</button></div>
-<div class="r p"><div><div class="j">3 affidavits approved and ready to file</div><div class="w">One stack for the notary, then the county clerk. The first lien day among them is Dec 15.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$31,950</b></div><button class="lk" style="min-height: 40px">▸ The 3 jobs</button></div><button class="btn">Print 3 for notarization</button></div>
-<div class="r p"><div><div class="j">Cedar Hollow Clinic</div><div class="w">The affidavit cannot be drafted without the legal description. The county's record has not answered.</div><div class="vl"><b>Jan 15</b> · 46 days · <b>$18,400</b></div></div><button class="btn">Fix the property</button></div>
-<div class="r p"><div><div class="j">Maple Row Shops</div><div class="w">Its September notice has not gone out. An affidavit cannot swear to a month with no notice.</div><div class="vl"><b>Jan 15</b> · 46 days · <b>$5,600</b></div></div><button class="btn">Send the notice first</button></div>
-<div class="r p"><div><div class="j">Oak Bend Cafe</div><div class="w">The lien day passed on Nov 16 with nothing filed. The money is still owed and can still be collected.</div><div class="vl"><b class="red">Nov 16</b> · 14 days ago · <b>$2,210</b></div></div><button class="btn">Choose how to close it</button></div>
+<div class="sh p"><h3>Record what was mailed</h3><span class="mu sm">A printed paper counts as mailed once its mail number is in.</span><span class="st"><b>1</b> to do · <b>$21,480</b> · first day <b>Dec 15</b></span></div>
+<div class="r p"><div><div class="j">6 notices printed Nov 17 to Nov 19</div><div class="w"><span class="chip cn">Monthly notice</span> The app has no mail numbers for them, so they do not count as mailed yet.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$21,480</b></div><button class="lk" style="min-height: 40px">▸ The 6 jobs</button> · <button class="lk" style="min-height: 40px">Take back…</button></div><button class="btn">Enter 6 mail numbers</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh p"><h3>Retainage</h3><span class="mu sm">Money the GC holds back until the job ends, and the § 53.057 notice that claims it.</span><span class="st"><b>3</b> to do · <b>$8,200</b> · first day <b>Dec 30</b></span></div>
-<div class="r p"><div><div class="j">Cedar Hollow Clinic</div><div class="w">The retainage notice is drafted and every check passes. Sam has not seen it yet.</div><div class="vl"><b>Dec 30</b> · 30 days · <b>$4,750</b></div></div><button class="btn">Send to Sam</button></div>
-<div class="r p"><div><div class="j">Fir Ridge Townhomes</div><div class="w">The Oct 3 bill holds back 10 percent, and no retainage is on the job. Is $2,300 being held?</div><div class="vl">no day yet · <b>$2,300</b></div><button class="lk" style="min-height: 40px">None is held</button></div><button class="btn">Record the retainage</button></div>
-<div class="r p"><div><div class="j">Juniper Flats</div><div class="w">A note of Sep 18 says 5 percent is held, and no retainage is on the job. Is $1,150 being held?</div><div class="vl">no day yet · <b>$1,150</b></div><button class="lk" style="min-height: 40px">None is held</button></div><button class="btn">Record the retainage</button></div>
+<div class="sh p"><h3>Send to Sam for approval</h3><span class="mu sm">Drafted, every check passes. Sam has not seen them.</span><span class="st"><b>2</b> to do · <b>$7,600</b> · first day <b>Dec 15</b></span><button class="btn">Send 2 to Sam</button></div>
+<div class="r p"><div><div class="j">Elm Park Retail</div><div class="w"><span class="chip cn">Monthly notice</span> September's notice is drafted and every check passes.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$2,850</b></div></div><button class="btn">Send to Sam</button></div>
+<div class="r p"><div><div class="j">Cedar Hollow Clinic</div><div class="w"><span class="chip cr">Retainage notice</span> The retainage notice is drafted and every check passes.</div><div class="vl"><b>Dec 30</b> · 30 days · <b>$4,750</b></div></div><button class="btn">Send to Sam</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh p"><h3>After a notice went out</h3><span class="mu sm">Follow-ups on a mailed notice that is still unpaid. None has a legal day.</span><span class="st"><b>3</b> to do · <b>$8,090</b></span></div>
-<div class="r p"><div><div class="j">Dogwood Lofts</div><div class="w">The notice was mailed Nov 20 and nothing has come in for 10 days. A plain reminder is next.</div><div class="vl">no day · <b>$2,640</b></div></div><button class="btn">Send the reminder</button></div>
-<div class="r p"><div><div class="j">Juniper Flats</div><div class="w">The reminder went on Nov 12 and nothing came in. The attorney's letter is next.</div><div class="vl">no day · <b>$3,150</b></div></div><button class="btn">Send the attorney’s letter</button></div>
-<div class="r p"><div><div class="j">Garnet Lane Addition</div><div class="w">They paid $1,000 on Nov 24, so the reminders are paused. Ask what they promised for the rest.</div><div class="vl">no day · <b>$2,300</b></div></div><button class="btn">Record the promise</button></div>
+<div class="sh p"><h3>Answer what the app found</h3><span class="mu sm">Each paper is stopped on one question only you can answer.</span><span class="st"><b>7</b> to do · <b>$37,590</b> · first day <b>Dec 5</b></span></div>
+<div class="r p"><div><div class="j">Garnet Lane Addition</div><div class="w"><span class="chip cn">Monthly notice</span> September's notice is held until Dec 5 because the GC promised a check. Dec 15 is still its last day to mail.</div><div class="vl"><b>Dec 5</b> · 5 days · <b>$3,300</b></div></div><button class="btn">Review the hold</button></div>
+<div class="r p"><div><div class="j">Juniper Flats</div><div class="w"><span class="chip cn">Monthly notice</span> September's notice has no owner to mail to. The appraisal roll has no match for the address.</div><div class="vl"><b>Dec 15</b> · 15 days · <b>$4,200</b></div></div><button class="btn">Find the owner</button></div>
+<div class="r p"><div><div class="j">Cedar Hollow Clinic</div><div class="w"><span class="chip ca">Lien affidavit</span> The affidavit cannot be drafted without the legal description. The county's record has not answered.</div><div class="vl"><b>Jan 15</b> · 46 days · <b>$18,400</b></div></div><button class="btn">Fix the property</button></div>
+<div class="r p"><div><div class="j">Maple Row Shops</div><div class="w"><span class="chip ca">Lien affidavit</span> Its September notice has not gone out. An affidavit cannot swear to a month with no notice.</div><div class="vl"><b>Jan 15</b> · 46 days · <b>$5,600</b></div></div><button class="btn">Send the notice first</button></div>
+<div class="r p"><div><div class="j">Dogwood Lofts</div><div class="w"><span class="chip cn">Monthly notice</span> The owner's envelope came back unclaimed on Nov 26. The GC's copy was delivered.</div><div class="vl">no day · <b>$2,640</b></div></div><button class="btn">See what came back</button></div>
+<div class="r p"><div><div class="j">Fir Ridge Townhomes</div><div class="w"><span class="chip cr">Retainage</span> The Oct 3 bill holds back 10 percent, and no retainage is on the job. Is $2,300 being held?</div><div class="vl">no day yet · <b>$2,300</b></div><button class="lk" style="min-height: 40px">None is held</button></div><button class="btn">Record the retainage</button></div>
+<div class="r p"><div><div class="j">Juniper Flats</div><div class="w"><span class="chip cr">Retainage</span> A note of Sep 18 says 5 percent is held, and no retainage is on the job. Is $1,150 being held?</div><div class="vl">no day yet · <b>$1,150</b></div><button class="lk" style="min-height: 40px">None is held</button></div><button class="btn">Record the retainage</button></div>
 </div>
 
 <div class="wh sec">
-<div class="sh p"><h3>Releases</h3><span class="mu sm">A paid lien is released of record. The owner is owed the paper 10 days after asking.</span><span class="st"><b>1</b> to do · <b>$7,420</b> · first day <b>today</b></span></div>
-<div class="r p"><div><div class="j">Pine Street Bakery</div><div class="w">Paid Nov 12 by check 01184, which cleared Nov 20. The owner asked that day, so the release is due today.</div><div class="vl"><b class="red">Today</b> · <b>$7,420</b></div></div><button class="btn">Make the release</button></div>
-<div class="ft p"><span><b>3 paid liens wait on the bank.</b> The first check clears Dec 2.</span><button class="btn o">Someone paid</button></div>
+<div class="sh p"><h3>Close out what passed</h3><span class="mu sm">The day went by. Each needs a decision on the record.</span><span class="st"><b>2</b> to do · <b>$3,520</b></span></div>
+<div class="r p"><div><div class="j">Birch Street Duplex</div><div class="w"><span class="chip cn">Monthly notice</span> August's window closed on Nov 15 with nothing sent. A notice can no longer cover that month.</div><div class="vl"><b class="red">Nov 15</b> · 15 days ago · <b>$1,310</b></div><button class="lk" style="min-height: 40px">Change the last day of work…</button></div><button class="btn">Record it closed</button></div>
+<div class="r p"><div><div class="j">Oak Bend Cafe</div><div class="w"><span class="chip ca">Lien affidavit</span> The lien day passed on Nov 16 with nothing filed. The money is still owed and can still be collected.</div><div class="vl"><b class="red">Nov 16</b> · 14 days ago · <b>$2,210</b></div></div><button class="btn">Choose how to close it</button></div>
+</div>
+
+<div class="wh sec">
+<div class="sh p"><h3>Follow up and release</h3><span class="mu sm">A paid lien to release, and mailed notices that are still unpaid.</span><span class="st"><b>4</b> to do · <b>$15,510</b> · first day <b>today</b></span></div>
+<div class="r p"><div><div class="j">Pine Street Bakery</div><div class="w"><span class="chip cg">Release of a lien</span> Paid Nov 12 by check 01184, which cleared Nov 20. The owner asked that day, so the release is due today.</div><div class="vl"><b class="red">Today</b> · <b>$7,420</b></div></div><button class="btn">Make the release</button></div>
+<div class="r p"><div><div class="j">Dogwood Lofts</div><div class="w"><span class="chip cv">Reminder on a notice</span> The notice was mailed Nov 20 and nothing has come in for 10 days. A plain reminder is next.</div><div class="vl">no day · <b>$2,640</b></div></div><button class="btn">Send the reminder</button></div>
+<div class="r p"><div><div class="j">Juniper Flats</div><div class="w"><span class="chip cv">Reminder on a notice</span> The reminder went on Nov 12 and nothing came in. The attorney's letter is next.</div><div class="vl">no day · <b>$3,150</b></div></div><button class="btn">Send the attorney’s letter</button></div>
+<div class="r p"><div><div class="j">Garnet Lane Addition</div><div class="w"><span class="chip cv">Reminder on a notice</span> They paid $1,000 on Nov 24, so the reminders are paused. Ask what they promised for the rest.</div><div class="vl">no day · <b>$2,300</b></div></div><button class="btn">Record the promise</button></div>
+</div>
+
+<div class="wh sec">
+<div class="sh p"><h3>Waiting on someone else</h3><span class="mu sm">Nothing for you to do. Here so nothing is out of sight.</span></div>
+<div class="ft p"><span><span class="chip cn">Monthly notice</span> <b>2 wait on Sam to approve</b>, 3 days now. Their last day is Dec 15.</span><button class="btn o">Remind Sam of 2</button></div>
+<div class="ft p"><span><span class="chip cg">Release of a lien</span> <b>3 paid liens wait on the bank.</b> The first check clears Dec 2.</span><button class="btn o">Someone paid</button></div>
 </div>
 </div></div></div>
 </div>
