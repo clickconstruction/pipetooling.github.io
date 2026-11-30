@@ -67,7 +67,7 @@ The first draft is placeholder words, for you to change. Nobody outside sees a d
 
 ## Change the Sub NDA's words
 
-The builder's own words are its standard words. They sit behind one press at the foot of **Which job?**.
+The builder's own words are its standard words. The standard words sit behind one press at the foot of **Which job?**.
 
 1. Press {{button:outline-blue|Change the builder's standard words}}.
 2. Press any words on the right side and type over them.
