@@ -74,6 +74,12 @@ If all else fails, use the fix-it page:
 1. Go to `/fix-cache.html`. It is also linked from **Settings** as **Fix app**.
 2. Click **Fix app**. It clears the app's caches and reloads fresh.
 
+## When you sign in
+
+Signing in keeps the app's files on your device. The app does not download itself again. So a phone you just signed in on still opens with no signal.
+
+Signing out and in does not bring a new version. The app finds a new version by itself, at a quiet moment. To get the newest version at once, use **Hard Reload**.
+
 ## Force a fresh copy any time
 
 Open the {{icon:gear}} **gear menu** in the top-right of the header and choose **Hard Reload**. This clears cached files and reloads the newest version, then returns you to the page you were on. The page reads *Reloading…* from the press until it leaves. That can take three seconds.

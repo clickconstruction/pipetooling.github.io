@@ -100,7 +100,6 @@ import ContractBookPreview from './pages/ContractBookPreview'
 import FileOpen from './pages/FileOpen'
 import TaskShortcut from './pages/TaskShortcut'
 import { LeaveSignIn, SignedOutGate } from './components/SignInReturn'
-import { wipeBeforeLeaving } from './lib/hardReload'
 import { ToastProvider, useToastContext } from './contexts/ToastContext'
 import { ConfirmDialogProvider } from './contexts/ConfirmDialogContext'
 import { ThemeProvider } from './contexts/ThemeContext'
@@ -220,11 +219,10 @@ function AuthHandler() {
             console.error('Failed to set session from magic link:', error)
             navigate('/sign-in', { replace: true })
           } else {
-            // Fresh SW + caches, then hard reload (wipe without unregistering would
-            // leave the old SW controlling with an empty precache — see hardReload.ts)
-            // The wipe is held to its deadline, so the reload always comes (punch list #406).
-            const reload = () => { window.location.reload() }
-            void wipeBeforeLeaving().then(reload)
+            // A reload, so the app starts over with the new session. Nothing is wiped first (v2.8990, punch
+            // list #455): the wipe cost the device every file of the app again, about 1,000 of them, on each
+            // sign-in by link. `UpdatePrompt` finds a newer build, as on any load.
+            window.location.reload()
           }
         })
       }
