@@ -59,14 +59,16 @@ BEGIN
     RETURN NEW;
   END IF;
   NEW.applied_text_version_id := NULL;
-  IF NEW.applied_contract_template_document_id IS NOT NULL AND btrim(COALESCE(NEW.signing_body_html, '')) <> '' THEN
+  -- Words are compared with the blanks around them taken off, line breaks and tabs among them: btrim alone takes
+  -- spaces only, and a paper's words often end on a line break.
+  IF NEW.applied_contract_template_document_id IS NOT NULL AND btrim(COALESCE(NEW.signing_body_html, ''), E' \t\n\r') <> '' THEN
     SELECT v.id INTO NEW.applied_text_version_id
     FROM public.contract_text_versions v
     WHERE v.source_kind = 'contract_book'
       AND v.source_key = NEW.applied_contract_template_document_id::text
       AND v.change_kind <> 'removed'
       AND v.body_format = NEW.signing_body_format
-      AND btrim(v.body) = btrim(NEW.signing_body_html)
+      AND btrim(v.body, E' \t\n\r') = btrim(NEW.signing_body_html, E' \t\n\r')
     ORDER BY v.changed_at DESC, v.id DESC
     LIMIT 1;
   END IF;

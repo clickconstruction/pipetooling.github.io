@@ -58,6 +58,9 @@ SELECT ppk.same('words that are no kept wording of the paper name none', ppk.nam
 SELECT ppk.same('the same words in another format name none', ppk.named('00000000-0000-0000-0000-0000000e1c04'), '(none)');
 SELECT ppk.same('a copy of no library paper names none', ppk.named('00000000-0000-0000-0000-0000000e1c05'), '(none)');
 SELECT ppk.same('a copy with no words names none', ppk.named('00000000-0000-0000-0000-0000000e1c06'), '(none)');
+-- Blanks alone are no words: a copy of line breaks and tabs names none.
+UPDATE public.person_contract_documents SET signing_body_html = E' \n\t\r\n' WHERE id = '00000000-0000-0000-0000-0000000e1c06';
+SELECT ppk.same('a copy of line breaks and tabs alone names none', ppk.named('00000000-0000-0000-0000-0000000e1c06'), '(none)');
 
 UPDATE public.person_contract_documents SET signing_body_html = 'Terms, first.' WHERE id = '00000000-0000-0000-0000-0000000e1c03';
 SELECT ppk.same('words written back to a kept wording name it again', ppk.named('00000000-0000-0000-0000-0000000e1c03'), 'Terms, first.');
