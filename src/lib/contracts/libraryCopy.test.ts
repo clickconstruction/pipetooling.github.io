@@ -140,3 +140,18 @@ describe('a copy from an earlier version', () => {
     expect(copyFormWords('Vendor secrecy agreement', ' ').title).toBe('A copy of Vendor secrecy agreement')
   })
 })
+
+describe('a copy of a copy', () => {
+  const row: LibraryCopySource = { id: 'p2', template_id: 't1', document_name: 'Vendor secrecy agreement (copy)', book_body_html: 'Words.', book_body_format: 'plain', tags: ['vendors', 'copy-of:p1'] }
+  it('does not carry the tag that says where the first copy came from, and names the paper it was made from', () => {
+    const draft = copyDraft(row, [])
+    expect(draft.tags).toEqual(['vendors'])
+    expect(draft.copiedFrom.id).toBe('p2')
+    // Nothing was left behind that the form should say.
+    expect(draft.leftBehind).toEqual([])
+  })
+  it('is not found by its source’s id', () => {
+    expect(libraryPapersMatching([row], 'p1')).toEqual([])
+    expect(libraryPapersMatching([row], 'copy-of')).toEqual([])
+  })
+})

@@ -5,7 +5,8 @@ import { PORTAL_COMPANY } from '../../../supabase/functions/_shared/portalCompan
 import { todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
-import { SEND_WORDING_WORDS, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
+import { SEND_WORDING_WORDS, sendWordingAskWords, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
+import { readThePaperSource, readThePaperViews } from '../../lib/contracts/readThePaper'
 import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -16,6 +17,7 @@ import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
+import { SendWindowReadThePaper } from './SendWindowReadThePaper'
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
 export type SendWindowSigner = { name: string; title: string; email: string; company: string }
@@ -52,6 +54,7 @@ export function ContractSendWindow({
   seedRow,
   rowSite,
   wordsSlot = null,
+  paperWords = null,
   wordingAsk = null,
   onClose,
   onRowWritten,
@@ -104,9 +107,17 @@ export function ContractSendWindow({
    */
   wordsSlot?: ReactNode
   /**
+   * The words the paper goes with, when the caller holds them and the window cannot find them itself: a company's
+   * first send, whose row is written at Send email. **Read the paper** shows them (finding 604). A quick-send pick's
+   * plan and a saved copy are read by the window, so most callers leave this out.
+   */
+  paperWords?: { body: string | null; format: string } | null
+  /**
    * The copy this send lands on holds words that differ from the Contract library's today (the contract editor's
    * change 3). The window then says so and asks: **Send today's wording** rewrites that unsigned copy and sends it,
-   * **Send it as it went** sends it as it is. Null when the words are the same, or the send writes its own row.
+   * **Send it as it went** sends it as it is. Null when the words are the same, or the send writes its own row. A copy
+   * whose words are in no version of its paper (finding 600) puts **Send it as it went** first, and **Send today's
+   * wording** asks once more before it writes over words nothing else keeps.
    */
   wordingAsk?: QuickSendWordingAsk | null
   onClose: () => void
@@ -144,6 +155,19 @@ export function ContractSendWindow({
   const [wordingWritten, setWordingWritten] = useState(false)
   /** The ask as it stands: there is one, and no press has answered it by writing. */
   const asksWording = wordingAsk != null && !wordingWritten
+  /** The ask's line and the order of its two presses: a copy whose words no version holds goes as it went first. */
+  const askWords = wordingAsk ? sendWordingAskWords(wordingAsk) : null
+  /** **Send today's wording** was pressed on such a copy: the window asks once more before it replaces the words. */
+  const [replacing, setReplacing] = useState(false)
+  // What Read the paper shows: the words this send carries, and the library's of today beside them while it asks.
+  const paperViews = useMemo(
+    () =>
+      readThePaperViews({
+        source: readThePaperSource({ written: writtenDocId, plan: quickSendPlan, held: paperWords, docId: asksWording && wordingAsk ? wordingAsk.docId : docId }),
+        today: asksWording && wordingAsk ? { body: wordingAsk.source.signingBodyHtml, format: wordingAsk.source.signingBodyFormat } : null,
+      }),
+    [writtenDocId, quickSendPlan, paperWords, docId, asksWording, wordingAsk],
+  )
 
   // The signer's portal address, read the way the send function reads it: a saved slug and an unrevoked link.
   useEffect(() => {
@@ -435,6 +459,7 @@ export function ContractSendWindow({
         ) : null}
         {askSlot ? askSlot({ name: signerName, title: signerTitle, email, company }) : null}
         {wordsSlot ? <div style={{ marginTop: '0.75rem' }}>{wordsSlot}</div> : null}
+        <SendWindowReadThePaper views={paperViews} pressFloor={pressFloor} />
         <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
           <span style={{ fontWeight: 600 }}>Email subject (optional)</span>
           <input
@@ -514,8 +539,9 @@ export function ContractSendWindow({
         {asksWording ? (
           // The copy's words are not the library's words of today: said beside the presses that choose between them.
           <div role="note" data-testid="contract-send-wording" style={{ display: 'grid', gap: '0.25rem', margin: '0.75rem 0 0', padding: '0.6rem 0.75rem', border: '1px solid var(--border-amber)', borderRadius: 6, background: 'var(--bg-amber-tint)', color: 'var(--text-strong)', fontSize: '0.8125rem' }}>
-            <b>{SEND_WORDING_WORDS.line}</b>
-            <span>{SEND_WORDING_WORDS.hint}</span>
+            <b>{askWords?.line}</b>
+            <span>{askWords?.hint}</span>
+            {replacing ? <b data-testid="contract-send-wording-replace">{SEND_WORDING_WORDS.replaceAsk}</b> : null}
           </div>
         ) : null}
         {/* The window scrolls and the press is at its foot: a refusal is drawn beside the press, where the eye is. */}
@@ -536,26 +562,44 @@ export function ContractSendWindow({
               Cancel
             </button>
           )}
-          {asksWording ? (
-            // Two presses in place of the one: each sends, and the first is today's wording (the person's pick).
+          {asksWording && replacing ? (
+            // The second ask: the copy's words are in no version of the paper, and this press writes over them.
             <>
+              <button
+                type="button"
+                onClick={() => setReplacing(false)}
+                disabled={saving}
+                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
+              >
+                {SEND_WORDING_WORDS.keepWords}
+              </button>
               <button
                 type="button"
                 onClick={() => void send('today')}
                 disabled={saving}
-                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
-              >
-                {saving ? 'Sending…' : SEND_WORDING_WORDS.today}
-              </button>
-              <button
-                type="button"
-                onClick={() => void send('as-went')}
-                disabled={saving}
                 style={{ padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
               >
-                {SEND_WORDING_WORDS.asWent}
+                {saving ? 'Sending…' : SEND_WORDING_WORDS.replace}
               </button>
             </>
+          ) : asksWording ? (
+            // Two presses in place of the one, and each sends. Today's wording is first (the person's pick), unless the
+            // copy's words are in no version of the paper: then as it went is first, and today's wording asks once more.
+            (askWords?.first === 'as-went' ? (['as-went', 'today'] as const) : (['today', 'as-went'] as const)).map((which, at) => (
+              <button
+                key={which}
+                type="button"
+                onClick={() => (which === 'today' && askWords?.asksOnceMore ? setReplacing(true) : void send(which))}
+                disabled={saving}
+                style={
+                  at === 0
+                    ? { padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }
+                    : { padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }
+                }
+              >
+                {saving && at === 0 ? 'Sending…' : which === 'today' ? SEND_WORDING_WORDS.today : SEND_WORDING_WORDS.asWent}
+              </button>
+            ))
           ) : (
             <button
               type="button"

@@ -130,3 +130,13 @@ export function buildDevelopmentJobCountMap(rows: Array<{ development_id: string
   }
   return map
 }
+
+/**
+ * What Settings → Manage developments says once the **Default GC/Builder** pick is saved (finding 592). The pick
+ * saves as it changes, with no Keep press, and it said nothing: a reader could not tell the change had been kept.
+ */
+export function defaultGcSavedWords(developmentName: string, gcName: string | null): string {
+  const dev = developmentName.trim() || 'This development'
+  const gc = (gcName ?? '').trim()
+  return gc ? `Saved. ${dev}’s default GC is ${gc}.` : `Saved. ${dev} has no default GC now.`
+}

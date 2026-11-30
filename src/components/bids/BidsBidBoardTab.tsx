@@ -30,7 +30,7 @@ import { fetchBidBoardNotesUnreadCounts } from '../../lib/bidBoardNotesUnreadCou
 import { upsertBidNotesReadWatermark } from '../../lib/userBidNotesReadState'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { formatAddressWithoutZip } from '../../lib/bids/bidContactInfo'
-import { bidDisplayName, formatBidValueShort, formatCompactCurrency } from '../../lib/bids/bidFormatting'
+import { bidDisplayName, bidEditPressName, formatBidValueShort, formatCompactCurrency } from '../../lib/bids/bidFormatting'
 import { photosSlot } from '../../lib/bids/bidPhotoWindow'
 import { BOARD_LINK_ORDER, boardLinkSlotCount, boardLinkSlots, boardLinksClusterStyle, boardSlotBoxStyle, boardSlotRowStyle, type BoardLinkKind } from '../../lib/bids/bidBoardLinkSlots'
 import { BOARD_LINK_MISSING_TITLE, bidFileRows, type BidFileKind } from '../../lib/bids/bidFilesWindow'
@@ -106,6 +106,9 @@ import { setOnlyMarkedBids, toggleBidMarkNow } from '../../lib/bids/bidMarksStor
 import { BID_MARK_SAVE_FAILED, BidMarkInitial, MarkedBidsToggle, useBidMarkRequests, useFinishBidRequests } from './BidMarkControls'
 import { bidBoardEmptyWords, bidGroupEmptyWords } from '../../lib/bids/bidsEmptyWords'
 import { EmptyState } from '../EmptyState'
+import OfflineRetryPanel from '../OfflineRetryPanel'
+import { bidBoardBody } from '../../lib/bids/bidBoardBody'
+import type { OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { DevelopmentLinePress } from '../developments/DevelopmentLinePress'
 import { modalStackDepth } from '../../lib/modalStack'
 import { bidWindowLinePress } from '../../lib/bids/bidWindowPhonePress'
@@ -133,6 +136,10 @@ type BidsBidBoardTabProps = {
   sentScope: BidSentScope
   /** True until the first bids fetch settles — the board shows a skeleton, not "No bids yet" (J10-F8). */
   loading?: boolean
+  /** The last read of the bids, when it failed: drawn with Retry in place of *No bids yet* while the board has no rows (finding 607). */
+  readFailure?: OfflineRecoveryLastError | null
+  /** Reads the bids again. */
+  onRetryRead?: () => void | Promise<unknown>
   /** The page's New Bid, passed when the viewer may make one: the empty board's and the empty Unsent pile's press (punch list #184, sweep C). */
   onNewBid?: () => void
   authUser: { id: string } | null
@@ -292,6 +299,8 @@ export function BidsBidBoardTab({
   contactPersonNameById,
   sentScope,
   loading = false,
+  readFailure = null,
+  onRetryRead,
   onNewBid,
   authUser,
   isDev,
@@ -530,6 +539,9 @@ export function BidsBidBoardTab({
     : bids
   const developmentFilteredBidsForBidBoard = filterBidsByDevelopment(searchedBidsForBidBoard, developmentFilter)
   const filteredBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
+  // What the board draws under its head: a read still out, a read that failed, an empty list, or rows (finding 607).
+  const boardBody = bidBoardBody({ loading, readFailed: readFailure != null, total: bids.length, shown: filteredBidsForBidBoard.length })
+  const [retryingRead, setRetryingRead] = useState(false)
   // Empty words (punch list #184, sweep C): what hides the board's bids, and the presses that bring them back.
   const boardHiddenBy = {
     query: bidBoardSearchQuery,
@@ -965,7 +977,7 @@ export function BidsBidBoardTab({
           type="button"
           onClick={() => onEditBid(bid)}
           title="Edit bid"
-          aria-label="Edit bid"
+          aria-label={bidEditPressName(bid)}
           style={actionStyle}
           onMouseEnter={(e) => { e.currentTarget.style.color = '#3b82f6' }}
           onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)' }}
@@ -2012,7 +2024,7 @@ export function BidsBidBoardTab({
           }}
         />
       ) : null}
-      {loading && bids.length === 0 ? (
+      {boardBody === 'reading' ? (
         // J10-F8: the first fetch has not settled — say so instead of a false "No bids yet".
         <div role="status" aria-label="Loading bids" style={{ border: '1px solid var(--border)', borderRadius: 4, padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-muted)' }}>Loading bids…</div>
@@ -2020,7 +2032,26 @@ export function BidsBidBoardTab({
             <div key={i} aria-hidden style={{ height: '1.6rem', borderRadius: 6, background: 'var(--bg-muted)', opacity: 0.9 - i * 0.15 }} />
           ))}
         </div>
-      ) : filteredBidsForBidBoard.length === 0 ? (
+      ) : boardBody === 'failed' ? (
+        // Finding 607: a read that failed is not an empty board. Its reason, and a way to read again.
+        <div data-bids-read-failed style={{ border: '1px solid var(--border)', borderRadius: 4, padding: '1rem' }}>
+          <OfflineRetryPanel
+            failure={readFailure}
+            surface="bid-board"
+            idempotent
+            busy={retryingRead}
+            onRetry={async () => {
+              if (!onRetryRead) return
+              setRetryingRead(true)
+              try {
+                await onRetryRead()
+              } finally {
+                setRetryingRead(false)
+              }
+            }}
+          />
+        </div>
+      ) : boardBody === 'empty' ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 4 }}>
           <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
         </div>
