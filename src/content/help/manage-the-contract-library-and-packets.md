@@ -119,6 +119,8 @@ The row says so if that built paper has left the library.
 
 Those facts are not in the **Tags** box, and an edit cannot take them off. The box holds only the tags you typed.
 
+**Edit** can change a kept paper's words. A save that changes them marks the paper. Its row then says its words were changed in the Contract library. No list that offers the paper reads it as read by an attorney. A save that changes the name, a tag or the date marks nothing.
+
 A job's own **Add a paper** still lists every paper. So does **Send a paper**.
 
 ## Packets: bundles you assign as a set

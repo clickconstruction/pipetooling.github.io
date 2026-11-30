@@ -292,6 +292,8 @@ The same window opens from Settings. A built paper's card there has **Keep its w
 
 The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
 
+You can change a kept paper's words with **Edit** in the Contract library. A save that changes them marks the paper. Its line then reads *Its words were changed in the Contract library*, and ends *Not yet read by an attorney*. A new name or a new tag marks nothing.
+
 :::example A paper no attorney has read
 The window does not refuse it. The line says so, in the window and in the panel's list. Ask before you turn secrecy on for a real site with it.
 :::
