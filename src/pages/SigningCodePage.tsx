@@ -171,6 +171,9 @@ export default function SigningCodePage() {
   }
 
   const facts = load.facts
+  // On our own phone, handed from one person to the next, the boxes take nothing the browser remembers: the next
+  // person starts clean and is never offered the name before theirs (the owner's answer to call 12).
+  const fill = (kind: string): string => (inPerson ? 'off' : kind)
   const sendFailed = sendFailure ? portalFailure(sendFailure, 'send', lang) : null
   const saidWords = said === 'signed' ? words.alreadySigned : said === 'full' ? words.full : said === 'notReady' ? words.notReady : said === 'slow' ? words.slow : null
   return frame(
@@ -188,7 +191,7 @@ export default function SigningCodePage() {
 
       <label style={label}>
         {words.name}
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoCapitalize="words" maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'name')} style={codeBoxIsMarked(marked, 'name') ? boxWrong : box} />
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete={fill('name')} autoCapitalize="words" maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'name')} style={codeBoxIsMarked(marked, 'name') ? boxWrong : box} />
         {marked === 'name' ? (
           <span role="alert" style={wrong}>
             {words.box.name}
@@ -198,13 +201,13 @@ export default function SigningCodePage() {
 
       <label style={label}>
         {words.company}
-        <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" maxLength={200} style={box} />
+        <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} style={box} />
         <span style={hint}>{words.companyHint}</span>
       </label>
 
       <label style={label}>
         {words.email}
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" maxLength={320} aria-invalid={codeBoxIsMarked(marked, 'email')} style={codeBoxIsMarked(marked, 'email') ? boxWrong : box} />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={codeBoxIsMarked(marked, 'email')} style={codeBoxIsMarked(marked, 'email') ? boxWrong : box} />
         {marked === 'email' ? (
           <span role="alert" style={wrong}>
             {words.box.email}
@@ -214,7 +217,7 @@ export default function SigningCodePage() {
 
       <label style={label}>
         {words.mobile}
-        <input value={mobile} onChange={(e) => setMobile(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} aria-invalid={codeBoxIsMarked(marked, 'mobile')} style={codeBoxIsMarked(marked, 'mobile') ? boxWrong : box} />
+        <input value={mobile} onChange={(e) => setMobile(e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={codeBoxIsMarked(marked, 'mobile')} style={codeBoxIsMarked(marked, 'mobile') ? boxWrong : box} />
         {marked === 'mobile' ? (
           <span role="alert" style={wrong}>
             {words.box.mobile}

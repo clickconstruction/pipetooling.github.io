@@ -76,6 +76,7 @@ describe('a code that works', () => {
     expect(reads[0]).toContain(`/functions/v1/signing-code-open?token=${TOKEN}`)
     expect(document.body.textContent ?? '').not.toMatch(/site at|address/i)
     expect(screen.queryByTestId('signing-code-in-person')).toBeNull()
+    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['name', 'organization', 'email', 'tel'])
   })
 
   it('reads in Spanish at one press, the paper’s name with it', async () => {
@@ -184,6 +185,13 @@ describe('our own phone, handed over', () => {
     type('Or your mobile number', '512-555-0142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}&inperson=1`)
+  })
+
+  it('offers nothing the browser remembers, so the next person starts clean', async () => {
+    mount(`?c=${TOKEN}&inperson=1`)
+    await screen.findByTestId('signing-code-form')
+    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['off', 'off', 'off', 'off'])
+    expect(screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)).toEqual(['', '', '', ''])
   })
 })
 
