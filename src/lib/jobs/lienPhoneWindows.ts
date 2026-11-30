@@ -5,7 +5,8 @@
  * On a phone the Lien window's header was 377 px of a 662 px card and its footer 120, so the paper showed through
  * 168 px, and through nothing at 320 wide. The run window's six steps took 175 px in two rows of three.
  *
- * Here: the Lien window's header folds to its title line once the paper is scrolled, and comes back at the top;
+ * Here: the Lien window's header folds to its title line once the paper is scrolled, and comes back at the top
+ * (on a computer too since v2.9088, where the folded header keeps the next step and its press under the title);
  * the run's steps (three since v2.7477) are one line that unfolds. Pure: when the header folds and what the one line says.
  */
 import type { LienRunNode } from './lienRunParts'
@@ -37,9 +38,9 @@ export function lienWindowHeadStartsFolded(px: { card: number; paper: number }):
   return px.card > 0 && px.paper < LIEN_WINDOW_PAPER_MIN_PX
 }
 
-/** The press on the title line that folds the header and brings it back. */
-export function lienWindowHeadFoldWords(folded: boolean): { label: string; mark: string } {
-  return folded ? { label: 'Show the next step and the job’s details', mark: '▾' } : { label: 'Hide the next step and the job’s details', mark: '▴' }
+/** The press on the title line that folds the header and brings it back. `short` is what a computer writes on it, where a phone draws the mark alone. */
+export function lienWindowHeadFoldWords(folded: boolean): { label: string; mark: string; short: string } {
+  return folded ? { label: 'Show the next step and the job’s details', mark: '▾', short: 'Show the steps' } : { label: 'Hide the next step and the job’s details', mark: '▴', short: 'Hide the steps' }
 }
 
 /** Whether a scroll the card heard is the paper's: up and down, in something that scrolls that way. A tab strip sliding sideways is not. */

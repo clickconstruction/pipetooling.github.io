@@ -214,14 +214,67 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
   })
 
+  it('on a computer the header folds once the paper is scrolled and by its own press, and folded it keeps the next step and its press (v2.9088)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-timeline]')).toBeTruthy())
+    const card = document.querySelector('[data-lien-window-card]') as HTMLElement
+    const head = card.querySelector('[data-lien-window-head]') as HTMLElement
+    const fold = card.querySelector('[data-lien-window-head-fold]') as HTMLButtonElement
+    // The title line, the fold's press and × are the header's first child: the fold hides every other child and leaves these.
+    const top = head.firstElementChild as HTMLElement
+    expect(top.hasAttribute('data-lien-window-head-top')).toBe(true)
+    expect(top.contains(fold)).toBe(true)
+    expect(top.querySelector('h2')!.textContent).toContain('Liens on job')
+    expect(top.querySelector('[aria-label="Close"]')).toBeTruthy()
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(fold.textContent).toContain('Hide the steps')
+    expect(fold.getAttribute('aria-expanded')).toBe('true')
+    expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
+    // The paper under the header: a long one in a laptop's window.
+    const paper = [...card.children].find((c) => c !== head && (c as HTMLElement).style.overflowY === 'auto') as HTMLElement
+    Object.defineProperty(paper, 'scrollHeight', { value: 4000, configurable: true })
+    Object.defineProperty(paper, 'clientHeight', { value: 300, configurable: true })
+    const scrollTo = (el: HTMLElement, top: number) => fireEvent.scroll(el, { target: { scrollTop: top } })
+    scrollTo(paper, 30)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    scrollTo(paper, 60)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    expect(fold.textContent).toContain('Show the steps')
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    // Folded, the next step and its press sit under the title, inside the part that stays.
+    const line = card.querySelector('[data-lien-window-next-line]') as HTMLElement
+    expect(top.contains(line)).toBe(true)
+    expect((line.textContent ?? '').trim().length).toBeGreaterThan(0)
+    // The timeline is hidden, not unmounted: nothing of it is lost.
+    expect(card.querySelector('[data-lien-window-timeline]')).toBeTruthy()
+    // A box that scrolls inside the paper is not the paper: back at its own top it leaves the header folded.
+    const inner = document.createElement('div')
+    paper.appendChild(inner)
+    Object.defineProperty(inner, 'scrollHeight', { value: 900, configurable: true })
+    Object.defineProperty(inner, 'clientHeight', { value: 100, configurable: true })
+    scrollTo(inner, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    paper.removeChild(inner)
+    // Back at the paper's top the header returns.
+    scrollTo(paper, 0)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
+    // Folded by its own press, a scroll to the top does not bring it back. The press does.
+    fireEvent.click(fold)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    scrollTo(paper, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(fold)
+    expect(head.getAttribute('data-folded')).toBeNull()
+  })
+
   it('on a phone the window is the whole screen, and its header folds to the title line once the paper is scrolled and by its own press (punch list #352, PR 7)', async () => {
-    // A computer keeps its inset window and has no fold.
+    // A computer keeps its inset window, and opens with its header showing.
     const wide = renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
     await waitFor(() => expect(document.querySelector('[data-lien-window-card]')).toBeTruthy())
     const wideCard = document.querySelector('[data-lien-window-card]') as HTMLElement
     expect(wideCard.style.maxHeight).toBe('min(92vh, 100%)')
     expect(wideCard.style.borderRadius).toBe('8px')
-    expect(document.querySelector('[data-lien-window-head-fold]')).toBeNull()
     expect(document.querySelector('[data-lien-window-head]')!.getAttribute('data-folded')).toBeNull()
     wide.unmount()
 
