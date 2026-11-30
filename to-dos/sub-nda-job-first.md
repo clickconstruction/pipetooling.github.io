@@ -22,6 +22,8 @@ opinion: build steps 1 and 2 first — they fix the confusion with a reorder of 
 
 The mock-up page is `sub-nda-job-first-mockup.html`, beside this card. Every name on it is made up, and no clause wording goes in the repo.
 
+**Read before building steps 3 to 7:** [card #457](secrecy-three-papers.md) asks the owner whether they are still wanted, now that the company's secrecy papers are three fixed papers with blanks. Asked 2026-11-30 and not answered.
+
 ## The ask, in the person's words
 
 2026-11-30 (UTC), looking at Documents → Document builder → **Sub NDA** as a dev:
