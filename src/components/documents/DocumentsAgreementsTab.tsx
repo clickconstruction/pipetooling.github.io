@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useToastContext } from '../../contexts/ToastContext'
-import { useConfirmDialog, usePromptDialog } from '../../contexts/ConfirmDialogContext'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import {
   AGREEMENTS_EMPTY_PAGE,
   AGREEMENTS_PAGE,
@@ -43,7 +43,7 @@ import {
 } from '../../lib/documents/agreementsLedger'
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
-  COPY_SIGNING_LINK_LABEL,
+  SHOW_SIGNING_LINK_LABEL,
   agreementPressName,
   SEND_AGAIN_LABEL,
   SEND_LABEL,
@@ -51,15 +51,13 @@ import {
   agreementCanBeSentAgain,
   agreementMayHaveReminders,
   agreementOpensContractWindow,
-  copySigningLinkConfirm,
-  signingLinkByHandPrompt,
-  signingLinkCopiedWords,
+  showSigningLinkConfirm,
 } from '../../lib/documents/agreementsActs'
 import { TAKE_BACK_LABEL, canTakeBackPapers, takeBackConfirm, takeBackHolder, takeBackOutcomeWords, takeBackVerdict } from '../../lib/documents/paperTakeBack'
 import { takeBackCompanyPaper, takeBackPartyPaper } from '../../lib/documents/paperTakeBackIo'
 import { canOpenSignedRecord } from '../../lib/contracts/partyPapers'
 import { findAgreementHint, paperChipFloor, paperNamePress, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
-import { readPersonPaperSendFacts, sendPersonPaperForSignature, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
+import { readPersonPaperSendFacts, readSigningLinkRow, sendPersonPaperForSignature, type PersonPaperSendFacts } from '../../lib/contracts/personPaperSendIo'
 import { ADD_TO_A_LIST_LABEL } from '../../lib/documents/paperPartyList'
 import { NO_PAPER_REMINDERS, readPaperReminders, writePaperReminderSwitch, type PaperReminders } from '../../lib/contracts/personPaperReminderIo'
 import { paperReminderLine, paperReminderWords, reminderSwitchWords, TURN_REMINDERS_OFF_LABEL, TURN_REMINDERS_ON_LABEL } from '../../../supabase/functions/_shared/personPaperReminder'
@@ -96,7 +94,7 @@ import { documentsLinkButton, documentsQuietButton } from '../jobs/jobDocumentsS
  * agreement and a sub work order each keep their own window; this tab lists them side by side, a line each: its kind,
  * its name, who it is with and the job, where it stands in that kind's own words, and its day. A chip picks a kind or a
  * state, the box finds by customer, job number, person or paper, and a press opens the window that kind already has.
- * A staff, sub or partner paper that waits on a signature acts where it sits: Send again and Copy the signing link, both
+ * A staff, sub or partner paper that waits on a signature acts where it sits: Send again and Show the signing link, both
  * through the sender People → Contracts uses (`lib/documents/agreementsActs.ts`), and the list reads again after.
  * An outside party's paper that is not signed also carries **Take back** (punch list #403): the paper is deleted and its
  * signing link ends, after a confirm that says so (`lib/documents/paperTakeBack.ts`). A signed paper is kept. The
@@ -128,6 +126,7 @@ const WorkOrderAssemblerModal = lazy(() => import('../jobs/WorkOrderAssemblerMod
 const PaperPartyAddToList = lazy(() => import('./PaperPartyAddToList').then((m) => ({ default: m.PaperPartyAddToList })))
 const PersonContractSignedRecordModal = lazy(() => import('../contracts/PersonContractSignedRecordModal').then((m) => ({ default: m.PersonContractSignedRecordModal })))
 const ContractSendWindow = lazy(() => import('../contracts/ContractSendWindow').then((m) => ({ default: m.ContractSendWindow })))
+const SigningLinkWindow = lazy(() => import('../contracts/SigningLinkWindow').then((m) => ({ default: m.SigningLinkWindow })))
 
 const band: CSSProperties = {
   position: 'sticky',
@@ -193,7 +192,6 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   const mayTakeBack = canAct && canTakeBackPapers(role)
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
-  const promptDialog = usePromptDialog()
   const [kind, setKind] = useState<KindPick>('all')
   const [state, setState] = useState<StatePick>('live')
   const [typed, setTyped] = useState('')
@@ -221,6 +219,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
    * one that was made and never sent, on its first send.
    */
   const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean } | null>(null)
+  /** The signing link just made, shown to copy or to scan (punch list #458). The raw link is kept nowhere else. */
+  const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined } | null>(null)
   /** The paper whose party is being added to a list (punch list #403). */
   const [addToList, setAddToList] = useState<string | null>(null)
   const [signedNeedsAList, setSignedNeedsAList] = useState(false)
@@ -419,24 +419,24 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
     }
   }
 
-  // Copy the signing link: a new link is made and nothing is emailed. The confirm says the link sent before stops
-  // working, since the signer may still hold that email.
-  const copySigningLink = async (row: AgreementRow) => {
+  // Show the signing link (punch list #458, step 1): a new link is made and nothing is emailed. The confirm says the
+  // link sent before stops working, since the signer may still hold that email. The link then shows in its own
+  // window, to copy or to scan as a code, and the window says when the paper is opened and signed. The row's opened
+  // stamp is read first, so only a look at the new link reads as opened; a read that fails leaves that to the window.
+  const showSigningLink = async (row: AgreementRow) => {
     if (busyAct) return
-    if (!(await confirmDialog(copySigningLinkConfirm(row)))) return
+    if (!(await confirmDialog(showSigningLinkConfirm(row)))) return
     setBusyAct(`link:${row.id}`)
     try {
+      let before: string | null | undefined
+      try {
+        before = (await readSigningLinkRow(row.source_id))?.signer_last_viewed_at ?? null
+      } catch {
+        before = undefined
+      }
       const sent = await sendPersonPaperForSignature({ documentId: row.source_id, mode: 'link' })
       if (!sent.acceptUrl) throw new Error('The signing link did not come back.')
-      let copied = true
-      try {
-        await navigator.clipboard.writeText(sent.acceptUrl)
-      } catch {
-        // The clipboard is closed to the app here: the link shows in a window to copy by hand.
-        copied = (await promptDialog(signingLinkByHandPrompt(sent.acceptUrl))) !== null
-      }
-      if (copied) showToast(signingLinkCopiedWords(row), 'success')
-      else showToast('A new signing link was made. It was not copied.', 'info')
+      setShownLink({ url: sent.acceptUrl, documentId: row.source_id, paperName: row.paper_name, withName: row.with_name || null, before })
       retry()
     } catch (e) {
       showToast(formatErrorMessage(e, 'The signing link was not made.'), 'error')
@@ -695,8 +695,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
                                 <button type="button" aria-label={pressName(sending ? 'Opening…' : SEND_AGAIN_LABEL)} style={{ ...(sending ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void openSend(row, true)}>
                                   {sending ? 'Opening…' : SEND_AGAIN_LABEL}
                                 </button>
-                                <button type="button" aria-label={pressName(linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL)} style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void copySigningLink(row)}>
-                                  {linking ? 'Making the link…' : COPY_SIGNING_LINK_LABEL}
+                                <button type="button" aria-label={pressName(linking ? 'Making the link…' : SHOW_SIGNING_LINK_LABEL)} style={{ ...(linking ? actBusy : documentsQuietButton), ...pressFloor }} disabled={busyAct != null} onClick={() => void showSigningLink(row)}>
+                                  {linking ? 'Making the link…' : SHOW_SIGNING_LINK_LABEL}
                                 </button>
                               </>
                             ) : null}
@@ -796,6 +796,23 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             onClose={() => setSendAgain(null)}
             onSent={() => {
               setSendAgain(null)
+              retry()
+            }}
+          />
+        </Suspense>
+      ) : null}
+      {shownLink != null ? (
+        <Suspense fallback={null}>
+          <SigningLinkWindow
+            url={shownLink.url}
+            documentId={shownLink.documentId}
+            paperName={shownLink.paperName}
+            withName={shownLink.withName}
+            before={shownLink.before}
+            pressLabel={SHOW_SIGNING_LINK_LABEL}
+            onSigned={retry}
+            onClose={() => {
+              setShownLink(null)
               retry()
             }}
           />

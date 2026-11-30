@@ -319,9 +319,9 @@ export function KeptPaperBuilderWindow({ book, onClose, onKept, startOn = null, 
                   </ValueLines>
                 </div>
               ) : null}
-              {/* Where the words come from, the level, and whether an attorney has read that revision: said before the press. */}
+              {/* Where the words come from and the level, said before the press. A read that was marked is said in green. A read not given is not said: the paper kept here is ticked Secrecy agreement (punch list #457, call 8). */}
               {plan?.line ? (
-                <p role="status" data-testid="kept-paper-line" data-read={plan.read} style={{ ...muted, color: plan.read === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)', fontWeight: 600 }}>
+                <p role="status" data-testid="kept-paper-line" data-read={plan.read} style={{ ...muted, ...(plan.tone ? { color: plan.tone === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' } : {}), fontWeight: 600 }}>
                   {plan.line}
                 </p>
               ) : null}

@@ -35,7 +35,7 @@ import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrar
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
-import { keptPaperOf } from '../../lib/contracts/keptPaper'
+import { keptPaperOf, type KeptTone } from '../../lib/contracts/keptPaper'
 import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -243,10 +243,10 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
   // What each kept paper says of itself, by its entry's id.
   const keptLines = useMemo(() => {
-    const m = new Map<string, { line: string; read: string }>()
+    const m = new Map<string, { line: string; tone: KeptTone }>()
     for (const row of book ?? []) {
       const k = keptPaperOf(row, book ?? [])
-      if (k) m.set(k.id, { line: k.line, read: k.read })
+      if (k) m.set(k.id, { line: k.line, tone: k.tone })
     }
     return m
   }, [book])
@@ -446,9 +446,9 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
                         <span aria-hidden="true" style={{ ...dot, ...(on ? { borderColor: '#2563eb', background: '#2563eb', boxShadow: 'inset 0 0 0 3px var(--surface)' } : {}) }} />
                         <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
                         <span style={muted}>{p.from}</span>
-                        {/* A paper kept from the builder says its level and whether an attorney read it, before it is picked. */}
+                        {/* A paper kept from the builder says its level before it is picked, and an attorney's read where one was marked. A paper ticked Secrecy agreement never says a read is missing (punch list #457, call 8). */}
                         {keptLines.get(p.bookDocumentId) ? (
-                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.read} style={{ ...muted, flexBasis: '100%', color: keptLines.get(p.bookDocumentId)!.read === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' }}>
+                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.tone ?? ''} style={{ ...muted, flexBasis: '100%', ...(keptLines.get(p.bookDocumentId)!.tone ? { color: keptLines.get(p.bookDocumentId)!.tone === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' } : {}) }}>
                             {keptLines.get(p.bookDocumentId)!.line}
                           </span>
                         ) : null}

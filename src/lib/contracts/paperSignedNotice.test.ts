@@ -6,7 +6,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PAPER_SIGNED_NOTICE_EMAIL_TYPE, buildPaperSignedNotice, noticeRecipient, paperSignedNoticeDue, signedCopyAnswer } from '../../../supabase/functions/_shared/paperSignedNotice'
+import { PAPER_SIGNED_NOTICE_EMAIL_TYPE, PAPER_SIGNED_PUSH_TYPE, buildPaperSignedNotice, buildPaperSignedPush, noticeRecipient, paperSignedNoticeDue, signedCopyAnswer } from '../../../supabase/functions/_shared/paperSignedNotice'
+import { heldKind } from '../messages/whatWaited'
 import { EMAIL_CATALOG } from '../emailCatalog'
 import { plainWordsFailures } from '../plainWords'
 
@@ -25,6 +26,14 @@ describe('which paper tells the office', () => {
     expect(paperSignedNoticeDue({ ...signed, person_name: 'Lee Tran' })).toBe(false)
     expect(paperSignedNoticeDue({ ...signed, person_name: null })).toBe(false)
     for (const kind of ['hours_statement', 'w9', 'coi', 'license']) expect(paperSignedNoticeDue({ ...signed, doc_type: kind })).toBe(false)
+  })
+
+  it('is any signed agreement whose link was made by hand, a teammate’s or a sub’s own too (punch list #458)', () => {
+    expect(paperSignedNoticeDue({ ...signed, person_name: 'Lee Tran' }, true)).toBe(true)
+    expect(paperSignedNoticeDue(signed, true)).toBe(true)
+    // A link made by hand does not make a paper that waits, or a statement of hours, one to tell of.
+    expect(paperSignedNoticeDue({ ...signed, person_name: 'Lee Tran', status: 'sent' }, true)).toBe(false)
+    expect(paperSignedNoticeDue({ ...signed, doc_type: 'hours_statement' }, true)).toBe(false)
   })
 })
 
@@ -85,6 +94,22 @@ describe('the email', () => {
     expect(bare.text).not.toContain(' signed, as ')
   })
 
+  it('says why the reader is told: they sent the paper, or they made its signing link (punch list #458)', () => {
+    expect(buildPaperSignedNotice(input).html).toContain('You are told because you sent this paper.')
+    const byLink = buildPaperSignedNotice({ ...input, byLink: true }).html
+    expect(byLink).toContain('You are told because you made this paper’s signing link.')
+    expect(byLink).not.toContain('You are told because you sent this paper.')
+    expect(plainWordsFailures('You are told because you made this paper’s signing link.')).toEqual([])
+  })
+
+  it('a person’s own paper names them once: the signer is said again only with a title', () => {
+    const own = buildPaperSignedNotice({ ...input, company: 'Lee Tran', signerName: 'lee tran', signerTitle: null, siteAddress: null })
+    expect(own.subject).toBe('Lee Tran signed Vendor NDA')
+    expect(own.text).toContain('Lee Tran signed Vendor NDA on Nov 29, 2026.')
+    expect(own.text).not.toContain('lee tran signed.')
+    expect(buildPaperSignedNotice({ ...input, company: 'Lee Tran', signerName: 'Lee Tran', signerTitle: 'Owner' }).text).toContain('Lee Tran signed, as Owner.')
+  })
+
   it('escapes what a company typed, in the page and nowhere in the plain words', () => {
     const mail = buildPaperSignedNotice({ ...input, company: 'A <b>& Sons', signerName: 'Sam "Sly" Sample' })
     expect(mail.html).toContain('A &lt;b&gt;&amp; Sons')
@@ -104,6 +129,33 @@ describe('the email', () => {
   it('is in the email catalog under its own type, as mail to our own team', () => {
     const row = EMAIL_CATALOG.find((e) => e.id === PAPER_SIGNED_NOTICE_EMAIL_TYPE)
     expect(row).toMatchObject({ audience: 'internal', sender: 'accept-contract', group: 'estimates_contracts' })
+  })
+})
+
+describe('the push beside the email (punch list #458)', () => {
+  it('says who signed what and where the signed copy is, and names no site', () => {
+    expect(buildPaperSignedPush({ who: ' Tallgrass Supply Co. ', documentName: 'Vendor NDA', paperId: 'd2' })).toEqual({
+      title: 'Tallgrass Supply Co. signed',
+      body: 'Vendor NDA. The signed copy is on Agreements.',
+      url: '/documents?tab=agreements',
+      tag: 'paper-signed-d2',
+      templateType: 'paper_signed',
+    })
+    expect(buildPaperSignedPush({ who: '', documentName: ' ', paperId: 'd2' })).toMatchObject({ title: 'Someone signed', body: 'A paper. The signed copy is on Agreements.' })
+  })
+
+  it('a push held for someone’s hours reads as a signed paper on the Dashboard', () => {
+    expect(heldKind(PAPER_SIGNED_PUSH_TYPE)).toBe('signed paper')
+  })
+
+  it('goes through the reader’s own hours, to an account that is here, with or without an address', () => {
+    const io = source('_shared/paperSignedNoticeSend.ts')
+    expect(io).toContain("sendPushHonouringHours(admin, { userIds: [userId], title: push.title, body: push.body, url: push.url, tag: push.tag, templateType: push.templateType }, webPushSender(admin, 'accept-contract'))")
+    expect(io).toContain("const here = user != null && !('reason' in who && who.reason !== 'no_address')")
+    // The link's maker is read first, by itself, and wins over the email's sender.
+    expect(io.indexOf('readPaperLinkMaker(admin, row.id)')).toBeLessThan(io.indexOf(".from('sent_documents')"))
+    expect(io).toContain('paperSignedTeller({ linkMadeBy, sentBy })')
+    expect(io).toContain("byLink: teller.by === 'link'")
   })
 })
 

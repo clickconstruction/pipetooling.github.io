@@ -88,13 +88,13 @@ const insurance = (over: Record<string, unknown> = {}): BuilderRecord =>
 
 const holding = (...recs: BuilderRecord[]): Read => vi.fn(async () => new Map(recs.map((r) => [r.key, r])))
 
-/** Which job?'s reads: one job that names a GC, and a library with nothing to build from. */
+/** Which job?'s reads: one job that names a GC, no site with secrecy on, and one paper ticked Secrecy agreement. */
 const jobsIo = (): JobFirstIo => ({
-  readJobs: vi.fn(async () => [{ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', gcName: 'Pennywhistle Builders', createdAt: '2026-11-29T15:00:00.000Z' }]),
+  readJobs: vi.fn(async () => [{ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', developmentId: null, gcName: 'Pennywhistle Builders', createdAt: '2026-11-29T15:00:00.000Z' }]),
+  readJob: vi.fn(async () => null),
   findJobs: vi.fn(async () => []),
   readStandings: vi.fn(async () => new Map()),
-  readLibraryBuilds: vi.fn(async () => true),
-  readPick: vi.fn(async () => ({ book: [], live: [], set: [] })),
+  readSecrecyPapers: vi.fn(async () => [{ bookDocumentId: 'book-1', paperName: 'Sample read-in', hasWords: true }]),
 })
 
 /** The Sub NDA's standard words: the editor, behind the quiet press. */
@@ -234,23 +234,25 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByRole('button', { name: 'Open Sub NDA' })).toBeTruthy()
   })
 
-  it('keeps the picked job in the address, and drops it when its note is left for the list', async () => {
-    const io = jobsIo()
-    open({ route: '/documents?tab=builder&builder=sub-nda', jobFirstIo: io })
+  it('keeps the picked job in the address, opens its site under it, and lets the job go', async () => {
+    open({ route: '/documents?tab=builder&builder=sub-nda' })
     fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
     expect(where()).toBe('?tab=builder&builder=sub-nda&job=j1')
-    expect(io.readPick).toHaveBeenCalledWith('j1')
-    // This made-up library has no paper built from settings, so the pick says so and opens no window.
-    expect((await screen.findByRole('status')).textContent).toContain('No paper in the Contract library is built from settings yet.')
+    // The list folds to the picked job, and its site's two cards open under it.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Our own people' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Outside companies' })).toBeTruthy()
+    expect(document.querySelector('[data-job-first-picked="j1"]')?.textContent).toContain('Picked')
+    fireEvent.click(screen.getByRole('button', { name: 'Pick another job' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
     fireEvent.click(screen.getByRole('button', { name: '‹ Document builder' }))
     expect(where()).toBe('?tab=builder')
   })
 
   it('opens a picked job straight from the address, so a reload lands on it', async () => {
-    const io = jobsIo()
-    open({ route: '/documents?tab=builder&builder=sub-nda&job=j1', jobFirstIo: io })
-    await waitFor(() => expect(io.readPick).toHaveBeenCalledWith('j1'))
-    expect(await screen.findByRole('status')).toBeTruthy()
+    open({ route: '/documents?tab=builder&builder=sub-nda&job=j1' })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Our own people' })).toBeTruthy()
+    expect(document.querySelector('[data-job-first-picked="j1"]')).not.toBeNull()
   })
 
   it('keeps the standard words behind one quiet press, on an address of their own, and comes back to Which job?', async () => {
@@ -263,7 +265,7 @@ describe('DocumentsBuilderTab', () => {
     // The screen says what it is, and that no job's paper reads these words yet.
     const note = screen.getByRole('note')
     expect(note.textContent).toContain('The builder’s standard words')
-    expect(note.textContent).toContain('They do not reach a job’s paper yet.')
+    expect(note.textContent).toContain('They do not reach a job’s paper.')
     // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
     expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
     // The list of builders is two presses back: the way back from the words is Which job?.

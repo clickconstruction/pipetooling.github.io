@@ -380,7 +380,7 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
   },
   {
     id: 'contract_signed_notice',
-    name: 'An outside company signed (to the sender)',
+    name: 'A paper was signed (to whoever sent it or made its link)',
     group: 'estimates_contracts',
     audience: 'internal',
     builtWhere: 'server',

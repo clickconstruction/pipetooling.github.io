@@ -46,7 +46,7 @@ A list of more than six papers gets a find box and groups.
 - **Other papers** shows four. Press **Show more** under them for the rest.
 - **Forms** start folded. Press **Show forms** to open them.
 
-Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. A paper built from settings says its revision. A kept paper's words turn green once an attorney has read them. A kept paper's words are amber before that.
+Each row says its facts under the name. The facts are the paper's packet and what a kept paper was made from. A paper built from settings says its revision. A kept paper's words turn green once an attorney has read them. A kept paper ticked **Secrecy agreement** says nothing of a read before that. Any other kept paper says *Not yet read by an attorney*, in amber.
 
 A list of six papers or fewer stays one list by name.
 
@@ -274,12 +274,12 @@ The press is always there. With no paper built from settings in the library yet,
 2. Pick the level. Then go through the topics, one page each.
 3. On **Fill in and read**, read **The paper as they will read it**. The whole paper is there, as it will be kept.
 4. Under **For this site**, type each word that is for this site only. Press Enter to keep it. The word then sits in the paper.
-5. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* or *Not yet read by an attorney*.
+5. Read the line under them. The line names the paper, its revision and the level. The line ends *Read by an attorney* once a read was marked.
 6. Press {{button:blue|Keep these words as a paper}}.
 
 An underlined value in the paper is yours to set. Press it to change it where it sits. Press **Keep** or Enter to keep the change, and **Cancel** or Escape to leave it. A bold value is filled in by the level you picked. An amber *Type …* marks a word that is still missing.
 
-You can also make a final pass of a clause. Press **Change the words** under the clause. Type the words as you want them, then press **Keep**. The clause is marked *Changed by hand*. The line under the paper then says how many clauses were changed, and ends *Not yet read by an attorney*. An attorney read the built words, not yours. Nothing stops the keep. Press **Put the built words back** to undo the change.
+You can also make a final pass of a clause. Press **Change the words** under the clause. Type the words as you want them, then press **Keep**. The clause is marked *Changed by hand*. The line under the paper then says how many clauses were changed. It no longer ends *Read by an attorney*. An attorney read the built words, not yours. Nothing stops the keep. Press **Put the built words back** to undo the change.
 
 The window closes. The panel lists the kept paper and picks it. Then press the blue button to turn secrecy on.
 
@@ -289,12 +289,12 @@ A paper already kept at that level is offered first, the ones an attorney read o
 
 The same window opens from Settings. A built paper's card there has **Keep its words as a paper**. That road is in [change a contract clause](/help/change-a-contract-clause#keep-a-built-paper-s-words-for-a-site).
 
-The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level and whether an attorney read it.
+The kept paper is a paper of plain words in the Contract library. The kept paper is marked **Secrecy agreement** by itself. A clause changed later does not change it. In the panel's list its row says the level. The row ends *Read by an attorney* once a read was marked.
 
-You can change a kept paper's words with **Edit** in the Contract library. A save that changes them marks the paper. Its line then reads *Its words were changed in the Contract library*, and ends *Not yet read by an attorney*. A new name or a new tag marks nothing.
+You can change a kept paper's words with **Edit** in the Contract library. A save that changes them marks the paper. Its line then reads *Its words were changed in the Contract library*. The line no longer ends *Read by an attorney*. A new name or a new tag marks nothing.
 
 :::example A paper no attorney has read
-The window does not refuse it. The line says so, in the window and in the panel's list. Ask before you turn secrecy on for a real site with it.
+The window does not refuse it. A paper ticked **Secrecy agreement** does not say so either. A kept paper is ticked that way by itself. Untick it in the Contract library and its line says *Not yet read by an attorney* again.
 :::
 
 ## Change a paper's words

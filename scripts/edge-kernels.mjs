@@ -42,6 +42,7 @@ export const OUT_DIR = 'supabase/functions/_shared/gcKernels'
  * importer's bundle whenever one more joined.
  */
 export const IMPORTERS = [
+  'accept-contract',
   'ar-returned-checks',
   'box-read',
   'bridge-weekly-sheet',

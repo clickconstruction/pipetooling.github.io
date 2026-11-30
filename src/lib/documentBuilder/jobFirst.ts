@@ -1,25 +1,28 @@
 /**
- * The Sub NDA, job first (punch list #456, step 1). The builder opened on its own words: the map, the walk and
- * Publish. It asked for no job and made no paper. The owner's order is the job, then the levels, then the paper, then
- * the people who sign, so the builder now opens on **Which job?**. Picking a job opens that job's own settings
- * window, the road that makes a job's paper (punch list #389). The screen that was here is the builder's standard
- * words, behind one quiet press at the foot.
+ * The Sub NDA, job first (punch list #456, steps 1 and 2; card #457). The builder opened on its own words: the map,
+ * the walk and Publish. It asked for no job and made no paper. The owner's order is the job first, so the builder
+ * opens on **Which job?**.
  *
- * The address keeps which of the two is open, so a reload and the browser's Back land where the person was:
+ * What a pick opens changed on 2026-11-30. The company's secrecy papers are three fixed papers in the Contract
+ * library (card #457, the owner's answer *Replace it*), not a paper built from levels. So a pick opens the job's
+ * **site**: the papers ticked **Secrecy agreement**, secrecy for the site, which our own people sign before a job
+ * there opens, and the paper an outside company signs. The site's rules are `lib/addresses/siteSecrecy.ts`, and how
+ * far a site has come is `jobFirstStanding.ts`. The levels walk left this screen. It is still on a job's own
+ * Documents tab, under **Build one from settings**.
+ *
+ * The address keeps where the person is, so a reload and the browser's Back land there:
  *
  *   - `?tab=builder&builder=sub-nda` is Which job?
- *   - `?tab=builder&builder=sub-nda&job=<id>` is Which job? with that job's window open
- *   - `?tab=builder&builder=sub-nda&words=standard` is the standard words
+ *   - `?tab=builder&builder=sub-nda&job=<id>` is Which job? with that job picked and its site open under it
+ *   - `?tab=builder&builder=sub-nda&words=standard` is the builder's standard words
  *
  * An address that names a side (`side=share`) is the standard words too: a link made before this change opened the
  * builder's Share side, and it still does.
  *
  * Pure: no React, no supabase.
  */
-import { KEPT_WINDOW_SETTINGS_HREF, KEPT_WINDOW_WORDS } from '../contracts/keptPaperWindow'
-import type { JobSettingsPaper } from '../jobs/jobPaperSettingsIo'
-import { jobBuildDoor, type JobBuildPaper } from '../jobs/jobBuildDoor'
-import { pickablePapers, type BookPaperRow, type JobRequiredPaper } from '../jobs/jobPapers'
+import { jobSecrecyDoor, type SecrecySite } from '../addresses/siteSecrecy'
+import { developmentPageHref } from '../developments/developmentWindow'
 import { val } from '../valuesInPlace'
 import { BUILDER_SIDE_PARAM } from './builderSide'
 
@@ -71,18 +74,17 @@ export function withPickedJob(search: string | URLSearchParams, jobId: string | 
   return next
 }
 
-/** The four steps, in the order the work goes. The first is this screen, and the other three are the job's window. */
+/** The three steps, in the order the work goes. The first is the list, and the other two open under a picked job. */
 export const JOB_FIRST_STEPS: ReadonlyArray<{ n: number; name: string; says: string }> = [
-  { n: 1, name: 'Which job?', says: 'Pick the job this paper is for.' },
-  { n: 2, name: 'Who sets the levels?', says: 'You walk the steps for that job.' },
-  { n: 3, name: 'Review the paper', says: 'Each topic with its level, and the blanks.' },
-  { n: 4, name: 'Require it on the job', says: 'The people brought onto the job sign before it opens for them.' },
+  { n: 1, name: 'Which job?', says: 'Pick the job. A job happens at a site.' },
+  { n: 2, name: 'Our own people', says: 'Turn secrecy on for the site. Each of our people signs before a job there opens.' },
+  { n: 3, name: 'Outside companies', says: 'Send each company the paper it signs, with the site named.' },
 ]
 
 export const JOB_FIRST_WORDS = {
   step: 'Which job?',
-  lead: 'Pick the job this paper is for. Each line says how far its paper has come.',
-  /** Over the steps that the job's window holds. */
+  lead: 'Pick the job. Its site’s secrecy papers open under it.',
+  /** Over the steps that open under a picked job. */
   after: 'After you pick a job',
   reading: 'Reading the jobs',
   readFailed: 'The jobs did not read.',
@@ -91,8 +93,8 @@ export const JOB_FIRST_WORDS = {
   /** While the box looks through every job, and when that read fails. */
   finding: 'Looking through every job…',
   findFailed: 'The other jobs did not read.',
-  /** When how far each paper has come does not read. The list still draws, with no chip. */
-  standingFailed: 'How far each paper has come did not read.',
+  /** When how far each site has come does not read. The list still draws, with no chip. */
+  standingFailed: 'Whether secrecy is on for each site did not read.',
   /** The noun of the list, for its empty words. */
   noun: 'jobs',
   /** With no job that names a GC. The press goes where a job gets one. */
@@ -100,18 +102,52 @@ export const JOB_FIRST_WORDS = {
   noneNext: 'Open Jobs',
   noneTail: 'to name the GC on a job.',
   noneTo: '/jobs',
-  opening: 'Opening…',
-  openFailed: 'The job’s papers did not read.',
   /** A job whose name is blank. */
   noName: 'A job with no name',
+  /** On the picked job's line, and the press that lets it go. */
+  picked: 'Picked',
+  pickAnother: 'Pick another job',
+  pickedReading: 'Reading the job…',
   /** The line over the quiet press at the foot. */
-  standardLead: 'The words every job starts from are set rarely, and apart from any job.',
+  standardLead: 'The builder’s own walk of levels is kept apart from the three papers.',
   standardPress: 'Change the builder’s standard words',
-  /** On the standard words: what they are, and that no job's paper reads them yet. */
+  /** On the standard words: what they are, and that no job's paper reads them. */
   standardTitle: 'The builder’s standard words',
-  standardNote: 'These words are what a GC walks on the builder’s link. They do not reach a job’s paper yet. A job’s paper is built from its Contract library entry.',
+  standardNote: 'These words are what a GC walks on the builder’s link. They do not reach a job’s paper. The company’s secrecy papers are in the Contract library.',
   /** The way back from the standard words. */
   back: 'Which job?',
+} as const
+
+/**
+ * The top of the screen while the Contract library holds no paper ticked **Secrecy agreement**: a site's panel then
+ * has nothing to list, and no paper can be asked of anyone. It names the press that mends it, since it is the first
+ * thing a person reads here.
+ */
+export const JOB_FIRST_NO_PAPERS = {
+  main: 'No paper in the Contract library is ticked Secrecy agreement yet.',
+  how: 'Open the Contract library, press Edit on a paper, and tick Secrecy agreement. The site’s panel then lists it.',
+  press: 'Open the Contract library',
+} as const
+
+/** The second and third steps, under a picked job: our own people, and outside companies. */
+export const JOB_FIRST_SITE_WORDS = {
+  ours: 'Our own people',
+  oursSays: 'Secrecy for the site asks each of our people to sign one paper before a job there opens.',
+  /** A job in a development: the development's page is where its secrecy is turned on and off. */
+  inDevelopment: 'This job is in a development. Secrecy for the whole development is turned on from its page.',
+  openDevelopment: 'Open the development',
+  /** A job with no address and no development has no site. */
+  noSite: 'This job has no address on file, so it has no site. Type the address on the job first.',
+  openJobs: 'Open Jobs',
+  outside: 'Outside companies',
+  outsideSays: 'A supply house, or a sub that is a company, signs its own paper for the site.',
+  /** Over the papers a company can be sent: each is ticked Secrecy agreement. */
+  sendLead: 'Send one of these to a company. The send window asks which site it is for.',
+  /** The press beside a paper: it opens Send a paper on that paper. */
+  send: (paperName: string) => `Send ${paperName}`,
+  /** The site to name in the send window, said beside the presses so it can be read off. */
+  nameThisSite: 'In the window, press Which site is it for? and pick',
+  readFailed: 'The Contract library did not read.',
 } as const
 
 /** A job on the list, as the screen reads it. */
@@ -121,8 +157,10 @@ export type JobFirstJob = {
   /** The job's number as the office says it. Empty when it has none. */
   number: string
   address: string
-  /** The customer who is the job's GC, or null. A send to them about all their jobs covers this job. */
+  /** The customer who is the job's GC, or null. */
   gcCustomerId: string | null
+  /** The development the job is in, or null. A job in one reads the development's secrecy. */
+  developmentId: string | null
   /** The GC's name. Empty when the job names none, or the name did not read. */
   gcName: string
   /** When the job was made, for newest first. */
@@ -130,7 +168,7 @@ export type JobFirstJob = {
 }
 
 /** A row of `jobs_ledger`, as far as the list reads it. */
-export type JobFirstJobRow = { id: string; job_name: string | null; job_address: string | null; hcp_number: string | null; click_number: string | null; gc_customer_id: string | null; created_at: string | null }
+export type JobFirstJobRow = { id: string; job_name: string | null; job_address: string | null; hcp_number: string | null; click_number: string | null; gc_customer_id: string | null; development_id?: string | null; created_at: string | null }
 
 /** A job's row and its GC's name, as the list keeps it. */
 export function jobFirstJobFromRow(row: JobFirstJobRow, gcNames: ReadonlyMap<string, string>): JobFirstJob {
@@ -140,6 +178,7 @@ export function jobFirstJobFromRow(row: JobFirstJobRow, gcNames: ReadonlyMap<str
     number: (row.hcp_number ?? '').trim() || (row.click_number ?? '').trim(),
     address: (row.job_address ?? '').trim(),
     gcCustomerId: row.gc_customer_id,
+    developmentId: row.development_id ?? null,
     gcName: (row.gc_customer_id ? gcNames.get(row.gc_customer_id) : '') ?? '',
     createdAt: row.created_at,
   }
@@ -183,7 +222,7 @@ export function jobFirstHead(job: JobFirstJob): string {
 
 /**
  * The line under it: the job's name when the address leads, its number, its GC, and how far its paper has come.
- * `says` is the standing's fact, its values marked with `val`, so the line is drawn with `ValueSentence`.
+ * `says` is the site's fact, its values marked with `val`, so the line is drawn with `ValueSentence`.
  */
 export function jobFirstLine(job: JobFirstJob, says = ''): string {
   const name = job.address.trim() ? job.name.trim() : ''
@@ -204,64 +243,19 @@ export function otherJobsWords(n: number): string {
   return `${val('count', String(n))} other ${n === 1 ? 'job' : 'jobs'}, with no GC or older than the list.`
 }
 
-/** What a picked job's window is opened for: the shape `JobPaperSettingsWindow` takes. */
-export type JobFirstTarget = { kind: 'first'; bookDocumentId: string; paperName: string } | { kind: 'change'; paper: JobSettingsPaper; paperName: string }
-
-/** A pick that opens nothing: why, in lines, and the page that mends it. */
-export type JobFirstHeld = { kind: 'held'; lines: string[]; door: { label: string; to: string } | null }
-
-/** What a pick does: open the window, ask which of several papers, or say why nothing opens. */
-export type JobFirstDoor = { kind: 'window'; target: JobFirstTarget } | { kind: 'choose'; papers: JobBuildPaper[] } | JobFirstHeld
-
-/** What was read for a picked job: the library, the papers the job requires, and what it set on those built from settings. */
-export type JobFirstPick = { book: ReadonlyArray<BookPaperRow>; live: ReadonlyArray<JobRequiredPaper>; set: ReadonlyArray<JobSettingsPaper> }
-
-const NO_NAME = 'This job’s paper'
-
-/** A built paper's name: as the job's list says it, then as the library does. */
-function setPaperName(pick: JobFirstPick, paper: JobSettingsPaper): string {
-  const live = pick.live.find((p) => p.id === paper.requiredPaperId)?.paperName.trim()
-  if (live) return live
-  const book = pick.book.find((d) => d.id === paper.bookDocumentId)?.document_name.trim()
-  return book || NO_NAME
-}
-
 /**
- * What picking a job does. A job that already requires a paper built from settings opens on it, to change it. A job
- * with none opens the one paper the library can build, as the job's own **Build one from settings** does. More than
- * one either way asks which.
+ * What a pick opens: the job's site. A lone job's site is its address, and this screen is a door to its secrecy, as
+ * the job's own Documents tab is. A job in a development reads the development's secrecy, and its door is the
+ * development's page. A job with neither has no site.
  */
-export function jobFirstDoor(pick: JobFirstPick): JobFirstDoor {
-  if (pick.set.length === 1) return { kind: 'window', target: { kind: 'change', paper: pick.set[0]!, paperName: setPaperName(pick, pick.set[0]!) } }
-  if (pick.set.length > 1) return { kind: 'choose', papers: pick.set.map((p) => ({ bookDocumentId: p.requiredPaperId, paperName: setPaperName(pick, p) })) }
-  const door = jobBuildDoor(pick.book, pickablePapers(pick.book, pick.live))
-  if (door.kind === 'open') return { kind: 'window', target: { kind: 'first', bookDocumentId: door.paper.bookDocumentId, paperName: door.paper.paperName } }
-  if (door.kind === 'choose') return { kind: 'choose', papers: door.papers }
-  // The library has a paper to build, and the job already requires a paper of its name with no settings.
-  if (door.kind === 'on-job') return { kind: 'held', lines: [`This job already requires ${namesListed(door.names)}, with no settings.`, 'Take it off on the job’s Documents tab first.'], door: null }
-  return JOB_FIRST_NO_LIBRARY
-}
+export type JobFirstSite =
+  | { kind: 'address'; site: SecrecySite; address: string }
+  | { kind: 'development'; site: SecrecySite; href: string }
+  | { kind: 'none' }
 
-/**
- * The Contract library holds no paper built from settings: what one takes, and the page that makes one. A pick says
- * it, and since step 2 the screen says it once at its top, before any pick.
- */
-export const JOB_FIRST_NO_LIBRARY: JobFirstHeld = { kind: 'held', lines: [KEPT_WINDOW_WORDS.none, KEPT_WINDOW_WORDS.noneTakes], door: { label: KEPT_WINDOW_WORDS.openSettings, to: KEPT_WINDOW_SETTINGS_HREF } }
-
-/** True when the library holds a paper a job can build from settings: not a customer's contract, not a flow's own paper. */
-export function libraryBuilds(rows: ReadonlyArray<{ audience?: string | null; flow_kind?: string | null }>): boolean {
-  return rows.some((d) => d.audience !== 'customer' && !d.flow_kind)
-}
-
-/** True when a pick's note is the library's own, which the top of the screen already says. */
-export function sameHeld(a: JobFirstHeld, b: JobFirstHeld): boolean {
-  return a.lines.join('\n') === b.lines.join('\n')
-}
-
-const namesListed = (names: ReadonlyArray<string>): string => (names.length <= 1 ? (names[0] ?? 'that paper') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
-
-/** The target for the paper picked from *Which paper?*: one the job already set, by its row, or one to build, by its library entry. */
-export function jobFirstTargetOf(pick: JobFirstPick, picked: JobBuildPaper): JobFirstTarget {
-  const set = pick.set.find((p) => p.requiredPaperId === picked.bookDocumentId)
-  return set ? { kind: 'change', paper: set, paperName: picked.paperName } : { kind: 'first', bookDocumentId: picked.bookDocumentId, paperName: picked.paperName }
+export function jobFirstSite(job: Pick<JobFirstJob, 'address' | 'developmentId'>): JobFirstSite {
+  const door = jobSecrecyDoor({ development_id: job.developmentId, job_address: job.address })
+  if (!door) return { kind: 'none' }
+  if (job.developmentId) return { kind: 'development', site: door.site, href: developmentPageHref(job.developmentId) }
+  return { kind: 'address', site: door.site, address: job.address.trim() }
 }

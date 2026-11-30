@@ -1,8 +1,8 @@
 ---
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
-group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · nothing is built · waits on the person's pick among A, B and D
+group: ready
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051, looked at on a harness and not yet on the live site
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,11 +13,12 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: The person picks A, B or D and answers the eight calls under *The calls*. Then build step 1 of *The plan*, which is client only and could go in an evening.
-ask: owner · decide · Which shape: a code for one named person, a code anyone at the table can use, or D?
-size: L as a train of seven (S · S · M · M with a migration · M · M · S)
-blocker: The person's pick. Step 1 stands on no call and owes nothing on prod.
-opinion: build — the signing page, the proof, the copy and the lists all exist; step 1 is a drawing of a link the app already makes
+next: Step 2 of *The plan*, whoever made a link is kept and told. Then steps 3 to 7 in order. Step 1's look on the live site, on a ZZ Test paper that waits.
+ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 2 to 7
+blocker: None for step 2. Steps 2, 4 and 7 each owe a push or a deploy on prod.
+opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
+ver: v2.9051
 ---
 
 # Sign off a QR code (#458)
@@ -204,6 +205,8 @@ for anyone until its time is up. A window of picks stands before the code.
 
 Each is the person's. The pick after it is this thread's.
 
+**Answered 2026-11-30 (UTC), typed by the person in the design thread:** "D, and build all of D A0 first". That settles call 1. Calls 2 to 8 were not answered one by one. Each is built as D draws it, which is the pick written here, and each stays the person's to change.
+
 1. **Which shape?** A, B or D. *Pick: D, with A0 as tonight's first step.*
 2. **May a walk-up type themselves in**, with the Leader standing there as the check? *Pick: yes.*
 3. **How long does a code work?** *Pick: while its window is open, an hour at the most, and never a
@@ -285,4 +288,15 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 ## Where it stands
 
-Designed, not built. The canvas and this card are the whole of it. This thread wrote nothing on prod.
+**Step 1 is built, v2.9051.** On a waiting paper's line of Agreements, **Show the signing link** opens the
+**Signing link** window: the link as a code, the link in a box, **Copy the link**, and a line that reads
+*Waiting*, *Opened* and *Signed by …* from the paper's row every four seconds. The Send window's amber block
+draws its link as a code too. Client only, nothing owed on prod. Its record is
+`docs/recent-features/v2.9051.md`.
+
+Step 1 was looked at on a harness: the real window bundled over a stubbed read, at 375 px and at a desk's
+width, light and dark, in all three states. Every press measured 44 px at 375 px and nothing scrolled
+sideways. It was not pressed on the live site. That look needs a ZZ Test paper that waits, which needs one
+email to a test inbox, and is the walk under *How to verify*.
+
+Steps 2 to 7 are not built. This thread wrote nothing on prod.
