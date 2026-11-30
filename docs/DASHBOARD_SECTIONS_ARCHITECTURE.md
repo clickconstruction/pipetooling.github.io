@@ -10,7 +10,7 @@ covers:
   - src/lib/dashboardNeedsYou.ts
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 ---
 
 ## Overview
@@ -419,7 +419,7 @@ Shared modals that stay page-level (opened from 2+ sections) vs single-opener mo
 
 > **This section's line numbers are as of `7379b248f`** (2026-10-05), not the `mapped_at` commit above. Regenerate the fact sheet with `npm run map -- src/lib/dashboardNeedsYou.ts`. 64 commits in 90 days: search the item key, not the line.
 
-**1,585 lines** · no component, no hook, no table, RPC or edge-function call · 12 module functions, 5 exported types · 23 local imports, no package import. [`dashboardNeedsYou.ts`](../src/lib/dashboardNeedsYou.ts) turns what every attention hook found into the one list `DashboardNeedsYouCard` draws (§3 above): 81 item keys, one severity each, ranked worst first. Glossary: *Needs You card (Dashboard / Quickfill)*.
+**1,585 lines** · no component, no hook, no table, RPC or edge-function call · 12 module functions, 5 exported types · 23 local imports, no package import. [`dashboardNeedsYou.ts`](../src/lib/dashboardNeedsYou.ts) turns what every attention hook found into the one list `DashboardNeedsYouCard` draws (§3 above): 83 item keys, one severity each, ranked worst first. Glossary: *Needs You card (Dashboard / Quickfill)*.
 
 **Who calls it:** `buildNeedsYouItems` has one caller since v2.5771 — [`useNeedsYouInputs`](../src/hooks/useNeedsYouInputs.ts), which both hosts ([`DashboardPinnedQuickRow`](../src/components/dashboard/DashboardPinnedQuickRow.tsx), [`QuickfillNeedsYouSection`](../src/components/quickfill/QuickfillNeedsYouSection.tsx)) call with their `host`; the inputs each host enables come from `needsYouSourceGates` in [`needsYouSources.ts`](../src/lib/needsYouSources.ts). [`DashboardNeedsYouCard`](../src/components/dashboard/DashboardNeedsYouCard.tsx) imports the item types, `needsYouClickTarget` and the mode storage. `usePriceMatrixReadyNudge` and `usePriceRequestsLateNudge` type their result as `NeedsYouInputs['priceMatrixReady' | 'priceRequestsLate']`; `lib/dashboard/phoneOffice.ts` imports `NeedsYouMode`.
 
