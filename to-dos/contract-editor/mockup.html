@@ -87,10 +87,11 @@ figure{margin:0 0 26px} figcaption{font-size:13px;color:#4b5563;margin:0 0 6px}
 .ed .caret { display: inline-block; width: 2px; height: 1.15em; background: #2563eb; vertical-align: text-bottom; margin: 0 1px; }
 .ed .box { font-family: inherit; font-size: 15px; line-height: 1.65; white-space: pre-wrap; color: var(--text-base); }
 
-/* a blank: one mark, three states (agreed with the card #457 drawing) */
+/* a blank: a chip where it is written, an underlined value where it is read, amber by its name when nothing fills it (card #457, step 2) */
 .ed .blank { display: inline-block; line-height: 1.35; padding: 0 6px; border-radius: 4px; border: 1px dashed var(--border-strong); background: var(--bg-muted); color: var(--text-700); white-space: nowrap; }
-.ed .blank.filled { border-style: solid; border-color: var(--border); background: var(--bg-blue-tint); color: var(--text-base); }
-.ed .blank.missing { border-color: var(--text-amber-700); background: var(--bg-amber-tint); color: var(--text-amber-900); }
+.ed .blank.filled { border: 0; background: none; padding: 0; border-radius: 0; white-space: normal; color: var(--text-base); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.ed .blank.missing { border: 0; background: var(--bg-amber-tint); padding: 0 3px; border-radius: 3px; white-space: normal; color: var(--text-amber-900); text-decoration: underline; text-decoration-color: var(--text-amber-700); text-underline-offset: 3px; }
+.ed .key { background: var(--bg-muted); color: var(--text-700); border-radius: 3px; }
 .ed .blank svg { vertical-align: -2px; margin-right: 3px; }
 
 /* what changed: said by the mark and by a word, never by tint alone */
@@ -184,22 +185,23 @@ these lines run together for the signer.
 <div class="pane col grow" style="gap: 0">
 <div class="row sp hair" style="padding: 8px 14px">
 <b>The words</b>
-<div class="row"><span class="small muted">Plain words. A blank line starts a new paragraph.</span><button class="tbb blankpress">Put in a blank ▾</button></div>
+<span class="small muted">Plain words. A blank line starts a new paragraph.</span>
 </div>
 <div class="box" style="padding: 18px 22px">ZZ TEST VENDOR PAPER
 
 Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.
 
 1. FIRST HEADING
-This filler sentence names the site as {{Code name}} and the signer as {{The signer's name}}.<span class="caret"></span>
+This filler sentence names the site as <span class="key">{code_name}</span> and the signer as <span class="key">{signer_name}</span>.<span class="caret"></span>
 
 2. SECOND HEADING
-Questions about the site go to {{The company's contact for the site}}.
+Questions about the site go to <span class="key">{site_contact_name}</span> at <span class="key">{site_contact_phone}</span>.
 (a) A filler clause, first of two.
 (b) A filler clause, second of two.
 
 3. THIRD HEADING
-The work ends on {{The day the work ends}}.</div>
+This paper is with <span class="key">{company_name}</span>.</div>
+<div class="row wrap" style="margin-top: auto; padding: 8px 14px; border-top: 1px solid var(--border); gap: 6px"><b class="small" style="margin-right: 4px">Add a blank</b><button class="tbb blankpress">Code name</button><button class="tbb blankpress">The site's address</button><button class="tbb blankpress">The site contact's name</button><button class="tbb blankpress">The site contact's phone</button><button class="tbb blankpress">The signer's name</button><button class="tbb blankpress">The signer's title</button><button class="tbb blankpress">The company's name</button><button class="tbb blankpress">The day the base was signed</button></div>
 </div>
 <div class="pane col grow" style="gap: 0">
 <div class="row sp hair" style="padding: 8px 14px">
@@ -215,17 +217,17 @@ Filler words stand here in place of a paper's opening. Nothing in this drawing i
 This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>.
 
 2. SECOND HEADING
-Questions about the site go to <span class="blank filled">Sam Ortega, 210-555-0142</span>.
+Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank filled">210-555-0142</span>.
 (a) A filler clause, first of two.
 (b) A filler clause, second of two.
 
 3. THIRD HEADING
-The work ends on <span class="blank filled">March 14, 2027</span>.</div>
+This paper is with <span class="blank filled">Ridgeway Builders</span>.</div>
 </div>
 </div>
 </div>
 <div class="row" style="padding: 0 18px 14px; gap: 18px">
-<p class="small muted grow">In the box a blank is its name in double curly brackets, put in from the list. A plain box cannot draw it as a mark.</p>
+<p class="small muted grow">In the box a blank is its key in braces. A press under the box puts it in, and nobody types it. A plain box cannot draw it as a chip.</p>
 <p class="small muted grow">Headings and bold do not exist here. The signing page and the PDF print these words exactly as typed.</p>
 </div>
 </div></div></figure>
@@ -261,22 +263,22 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>.<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 71%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 <ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank">The day the work ends</span>.</p>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
 <span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
 </div>
 <div class="win col" style="position: absolute; left: 372px; top: 2px; width: 400px; padding: 10px 12px; gap: 0">
-<p class="small muted" style="padding: 2px 4px 6px">Put in a blank. Each is filled when the paper goes out.</p>
+<p class="small muted" style="padding: 2px 4px 6px">Add a blank. Each is filled when the paper is read.</p>
 <button class="btn quiet row sp" style="color: var(--text-base); width: 100%">Code name <span class="small muted">from the site</span></button>
 <button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site's address <span class="small muted">from the site</span></button>
-<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The company's contact for the site <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site contact's phone <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site contact's name <span class="small muted">from the site</span></button>
 <button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The signer's name <span class="small muted">from who signs</span></button>
 <button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The signer's title <span class="small muted">from who signs</span></button>
-<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The company's legal name <span class="small muted">from Settings</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The company's name <span class="small muted">from Settings</span></button>
 <button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The day the base was signed <span class="small muted">from their signed base</span></button>
-<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The day the work ends <span class="small muted">named at the send</span></button>
 </div>
 </div>
 </div></div></figure>
@@ -303,7 +305,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">4. Fourth heading</button>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">5. Fifth heading</button>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">Signatures</button>
-<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 4 blanks.</p>
+<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 5 blanks.</p>
 </div>
 <div class="pane col grow" style="gap: 0; overflow: hidden">
 <div class="tb">
@@ -324,10 +326,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 <ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank">The day the work ends</span>.</p>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
 <span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
 </div>
 </div>
@@ -347,10 +349,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank filled">Sam Ortega, 210-555-0142</span>.</p>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
 <ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The day the work ends · not set</span>.</p>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
 <span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
 </div>
 </div>
@@ -391,10 +393,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 <ol><li>A filler clause, first of two.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank">The day the work ends</span>.</p>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
 </div>
 </div>
 <div class="pane col grow" style="gap: 0; overflow: hidden">
@@ -409,7 +411,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank filled">Sam Ortega, 210-555-0142</span>.</p>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank filled">210-555-0142</span>.</p>
 </div>
 </div>
 </div>
@@ -646,8 +648,8 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <div class="pane col" style="padding: 10px 12px; gap: 6px; background: var(--bg-subtle)">
 <p class="small"><b>When both changed the same paragraph</b>, it is shown both ways and you pick one. The other is kept in the version before.</p>
 <div class="row top" style="gap: 10px">
-<div class="pick grow"><span class="dot"></span><div><b class="small">Sam's, in Version 4</b><p class="small">Questions about the site go to <ins class="in">the office and then to</ins> <span class="blank">The company's contact for the site</span>.</p></div></div>
-<div class="pick on grow"><span class="dot"></span><div><b class="small">Yours, not saved</b><p class="small">Questions about the site go <ins class="in">first</ins> to <span class="blank">The company's contact for the site</span>.</p></div></div>
+<div class="pick grow"><span class="dot"></span><div><b class="small">Sam's, in Version 4</b><p class="small">Questions about the site go to <ins class="in">the office and then to</ins> <span class="blank">The site contact's name</span>.</p></div></div>
+<div class="pick on grow"><span class="dot"></span><div><b class="small">Yours, not saved</b><p class="small">Questions about the site go <ins class="in">first</ins> to <span class="blank">The site contact's name</span>.</p></div></div>
 </div>
 </div>
 </div>
@@ -671,7 +673,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank" style="white-space: normal">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 </div>
 <div class="tb" style="justify-content: space-between; padding: 4px 8px; border-top: 1px solid var(--border)">
 <button class="tbb" aria-label="Heading">H</button>
@@ -701,7 +703,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 </div>
 <div class="col" style="padding: 8px 12px; gap: 4px; background: var(--bg-subtle); border-bottom: 1px solid var(--border)">
 <p class="small">Blanks filled from <span class="chv">ZZ Test site</span> and <span class="chv">Dana Reyes</span></p>
-<p class="small" style="color: var(--text-amber-700)">1 blank has no value yet: The day the work ends</p>
+<p class="small" style="color: var(--text-amber-700)">1 blank has no value yet: The site contact's phone</p>
 </div>
 <div class="lt pw grow" style="padding: 16px; font-size: 16px; background: #ffffff; overflow: hidden">
 <h2 style="font-size: 20px">ZZ Test vendor paper</h2>
@@ -710,10 +712,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank filled">Sam Ortega, 210-555-0142</span>.</p>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
 <ol><li>A filler clause, first of two.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank missing" style="white-space: normal"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The day the work ends · not set</span>.</p>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
 <span class="bar" style="width: 88%"></span>
 </div>
 <div class="row" style="padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border)">
@@ -794,7 +796,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">4. Fourth heading</button>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">5. Fifth heading</button>
 <button class="btn quiet" style="text-align: left; color: var(--text-base)">Signatures</button>
-<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 4 blanks.</p>
+<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 5 blanks.</p>
 </div>
 <div class="pane col grow" style="gap: 0; overflow: hidden">
 <div class="tb">
@@ -815,10 +817,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 <ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank">The day the work ends</span>.</p>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
 <span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
 </div>
 </div>
@@ -838,10 +840,10 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank filled">Sam Ortega, 210-555-0142</span>.</p>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
 <ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
 <h3>3. Third heading</h3>
-<p>The work ends on <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The day the work ends · not set</span>.</p>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
 <span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
 </div>
 </div>
@@ -912,7 +914,7 @@ The work ends on <span class="blank filled">March 14, 2027</span>.</div>
 <p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
 <span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
 <h3>2. Second heading</h3>
-<p>Questions about the site go to <span class="blank" style="white-space: normal">The company's contact for the site</span>.</p>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
 </div>
 <div class="tb" style="justify-content: space-between; padding: 4px 8px; border-top: 1px solid var(--border)">
 <button class="tbb" aria-label="Heading">H</button>
