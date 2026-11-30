@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
-import { keptRowWords, tagsAfterLibraryEdit, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
+import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, NEW_PACKET, addContractRefusal, libraryDeleteStaysWords, librarySavedWords, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
@@ -29,6 +29,8 @@ import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+// On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
+import { tagsAfterLibraryEdit } from '../../lib/contracts/keptPaper'
 import type { ContractBookTemplate, ContractBookTemplateDocument } from '../../lib/contracts/contractsLibraryIo'
 
 /** A book's templates and their documents. The types live in `src/lib/contracts/contractsLibraryIo.ts`, beside the read that loads them (punch list #434). */
