@@ -35,6 +35,7 @@ import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrar
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
+import { SiteSecrecyDetails } from './SiteSecrecyDetails'
 import { keptPaperOf } from '../../lib/contracts/keptPaper'
 import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
@@ -377,6 +378,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
               </ValueLine>
             ) : null}
           </ValueLines>
+          {/* The code name and the contact a secrecy paper prints in its blanks (punch list #457, step 2). */}
+          {offer ? null : <SiteSecrecyDetails siteSecrecyId={row.id} canSet={canTurn} />}
           {offer ? null : (
             <p style={muted}>
               {W.once} {W.later}

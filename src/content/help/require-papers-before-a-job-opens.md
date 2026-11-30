@@ -232,6 +232,18 @@ A development can hold the address you named. When that development has secrecy 
 
 Press **Turn on secrecy for this site** to turn it on there. Press **Only send this one** to send the one paper and leave secrecy off. More is in [find an agreement we sent or signed](/help/find-an-agreement-we-sent-or-signed#turn-on-secrecy-for-the-site-from-the-email-window).
 
+## Set a site's code name and contact
+
+A secret site can keep a code name and a contact. A secrecy paper prints them where its words hold those blanks.
+
+1. Open the site's panel, **Secrecy on this site**. Secrecy must be on.
+2. Press **Set a code name**, type it and press **Keep**.
+3. Press **Set a contact** for the contact's name. Press **Set a phone** for their number.
+
+Press a value again to change it. Clear the field and press **Keep** to take a value off.
+
+The office sets these three. An estimator reads what is set.
+
 ## Ask the outside companies on the site
 
 A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.
