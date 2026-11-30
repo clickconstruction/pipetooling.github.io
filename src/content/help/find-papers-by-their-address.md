@@ -2,11 +2,35 @@
 title: find papers by their address
 category: Office
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent
-keywords: address, by address, sort by address, sort, street, site, place, documents, jobs, records, heading, same place, two spellings, no address, newest first, newest 200
-where: /documents?tab=jobs
+keywords: address, by address, find by address, every address, filed at, sort by address, sort, street, site, place, documents, jobs, records, heading, same place, two spellings, no address, newest first, newest 200
+where: /documents
 order: 48
 ---
-A job happens at an address. On Documents you can sort the Jobs list by address. Each address then stands as a heading with its jobs under it.
+A job happens at an address. On Documents you can pick an address and see its jobs, bids and estimates together. You can also sort the Jobs list by address.
+
+## See what is filed at one address
+
+Open **Documents** from the gear menu. Press {{button:outline|Find by address…}} under the tabs. Type three letters or more of the address. Press the address in the list.
+
+The page now shows that one address. **Jobs**, **Bids** and **Estimates** list what is filed there. Each line shows its state and the day it last changed. Press a line's name to open it.
+
+:::example One address, gathered
+Filed at **118 Old Quarry Trl, Sampleton, TX**. Written **2 ways** on file.
+
+**Jobs** · 2 jobs
+
+J1340 · ZZ Test house {{chip:yellow|Working}}
+
+**Estimates** · 1 estimate
+
+Estimate 88 · ZZ Test repipe {{chip:yellow|Sent}}
+:::
+
+An old job shows here too. The page reads by the address, so the list is not cut at the newest 200.
+
+Agreements, supply invoices, photos and painted maps are still on their own lists.
+
+Press **Every address** to see the lists again. A press on any tab does the same.
 
 ## Sort the Jobs list by address
 

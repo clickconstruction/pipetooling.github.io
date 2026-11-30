@@ -52,6 +52,7 @@ export function PaperSitePicker({
   busy,
   onPick,
   onClose,
+  title = PAPER_SITE_WORDS.title,
   lead = PAPER_SITE_WORDS.lead,
   none = { label: PAPER_SITE_WORDS.notForASite, hint: PAPER_SITE_WORDS.notForASiteHint },
   closesOnEscape = false,
@@ -62,6 +63,8 @@ export function PaperSitePicker({
    * (finding 549). The row is drawn held and a press on it does nothing. Another row can still be pressed.
    */
   hold?: string | null
+  /** The window's title. A page that finds papers by address says its own (punch list #456). */
+  title?: string
   /** The line under the title. A list that finds by site says its own (punch list #439, the Agreements filter). */
   lead?: string
   /** The first choice, which answers no site: its words. */
@@ -125,13 +128,13 @@ export function PaperSitePicker({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={PAPER_SITE_WORDS.title}
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--surface)', borderRadius: 8, padding: '1rem 1.1rem', width: 'min(92vw, 460px)', maxHeight: 'min(80vh, 100%)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box', boxShadow: '0 10px 30px rgba(0,0,0,0.18)' }}
       >
         {/* The head never scrolls: the way out stays on the screen. */}
         <div data-testid="paper-site-head" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', flexShrink: 0 }}>
-          <h3 style={{ margin: 0, fontSize: '1rem', lineHeight: 1.35 }}>{PAPER_SITE_WORDS.title}</h3>
+          <h3 style={{ margin: 0, fontSize: '1rem', lineHeight: 1.35 }}>{title}</h3>
           <button type="button" onClick={onClose} aria-label="Close" style={closeX}>
             ×
           </button>

@@ -69,6 +69,8 @@ import { canSetWhereFilesGo } from '../lib/documents/whereFilesGoTab'
 import { MoneyText } from '../components/Money'
 import { AddressBandRow, AddressSortControl, AddressSortSentence } from '../components/documents/DocumentsAddressSort'
 import { useAddressSort } from '../hooks/useAddressSort'
+import { DocumentsAddressGather, FindByAddressPress } from '../components/documents/DocumentsByAddress'
+import type { PaperSite } from '../lib/addresses/paperSite'
 
 type LedgerEstimateRow = Tables<'estimates'> & {
   customers: { name: string | null; address: string | null; contact_info: unknown } | null
@@ -1818,7 +1820,12 @@ export default function Documents() {
   /** Where files go (punch list #211) is the office's to set: the four office roles, never the estimator. */
   const whereFilesGoVisible = canSetWhereFilesGo(documentsAuthRole)
 
+  /** Find by address… (punch list #456, step 8): while an address is picked, what is filed there stands in the lists' place. */
+  const [addressSite, setAddressSite] = useState<Extract<PaperSite, { kind: 'address' }> | null>(null)
+
   function setDocumentsTab(next: DocumentsPageTab) {
+    // A press on a tab or a pill goes back to that list.
+    setAddressSite(null)
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('tab', next)
     nextParams.delete('ledger')
@@ -1846,7 +1853,9 @@ export default function Documents() {
         phone={phoneTabs}
         onPick={setDocumentsTab}
       />
+      <FindByAddressPress onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
 
+      {addressSite ? <DocumentsAddressGather site={addressSite} onClear={() => setAddressSite(null)} /> : (<>
       {documentsTab === 'company' && companyTabVisible ? (
         <>
           <DocumentsCompanyFolder />
@@ -1875,6 +1884,7 @@ export default function Documents() {
           <DocumentsBuilderTab />
         </Suspense>
       ) : null}
+      </>)}
     </div>
   )
 }

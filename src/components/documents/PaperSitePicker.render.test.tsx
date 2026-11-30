@@ -172,4 +172,11 @@ describe('PaperSitePicker at a desk', () => {
     await screen.findByTestId('paper-site-hint')
     expect(place().inset).toBe('0')
   })
+
+  it('a caller’s own title names the window and stands in its head (punch list #456)', async () => {
+    screenIs(false)
+    render(<PaperSitePicker busy={false} onPick={() => undefined} onClose={() => undefined} title="Find by address" />)
+    expect(screen.getByRole('dialog', { name: 'Find by address' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Find by address' })).toBeTruthy()
+  })
 })
