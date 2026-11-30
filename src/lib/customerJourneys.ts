@@ -507,7 +507,7 @@ export function customerJourneys(): Journey[] {
         {
           id: 'gc-secrecy-email',
           label: 'Secrecy on their jobs: the email',
-          sublabel: 'Documents → Document builder → Sub NDA → Send it to a GC (devs only for now)',
+          sublabel: 'Documents → Signatures → Document builder → Sub NDA → Send it to a GC (devs only for now)',
           when: 'When the office sends them the Sub NDA builder, and with each reminder or new revision',
           customerCan: 'Read our note and where the builder sits on their page, then open their page with one press.',
           guide: 'use-the-document-builder',
@@ -932,7 +932,7 @@ export function customerJourneys(): Journey[] {
         {
           id: 'insurance-sheet-link',
           label: 'GC mode: a job\'s insurance requirements, by link',
-          sublabel: 'Documents → Document builder → Insurance requirements for subs → This sheet\'s link (devs only for now)',
+          sublabel: 'Documents → Signatures → Document builder → Insurance requirements for subs → This sheet\'s link (devs only for now)',
           when: 'Before a trade starts on a job we run as the GC',
           customerCan: 'Read what the certificate of insurance must show on this job, and print the one page. A sub sends the link on to their insurance agent, who needs no login.',
           guide: 'use-the-document-builder',

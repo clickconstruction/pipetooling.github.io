@@ -34,7 +34,7 @@ export type BookEntryChoice = { id: string; document_name: string; audience: str
 export const COMPANY_PAPER_WORDS = {
   send: 'Send for signature',
   enter: 'Enter from paper',
-  foot: 'The same papers are on Documents → Agreements.',
+  foot: 'The same papers are on Documents → Signatures → Agreements.',
   none: 'Nothing sent to this company yet. Send for signature offers the Contract Book’s papers for subs.',
   signingFor: (company: string) => `signing for ${company}`,
   pickPaper: 'Pick a paper.',

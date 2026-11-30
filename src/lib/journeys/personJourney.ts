@@ -554,10 +554,10 @@ export function customerJourney(subject: Extract<PersonSubject, { kind: 'custome
     steps['gc-schedule-email'] = na('GC mode: read on the GC project')
     steps['gc-contract-email'] = na('GC mode: read on the GC project')
     // The Document builder (punch list #416): a send of the Sub NDA to a GC is read on the builder's own send card.
-    steps['gc-secrecy-email'] = na('Read on Documents → Document builder → Sub NDA, under Send it to a GC')
-    steps['gc-portal-secrecy'] = na('Read on Documents → Document builder → Sub NDA, under Send it to a GC')
+    steps['gc-secrecy-email'] = na('Read on Documents → Signatures → Document builder → Sub NDA, under Send it to a GC')
+    steps['gc-portal-secrecy'] = na('Read on Documents → Signatures → Document builder → Sub NDA, under Send it to a GC')
     // A site's proof packet (punch list #439): the email and its PDF are kept under Sent copies.
-    steps['gc-site-proof-email'] = na('Read on Documents → Sent copies, under the site’s proof packet')
+    steps['gc-site-proof-email'] = na('Read on Documents → Signatures → Sent copies, under the site’s proof packet')
     // Messages (cut 3): an email from the reply box is a line in the person's thread.
     steps['gc-reply-email'] = na('Messages: read in their thread')
     // GC mode (O7c): their change order answer and their acceptance, pressed in their portal.
@@ -593,7 +593,7 @@ export function subJourney(subject: Extract<PersonSubject, { kind: 'sub' }>, row
   // The Document builder (punch list #404): a job's insurance sheet is read on that job's sheet, not on a person.
   steps['insurance-sheet-link'] = na('GC mode: read on the job\'s insurance sheet, in the Document builder')
   // Sub papers (punch list #350): each one sent is a copy on Documents → Sent copies, filed on the person.
-  steps['sub-papers-email'] = na('Read on Documents → Sent copies, under Statements and reports')
+  steps['sub-papers-email'] = na('Read on Documents → Signatures → Sent copies, under Statements and reports')
   steps['sub-reply-email'] = na('Messages: read in their thread')
   steps['sub-text'] = na('Messages: read in their thread')
   const c = latestBy(rows.contracts, (x) => x.sent_at ?? x.signed_at) ?? rows.contracts[0] ?? null
