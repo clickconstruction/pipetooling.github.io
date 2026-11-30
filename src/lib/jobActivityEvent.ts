@@ -61,6 +61,11 @@ export type JobActivityEventType =
   | 'hazmat_notice_emailed'
   | 'build_wait_marked'
   | 'build_wait_lifted'
+  | 'gc_levels_kept'
+  | 'gc_levels_kept_on_word'
+  | 'gc_levels_declined'
+  | 'gc_levels_word_right'
+  | 'gc_levels_word_denied'
 
 export type JobActivityEvent = {
   /** Stable React key + dedupe key: `ev:status:<id>` (Phase 1) / `ev:<rowid>` (Phase 2). */
@@ -189,6 +194,13 @@ export const JOB_ACTIVITY_EVENT_RENDER: Record<JobActivityEventType, EventRender
   // A Build job marked as waiting, and the wait lifted (v2.8723, punch list #192 write A): written by set_job_build_wait, read like a status change.
   build_wait_marked: { tag: 'Waits', ...STATUS_AMBER, bucket: 'status' },
   build_wait_lifted: { tag: 'Waits', ...STATUS_AMBER, bucket: 'status' },
+  // The office's answer to the levels a GC picked for a job's paper (punch list #456, step 5): written by
+  // job_paper_levels_write and job_paper_levels_word_answer. Not money, so the job's crew reads them too.
+  gc_levels_kept: { tag: 'Papers', ...EDIT_GRAY, bucket: 'other' },
+  gc_levels_kept_on_word: { tag: 'Papers', ...STATUS_AMBER, bucket: 'other' },
+  gc_levels_declined: { tag: 'Papers', ...EDIT_GRAY, bucket: 'other' },
+  gc_levels_word_right: { tag: 'Papers', ...EDIT_GRAY, bucket: 'other' },
+  gc_levels_word_denied: { tag: 'Papers', ...DANGER_RED, bucket: 'other' },
 }
 
 /**

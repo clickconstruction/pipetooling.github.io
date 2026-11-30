@@ -61,6 +61,11 @@ const ALL_TYPES: JobActivityEventType[] = [
   'hazmat_notice_emailed',
   'build_wait_marked',
   'build_wait_lifted',
+  'gc_levels_kept',
+  'gc_levels_kept_on_word',
+  'gc_levels_declined',
+  'gc_levels_word_right',
+  'gc_levels_word_denied',
 ]
 
 describe('JOB_ACTIVITY_EVENT_RENDER', () => {
@@ -141,6 +146,16 @@ describe('the hazmat fee and its notice (v2.5635)', () => {
     expect(eventRenderMeta('hazmat_fee_edited')).toMatchObject({ tag: 'Hazmat', bucket: 'billing' })
     expect(eventRenderMeta('hazmat_fee_voided')).toMatchObject({ tag: 'Hazmat', bucket: 'billing' })
     expect(eventRenderMeta('hazmat_fee_deleted')).toMatchObject({ tag: 'Hazmat', bucket: 'billing' })
+  })
+
+  it('knows every type an answer to a GC’s levels writes, word for word (punch list #456, step 5)', () => {
+    const root = resolve(__dirname, '../..')
+    const sql = readFileSync(resolve(root, 'supabase/migrations/20261130080000_job_paper_levels_on_their_word.sql'), 'utf8')
+    const written = [...sql.matchAll(/'(gc_levels_[a-z_]+)'/g)].map((m) => m[1]!)
+    expect([...new Set(written)].sort()).toEqual(['gc_levels_declined', 'gc_levels_kept', 'gc_levels_kept_on_word', 'gc_levels_word_denied', 'gc_levels_word_right'])
+    for (const t of written) expect(JOB_ACTIVITY_EVENT_RENDER, t).toHaveProperty(t)
+    expect(eventRenderMeta('gc_levels_kept_on_word')).toMatchObject({ tag: 'Papers', bucket: 'other' })
+    expect(bucketForEvent('gc_levels_word_denied')).toBe('other')
   })
 
   it('knows the two types a Build job’s wait writes, word for word, and reads them with the status changes (v2.8723)', () => {
