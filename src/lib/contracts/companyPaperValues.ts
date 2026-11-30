@@ -33,11 +33,32 @@ export const COMPANY_PAPER_BLANK_KEYS: Record<CompanyPaperValueKey, string> = {
   outsidePaperGoesTo: 'outside_paper_goes_to',
 }
 
+/** The card on Settings → Company that sets them (the owner's answer to the card's call C, 2026-11-30). */
+export const COMPANY_PAPER_CARD = {
+  slug: 'secrecy-company-values',
+  anchor: 'settings-company-secrecy-company-values',
+  title: 'The company on our secrecy papers',
+  line: 'its legal name, and who an outside secrecy paper goes to',
+} as const
+export const COMPANY_PAPER_TAB = 'settings-company'
+
+/** The owner and a dev set them (call D); the client's copy of the database's `is_master_or_dev()` on the two keys. */
+export function canSetCompanyPaperValues(role: string | null | undefined): boolean {
+  return role === 'dev' || role === 'master_technician'
+}
+
+/** The office's four roles read them on the card. */
+export function canReadCompanyPaperValues(role: string | null | undefined): boolean {
+  return canSetCompanyPaperValues(role) || role === 'assistant' || role === 'controller'
+}
+
 export const COMPANY_PAPER_LIMITS: Record<CompanyPaperValueKey, number> = { legalName: 160, outsidePaperGoesTo: 120 }
 
 export const COMPANY_PAPER_WORDS = {
   /** Over the two lines. */
-  heading: 'What our secrecy papers say of the company',
+  intro: 'A secrecy paper prints these two where its words hold their blanks. A paper that holds one is not ready to send until it is set.',
+  /** For the office's roles who read and do not set. */
+  readOnly: 'The owner or a dev sets these.',
   /** The two values' names, on their lines. */
   labels: { legalName: 'Our company’s legal name', outsidePaperGoesTo: 'An outside secrecy paper goes to' } as Record<CompanyPaperValueKey, string>,
   /** What a value's press and field are called. */
@@ -95,6 +116,14 @@ export function companyBlankValues(values: CompanyPaperValues): Record<string, s
   const out: Record<string, string> = {}
   for (const k of KEYS) if (values[k]) out[COMPANY_PAPER_BLANK_KEYS[k]] = values[k]
   return out
+}
+
+/** The card's folded line: both values, or what is still to set. */
+export function companyPaperValueLine(values: CompanyPaperValues): string {
+  const missing = companyPaperValuesMissing(values)
+  if (missing.length === KEYS.length) return 'neither is set yet'
+  if (missing.length > 0) return `${values.legalName || values.outsidePaperGoesTo} · ${missing[0]} is not set`
+  return `${values.legalName} · ${values.outsidePaperGoesTo}`
 }
 
 /** The values still missing, by their names, for a line that says what to set. */
