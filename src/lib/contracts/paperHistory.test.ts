@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContractTextVersion } from './contractTextHistory'
-import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperEarlierSigners, paperTodayNotKept, paperVersionLines, paperVersionSigning, versionOfWords, type PaperCopySource, type PaperToday, paperNoWordsNote } from './paperHistory'
+import { PAPER_HISTORY_WORDS, copyIsOfPaper, copyWasOut, paperCopyCounts, paperCopyLines, paperDayWords, paperEarlierSigners, paperSigners, paperTodayNotKept, paperVersionLines, paperVersionSigning, versionOfWords, type PaperCopySource, type PaperToday, paperNoWordsNote } from './paperHistory'
 
 // Every name here is made up.
 const PAPER: PaperToday = { id: 'p1', document_name: 'Vendor secrecy agreement', book_body_html: '<p>Third words.</p>', book_body_format: 'html' }
@@ -290,5 +290,26 @@ describe('who signed each version (punch list #459, step 1)', () => {
   it('a received paper is a signature for the count, and says it was received', () => {
     const out = page([third, second({ id: 'rec', person_name: 'gc-company:00000000-0000-0000-0000-000000000002', company_name: 'Bayline Fire Protection', status: 'received' })])
     expect(paperEarlierSigners(out.versions, out.copies)?.earlier).toEqual([{ copyId: 'rec', who: 'Bayline Fire Protection', signer: null, version: 'Version 2', signedOn: 'Oct 15, 2026', received: true }])
+  })
+})
+
+describe('everyone who signed the paper, before a save (punch list #459, step 4)', () => {
+  const versions = paperVersionLines(ROWS, PAPER, nameOf)
+  it('lists each signer once, by their newest signature, and never one who waits or whose copy is gone', () => {
+    const out = paperCopyLines({
+      paper: PAPER,
+      versions,
+      copies: [
+        copy({ id: 'a3', person_name: 'Lena Park', status: 'signed', signed_at: '2026-11-06' }),
+        copy({ id: 'a1', person_name: 'Lena Park', status: 'signed', signed_at: '2026-09-03', sent_at: '2026-09-02T16:00:00Z', signing_body_html: '<p>First words.</p>' }),
+        copy({ id: 'b', person_name: 'Tomas Reyes', status: 'signed', signed_at: '2026-11-19', sent_at: '2026-11-18T16:00:00Z', signing_body_html: '<p>Words changed for him.</p>' }),
+        copy({ id: 'w', person_name: 'Still Waiting', sent_at: '2026-11-20T16:00:00Z' }),
+      ],
+      removed: [copy({ id: 'g', person_name: 'Gone Person', status: 'signed', signed_at: '2026-10-01', removed_at: '2026-10-05T16:00:00Z' })],
+    })
+    expect(paperSigners(out.versions, out.copies).map((e) => [e.who, e.version, e.signedOn])).toEqual([
+      ['Tomas Reyes', PAPER_HISTORY_WORDS.changedForSend, 'Nov 19, 2026'],
+      ['Lena Park', 'Version 3', 'Nov 6, 2026'],
+    ])
   })
 })

@@ -276,3 +276,91 @@ describe('the words first, and a new paper on plain text (punch list #459, step 
     expect(fold.querySelector('summary')!.textContent).toContain('kept as HTML.')
   })
 })
+
+describe('what the signer reads, beside the words (punch list #459, step 3)', () => {
+  const views = () => within(screen.getByRole('group', { name: 'Show the words, what the signer reads, or both' }))
+
+  it('Add Contract: the signer’s view stands beside the box, says so while empty, and follows the typing', async () => {
+    open(ONE)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    const read = screen.getByTestId('contract-book-add-read')
+    expect(read.getAttribute('data-theme')).toBe('light')
+    expect(read.textContent).toContain('As the signer reads it')
+    expect(read.textContent).toContain('Nothing to read yet. What you type shows here as the signer will read it.')
+    fireEvent.change(screen.getByLabelText('Library body (optional)'), { target: { value: 'A first line.\n\nA second line.' } })
+    await waitFor(() => expect(read.textContent).toContain('A first line.\n\nA second line.'))
+    // Plain text prints as it reads, so nothing is said about the PDF.
+    expect(screen.queryByText(/The signed PDF prints these words as plain paragraphs/)).toBeNull()
+  })
+
+  it('Write shows the box alone, Read the signer’s view alone, and the typed words are kept through both', async () => {
+    open(ONE)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    const box = () => screen.getByLabelText('Library body (optional)') as HTMLTextAreaElement
+    fireEvent.change(box(), { target: { value: 'Typed words.' } })
+    expect(['Write', 'Both', 'Read'].map((name) => views().getByRole('button', { name }).getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+    fireEvent.click(views().getByRole('button', { name: 'Write' }))
+    expect(screen.queryByTestId('contract-book-add-read')).toBeNull()
+    fireEvent.click(views().getByRole('button', { name: 'Read' }))
+    await waitFor(() => expect(screen.getByTestId('contract-book-add-read').textContent).toContain('Typed words.'))
+    expect(box().parentElement!.style.display).toBe('none')
+    fireEvent.click(views().getByRole('button', { name: 'Both' }))
+    expect(box().value).toBe('Typed words.')
+    expect(box().parentElement!.style.display).toBe('block')
+  })
+
+  it('Edit: a paper kept as HTML reads as the signer reads it, and the form says the PDF prints it plain', async () => {
+    open(ONE, [doc({ book_body_html: '<h2>A heading</h2><p>Words with a <strong>bold</strong> one.</p>' })])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+    const read = screen.getByTestId('contract-book-edit-read')
+    expect(read.querySelector('h2')!.textContent).toBe('A heading')
+    expect(read.querySelector('strong')!.textContent).toBe('bold')
+    expect(screen.getByText('The signed PDF prints these words as plain paragraphs. A heading or a bold word shows on the signing page only.')).toBeTruthy()
+    // What is typed is never drawn as markup it did not hold: a script typed into the box does not run or show.
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: '<p>Kept.</p><script>window.x = 1</script>' } })
+    await waitFor(() => expect(read.textContent).toContain('Kept.'))
+    expect(read.querySelector('script')).toBeNull()
+  })
+})
+
+describe('what this save changes, before Save (punch list #459, step 4)', () => {
+  const edit = async (body: string, format = 'plain') => {
+    open(ONE, [doc({ book_body_html: body, book_body_format: format })])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+  }
+
+  it('says nothing until the words differ from the saved ones, then counts the paragraphs', async () => {
+    await edit('The first line of words stays here.\n\nA second paragraph.')
+    expect(screen.queryByTestId('contract-book-save-changes')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays there.\n\nA second paragraph.\n\nA third one.' } })
+    const note = await screen.findByTestId('contract-book-save-changes')
+    expect(note.textContent).toContain('This save changes the words: 1 paragraph changed, 1 added.')
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays here.\n\nA second paragraph.' } })
+    await waitFor(() => expect(screen.queryByTestId('contract-book-save-changes')).toBeNull())
+  })
+
+  it('See what this save changes marks the words that went and came, and reads who signed only then', async () => {
+    await edit('The first line of words stays here.\n\nA second paragraph.')
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays there.\n\nA second paragraph.' } })
+    const note = await screen.findByTestId('contract-book-save-changes')
+    expect(note.querySelector('del')).toBeNull()
+    fireEvent.click(within(note).getByRole('button', { name: 'See what this save changes' }))
+    expect(note.textContent).toContain('From the saved words to what you typed: 1 paragraph changed')
+    expect(note.querySelector('del')!.textContent).toBe('here.')
+    expect(note.querySelector('ins')!.textContent).toBe('there.')
+    await waitFor(() => expect(screen.getByTestId('contract-book-save-signers').textContent).toBe('Nobody has signed this paper yet.'))
+    fireEvent.click(within(note).getByRole('button', { name: 'Close what this save changes' }))
+    expect(note.querySelector('del')).toBeNull()
+    expect(calls.writes).toEqual([])
+  })
+
+  it('a change of format with the same words says the layout alone changes', async () => {
+    await edit('<p>One line.</p>', 'html')
+    const format = within(screen.getByRole('group', { name: 'Library body format' }))
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'One line.' } })
+    fireEvent.click(format.getByRole('button', { name: 'Plain text' }))
+    expect((await screen.findByTestId('contract-book-save-changes')).textContent).toContain('This save changes the layout only. The words read the same.')
+  })
+})
