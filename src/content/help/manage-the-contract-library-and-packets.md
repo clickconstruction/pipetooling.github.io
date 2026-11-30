@@ -73,6 +73,12 @@ The top says the paper's packet, the version that stands today and how many copi
 
 **Every version** lists each wording the paper has had, newest first. One line says what each save changed. **Open the words** shows that version's words. The version the paper says today is marked {{chip:green|stands today}}.
 
+Each version says how many copies carry it. The same line says how many are signed and how many still wait.
+
+{{button:outline|Who signed}} opens the names under that version. Each name has the day it was signed and its own **Open the PDF**.
+
+Sometimes the paper's words are newer than what people signed. The top of the page then says how many signed an earlier version. {{button:outline|See who signed earlier}} lists them.
+
 {{button:outline|See what changed}} shows what a save took out and what it added, a paragraph at a time. It compares the version with the one before it.
 
 A paragraph that mostly stayed the same shows once. The words taken out are struck through, and the words added are underlined.

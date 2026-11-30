@@ -35,6 +35,9 @@ export const PAPER_HISTORY_WORDS = {
   removedUnread: 'The copies taken back or deleted did not read, so they are not listed here.',
   /** Said under Every version while the paper's words today are in no row of its history. */
   todayNotKept: 'What the paper says today is not in its history yet. Its next save is kept.',
+  /** Under a version: opens who signed it, by name, with the day. */
+  whoSigned: 'Who signed',
+  closeWhoSigned: 'Close who signed',
 } as const
 
 /** The paper as the library holds it today. */
@@ -315,4 +318,84 @@ export function paperCopyCounts(copies: ReadonlyArray<PaperCopyLine>): { sent: n
     else signed += 1
   }
   return { sent: copies.length, signed, waiting, removed }
+}
+
+/** A version's copies as its own line says them: who signed it, who has yet to, and what was taken back. */
+export interface PaperVersionSigning {
+  /** Standing copies that are signed or received. */
+  signed: number
+  /** Standing copies that are out and not signed. */
+  waiting: number
+  /** Copies taken back or deleted, signed or not. */
+  removed: number
+  /** The standing copies that are signed or received, newest first: who, the day, and the copy whose PDF opens. */
+  signers: PaperCopyLine[]
+}
+
+/**
+ * Who signed one version (punch list #459, step 1; the owner's question of 2026-11-30, *for every version should we
+ * see who has signed it?*). Read from the lines the page already holds: a copy is tied to its version above, so this
+ * groups and counts, and reads nothing new. A copy that was taken back or deleted is counted apart, and names nobody:
+ * its paper is gone.
+ */
+export function paperVersionSigning(copies: ReadonlyArray<PaperCopyLine>, versionId: string): PaperVersionSigning {
+  const out: PaperVersionSigning = { signed: 0, waiting: 0, removed: 0, signers: [] }
+  for (const c of copies) {
+    if (c.versionId !== versionId) continue
+    if (c.removed) out.removed += 1
+    else if (c.state === 'waiting') out.waiting += 1
+    else {
+      out.signed += 1
+      out.signers.push(c)
+    }
+  }
+  return out
+}
+
+/** One signer whose signed copy carries a version that no longer stands. */
+export interface PaperEarlierSigner {
+  /** The copy that holds their signature. */
+  copyId: string
+  who: string
+  signer: string | null
+  /** *Version 2*: the wording they signed. */
+  version: string
+  signedOn: string
+  received: boolean
+}
+
+/** What the head of the page says when the wording is newer than what some people signed. */
+export interface PaperEarlierSigners {
+  /** *Version 4*: the wording that stands today. */
+  stands: string
+  /** How many signers hold a signed copy of the wording that stands. */
+  current: number
+  /** The signers whose newest signed copy carries an earlier wording, newest first. */
+  earlier: PaperEarlierSigner[]
+}
+
+const signerKey = (c: Pick<PaperCopyLine, 'who' | 'signer'>): string => `${c.who.trim().toLowerCase()}|${(c.signer ?? '').trim().toLowerCase()}`
+
+/**
+ * The signers of earlier wordings, for the note at the head of the page (punch list #459, step 1). A signer is who
+ * the copy went to, with who signs for them. One who signed an earlier version and then the one that stands is not
+ * listed: their newest signature is today's words. A copy changed for its send carries no version and is in neither
+ * count, since the page cannot say its words are older or newer. Null when no version stands or nobody is behind.
+ */
+export function paperEarlierSigners(versions: ReadonlyArray<PaperVersionLine>, copies: ReadonlyArray<PaperCopyLine>): PaperEarlierSigners | null {
+  const stands = versions.find((v) => v.standsToday)
+  if (!stands) return null
+  const titleOf = new Map(versions.map((v) => [v.id, v.title]))
+  const signed = copies.filter((c) => !c.removed && c.state !== 'waiting' && c.versionId != null && titleOf.has(c.versionId))
+  const current = new Set(signed.filter((c) => c.versionId === stands.id).map(signerKey))
+  const seen = new Set<string>()
+  const earlier: PaperEarlierSigner[] = []
+  // `copies` are newest first, so the first copy met for a signer is their newest.
+  for (const c of signed) {
+    const key = signerKey(c)
+    if (current.has(key) || seen.has(key)) continue
+    seen.add(key)
+    earlier.push({ copyId: c.id, who: c.who, signer: c.signer, version: titleOf.get(c.versionId!)!, signedOn: c.signedOn, received: c.state === 'received' })
+  }
+  return earlier.length === 0 ? null : { stands: stands.title, current: current.size, earlier }
 }
