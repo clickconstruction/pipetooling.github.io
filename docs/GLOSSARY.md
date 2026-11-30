@@ -7216,6 +7216,10 @@ A **send** (`document_builder_sends`, v2.8009) is a job's published sheet put on
 A **GC's picks** (v2.8860, punch list #404 step 10) are the levels a GC put each topic on while walking a builder on their own page, sent with the walk's last press, **Send these picks to** the company ([`gcPicks.ts`](../src/lib/documentBuilder/gcPicks.ts)).
 The picks set nothing: a row lands in `document_builder_picks` and the office reads it under **Picks sent to you** on the builder's Share side, *New* until someone opens it, and since v2.8948 a dev's Needs You says so, *A GC sent their picks* (`gc-picks-unread`, `needsYou/gcPicksUnread.ts`), with **Open the builder** opening that Share side and marking nothing read.
 **What a GC can do** is the builder's switch between **Look only**, how every builder starts, and **Look, then send their picks** (`document_builders.gc_picks`).
+A **GC's levels** (v2.9046, punch list #456 step 4) are a GC's picks made for one job, which wait on the office's answer: the picks' row keeps the job (`document_builder_picks.about_job_id`), and the newest picks for a job with no answer standing are the ones that wait ([`gcLevels.ts`](../src/lib/documentBuilder/gcLevels.ts)).
+An **answer** to a GC's levels is a row of `job_paper_level_answers`, **kept** with the levels as the office left them or **declined** with why, written by a dev or the controller through `job_paper_levels_decide`.
+A keep requires nothing of anyone, and the paper is required on the job afterwards.
+The **match** puts a GC's picks, made on the builder's topics and levels, onto the settings list a job's paper is built from, by key, and says each topic one side lacks ([`gcLevelsReview.ts`](../src/lib/documentBuilder/gcLevelsReview.ts)).
 A send reads **changed** when they opened an older revision and have not been told of the new one.
 A send never turns a page back on, a trade with no page gets one only from a send to that trade alone, and a send **taken off** leaves the trade's page.
 The one press for every trade that is ready reaches only a trade awarded on the job, and a trade asked and not awarded is sent to from its own row (v2.8192).

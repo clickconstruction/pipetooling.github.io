@@ -954,6 +954,11 @@ Since v2.8884 an open by someone outside also keeps `visitor`, a mark the link's
 `document_builder_link_opens` (v2.8187, `20261121190000_document_builder_link_opens.sql`) is one row an open of a link, read by `is_dev()` alone and written only by `document-builder-link` with the service role: an account by its id, someone with no account by the address, the browser and the device the open carried.
 `document_builder_picks` (v2.8851, `20261129052000_document_builder_picks.sql`) is one row a GC's picks sent from a walked builder on their own page, read by `is_dev()` alone and written only by `submit-portal-request` with the service role: no signed-in caller inserts, changes or deletes one.
 A dev marks one read through `document_builder_picks_mark_read`, once, and it refuses anyone not signed in, an archived account, a digital twin, a role that is not `dev` and training mode.
+`document_builder_picks.about_job_id` (v2.9046, `20261130072500_job_paper_level_answers.sql`) keeps the job a GC's picks were made for, stamped by a trigger from their send the moment they are sent, and no caller sets or changes it.
+`job_paper_level_answers` (v2.9046, the same migration) is one row each time the office answers the levels a GC picked for a job, kept or declined, read by `is_dev()` alone until the screen opens to the controller, an assistant and a Leader (punch list #456, step 5).
+No signed-in caller inserts, changes or deletes an answer: `job_paper_levels_decide` writes it.
+`job_paper_levels_decide` is a dev's and the controller's: it refuses anyone not signed in, an archived account, a digital twin, every other role, an assistant and a Leader among them, and training mode.
+A stricter proposal on a paper a job already requires is not narrowed by it: `job_paper_proposal_decide` stays with the office's four roles.
 `document_builders.gc_picks` (the same migration) says whether a GC may send picks from a builder.
 It is false until a dev switches it, under the table's own `is_dev()` update policy.
 Since v2.8194 the function writes one on every open and hands the newest twenty back to the builder's link card (`opens`).
