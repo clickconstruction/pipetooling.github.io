@@ -181,3 +181,5 @@ What step 1 found that the card did not say:
 - The list reads the newest 200 jobs that name a GC. A job older than that, or one with no GC, is found by step 2's box.
 
 Steps 2 to 8 are not built. Fifteen calls are answered and none is open.
+
+**Step 7, its first piece: the builder feeds a job's paper (v2.9049).** Under the Sub NDA's editor the card **On a job** has one press, **Use these words on jobs**. It makes a Contract library paper built from settings, or moves newly published words onto the one it made, a topic a setting and a level a level under the same keys. No migration. The builder holds no clause, so the paper's own words are still typed in Settings → Contracts and clauses, one wording a topic and a level, and a job cannot require the paper before that. Left of step 7: Publish feeding by itself and the job's page saying up front that a paper has no clause (7b), and a map of which wordings are written (7c).

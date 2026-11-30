@@ -102,9 +102,9 @@ export const JOB_FIRST_WORDS = {
   /** The line over the quiet press at the foot. */
   standardLead: 'The words every job starts from are set rarely, and apart from any job.',
   standardPress: 'Change the builder’s standard words',
-  /** On the standard words: what they are, and that no job's paper reads them yet. */
+  /** On the standard words: what they are, and how they reach a job's paper (the card **On a job**, #456 step 7). */
   standardTitle: 'The builder’s standard words',
-  standardNote: 'These words are what a GC walks on the builder’s link. They do not reach a job’s paper yet. A job’s paper is built from its Contract library entry.',
+  standardNote: 'These words are what a GC walks on the builder’s link. A job’s paper is built from its Contract library entry. The card On a job, under the editor, moves these words onto that entry.',
   /** The way back from the standard words. */
   back: 'Which job?',
 } as const
