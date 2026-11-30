@@ -625,6 +625,9 @@ export function AgreementsSendPaper({
             askSlot={ask.askSlot}
             seedRow={ask.seedRow}
             wordsSlot={wordsSlot}
+            // A company's first send has no row yet, so the window is handed what Read the paper shows: the library's
+            // words, or the words kept for this send. A copy that goes again is read from its own row.
+            paperWords={sendSource ? { body: step.wordsForSend ?? sendSource.signingBodyHtml, format: sendSource.signingBodyFormat } : null}
             siteSlot={
               // A copy that is out keeps the site it was sent for: only a new paper is asked.
               step.again ? null : (

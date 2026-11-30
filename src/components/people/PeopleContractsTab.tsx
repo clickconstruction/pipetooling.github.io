@@ -195,6 +195,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     note: string | null
     dashboard_prompt_after_clock_in?: boolean | null
     applied_contract_template_document_id: string | null
+    /** The wording of its paper the copy names (v2.8981): null when its words are in no version of the paper (finding 600). */
+    applied_text_version_id?: string | null
     applied_version_date: string | null
     contract_lineage_id: string
     lineage_version: number

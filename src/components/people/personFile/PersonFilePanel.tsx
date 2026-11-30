@@ -68,6 +68,8 @@ import { EMPTY_MARK_DRAFT, linesWithTheme, markIsProposed, markTargetOfLine, mar
 import { ScrollableTabStrip } from '../../ScrollableTabStrip'
 import { PHONE_TAB_FADE_SLACK_PX, PHONE_TAB_PEEK_PX } from '../../../lib/phoneLayout/phoneTabRows'
 import { phoneThumbPressesCss } from '../../../lib/phonePress'
+import { parkEntryDraft, parkedEntryDraftWords, takeEntryDraft, type EntryDraft, type ParkedEntryDrafts } from '../../../lib/people/personEntryDrafts'
+import { ValueSentence } from '../../valuesInPlace/ValuesInPlace'
 import { addMarks, keepMark, loadThemes, removeMark } from '../../../lib/legal/legalThemesIo'
 import { ThemeMarkPicker } from '../../legal/ThemeMarkPicker'
 import { PersonThemesView } from './PersonThemesView'
@@ -102,6 +104,8 @@ const HR_FILES_BUCKET = 'hr-files'
 const FACTS_THUMB_CSS = phoneThumbPressesCss('[data-person-file-facts]')
 /** The same for the row of views under it, whose tabs stood 36. */
 const VIEWS_THUMB_CSS = phoneThumbPressesCss('[data-person-file-views]')
+/** The composer a person's file opens on when no draft was set aside for them: shut, dated today, with nothing typed. */
+const FRESH_ENTRY_DRAFT = (todayYmd: string): EntryDraft<File, MarkDraft, AmendmentTarget> => ({ open: false, date: todayYmd, source: 'conversation', content: '', files: [], mark: EMPTY_MARK_DRAFT, targets: [] })
 const PEOPLE_FOLDER_WORDS = 'People'
 
 export type PersonFileView = 'timeline' | 'evidence' | 'narrative' | 'case' | 'themes' | 'matter'
@@ -328,6 +332,31 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   const [bulkSaving, setBulkSaving] = useState(false)
   const [lineMarkKey, setLineMarkKey] = useState<string | null>(null)
   const [lineMark, setLineMark] = useState<MarkDraft>(EMPTY_MARK_DRAFT)
+  /**
+   * The composer's draft stays with the person it was started on (punch list #315, the audit of 2026-11-20). The panel
+   * is not remounted when the roster opens another file, so words typed about one person stood in the composer on the
+   * next person's file. It is set aside in the render that first sees the other person, so it is never drawn there,
+   * and handed back when its own person's file opens again (`personEntryDrafts.ts`). Nothing is cleared.
+   */
+  const [draftOf, setDraftOf] = useState<{ id: string | null; name: string }>({ id: personId, name: personName })
+  const [parkedDrafts, setParkedDrafts] = useState<ParkedEntryDrafts<File, MarkDraft, AmendmentTarget>>(() => new Map())
+  if (draftOf.id !== personId) {
+    const kept = draftOf.id ? parkEntryDraft(parkedDrafts, draftOf.id, draftOf.name, { open: composerOpen, date: draftDate, source: draftSource, content: draftContent, files: pendingFiles, mark: entryMark, targets: draftTargets }) : parkedDrafts
+    const next = personId ? takeEntryDraft(kept, personId, FRESH_ENTRY_DRAFT(todayYmd)) : { draft: FRESH_ENTRY_DRAFT(todayYmd), kept }
+    setParkedDrafts(next.kept)
+    setComposerOpen(next.draft.open)
+    setDraftDate(next.draft.date)
+    setDraftSource(next.draft.source)
+    setDraftContent(next.draft.content)
+    setPendingFiles(next.draft.files)
+    setEntryMark(next.draft.mark)
+    setDraftTargets(next.draft.targets)
+    setDraftOf({ id: personId, name: personName })
+  } else if (draftOf.name !== personName) {
+    // The name can land after the id (the roster's read): keep the one the draft would be set aside under.
+    setDraftOf({ id: personId, name: personName })
+  }
+  const draftKeptElsewhere = parkedEntryDraftWords(parkedDrafts, personId ?? '')
   const [lineMarkSaving, setLineMarkSaving] = useState(false)
   const [removingMarkId, setRemovingMarkId] = useState<string | null>(null)
   const [removeWhy, setRemoveWhy] = useState('')
@@ -456,9 +485,8 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   }, [reloadStanding, changeKey])
 
   useEffect(() => {
+    // A pick names an entry of the person it was made on (v2.8082). It is set aside with that person's draft above.
     setStandingOpen(false)
-    // A pick names an entry of the person it was made on: it never follows the panel to another person's file (v2.8082).
-    setDraftTargets([])
   }, [personId])
 
   const reloadDocuments = useCallback(async () => {
@@ -1403,6 +1431,11 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
           </button>
         ) : null}
       </div>
+      {canWrite && draftKeptElsewhere ? (
+        <p data-testid="entry-draft-kept-elsewhere" style={{ margin: '0 0 0.75rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+          <ValueSentence text={draftKeptElsewhere} />
+        </p>
+      ) : null}
 
       {viewer.isDev && standingThemes.some((t) => (themeCounts.get(t.id) ?? 0) > 0) ? (
         <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.75rem' }} role="group" aria-label="Filter the line by theme" data-testid="timeline-theme-row">

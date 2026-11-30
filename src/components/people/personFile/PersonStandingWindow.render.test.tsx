@@ -34,17 +34,53 @@ const lastPayload = () => {
 describe('PersonStandingWindow (punch list #315, upgrade 4b)', () => {
   it('says what the person is now and lists the stretches, the newest first, with where each fact comes from', () => {
     show()
-    expect(screen.getByTestId('person-standing-now').textContent).toBe('Employee · since Jun 1, 2026 · still engaged')
-    const items = within(screen.getByRole('dialog', { name: 'Standing' })).getAllByRole('listitem')
     // One fact a line, the days apart from the words around them: each label, then its value alone.
-    const facts = (li: Element | undefined) => {
-      const cells = [...(li?.querySelectorAll('[data-value-lines] > span') ?? [])].map((c) => c.textContent)
+    const facts = (el: Element | undefined) => {
+      const cells = [...(el?.querySelectorAll('[data-value-lines] > span') ?? [])].map((c) => c.textContent)
       return cells.reduce<Record<string, string>>((acc, c, i) => (i % 2 === 0 ? acc : { ...acc, [cells[i - 1] ?? '']: c ?? '' }), {})
     }
+    // The head answers for today, a fact a line, where it read the kind and the days in one line (finding 585).
+    const head = screen.getByTestId('person-standing-now')
+    expect(facts(head)).toEqual({ Today: 'Employee', Since: 'Jun 1, 2026' })
+    expect([...head.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['Employee', 'Jun 1, 2026'])
+    const items = within(screen.getByRole('dialog', { name: 'Standing' })).getAllByRole('listitem')
     expect(facts(items[0])).toEqual({ As: 'Employee', 'First day': 'Jun 1, 2026', 'Last day': 'Still engaged', 'The fact comes from': 'How they were paid' })
     expect(facts(items[1])).toEqual({ As: 'Subcontractor', 'First day': 'Feb 1, 2026', 'Last day': 'May 31, 2026', 'The fact comes from': 'A signed paper · the February agreement' })
     // A day is a value by itself, never words inside a sentence.
     expect([...(items[1]?.querySelectorAll('[data-value="worked-out"]') ?? [])].map((b) => b.textContent)).toEqual(['Subcontractor', 'Feb 1, 2026', 'May 31, 2026'])
+  })
+
+  it('with no stretch covering today the head says so, then the one that ended last, with no day inside a sentence', () => {
+    show({ rows: [row('g1', 'employee', '2026-10-01', '2026-11-05')] })
+    const head = screen.getByTestId('person-standing-now')
+    expect([...head.querySelectorAll('[data-value-lines] > span')].map((c) => c.textContent)).toEqual(['Today', 'No stretch covers today', 'Last stretch', 'Employee', 'Its last day', 'Nov 5, 2026'])
+    expect([...head.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['Employee', 'Nov 5, 2026'])
+  })
+
+  it('each form says what its press adds to the person’s Timeline, before the press (finding 586)', () => {
+    show({ rows: [row('g1', 'subcontractor', '2026-02-01', '2026-05-31')] })
+    // No form is open: no line.
+    expect(screen.queryByTestId('person-standing-timeline-line')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Record a stretch…' }))
+    const line = () => screen.getByTestId('person-standing-timeline-line')
+    // Before a day is set it says the rule.
+    expect(line().textContent).toBe('A stretch adds a line to Pat Doe’s Timeline on its first day. Its last day adds a second.')
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2026-10-01' } })
+    expect(line().textContent).toBe('Recording it adds one line to Pat Doe’s Timeline, on its first day.')
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2026-11-05' } })
+    expect(line().textContent).toBe('Recording it adds two lines to Pat Doe’s Timeline, on its first day and on its last day.')
+    // The count is a value, drawn apart from the words.
+    expect(line().querySelector('[data-value="worked-out"]')?.textContent).toBe('two lines')
+    // It stands above the press it speaks of.
+    const submit = screen.getByRole('button', { name: 'Record the stretch' })
+    expect(line().compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    cleanup()
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Change to subcontractor…' }))
+    expect(line().textContent).toBe('Changing it adds one line to Pat Doe’s Timeline, on the day you set.')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'End the stretch…' }))
+    expect(line().textContent).toBe('Ending it adds one line to Pat Doe’s Timeline, on its last day.')
   })
 
   it('a stretch with a note says it on a line of its own', () => {

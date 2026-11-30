@@ -50,6 +50,20 @@ export type SubsJobGroup = {
   freeFixtures: SubsStage[]
 }
 
+/**
+ * The confirm of **Remove the window** (finding 592). It asked *Take Top Out off the board?*, naming the stage and
+ * no job, on a board that lists the same stage under every job of a site. The title names the job's line too. A row
+ * with no job behind it keeps the short question.
+ */
+export function removeWindowWords(stageName: string, jobWords: string | null): { title: string; message: string; confirmLabel: string } {
+  const job = (jobWords ?? '').trim()
+  return {
+    title: job ? `Take ${stageName} off the board for ${job}?` : `Take ${stageName} off the board?`,
+    message: 'The line item stays on the job. Its window is cleared and any order on it keeps its own dates.',
+    confirmLabel: 'Remove the window',
+  }
+}
+
 export type SubsTabCounts = {
   /** Stage rows: a window with no order behind it yet. */
   stagesOpen: number

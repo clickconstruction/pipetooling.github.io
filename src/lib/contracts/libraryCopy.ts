@@ -17,6 +17,7 @@
  * What is never copied here: a form, whose entry is one per form template and whose boxes live on its pages, and a
  * paper built from settings, which has clauses and no words of its own.
  */
+import { tagsWithoutCopyOf } from './copyOfTag'
 import { tagsWithoutKept } from './keptPaper'
 import { paperNameKey } from './libraryPressName'
 import { isSecrecyPaper, tagsWithoutSecrecy } from './secrecyTag'
@@ -103,7 +104,8 @@ export function copyDraft(row: LibraryCopySource, namesInPacket: ReadonlyArray<s
     body: row.book_body_html ?? '',
     format: row.book_body_format,
     audience: audienceOf(row.audience),
-    tags: tagsWithoutSecrecy(withoutKept),
+    // The tag that says where the first paper was itself copied from stays behind: a copy names the paper it was made from.
+    tags: tagsWithoutCopyOf(tagsWithoutSecrecy(withoutKept)),
     secrecy: false,
     canonicalUrl: (row.canonical_document_url ?? '').trim(),
     versionDate: '',
@@ -150,7 +152,7 @@ export function libraryPapersMatching<T extends Pick<LibraryCopySource, 'documen
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return [...rows]
   return rows.filter((r) => {
-    const hay = [r.document_name, ...tagsWithoutSecrecy(tagsWithoutKept(r.tags)), packetNameOf(r.template_id) ?? ''].join(' ').toLowerCase()
+    const hay = [r.document_name, ...tagsWithoutCopyOf(tagsWithoutSecrecy(tagsWithoutKept(r.tags))), packetNameOf(r.template_id) ?? ''].join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
 }

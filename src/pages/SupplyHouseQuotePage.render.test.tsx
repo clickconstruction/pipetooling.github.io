@@ -9,13 +9,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import SupplyHouseQuotePage from './SupplyHouseQuotePage'
 
 let mockToken = 'tok-1'
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>()
-  return { ...actual, useParams: () => ({ token: mockToken }) }
+  // An empty token is the bare `/q` route (finding 612): the path holds no key at all.
+  return { ...actual, useParams: () => (mockToken ? { token: mockToken } : {}) }
 })
 
 type FetchPlan = { get: { status: number; body?: unknown }; post?: { status: number; body?: unknown } }
@@ -53,6 +55,25 @@ afterEach(() => {
 })
 
 describe('SupplyHouseQuotePage render smoke', () => {
+  it('a link with its key cut off says so and asks the server nothing (finding 612)', async () => {
+    mockToken = ''
+    try {
+      plan = { get: { status: 200, body: openPage } }
+      renderWithProviders(<SupplyHouseQuotePage />)
+      expect(await screen.findByText('This link is missing its key. Please use the exact link we sent you.')).toBeTruthy()
+      expect(screen.queryByText('Price these parts')).toBeNull()
+      expect(vi.mocked(fetch)).not.toHaveBeenCalled()
+    } finally {
+      mockToken = 'tok-1'
+    }
+  })
+
+  it('the app has a page for the bare quote path, so a cut-off link reaches the line above (finding 612)', () => {
+    const app = readFileSync('src/App.tsx', 'utf8')
+    expect(app).toContain('<Route path="/q" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />')
+    expect(app).toContain('<Route path="/q/:token" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />')
+  })
+
   it('form: header, lines, per-ft hint on footage, footer names the silent extras and the save promise', async () => {
     plan = { get: { status: 200, body: openPage } }
     renderWithProviders(<SupplyHouseQuotePage />)

@@ -154,7 +154,7 @@ A banner on top says how many answers they owe us. It also says how many days th
 
 Each card has a coloured dot and one sentence. The sentence says where the stage stands.
 
-A card is headed by the part of the site and the stage. Two jobs on one part can have the same stage. Each of those cards also names its job.
+A card is headed by the part of the site and the stage. Two jobs on one part can have the same stage. Each of those cards also names its job. The ask and the hold note for those stages name the job too.
 
 | Dot | What it means |
 |---|---|
@@ -231,12 +231,16 @@ The office's Dashboard says when a customer owes us answers. The line names the 
 
 The decision to send the crew is a press, and your name goes on it. The office and the job's superintendent can press it. A superintendent presses it from the list in Job Mode.
 
+A stage needs its list first. A stage with no list shows the starter and no **Go or hold**. Start its list, and the press appears.
+
 1. Open the stage.
 2. Press {{button:outline|Go or hold}} at the bottom.
 3. Read what is still open.
 4. Press {{button:green|Go}} to send the crew for our first day.
 
 With something still open, the press reads **Go, on their promise**. The stage comes back to you the day before the crew leaves.
+
+Has our first day already passed? The panel says so. A Go then is a record for that day. Press **Hold** to move our start to a new day.
 
 To hold the stage instead:
 

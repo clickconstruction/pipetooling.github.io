@@ -44,6 +44,14 @@ The **Send for signature** window has two boxes above the email address.
 
 The paper keeps the name, the title and the address it went to. Sending again opens on the same name and title.
 
+## Read the paper before you send
+
+The window shows the email the signer will get. It can show the paper too.
+
+Press {{button:outline|Read the paper}} in the **Send for signature** window. The paper's words open under the button, as they will go. **Close the paper** puts them away.
+
+Nothing is sent and nothing is saved when you read it. A form has no such button, and neither has a paper that is a link alone.
+
 ## Change the words for one send
 
 Sometimes one company needs a few words changed that no one else should get. You can change the words of the one copy you are about to send.
@@ -55,6 +63,8 @@ Sometimes one company needs a few words changed that no one else should get. You
 5. Press **Send email**.
 
 Only that copy changes. The paper in the Contract library stays as it is.
+
+**Read the paper** then shows the changed words, so you can check them before you send.
 
 **Put the library's words back** undoes the change before you send. The paper's **History** in the Contract library lists the copy as words changed for this send.
 

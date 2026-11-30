@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const calls = vi.hoisted(() => ({
   writes: [] as Array<{ table: string; act: string; row?: Record<string, unknown> }>,
   rpcs: [] as string[],
+  rpcArgs: [] as Array<Record<string, unknown>>,
 }))
 
 vi.mock('../../lib/supabase', () => {
@@ -42,8 +43,9 @@ vi.mock('../../lib/supabase', () => {
         },
         select: () => chain({ data: [], error: null }),
       }),
-      rpc: (name: string) => {
+      rpc: (name: string, args: Record<string, unknown>) => {
         calls.rpcs.push(name)
+        calls.rpcArgs.push(args ?? {})
         return Promise.resolve({ data: null, error: null })
       },
     },
@@ -69,6 +71,7 @@ const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement
 beforeEach(() => {
   calls.writes.length = 0
   calls.rpcs.length = 0
+  calls.rpcArgs.length = 0
 })
 afterEach(() => cleanup())
 
@@ -99,13 +102,46 @@ describe('Make a copy', () => {
     fireEvent.change(box('Library body (optional)'), { target: { value: '<p>Shorter words.</p>' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(paperWrites()).toHaveLength(1))
-    expect(paperWrites()[0]).toMatchObject({ act: 'insert', row: { template_id: 't1', document_name: 'ZZ Test vendor secrecy, short', book_body_html: '<p>Shorter words.</p>', book_body_format: 'html', audience: 'sub', tags: ['vendors'], book_version_date: null, sequence_order: 2 } })
+    expect(paperWrites()[0]).toMatchObject({ act: 'insert', row: { template_id: 't1', document_name: 'ZZ Test vendor secrecy, short', book_body_html: '<p>Shorter words.</p>', book_body_format: 'html', audience: 'sub', tags: ['vendors', 'copy-of:d1'], book_version_date: null, sequence_order: 2 } })
     // No update, no delete and no rpc: the first paper is as it was.
     expect(calls.writes).toHaveLength(1)
     expect(calls.rpcs).toEqual([])
     expect(await screen.findByText('ZZ Test vendor secrecy, short is in the library, in ZZ Test outside companies.')).toBeTruthy()
     await waitFor(() => expect(screen.queryByTestId('contract-book-copy-lead')).toBeNull())
     expect(onSaved).toHaveBeenCalled()
+  })
+
+  it('a copy remembers the paper it came from: its row says so, its Tags box never shows the tag, and an edit keeps it', async () => {
+    renderWithProviders(ui([doc()]))
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy of ZZ Test vendor secrecy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(paperWrites()).toHaveLength(1))
+    expect(paperWrites()[0]!.row!.tags).toEqual(['vendors', 'copy-of:d1'])
+    cleanup()
+    calls.rpcs.length = 0
+    // The saved copy, back from the library's read, beside its first paper.
+    const copy = doc({ id: 'd2', document_name: 'ZZ Test vendor secrecy (copy)', sequence_order: 2, tags: ['vendors', 'copy-of:d1'] })
+    renderWithProviders(ui([doc(), copy, doc({ id: 'd3', document_name: 'ZZ Test orphan copy', sequence_order: 3, tags: ['copy-of:gone'] })]))
+    expect(Array.from(document.querySelectorAll('[data-copy-of]')).map((n) => n.textContent)).toEqual(['Copy of ZZ Test vendor secrecy', 'Copy of a paper no longer in the library'])
+    // The tag is not a chip.
+    expect(screen.queryByText('copy-of:d1')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test vendor secrecy (copy)' }))
+    expect(box('Tags (comma-separated)').value).toBe('vendors')
+    fireEvent.change(box('Tags (comma-separated)'), { target: { value: 'vendors, renewals, copy-of:typed-by-hand' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.rpcs).toEqual(['update_contract_book_entry']))
+    expect(calls.rpcArgs[calls.rpcArgs.length - 1]!.p_tags).toEqual(['vendors', 'renewals', 'copy-of:d1'])
+  })
+
+  it('a paper added by hand carries no such tag, even when one is typed', async () => {
+    renderWithProviders(ui([doc()]))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    fireEvent.change(box('Packet'), { target: { value: 't1' } })
+    fireEvent.change(box('Document name'), { target: { value: 'ZZ Test new paper' } })
+    fireEvent.change(box('Tags (comma-separated)'), { target: { value: 'vendors, copy-of:d1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(paperWrites()).toHaveLength(1))
+    expect(paperWrites()[0]!.row!.tags).toEqual(['vendors'])
   })
 
   it('leaves the kept tags and the Secrecy agreement tick behind, and says so', async () => {
@@ -118,7 +154,8 @@ describe('Make a copy', () => {
     expect((screen.getByRole('checkbox', { name: 'Secrecy agreement' }) as HTMLInputElement).checked).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(paperWrites()).toHaveLength(1))
-    expect(paperWrites()[0]!.row!.tags).toEqual(['vendors'])
+    // Neither the secrecy tag nor a kept tag is saved. The one tag the app adds says which paper it was copied from.
+    expect(paperWrites()[0]!.row!.tags).toEqual(['vendors', 'copy-of:d1'])
   })
 
   it('a name the packet already holds gets a number', () => {
