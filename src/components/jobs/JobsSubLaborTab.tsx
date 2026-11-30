@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { MoreHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { subPaymentTraceLines } from '../../lib/jobs/subPaymentMoveRemove'
+import { subSheetPressName } from '../../lib/jobs/subSheetPressName'
 import { supabase } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/jobs/jobFormatting'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
@@ -814,7 +815,7 @@ export default function JobsSubLaborTab({
                         </div>
                       </td>
                       <td style={{ padding: '0.5rem', verticalAlign: 'middle', position: 'relative' }} onClick={(e) => e.stopPropagation()}>
-                        <button type="button" aria-label="More" title="Edit · Print · Payment · Back-charge · Story · Lien waiver" onClick={() => setMenuJobId((cur) => (cur === job.id ? null : job.id))} style={{ border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', borderRadius: 4, width: 30, height: 26, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, lineHeight: 1 }}>
+                        <button type="button" aria-label={subSheetPressName('More', { sub: parties.label || job.assigned_to_name, jobNumber: job.job_number, jobName: job.job_ledger_id ? laborJobNamesByJobId[job.job_ledger_id] : null, address: job.address })} title="Edit · Print · Payment · Back-charge · Story · Lien waiver" onClick={() => setMenuJobId((cur) => (cur === job.id ? null : job.id))} style={{ border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', borderRadius: 4, width: 30, height: 26, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, lineHeight: 1 }}>
                           {/* v2.7168 · the Pipeline row's icon, centred by the button's own box: a typed ⋯ under the default button padding (13.6 px a side in a 30 px button) overflowed right and low. */}
                           <MoreHorizontal size={18} strokeWidth={2.25} aria-hidden="true" />
                         </button>

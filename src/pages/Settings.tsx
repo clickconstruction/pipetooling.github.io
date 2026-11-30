@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import {
   impersonationExitDisplayLabel,
+  impersonationExitPressName,
   impersonationExitTitle,
   impersonationSignedInAsDescription,
 } from '../lib/impersonationUiLabels'
@@ -1203,7 +1204,7 @@ export default function Settings() {
             type="button"
             onClick={handleBackToMyAccount}
             title={settingsImpersonationExitTitle}
-            aria-label="Back to your original signed-in account"
+            aria-label={impersonationExitPressName(settingsImpersonationExitLabel)}
             style={{
               padding: '0.35rem 0.75rem',
               background: 'var(--bg-amber-100)',
