@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -1162,9 +1162,9 @@ A preview that can differ from the real thing is worse than none.
 The owner's and a dev's Settings tab (the owner since v2.6753;
 `settings-what-the-team-sees`, beside What customers see;
 punch list #60) that lists every email a **user** could get as one person's week.
-The inventory is `src/lib/teamEmails.ts` — one row per team / internal row of the email catalog (25), each with when it goes out, who gets it (the sender's role gate, or the recipient list on Emails & reports), the filled sample subject, how it renders and where it is changed;
+The inventory is `src/lib/teamEmails.ts` — one row per team / internal row of the email catalog (34 since v2.8965), each with when it goes out, who gets it (the sender's role gate, or the recipient list on Emails & reports), the filled sample subject, how it renders and where it is changed;
 a guard test fails CI on a team email with no row.
-Role chips or a real person over the recipient lists, *Their week* / *By the email*, and each row opens into its sample: eleven build in the browser (`teamSampleEmails.ts`), the digests show through their function's own `preview` (**Show the real one**) and `test_send` (**Email me the real one**).
+Role chips or a real person over the recipient lists, *Their week* / *By the email*, and each row opens into its sample: thirty-three of the 34 build in the browser (`teamSampleEmails.ts`), the digests show through their function's own `preview` (**Show the real one**) and `test_send` (**Email me the real one**).
 A digest *renders live* once its renderer is lifted verbatim into a `_shared/<name>Email.ts` kernel — Money waiting first (v2.4161), one PR per digest from there, the last with v2.4182: all 25 rows render live.
 Since v2.6607 (punch list #255) the **Monday email** card sits at the top (`YourWeekEmailCard`, `weekEmailIo.ts`): a dev turns `your-week-email` on after a confirm and off at once, the last run's line, **Preview mine** and **Email me a test** for anyone with a Your week card (*No card for you yet* without), and the **Your week** row in the team's week (`TEAM_EMAILS`, the `your_week` real stream) shows the same preview and test.
 
@@ -5347,7 +5347,7 @@ A bill it cannot give a paper is a **hold** (`supply_bill_holds`: the app cannot
 **What we buy** (v2.7114, Materials → What we buy, `WhatWeBuyTab.tsx` over the kernel `whatWeBuy.ts`) adds the purchase view's lines up: a row is a part (a line's own `part_id`, else the house's number for it in `supply_part_codes`), or the house and its code where no part is matched, or the house and the words where the line prints no code;
 a charge line and a code marked *not a part* are **Charges**;
 a bill split across jobs gives each job its percent.
-Its second view, **Price over time** (v2.7116, `PriceOverTime.tsx` over `priceOverTime.ts`), is one row's purchases as points: the price for one through the pricing unit and the crosswalk's `unit_factor`, each of the three houses with the most lines in its own colour (`--house-series-1` to `-3`) and every other house the muted mark, the book's price (`material_part_prices`) as the dashed line, the last price paid at each house with its change since the purchase before, and the cheapest house of the last 90 days.
+Its second view, **Price over time** (v2.7116, `PriceOverTime.tsx` over `priceOverTime.ts`), is one row's purchases as points: the price for one of the book's units (`bookPriceEach` in `whatWeBuy.ts`, since v2.8926: the line's own pricing unit where the crosswalk's `unit_factor` is 1, and the printed price over the factor alone where it is not), each of the three houses with the most lines in its own colour (`--house-series-1` to `-3`) and every other house the muted mark, the book's price (`material_part_prices`) as the dashed line, the last price paid at each house with its change since the purchase before, and the cheapest house of the last 90 days.
 Since v2.8917 (punch list #298 PR 2b, the person's "Yes, by a press" of 2026-11-29) its card **The book** offers **Use $…** to the office roles, the last price paid at the card's own house when that bill is newer than the book's check day (`bookOffer` in [`bookOffer.ts`](../src/lib/materials/lines/bookOffer.ts)): the press files the bill's own line through `price_row_file` with the line's pricing unit and the crosswalk's factor, which is the whole divisor of the printed price and so stands in for the pricing unit when it is not 1 (`bookPriceFor`), a move past a quarter asks first, and the toast's **Undo** is `price_row_take_back`.
 Its third view, **What to stock** (v2.7118, `WhatToStock.tsx` over `whatToStock.ts`), ranks rows by **trips**: the separate days a row was bought in the last 30, 90 or 180 days, three or more to be listed, a return never a trip;
 a trip is **to the counter** when its bill carries a PO Generator code on the ledger or the whole bill is under $250, and a row whose trips are mostly on bigger bills reads *delivered*.
@@ -7275,6 +7275,7 @@ Since v2.8743 the site picker follows the part of a phone's screen that shows, i
 Since v2.8691 a paper's line says *printed on the paper* after its site when that box was ticked, on a company's own list and on Documents → Agreements (`paperSiteNote` in [`paperSite.ts`](../src/lib/addresses/paperSite.ts)).
 Since v2.8665 a site's papers show on each job at it, as **Papers for this site** on the job's Documents tab ([`JobDocumentsSitePapers.tsx`](../src/components/jobs/JobDocumentsSitePapers.tsx), [`sitePapers.ts`](../src/lib/addresses/sitePapers.ts)), and a company's own list of papers says a paper's site on its line.
 Since v2.8668 the Agreements tab's **Find by site…** asks the list for one site's papers, by the site's keys on the view's `site_address_key` (`AgreementsQuery.site`, `agreementsLedgerIo.ts`), and a line says its paper's site.
+Since v2.8961 it also finds the papers that name the picked address's development (`agreementsSiteOrFilter` in `agreementsLedger.ts`), and the line over the list names that development.
 Since v2.8669 a development's page has **Papers for this site** too: the papers that name the development or the address of a job or a bid in it ([`DevelopmentSitePapers.tsx`](../src/components/developments/DevelopmentSitePapers.tsx), `developmentSiteScope` in `sitePapers.ts`), drawn by the list the job's tab shares ([`SitePapersList.tsx`](../src/components/jobs/SitePapersList.tsx)).
 Since v2.8710 **The proof** sits under those lines ([`SiteProof.tsx`](../src/components/developments/SiteProof.tsx), [`siteProof.ts`](../src/lib/addresses/siteProof.ts)): it counts the companies that signed and the ones asked, and **Make the packet** opens the packet as it prints, each company with who signed and the day, our own people as a count, with **Print**, which keeps a copy under Sent copies as `site_proof_packet`.
 Since v2.8962 a lone job's Documents tab, a job in no development, draws **The proof** under its own **Papers for this site** with the job's address as the site and the job's GC, else its customer, as the client ([`JobDocumentsSitePapers.tsx`](../src/components/jobs/JobDocumentsSitePapers.tsx)), and a job in a development still has its packet on the development's page.

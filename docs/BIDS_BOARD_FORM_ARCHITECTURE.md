@@ -9,7 +9,7 @@ covers:
   - src/components/bids/BidFormModal.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 ---
 
 > **v2.7279 (after `mapped_at`) — the GC's difficulty chip:** `BidsBidBoardTab.tsx` reads `useGcDifficultyStandings(true)` once and draws `GcDifficultyChip` (*Rated N points*) beside the GC's name in the list row, the opened row's GC/Builder fact and the phone card, *Rate them* on the opened row only since v2.7296 (`docs/recent-features/v2.7279.md`, `v2.7296.md`, punch list #357).
@@ -113,7 +113,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | F3 | Destructure + derived | props 243–282, `form.values` 283–317, `form.setters` 318–352, gates/labels 353–358, service type 360–364 | ~120 | everything | `bidFormAutosave.test.ts` (labels, status line) | low | inline — shrinks as sections move |
 | F4 | Header | `bid-form-modal-header` 452–593 (Go/no-go 464–484, trade pill 487–511, project link + suggestion 517–571, ✕ 572–591); shell + `<style>` 401–451 | ~190 | `onOpenEvaluateChecklist`, `openServiceTypeSwitch`, `projects` | `projectNumberLabel.test.ts`; suggestion rule none | low | inline |
 | F5 | Hero + staff + trade | 605–686 (Project Name `bid-form-project-name`, Bid # role gate 630–646, Estimator / Account Man / Service Type) | ~80 | `bidFormFocus` ids; role gate | `bidFormFocus.test.ts` (id map + robot-gap doors; no render) | med (role gate) | inline |
-| F6 | Status & dates | 687–903: due date/time 690–755, sent panel or date + attestation 756–809, last contact 810–819, Win/Loss + loss capture + start date + Job 821–902 | 217 | parent attestation flow; `bidHasVersions`; `loggingContact`; outcome roll-up | `bidDateSentDisplay` untested; `bidLossCategories.test.ts`; `BidWonJobActions.render.test.tsx`; `BidGcSentPanel`/`BidLogContactControl` none | **high** (attestation, outcome) | partially extracted |
+| F6 | Status & dates | 687–903: due date/time 690–755, sent panel or date + attestation 756–809, last contact 810–819, Win/Loss + loss capture + start date + Job 821–902 | 217 | parent attestation flow; `bidHasVersions`; `loggingContact`; outcome roll-up | `bidDateSentDisplay.test.ts` (6, v2.8969: the day count and the line under **Bid Date Sent**); `bidLossCategories.test.ts`; `BidWonJobActions.render.test.tsx`; `BidGcSentPanel`/`BidLogContactControl` none | **high** (attestation, outcome) | partially extracted |
 | F7 | Location | 904–965 (address blur → `runDistanceAutoFill` 386–399, `distanceAutoStatus`) | ~62 | `distanceAutoStatus` also read by F8's `RobotReadinessLine` | `bidDistanceToOffice.test.ts` (mile math only; `computeBidDistanceToOffice` fallback + `runDistanceAutoFill` untested) | low | inline |
 | F8 | Files & links | 966–1041 (hardcoded Drive folders 972–981, plans/CT/submission `PasteButton`s, `BidPriceRequestsTable` 1007–1014, `RobotReadinessLine` 1017–1027, design date) | ~76 | flow targets `bid-form-plans-link`, `bid-form-count-tooling-link` | `BidPriceRequestsTable.render.test.tsx`; `RobotReadinessLine` none | low | partially extracted |
 | F9 | People | 1042–1299: primary `GcCard` 1044–1083, GC search/dropdown 1084–1211, `CustomerTermsBar`/`CustomerTermsModal` 1213–1222, `BidGcRecipientsRow` 1223–1251, project contact + submitted-to 1252–1298 | 258 | `changingPrimary`, terms state, `refreshDerivedDue`, parent dropdown state, 5 role checks | none (children untested) | med–high | partially extracted |
@@ -245,7 +245,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 - **Sent:** with versions → `BidGcSentPanel` (per-GC send records; writes the roll-ups itself — `bids.bid_date_sent` = first send, which a sync trigger also enforces server-side, and `bids.outcome` through `lib/bids/gcPacketOutcome.ts`; `onOutcomeRollupChanged` → `setOutcome` + `onOutcomeRollupPersisted`; `onRollupDateChanged` → parent `onGcRollupDateChanged`, which resets attestation and may offer the robot envelope); without → the hand-typed Bid Date Sent + an IIFE (782–807) deriving "Sent N days ago" and "Acknowledged by …" from `pendingAttestationForDate` / `pendingBidDateSentAttestation` / `editingBid.bid_date_sent_attested_by`.
 - **Last contact:** `BidLogContactControl` when editing (a contact is a ledger entry), raw `datetime-local` for New Bid.
 - **Win / Loss:** `OUTCOME_SEGMENTS`; Won/Lost locked (`perGcLocked` 829) when the bid has versions; Lost → `BidLossCategoryChips` + free text + nudge; Won → Start Date; editing → `BidWonJobActions` (its Job block carries the money line since v2.5647, the note atop).
-- **Tests:** `BidWonJobActions.render.test.tsx`, `bidLossCategories.test.ts`; `bidDateSentDisplay.ts` (29 lines), the attestation IIFE, `BidGcSentPanel` (443) and `BidLogContactControl` (187) have none.
+- **Tests:** `BidWonJobActions.render.test.tsx`, `bidLossCategories.test.ts`; `bidDateSentDisplay.test.ts` (6, since v2.8969: `calendarDaysSinceSentDay` and `sentDayLine`, with `normalizeBidDateInput` and `bidAttestationDisplayName` called by no test); the attestation IIFE, `BidGcSentPanel` (443) and `BidLogContactControl` (187) have none.
 - **Approach:** Stage A the attestation line and the lock rule first; then `BidFormStatusDates` owning `dueTimeOpen` + `bidHasVersions` (effect 216–231 moves with it) and receiving `setLoggingContact`.
 
 ### F7 Location / F8 Files & links
@@ -305,7 +305,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | Job-account flow merge | `bidFlowFactsFor` 391–395 | `mergeJobAccountFlowFacts` in `bidBoardJobAccounts.ts` + test |
 | Board link list | 767–771 | `bidArtifactLinks(bid)` + test |
 | Maps URL | 183–185, form 916 | reuse `googleMapsSearchUrl` (`lib/jobs/jobAddressUrls.ts`, tested) — no new kernel |
-| Date-sent attestation line | form IIFE 782–807 | `bidDateSentAttestationLine({ input, serverSent, attestedBy, pending })` in `lib/bidDateSentDisplay.ts` + its first test file |
+| Date-sent attestation line | form IIFE 782–807 | `bidDateSentAttestationLine({ input, serverSent, attestedBy, pending })` in `lib/bidDateSentDisplay.ts` + a case in its test file (`bidDateSentDisplay.test.ts`, there since v2.8969) |
 | Won/Lost lock | form 829 | `outcomeSegmentLocked(seg, outcome, hasVersions, editing)` + test |
 | Form role gates | 355, 634–643, 1075, 1138, 1227, 1229, 1245 | `bidFormRoleGates(myRole)` → `{ canEditBidNumber, canManageGcs, canEditTerms }` + test |
 | Customer search filter | 1170–1176, 1202–1205 | `filterCustomersForGcSearch(customers, query)` + test (compute once) |
@@ -313,14 +313,14 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | Derived-due normalize | `refreshDerivedDue` 379–381 | `derivedDueToForm(row)` (the `slice(0, 5)`) + test |
 | Row → form load | `bidRowToFormValues` (`useBidEditForm.ts` 134–172) | test only (money strings `bid_value`/`agreed_value`/`profit`, `slice(0,5)` time, datetime-local) |
 
-**Already extracted (do not re-extract):** `compareBidsForBidBoardDueDate` / `…PendingRecency`, `bidSentCounts` / `scopeLabel`, `bidBoardDateCells`, `bidBoardJobLinks`, `bidBoardBudgetChips`, `gcPackets` (`perGcSentSummary`), `bidBoardEmptyBidValueAlert`, `bidFormatting`, `formatBidDueTime`, `bidContactInfo`, `ledgerDisplayPrefixes`, `robotRowState`, `bidBoardNotesUnreadCounts`, `bidBoardHoverStore`, `bidFlow`, `bidFlowLanding`, `bidBoardJobAccounts`, `bidBoardWeeklySentStats`, `bidLossCategories`, `bidGcRecipients`, `bidRoomState`, `bidFormAutosave`, `bidFormFocus`, `bidDistanceToOffice`, `itbLinks`, `projectNumberLabel`, `unifiedJobBidSearch`, `filterBidsForPicker` (not yet adopted here) — all have test files (but `unifiedJobBidSearch.test.ts` never calls `getBidServiceTypeTag`, the one function the form uses). Untested but extracted: `submissionSections`, `userBidNotesReadState`, `bidDateSentDisplay`, `subcontractorLikeRole`, `openInExternalBrowser`, and the hooks `useBidFlowFacts`, `useBidFlowReview`, `useBidBoardJobAccountStrips`, `useCustomerTermsWarning`, `useNarrowViewport660`, `useBidEditForm`.
+**Already extracted (do not re-extract):** `compareBidsForBidBoardDueDate` / `…PendingRecency`, `bidSentCounts` / `scopeLabel`, `bidBoardDateCells`, `bidBoardJobLinks`, `bidBoardBudgetChips`, `gcPackets` (`perGcSentSummary`), `bidBoardEmptyBidValueAlert`, `bidFormatting`, `formatBidDueTime`, `bidContactInfo`, `ledgerDisplayPrefixes`, `robotRowState`, `bidBoardNotesUnreadCounts`, `bidBoardHoverStore`, `bidFlow`, `bidFlowLanding`, `bidBoardJobAccounts`, `bidBoardWeeklySentStats`, `bidLossCategories`, `bidGcRecipients`, `bidRoomState`, `bidFormAutosave`, `bidFormFocus`, `bidDistanceToOffice`, `itbLinks`, `projectNumberLabel`, `unifiedJobBidSearch`, `filterBidsForPicker` (not yet adopted here), `bidDateSentDisplay` (since v2.8969) — all have test files (but `unifiedJobBidSearch.test.ts` never calls `getBidServiceTypeTag`, the one function the form uses). Untested but extracted: `submissionSections`, `userBidNotesReadState`, `subcontractorLikeRole`, `openInExternalBrowser`, and the hooks `useBidFlowFacts`, `useBidFlowReview`, `useBidBoardJobAccountStrips`, `useCustomerTermsWarning`, `useNarrowViewport660`, `useBidEditForm`.
 
 ---
 
 ## Recommended extraction order (value ÷ risk)
 
 1. **Board buckets kernel** (Stage A) — `bidBoardBuckets.ts`: buckets + pill map + cap math + parity test, with search through the existing `filterBidsForPicker` (~60 lines out, ~150 lines of tests). Every later board move takes buckets as props.
-2. **Form small kernels** (Stage A) — role gates, attestation line, Won/Lost lock, customer filter, project suggestion, derived-due (~60 lines out); gives `bidDateSentDisplay` its first test (the parent's R14 attestation write rules stay untested).
+2. **Form small kernels** (Stage A) — role gates, attestation line, Won/Lost lock, customer filter, project suggestion, derived-due (~60 lines out); adds the attestation line to `bidDateSentDisplay`'s tests, its first test file having landed in v2.8969 (the parent's R14 attestation write rules stay untested).
 3. **Board small kernels** (Stage A) — staff lines, robot icon action, job-account flow merge, artifact links, maps URL (~50 lines out).
 4. **`BidCopyBidDialog`** (Stage B) — 215 lines out, one owned state, `onClose` + two parent callbacks.
 5. **`BidBoardDueLegend` + table head** (Stage B) — ~130 lines out, no parent state (the head takes `robotKeyButton` / `robotReadiness` as props).
