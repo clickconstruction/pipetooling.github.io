@@ -2395,6 +2395,8 @@ export const EDGE_FUNCTIONS: string[] = [
   "sign-bid-room",
   "sign-job-contract",
   "sign-owner-records",
+  "signing-code",
+  "signing-code-open",
   "statement-round-email-dispatch",
   "street-view-preview",
   "stripe-invoice-agreed-write-down",

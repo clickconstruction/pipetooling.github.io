@@ -3,7 +3,7 @@
 ---
 file: EDGE_FUNCTIONS.md
 type: API Reference
-purpose: Complete API documentation for all 204 Supabase Edge Functions
+purpose: Complete API documentation for all 206 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
 last_updated: 2026-11-30
 estimated_read_time: 20-25 minutes
@@ -11,7 +11,7 @@ difficulty: Intermediate
 
 runtime: "Deno (TypeScript)"
 authentication: "In-function JWT / signature / cron-secret validation for most functions (see Overview for the two gateway-verified exceptions)"
-total_functions: 204
+total_functions: 206
 
 key_sections:
   - name: "Functions"
@@ -174,6 +174,8 @@ when_to_read:
    - [get-contract-for-signer](#get-contract-for-signer)
    - [accept-contract](#accept-contract)
    - [send-contract-for-signature](#send-contract-for-signature)
+   - [signing-code](#signing-code)
+   - [signing-code-open](#signing-code-open)
    - [get-contract-signing-link-for-self](#get-contract-signing-link-for-self)
    - [open-contract-form-pdf](#open-contract-form-pdf)
    - [person-paper-pdf](#person-paper-pdf)
@@ -3602,6 +3604,50 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 ---
 
 > **v2.6080 — redeploy only**: bundles [`_shared/contractSigningEmail.ts`](../supabase/functions/_shared/contractSigningEmail.ts), whose link line and reach line write their small print in `#5e6d7c` (was `#8a97a6`) and whose wordmark takes the copper `#9a5b2b` (punch list #199, the portal's colours since v2.6067). What it sends is otherwise unchanged; redeploy after merge so the bundle matches the repo.
+
+### signing-code
+
+**Purpose**: A signing code, for whoever shows it (punch list #458, step 4, v2.9071). One code is for one Contract library paper and one site. Anyone who scans it types who they are and gets a paper of their own ([signing-code-open](#signing-code-open)). The rules are [`_shared/signingCode.ts`](../supabase/functions/_shared/signingCode.ts) and the work is [`_shared/signingCodeDesk.ts`](../supabase/functions/_shared/signingCodeDesk.ts), run under vitest over a made-up database.
+
+**Endpoint**: `POST /functions/v1/signing-code` · **Auth**: staff JWT validated in-body. An archived account is refused first (`refuseArchivedCaller`), then anyone but the four roles that send a paper, and a training account or a digital twin, in `send-contract-for-signature`'s own words (`signingCodeCallerRefusal`). **Body**, by `action`:
+
+- `make`: `{ book_document_id, site_development_id? | site_address_key? + site_address?, public_origin?, kind?, ends_at?, paper_cap? }` → `{ ok, code_id, kind, url, ends_at, paper_cap, document_name }`. `url` is the public page with the token (`/contract/code?c=…`). The row keeps only the token's SHA-256, so the address is handed back once. A window's code (the default) lives one hour and makes 25 papers, and the window code the caller showed before, still working, is ended first. `kind: 'print'` makes a code to be printed, with `ends_at` (at least ten minutes off, at most 90 days out) and `paper_cap` (1 to 500) from its maker, and ends no other code. Any paper a send can send is taken: words, a form, or a link. Refused: a paper that is gone (404), a paper with nothing to sign, one built from a job's settings or one held for a blank (400), a site that names both a development and an address or half of one (400), a printed code with no end or no limit in range (400), and a paper with a blank the site or the company fills that has no value for this site (`400 { code: 'blanks', missing }`, the keys for the window to word).
+- `end`: `{ code_id }` → `{ ok }`. Ends a code the caller showed. Ending twice is the same as once, and another person's code is left alone.
+- `witness`: `{ code_id }` → `{ ok, witnessed }`. Writes the caller and the moment on every signed paper off a code they showed that has no witness yet (`witnessed_by`, `witnessed_at`). 403 for a code someone else showed.
+
+**Required secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`. Optional `ESTIMATE_PUBLIC_ORIGIN`, the origin of a link when the page sends none.
+
+**Gateway**: `verify_jwt = false` in [`supabase/config.toml`](../supabase/config.toml).
+
+**Tables**: writes `signing_codes` and the two witness columns of `person_contract_documents` with the service role (migration [`20261130210442`](./migrations/20261130210442_signing_codes.md)). Reads `users` and `contract_template_documents`.
+
+---
+
+### signing-code-open
+
+**Purpose**: A signing code, opened by whoever scanned it (punch list #458, step 4, v2.9071). Public: the code's token is the only key, and the page that calls it has no session. The work is [`_shared/signingCodeOpen.ts`](../supabase/functions/_shared/signingCodeOpen.ts).
+
+**Endpoint**:
+
+- `GET /functions/v1/signing-code-open?token=<token>` → `{ company, shown_by, document_name, document_name_es, asks_title }`: our company, the name of whoever showed the code, the paper's name, and whether the paper prints the signer's title. It carries no site, no job, no customer, no count and no id, and writes nothing.
+- `POST /functions/v1/signing-code-open` with `{ token, name, title?, company?, email?, mobile?, public_origin? }` → `{ ok, accept_url }`: the walk-up's own signing link, to [get-contract-for-signer](#get-contract-for-signer)'s page.
+
+**Behavior**:
+
+- A code that ended, a code whose hour is up, a token nobody made, a paper that is gone, and a code whose maker is archived or may no longer send a paper all answer `410 { code: 'ended' }`, which names nothing.
+- `400 { code: 'bad_entry', box }` names the box to fix: `name`, `reach` (neither an email nor a mobile), `email`, `mobile`, or `title` for a paper that prints the signer's title.
+- The same name with the same email or mobile on the same code is handed the paper it started, on a fresh link, and takes no second seat. A signed one answers `409 { code: 'already_signed' }`. Another name beside the same address is another person and gets a paper of their own, so two people can sign one after the other on one phone.
+- A new paper takes a seat first through `signing_code_take_seat`, so two scans at once never pass the cap: `409 { code: 'full' }`.
+- The paper is a party's paper that is already out, with the library's words, form or link as they stand, the code's site with the print off, a 14-day link, and whoever showed the code as `link_made_by`, so [accept-contract](#accept-contract) tells them when it is signed.
+- A typed company is filed under a customer, a supply house or a trade company only when the cleaned names are equal and exactly one record has that name, under that company's own contact. Anyone else is filed under their own contact, placed by their address or number as mail and texts place one (`email_place_address`, `quo_place_number`). The answer never says which.
+- A paper with nothing to sign, or with a blank that has no value for the code's site, answers `409 { code: 'paper_not_ready' }` and never says why. The blanks are read through [`_shared/signingCodeBlanks.ts`](../supabase/functions/_shared/signingCodeBlanks.ts), which composes `blanksIn`, `blankValuesNow` and `paperBlanksFrom`, the rule the signer's page uses.
+- One address is held to 30 presses a minute for each running copy of the function (`429`).
+
+**Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Optional `ESTIMATE_PUBLIC_ORIGIN`.
+
+**Gateway**: `verify_jwt = false` in [`supabase/config.toml`](../supabase/config.toml).
+
+---
 
 ### person-paper-pdf
 

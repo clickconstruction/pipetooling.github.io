@@ -1183,3 +1183,11 @@ verify_jwt = false
 # like get-job-contract — no session.
 [functions.job-rating]
 verify_jwt = false
+
+# A signing code (punch list #458): signing-code is the office's own (make, end, witness) and checks the caller's JWT
+# itself, as the other senders do. signing-code-open is the public page's: the code's token is the only key.
+[functions.signing-code]
+verify_jwt = false
+
+[functions.signing-code-open]
+verify_jwt = false
