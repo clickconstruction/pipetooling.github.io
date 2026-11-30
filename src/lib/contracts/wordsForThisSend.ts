@@ -13,6 +13,7 @@
  * The words keep the library paper's format: the editor shows them as the library's own editor does.
  */
 import { type ContractBodyFormat, normalizeContractBodyForSave } from '../contractBodyFormat'
+import type { QuickSendPlan, QuickSendSource } from '../contractsQuickSend'
 
 export const WORDS_FOR_THIS_SEND = {
   press: 'Change the words for this send only',
@@ -57,4 +58,27 @@ export function wordsKeptForThisSend(libraryWords: string | null | undefined, ty
  */
 export function sourceWithWordsForThisSend<T extends { signingBodyHtml: string | null }>(source: T, words: string | null): T {
   return words == null ? source : { ...source, signingBodyHtml: words }
+}
+
+/** A send's source that is a Contract library paper. */
+export type BookSendSource = Extract<QuickSendSource, { kind: 'book' }>
+
+/**
+ * The source whose words a send may change: a library paper with words of its own. Null for a form, whose boxes are
+ * its pages, for a paper that is a link alone, and for a paper only a person's copy holds.
+ */
+export function changeableSendSource(source: QuickSendSource | null | undefined, isForm: boolean): BookSendSource | null {
+  if (!source || source.kind !== 'book' || isForm) return null
+  return trimmed(source.signingBodyHtml) ? source : null
+}
+
+/**
+ * The plan a send follows once words are kept for it. A send that writes its own row writes it with those words. A
+ * send that would reuse the person's unsigned copy fills that same copy with them, so no second row is made. With
+ * nothing kept, and for a plan with nothing to send, the plan is handed back as it was.
+ */
+export function planWithWordsForThisSend(plan: QuickSendPlan, source: BookSendSource, words: string | null): QuickSendPlan {
+  if (words == null || plan.kind === 'no-content') return plan
+  const changed = sourceWithWordsForThisSend(source, words)
+  return plan.kind === 'insert' ? { kind: 'insert', source: changed } : { kind: 'fill', docId: plan.docId, source: changed }
 }

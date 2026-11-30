@@ -9,6 +9,7 @@
  * there, and takes someone on no list. An outside party's paper is written only at Send: its contact is found, a typed
  * signer is kept with the company when the office says so, and the row is filed under the party's stored name.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -26,6 +27,8 @@ const io = vi.hoisted(() => ({
   facts: [] as string[],
   /** What a party's send did, in order. */
   party: [] as string[],
+  /** The words each written row carried. */
+  words: [] as string[],
   customers: [] as Array<{ id: string; name: string }>,
   /** What a customer search throws, when it fails. */
   failSearch: null as unknown,
@@ -76,7 +79,8 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     return { target: { personName, documentName }, initialEmail: 'bryce@example.com', personId: null, sender: null }
   },
   readSenderFacts: async () => ({ name: 'Grace Hale', email: 'grace@example.com' }),
-  materializeQuickSendRow: async (pending: { personName: string; documentName: string; plan: { kind: string }; party?: { contactId: string; name: string } }) => {
+  materializeQuickSendRow: async (pending: { personName: string; documentName: string; plan: { kind: string; source?: { signingBodyHtml: string | null } }; party?: { contactId: string; name: string } }) => {
+    io.words.push(pending.plan.source?.signingBodyHtml ?? '-')
     io.party.push(`wrote ${pending.plan.kind} ${pending.personName} · ${pending.documentName} · ${pending.party?.name}`)
     return 'party-row'
   },
@@ -86,7 +90,9 @@ vi.mock('../contracts/ContractSendWindow', () => ({
   ContractSendWindow: (p: {
     again?: boolean
     docId: string | null
-    quickSendPlan?: { kind: string } | null
+    quickSendPlan?: { kind: string; docId?: string; source?: { signingBodyHtml: string | null } } | null
+    wordsSlot?: ReactNode
+    wordingAsk?: unknown
     target: { personName: string; documentName: string } | null
     initialEmail: string
     initialSignerName?: string
@@ -101,6 +107,9 @@ vi.mock('../contracts/ContractSendWindow', () => ({
       <button type="button" onClick={() => p.onSent({ docId: 'new', emailed: true, planKind: p.quickSendPlan?.kind ?? null })}>
         fake send
       </button>
+      {/* Change 6: the window draws the caller's block, and its plan carries the words that go. */}
+      {p.wordsSlot ? <div data-testid="send-window-words-slot">{p.wordsSlot}</div> : null}
+      <span data-testid="send-window-plan-words" hidden>{`${p.quickSendPlan?.kind}|${p.quickSendPlan?.docId ?? '-'}|${p.quickSendPlan?.source?.signingBodyHtml ?? '-'}|ask ${p.wordingAsk ? 'yes' : 'no'}`}</span>
       {p.preparePartyPaper ? (
         <button
           type="button"
@@ -150,6 +159,7 @@ beforeEach(() => {
   ]
   io.facts = []
   io.party = []
+  io.words = []
   io.customers = []
   io.failSearch = null
   io.found = null
@@ -536,3 +546,58 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     for (const c of Array.from(picker.querySelectorAll<HTMLButtonElement>('[role="group"] button'))) expect(c.style.minHeight).toBe('')
   })
 })
+
+describe('Change the words for this send only (the contract editor’s change 6)', () => {
+  const planWords = () => screen.getByTestId('send-window-plan-words').textContent
+  async function toPerson(name: RegExp) {
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Subcontractor Handbook/ }))
+    fireEvent.click(await screen.findByRole('button', { name }))
+    await screen.findByTestId('send-window')
+  }
+  const keepWords = (words: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Change the words for this send only' }))
+    fireEvent.change(screen.getByLabelText('The words for this send'), { target: { value: words } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep these words' }))
+  }
+
+  it('a new send of a library paper: the kept words ride the plan, and putting the library’s back takes them off', async () => {
+    await toPerson(/^Bryce Tolland/)
+    expect(planWords()).toBe('insert|-|<p>Rules</p>|ask no')
+    keepWords('<p>Rules for Bryce alone</p>')
+    expect(planWords()).toBe('insert|-|<p>Rules for Bryce alone</p>|ask no')
+    expect(screen.getByText('This copy goes with words changed for this send.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Put the library’s words back' }))
+    expect(planWords()).toBe('insert|-|<p>Rules</p>|ask no')
+  })
+
+  it('is not offered for a copy that is already out, which is not rewritten here', async () => {
+    await toPerson(/^Priya Nair/)
+    expect(screen.queryByTestId('send-window-words-slot')).toBeNull()
+    expect(planWords()).toContain('reuse|d9|')
+  })
+
+  it('is not offered for a form', async () => {
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^W-9/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Bryce Tolland/ }))
+    await screen.findByTestId('send-window')
+    expect(screen.queryByTestId('send-window-words-slot')).toBeNull()
+  })
+
+  it('a company’s paper: the row is written at Send with the kept words', async () => {
+    renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Subcontractor Handbook/ }))
+    await screen.findByRole('dialog', { name: 'Send Subcontractor Handbook: who is it with?' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Someone not in any list/ }))
+    await screen.findByTestId('send-window-party')
+    keepWords('<p>Rules for this company alone</p>')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.words).toEqual(['<p>Rules for this company alone</p>']))
+    expect(io.party.some((l) => l.startsWith('wrote insert '))).toBe(true)
+  })
+})
+

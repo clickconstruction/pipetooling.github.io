@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The HTML cases need a document: with none, the sanitizer keeps the words and drops every tag.
 import { describe, expect, it } from 'vitest'
-import { sourceWithWordsForThisSend, wordsForThisSendChanged, wordsForThisSendRefusal, wordsKeptForThisSend } from './wordsForThisSend'
+import { changeableSendSource, planWithWordsForThisSend, sourceWithWordsForThisSend, wordsForThisSendChanged, wordsForThisSendRefusal, wordsKeptForThisSend } from './wordsForThisSend'
 
 // Every name here is made up.
 describe('wordsForThisSendChanged', () => {
@@ -45,5 +45,37 @@ describe('sourceWithWordsForThisSend', () => {
   })
   it('hands the source back untouched with nothing kept', () => {
     expect(sourceWithWordsForThisSend(source, null)).toBe(source)
+  })
+})
+
+describe('changeableSendSource', () => {
+  const book = { kind: 'book' as const, appliedTemplateDocumentId: 'p1', signingBodyHtml: 'Words.', signingBodyFormat: 'plain', canonicalDocumentUrl: null }
+  it('is a library paper with words of its own', () => {
+    expect(changeableSendSource(book, false)).toBe(book)
+  })
+  it('is never a form, a link alone, a paper only a copy holds, or nothing', () => {
+    expect(changeableSendSource(book, true)).toBeNull()
+    expect(changeableSendSource({ ...book, signingBodyHtml: ' ', canonicalDocumentUrl: 'https://example.test/p.pdf' }, false)).toBeNull()
+    expect(changeableSendSource({ kind: 'person', signingBodyHtml: 'Words.', signingBodyFormat: 'plain', canonicalDocumentUrl: null }, false)).toBeNull()
+    expect(changeableSendSource(null, false)).toBeNull()
+  })
+})
+
+describe('planWithWordsForThisSend', () => {
+  const book = { kind: 'book' as const, appliedTemplateDocumentId: 'p1', signingBodyHtml: 'Words.', signingBodyFormat: 'plain', canonicalDocumentUrl: null }
+  const changed = { ...book, signingBodyHtml: 'Words for them alone.' }
+  it('hands the plan back with nothing kept', () => {
+    const plan = { kind: 'insert' as const, source: book }
+    expect(planWithWordsForThisSend(plan, book, null)).toBe(plan)
+  })
+  it('a send that writes its own row writes it with the kept words', () => {
+    expect(planWithWordsForThisSend({ kind: 'insert', source: book }, book, 'Words for them alone.')).toEqual({ kind: 'insert', source: changed })
+    expect(planWithWordsForThisSend({ kind: 'fill', docId: 'd1', source: book }, book, 'Words for them alone.')).toEqual({ kind: 'fill', docId: 'd1', source: changed })
+  })
+  it('a send that would reuse the unsigned copy fills that same copy, and makes no second row', () => {
+    expect(planWithWordsForThisSend({ kind: 'reuse', docId: 'd9' }, book, 'Words for them alone.')).toEqual({ kind: 'fill', docId: 'd9', source: changed })
+  })
+  it('a plan with nothing to send stays as it is', () => {
+    expect(planWithWordsForThisSend({ kind: 'no-content' }, book, 'Words.')).toEqual({ kind: 'no-content' })
   })
 })
