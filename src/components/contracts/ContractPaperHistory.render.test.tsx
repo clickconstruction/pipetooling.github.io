@@ -488,3 +488,33 @@ describe('who signed each version (punch list #459, step 1)', () => {
     expect(db.writes).toEqual([])
   })
 })
+
+describe('who signed the words a save is about to change (punch list #459, step 4)', () => {
+  it('the Edit form counts the signers before Save, and names them on a press', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test vendor secrecy' }))
+    fireEvent.change(await screen.findByLabelText('Library body'), { target: { value: '<p>Second words, with more.</p>' } })
+    const note = await screen.findByTestId('contract-book-save-changes')
+    fireEvent.click(within(note).getByRole('button', { name: 'See what this save changes' }))
+    const signers = screen.getByTestId('contract-book-save-signers')
+    await waitFor(() => expect(signers.textContent).toContain('1 person signed the words before this save. They keep the words they signed. Each signed copy says which version it carries.'))
+    fireEvent.click(within(signers).getByRole('button', { name: 'See who signed' }))
+    const list = screen.getByTestId('contract-book-save-signers-list')
+    expect(list.textContent).toContain('ZZ Test Person')
+    expect(list.textContent).toContain('signed Version 2 on Nov 6, 2026')
+    expect(db.writes).toEqual([])
+  })
+
+  it('a read that fails says why and offers Try again', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test vendor secrecy' }))
+    fireEvent.change(await screen.findByLabelText('Library body'), { target: { value: '<p>Second words, with more.</p>' } })
+    db.fail = true
+    fireEvent.click(within(await screen.findByTestId('contract-book-save-changes')).getByRole('button', { name: 'See what this save changes' }))
+    const signers = screen.getByTestId('contract-book-save-signers')
+    expect((await within(signers).findByRole('alert')).textContent).toContain('permission denied')
+    db.fail = false
+    fireEvent.click(within(signers).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(signers.textContent).toContain('1 person signed the words before this save.'))
+  })
+})

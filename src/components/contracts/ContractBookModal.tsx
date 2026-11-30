@@ -30,6 +30,7 @@ import {
 import { openContractBookEntryPreview } from '../../lib/contractBookPreview'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { PaperWordsWithRead } from './PaperWordsWithRead'
+import { SaveChangesNote } from './SaveChangesNote'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 // On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
@@ -1465,6 +1466,8 @@ export function ContractBookModal({
                       </div>
                         </div>
                       </details>
+                      {/* What this save changes, before Save: the paragraphs that differ, and who signed the old words (punch list #459, step 4). */}
+                      <SaveChangesNote paper={{ id: row.id, document_name: row.document_name, book_body_html: row.book_body_html ?? null, book_body_format: parseContractBodyFormat(row.book_body_format) }} typedBody={editBody} typedFormat={editBookFormat} />
                       {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
                       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>

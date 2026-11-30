@@ -44,6 +44,16 @@ The app says the paper is in the library, and names its packet. The form closes 
 
 No packet fits? Pick **New packet…** at the foot of the **Packet** list. A box asks the new packet's name. **Save** makes the packet, then keeps the paper in it.
 
+## See what a save changes before you save
+
+Press {{button:outline|Edit}} on a paper and change its words. A line under the form then says how many paragraphs this save changes.
+
+{{button:outline|See what this save changes}} shows the change before you save. Words taken out are struck through, and words added are underlined.
+
+The same press says how many people signed the words before this save. Those people keep the words they signed. {{button:outline|See who signed}} lists them, each with the version and the day.
+
+Nothing is saved until you press **Save**.
+
 ## Make a new paper from one you have
 
 You want a paper like one in the library, with a few words changed. Do not press **Edit** for that. **Edit** changes the paper for everyone who gets it next.

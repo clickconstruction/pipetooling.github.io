@@ -323,3 +323,44 @@ describe('what the signer reads, beside the words (punch list #459, step 3)', ()
     expect(read.querySelector('script')).toBeNull()
   })
 })
+
+describe('what this save changes, before Save (punch list #459, step 4)', () => {
+  const edit = async (body: string, format = 'plain') => {
+    open(ONE, [doc({ book_body_html: body, book_body_format: format })])
+    fireEvent.click(screen.getByRole('button', { name: 'Edit ZZ Test site rules' }))
+    await settle()
+  }
+
+  it('says nothing until the words differ from the saved ones, then counts the paragraphs', async () => {
+    await edit('The first line of words stays here.\n\nA second paragraph.')
+    expect(screen.queryByTestId('contract-book-save-changes')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays there.\n\nA second paragraph.\n\nA third one.' } })
+    const note = await screen.findByTestId('contract-book-save-changes')
+    expect(note.textContent).toContain('This save changes the words: 1 paragraph changed, 1 added.')
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays here.\n\nA second paragraph.' } })
+    await waitFor(() => expect(screen.queryByTestId('contract-book-save-changes')).toBeNull())
+  })
+
+  it('See what this save changes marks the words that went and came, and reads who signed only then', async () => {
+    await edit('The first line of words stays here.\n\nA second paragraph.')
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'The first line of words stays there.\n\nA second paragraph.' } })
+    const note = await screen.findByTestId('contract-book-save-changes')
+    expect(note.querySelector('del')).toBeNull()
+    fireEvent.click(within(note).getByRole('button', { name: 'See what this save changes' }))
+    expect(note.textContent).toContain('From the saved words to what you typed: 1 paragraph changed')
+    expect(note.querySelector('del')!.textContent).toBe('here.')
+    expect(note.querySelector('ins')!.textContent).toBe('there.')
+    await waitFor(() => expect(screen.getByTestId('contract-book-save-signers').textContent).toBe('Nobody has signed this paper yet.'))
+    fireEvent.click(within(note).getByRole('button', { name: 'Close what this save changes' }))
+    expect(note.querySelector('del')).toBeNull()
+    expect(calls.writes).toEqual([])
+  })
+
+  it('a change of format with the same words says the layout alone changes', async () => {
+    await edit('<p>One line.</p>', 'html')
+    const format = within(screen.getByRole('group', { name: 'Library body format' }))
+    fireEvent.change(screen.getByLabelText('Library body'), { target: { value: 'One line.' } })
+    fireEvent.click(format.getByRole('button', { name: 'Plain text' }))
+    expect((await screen.findByTestId('contract-book-save-changes')).textContent).toContain('This save changes the layout only. The words read the same.')
+  })
+})

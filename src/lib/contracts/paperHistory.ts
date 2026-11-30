@@ -399,3 +399,22 @@ export function paperEarlierSigners(versions: ReadonlyArray<PaperVersionLine>, c
   }
   return earlier.length === 0 ? null : { stands: stands.title, current: current.size, earlier }
 }
+
+/**
+ * Everyone who holds a signed copy of the paper, each once, by their newest signature (punch list #459, step 4). The
+ * Edit form reads it before a save: these are the people who signed the words a save is about to change. A copy
+ * changed for its send names its own words in place of a version.
+ */
+export function paperSigners(versions: ReadonlyArray<PaperVersionLine>, copies: ReadonlyArray<PaperCopyLine>): PaperEarlierSigner[] {
+  const titleOf = new Map(versions.map((v) => [v.id, v.title]))
+  const seen = new Set<string>()
+  const out: PaperEarlierSigner[] = []
+  for (const c of copies) {
+    if (c.removed || c.state === 'waiting') continue
+    const key = signerKey(c)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ copyId: c.id, who: c.who, signer: c.signer, version: (c.versionId ? titleOf.get(c.versionId) : null) ?? c.wording, signedOn: c.signedOn, received: c.state === 'received' })
+  }
+  return out
+}
