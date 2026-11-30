@@ -10,7 +10,7 @@ import {
 const LIVE_TEMPLATE =
   'Our team wants to be there for you. Please review and accept your estimate if you would like us to move forward with the following link:\n\n' +
   'https://clicktooling.com/estimate/accept?t=abc123\n\n' +
-  "If you have any questions please don't hesitate to reach out.\nPhone: 512-360-0599\nEmail: office@clickplumbing.com\n\n" +
+  "If you have any questions please don't hesitate to reach out.\nPhone: 512-360-0599\nEmail: office@clickplumbing.example\n\n" +
   'Protecting our neighbors since 2014,\nThank you from the Click Plumbing and Electrical Team'
 
 const base: EstimateLetterheadInput = {
@@ -26,7 +26,7 @@ const base: EstimateLetterheadInput = {
   bodyText: LIVE_TEMPLATE,
   options: [],
   footerLines: ['Click Plumbing and Electrical', '12925 FM 20, Kingsbury, TX 78638', '', 'Malachi Whites RMP M-41130'],
-  sender: { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com' },
+  sender: { name: 'Wendi Douglas', email: 'perla@clickplumbing.example' },
   dateLabel: 'Sep 4, 2026',
 }
 
@@ -42,7 +42,7 @@ describe('buildEstimateLetterheadEmail (v2.2743 letterhead)', () => {
     expect(closing.join('\n')).not.toContain('accept?t=')
     const { html, text } = buildEstimateLetterheadEmail(base)
     expect(html).toContain('Our team wants to be there for you.')
-    expect(html).toContain('Phone: 512-360-0599<br />Email: office@clickplumbing.com')
+    expect(html).toContain('Phone: 512-360-0599<br />Email: office@clickplumbing.example')
     expect(text).toContain('Protecting our neighbors since 2014,')
     // The link appears exactly where the button and its fallback put it, not as a loose paragraph.
     expect((text.match(/accept\?t=abc123/g) ?? []).length).toBe(1)
@@ -131,7 +131,7 @@ describe('buildEstimateLetterheadEmail (v2.2743 letterhead)', () => {
   })
   it('sender sets Reply-To and the footer reach line; no sender, no either', () => {
     const m = buildEstimateLetterheadEmail(base)
-    expect(m.replyTo).toBe('wendi@clickplumbing.com')
+    expect(m.replyTo).toBe('perla@clickplumbing.example')
     expect(m.html).toContain('Reply to this email to reach Wendi Douglas.')
     expect(m.html).toContain('12925 FM 20, Kingsbury, TX 78638 &middot; Malachi Whites RMP M-41130')
     const anon = buildEstimateLetterheadEmail({ ...base, sender: null, footerLines: [] })

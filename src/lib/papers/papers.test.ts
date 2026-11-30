@@ -71,7 +71,7 @@ describe('papers among the sets', () => {
     expect(paperDraftProblem({ ...d, name: 'Spec' }, false)).toBeNull()
     expect(fromGuess('pat@quailridgearchitects.example')).toBe('architect')
     expect(fromGuess('sam@reece.example')).toBe('supplier')
-    expect(fromGuess('office@clickplumbing.com')).toBe('ours')
+    expect(fromGuess('office@clickplumbing.example')).toBe('ours')
     expect(fromGuess('owner@example.com')).toBe('gc')
     expect(kindGuess('Fwd: Task list items from the owner')).toBe('task_list')
     expect(kindGuess('Equipment schedule, presently')).toBe('schedule')

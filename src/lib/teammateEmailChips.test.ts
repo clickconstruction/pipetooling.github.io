@@ -52,10 +52,10 @@ describe('chipMatchesValue', () => {
 
 describe('gcEmailChip', () => {
   it('builds the GC\'s own chip from the customer email, normalized', () => {
-    expect(gcEmailChip('Dead Level Foundation', '  Grace@ClickPlumbing.com ')).toEqual({
-      email: 'grace@clickplumbing.com',
+    expect(gcEmailChip('Dead Level Foundation', '  Ilse@ClickPlumbing.example ')).toEqual({
+      email: 'ilse@clickplumbing.example',
       label: 'Dead Level Foundation',
-      title: 'Dead Level Foundation · grace@clickplumbing.com · GC',
+      title: 'Dead Level Foundation · ilse@clickplumbing.example · GC',
     })
   })
   it('is null without a usable email', () => {

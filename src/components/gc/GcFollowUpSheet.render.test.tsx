@@ -135,7 +135,7 @@ describe('GcFollowUpSheet, the email from Click (B2b-viii-b)', () => {
   function company(over: Partial<FollowUpFromCompany> = {}): FollowUpFromCompany {
     return {
       send: vi.fn(() => Promise.resolve({ ok: true as const, companyId: 'pecanvalley', messageId: 'm1', emailSendLogId: 'l1', to: ['Marcus Bell'], already: false })),
-      test: vi.fn(() => Promise.resolve({ ok: true as const, test: true as const, email: 'bids@clickplumbing.com', wouldGo: [{ name: 'Marcus Bell', email: 'marcus@pecanvalley.example' }] })),
+      test: vi.fn(() => Promise.resolve({ ok: true as const, test: true as const, email: 'bids@clickplumbing.example', wouldGo: [{ name: 'Marcus Bell', email: 'marcus@pecanvalley.example' }] })),
       ...over,
     }
   }
@@ -162,7 +162,7 @@ describe('GcFollowUpSheet, the email from Click (B2b-viii-b)', () => {
     const c = company()
     const w = openFromClick(c)
     fireEvent.click(screen.getByRole('button', { name: 'Send a test to me' }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('A test copy went to bids@clickplumbing.com. The real one goes to Marcus Bell <marcus@pecanvalley.example>.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('A test copy went to bids@clickplumbing.example. The real one goes to Marcus Bell <marcus@pecanvalley.example>.'))
     expect(c.test).toHaveBeenCalledWith(expect.objectContaining({ companyId: 'pecanvalley', kind: 'nudge', test: true, groups: ['job', 'pay'], projectId: 'fairoaksd' }))
     expect(c.send).not.toHaveBeenCalled()
     expect(w.logAsk).not.toHaveBeenCalled()

@@ -24,7 +24,7 @@ const rail = (over: Partial<RailRow> = {}): RailRow =>
     ...over,
   }) as RailRow
 
-const item = { source: 'user' as const, login_attached_at: '2026-10-01T12:00:00Z', id: 'u1', name: 'Malachi', email: 'malachi@clickplumbing.com', phone: null, notes: 'Master Plumber (#RMP41130)' }
+const item = { source: 'user' as const, login_attached_at: '2026-10-01T12:00:00Z', id: 'u1', name: 'Malachi', email: 'bram@clickplumbing.example', phone: null, notes: 'Master Plumber (#RMP41130)' }
 
 describe('UsersTabPhoneRow', () => {
   it('shows the initial, name, note, hours count and Needs you pill; a tap opens the desk', () => {

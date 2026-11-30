@@ -51,7 +51,7 @@ function renderSignIn() {
 
 function fillFields() {
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'wendi@clickplumbing.com' },
+    target: { value: 'perla@clickplumbing.example' },
   })
   fireEvent.change(screen.getByLabelText('Password'), {
     target: { value: 'hunter2' },
@@ -90,7 +90,7 @@ describe('SignIn Enter-to-submit', () => {
     fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
     await waitFor(() =>
       expect(signInMock).toHaveBeenCalledWith({
-        email: 'wendi@clickplumbing.com',
+        email: 'perla@clickplumbing.example',
         password: 'hunter2',
       }),
     )
@@ -136,14 +136,14 @@ describe('SignIn Enter-to-submit', () => {
 describe('SignIn password storage', () => {
   it('purges a legacy stored password on mount and does not pre-fill from it', () => {
     window.localStorage.setItem('signin_password', 'hunter2')
-    window.localStorage.setItem('signin_email', 'wendi@clickplumbing.com')
+    window.localStorage.setItem('signin_email', 'perla@clickplumbing.example')
     renderSignIn()
     expect(window.localStorage.getItem('signin_password')).toBeNull()
     expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(
       '',
     )
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe(
-      'wendi@clickplumbing.com',
+      'perla@clickplumbing.example',
     )
   })
 
@@ -163,7 +163,7 @@ describe('SignIn password storage', () => {
       fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })
       await waitFor(() => expect(reload).toHaveBeenCalled())
       expect(window.localStorage.getItem('signin_email')).toBe(
-        'wendi@clickplumbing.com',
+        'perla@clickplumbing.example',
       )
       expect(window.localStorage.getItem('signin_password')).toBeNull()
     } finally {
@@ -210,13 +210,13 @@ describe('SignIn magic-link fallback', () => {
     await failOnce()
     await failOnce()
     fireEvent.change(screen.getByLabelText('Email'), {
-      target: { value: 'other@clickplumbing.com' },
+      target: { value: 'other@clickplumbing.example' },
     })
     expect(
       screen.queryByRole('button', { name: 'Email me a sign-in link' }),
     ).toBeNull()
     fireEvent.change(screen.getByLabelText('Email'), {
-      target: { value: 'wendi@clickplumbing.com' },
+      target: { value: 'perla@clickplumbing.example' },
     })
     expect(
       screen.getByRole('button', { name: 'Email me a sign-in link' }),
@@ -233,7 +233,7 @@ describe('SignIn magic-link fallback', () => {
     )
     await screen.findByText('Check your email')
     expect(otpMock).toHaveBeenCalledWith({
-      email: 'wendi@clickplumbing.com',
+      email: 'perla@clickplumbing.example',
       options: {
         shouldCreateUser: false,
         emailRedirectTo: `${window.location.origin}/dashboard`,
@@ -243,7 +243,7 @@ describe('SignIn magic-link fallback', () => {
       name: /Resend in/,
     }) as HTMLButtonElement
     expect(resend.disabled).toBe(true)
-    expect(screen.getByText('wendi@clickplumbing.com')).toBeTruthy()
+    expect(screen.getByText('perla@clickplumbing.example')).toBeTruthy()
   })
 
   it('Back to password returns to the form with the offer still visible', async () => {

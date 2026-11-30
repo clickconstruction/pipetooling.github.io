@@ -9,7 +9,7 @@ const ctx: TeamSampleContext = {
   origin: 'https://clicktooling.com',
   todayYmd: '2026-09-29',
   dateLabel: 'Sep 29, 2026',
-  sender: { name: 'Wendi Douglas', email: 'wendi@clickplumbing.com', phone: '(512) 555-0142' },
+  sender: { name: 'Wendi Douglas', email: 'perla@clickplumbing.example', phone: '(512) 555-0142' },
   templates: [],
   recipient: { name: 'Malachi Sample', email: 'malachi@example.com', role: 'controller' },
 }

@@ -35,7 +35,7 @@ vi.mock('../../hooks/useAuth', async () => {
 import DocsmitDevSettingsBlock from './DocsmitDevSettingsBlock'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 
-const status = { ok: true, ready: true, set: { DOCSMIT_EMAIL: true, DOCSMIT_PASSWORD_SHA512: true, DOCSMIT_SOFTWARE_ID: true, DOCSMIT_BASE_URL: false }, source: { DOCSMIT_EMAIL: 'vault', DOCSMIT_PASSWORD_SHA512: 'vault', DOCSMIT_SOFTWARE_ID: 'env', DOCSMIT_BASE_URL: 'none' }, email: 'bids@clickplumbing.com', base_url: 'https://secure.tracksmit.com/api/v1', env: 'tracksmit' }
+const status = { ok: true, ready: true, set: { DOCSMIT_EMAIL: true, DOCSMIT_PASSWORD_SHA512: true, DOCSMIT_SOFTWARE_ID: true, DOCSMIT_BASE_URL: false }, source: { DOCSMIT_EMAIL: 'vault', DOCSMIT_PASSWORD_SHA512: 'vault', DOCSMIT_SOFTWARE_ID: 'env', DOCSMIT_BASE_URL: 'none' }, email: 'bids@clickplumbing.example', base_url: 'https://secure.tracksmit.com/api/v1', env: 'tracksmit' }
 
 function openBlock() {
   state.invokes = []
@@ -48,8 +48,8 @@ describe('DocsmitDevSettingsBlock', () => {
     state.answers = { 'mail-config:status': status }
     state.rows = [{ key: 'docsmit_paused', value_text: 'true' }, { key: 'docsmit_cutoff_local', value_text: '14:30' }]
     openBlock()
-    await waitFor(() => expect(screen.getByTestId('docsmit-status').textContent).toBe('Ready: email set (vault), password set (vault), software id set (env) · Tracksmit, the sandbox · bids@clickplumbing.com'))
-    expect((screen.getByTestId('docsmit-email') as HTMLInputElement).value).toBe('bids@clickplumbing.com')
+    await waitFor(() => expect(screen.getByTestId('docsmit-status').textContent).toBe('Ready: email set (vault), password set (vault), software id set (env) · Tracksmit, the sandbox · bids@clickplumbing.example'))
+    expect((screen.getByTestId('docsmit-email') as HTMLInputElement).value).toBe('bids@clickplumbing.example')
     expect((screen.getByTestId('docsmit-paused') as HTMLInputElement).checked).toBe(true)
     expect((screen.getByTestId('docsmit-cutoff') as HTMLInputElement).value).toBe('14:30')
     expect((screen.getByTestId('docsmit-buffer') as HTMLInputElement).value).toBe('1')
@@ -65,7 +65,7 @@ describe('DocsmitDevSettingsBlock', () => {
     fireEvent.click(screen.getByTestId('docsmit-save-secrets'))
     await waitFor(() => expect(state.invokes.some((i) => i.body.action === 'set')).toBe(true))
     const set = state.invokes.find((i) => i.body.action === 'set')!.body
-    expect(set).toEqual({ action: 'set', email: 'bids@clickplumbing.com', software_id: 'soft-9', base_url: 'https://secure.tracksmit.com/api/v1', password_sha512: 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f' })
+    expect(set).toEqual({ action: 'set', email: 'bids@clickplumbing.example', software_id: 'soft-9', base_url: 'https://secure.tracksmit.com/api/v1', password_sha512: 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f' })
     expect(JSON.stringify(state.invokes)).not.toContain('"abc"')
 
     fireEvent.click(screen.getByTestId('docsmit-paused'))
