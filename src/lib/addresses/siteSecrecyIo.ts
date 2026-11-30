@@ -11,6 +11,7 @@ import { withSupabaseRetry } from '../../utils/errorHandling'
 import { readAnswers } from './placeAnswersIo'
 import { normalizeAddressKey } from '../developments/notInIt'
 import type { PlaceAnswer } from './lookAlikes'
+import { siteDetailsFromRow, type SiteDetails } from './siteDetails'
 import { siteKeysToRead } from './sitePapers'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
@@ -35,6 +36,19 @@ export interface SiteSecrecyIo {
    * it out: the block then asks nothing more.
    */
   readHolder?(site: SecrecySite): Promise<SiteSecrecyRow | null>
+  /**
+   * The site's code name and contact (punch list #457, step 2), or null while the database does not keep them yet. A
+   * fake may leave both of these out: the panel then draws no such lines and reads nothing for them.
+   */
+  readDetails?(siteSecrecyId: string): Promise<SiteDetails | null>
+  /** Sets all three, and answers them as kept. */
+  saveDetails?(siteSecrecyId: string, details: SiteDetails): Promise<SiteDetails>
+}
+
+/** A column or a function the database does not have yet: the migration that keeps a site's details is not pushed. */
+function detailsNotThereYet(error: unknown): boolean {
+  const e = (typeof error === 'object' && error !== null ? error : {}) as { code?: string; message?: string }
+  return e.code === '42703' || e.code === 'PGRST204' || e.code === 'PGRST202' || /contact_name|contact_phone|site_secrecy_set_details/.test(e.message ?? '')
 }
 
 type Answer<T> = { data: T | null; error: unknown; count?: number | null }
@@ -42,6 +56,19 @@ type Answer<T> = { data: T | null; error: unknown; count?: number | null }
 const siteArgs = (site: SecrecySite) => ('developmentId' in site ? { p_development_id: site.developmentId, p_address: null } : { p_development_id: null, p_address: site.address })
 
 export const supabaseSiteSecrecyIo: SiteSecrecyIo = {
+  async readDetails(siteSecrecyId) {
+    const { data, error } = await supabase.from('site_secrecy' as never).select('code_name, contact_name, contact_phone').eq('id', siteSecrecyId).maybeSingle()
+    if (error) {
+      if (detailsNotThereYet(error)) return null
+      throw error
+    }
+    return siteDetailsFromRow(data)
+  },
+  async saveDetails(siteSecrecyId, details) {
+    const { data, error } = await supabase.rpc('site_secrecy_set_details' as never, { p_site_secrecy_id: siteSecrecyId, p_code_name: details.codeName, p_contact_name: details.contactName, p_contact_phone: details.contactPhone } as never)
+    if (error) throw error
+    return siteDetailsFromRow(data)
+  },
   async readHolder(site) {
     if ('developmentId' in site) return null
     // Every development whose secrecy is on. Few, and most days none, so the common answer is this one read.

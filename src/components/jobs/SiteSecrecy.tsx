@@ -35,6 +35,7 @@ import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrar
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
+import { SiteSecrecyDetails } from './SiteSecrecyDetails'
 import { keptPaperOf, type KeptTone } from '../../lib/contracts/keptPaper'
 import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
@@ -105,6 +106,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
   const canRead = canReadSecrecy(role)
+  // The site's code name and contact are read through the same io as the rest. An io with no such reads draws none.
+  const detailsIo = useMemo(() => (io.readDetails && io.saveDetails ? { read: io.readDetails, save: io.saveDetails } : null), [io])
   const canTurn = canTurnSecrecy(role) && mode !== 'reads'
   const offer = mode === 'offer'
   // The site as one string, so the reads run again only when it changes.
@@ -377,6 +380,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
               </ValueLine>
             ) : null}
           </ValueLines>
+          {/* The code name and the contact a secrecy paper prints in its blanks (punch list #457, step 2). */}
+          {offer || !detailsIo ? null : <SiteSecrecyDetails siteSecrecyId={row.id} canSet={canTurn} io={detailsIo} />}
           {offer ? null : (
             <p style={muted}>
               {W.once} {W.later}
