@@ -3,6 +3,7 @@ import { SIGN_PRESS_MIN_HEIGHT } from './signatureFormStyles'
 import SignaturePad from 'signature_pad'
 import { EstimateAcceptTypedSignatureLine } from '../estimates/EstimateAcceptTypedSignatureLine'
 import { signatureFormStrings, type SignatureFormLang } from '../../lib/signatureFormStrings'
+import { signatureCanvasSize } from '../../lib/signatureCanvasSize'
 
 /**
  * The Type / Draw signature input every signing surface shares (v2.3159):
@@ -89,14 +90,35 @@ export const SignatureTypeOrDrawInput = forwardRef<SignatureTypeOrDrawHandle, Si
       }
       const canvas = canvasRef.current
       if (!canvas) return
-      canvas.width = CANVAS_W
-      canvas.height = CANVAS_H
+      // The picture takes the size of the box it is drawn in (finding 681): the pad library places ink by the
+      // finger's place on the page, so a picture 400 wide in a phone's 285 box drew to the left of the finger.
+      const size = (): ReturnType<typeof signatureCanvasSize> => signatureCanvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio)
+      const setSize = (to: ReturnType<typeof signatureCanvasSize>) => {
+        // Setting either side empties the picture and puts its scale back to one.
+        canvas.width = to.width
+        canvas.height = to.height
+        if (to.ratio !== 1) canvas.getContext('2d')?.scale(to.ratio, to.ratio)
+      }
+      setSize(size())
       const pad = new SignaturePad(canvas, {
         backgroundColor: SIGNATURE_PAPER_COLOR,
         penColor: SIGNATURE_INK_COLOR,
       })
       padRef.current = pad
+      // A phone turned on its side, or a window dragged narrower: the box changes, so the picture follows it and
+      // what was drawn is drawn again where it stood.
+      const refit = () => {
+        const to = size()
+        if (canvas.width === to.width && canvas.height === to.height) return
+        const drawn = pad.toData()
+        setSize(to)
+        if (drawn.length > 0) pad.fromData(drawn)
+        else pad.clear()
+      }
+      const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(refit) : null
+      watcher?.observe(canvas)
       return () => {
+        watcher?.disconnect()
         pad.off()
         padRef.current = null
       }
@@ -177,7 +199,8 @@ export const SignatureTypeOrDrawInput = forwardRef<SignatureTypeOrDrawHandle, Si
               disabled={disabled}
               style={{
                 marginTop: '0.5rem',
-                minHeight: 40,
+                // A thumb's height, as Type and Draw stand (finding 683: it stood 40).
+                minHeight: SIGN_PRESS_MIN_HEIGHT,
                 padding: '0 0.85rem',
                 fontSize: '0.85rem',
                 border: '1px solid var(--border-strong)',
