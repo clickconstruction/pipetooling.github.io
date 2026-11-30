@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contract editor, feature complete: the mock-up (punch list #459)</title>
+<style>
+body{margin:0;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#e9ecf1;color:#111827}
+h1{font-size:22px;margin:0 0 6px} h2{font-size:18px;margin:36px 0 10px}
+.lead{max-width:900px;line-height:1.5;margin:0 0 6px;color:#374151}
+figure{margin:0 0 26px} figcaption{font-size:13px;color:#4b5563;margin:0 0 6px}
+.frame{overflow:hidden;border:1px solid #aab2bd;border-radius:6px;max-width:none}
+.scroll{overflow-x:auto}
+/* The contract editor mock-up: the app's own tokens (src/index.css), light and dark. */
+.ed, .ed .lt {
+  --bg-page: #f0f2f5; --surface: #ffffff; --bg-subtle: #f9fafb; --bg-muted: #f3f4f6; --bg-200: #e5e7eb;
+  --border: #cfd4db; --border-strong: #aab2bd;
+  --text-base: #1a1a1a; --text-strong: #111827; --text-700: #374151; --text-600: #4b5563; --text-muted: #6b7280;
+  --text-link: #2563eb; --text-blue-700: #1d4ed8; --bg-blue-tint: #eff6ff; --bg-blue-200: #dbeafe;
+  --bg-amber-tint: #fffbeb; --bg-amber-100: #fef3c7; --text-amber-700: #b45309; --text-amber-900: #78350f;
+  --bg-red-tint: #fef2f2; --text-red-700: #b91c1c; --bg-green-tint: #f0fdf4; --text-green-700: #15803d;
+  --dead-fill: #e5e7eb; --dead-text: #6b7280; --shade: rgba(17, 24, 39, 0.14);
+}
+.ed.t-dark {
+  --bg-page: #111827; --surface: #1f2937; --bg-subtle: #18212f; --bg-muted: #374151; --bg-200: #4b5563;
+  --border: #374151; --border-strong: #4b5563;
+  --text-base: #f3f4f6; --text-strong: #f9fafb; --text-700: #d1d5db; --text-600: #d1d5db; --text-muted: #9ca3af;
+  --text-link: #60a5fa; --text-blue-700: #93c5fd; --bg-blue-tint: #1e3358; --bg-blue-200: #24407a;
+  --bg-amber-tint: #3a2f11; --bg-amber-100: #45390f; --text-amber-700: #fbbf24; --text-amber-900: #fcd34d;
+  --bg-red-tint: #3b1a1a; --text-red-700: #f87171; --bg-green-tint: #12301f; --text-green-700: #4ade80;
+  --dead-fill: #374151; --dead-text: #9ca3af; --shade: rgba(0, 0, 0, 0.5);
+}
+.ed { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: var(--text-base); background: var(--bg-page); box-sizing: border-box; overflow: hidden; position: relative; }
+.ed *, .ed *::before { box-sizing: border-box; }
+.ed .lt { color: var(--text-base); }
+.ed p { margin: 0; }
+.ed h1, .ed h2, .ed h3, .ed h4 { margin: 0; color: var(--text-strong); }
+.ed a { color: var(--text-link); }
+
+/* layout */
+.ed .row { display: flex; align-items: center; gap: 8px; }
+.ed .col { display: flex; flex-direction: column; gap: 8px; }
+.ed .wrap { flex-wrap: wrap; }
+.ed .top { align-items: flex-start; }
+.ed .sp { justify-content: space-between; }
+.ed .grow { flex: 1 1 0; min-width: 0; }
+.ed .win { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 28px var(--shade); }
+.ed .pane { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.ed .hair { border-bottom: 1px solid var(--border); }
+.ed .muted { color: var(--text-muted); }
+.ed .small { font-size: 12.5px; }
+.ed .lbl { font-size: 13px; color: var(--text-700); display: block; margin-bottom: 4px; }
+.ed .val { font-weight: 700; color: var(--text-strong); }
+.ed .chv { color: var(--text-blue-700); background: var(--bg-blue-tint); text-decoration: underline; text-underline-offset: 2px; padding: 0 3px; border-radius: 3px; font-weight: 600; }
+
+/* presses */
+.ed .btn { font-family: inherit; font-size: 14px; line-height: 1.3; padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text-base); cursor: pointer; white-space: nowrap; }
+.ed .btn.pri { background: #2563eb; color: #ffffff; border-color: #2563eb; font-weight: 600; }
+.ed .btn.sky { background: #0369a1; color: #ffffff; border-color: #0369a1; font-weight: 600; }
+.ed .btn.quiet { border-color: transparent; background: none; color: var(--text-link); padding-left: 4px; padding-right: 4px; }
+.ed .btn.dead { background: var(--dead-fill); color: var(--dead-text); border-color: var(--dead-fill); cursor: not-allowed; }
+.ed .btn.sm { font-size: 13px; padding: 4px 9px; }
+.ed .chip { display: inline-block; font-size: 12px; line-height: 1.5; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-muted); color: var(--text-700); white-space: nowrap; }
+.ed .chip.amber { background: var(--bg-amber-tint); border-color: var(--bg-amber-100); color: var(--text-amber-900); }
+.ed .chip.green { background: var(--bg-green-tint); border-color: var(--bg-green-tint); color: var(--text-green-700); }
+.ed .chip.blue { background: var(--bg-blue-tint); border-color: var(--bg-blue-200); color: var(--text-blue-700); }
+.ed .field { font-family: inherit; font-size: 14px; width: 100%; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text-base); }
+.ed .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.ed .seg button { font-family: inherit; font-size: 13px; padding: 5px 12px; border: none; background: none; color: var(--text-700); cursor: pointer; }
+.ed .seg button.on { background: var(--bg-blue-200); color: var(--text-blue-700); font-weight: 700; }
+
+/* the toolbar: only what an agreement needs */
+.ed .tb { display: flex; align-items: center; gap: 2px; padding: 6px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
+.ed .tbb { font-family: inherit; font-size: 13px; font-weight: 600; min-width: 34px; height: 32px; padding: 0 9px; border: none; border-radius: 6px; background: none; color: var(--text-700); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.ed .tbb.on { background: var(--bg-blue-200); color: var(--text-blue-700); }
+.ed .tbb.blankpress { border: 1px dashed var(--border-strong); background: var(--bg-muted); }
+.ed .sep { width: 1px; height: 20px; background: var(--border); margin: 0 6px; }
+
+/* a paper's words */
+.ed .pw { font-size: 15.5px; line-height: 1.65; color: var(--text-base); }
+.ed .pw h2 { font-size: 21px; line-height: 1.3; margin: 0 0 10px; }
+.ed .pw h3 { font-size: 16.5px; line-height: 1.35; margin: 16px 0 6px; }
+.ed .pw p { margin: 0 0 9px; }
+.ed .pw ol { margin: 0 0 9px; padding-left: 26px; }
+.ed .pw li { margin: 0 0 4px; }
+.ed .bar { display: block; height: 9px; border-radius: 5px; background: var(--bg-200); margin: 8px 0; }
+.ed .caret { display: inline-block; width: 2px; height: 1.15em; background: #2563eb; vertical-align: text-bottom; margin: 0 1px; }
+.ed .box { font-family: inherit; font-size: 15px; line-height: 1.65; white-space: pre-wrap; color: var(--text-base); }
+
+/* a blank: a chip where it is written, an underlined value where it is read, amber by its name when nothing fills it (card #457, step 2) */
+.ed .blank { display: inline-block; line-height: 1.35; padding: 0 6px; border-radius: 4px; border: 1px dashed var(--border-strong); background: var(--bg-muted); color: var(--text-700); white-space: nowrap; }
+.ed .blank.filled { border: 0; background: none; padding: 0; border-radius: 0; white-space: normal; color: var(--text-base); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.ed .blank.missing { border: 0; background: var(--bg-amber-tint); padding: 0 3px; border-radius: 3px; white-space: normal; color: var(--text-amber-900); text-decoration: underline; text-decoration-color: var(--text-amber-700); text-underline-offset: 3px; }
+.ed .key { background: var(--bg-muted); color: var(--text-700); border-radius: 3px; }
+.ed .blank svg { vertical-align: -2px; margin-right: 3px; }
+
+/* what changed: said by the mark and by a word, never by tint alone */
+.ed del.out { background: var(--bg-red-tint); color: var(--text-red-700); text-decoration: line-through; padding: 0 2px; border-radius: 2px; }
+.ed ins.in { background: var(--bg-green-tint); color: var(--text-green-700); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; padding: 0 2px; border-radius: 2px; }
+.ed .chg { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-strong); }
+.ed .chg.added { background: var(--bg-green-tint); border-color: var(--bg-green-tint); color: var(--text-green-700); }
+.ed .chg.gone { background: var(--bg-red-tint); border-color: var(--bg-red-tint); color: var(--text-red-700); }
+.ed .chg b { margin-right: 6px; }
+.ed .fold { font-style: italic; color: var(--text-muted); font-size: 13px; }
+
+/* notes */
+.ed .note { background: var(--bg-amber-tint); border: 1px solid var(--bg-amber-100); color: var(--text-amber-900); border-radius: 8px; padding: 10px 12px; }
+.ed .info { background: var(--bg-blue-tint); border: 1px solid var(--bg-blue-200); color: var(--text-base); border-radius: 8px; padding: 10px 12px; }
+.ed .rowline { padding: 9px 0; border-bottom: 1px solid var(--border); }
+.ed .pick { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
+.ed .pick.on { border-color: #2563eb; background: var(--bg-blue-tint); }
+.ed .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); margin-top: 2px; background: var(--surface); }
+.ed .pick.on .dot { border: 6px solid #2563eb; }
+.ed .tick { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border-strong); background: var(--surface); margin-top: 2px; }
+.ed .tick.on { background: #2563eb; border-color: #2563eb; }
+
+/* a phone: every press 44 px, one column */
+.ed.ph { font-size: 15px; }
+.ed.ph .btn, .ed.ph .tbb, .ed.ph .seg button { min-height: 44px; }
+.ed.ph .tbb { min-width: 44px; font-size: 15px; }
+.ed.ph .seg { display: flex; }
+.ed.ph .seg button { flex: 1; font-size: 15px; }
+.ed .keys { background: var(--bg-200); display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; padding: 8px 5px 26px; }
+.ed .keys span { height: 38px; border-radius: 5px; background: var(--surface); }
+.ed .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px var(--shade); }
+.ed .veil { position: absolute; inset: 0; background: rgba(17, 24, 39, 0.45); }
+.ed .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: 8px auto 4px; }
+
+</style>
+</head>
+<body>
+<h1>Contract editor, feature complete: the mock-up</h1>
+<p class="lead">Punch list #459. A static copy of the design canvas, every artboard at its own size. Every name, number and date is made up, and the paper's words are filler or grey bars. Nothing here is agreement wording.</p>
+<div class="scroll">
+<h2>Today, as it is</h2>
+<figure><figcaption>T · Today: Add Contract, one long form</figcaption><div class="frame" data-board="Main" style="width:760px;height:860px"><div class="ed t-light" style="width: 760px; height: 860px; padding: 20px">
+<div class="win col" style="height: 820px; padding: 16px 18px; gap: 11px">
+<div class="row sp">
+<h3 style="font-size: 18px">Contract Book</h3>
+<button class="btn pri">Add Contract</button>
+<button class="btn">Close</button>
+</div>
+<div class="row" style="gap: 14px">
+<div class="grow"><label class="lbl">Packet</label><div class="field">ZZ Test packet</div></div>
+<div class="grow"><label class="lbl">Document name</label><div class="field muted">e.g. Non-disclosure agreement</div></div>
+</div>
+<div><label class="lbl">Canonical document URL (optional)</label><div class="field muted">https://… (Doc or PDF)</div></div>
+<div class="row" style="gap: 14px">
+<div class="grow"><label class="lbl">Tags (comma-separated)</label><div class="field muted">e.g. employment, NDA</div></div>
+<div class="grow"><label class="lbl">Audience</label><div class="field">Staff</div></div>
+</div>
+<div class="row top"><span class="tick"></span><span>Secrecy agreement</span></div>
+<div style="width: 240px"><label class="lbl">Version date (optional)</label><div class="field muted">mm/dd/yyyy</div></div>
+<div>
+<label class="lbl">Library body (optional)</label>
+<div class="seg" style="margin-bottom: 6px"><button class="on">HTML</button><button>Plain text</button><button>Markdown</button></div>
+<p class="small muted" style="margin-bottom: 6px"><b>HTML:</b> rich text (sanitized). <b>Plain:</b> exact text including angle brackets. <b>Markdown:</b> rendered on the signing page (then sanitized).</p>
+<div class="field box" style="height: 216px">Filler heading typed on its own line
+A second line of filler typed under it.
+
+A third line after a blank line. On HTML all of
+these lines run together for the signer.
+[Code name] is typed as brackets by hand.</div>
+</div>
+<p class="small muted">The box shows what was typed. Nothing here shows what the signer will read.</p>
+<div class="row sp" style="margin-top: auto">
+<button class="btn">Cancel</button>
+<div class="row"><button class="btn sky">Save and send…</button><button class="btn pri">Save</button></div>
+</div>
+</div>
+</div></div></figure>
+<h2>Writing at a desk: two shapes that truly differ</h2>
+<figure><figcaption>A · Plain words and a live view, no toolbar</figcaption><div class="frame" data-board="A" style="width:1280px;height:800px"><div class="ed t-light" style="width: 1280px; height: 800px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 18px; background: var(--surface); gap: 12px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px">ZZ Test vendor paper</span>
+<span class="chip">Version 3 stands today</span>
+<button class="btn sm">The paper's facts</button>
+<span class="grow"></span>
+<span class="small muted">Your words are kept on this computer · 2:14 pm</span>
+<button class="btn">See what this save changes</button>
+<button class="btn pri">Save</button>
+</div>
+<div class="row top grow" style="padding: 18px; gap: 18px; align-items: stretch">
+<div class="pane col grow" style="gap: 0">
+<div class="row sp hair" style="padding: 8px 14px">
+<b>The words</b>
+<span class="small muted">Plain words. A blank line starts a new paragraph.</span>
+</div>
+<div class="box" style="padding: 18px 22px">ZZ TEST VENDOR PAPER
+
+Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.
+
+1. FIRST HEADING
+This filler sentence names the site as <span class="key">{code_name}</span> and the signer as <span class="key">{signer_name}</span>.<span class="caret"></span>
+
+2. SECOND HEADING
+Questions about the site go to <span class="key">{site_contact_name}</span> at <span class="key">{site_contact_phone}</span>.
+(a) A filler clause, first of two.
+(b) A filler clause, second of two.
+
+3. THIRD HEADING
+This paper is with <span class="key">{company_name}</span>.</div>
+<div class="row wrap" style="margin-top: auto; padding: 8px 14px; border-top: 1px solid var(--border); gap: 6px"><b class="small" style="margin-right: 4px">Add a blank</b><button class="tbb blankpress">Code name</button><button class="tbb blankpress">The site's address</button><button class="tbb blankpress">The site contact's name</button><button class="tbb blankpress">The site contact's phone</button><button class="tbb blankpress">The signer's name</button><button class="tbb blankpress">The signer's title</button><button class="tbb blankpress">The company's name</button><button class="tbb blankpress">The day the base was signed</button></div>
+</div>
+<div class="pane col grow" style="gap: 0">
+<div class="row sp hair" style="padding: 8px 14px">
+<b>As the signer reads it</b>
+<span class="small muted">Blanks filled from <span class="chv">sample values</span></span>
+</div>
+<div class="lt" style="background: #ffffff; padding: 18px 22px; flex: 1; border-radius: 0 0 8px 8px">
+<div class="box">ZZ TEST VENDOR PAPER
+
+Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.
+
+1. FIRST HEADING
+This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>.
+
+2. SECOND HEADING
+Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank filled">210-555-0142</span>.
+(a) A filler clause, first of two.
+(b) A filler clause, second of two.
+
+3. THIRD HEADING
+This paper is with <span class="blank filled">Ridgeway Builders</span>.</div>
+</div>
+</div>
+</div>
+<div class="row" style="padding: 0 18px 14px; gap: 18px">
+<p class="small muted grow">In the box a blank is its key in braces. A press under the box puts it in, and nobody types it. A plain box cannot draw it as a chip.</p>
+<p class="small muted grow">Headings and bold do not exist here. The signing page and the PDF print these words exactly as typed.</p>
+</div>
+</div></div></figure>
+<figure><figcaption>B · A small toolbar, the page itself is the editor</figcaption><div class="frame" data-board="B" style="width:1280px;height:800px"><div class="ed t-light" style="width: 1280px; height: 800px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 18px; background: var(--surface); gap: 12px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px">ZZ Test vendor paper</span>
+<span class="chip">Version 3 stands today</span>
+<button class="btn sm">The paper's facts</button>
+<span class="grow"></span>
+<span class="small muted">Your words are kept on this computer · 2:14 pm</span>
+<button class="btn">See what this save changes</button>
+<button class="btn pri">Save</button>
+</div>
+<div class="tb" style="padding-left: 18px; padding-right: 18px">
+<button class="tbb on">Heading ▾</button>
+<button class="tbb" style="font-weight: 800">Bold</button>
+<button class="tbb">1. Clause</button>
+<button class="tbb">Link</button>
+<span class="sep"></span>
+<button class="tbb blankpress on">Blank ▾</button>
+<span class="sep"></span>
+<button class="tbb">Undo</button>
+<button class="tbb">Redo</button>
+<span class="grow"></span>
+<div class="seg"><button class="on">Write</button><button>Read as the signer</button></div>
+</div>
+<div class="grow" style="position: relative; padding: 22px 0; display: flex; justify-content: center">
+<div class="pane pw" style="width: 720px; padding: 34px 48px; height: 652px">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>.<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 71%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+<ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
+<span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
+</div>
+<div class="win col" style="position: absolute; left: 372px; top: 2px; width: 400px; padding: 10px 12px; gap: 0">
+<p class="small muted" style="padding: 2px 4px 6px">Add a blank. Each is filled when the paper is read.</p>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">Code name <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site's address <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site contact's phone <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The site contact's name <span class="small muted">from the site</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The signer's name <span class="small muted">from who signs</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The signer's title <span class="small muted">from who signs</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The company's name <span class="small muted">from Settings</span></button>
+<button class="btn quiet row sp" style="color: var(--text-base); width: 100%">The day the base was signed <span class="small muted">from their signed base</span></button>
+</div>
+</div>
+</div></div></figure>
+<h2>D · the refined cut</h2>
+<figure><figcaption>D1 · The editor at a desk, 1280</figcaption><div class="frame" data-board="D1" style="width:1280px;height:820px"><div class="ed t-light" style="width: 1280px; height: 820px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 16px; background: var(--surface); gap: 12px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px">ZZ Test vendor paper</span>
+<span class="chip">Version 3 stands today</span>
+<span class="chip">ZZ Test packet</span>
+<span class="chip">For a sub or a vendor</span>
+<button class="btn sm">The paper's facts</button>
+<span class="grow"></span>
+<div class="seg"><button>Write</button><button class="on">Both</button><button>Read</button></div>
+</div>
+<div class="row grow" style="padding: 14px 16px; gap: 14px; align-items: stretch">
+<div class="col" style="width: 178px; flex: none; gap: 2px; padding-top: 4px">
+<p class="small muted" style="padding: 0 8px 6px">In this paper</p>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">Opening</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-blue-700); background: var(--bg-blue-tint); font-weight: 700">1. First heading</button>
+<p class="small" style="padding: 0 8px 4px; color: var(--text-amber-700)">changed, not saved</p>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">2. Second heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">3. Third heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">4. Fourth heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">5. Fifth heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">Signatures</button>
+<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 5 blanks.</p>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="tb">
+<button class="tbb">Heading ▾</button>
+<button class="tbb" style="font-weight: 800">Bold</button>
+<button class="tbb">1. Clause</button>
+<button class="tbb">Link</button>
+<span class="sep"></span>
+<button class="tbb blankpress">Blank ▾</button>
+<span class="sep"></span>
+<button class="tbb">Undo</button>
+<button class="tbb">Redo</button>
+</div>
+<div class="pw" style="padding: 22px 26px">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+<ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
+<span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
+</div>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="row sp hair" style="padding: 7px 12px">
+<b>As the signer reads it</b>
+<div class="seg"><button class="on">Signing page</button><button>PDF</button></div>
+</div>
+<div class="row sp hair" style="padding: 7px 12px; background: var(--bg-subtle)">
+<span class="small">Blanks filled from <span class="chv">ZZ Test site</span> and <span class="chv">Dana Reyes</span></span>
+<span class="small" style="color: var(--text-amber-700)">1 blank has no value yet</span>
+</div>
+<div class="lt pw" style="background: #ffffff; padding: 22px 26px; flex: 1">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
+<ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
+<span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
+</div>
+</div>
+</div>
+<div class="row" style="padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); gap: 12px">
+<span class="small muted">Your words are kept on this computer · 2:14 pm</span>
+<span class="grow"></span>
+<span>This save changes <span class="val">1</span> paragraph. <span class="val">6</span> people signed the words before it.</span>
+<button class="btn">See what this save changes</button>
+<button class="btn pri">Save as Version 4…</button>
+</div>
+</div></div></figure>
+<figure><figcaption>D2 · A small laptop, 1024, with the paper&#x27;s facts open</figcaption><div class="frame" data-board="D2" style="width:1024px;height:820px"><div class="ed t-light" style="width: 1024px; height: 820px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 16px; background: var(--surface); gap: 10px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px">ZZ Test vendor paper</span>
+<span class="chip">Version 3 stands today</span>
+<span class="grow"></span>
+<button class="btn sm" style="border-color: #2563eb; background: var(--bg-blue-tint)">The paper's facts</button>
+<div class="seg"><button>Write</button><button class="on">Both</button><button>Read</button></div>
+</div>
+<div class="row grow" style="padding: 14px 16px; gap: 14px; align-items: stretch">
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="tb">
+<button class="tbb">In this paper ▾</button>
+<span class="sep"></span>
+<button class="tbb">Heading ▾</button>
+<button class="tbb" style="font-weight: 800">Bold</button>
+<button class="tbb">1. Clause</button>
+<button class="tbb">Link</button>
+<button class="tbb blankpress">Blank ▾</button>
+<button class="tbb">Undo</button>
+</div>
+<div class="pw" style="padding: 20px 22px">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+<ol><li>A filler clause, first of two.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
+</div>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="row sp hair" style="padding: 7px 12px">
+<b>As the signer reads it</b>
+<div class="seg"><button class="on">Signing page</button><button>PDF</button></div>
+</div>
+<div class="lt pw" style="background: #ffffff; padding: 20px 22px; flex: 1">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank filled">210-555-0142</span>.</p>
+</div>
+</div>
+</div>
+<div class="row" style="padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); gap: 12px">
+<span class="small muted">Kept on this computer · 2:14 pm</span>
+<span class="grow"></span>
+<span>This save changes <span class="val">1</span> paragraph.</span>
+<button class="btn">See what this save changes</button>
+<button class="btn pri">Save as Version 4…</button>
+</div>
+<div class="win col" style="position: absolute; right: 16px; top: 54px; width: 372px; padding: 16px; gap: 12px">
+<div class="row sp"><h4 style="font-size: 16px">The paper's facts</h4><button class="btn sm">Done</button></div>
+<div class="col" style="gap: 9px">
+<div class="row sp"><span class="muted">Name</span><span class="chv">ZZ Test vendor paper</span></div>
+<div class="row sp"><span class="muted">Packet</span><span class="chv">ZZ Test packet</span></div>
+<div class="row sp top"><span class="muted">Who it is for</span><div class="seg"><button>Staff</button><button>A customer</button><button class="on">A sub or a vendor</button></div></div>
+<div class="row sp top"><span class="muted">Tags</span><div class="row wrap" style="justify-content: flex-end; gap: 6px"><span class="chip">vendor ×</span><span class="chip">site ×</span><button class="btn quiet sm">Add a tag</button></div></div>
+<div class="row sp"><span class="muted">Version date</span><span class="chv">the day of each save</span></div>
+<div class="row sp"><span class="muted">A link to its file</span><button class="btn quiet sm">Add a link</button></div>
+</div>
+<div class="row top" style="padding-top: 10px; border-top: 1px solid var(--border)"><span class="tick on"></span><div><b>A secrecy paper</b><p class="small muted">A site that asks for one can ask for this.</p></div></div>
+<div class="row top"><span class="tick"></span><div><b>Keep it on the template shelf</b><p class="small muted">New papers start from it. A template is never sent itself.</p></div></div>
+<div class="row sp" style="padding-top: 10px; border-top: 1px solid var(--border)"><span class="small muted">Started from the template Plain agreement</span><button class="btn quiet sm" style="color: var(--text-red-700)">Delete this paper…</button></div>
+</div>
+</div></div></figure>
+<h2>Before the save, and who signed</h2>
+<figure><figcaption>E · What this save changes, before Save</figcaption><div class="frame" data-board="E" style="width:880px;height:900px"><div class="ed t-light" style="width: 880px; height: 900px; padding: 20px">
+<div class="win col" style="height: 860px; padding: 18px 20px; gap: 10px">
+<div class="row sp">
+<h3 style="font-size: 18px">What this save changes</h3>
+<button class="btn sm">Next change ↓ <span class="muted">1 of 3</span></button>
+</div>
+<p>From <span class="val">Version 3</span> to <span class="val">Version 4</span>: <span class="val">1</span> paragraph changed, <span class="val">1</span> added, <span class="val">1</span> taken out.</p>
+<p class="small muted">Words taken out are struck through. Words added are underlined. Each paragraph that differs starts with the word for it.</p>
+<div class="col" style="gap: 6px; font-size: 14.5px">
+<p class="fold">3 paragraphs the same</p>
+<p class="chg"><b>Changed:</b>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, <del class="out">and stops there</del> <ins class="in">with four new words</ins>.</p>
+<p class="fold">5 paragraphs the same</p>
+<p class="chg added"><b>Added:</b>A whole filler paragraph that is new in this save.</p>
+<p class="chg gone"><b>Taken out:</b><span style="text-decoration: line-through">A whole filler paragraph that this save takes out.</span></p>
+<p class="fold">9 paragraphs the same</p>
+</div>
+<div class="col" style="gap: 8px; padding-top: 12px; border-top: 1px solid var(--border)">
+<div class="row sp">
+<p><span class="val">6</span> people signed the words before this save. <span class="val">2</span> more copies are out and not signed yet.</p>
+<button class="btn sm">Hide the 6 ▴</button>
+</div>
+<div class="pane" style="padding: 2px 12px; font-size: 13.5px">
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Dana Reyes</b> <span class="muted">for Ridgeway Builders</span></span><span>signed <span class="val">Version 3</span> on <span class="val">Nov 12, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Lee Tran</b></span><span>signed <span class="val">Version 3</span> on <span class="val">Nov 14, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Pat Nguyen</b></span><span>signed <span class="val">Version 2</span> on <span class="val">Oct 2, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Jo Alvarez</b> <span class="muted">for ZZ Test Supply</span></span><span>signed <span class="val">Version 2</span> on <span class="val">Oct 5, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Kim Castillo</b></span><span>signed <span class="val">Version 1</span> on <span class="val">Aug 20, 2026</span></span></div>
+<div class="row sp" style="padding: 5px 0"><span><b>Ray Dalton</b></span><span>signed <span class="val">Version 1</span> on <span class="val">Aug 22, 2026</span></span></div>
+</div>
+<p style="font-weight: 700; margin-top: 4px">Who gets the new words?</p>
+<div class="pick on"><span class="dot"></span><div><b>Only new signers</b><p class="small muted">The 6 keep the words they signed. Each signed copy says which version it carries.</p></div></div>
+<div class="pick"><span class="dot"></span><div class="grow"><b>Everyone signs again</b><p class="small muted">A new copy with these words goes to each of the 6. <span class="val">5</span> can go now.</p><p class="small" style="color: var(--text-amber-700)">1 is held: Ray Dalton has no email address on file. <a href="#">Add one</a></p></div></div>
+<p class="small muted">The 2 copies that are out keep Version 3's words. Send again on the paper's page sends today's words.</p>
+</div>
+<div class="row sp" style="margin-top: auto">
+<button class="btn">Keep writing</button>
+<button class="btn pri">Save as Version 4</button>
+</div>
+</div>
+</div></div></figure>
+<figure><figcaption>F · The paper&#x27;s own page: who signed each version</figcaption><div class="frame" data-board="F" style="width:880px;height:900px"><div class="ed t-light" style="width: 880px; height: 900px; padding: 20px">
+<div class="win col" style="height: 860px; padding: 16px 20px; gap: 9px">
+<div class="row sp">
+<div class="row"><button class="btn quiet">‹ Back to the library</button><h3 style="font-size: 18px">ZZ Test vendor paper</h3></div>
+<div class="row"><button class="btn">Edit</button><button class="btn sky">Send to…</button></div>
+</div>
+<p><span class="val">9</span> copies, <span class="val">8</span> signed, <span class="val">1</span> waiting, <span class="val">0</span> taken back or deleted</p>
+<div class="note col" style="gap: 6px">
+<p><b>The wording is newer than what 6 people signed.</b></p>
+<p><span class="val">2</span> signed Version 4, the words that stand today. <span class="val">6</span> signed an earlier version.</p>
+<div class="row"><button class="btn sm">See the 6</button><button class="btn sm">Ask the 6 to sign Version 4…</button></div>
+</div>
+<h4 style="font-size: 15px; margin-top: 4px">Every version</h4>
+<div class="pane col" style="padding: 10px 12px; gap: 5px">
+<div class="row sp"><span><b>Version 4</b> <span class="chip green">stands today</span></span><span class="small muted">saved Nov 30, 2026 by Sam Ortega</span></div>
+<p class="small muted">The words changed.</p>
+<p><span class="val">3</span> copies sent carry it: <span class="val">2</span> signed, <span class="val">1</span> waiting</p>
+<div class="row"><button class="btn sm">Who signed ▾</button><button class="btn sm">See what changed</button><button class="btn sm">Make a copy from this version</button></div>
+</div>
+<div class="pane col" style="padding: 10px 12px; gap: 5px">
+<div class="row sp"><b>Version 3</b><span class="small muted">saved Nov 10, 2026 by Sam Ortega</span></div>
+<p><span class="val">2</span> copies sent carry it: <span class="val">2</span> signed, <span class="val">0</span> waiting</p>
+<div class="row"><button class="btn sm" style="border-color: #2563eb; background: var(--bg-blue-tint)">Who signed ▴</button><button class="btn sm">See what changed</button><button class="btn sm">Make a copy from this version</button></div>
+<div style="font-size: 13.5px; border-top: 1px solid var(--border); margin-top: 4px">
+<div class="row sp rowline" style="padding: 6px 0"><span><b>Dana Reyes</b> <span class="muted">for Ridgeway Builders</span></span><span class="row">signed <span class="val">Nov 12, 2026</span><button class="btn quiet sm">Open the PDF</button></span></div>
+<div class="row sp" style="padding: 6px 0"><span><b>Lee Tran</b></span><span class="row">signed <span class="val">Nov 14, 2026</span><button class="btn quiet sm">Open the PDF</button></span></div>
+</div>
+</div>
+<div class="pane col" style="padding: 10px 12px; gap: 5px">
+<div class="row sp"><b>Version 2</b><span class="small muted">saved Sep 28, 2026 by Sam Ortega</span></div>
+<p><span class="val">2</span> copies sent carry it: <span class="val">2</span> signed, <span class="val">0</span> waiting</p>
+<div class="row"><button class="btn sm">Who signed ▾</button><button class="btn sm">See what changed</button><button class="btn sm">Make a copy from this version</button></div>
+</div>
+<div class="pane col" style="padding: 10px 12px; gap: 5px">
+<div class="row sp"><b>Version 1</b><span class="small muted">saved Aug 18, 2026 by Sam Ortega</span></div>
+<p class="small muted">The paper as it was first saved.</p>
+<p><span class="val">2</span> copies sent carry it: <span class="val">2</span> signed, <span class="val">0</span> waiting</p>
+<div class="row"><button class="btn sm">Who signed ▾</button><button class="btn sm">Make a copy from this version</button></div>
+</div>
+<div class="row sp" style="margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border)">
+<h4 style="font-size: 15px">Every copy sent</h4>
+<button class="btn sm">Show the 9 copies ▾</button>
+</div>
+</div>
+</div></div></figure>
+<h2>Starting a paper, and templates</h2>
+<figure><figcaption>G · A new paper: one press, ready to type</figcaption><div class="frame" data-board="G" style="width:1280px;height:720px"><div class="ed t-light" style="width: 1280px; height: 720px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 16px; background: var(--surface); gap: 12px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px; outline: 2px solid #2563eb; outline-offset: 2px">Untitled paper</span>
+<span class="chip">Not saved yet</span>
+<span class="chip">ZZ Test packet</span>
+<button class="btn sm">The paper's facts</button>
+<span class="grow"></span>
+<div class="seg"><button>Write</button><button class="on">Both</button><button>Read</button></div>
+</div>
+<div class="col" style="padding: 14px 16px 0; gap: 8px">
+<div class="row sp"><p><b>Start from</b> <span class="muted">This row goes away once you type.</span></p><button class="btn quiet sm">See every template</button></div>
+<div class="row" style="align-items: stretch; gap: 10px">
+<button class="pick on grow" style="font-family: inherit; font-size: 14px; text-align: left; color: var(--text-base); cursor: pointer"><span class="dot"></span><span><b>A blank page</b><br><span class="small muted">Type or paste the words.</span></span></button>
+<button class="pick grow" style="font-family: inherit; font-size: 14px; text-align: left; color: var(--text-base); cursor: pointer"><span class="dot"></span><span><b>Plain agreement</b> <span class="chip blue">Template</span><br><span class="small muted">About 1 page. 2 blanks.</span></span></button>
+<button class="pick grow" style="font-family: inherit; font-size: 14px; text-align: left; color: var(--text-base); cursor: pointer"><span class="dot"></span><span><b>Vendor paper</b> <span class="chip blue">Template</span><br><span class="small muted">About 2 pages. 5 blanks.</span></span></button>
+<button class="pick grow" style="font-family: inherit; font-size: 14px; text-align: left; color: var(--text-base); cursor: pointer"><span class="dot"></span><span><b>Sign-out</b> <span class="chip blue">Template</span><br><span class="small muted">Half a page. 3 blanks.</span></span></button>
+<button class="pick grow" style="font-family: inherit; font-size: 14px; text-align: left; color: var(--text-base); cursor: pointer"><span class="dot"></span><span><b>A copy of a paper…</b><br><span class="small muted">Pick any paper in the library.</span></span></button>
+</div>
+</div>
+<div class="row grow" style="padding: 14px 16px; gap: 14px; align-items: stretch">
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="tb">
+<button class="tbb">Heading ▾</button>
+<button class="tbb" style="font-weight: 800">Bold</button>
+<button class="tbb">1. Clause</button>
+<button class="tbb">Link</button>
+<span class="sep"></span>
+<button class="tbb blankpress">Blank ▾</button>
+<span class="sep"></span>
+<button class="tbb">Undo</button>
+<button class="tbb">Redo</button>
+</div>
+<div class="pw" style="padding: 22px 26px">
+<p><span class="caret"></span><span class="muted">Write the paper's words here.</span></p>
+</div>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="row sp hair" style="padding: 7px 12px">
+<b>As the signer reads it</b>
+<div class="seg"><button class="on">Signing page</button><button>PDF</button></div>
+</div>
+<div class="lt pw" style="background: #ffffff; padding: 22px 26px; flex: 1">
+<p class="muted">Nothing to read yet. What you write shows here as the signer will read it.</p>
+</div>
+</div>
+</div>
+<div class="row" style="padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); gap: 12px">
+<span class="small muted">Nothing typed yet</span>
+<span class="grow"></span>
+<button class="btn dead">Save</button>
+<button class="btn dead">Save and send…</button>
+</div>
+</div></div></figure>
+<figure><figcaption>H · The library tells a template from a paper in use</figcaption><div class="frame" data-board="H" style="width:880px;height:720px"><div class="ed t-light" style="width: 880px; height: 720px; padding: 20px">
+<div class="win col" style="height: 680px; padding: 16px 20px; gap: 10px">
+<div class="row sp">
+<h3 style="font-size: 18px">Contract library</h3>
+<button class="btn pri">Add a paper</button>
+<button class="btn">Close</button>
+</div>
+<div class="row hair" style="gap: 18px; padding-bottom: 8px">
+<b style="color: var(--text-blue-700)">Documents</b><span class="muted">Packets</span><span class="muted">Scope</span><span class="muted">Forms</span>
+</div>
+<div class="row">
+<div class="field muted grow">Find a paper</div>
+<div class="seg"><button class="on">All</button><button>Papers in use 18</button><button>Templates 4</button></div>
+</div>
+<div class="row sp" style="margin-top: 4px"><h4 style="font-size: 14px">Templates</h4><span class="small muted">New papers start from these. A template is never sent itself.</span></div>
+<div class="pane" style="padding: 0 12px">
+<div class="row sp rowline"><span><b>Plain agreement</b> <span class="chip blue">Template</span> <span class="small muted">started <span class="val">6</span> papers</span></span><span class="row"><button class="btn sm pri">Start a paper from this</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button></span></div>
+<div class="row sp rowline"><span><b>Vendor paper</b> <span class="chip blue">Template</span> <span class="small muted">started <span class="val">3</span> papers</span></span><span class="row"><button class="btn sm pri">Start a paper from this</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button></span></div>
+<div class="row sp" style="padding: 9px 0"><span><b>Sign-out</b> <span class="chip blue">Template</span> <span class="small muted">started <span class="val">0</span> papers</span></span><span class="row"><button class="btn sm pri">Start a paper from this</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button></span></div>
+</div>
+<div class="row sp" style="margin-top: 6px"><h4 style="font-size: 14px">Papers in use</h4><span class="small muted">3 of 18 papers</span></div>
+<div class="pane" style="padding: 0 12px">
+<div class="col rowline" style="gap: 5px">
+<div class="row sp"><span><b>ZZ Test vendor paper</b> <span class="small muted">ZZ Test packet · from the template Vendor paper</span></span><span class="chip amber">Unsaved words on this computer</span></div>
+<div class="row sp"><span class="small">Version <span class="val">4</span> · <span class="val">9</span> copies, <span class="val">8</span> signed · <span style="color: var(--text-amber-700)">6 signed an earlier version</span></span><span class="row"><button class="btn sm sky">Send to…</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button><button class="btn sm">Make a copy</button><button class="btn sm">History</button></span></div>
+</div>
+<div class="col rowline" style="gap: 5px">
+<div class="row sp"><span><b>ZZ Test site read-in</b> <span class="small muted">ZZ Test packet · copy of ZZ Test vendor paper</span></span></div>
+<div class="row sp"><span class="small">Version <span class="val">1</span> · <span class="val">2</span> copies, <span class="val">2</span> signed</span><span class="row"><button class="btn sm sky">Send to…</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button><button class="btn sm">Make a copy</button><button class="btn sm">History</button></span></div>
+</div>
+<div class="col" style="gap: 5px; padding: 9px 0">
+<div class="row sp"><span><b>ZZ Test notice</b> <span class="small muted">ZZ Test packet</span></span></div>
+<div class="row sp"><span class="small">Version <span class="val">2</span> · <span class="val">0</span> copies sent</span><span class="row"><button class="btn sm sky">Send to…</button><button class="btn sm">Preview</button><button class="btn sm">Edit</button><button class="btn sm">Make a copy</button><button class="btn sm">History</button></span></div>
+</div>
+</div>
+</div>
+</div></div></figure>
+<h2>Never losing typed words</h2>
+<figure><figcaption>I · A closed window, a lost signal, a second person</figcaption><div class="frame" data-board="I" style="width:880px;height:860px"><div class="ed t-light" style="width: 880px; height: 860px; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px">
+<div class="pane col" style="padding: 11px 16px; gap: 8px">
+<h4 style="font-size: 15px">1 · The window was closed, or the app reloaded itself</h4>
+<p class="small muted">Closing never asks and never loses. The library's row says Unsaved words on this computer. Opening the paper again shows this.</p>
+<div class="info col" style="gap: 7px">
+<p><b>Your words from Nov 30 at 2:14 pm are back.</b></p>
+<p>The window closed before they were saved. They were kept on this computer, and the paper in the library still reads as Version 3.</p>
+<div class="row wrap"><button class="btn sm pri">Carry on writing</button><button class="btn sm">See how they differ from Version 3</button><button class="btn sm">Put my words aside</button></div>
+<p class="small muted">Put my words aside opens Version 3. Your words stay one press away for 30 days.</p>
+</div>
+</div>
+<div class="pane col" style="padding: 11px 16px; gap: 8px">
+<h4 style="font-size: 15px">2 · The signal was lost at Save</h4>
+<div class="note col" style="gap: 7px">
+<p><b>Not saved. This computer has no signal.</b></p>
+<p>Your words are kept on this computer. Nothing is lost. The library still holds Version 3.</p>
+<div class="row"><button class="btn sm pri">Try again</button><span class="small">It tries by itself when the signal is back, while this window is open.</span></div>
+</div>
+<p class="small muted">A save the server refuses shows its reason here and offers no Try again.</p>
+</div>
+<div class="pane col" style="padding: 11px 16px; gap: 8px">
+<h4 style="font-size: 15px">3 · A second person is in the same paper</h4>
+<div class="row" style="padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle)"><span class="chip blue">Sam Ortega</span><span>is also writing this paper, since <span class="val">2:10 pm</span>. Whoever saves second is shown both sets of changes.</span></div>
+<p class="small muted">While writing, one quiet line under the paper's name. At Save, when the paper changed since it was opened:</p>
+<div class="note col" style="gap: 7px">
+<p><b>Sam Ortega saved Version 4 at 2:16 pm, while you were writing.</b></p>
+<p>Your save is held, so nothing is written over. Sam changed <span class="val">2</span> paragraphs. You changed <span class="val">1</span>. No paragraph was changed by both of you.</p>
+<div class="row wrap"><button class="btn sm pri">Save mine onto Sam's as Version 5</button><button class="btn sm">See both sets of changes</button><button class="btn sm">Keep mine as a copy of the paper</button></div>
+</div>
+<div class="pane col" style="padding: 10px 12px; gap: 6px; background: var(--bg-subtle)">
+<p class="small"><b>When both changed the same paragraph</b>, it is shown both ways and you pick one. The other is kept in the version before.</p>
+<div class="row top" style="gap: 10px">
+<div class="pick grow"><span class="dot"></span><div><b class="small">Sam's, in Version 4</b><p class="small">Questions about the site go to <ins class="in">the office and then to</ins> <span class="blank">The site contact's name</span>.</p></div></div>
+<div class="pick on grow"><span class="dot"></span><div><b class="small">Yours, not saved</b><p class="small">Questions about the site go <ins class="in">first</ins> to <span class="blank">The site contact's name</span>.</p></div></div>
+</div>
+</div>
+</div>
+</div></div></figure>
+<h2>A phone: possible, not equal</h2>
+<figure><figcaption>P1 · Phone: Write</figcaption><div class="frame" data-board="P1" style="width:390px;height:844px"><div class="ed ph t-light" style="width: 390px; height: 844px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 6px 12px; background: var(--surface); gap: 6px">
+<button class="btn quiet" style="min-width: 44px; font-size: 22px" aria-label="Back to the Contract library">‹</button>
+<div class="grow"><p style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">ZZ Test vendor paper</p><p class="small muted">Version 3 · kept on this phone 2:14 pm</p></div>
+<button class="btn pri">Save…</button>
+</div>
+<div class="row" style="padding: 8px 12px; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--border)">
+<div class="seg grow"><button class="on">Write</button><button>Read</button></div>
+<button class="btn">Outline</button>
+<button class="btn">Facts</button>
+</div>
+<div class="pw grow" style="padding: 16px 16px 0; font-size: 16px; background: var(--surface); overflow: hidden">
+<h2 style="font-size: 20px">ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+</div>
+<div class="tb" style="justify-content: space-between; padding: 4px 8px; border-top: 1px solid var(--border)">
+<button class="tbb" aria-label="Heading">H</button>
+<button class="tbb" style="font-weight: 800" aria-label="Bold">B</button>
+<button class="tbb" aria-label="Numbered clause">1.</button>
+<button class="tbb">Link</button>
+<button class="tbb blankpress">Blank</button>
+<button class="tbb">Undo</button>
+</div>
+<div class="keys" aria-hidden="true">
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span style="grid-column: span 6"></span><span></span><span></span>
+</div>
+</div></div></figure>
+<figure><figcaption>P2 · Phone: Read</figcaption><div class="frame" data-board="P2" style="width:390px;height:844px"><div class="ed ph t-light" style="width: 390px; height: 844px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 6px 12px; background: var(--surface); gap: 6px">
+<button class="btn quiet" style="min-width: 44px; font-size: 22px" aria-label="Back to the Contract library">‹</button>
+<div class="grow"><p style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">ZZ Test vendor paper</p><p class="small muted">Version 3 · kept on this phone 2:14 pm</p></div>
+<button class="btn pri">Save…</button>
+</div>
+<div class="row" style="padding: 8px 12px; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--border)">
+<div class="seg grow"><button>Write</button><button class="on">Read</button></div>
+<button class="btn">Outline</button>
+<button class="btn">Facts</button>
+</div>
+<div class="col" style="padding: 8px 12px; gap: 4px; background: var(--bg-subtle); border-bottom: 1px solid var(--border)">
+<p class="small">Blanks filled from <span class="chv">ZZ Test site</span> and <span class="chv">Dana Reyes</span></p>
+<p class="small" style="color: var(--text-amber-700)">1 blank has no value yet: The site contact's phone</p>
+</div>
+<div class="lt pw grow" style="padding: 16px; font-size: 16px; background: #ffffff; overflow: hidden">
+<h2 style="font-size: 20px">ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
+<ol><li>A filler clause, first of two.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
+<span class="bar" style="width: 88%"></span>
+</div>
+<div class="row" style="padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--border)">
+<div class="seg grow"><button class="on">Signing page</button><button>PDF</button></div>
+</div>
+</div></div></figure>
+<figure><figcaption>P3 · Phone: the paper&#x27;s facts on a sheet</figcaption><div class="frame" data-board="P3" style="width:390px;height:844px"><div class="ed ph t-light" style="width: 390px; height: 844px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 6px 12px; background: var(--surface); gap: 6px">
+<button class="btn quiet" style="min-width: 44px; font-size: 22px" aria-label="Back to the Contract library">‹</button>
+<div class="grow"><p style="font-weight: 700">ZZ Test vendor paper</p><p class="small muted">Version 3 · kept on this phone 2:14 pm</p></div>
+<button class="btn pri">Save…</button>
+</div>
+<div class="pw" style="padding: 16px; font-size: 16px; background: var(--surface)">
+<h2 style="font-size: 20px">ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening.</p>
+</div>
+<div class="veil"></div>
+<div class="sheet col" style="padding: 0 16px 20px; gap: 0">
+<div class="grab"></div>
+<div class="row sp" style="padding: 4px 0 8px"><h4 style="font-size: 17px">The paper's facts</h4><button class="btn">Done</button></div>
+<div class="row sp rowline" style="min-height: 48px"><span class="muted">Name</span><span class="chv">ZZ Test vendor paper</span></div>
+<div class="row sp rowline" style="min-height: 48px"><span class="muted">Packet</span><span class="chv">ZZ Test packet</span></div>
+<div class="col rowline" style="gap: 6px"><span class="muted">Who it is for</span><div class="seg"><button>Staff</button><button>A customer</button><button class="on">A sub or vendor</button></div></div>
+<div class="row sp rowline" style="min-height: 48px"><span class="muted">Tags</span><span class="row" style="gap: 6px"><span class="chip">vendor ×</span><span class="chip">site ×</span><button class="btn quiet">Add a tag</button></span></div>
+<div class="row sp rowline" style="min-height: 48px"><span class="muted">Version date</span><span class="chv">the day of each save</span></div>
+<div class="row sp rowline" style="min-height: 48px"><span class="muted">A link to its file</span><button class="btn quiet">Add a link</button></div>
+<div class="row top rowline" style="min-height: 48px; padding: 12px 0"><span class="tick on" style="width: 22px; height: 22px"></span><div><b>A secrecy paper</b><p class="small muted">A site that asks for one can ask for this.</p></div></div>
+<div class="row top rowline" style="min-height: 48px; padding: 12px 0"><span class="tick" style="width: 22px; height: 22px"></span><div><b>Keep it on the template shelf</b><p class="small muted">New papers start from it. A template is never sent itself.</p></div></div>
+<div class="row sp" style="padding-top: 8px"><span class="small muted">Started from Plain agreement</span><button class="btn quiet" style="color: var(--text-red-700)">Delete this paper…</button></div>
+</div>
+</div></div></figure>
+<figure><figcaption>P4 · Phone: what this save changes</figcaption><div class="frame" data-board="P4" style="width:390px;height:844px"><div class="ed ph t-light" style="width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--surface)">
+<div class="row hair" style="padding: 6px 12px; gap: 6px">
+<button class="btn quiet" style="min-width: 44px; font-size: 22px" aria-label="Keep writing">‹</button>
+<div class="grow"><p style="font-weight: 700">What this save changes</p><p class="small muted">Version 3 to Version 4</p></div>
+<button class="btn">Next ↓</button>
+</div>
+<div class="col grow" style="padding: 12px 14px; gap: 8px; overflow: hidden">
+<p><span class="val">1</span> paragraph changed, <span class="val">1</span> added, <span class="val">1</span> taken out.</p>
+<p class="small muted">Words taken out are struck through. Words added are underlined.</p>
+<p class="fold">3 paragraphs the same</p>
+<p class="chg"><b>Changed:</b>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, <del class="out">and stops there</del> <ins class="in">with four new words</ins>.</p>
+<p class="fold">5 paragraphs the same</p>
+<p class="chg added"><b>Added:</b>A whole filler paragraph that is new in this save.</p>
+<p class="chg gone"><b>Taken out:</b><span style="text-decoration: line-through">A whole filler paragraph that this save takes out.</span></p>
+<div class="row sp" style="padding-top: 10px; border-top: 1px solid var(--border)">
+<p><span class="val">6</span> people signed the words before this save.</p>
+<button class="btn">See the 6</button>
+</div>
+<p style="font-weight: 700">Who gets the new words?</p>
+<div class="pick on" style="min-height: 48px"><span class="dot"></span><div><b>Only new signers</b><p class="small muted">The 6 keep the words they signed.</p></div></div>
+<div class="pick" style="min-height: 48px"><span class="dot"></span><div><b>Everyone signs again</b><p class="small muted"><span class="val">5</span> can go now. 1 is held: no email address.</p></div></div>
+</div>
+<div class="row" style="padding: 10px 14px 22px; border-top: 1px solid var(--border)">
+<button class="btn pri grow" style="min-height: 48px; font-size: 16px">Save as Version 4</button>
+</div>
+</div></div></figure>
+<h2>The dark theme</h2>
+<figure><figcaption>D1 in the dark theme</figcaption><div class="frame" data-board="D1-dark" style="width:1280px;height:820px"><div class="ed t-dark" style="width: 1280px; height: 820px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 10px 16px; background: var(--surface); gap: 12px">
+<button class="btn quiet">‹ Contract library</button>
+<span class="chv" style="font-size: 17px">ZZ Test vendor paper</span>
+<span class="chip">Version 3 stands today</span>
+<span class="chip">ZZ Test packet</span>
+<span class="chip">For a sub or a vendor</span>
+<button class="btn sm">The paper's facts</button>
+<span class="grow"></span>
+<div class="seg"><button>Write</button><button class="on">Both</button><button>Read</button></div>
+</div>
+<div class="row grow" style="padding: 14px 16px; gap: 14px; align-items: stretch">
+<div class="col" style="width: 178px; flex: none; gap: 2px; padding-top: 4px">
+<p class="small muted" style="padding: 0 8px 6px">In this paper</p>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">Opening</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-blue-700); background: var(--bg-blue-tint); font-weight: 700">1. First heading</button>
+<p class="small" style="padding: 0 8px 4px; color: var(--text-amber-700)">changed, not saved</p>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">2. Second heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">3. Third heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">4. Fourth heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">5. Fifth heading</button>
+<button class="btn quiet" style="text-align: left; color: var(--text-base)">Signatures</button>
+<p class="small muted" style="padding: 12px 8px 0">About 2 pages. 5 blanks.</p>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="tb">
+<button class="tbb">Heading ▾</button>
+<button class="tbb" style="font-weight: 800">Bold</button>
+<button class="tbb">1. Clause</button>
+<button class="tbb">Link</button>
+<span class="sep"></span>
+<button class="tbb blankpress">Blank ▾</button>
+<span class="sep"></span>
+<button class="tbb">Undo</button>
+<button class="tbb">Redo</button>
+</div>
+<div class="pw" style="padding: 22px 26px">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+<ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank">The company's name</span>.</p>
+<span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
+</div>
+</div>
+<div class="pane col grow" style="gap: 0; overflow: hidden">
+<div class="row sp hair" style="padding: 7px 12px">
+<b>As the signer reads it</b>
+<div class="seg"><button class="on">Signing page</button><button>PDF</button></div>
+</div>
+<div class="row sp hair" style="padding: 7px 12px; background: var(--bg-subtle)">
+<span class="small">Blanks filled from <span class="chv">ZZ Test site</span> and <span class="chv">Dana Reyes</span></span>
+<span class="small" style="color: var(--text-amber-700)">1 blank has no value yet</span>
+</div>
+<div class="lt pw" style="background: #ffffff; padding: 22px 26px; flex: 1">
+<h2>ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank filled">Bluebird</span> and the signer as <span class="blank filled">Dana Reyes</span>, with four new words</p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank filled">Sam Ortega</span> at <span class="blank missing"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 17.6v.6"></path></svg>The site contact's phone · not set</span>.</p>
+<ol><li>A filler clause, first of two, with one <b>bold</b> word.</li><li>A filler clause, second of two.</li></ol>
+<h3>3. Third heading</h3>
+<p>This paper is with <span class="blank filled">Ridgeway Builders</span>.</p>
+<span class="bar" style="width: 88%"></span><span class="bar" style="width: 52%"></span>
+</div>
+</div>
+</div>
+<div class="row" style="padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); gap: 12px">
+<span class="small muted">Your words are kept on this computer · 2:14 pm</span>
+<span class="grow"></span>
+<span>This save changes <span class="val">1</span> paragraph. <span class="val">6</span> people signed the words before it.</span>
+<button class="btn">See what this save changes</button>
+<button class="btn pri">Save as Version 4…</button>
+</div>
+</div></div></figure>
+<figure><figcaption>E in the dark theme</figcaption><div class="frame" data-board="E-dark" style="width:880px;height:900px"><div class="ed t-dark" style="width: 880px; height: 900px; padding: 20px">
+<div class="win col" style="height: 860px; padding: 18px 20px; gap: 10px">
+<div class="row sp">
+<h3 style="font-size: 18px">What this save changes</h3>
+<button class="btn sm">Next change ↓ <span class="muted">1 of 3</span></button>
+</div>
+<p>From <span class="val">Version 3</span> to <span class="val">Version 4</span>: <span class="val">1</span> paragraph changed, <span class="val">1</span> added, <span class="val">1</span> taken out.</p>
+<p class="small muted">Words taken out are struck through. Words added are underlined. Each paragraph that differs starts with the word for it.</p>
+<div class="col" style="gap: 6px; font-size: 14.5px">
+<p class="fold">3 paragraphs the same</p>
+<p class="chg"><b>Changed:</b>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, <del class="out">and stops there</del> <ins class="in">with four new words</ins>.</p>
+<p class="fold">5 paragraphs the same</p>
+<p class="chg added"><b>Added:</b>A whole filler paragraph that is new in this save.</p>
+<p class="chg gone"><b>Taken out:</b><span style="text-decoration: line-through">A whole filler paragraph that this save takes out.</span></p>
+<p class="fold">9 paragraphs the same</p>
+</div>
+<div class="col" style="gap: 8px; padding-top: 12px; border-top: 1px solid var(--border)">
+<div class="row sp">
+<p><span class="val">6</span> people signed the words before this save. <span class="val">2</span> more copies are out and not signed yet.</p>
+<button class="btn sm">Hide the 6 ▴</button>
+</div>
+<div class="pane" style="padding: 2px 12px; font-size: 13.5px">
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Dana Reyes</b> <span class="muted">for Ridgeway Builders</span></span><span>signed <span class="val">Version 3</span> on <span class="val">Nov 12, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Lee Tran</b></span><span>signed <span class="val">Version 3</span> on <span class="val">Nov 14, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Pat Nguyen</b></span><span>signed <span class="val">Version 2</span> on <span class="val">Oct 2, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Jo Alvarez</b> <span class="muted">for ZZ Test Supply</span></span><span>signed <span class="val">Version 2</span> on <span class="val">Oct 5, 2026</span></span></div>
+<div class="row sp rowline" style="padding: 5px 0"><span><b>Kim Castillo</b></span><span>signed <span class="val">Version 1</span> on <span class="val">Aug 20, 2026</span></span></div>
+<div class="row sp" style="padding: 5px 0"><span><b>Ray Dalton</b></span><span>signed <span class="val">Version 1</span> on <span class="val">Aug 22, 2026</span></span></div>
+</div>
+<p style="font-weight: 700; margin-top: 4px">Who gets the new words?</p>
+<div class="pick on"><span class="dot"></span><div><b>Only new signers</b><p class="small muted">The 6 keep the words they signed. Each signed copy says which version it carries.</p></div></div>
+<div class="pick"><span class="dot"></span><div class="grow"><b>Everyone signs again</b><p class="small muted">A new copy with these words goes to each of the 6. <span class="val">5</span> can go now.</p><p class="small" style="color: var(--text-amber-700)">1 is held: Ray Dalton has no email address on file. <a href="#">Add one</a></p></div></div>
+<p class="small muted">The 2 copies that are out keep Version 3's words. Send again on the paper's page sends today's words.</p>
+</div>
+<div class="row sp" style="margin-top: auto">
+<button class="btn">Keep writing</button>
+<button class="btn pri">Save as Version 4</button>
+</div>
+</div>
+</div></div></figure>
+<figure><figcaption>P1 in the dark theme</figcaption><div class="frame" data-board="P1-dark" style="width:390px;height:844px"><div class="ed ph t-dark" style="width: 390px; height: 844px; display: flex; flex-direction: column">
+<div class="row hair" style="padding: 6px 12px; background: var(--surface); gap: 6px">
+<button class="btn quiet" style="min-width: 44px; font-size: 22px" aria-label="Back to the Contract library">‹</button>
+<div class="grow"><p style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">ZZ Test vendor paper</p><p class="small muted">Version 3 · kept on this phone 2:14 pm</p></div>
+<button class="btn pri">Save…</button>
+</div>
+<div class="row" style="padding: 8px 12px; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--border)">
+<div class="seg grow"><button class="on">Write</button><button>Read</button></div>
+<button class="btn">Outline</button>
+<button class="btn">Facts</button>
+</div>
+<div class="pw grow" style="padding: 16px 16px 0; font-size: 16px; background: var(--surface); overflow: hidden">
+<h2 style="font-size: 20px">ZZ Test vendor paper</h2>
+<p>Filler words stand here in place of a paper's opening. Nothing in this drawing is agreement wording.</p>
+<h3>1. First heading</h3>
+<p>This filler sentence names the site as <span class="blank">Code name</span> and the signer as <span class="blank">The signer's name</span>, with four new words<span class="caret"></span></p>
+<span class="bar" style="width: 94%"></span><span class="bar" style="width: 66%"></span>
+<h3>2. Second heading</h3>
+<p>Questions about the site go to <span class="blank">The site contact's name</span> at <span class="blank">The site contact's phone</span>.</p>
+</div>
+<div class="tb" style="justify-content: space-between; padding: 4px 8px; border-top: 1px solid var(--border)">
+<button class="tbb" aria-label="Heading">H</button>
+<button class="tbb" style="font-weight: 800" aria-label="Bold">B</button>
+<button class="tbb" aria-label="Numbered clause">1.</button>
+<button class="tbb">Link</button>
+<button class="tbb blankpress">Blank</button>
+<button class="tbb">Undo</button>
+</div>
+<div class="keys" aria-hidden="true">
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+<span></span><span></span><span style="grid-column: span 6"></span><span></span><span></span>
+</div>
+</div></div></figure>
+</div>
+</body>
+</html>
