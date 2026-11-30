@@ -3627,6 +3627,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 **Purpose**: A signing code, opened by whoever scanned it (punch list #458, step 4, v2.9071). Public: the code's token is the only key, and the page that calls it has no session. The work is [`_shared/signingCodeOpen.ts`](../supabase/functions/_shared/signingCodeOpen.ts).
 
+**Doors**: the public page `/contract/code` (v2.9073, [`SigningCodePage.tsx`](../src/pages/SigningCodePage.tsx), through [`signingCodePageIo.ts`](../src/lib/contracts/signingCodePageIo.ts)).
+
 **Endpoint**:
 
 - `GET /functions/v1/signing-code-open?token=<token>` → `{ company, shown_by, document_name, document_name_es, asks_title }`: our company, the name of whoever showed the code, the paper's name, and whether the paper prints the signer's title. It carries no site, no job, no customer, no count and no id, and writes nothing.

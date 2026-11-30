@@ -174,6 +174,7 @@ export const ON_DEMAND_PAGES: ReadonlyArray<string> = [
   'src/pages/CustomerRating.tsx',
   'src/pages/JobContractSign.tsx',
   'src/pages/ContractAccept.tsx',
+  'src/pages/SigningCodePage.tsx',
   'src/pages/SubPortal.tsx',
   'src/pages/BidRoom.tsx',
   'src/pages/SubmittalRoom.tsx',

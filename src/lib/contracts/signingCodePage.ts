@@ -1,0 +1,226 @@
+/**
+ * The page a signing code opens (punch list #458, step 5): what it says and what it does with each answer. A person
+ * scans a Leader's code and lands here with no login. The page says who is showing the code and what they ask, takes
+ * a full name, a company that may stay empty and an email or a mobile number, and hands on to the signing page that
+ * every paper uses.
+ *
+ * The page reads in English or Spanish. A code that does not work says one thing, *This code has ended*, and names no
+ * paper, no site and nobody. The rules of what a walk-up must give are the function's own (`walkUpEntry`,
+ * `supabase/functions/_shared/signingCode.ts`), so the page refuses a box in the words the function would.
+ *
+ * Pure: no React, no network. The calls are `signingCodePageIo.ts` and the page is `pages/SigningCodePage.tsx`.
+ */
+import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
+
+export { SIGNING_CODE_PATH, walkUpEntry }
+export type { WalkUpBody, WalkUpBox }
+
+/** The languages the page reads in. */
+export type CodeLang = 'en' | 'es'
+
+/** The page's words in one language. */
+export interface CodePageWords {
+  /** The press that turns the page to the other language. */
+  other: string
+  loading: string
+  ended: string
+  endedHint: string
+  /** *Morgan Hale is showing you this code and asks you to sign*, then the paper's name. */
+  askNamed: (who: string) => string
+  /** The same line when the app has no name for whoever shows the code. */
+  ask: string
+  first: string
+  name: string
+  company: string
+  companyHint: string
+  /** Asked only when the paper prints the signer's title. */
+  title: string
+  email: string
+  mobile: string
+  reachHint: string
+  go: string
+  going: string
+  /** The band on a page opened on our own phone, to hand over. */
+  inPersonNamed: (who: string) => string
+  inPerson: string
+  box: Record<WalkUpBox, string>
+  full: string
+  alreadySigned: string
+  notReady: string
+  slow: string
+}
+
+export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
+  en: {
+    other: 'Español',
+    loading: 'Loading…',
+    ended: SIGNING_CODE_WORDS.ended,
+    endedHint: SIGNING_CODE_WORDS.endedHint,
+    askNamed: (who) => `${who} is showing you this code and asks you to sign`,
+    ask: 'You are asked to sign',
+    first: 'First, say who you are. It goes on the paper.',
+    name: 'Your full name',
+    company: 'Your company',
+    companyHint: 'Leave the company empty if you sign for yourself.',
+    title: 'Your title',
+    email: 'Your email',
+    mobile: 'Or your mobile number',
+    reachHint: 'Give one of the two. Your signed copy goes to the email. Nobody texts you.',
+    go: 'Read the paper',
+    going: 'Opening the paper…',
+    inPersonNamed: (who) => `You are on ${who}’s phone. Sign here, then hand the phone back.`,
+    inPerson: 'You are on our phone. Sign here, then hand the phone back.',
+    box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title },
+    full: SIGNING_CODE_WORDS.full,
+    alreadySigned: SIGNING_CODE_WORDS.alreadySigned,
+    notReady: 'This paper cannot be signed right now. Tell the person who showed you the code.',
+    slow: 'Too many tries. Wait a minute and try again.',
+  },
+  es: {
+    other: 'English',
+    loading: 'Cargando…',
+    ended: 'Este código ya terminó.',
+    endedHint: 'Pida uno nuevo a la persona que se lo mostró.',
+    askNamed: (who) => `${who} le muestra este código y le pide firmar`,
+    ask: 'Se le pide firmar',
+    first: 'Primero, diga quién es. Va en el documento.',
+    name: 'Su nombre completo',
+    company: 'Su empresa',
+    companyHint: 'Deje la empresa vacía si firma por usted mismo.',
+    title: 'Su cargo',
+    email: 'Su correo electrónico',
+    mobile: 'O su número de celular',
+    reachHint: 'Dé uno de los dos. Su copia firmada va al correo. Nadie le envía mensajes de texto.',
+    go: 'Leer el documento',
+    going: 'Abriendo el documento…',
+    inPersonNamed: (who) => `Está en el teléfono de ${who}. Firme aquí y devuelva el teléfono.`,
+    inPerson: 'Está en nuestro teléfono. Firme aquí y devuelva el teléfono.',
+    box: {
+      name: 'Escriba su nombre completo.',
+      reach: 'Escriba un correo electrónico o un número de celular.',
+      email: 'Ese correo electrónico no se ve bien.',
+      mobile: 'Ese número de celular no se ve bien. Escriba los diez dígitos.',
+      title: 'Escriba su cargo. El documento lo muestra.',
+    },
+    full: 'Este código ya hizo todos los documentos que puede. Pida uno nuevo a la persona que se lo mostró.',
+    alreadySigned: 'Usted ya firmó este documento. No se necesita nada más de usted.',
+    notReady: 'Este documento no se puede firmar ahora. Avísele a la persona que le mostró el código.',
+    slow: 'Demasiados intentos. Espere un minuto y vuelva a intentar.',
+  },
+}
+
+/** The code's token from the page's address: `?c=<token>`, trimmed. '' when there is none. */
+export function codeTokenFromSearch(search: string): string {
+  return (new URLSearchParams(search).get('c') ?? '').trim()
+}
+
+/** True when the page was opened on our own phone, to hand over: `&inperson=1`, as the signing page reads it. */
+export function codeInPersonFromSearch(search: string): boolean {
+  return new URLSearchParams(search).get('inperson') === '1'
+}
+
+/** What the first page shows of a code that works. */
+export interface CodePageFacts {
+  company: string
+  shownBy: string | null
+  documentName: string
+  documentNameEs: string | null
+  /** True when the paper prints the signer's title: the page then asks for one. */
+  asksTitle: boolean
+}
+
+const word = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
+
+/** The function's answer as the page's facts, or null when it names no paper. */
+export function codePageFacts(json: unknown): CodePageFacts | null {
+  const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
+  const documentName = word(bag.document_name)
+  if (!documentName) return null
+  return { company: word(bag.company), shownBy: word(bag.shown_by) || null, documentName, documentNameEs: word(bag.document_name_es) || null, asksTitle: bag.asks_title === true }
+}
+
+/** The paper's name in the page's language: its Spanish name when the library keeps one. */
+export function codePaperName(facts: CodePageFacts, lang: CodeLang): string {
+  return lang === 'es' && facts.documentNameEs ? facts.documentNameEs : facts.documentName
+}
+
+/** The line over the paper's name: who shows the code and what they ask. */
+export function codeAskLine(facts: CodePageFacts, lang: CodeLang): string {
+  const words = CODE_PAGE_WORDS[lang]
+  return facts.shownBy ? words.askNamed(facts.shownBy) : words.ask
+}
+
+/** The band of a page opened on our own phone. */
+export function codeInPersonLine(facts: CodePageFacts | null, lang: CodeLang): string {
+  const words = CODE_PAGE_WORDS[lang]
+  return facts?.shownBy ? words.inPersonNamed(facts.shownBy) : words.inPerson
+}
+
+/**
+ * Where the first read lands the page: on the boxes, on *ended*, on a paper that cannot be signed now, or on a
+ * failure the public pages' own voice words (`failed`, with the status for it).
+ */
+export type CodeLoad = { kind: 'facts'; facts: CodePageFacts } | { kind: 'ended' } | { kind: 'notReady' } | { kind: 'slow' } | { kind: 'failed'; status: number }
+
+const codeOf = (json: unknown): string => word((typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : {}).code)
+
+export function codeLoad(status: number, json: unknown): CodeLoad {
+  if (status === 200) {
+    const facts = codePageFacts(json)
+    return facts ? { kind: 'facts', facts } : { kind: 'failed', status: 500 }
+  }
+  if (status === 410 || status === 404) return { kind: 'ended' }
+  if (status === 409 && codeOf(json) === 'paper_not_ready') return { kind: 'notReady' }
+  if (status === 429) return { kind: 'slow' }
+  return { kind: 'failed', status }
+}
+
+/**
+ * The signing page's path for a link the function made, on this page's own origin: `/contract/accept?t=<token>`, with
+ * `&inperson=1` when our own phone was handed over. Null when the answer holds no signing link.
+ */
+export function acceptPathOf(acceptUrl: unknown, inPerson: boolean): string | null {
+  if (typeof acceptUrl !== 'string') return null
+  const at = acceptUrl.indexOf('/contract/accept?')
+  if (at < 0) return null
+  const token = (new URLSearchParams(acceptUrl.slice(acceptUrl.indexOf('?', at) + 1)).get('t') ?? '').trim()
+  if (!token) return null
+  return `/contract/accept?t=${encodeURIComponent(token)}${inPerson ? '&inperson=1' : ''}`
+}
+
+/** What a press of **Read the paper** came back as. */
+export type CodeAnswer =
+  | { kind: 'go'; path: string }
+  | { kind: 'box'; box: WalkUpBox }
+  | { kind: 'ended' }
+  | { kind: 'signed' }
+  | { kind: 'full' }
+  | { kind: 'notReady' }
+  | { kind: 'slow' }
+  | { kind: 'failed'; status: number }
+
+const BOXES: ReadonlyArray<WalkUpBox> = ['name', 'reach', 'email', 'mobile', 'title']
+
+export function codeAnswer(status: number, json: unknown, inPerson: boolean): CodeAnswer {
+  const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
+  const code = codeOf(json)
+  if (status === 200) {
+    const path = acceptPathOf(bag.accept_url, inPerson)
+    return path ? { kind: 'go', path } : { kind: 'failed', status: 500 }
+  }
+  if (status === 410) return { kind: 'ended' }
+  if (status === 400 && code === 'bad_entry') {
+    const box = BOXES.find((b) => b === bag.box)
+    return box ? { kind: 'box', box } : { kind: 'failed', status }
+  }
+  if (status === 409 && code === 'already_signed') return { kind: 'signed' }
+  if (status === 409 && code === 'full') return { kind: 'full' }
+  if (status === 409 && code === 'paper_not_ready') return { kind: 'notReady' }
+  if (status === 429) return { kind: 'slow' }
+  return { kind: 'failed', status }
+}
+
+/** The box a refusal marks as wrong: the pair marks both the email and the mobile. */
+export function codeBoxIsMarked(marked: WalkUpBox | null, box: 'name' | 'email' | 'mobile' | 'title'): boolean {
+  return marked === box || (marked === 'reach' && (box === 'email' || box === 'mobile'))
+}
