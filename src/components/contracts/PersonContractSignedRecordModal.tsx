@@ -24,7 +24,7 @@ import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clau
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -91,6 +91,9 @@ export function PersonContractSignedRecordModal({
   // The site the paper names, for the line under who signed (punch list #439). A development is said by its name.
   const developments = useDevelopmentNames(useMemo(() => (row?.site_development_id ? [row.site_development_id] : []), [row?.site_development_id]))
   const siteLine = row ? signedRecordSiteLine(row, developments) : ''
+  // How the paper was signed, from its consent row (finding 725): a paper handed over on our own device says so here.
+  const [signedHow, setSignedHow] = useState<string | null>(null)
+  const inPersonLine = row ? signedInPersonLine(signedHow) : ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signatureSignedUrl, setSignatureSignedUrl] = useState<string | null>(null)
@@ -137,6 +140,7 @@ export function PersonContractSignedRecordModal({
       setPdfError(null)
       setSignedClauses(null)
       setKeptSettings(null)
+      setSignedHow(null)
       return
     }
     if (!documentId?.trim()) {
@@ -151,6 +155,7 @@ export function PersonContractSignedRecordModal({
     setError(null)
     setRow(null)
     setSignatureSignedUrl(null)
+    setSignedHow(null)
 
     void (async () => {
       try {
@@ -176,6 +181,20 @@ export function PersonContractSignedRecordModal({
           return
         }
         setRow(doc)
+        // How it was signed is on the paper's consent row alone (finding 725). A read of its own, beside the rest,
+        // that never fails the window: a reader who is not answered, or a paper with no such row, gets no line.
+        void (async () => {
+          try {
+            const consent = await withSupabaseRetry<{ method: string | null } | null>(
+              async () => await supabase.from('esign_consents').select('method').eq('record_type', PAPER_CONSENT_RECORD_TYPE).eq('record_id', id).order('consented_at', { ascending: false }).limit(1).maybeSingle(),
+              'load how the paper was signed',
+              { maxRetries: 0 },
+            )
+            if (!cancelled) setSignedHow(consent?.method ?? null)
+          } catch {
+            if (!cancelled) setSignedHow(null)
+          }
+        })()
         // Not in the generated types yet: a read of its own, and a copy with none draws its body as before.
         const kept = await supabase.from('person_contract_documents' as never).select('clause_versions').eq('id', id).maybeSingle()
         const clauseVersions = kept.error ? null : (kept.data as unknown as { clause_versions?: unknown } | null)?.clause_versions
@@ -388,6 +407,12 @@ export function PersonContractSignedRecordModal({
                     <strong>Recorded:</strong> {new Date(row.signed_at).toLocaleString()}
                   </span>
                 ) : null}
+              </p>
+            ) : null}
+            {/* A paper handed over on our own device: the office reads here that it was signed in person (finding 725). */}
+            {inPersonLine ? (
+              <p data-testid="signed-record-in-person" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                {inPersonLine}
               </p>
             ) : null}
             {/* The site the paper names: a signed paper of words says nothing of it unless the office ticked the print. */}
