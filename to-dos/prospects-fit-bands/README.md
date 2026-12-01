@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · nothing built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -14,7 +14,6 @@ summary: >
   pass the last band, has a robot research the first band before a person looks, and lets a
   person's answers correct the sheet. A person still gives every answer.
 next: Step 1. The three bands on the skim and on the Overview's Identify box, worked out from the rules the skim has today. No robot and no table.
-ask: owner · read · Read the sheet in the mock-up's section 2, which is today's rules read out of the code, and say what is wrong in it.
 size: L as a train of six (S · M · S · L · M · M)
 blocker: Nothing for steps 1 to 3. Step 4, the research, needs the calls on which records a robot may read and how much it may spend.
 opinion: build — steps 1 to 3 use nothing the app does not hold today, and they give the office back the time it spends answering permits nobody would pursue
@@ -115,7 +114,7 @@ Each is a card of its own once this one has run. They are here so the idea is no
 
 ## The calls, each with a pick
 
-1. **Is the sheet right?** This is the card's `ask`. The sheet in the mock-up is the code's rules today. The owner reads it and says what is wrong.
+1. **Is the sheet right?** Asked on 2026-12-01, *Is the sheet in the mock-up's section 2 right about what we want?*, with the answers *Close enough* and *I'll correct it*. The owner's answer the same day: *Close enough*. So the sheet's first fill stands as drawn, today's rules read out of the code, and he changes a line in place once it is built.
 2. **The bands' names.** The pick: *We want it*, *Acceptable*, *Likely not a fit*, the owner's own words.
 3. **May one press pass the last band?** The pick: yes, by a person, with what it holds back named, and an undo.
 4. **What a robot may read.** The pick: public records and our own, and nothing about a private person. The cities' permits, the county's record of the lot, the builder's own website, our bids, our bills and our liens.
