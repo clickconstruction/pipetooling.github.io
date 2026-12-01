@@ -19,6 +19,7 @@ import {
   codeHasEnded,
   codeInPersonUrl,
   codeIsFullWords,
+  codeLineSignedAsWords,
   codeLineWords,
   codeLines,
   codePaperChoices,
@@ -186,8 +187,28 @@ describe('the list under the code', () => {
       ['started', 'Sam Ortiz', null, false],
       ['reading', 'Omar Reyes', 'Reyes Drywall', false],
       ['signed', 'Dana Whitfield', 'Northgate Electric', true],
-      ['signed', 'Lena M. Park', 'Tallgrass Supply Co.', false],
+      ['signed', 'Lena Park', 'Tallgrass Supply Co.', false],
     ])
+  })
+
+  it('keeps the name typed on the code’s page, and adds the signature’s name when it differs (finding 743)', () => {
+    // Lena typed in as Lena Park and signed as Lena M. Park: the line is still hers by the name the Leader was told.
+    const lena = lines.find((l) => l.id === 'signed')!
+    expect([lena.name, lena.signedAs]).toEqual(['Lena Park', 'Lena M. Park'])
+    expect(plainSentence(codeLineSignedAsWords(lena))).toBe('signed as Lena M. Park')
+    expect(codeLineSignedAsWords(lena)).not.toBe(plainSentence(codeLineSignedAsWords(lena)))
+    // The same name, in another case or spacing, adds nothing; nor does a line that is not signed.
+    const same = codeLines([row({ id: 'a', status: 'signed', signer_name: 'Lena Park', signer_printed_name: ' lena  park ' }), row({ id: 'b', signer_name: 'Sam Ortiz', signer_printed_name: 'S. Ortiz' })])
+    expect(same.map((l) => [l.name, l.signedAs, codeLineSignedAsWords(l)])).toEqual([
+      ['Lena Park', null, ''],
+      ['Sam Ortiz', null, ''],
+    ])
+    // A row that keeps no typed name shows the name signed with, and adds nothing.
+    const bare = codeLines([row({ id: 'c', status: 'signed', signer_name: null, party_name: null, signer_printed_name: 'Dana Whitfield' })])
+    expect([bare[0]!.name, bare[0]!.signedAs]).toEqual(['Dana Whitfield', null])
+    // A company is never the signer's own name, by either name.
+    const own = codeLines([row({ id: 'd', status: 'signed', signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park', party_name: 'Lena M. Park' })])
+    expect(own[0]!.company).toBeNull()
   })
 
   it('words each line with its time in the company’s zone', () => {
@@ -224,7 +245,7 @@ describe('the list under the code', () => {
 
   it('names the one person the press marks, so it is told from a line already seen (finding 720)', () => {
     // Four lines, one signed and seen, one signed and not: the press says which one it is for.
-    expect(witnessPress(lines)).toEqual({ label: 'I saw Lena M. Park sign', hint: '' })
+    expect(witnessPress(lines)).toEqual({ label: 'I saw Lena Park sign', hint: '' })
     // A row that keeps no name has none to say.
     expect(witnessPress(codeLines([row({ id: 'y', status: 'signed', signer_name: null, party_name: null })]))).toEqual({ label: 'I saw this person sign', hint: '' })
   })

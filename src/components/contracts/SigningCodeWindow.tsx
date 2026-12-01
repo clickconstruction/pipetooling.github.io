@@ -14,6 +14,7 @@ import {
   codeHasEnded,
   codeInPersonUrl,
   codeIsFullWords,
+  codeLineSignedAsWords,
   codeLineWords,
   codeLines,
   codePaperChoices,
@@ -440,6 +441,12 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                       <span style={{ padding: '0.1rem 0.5rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, ...TONE[words.tone] }}>{words.chip}</span>
                       <b style={{ color: 'var(--text-strong)', overflowWrap: 'anywhere' }}>{line.name}</b>
+                      {line.signedAs ? (
+                        // The name typed as the signature, when it is not the name typed on the code's page (finding 743).
+                        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }} data-testid="signing-code-signed-as">
+                          <ValueSentence text={codeLineSignedAsWords(line)} />
+                        </span>
+                      ) : null}
                     </div>
                     {line.company ? <span style={{ fontSize: '0.8125rem', color: 'var(--text-700)', overflowWrap: 'anywhere' }}>{line.company}</span> : null}
                     <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>

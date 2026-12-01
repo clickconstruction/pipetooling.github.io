@@ -54,6 +54,8 @@ The list under the code fills in by itself. You press nothing.
 {{chip:green|Signed}} Lena Park signed.
 :::
 
+A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name.
+
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
 ## Pick how you are told
