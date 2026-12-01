@@ -36,6 +36,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .seg button.on{background:#2563eb;color:#fff;font-weight:700}
 .bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 .ours{background:#15803d}.not{background:#9ca3af}
+.lt.ours{background:#86efac}.lt.not{background:#d1d5db}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
 .tile{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px}
@@ -70,7 +71,7 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
 </div>
 
 <h2>2 · Sort by company, or by the person who files</h2>
-<div class="note"><b>Press a heading to sort. Press Companies or People, and the three chips.</b> The bar is a name's share of the declared value on the commercial permits we hold. Green is a name we have priced a job for. Grey is one we have not.</div>
+<div class="note"><b>Press a heading to sort. Press Companies or People, and the three chips.</b> Each name has two bars. The dark one is its share of the dollars declared on the commercial permits we hold. The light one is its share of the permits themselves. A name with a long dark bar and a short light one holds a few big jobs. Green is a name we have priced a job for. Grey is one we have not.</div>
 <div class="tools">
   <span class="seg" id="who"></span>
   <span class="seg" id="flt"></span>
@@ -85,7 +86,7 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
   <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="font-size:19px;margin:0">Sable Creek Construction</h3><span class="chip cq">Not ours yet</span><span class="chip cb">General contractor</span><span class="sm mu">also files as Sable Creek Const. LLC · SCC Builders</span><span style="margin-left:auto"><span class="btn">Call about all 5 jobs</span></span></div>
   <div class="tiles">
     <div class="tile"><b>5</b><span>jobs open now</span></div>
-    <div class="tile"><b>7.4%</b><span>of the declared value we hold · 3rd</span></div>
+    <div class="tile"><b>7.4%</b><span>of the dollars declared · 3rd<br>5.6% of the permits · 4th</span></div>
     <div class="tile"><b>2</b><span>plumbers on their last 7 jobs</span></div>
     <div class="tile"><b>0</b><span>bids from us in two years</span></div>
   </div>
@@ -130,9 +131,9 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
 </div>
 
 <h2>6 · Who holds the work, and how much of it is ours to ask for</h2>
-<p>The ten names with the most declared value on the commercial permits we hold. Market already says this for plumbers. This says it for the companies that hire them.</p>
+<p>The ten names with the most declared value on the commercial permits we hold, each with its two bars: dollars above, permits below. Market already says this for plumbers. This says it for the companies that hire them.</p>
 <div class="wh">
-  <p>Four of these ten are companies we have priced a job for. They hold <b>29%</b> of the declared value. The six we have never priced for hold <b>30%</b>. The other <b>41%</b> is spread over 202 smaller names.</p>
+  <p>Four of these ten are companies we have priced a job for. They hold <b>29%</b> of the dollars declared and <b>21%</b> of the permits. The six we have never priced for hold <b>30%</b> of the dollars and <b>28%</b> of the permits. The rest is spread over 202 smaller names.</p>
   <div class="share" id="share"></div>
 </div>
 
@@ -160,19 +161,21 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
     { n: 'Lena Forsythe', p: 4, o: 4, v: 2.3, pl: 'Bexley Group', b: 'none', ours: false }
   ]
   var who = 'co', flt = 'all', sort = 'v'
-  var COLS = [['n', 'Name'], ['p', 'Permits'], ['o', 'Open now'], ['v', 'Share of value'], ['pl', ''], ['b', 'Our bids']]
+  var ALL_PERMITS = 160
+  CO.concat(PE).forEach(function (r) { r.ps = Math.round(1000 * r.p / ALL_PERMITS) / 10 })
+  var COLS = [['n', 'Name'], ['p', 'Permits'], ['o', 'Open now'], ['v', 'Share of dollars'], ['ps', 'Share of permits'], ['pl', ''], ['b', 'Our bids']]
   function draw() {
     var rows = (who === 'co' ? CO : PE).filter(function (r) { return flt === 'all' || (flt === 'ours') === r.ours })
     rows = rows.slice().sort(function (a, b) { return sort === 'n' ? a.n.localeCompare(b.n) : b[sort] - a[sort] })
     document.getElementById('who').innerHTML = [['co', 'Companies'], ['pe', 'People']].map(function (x) { return '<button type="button" data-w="' + x[0] + '" class="' + (who === x[0] ? 'on' : '') + '">' + x[1] + '</button>' }).join('')
     document.getElementById('flt').innerHTML = [['all', 'Everyone'], ['ours', 'Ours'], ['not', 'Not ours yet']].map(function (x) { return '<button type="button" data-f="' + x[0] + '" class="' + (flt === x[0] ? 'on' : '') + '">' + x[1] + '</button>' }).join('')
     document.getElementById('cnt').textContent = rows.length + ' drawn here of ' + (who === 'co' ? '212 companies' : '347 people')
-    var max = Math.max.apply(null, rows.map(function (r) { return r.v }).concat([1]))
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.v, r.ps) }).concat([1]))
     document.getElementById('list').innerHTML = '<table><thead><tr>' + COLS.map(function (c) {
       var label = c[0] === 'pl' ? (who === 'co' ? 'Their plumber' : 'Files for') : c[1]
       return c[0] === 'pl' || c[0] === 'b' ? '<th>' + label + '</th>' : '<th><button type="button" data-s="' + c[0] + '" class="' + (sort === c[0] ? 'on' : '') + '">' + label + (sort === c[0] ? ' ▾' : '') + '</button></th>'
     }).join('') + '<th></th></tr></thead><tbody>' + rows.map(function (r) {
-      return '<tr><td><u>' + r.n + '</u></td><td class="num">' + r.p + '</td><td class="num">' + r.o + '</td><td><span class="bar ' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(110 * r.v / max) + 'px"></span>' + r.v.toFixed(1) + '%</td><td class="sm">' + r.pl + '</td><td class="sm">' + r.b + '</td><td><span class="chip ' + (r.ours ? 'cg' : 'cq') + '">' + (r.ours ? 'Ours' : 'Not ours yet') + '</span></td></tr>'
+      return '<tr><td><u>' + r.n + '</u></td><td class="num">' + r.p + '</td><td class="num">' + r.o + '</td><td><span class="bar ' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(90 * r.v / max) + 'px"></span>' + r.v.toFixed(1) + '%</td><td><span class="bar lt ' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(90 * r.ps / max) + 'px"></span>' + r.ps.toFixed(1) + '%</td><td class="sm">' + r.pl + '</td><td class="sm">' + r.b + '</td><td><span class="chip ' + (r.ours ? 'cg' : 'cq') + '">' + (r.ours ? 'Ours' : 'Not ours yet') + '</span></td></tr>'
     }).join('') + '</tbody></table>'
     Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.addEventListener('click', function () { who = b.getAttribute('data-w'); draw() }) })
     Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) { b.addEventListener('click', function () { flt = b.getAttribute('data-f'); draw() }) })
@@ -197,9 +200,9 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
   document.getElementById('save').addEventListener('click', function () { var n = Object.keys(got).length; document.getElementById('callsay').textContent = 'Saved. One call on Sable Creek Construction, and ' + n + (n === 1 ? ' answer' : ' answers') + ' on its jobs.'; document.getElementById('save').disabled = true })
 
   // The share board.
-  var top = CO.slice().sort(function (a, b) { return b.v - a.v }), mx = top[0].v
+  var top = CO.slice().sort(function (a, b) { return b.v - a.v }), mx = Math.max.apply(null, top.map(function (r) { return Math.max(r.v, r.ps) }))
   document.getElementById('share').innerHTML = top.map(function (r) {
-    return '<div><u>' + r.n + '</u></div><div class="t"><i class="' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(100 * r.v / mx) + '%"></i></div><div class="num" style="text-align:right">' + r.v.toFixed(1) + '%</div>'
+    return '<div><u>' + r.n + '</u></div><div><div class="t"><i class="' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(100 * r.v / mx) + '%"></i></div><div class="t" style="margin-top:2px;height:8px"><i class="lt ' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(100 * r.ps / mx) + '%"></i></div></div><div class="num sm" style="text-align:right">' + r.v.toFixed(1) + '%<br>' + r.ps.toFixed(1) + '%</div>'
   }).join('')
 })()
 </script>

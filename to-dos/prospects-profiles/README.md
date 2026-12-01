@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · nothing built
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -12,10 +12,9 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: Step 1. On the Builders list, the declared value and the share of it beside each name, sorting on any column, and the three chips Everyone, Ours and Not ours yet.
-ask: owner · decide · Does a profile's share count the dollars declared on permits, the number of permits, or both?
+next: Step 1. On the Builders list, the two shares beside each name, of the dollars declared and of the permits, sorting on any column, and the three chips Everyone, Ours and Not ours yet.
 size: L as a train of six (M · M · M · M · S · M)
-blocker: Nothing for step 1. The share's measure is the one call that changes what a number means, and its pick is drawn.
+blocker: Nothing. The share's measure is answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
 ---
 
@@ -61,11 +60,11 @@ Two smaller facts matter.
 **One page a name, one call for every job, and a share for every company.**
 
 1. **The list sorts both ways.** One switch: *Companies* or *People*. Any column sorts. Three chips narrow it: *Everyone*, *Ours*, *Not ours yet*. A name is *ours* when we priced a job for it in two years, the rule the app has (`OUR_BID_DAYS` in `src/lib/research/ourBids.ts`), or a person tied it to a customer.
-2. **A share beside every name.** The dollars declared on its commercial permits, as a part of all the dollars declared on the permits we hold. A bar draws it, green for ours and grey for not. The count of permits stays beside it. This is the open call.
-3. **A company's profile.** Its own page, with an address of its own. The names it files under, folded. Four numbers: jobs open now, its share and rank, how many plumbers it has used, our bids in two years. Then *Working on now*, every open permit with where it stands with us: on the skim, investigating, pursuing, passed and why, or has a plumber and which. Then who to ask for, who files their permits, who they use, and us and them.
+2. **Two shares beside every name.** The dollars declared on its commercial permits, as a part of all the dollars declared on the permits we hold. And its permits, as a part of all the permits. Each is a bar, the dollars dark and the permits light, green for ours and grey for not. Either column sorts. The owner's answer of 2026-12-01 is both, under call 1.
+3. **A company's profile.** Its own page, with an address of its own. The names it files under, folded. Four numbers: jobs open now, its two shares and its rank on each, how many plumbers it has used, our bids in two years. Then *Working on now*, every open permit with where it stands with us: on the skim, investigating, pursuing, passed and why, or has a plumber and which. Then who to ask for, who files their permits, who they use, and us and them.
 4. **One call, every job.** The press on a profile is *Call about all 5 jobs*. The call's screen lists every open job with four answers a job: *Open to us*, *Has a plumber*, *Not out to bid yet*, *Did not come up*. One press saves one call and an answer on each job. A job that is open to us goes to Pursuing. A job with no answer stays where it is. This is the owner's first purpose.
 5. **A person's profile.** For the name that files. The companies they file for, the permits on each, how many are open, and whether each company is ours. A person who files for several companies sees jobs across all of them.
-6. **Who holds the work.** The ten companies with the most declared value, green or grey, and one sentence: what part is with companies we have priced for, what part is with companies we never have, and what part is spread over the rest. Market says this for plumbers today. This says it for the companies that hire them. This is the owner's second purpose.
+6. **Who holds the work.** The ten companies with the most declared value, each with its two bars, green or grey, and one sentence: what part is with companies we have priced for, what part is with companies we never have, and what part is spread over the rest. Market says this for plumbers today. This says it for the companies that hire them. This is the owner's second purpose.
 
 ## Is this the best we can do?
 
@@ -79,7 +78,7 @@ Four other ways were weighed.
 Three things this card does not claim.
 
 - **The share is of the permits we hold, not of the market.** Five cities, commercial permits, above the deck's floor, since the day the first pull read back to. `permitReach.ts` already makes every count say how far back it can see, and the share must use it. A name can also hold work the cities never show us.
-- **Declared value is the filer's own number.** Some leave it blank and some round it. That is why the count of permits stays beside the dollars.
+- **Declared value is the filer's own number.** Some leave it blank and some round it. The permits' bar is the check on the dollars' bar, and a name whose permits declare nothing has only the one.
 - **A profile is only as whole as the folding of names.** Two spellings the app has not folded are two profiles, each with half the picture. The page says which names it folded, so a person can see what is missing.
 
 ## How this sits beside card #464
@@ -88,7 +87,7 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 
 ## The calls, each with a pick
 
-1. **What the share counts.** This is the card's `ask`. The pick: the dollars declared, with the count of permits beside it. Dollars say who holds the big work. The count says who is busy. The other answers are the count alone, which treats a $40k remodel and a $4M building as one each, or both as two bars.
+1. **What the share counts.** Asked on 2026-12-01, *Should a company's share count dollars declared, number of permits, or both?*, with the answers *Dollars, count beside* and *Both as bars*. The owner's answer the same day: *Both as bars*. So every name has two bars and two shares, the dollars declared and the permits themselves. Dollars say who holds the big work. The count says who is busy. A name with a long dollars bar and a short permits bar holds a few big jobs.
 2. **How far back.** The pick: twelve months, or as far as the records reach where that is less, said on the page. It is the window Builders uses (`BUILDER_PERMIT_DAYS`).
 3. **What makes a name ours.** The pick: a bid from us in two years, or a person's word that ties the name to a customer. A company we called and never priced for is still *not ours yet*.
 4. **Which cities a profile covers.** The pick: all five at once. Builders shows one city at a time today, and a company's whole book is the point of a profile.
@@ -101,7 +100,7 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 | File | What it holds | What changes |
 |---|---|---|
 | the `research_builders` read and `BuilderRow` in `src/lib/research/permitBuilders.ts` | a name's permits, open jobs, plumber, bids and mark, for one city | step 1: the declared value, and the read across every city. A migration, alone, before its client |
-| new `src/lib/research/builderShare.ts` and its test | nothing yet | step 1: a name's share and rank from the rows and `recordsReach`, and the sentence of step 5. Pure |
+| new `src/lib/research/builderShare.ts` and its test | nothing yet | step 1: a name's two shares and its rank on each, from the rows and `recordsReach`, and the sentence of step 5. Pure |
 | new `src/lib/research/builderProfile.ts` and its test | nothing yet | step 2: one company's page from the rows already read: its folded names, its four numbers, its open jobs with where each stands. Pure |
 | `src/lib/research/permitPublic.ts`, `builderLookups.ts`, `builderAnswers.ts`, `ourBids.ts`, `permitMarketShape.ts` | the other permits one name pulled, the looked-up facts, the names tied to customers, our bids, the plumbers a builder uses | read by the profile, not changed |
 | `src/lib/research/nameLikeness.ts`, `lookAlikeWorklist.ts` | which names are one company | read by the profile. The page lists what it folded |
@@ -114,7 +113,7 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 
 Smallest first. Each step is one pull request with its release note and its fragment.
 
-1. **Dollars, share and sorting on Builders (M).** The value and the every-city read, `builderShare.ts`, any column sorts, and the three chips. Useful alone: it is the second purpose in its plainest form.
+1. **Dollars, the two shares and sorting on Builders (M).** The value and the every-city read, `builderShare.ts`, the two bars, any column sorts, and the three chips. Useful alone: it is the second purpose in its plainest form.
 2. **A company's profile (M).** `builderProfile.ts`, the page and its address, opened from a row on Builders, from Market's call list and from a permit's sheet.
 3. **One call, every job (M).** The call's screen, the four answers, and the one save.
 4. **People (M).** The *People* side of the list, and a person's page.
@@ -125,7 +124,7 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 A local preview reads the live site. Look only. Save no call on a real company.
 
-- After step 1, pick three names and add their permits' declared values by hand from the ledger. Each is the row's number, and the shares of every row add to 100.
+- After step 1, pick three names and add their permits' declared values by hand from the ledger. Each is the row's number. The dollars' shares of every row add to 100, and so do the permits' shares.
 - A count that reaches back less than twelve months says the day its records start.
 - After step 2, a profile's open jobs are the ones the ledger shows for every name the page says it folded.
 - After step 3, on a ZZ test name, one save leaves one call on the lead and one answer on each job answered, and a job with no answer is where it was.
