@@ -63,7 +63,7 @@ type Props = {
   canTie?: boolean
   /** Who an answer is recorded under. */
   byName?: string
-  /** The viewer may set the site's ledger value multiplier (v2.9095): a dev or a controller. Everyone else who reads the money reads the tile and changes nothing. */
+  /** The viewer may set the site's ledger value multiplier (v2.9127): a dev or a controller. Everyone else who reads the money reads the tile and changes nothing. */
   canSetLedgerValue?: boolean
   /** The viewer reads the site's presses by person: the office's roles, never a crew's. */
   canSeePeople?: boolean
@@ -174,7 +174,7 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
     if (ties.available) setScopeTies(scope, ties.ties)
   }, [scope, ties.available, ties.ties])
   const worth = showMoney ? siteWorth(rows, priceFor, (r) => isLeftOut(r, sitePrices)) : null
-  // The ledger value (v2.9095): Worth times the site's multiplier. Read only for the readers Worth is drawn for.
+  // The ledger value (v2.9127): Worth times the site's multiplier. Read only for the readers Worth is drawn for.
   const multiplier = useSiteMultiplier(showMoney ? scope : null)
   const today = todayYmdInAppTz()
   // Same part? is asked of the roles that may answer, and only once the answers so far were read.

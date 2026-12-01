@@ -1,5 +1,5 @@
 /**
- * A site's ledger value multiplier (v2.9095): the read and the two writes of `on_site_multipliers`
+ * A site's ledger value multiplier (v2.9127): the read and the two writes of `on_site_multipliers`
  * (migration 20261130233000). The table's own rules decide who: the office roles read it, a dev or
  * a controller sets it, and an answer is undone by deleting its row.
  */

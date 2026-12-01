@@ -21,7 +21,7 @@ type Io = { fetch: typeof fetchSiteMultipliers; insert: typeof insertSiteMultipl
 const OWN_IO: Io = { fetch: fetchSiteMultipliers, insert: insertSiteMultiplier, remove: deleteSiteMultiplier }
 
 /**
- * A site's ledger value multiplier (v2.9095): read once per site, then kept in step with each answer and each
+ * A site's ledger value multiplier (v2.9127): read once per site, then kept in step with each answer and each
  * Undo. `scope` is null for a reader the tile is not drawn for, and nothing is read.
  */
 export function useSiteMultiplier(scope: TieScope | null, io: Io = OWN_IO): SiteMultiplierState {

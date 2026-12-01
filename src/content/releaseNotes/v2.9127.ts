@@ -1,8 +1,8 @@
 import type { ReleaseNote } from '../../lib/releaseNotes'
 
 const note: ReleaseNote = {
-  version: 'v2.9095',
-  date: '2026-11-30',
+  version: 'v2.9127',
+  date: '2026-12-01',
   title: 'Materials on site: a Ledger value beside Worth, and site prices for the office alone',
   kind: 'feature',
   highlights: [

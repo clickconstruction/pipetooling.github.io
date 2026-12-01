@@ -1,4 +1,4 @@
-# 20261130233000_on_site_ledger_value.sql (2026-11-30, v2.9095)
+# 20261130233000_on_site_ledger_value.sql (2026-11-30, v2.9127)
 
 A site's ledger value, and site prices read by the office alone.
 

@@ -7820,9 +7820,9 @@ Since v2.7156 (punch list #342) a press on Worth then **Price N rows one at a ti
 Since v2.7159 an answer may be a **price of the site's own** (`on_site_prices`: what a bill paid, a typed price, or since v2.7216 **Just price**, a parts-book part's price taken with no tie so the row keeps the crew's name, each with its day) or **Not a part**, which leaves the row out of Worth's cover;
 an open row lists **Priced here**.
 Since v2.7165 a press on Worth shows the chips **No price**, **An old price** (older than 90 days) and **Left out**, and the window also walks the old prices against newer bills.
-Since v2.9095 the **Ledger value** tile sits beside Worth: Worth times the site's **multiplier** (`on_site_multipliers`), a number a dev or a controller sets for the site with the reason for it in words.
+Since v2.9127 the **Ledger value** tile sits beside Worth: Worth times the site's **multiplier** (`on_site_multipliers`), a number a dev or a controller sets for the site with the reason for it in words.
 The ledger value is the office's own working figure: it is worked out after the Worth total (`ledgerValue` in `src/lib/materials/siteLedgerValue.ts`), no price and no shortfall reads the multiplier, and only the office roles read it.
-Since v2.9095 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
+Since v2.9127 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
 
 ### Documents page tabs (v2.9037)
 

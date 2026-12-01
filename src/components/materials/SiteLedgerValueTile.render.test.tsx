@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Render smokes for the site screen's Ledger value tile (v2.9095). The figure is Worth times the multiplier. A dev
+ * Render smokes for the site screen's Ledger value tile (v2.9127). The figure is Worth times the multiplier. A dev
  * or a controller changes the multiplier where it sits and must say why; everyone else reads it. With no
  * multiplier, or no price on the site, the tile says what is missing and draws no figure. Every name is made up.
  */

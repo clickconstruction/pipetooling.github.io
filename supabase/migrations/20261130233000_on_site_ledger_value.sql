@@ -1,6 +1,6 @@
 SET lock_timeout = '3s';
 
--- A site's materials: the ledger value, and site prices read by the office alone (v2.9095).
+-- A site's materials: the ledger value, and site prices read by the office alone (v2.9127).
 --
 -- Two changes, one reason. The site's Worth is what the material on site cost, at the price of
 -- one for each row (on_site_prices, punch list #342). The office keeps a second figure beside it,
@@ -37,7 +37,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.on_site_can_read_money() IS
-  'v2.9095: may the caller read the money of a site''s materials (its prices, its multiplier). The office roles: dev, master_technician, assistant, controller. Never primary, the client-side login. SECURITY INVOKER.';
+  'v2.9127: may the caller read the money of a site''s materials (its prices, its multiplier). The office roles: dev, master_technician, assistant, controller. Never primary, the client-side login. SECURITY INVOKER.';
 
 -- Who may set the multiplier: the two roles that read every cost.
 CREATE OR REPLACE FUNCTION public.on_site_can_set_multiplier()
@@ -54,7 +54,7 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.on_site_can_set_multiplier() IS
-  'v2.9095: may the caller set or undo a site''s ledger value multiplier. dev and controller. SECURITY INVOKER.';
+  'v2.9127: may the caller set or undo a site''s ledger value multiplier. dev and controller. SECURITY INVOKER.';
 
 REVOKE ALL ON FUNCTION public.on_site_can_read_money() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.on_site_can_set_multiplier() FROM PUBLIC, anon;
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS public.on_site_multipliers (
 );
 
 COMMENT ON TABLE public.on_site_multipliers IS
-  'A site''s materials (v2.9095): the multiplier the office sets for a site, and why. The site screen''s Ledger value is its Worth times the newest row of the scope. Scope is a development or one job on no site. Insert and delete only: an answer is undone by deleting its row. It multiplies the Worth tile alone; no price, no shortfall and no movement reads it.';
+  'A site''s materials (v2.9127): the multiplier the office sets for a site, and why. The site screen''s Ledger value is its Worth times the newest row of the scope. Scope is a development or one job on no site. Insert and delete only: an answer is undone by deleting its row. It multiplies the Worth tile alone; no price, no shortfall and no movement reads it.';
 COMMENT ON COLUMN public.on_site_multipliers.multiplier IS 'Worth times this is the ledger value. Above 0, at most 20.';
 COMMENT ON COLUMN public.on_site_multipliers.why IS 'Why this number, in the words of the person who set it. Never empty.';
 
