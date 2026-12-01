@@ -34,6 +34,7 @@ import { lienDeskJobLabel as jobLabel, lienDeskJobNumber as jobNumberOf } from '
 import { lienReminderOutcome, lienReminderPlan, lienReminderWords } from '../../lib/jobs/lienLeaderReminder'
 import { lienReminderAffidavitLabel, lienReminderSignatureLabel, lienReminderTally, lienReminderTextOf } from '../../lib/jobs/lienLeaderTold'
 import { type LienNextUpRow, buildLienNextUp, lienViewerLeadsJob } from '../../lib/jobs/lienNextUp'
+import type { LienFlow } from '../../lib/jobs/lienInPlace'
 import { lienNoticeNamedMonths } from '../../lib/jobs/lienNoticeOwed'
 import { lienItemUnsigned } from '../../lib/jobs/lienNoticeSignature'
 import { buildLienOffPathBin } from '../../lib/jobs/lienOffPathBin'
@@ -63,6 +64,8 @@ export type LienDeskBoardInput = {
   courtesyByJob: Record<string, CourtesyStatus>
   serveDue: ReadonlyArray<{ jobId: string; serveDue: string }>
   serveJobs: LienServeJob[]
+  /** Every lien on record, sorted (v2.9141, `lienFlowOf`): the Board's bins past the filing. Null or absent until Payoffs' facts are read. */
+  liens?: LienFlow | null
   /** The desk re-reads after a write. */
   onChanged: () => void
   /** The day tile's run press: the desk opens the run on its send side. The office only; the hook asks first. */
@@ -76,7 +79,7 @@ export type LienDeskBoardInput = {
  * (`lienNextUp.ts`, `lienBoard.ts`, `lienLeaderReminder.ts`), and the desk still draws `LienBoard`, `LienDoNowBar`
  * and `LienDeskNextUp` from what this returns. No read of its own.
  */
-export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderNameFor, leader, office, shown, oneColumn, courtesyByJob, serveDue, serveJobs, onChanged, onOpenRun }: LienDeskBoardInput) {
+export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderNameFor, leader, office, shown, oneColumn, courtesyByJob, serveDue, serveJobs, liens, onChanged, onOpenRun }: LienDeskBoardInput) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const nextUpRows = useMemo(() => {
@@ -129,9 +132,10 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
             publicJobIds: data.publicAskJobIds,
             // The filed liens whose copies are still to mail (punch list #366): their bin, apart from the served ones.
             serve: serveJobs.map((j) => ({ jobId: j.jobId, serveDue: j.filing.serve_due })),
+            liens: liens ?? null,
           })
         : null,
-    [data, todayYmd, boardLeaderName, serveJobs],
+    [data, todayYmd, boardLeaderName, serveJobs, liens],
   )
   // Public property (v2.7443, Taunya's ask of 2026-11-16): the line over the Board for the jobs on a property that reads
   // as public, unanswered, with a paper still open, and the bin for the jobs already off the lien path.

@@ -79,6 +79,7 @@ import LienOfferBox from './LienOfferBox'
 import { lienOfferChipWords, lienOfferDayProblem, lienOfferFromItem, type LienPayOffer } from '../../lib/jobs/lienPayOffer'
 import { setLienDeskItemOffer } from '../../lib/jobs/lienPayOfferIo'
 import { lienRunEntriesFor, lienRunMailEntriesFor, lienNextUpCount, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
+import type { LienFlow } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
 import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
 import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
@@ -255,6 +256,8 @@ export type LienDeskProps = {
   onOpenCustomerRecord?: (customerId: string) => void
   /** The send door until the run ships: the Lien window on its notice tab. */
   onOpenLienInstruments: (jobId: string) => void
+  /** Every lien on record, sorted (v2.9141, `lienFlowOf` in `lienInPlace.ts`): the page reads Payoffs' facts once and hands them here for the Board's bins past the filing. */
+  liens?: LienFlow | null
   /** Affidavits (v2.3412): the Lien window on its affidavit tab — print for notarization, file, record. */
   onOpenLienAffidavit?: (jobId: string) => void
   /** The releases on the run (punch list #435, piece 5): the page's `LienRunReleases`, drawn in the run under Out the door. */
@@ -356,6 +359,7 @@ export default function LienDesk({
   onChanged,
   onOpenEditJob,
   onOpenLienInstruments,
+  liens,
   onOpenLienAffidavit,
   runReleases,
   onOpenLienProof,
@@ -919,6 +923,7 @@ export default function LienDesk({
     courtesyByJob,
     serveDue,
     serveJobs,
+    liens,
     onChanged,
     onOpenRun: () => {
       setRunTakeBack(false)
