@@ -10,6 +10,8 @@ const SigningCodeWindow = lazy(() => import('./SigningCodeWindow'))
 
 const box: CSSProperties = { display: 'grid', gap: '0.4rem', padding: '0.85rem 1rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }
 const bareSection: CSSProperties = { display: 'grid', gap: '0.4rem' }
+/** The press's short words on a phone's header. */
+const AGREEMENTS_CODE_SHORT = 'Code'
 const press: CSSProperties = { justifySelf: 'start', fontFamily: 'inherit', fontWeight: 600, fontSize: '0.875rem', minHeight: 44, padding: '0 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', cursor: 'pointer' }
 const pressDead: CSSProperties = { ...press, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
 
@@ -29,6 +31,7 @@ export function SigningCodePress({
   dead = null,
   askSite = false,
   bare = false,
+  short = false,
   buttonStyle,
   boxed = true,
   testId = 'signing-code-press',
@@ -45,6 +48,8 @@ export function SigningCodePress({
   askSite?: boolean
   /** Only the press, with no heading and no lead: for a bar of presses, as on Agreements. */
   bare?: boolean
+  /** The press reads *Code* beside a small mark, with its full name kept for a screen reader: a phone's header. */
+  short?: boolean
   /** The press's own look on a bar, in the bar's style. */
   buttonStyle?: CSSProperties
   /** False where the page's sections carry no box of their own, as a job's Documents tab. */
@@ -73,12 +78,22 @@ export function SigningCodePress({
       style={dead ? pressDead : (buttonStyle ?? press)}
       disabled={!!dead}
       data-testid={bare ? testId : undefined}
+      aria-label={short ? SHOW_SIGNING_CODE_LABEL : undefined}
       onClick={() => {
         setStage(askSite ? 'site' : 'window')
         onOpenChange?.(true)
       }}
     >
-      {SHOW_SIGNING_CODE_LABEL}
+      {short ? (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16">
+            <path fill="currentColor" d="M1 1h6v6H1V1Zm2 2v2h2V3H3Zm6-2h6v6H9V1Zm2 2v2h2V3h-2ZM1 9h6v6H1V9Zm2 2v2h2v-2H3Zm6-2h2v2H9V9Zm4 0h2v2h-2V9Zm-2 2h2v2h-2v-2Zm-2 2h2v2H9v-2Zm4 0h2v2h-2v-2Z" />
+          </svg>
+          {AGREEMENTS_CODE_SHORT}
+        </span>
+      ) : (
+        SHOW_SIGNING_CODE_LABEL
+      )}
     </button>
   )
   const windows = (
