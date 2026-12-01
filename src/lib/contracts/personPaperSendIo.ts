@@ -5,7 +5,7 @@
  * Browser io, not pure; the rules are `personPaperSend.ts`.
  */
 import { blankValuesNow, type BlankAdmin } from '../../../supabase/functions/_shared/paperBlankValues'
-import { blankSendHoldWords, type BlankHoldRoad } from './blankSendHold'
+import { LINK_WINDOW_ROAD, blankHoldReasons, blankSendHoldWords, type BlankHoldRoad } from './blankSendHold'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 import { BLANK_WORDS, blanksIn, missingBlanks, type BlankSource } from './plainPaperBlanks'
 import { supabase } from '../supabase'
@@ -154,6 +154,30 @@ export async function writePaperSigner(documentId: string, signer: { name: strin
   if (signer.signingFor !== undefined) patch.signing_for = signer.signingFor.trim() || null
   if (email) patch.signer_email = email
   await withSupabaseRetry(async () => supabase.from('person_contract_documents').update(patch as never).eq('id', documentId), 'keep who signs the paper')
+}
+
+/**
+ * Why a paper that is out cannot be signed now, for the signing link's window, or null (finding 707). It is the read
+ * the send's hold makes: the copy's own row, its blanks read as the signer's page reads them, under the reader's own
+ * row security. The answer names each blank with no value and where it is set, and leads with nothing: the window
+ * says its own first sentence. A paper with no blank costs the one read of its row. A copy that cannot be read
+ * answers null, so the window never says *not ready* on a guess. One try, as the window's other read is.
+ */
+export async function readLinkBlankHold(documentId: string): Promise<string | null> {
+  const row = await withSupabaseRetry<BlankHoldRow | null>(
+    async () => supabase.from('person_contract_documents').select(BLANK_HOLD_COLUMNS).eq('id', documentId).maybeSingle(),
+    'read the paper’s blanks',
+    { maxRetries: 0 },
+  )
+  if (!row) return null
+  const held = blanksIn(row.signing_body_html)
+  if (held.length === 0 || !PLAIN_BLANKS_ARE_FILLED) return null
+  const values = await blankValuesNow(supabase as unknown as BlankAdmin, row, held)
+  return blankHoldReasons(missingBlanks(row.signing_body_html, values), {
+    siteNamed: Boolean(row.job_required_paper_id || row.site_address_key || row.site_development_id),
+    addressCanPrint: Boolean(row.site_address_key && row.site_address),
+    road: LINK_WINDOW_ROAD,
+  })
 }
 
 /**
