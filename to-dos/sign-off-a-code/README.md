@@ -16,7 +16,7 @@ summary: >
 next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6 that the first run of 2026-11-30 did not make.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
-blocker: None. Step 7 owes two deploys, and its picks wait on the person's answers.
+blocker: None. Step 7a owes deploys of signing-code and accept-contract.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082
 ---
