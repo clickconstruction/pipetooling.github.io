@@ -13,9 +13,9 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6 that the first run of 2026-11-30 did not make.
+next: Step 7a's deploys of signing-code and accept-contract, then the press that emails a signed copy (call 15). Then the looks on the live site of steps 4 to 7 that are not made yet.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7a's two deploys and the signed-copy press (S)
 blocker: None. Step 7a owes deploys of signing-code and accept-contract.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112
@@ -366,6 +366,12 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 - **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, deployed on 2026-12-01 at 02:43 UTC; the signing road was walked on it at once and passed.
 
-Step 7 is not built.
+- **Step 7a, v2.9116.** **Tell me** on the Signing code window is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only. The pick is kept on the code's own row, a new code opens on the pick of the code that person showed last, and a push that finds no device is replaced by the email. A text is drawn grey and is not sent. A link made by hand with no code is still told both ways. No migration. It owes deploys of `signing-code` and `accept-contract`.
+
+**Answered 2026-12-01 (UTC), by the person in run 16's managing session:** "Yes, every pick on every sheet". The picks of step 7 that this settles: a person's pick is kept on the code's own row and the next code opens on it; the push can be turned off; the text pick is grey and step 7 sends no text; a link made by hand with no code keeps the push and the email; the email goes in the push's place when no device takes it; a pick changed while the code shows holds for every signature after it; and the Needs you line is one line a code, only when something happened after the code ended, leaving three days after.
+
+- **Step 7b, v2.9123.** A **Signing code** line under Needs you for whoever showed a code and walked off. It says who signed after the code ended, stays three days and opens Agreements. Needs you holds one line a kind, so several codes are added up into one line. Client only.
+
+**Answered 2026-12-01 (UTC), call N1, by the person in run 16's managing session:** "Needs you: one line per kind as built". So one line for all of a person's codes stands, where the pick above said one line a code.
 
 - **Step 8, first half, v2.9112.** **Printed signing codes** on a job's Documents tab and on a development's page. **Make a code to print** opens the **Code to print** window: the paper, the site, the last day and the limit as values on their own lines, **Make the code**, then the sheet and **Print the sheet**. The section lists the printed codes that still work for the site, each with **End** for whoever made it. Client only. Left: the press on Agreements with every site's codes, and **End** for any of the four roles, which owes a deploy of `signing-code`.

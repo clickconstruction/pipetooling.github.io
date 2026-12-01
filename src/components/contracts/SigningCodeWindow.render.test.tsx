@@ -36,6 +36,11 @@ const world = {
   takenBack: [] as string[],
   failMake: null as string | null,
   failRead: false,
+  /** The pick the function answers a new code with (the one on the code shown last), and each pick kept since. */
+  startTell: null as { push: boolean; email: boolean } | null,
+  told: [] as Array<{ codeId: string; tell: { push: boolean; email: boolean } }>,
+  failTell: null as string | null,
+  textsOn: false,
 }
 
 const io: SigningCodeWindowIo = {
@@ -45,7 +50,7 @@ const io: SigningCodeWindowIo = {
     world.made.push(input)
     const n = world.made.length
     const name = world.book.find((b) => b.id === input.bookDocumentId)?.document_name ?? ''
-    return { codeId: `code-${n}`, url: `https://app.example.com/contract/code?c=token${n}`, endsAt: world.code.ends_at, paperName: name }
+    return { codeId: `code-${n}`, url: `https://app.example.com/contract/code?c=token${n}`, endsAt: world.code.ends_at, paperName: name, ...(world.startTell ? { tell: world.startTell } : {}) }
   },
   end: async (codeId, leaving = false) => {
     world.ended.push({ codeId, leaving })
@@ -65,6 +70,11 @@ const io: SigningCodeWindowIo = {
     world.papers = world.papers.filter((p) => p.id !== documentId)
     return { kind: 'taken' }
   },
+  tell: async (codeId, tell) => {
+    if (world.failTell) throw new Error(world.failTell)
+    world.told.push({ codeId, tell })
+  },
+  textsOn: async () => world.textsOn,
 }
 
 function open(over: Partial<Parameters<typeof SigningCodeWindow>[0]> = {}) {
@@ -83,6 +93,10 @@ beforeEach(async () => {
   world.book = [SECRECY, NDA]
   world.siteAsksId = null
   world.lastShownId = null
+  world.startTell = null
+  world.told = []
+  world.failTell = null
+  world.textsOn = false
   world.papers = []
   world.code = { ends_at: new Date(Date.now() + 3600_000).toISOString(), ended_at: null, papers_made: 0 }
   world.made = []
@@ -102,7 +116,9 @@ describe('one press, then the code', () => {
     const text = win().textContent ?? ''
     expect(text).toContain('Site secrecy agreement')
     expect(text).toContain('118 Old Quarry Trl, Sampleton, TX')
-    expect(text).toContain('Here, by push and by email')
+    // Tell me starts on a push and no email (step 7).
+    expect(text).toContain('Here and by push')
+    expect(text).not.toContain('by email')
     expect(text).toMatch(/The signer reads nothing about the site\. The code ends when you close this window, or at \d{1,2}:\d{2} [AP]M\./)
     // The window knows of a person once they type in, not when they scan, so it says typed in (finding 728).
     expect((await screen.findByTestId('signing-code-empty')).textContent).toBe('Nobody has typed in yet. Turn the screen to them.')
@@ -179,6 +195,56 @@ describe('the paper, changed in place', () => {
     expect(await screen.findByRole('img', { name: 'Signing code for Vendor NDA' })).toBeTruthy()
     expect(world.made.map((m) => m.bookDocumentId)).toEqual(['b-secrecy', 'b-nda'])
     expect(world.ended).toEqual([{ codeId: 'code-1', leaving: false }])
+  })
+})
+
+describe('Tell me, changed in place (step 7)', () => {
+  const tellPress = () => screen.getByRole('button', { name: /how you are told when someone signs/ })
+
+  it('opens on the pick of the code this person showed last', async () => {
+    world.startTell = { push: true, email: true }
+    open()
+    await shown()
+    expect(tellPress().textContent).toContain('Here, by push and by email')
+  })
+
+  it('keeps a new pick on the code, and the line reads it', async () => {
+    open()
+    await shown()
+    fireEvent.click(tellPress())
+    const list = screen.getByRole('combobox')
+    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Here and by push', 'Here, by push and by email', 'Here and by email', 'Here only', 'By text. The company’s texts are off.'])
+    // A text is drawn grey: it cannot be picked.
+    expect((within(list).getByRole('option', { name: /By text/ }) as HTMLOptionElement).disabled).toBe(true)
+    expect(screen.getByText('With no device for a push, you get the email instead.')).toBeTruthy()
+    fireEvent.change(list, { target: { value: 'email' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(world.told).toEqual([{ codeId: 'code-1', tell: { push: false, email: true } }]))
+    await waitFor(() => expect(tellPress().textContent).toContain('Here and by email'))
+    // The code that shows is the same one: a pick ends nothing and makes nothing.
+    expect(world.made).toHaveLength(1)
+    expect(world.ended).toEqual([])
+  })
+
+  it('a pick the function refuses stays as it was, with the reason under the field', async () => {
+    world.failTell = 'Only the person who showed the code can change how they are told.'
+    open()
+    await shown()
+    fireEvent.click(tellPress())
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'here' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('Only the person who showed the code can change how they are told.')).toBeTruthy()
+    expect(world.told).toEqual([])
+  })
+
+  it('with the company’s texts on, the text pick is still grey and says it is not built', async () => {
+    world.textsOn = true
+    open()
+    await shown()
+    await new Promise((r) => setTimeout(r, 5))
+    fireEvent.click(tellPress())
+    const text = within(screen.getByRole('combobox')).getByRole('option', { name: 'By text. Not built yet.' }) as HTMLOptionElement
+    expect(text.disabled).toBe(true)
   })
 })
 
