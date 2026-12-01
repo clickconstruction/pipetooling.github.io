@@ -264,3 +264,38 @@ describe('the words', () => {
     for (const line of [W.whichPaperLead, W.noPaper, W.pressLead, W.empty, W.takeBackWho, W.endedLead, W.notLive, W.seen, codeIsFullWords(25), plainSentence(codeEndsWords('2026-11-30T21:14:00.000Z'))]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })
+
+describe('Tell me (step 7)', () => {
+  it('a code’s answer carries its pick, and an older function’s answer carries none', async () => {
+    const { shownCodeOf: read } = await import('./signingCodeWindow')
+    const answer = { ok: true, code_id: 'c1', url: 'https://app.example.com/contract/code?c=abc', ends_at: '2026-11-30T21:14:00.000Z', document_name: 'Vendor NDA' }
+    expect(read({ ...answer, tell: { push: false, email: true } })?.tell).toEqual({ push: false, email: true })
+    expect(read(answer)).not.toHaveProperty('tell')
+    expect(read({ ...answer, tell: { push: 'yes' } })).not.toHaveProperty('tell')
+  })
+
+  it('prints each of the four picks, with Here in every one', async () => {
+    const { CODE_TELL_WORDS, CODE_TELL_START, codeTellKey, codeTellOfKey } = await import('./signingCodeWindow')
+    expect(CODE_TELL_WORDS).toEqual({ push: 'Here and by push', push_email: 'Here, by push and by email', email: 'Here and by email', here: 'Here only' })
+    expect(CODE_TELL_WORDS[codeTellKey(CODE_TELL_START)]).toBe('Here and by push')
+    for (const key of Object.keys(CODE_TELL_WORDS)) expect(codeTellKey(codeTellOfKey(key)!)).toBe(key)
+    for (const words of Object.values(CODE_TELL_WORDS)) expect(words.startsWith('Here')).toBe(true)
+  })
+
+  it('lists the four picks and then a text, grey, with why', async () => {
+    const { codeTellChoices, codeTellTextWords, codeTellOfKey, CODE_TELL_TEXT_KEY } = await import('./signingCodeWindow')
+    const off = codeTellChoices(false)
+    expect(off.map((c) => c.value)).toEqual(['push', 'push_email', 'email', 'here', 'text'])
+    expect(off.filter((c) => c.disabled).map((c) => c.label)).toEqual(['By text. The company’s texts are off.'])
+    expect(codeTellChoices(null)[4]!.label).toBe(codeTellTextWords(false))
+    expect(codeTellChoices(true)[4]).toEqual({ value: 'text', label: 'By text. Not built yet.', disabled: true })
+    // The grey value is never a pick the function would keep.
+    expect(codeTellOfKey(CODE_TELL_TEXT_KEY)).toBeNull()
+  })
+
+  it('the words are plain', async () => {
+    const { plainWordsFailures } = await import('../plainWords')
+    const { CODE_TELL_WORDS, codeTellTextWords } = await import('./signingCodeWindow')
+    for (const words of [SIGNING_CODE_WINDOW_WORDS.tellHint, SIGNING_CODE_WINDOW_WORDS.tellFailed, codeTellTextWords(false), codeTellTextWords(true), ...Object.values(CODE_TELL_WORDS)]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})

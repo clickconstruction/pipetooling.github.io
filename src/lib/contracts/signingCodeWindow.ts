@@ -27,6 +27,7 @@ import type { BookPaperRow } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
 import { isSecrecyPaper } from './secrecyTag'
 import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, signingCodePaperRefusal, signingCodeState, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
+import { CODE_TELL_KEYS, CODE_TELL_START, codeTellKey, codeTellPosted, type CodeTell, type CodeTellKey } from '../../../supabase/functions/_shared/signingCodeTell'
 
 export { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP }
 export type { CodeSiteColumns }
@@ -44,8 +45,9 @@ export const SIGNING_CODE_WINDOW_WORDS = {
   paper: 'Paper',
   site: 'Site',
   tell: 'Tell me',
-  /** How whoever shows a code is told today: on this screen, and by the signed notice of v2.9054. */
-  tellNow: 'Here, by push and by email',
+  tellLabel: 'how you are told when someone signs',
+  tellHint: 'With no device for a push, you get the email instead.',
+  tellFailed: 'The app could not keep that pick.',
   noSite: 'No site',
   making: 'Making the code…',
   whichPaper: 'Which paper?',
@@ -176,14 +178,44 @@ export interface ShownCode {
   url: string
   endsAt: string
   paperName: string
+  /** How its maker is told of a signature, as the function answered it. Absent from a function older than the pick. */
+  tell?: CodeTell
 }
 
 /** The function's answer to `make` as a shown code, or null when it is not one. */
 export function shownCodeOf(json: unknown): ShownCode | null {
   const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
   const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
-  const code: ShownCode = { codeId: text(bag.code_id), url: text(bag.url), endsAt: text(bag.ends_at), paperName: text(bag.document_name) }
+  const tell = codeTellPosted(bag.tell)
+  const code: ShownCode = { codeId: text(bag.code_id), url: text(bag.url), endsAt: text(bag.ends_at), paperName: text(bag.document_name), ...(tell ? { tell } : {}) }
   return bag.ok === true && code.codeId && code.url && code.endsAt ? code : null
+}
+
+// ── Tell me ────────────────────────────────────────────────────────────────────────────
+
+export { CODE_TELL_START, codeTellKey }
+export { codeTellOfKey } from '../../../supabase/functions/_shared/signingCodeTell'
+export type { CodeTell, CodeTellKey }
+
+/** The four picks as the **Tell me** line prints them. The screen that shows the code always says who signed. */
+export const CODE_TELL_WORDS: Record<CodeTellKey, string> = {
+  push: 'Here and by push',
+  push_email: 'Here, by push and by email',
+  email: 'Here and by email',
+  here: 'Here only',
+}
+
+/** The value of a pick this screen cannot make. It is never kept. */
+export const CODE_TELL_TEXT_KEY = 'text'
+
+/** Why a text is not a pick: the company's texts are off, or they are on and a text to a teammate is not built. */
+export function codeTellTextWords(textsOn: boolean | null | undefined): string {
+  return textsOn ? 'By text. Not built yet.' : 'By text. The company’s texts are off.'
+}
+
+/** The line's list: the four picks, then a text drawn grey with its reason. */
+export function codeTellChoices(textsOn: boolean | null | undefined): Array<{ value: string; label: string; disabled?: boolean }> {
+  return [...CODE_TELL_KEYS.map((key) => ({ value: key as string, label: CODE_TELL_WORDS[key] })), { value: CODE_TELL_TEXT_KEY, label: codeTellTextWords(textsOn), disabled: true }]
 }
 
 /** The same code's address for our own phone, handed over: the page then says whose phone it is. */
