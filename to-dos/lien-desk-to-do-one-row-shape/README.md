@@ -2,7 +2,7 @@
 name: "Lien desk To do: one row shape, and every row says its paper and why it is here"
 number: 460
 group: ready
-status: asked 2026-11-30 · the owner's yes to every pick the same day · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) · the kernel that writes each row's sentence (v2.9104) · left: a phone, the row's words on the screen, Date by the day, releases, Start here, the clean-up · branch claude/460-lien-to-do-run16-400207
+status: asked 2026-11-30 · the owner's yes to every pick the same day and to the four later calls on 2026-12-01 · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) and on a phone (v2.9120) · the kernel that writes each row's sentence (v2.9104) · the tab counts only rows with a press (v2.9114) · left: the row's words on the screen, the door to the Lien window, Date by the day, releases, Start here, the clean-up
 summary: >
   The owner does not like how everything on the Lien desk's To do page is a different size, and
   cannot tell at first glance where things fit: *Window closed* does not say whether it is a lien
@@ -13,13 +13,13 @@ summary: >
   To do by what you do, Date by the day, with one row shape in both, the paper named on every row,
   one or two sentences that say why it is here and what happens, and one press named for the act.
   The owner said yes to every pick. A computer's presses are one size, its heads say their paper,
-  and the kernels that sort the list both ways and write each row's sentence are built. The rest
-  is in Left to do.
-next: To do on a phone, the same sections in its two columns. Then the row's words on the screen.
-ask: owner · decide · Yes or no on the four open calls: the tab's count, which rows Start here lifts, releases in the count, and Date as call 10 picks?
-size: L as a train of eleven (S · S · M · M · S · S · M · M · S · M · S); left: a phone, the words, Date, releases, Start here, the clean-up (L)
-blocker: Nothing for a phone and the words. Start here, releases in the count and the tab's count wait on the four open calls.
-ver: v2.9090 · 9091 · 9093 · 9094 · 9104
+  a computer and a phone both read To do by what you do, the tab counts only the rows with a
+  press, and the kernels that sort the list both ways and write each row's sentence are built.
+  The rest is in Left to do, and no call is open.
+next: The row's words on the screen. Each row's sentence, the press words of call 6 and the paper's words of call 11. Then the door from a row to the job's Lien window.
+size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: the words, the door, Date, releases, Start here, the clean-up (L)
+blocker: Nothing. Every call is answered.
+ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120
 opinion: build — the complaint is about the page the lien office works from all day, and the kernels already hold every fact the new rows need
 ---
 
@@ -66,6 +66,10 @@ Brought up to date 2026-12-01. Every step is client only and goes back with one 
 | C | nothing on screen: `lienNextUpViews.ts`, the kernel that sorts the one list by what you do and by the day | built, v2.9093 |
 | D | a computer's To do list in sections named for what you do, *Print and mail* to *Waiting on someone else*, each row saying its stage | built, v2.9094 |
 | the sentence kernel | nothing on screen: `lienRowWhy.ts` writes one or two sentences for every kind of row, and each row carries them as `why` | built, v2.9104 |
+| the tab's count | the tab's number is the rows this login has a press on, on a computer and a phone, so it equals the rows outside *Waiting on someone else* | built, v2.9114 |
+| E | a phone's To do list in the same sections, in its two columns, each head with its rows, its first day and its money | built, v2.9120 |
+
+Four faults the walk of 2026-12-01 found on step D are mended apart from the steps. A row's hover card on a computer is words only and takes no press (finding 742, v2.9125). A head counts its rows, as the tab does, and *Send for approval* names the leader its own rows go to (findings 739 and 740, PR #10562). A retainage row and a follow-up row have no bin on the Board, so they say their own standing and no Board word (finding 741, as built).
 
 Two things were built that the pick did not draw. The leader's own rows lead the list under *Approve and sign*, since the mock-up drew the office's list, which has none. The follow-up section reads *Follow up on a sent notice* until releases join the list, when it takes the name *Follow up and release*.
 
@@ -73,25 +77,27 @@ One number differs from the pick. A press is 172 px wide and 42 tall, not 196 by
 
 ## Left to do
 
-In this order. The first two lean on no open call.
+In this order. Every call each one leans on is answered.
 
-1. **To do on a phone (S).** The same sections in the phone's two columns (`lienPhoneRows.ts`, `lienPhonePress.ts`). A phone still lists by the day.
-2. **The row's words (M).** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact. The press words of call 6, in `BUTTON` in `lienNextUp.ts`. The paper's words of call 11 on the row's chip.
+1. **The row's words (M).** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact. The press words of call 6, in `BUTTON` in `lienNextUp.ts`. The paper's words of call 11 on the row's chip.
+2. **The door to the Lien window (S).** A quiet blue link on a row that opens its job's Lien window. A row has no such door today, which the walk of 2026-12-01 found. The owner's words the same day: *Yes to the Lien window door*.
 3. **Date shows the same rows by the day (M).** `groupLienNextUpByDay` at the top of `LienDeskCalendarTab`, above the three levels Date has, on a computer and a phone.
-4. **Releases in the list (S).** A release owed as a row and the paid liens that wait on the bank as a waiting line, from the Payoffs facts (`lienPayoff.ts`). The section's name becomes *Follow up and release*.
-5. **Start here (M).** The band above either view. It has no kernel yet.
-6. **Take out what is left (S).** The dots on a row, the three colours of counts, the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, the unused styles, and the docs' map.
+4. **Releases in the list (S).** A release owed as a row and the paid liens that wait on the bank as a waiting line, from the Payoffs facts (`lienPayoff.ts`). The section's name becomes *Follow up and release*. A release owed counts in the tab's number. A paid lien that waits on the bank does not.
+5. **Start here (M).** The band above either view. It holds the rows this login can move whose last day is today or has passed, lifted into the band and not drawn again below. With none there is no band. It has no kernel yet.
+6. **Take out what is left (S).** The dots on a row, the three colours of counts, the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, a phone's grouping by the day (`lienPhoneGroups`), the unused styles, and the docs' map.
 
-Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top.
+Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look.
 
-## The calls still open
+## The calls of 2026-12-01, answered
 
-Asked 2026-12-01, each with a pick. Nothing is built on one before its answer.
+Four calls were asked on 2026-12-01, each with a pick. The owner's answer the same day, on the sheet that listed them: *Yes, every pick on every sheet*. So each stands as its pick.
 
-1. **The tab's count and a row with no press.** The tab leaves out only an approval with no press. *Waiting on someone else* takes every row with no press. They differ on one kind of row: an affidavit on public property, which has no press for anyone and says to ask the attorney. It is counted and sits under *Waiting on someone else*, so the tab reads one more than the rows a person can move. Pick: the tab counts the rows that have a press. That also changes the number on a phone.
-2. **Which rows Start here lifts.** The pick says *what is due today, with its press*. Pick: the rows this login can move whose last day is today or has passed, lifted into the band and not drawn a second time below, so the counts still agree. With none, no band.
-3. **Releases in the tab's number.** Pick: a release owed counts. A paid lien that waits on the bank does not.
-4. **Date, as call 10 picks.** Answered by *Yes, every pick*. Asked again only because Date is the owner's own view of 2026-11-14 and step 3 of *Left to do* changes what it opens on.
+1. **The tab's count and a row with no press.** The tab counts the rows that have a press, on a phone too. Built, v2.9114.
+2. **Which rows Start here lifts.** The rows this login can move whose last day is today or has passed, lifted into the band and not drawn a second time below, so the counts still agree. With none, no band.
+3. **Releases in the tab's number.** A release owed counts. A paid lien that waits on the bank does not.
+4. **Date, as call 10 picks.** **Date** shows the to-do rows by the day on top and keeps its three levels under them.
+
+A fifth came from the walk: a row on the Lien desk has no door to its job's Lien window. Pick: a quiet blue link on the row. The owner: *Yes to the Lien window door*.
 
 ## The surface when the card was written
 
@@ -186,11 +192,13 @@ The plan as first written had seven steps. Two were put in front of it on the ow
 | G | 6 | releases in the list |
 | H | 7 | take out what is left |
 
+The door from a row to the Lien window was added on 2026-12-01 and has no letter. It is step 2 of *Left to do*.
+
 *Where it stands* holds what is built and *Left to do* what is not. Each step is client only and goes back with one revert.
 
 ## How to verify
 
 - The kernels (step C and the sentence kernel): their tests. A row's sentence is held to plain words there.
 - Every step that changes a screen: To do and **Date** on the live site at a laptop's width and a phone's, as the office and as the leader, against the pick's drawings and Shape C's. Every press on a ZZ Test job only.
-- A count to hold: the tab's number, both views' sections and *Start here* agree. Add the rows outside *Waiting on someone else*, a folded row counting each paper behind it.
-- Looks on the live site, reads only: steps A and B were read 2026-12-01 and passed. Step D's is owed: the sections in order, and the count.
+- A count to hold: the tab's number, both views' sections and *Start here* agree. The tab counts rows. Add the numbers on the heads outside *Waiting on someone else*: the sum is the tab's number. A row that stands for several papers counts once, and its head says *stacks*.
+- Looks on the live site, reads only: steps A and B were read 2026-12-01 and passed. Step D's was read the same day: the sections, their lines, the one press size and the one head level passed, and it found findings 739 to 742. Owed: the tab's count (v2.9114), a phone's sections (v2.9120), the card with no press (v2.9125), and the heads' count and the leader's name once PR #10562 is live.
