@@ -26,7 +26,7 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 }))
 
 import { SigningLinkWindow } from './SigningLinkWindow'
-import { keptSigningLink } from '../../lib/contracts/signingLinkKept'
+import { keptSigningLink, keptSigningLinkEntry } from '../../lib/contracts/signingLinkKept'
 
 const row = (over: Partial<SigningLinkRow> = {}): SigningLinkRow => ({ status: 'sent', signer_last_viewed_at: null, signer_consented_at: null, signed_at: null, signer_printed_name: null, ...over })
 const URL = 'https://x/contract/accept?t=new'
@@ -41,6 +41,7 @@ function open(over: Partial<Parameters<typeof SigningLinkWindow>[0]> = {}) {
 const stateOf = () => screen.getByTestId('signing-link-state')
 
 beforeEach(() => {
+  window.sessionStorage.clear()
   io.rows = [row()]
   io.reads = []
   io.fail = false
@@ -81,6 +82,31 @@ describe('SigningLinkWindow', () => {
     await waitFor(() => expect(keptSigningLink('d2')).toBe(URL))
     await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
     await waitFor(() => expect(keptSigningLink('d2')).toBeNull())
+  })
+
+  it('keeps the opened stamp from before the link beside it (finding 709)', async () => {
+    open({ before: '2026-11-30T19:00:00Z' })
+    await waitFor(() => expect(keptSigningLinkEntry('d2')?.before).toBe('2026-11-30T19:00:00Z'))
+  })
+
+  it('learns that stamp from its first read when it was handed none', async () => {
+    io.rows = [row({ signer_last_viewed_at: '2026-11-30T18:00:00Z' })]
+    open({ before: undefined })
+    await waitFor(() => expect(keptSigningLinkEntry('d2')?.before).toBe('2026-11-30T18:00:00Z'))
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
+  })
+
+  it('a link shown again reads Opened from its first draw when the paper was opened on it (finding 709)', () => {
+    // The paper had never been opened when the link was made, and has been since: no read is waited for.
+    io.rows = [row({ signer_last_viewed_at: '2026-11-30T20:15:00Z' })]
+    open({ again: true, againLabel: 'Show the code again', before: null, firstRow: row({ signer_last_viewed_at: '2026-11-30T20:15:00Z' }) })
+    expect(stateOf().getAttribute('data-state')).toBe('opened')
+    expect(stateOf().textContent).toContain('Lena Park opened the paper. It is not signed yet.')
+  })
+
+  it('a link shown again still reads Waiting when nobody has opened it since it was made', () => {
+    open({ again: true, againLabel: 'Show the code again', before: '2026-11-30T19:00:00Z', firstRow: row({ signer_last_viewed_at: '2026-11-30T19:00:00Z' }) })
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
   })
 
   it('draws no code, no link and no Copy once the paper is signed, or is no longer out (finding 697)', async () => {

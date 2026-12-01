@@ -31,7 +31,8 @@ import { SigningLinkCode } from './SigningLinkCode'
  * The link is the one `send-contract-for-signature` just made in link mode: nothing here makes a link, so opening
  * and closing the window ends none. The database keeps only a hash of it. The tab keeps the link itself for its own
  * life (`signingLinkKept.ts`, finding 691), so the paper's line can show the same code again with no new link made;
- * the kept link is dropped once the paper is signed or is no longer out.
+ * the kept link is dropped once the paper is signed or is no longer out. The opened stamp from before the link is
+ * kept beside it, so a link shown again reads *Opened* when the paper was opened on it (finding 709).
  *
  * Once the paper is signed, or is no longer out, the window draws no code and no link (finding 697): there is
  * nothing left to scan, and a link that does not work is not offered to copy.
@@ -46,6 +47,8 @@ export type SigningLinkWindowProps = {
   withName: string | null
   /** The opened stamp the row had before this link was made; undefined when it could not be read. */
   before: string | null | undefined
+  /** The paper's row as just read, so a link shown again says where the paper stands from its first draw (finding 709). */
+  firstRow?: SigningLinkRow | null
   /** The press that makes a new link, named in the window's foot. */
   pressLabel: string
   /** True when the paper was made a moment ago, so no earlier link stopped working (punch list #458, step 3). */
@@ -68,11 +71,11 @@ const TONE: Record<SigningLinkWords['tone'], CSSProperties> = {
 
 const press: CSSProperties = { padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600 }
 
-export function SigningLinkWindow({ url, documentId, paperName, withName, before, pressLabel, first = false, again = false, againLabel = null, onClose, onSigned }: SigningLinkWindowProps) {
+export function SigningLinkWindow({ url, documentId, paperName, withName, before, firstRow, pressLabel, first = false, again = false, againLabel = null, onClose, onSigned }: SigningLinkWindowProps) {
   const narrow = useNarrowViewport640()
   const pressFloor = paperPressFloor(narrow)
   const isTopmost = useModalStackEntry(true)
-  const [row, setRow] = useState<SigningLinkRow | null | undefined>(undefined)
+  const [row, setRow] = useState<SigningLinkRow | null | undefined>(firstRow)
   const [live, setLive] = useState(true)
   const [note, setNote] = useState<string | null>(null)
   // With no stamp from before the link was made, the first read stands in for it.
@@ -95,7 +98,11 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
       try {
         const next = await readSigningLinkRow(documentId)
         if (stopped) return
-        if (beforeRef.current === undefined) beforeRef.current = next?.signer_last_viewed_at ?? null
+        if (beforeRef.current === undefined) {
+          beforeRef.current = next?.signer_last_viewed_at ?? null
+          // The stamp the first read stood in for is kept with the link, for the next time it is shown (finding 709).
+          if (next?.status === 'sent') keepSigningLink(documentId, url, beforeRef.current)
+        }
         setRow(next)
         setLive(true)
       } catch {
@@ -113,7 +120,7 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [documentId, settled])
+  }, [documentId, url, settled])
 
   useEffect(() => {
     if (state.kind !== 'signed' || signedTold.current) return
@@ -122,11 +129,12 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
   }, [state.kind, onSigned])
 
   // The tab keeps the link while the paper is out, so its line can show the same code again (finding 691). A paper
-  // that is signed or no longer out has no use for it.
+  // that is signed or no longer out has no use for it. The opened stamp from before the link goes with it, so the
+  // window that shows it again knows a look at this link from one before it (finding 709).
   useEffect(() => {
     if (settled) dropSigningLink(documentId)
-    else keepSigningLink(documentId, url)
-  }, [documentId, url, settled])
+    else keepSigningLink(documentId, url, before)
+  }, [documentId, url, settled, before])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
