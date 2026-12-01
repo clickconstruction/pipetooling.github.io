@@ -121,8 +121,8 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 }))
 // The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
 vi.mock('../contracts/SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
-    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''}>
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; firstRow?: { signer_last_viewed_at: string | null } | null; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
+    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''} data-first-viewed={p.firstRow?.signer_last_viewed_at ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.before === undefined ? 'no stamp' : p.before}|${p.pressLabel}`}
       <button type="button" onClick={() => p.onSigned?.()}>
         fake signed
@@ -602,6 +602,22 @@ describe('DocumentsAgreementsTab', () => {
     // No confirm was asked and no second link was made: the code just scanned still works.
     expect(io.sends).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Make the link' })).toBeNull()
+  })
+
+  it('Show the code again hands the window the stamp from before the link, so a paper opened on it reads Opened (finding 709)', async () => {
+    io.rows = [waitingPaper()]
+    // The tab made the link when the paper had never been opened, and kept that beside it. The signer opened it since.
+    keepSigningLink('d2', 'https://x/contract/accept?t=new', null)
+    io.linkViewedAt = '2026-11-30T20:15:00Z'
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(await screen.findByRole('button', { name: /^Show the code again(,|$)/ }))
+    const shown = await screen.findByTestId('signing-link-window')
+    // The stamp handed over is the one from before the link (none), not the row's stamp as it stands now.
+    expect(shown.textContent).toContain('https://x/contract/accept?t=new|d2|Referral partner agreement|Bryce Tolland|null|Show the signing link')
+    expect(shown.getAttribute('data-first-viewed')).toBe('2026-11-30T20:15:00Z')
+    expect(io.sends).toHaveLength(0)
+    dropSigningLink('d2')
   })
 
   it('a row that cannot be read before the link is made still shows the link, with no stamp', async () => {
