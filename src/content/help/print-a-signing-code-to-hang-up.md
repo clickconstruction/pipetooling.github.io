@@ -78,7 +78,7 @@ A line that reads {{chip:yellow|Full}} has made every paper it may. End it and m
 
 It lists every printed code that still works, at every site. Each line names its site.
 
-You can end your own codes from here with no job open.
+You can end any of them from here with no job open.
 
 **Make a code to print** is here too. It asks *Which site is the code for?* first. Pick the address, and the same window opens.
 
