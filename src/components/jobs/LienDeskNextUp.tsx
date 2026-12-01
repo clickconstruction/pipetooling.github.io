@@ -14,6 +14,7 @@ import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { LIEN_JOB_DOOR_TITLE } from './LienJobNumber'
 import { splitLienJobLabel } from '../../lib/jobs/lienJobLabel'
 import { LienStepCardView, LienStepMark, useLienStepCard } from './LienDeskSteps'
+import { lienStepCardTakesPresses } from '../../lib/jobs/lienStepCardPlace'
 
 /**
  * The Lien desk's To do tab (Next up until v2.4630; punch list #82, PR 2): every lien paper that asks for an act,
@@ -627,8 +628,9 @@ export default function LienDeskNextUp({
         </Fragment>
       ))}
       {openCard ? (
-        <LienStepCardView card={openCard.card} place={openCard.place} onClose={card.close} onMouseEnter={card.cancelHide} onMouseLeave={card.hide}>
-            {cardButton?.button ? (
+        <LienStepCardView card={openCard.card} place={openCard.place} onClose={card.close}>
+            {/* The press that writes rides a phone's sheet alone (v2.9125, finding 742): a computer's card opens under a pointer, and its row holds the press. */}
+            {cardButton?.button && lienStepCardTakesPresses(openCard.place === 'sheet' ? 'sheet' : 'beside') ? (
               <button
                 type="button"
                 onClick={() => {
