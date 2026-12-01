@@ -26,6 +26,8 @@ import { showsUnfilledBlank } from '../lib/contracts/plainPaperBlanks'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { sendOnceMore, signGoneWords } from '../lib/contractSignResend'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { CARD, HAIR, INK } from '../lib/portal/portalTheme'
+import { PHONE_PRESS_MIN_HEIGHT } from '../lib/phonePress'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
 import { SIGNER_DONE_WORDS, signedCopyWords, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
@@ -110,6 +112,11 @@ export default function ContractAccept() {
   const [failure, setFailure] = useState<{ cause: PortalFailureCause; from: 'load' | 'sign' } | null>(null)
   /** Bumped by Try again on a failed load: the paper reads again. */
   const [reloadKey, setReloadKey] = useState(0)
+  /**
+   * The signing answered that the paper changed (finding 714). Until the paper is read again nothing else can sign it,
+   * so the sentence stands over any other line, in the language the paper is read in, with a press that reads it again.
+   */
+  const [paperChanged, setPaperChanged] = useState(false)
   /** The last signature sent, so Try again re-sends exactly it. */
   const lastSignRef = useRef<EstimateAcceptSubmitPayload | null>(null)
   /** A send of this page went unanswered (finding 715). Kept for the words of a later 404: the signature may be on file. */
@@ -293,6 +300,7 @@ export default function ContractAccept() {
     setSubmitting(true)
     setError(null)
     setFailure(null)
+    setPaperChanged(false)
     lastSignRef.current = p
     try {
       const formPart = payload?.form ? { formValues, formLang } : {}
@@ -346,7 +354,7 @@ export default function ContractAccept() {
       const json = (await res.json()) as { ok?: boolean; code?: string; error?: unknown; alreadySigned?: boolean; documentId?: string; officeSectionPending?: boolean; signedCopy?: unknown }
       if (!res.ok) {
         // The page's own words by the answer's code; anything else by its class or the function's own known sentence.
-        if (json.code === 'paper_changed') setError(CLAUSE_SIGN_WORDS[paperLang].changed)
+        if (json.code === 'paper_changed') setPaperChanged(true)
         else if (json.code === 'form_invalid') setError(fillString(formLang, 'fixFirst'))
         else if (json.code === 'expired') setError(contractLinkErrorWords(410, 'expired'))
         else if (json.code === 'paper_not_ready') setError(contractLinkErrorWords(res.status, 'paper_not_ready'))
@@ -617,7 +625,7 @@ export default function ContractAccept() {
             agreed={agreed}
             onPrintedNameChange={setPrintedName}
             onAgreedChange={setAgreed}
-            formError={error ?? signFailed?.message ?? null}
+            formError={paperChanged ? CLAUSE_SIGN_WORDS[paperLang].changed : (error ?? signFailed?.message ?? null)}
             submitting={submitting}
             onSubmit={(p) => void submitAccept(p)}
             consent={esignConsentText({
@@ -641,6 +649,26 @@ export default function ContractAccept() {
                   }
                 : {})}
           />
+          {paperChanged ? (
+            // The paper changed since this page read it (finding 714). The press reads it again in place: the old words
+            // leave the page first, so a reload that fails shows the load's own failure, and the signer agrees again
+            // to the words now shown.
+            <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                data-testid="contract-accept-reload"
+                onClick={() => {
+                  setPaperChanged(false)
+                  setAgreed(false)
+                  setPayload(null)
+                  setReloadKey((n) => n + 1)
+                }}
+                style={{ background: CARD, color: INK, border: `1px solid ${HAIR}`, borderRadius: 6, padding: '0.4rem 0.9rem', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: PHONE_PRESS_MIN_HEIGHT, fontFamily: 'inherit' }}
+              >
+                {CLAUSE_SIGN_WORDS[paperLang].reload}
+              </button>
+            </div>
+          ) : null}
           <PortalFailureNote
             failure={signFailed}
             lang={signLang}

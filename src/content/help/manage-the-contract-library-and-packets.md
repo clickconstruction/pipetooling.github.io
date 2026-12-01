@@ -184,6 +184,8 @@ A signer reads each blank filled. The signed PDF prints what each blank read on 
 
 A blank with no value holds the send. The send window names each empty blank and says where you set it. Nothing is sent until every blank has a value.
 
+A value can change while a signer has the paper open. Their page then says the paper changed. They press **Reload** and read the new value before they sign.
+
 ## Packets: bundles you assign as a set
 
 A **packet** is a named bundle of library documents, like *All Teammates*. It was previously called a template. You assign it to a person in one step.
