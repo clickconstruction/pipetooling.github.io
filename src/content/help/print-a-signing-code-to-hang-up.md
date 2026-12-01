@@ -91,7 +91,7 @@ Every sheet of that code stops working at once. Take the sheets down.
 
 Someone who already typed in keeps their own signing link for 14 days.
 
-You see **End** on a code you made. Another person's line names who made it.
+Anyone who can make a printed code can end one. For a code someone else made, the window names who made it first.
 
 A code also ends by itself after its last day.
 
