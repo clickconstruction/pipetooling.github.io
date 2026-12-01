@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -243,6 +243,7 @@ last_updated: 2026-11-30
 > **v2.7497 (a filed lien's copies on the Board and the list, punch list #366 step 2):** `LIEN_BOARD_WORDS.filed` is *Filed · copies to mail* and a new stage `served` follows it.
 > Since v2.9141 the Board's bin after *Filed · copies to mail* reads *Lien in place* (`LIEN_BOARD_WORDS.served`, the stage key still `served`), on the owner's words of 2026-12-01, and the statute's word *served* stays on the Lien window's § 53.055 step and a filing's line.
 > The same version draws the flow past the filing from every lien on record: [`lienInPlace.ts`](../src/lib/jobs/lienInPlace.ts) `lienFlowOf` sorts Payoffs' rows (`lienPayoffPlaces`) by Payoffs' own stop (`lienPayoffStep`) into in place, paid, released and lapsed, with each lien's suit day from `suitDeadlineFor` over the job's filing deadline in `data.affidavitRows`, and no day where that does not read.
+> Since v2.9145 (finding 765) the line under *Lien in place* writes the next suit day with its year when that is not this year, *Next suit day Dec 15, 2027* (`suitDayWords` in `lienInPlace.ts`, read by `lienFlowOf`).
 > `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
 > `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
 > with `liens` absent none of the three is drawn.
