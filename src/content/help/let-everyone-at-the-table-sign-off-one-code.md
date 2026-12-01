@@ -12,9 +12,10 @@ For one person you have already named, see [Let someone scan a code and sign](/h
 ## Show the code
 
 1. Open the job and go to its **Documents** tab.
-2. Find **Signing code**.
-3. Press {{button:outline|Show a signing code}}. The code is on your screen at once.
-4. Turn your screen to the people with you.
+2. Press {{button:outline|Show a signing code}} at the top of the tab. The code is on your screen at once.
+3. Turn your screen to the people with you.
+
+The **Signing code** section further down the tab has the same press.
 
 The window says which paper the code asks for. The window also says which site the papers name. That site is the job's address.
 
