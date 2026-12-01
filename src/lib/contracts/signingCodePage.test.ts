@@ -195,3 +195,68 @@ describe('a mark after its box is typed in (finding 737)', () => {
     expect(codeMarkAfterTyping(null, 'name')).toBeNull()
   })
 })
+
+describe('the friendlier first page (the owner’s pick of 2026-12-01)', () => {
+  const FACTS = { company: 'Click Plumbing and Electrical', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false }
+
+  it('says who asked by first name, true of a code on a screen and of a printed one', async () => {
+    const { codeAskedLine, firstNameOf } = await import('./signingCodePage')
+    expect(firstNameOf('  Morgan   Hale ')).toBe('Morgan')
+    expect(firstNameOf(null)).toBe('')
+    expect(codeAskedLine(FACTS, 'en')).toBe('Morgan asked you to sign')
+    expect(codeAskedLine(FACTS, 'es')).toBe('Morgan le pidió firmar')
+    expect(codeAskedLine({ ...FACTS, shownBy: null }, 'en')).toBe('You are asked to sign')
+    // Nothing on the line says a code is being shown: a printed code is shown by nobody.
+    for (const lang of ['en', 'es'] as const) expect(codeAskedLine(FACTS, lang)).not.toMatch(/show|muestra/i)
+  })
+
+  it('works out the minutes from the paper’s own words, and says none without them', async () => {
+    const { READ_WORDS_A_MINUTE, codePaperCardLine, readMinutesOfWords } = await import('./signingCodePage')
+    const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ')
+    expect(READ_WORDS_A_MINUTE).toBe(200)
+    expect(readMinutesOfWords(words(1))).toBe(1)
+    expect(readMinutesOfWords(words(200))).toBe(1)
+    expect(readMinutesOfWords(words(201))).toBe(2)
+    expect(readMinutesOfWords(words(1000))).toBe(5)
+    // No words, no minutes: the page never guesses.
+    for (const none of ['', '   ', null, undefined]) expect(readMinutesOfWords(none)).toBeNull()
+    expect(codePaperCardLine(null, 'en')).toBe('No account needed.')
+    expect(codePaperCardLine(1, 'en')).toBe('About 1 minute to read. No account needed.')
+    expect(codePaperCardLine(3, 'en')).toBe('About 3 minutes to read. No account needed.')
+    expect(codePaperCardLine(null, 'es')).toBe('No necesita una cuenta.')
+    expect(codePaperCardLine(3, 'es')).toBe('Cerca de 3 minutos de lectura. No necesita una cuenta.')
+  })
+
+  it('posts the one box as the email or the mobile, with the other empty', async () => {
+    const { codeReachEntry, codeReachOfMark } = await import('./signingCodePage')
+    expect(codeReachEntry('email', 'lena@example.com')).toEqual({ email: 'lena@example.com', mobile: '' })
+    expect(codeReachEntry('mobile', '512-555-0142')).toEqual({ email: '', mobile: '512-555-0142' })
+    // A refusal that names one of the two turns the switch to it; any other mark leaves it.
+    expect(codeReachOfMark('mobile', 'email')).toBe('mobile')
+    expect(codeReachOfMark('email', 'mobile')).toBe('email')
+    for (const mark of ['reach', 'name', 'title', null] as const) expect(codeReachOfMark(mark, 'mobile')).toBe('mobile')
+  })
+
+  it('hands the signing page that the signer came from a code, and the name as given', async () => {
+    const { codeHandOver, codeHandOverOf, signNameHint } = await import('./signingCodePage')
+    expect(codeHandOver('  Lena   Park ')).toEqual({ fromCode: true, givenName: 'Lena Park' })
+    expect(codeHandOverOf(codeHandOver('Lena Park'))).toEqual({ fromCode: true, givenName: 'Lena Park' })
+    for (const not of [null, undefined, 'x', {}, { fromCode: 'yes' }, { givenName: 'Lena Park' }]) expect(codeHandOverOf(not)).toBeNull()
+    expect(signNameHint('en', null)).toBe('This is the name the paper is signed with.')
+    expect(signNameHint('en', codeHandOver('Lena Park'))).toBe('This is the name the paper is signed with. As you gave it: Lena Park')
+    expect(signNameHint('es', codeHandOver('Lena Park'))).toBe('Con este nombre se firma el documento. Como lo dio: Lena Park')
+    expect(signNameHint('en', codeHandOver(''))).toBe('This is the name the paper is signed with.')
+  })
+
+  it('has every new word in both languages, in plain words', async () => {
+    const { plainWordsFailures } = await import('../plainWords')
+    const { CODE_PAGE_WORDS, SIGN_NAME_WORDS } = await import('./signingCodePage')
+    for (const lang of ['en', 'es'] as const) {
+      const w = CODE_PAGE_WORDS[lang]
+      expect(w.steps).toHaveLength(3)
+      for (const words of [w.askedNamed('Morgan'), w.minutes(1), w.minutes(3), w.noAccount, w.companyAdd, w.copyAsk, w.byEmail, w.byMobile, w.mobileHint, w.lock, w.stepsLabel, ...w.steps, SIGN_NAME_WORDS[lang].label, SIGN_NAME_WORDS[lang].hint]) expect(words.trim(), `${lang}: ${words}`).not.toBe('')
+    }
+    const en = CODE_PAGE_WORDS.en
+    for (const words of [en.askedNamed('Morgan'), en.minutes(3), en.noAccount, en.companyAdd, en.copyAsk, en.mobileHint, en.lock, SIGN_NAME_WORDS.en.hint]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})

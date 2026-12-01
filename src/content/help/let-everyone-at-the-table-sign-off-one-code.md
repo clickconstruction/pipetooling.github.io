@@ -32,11 +32,15 @@ Documents → Signatures → Agreements has {{button:outline|Show a signing code
 ## What each person does
 
 1. The person points a phone's camera at the code.
-2. The person types a full name, and a company if there is one.
-3. The person types an email or a mobile number.
+2. The person types a full name. For a company, they press **Signing for a company? Add it** and type it.
+3. The person says where the signed copy goes. They type an email, or press **Mobile instead** and type a mobile number.
 4. The person presses **Read the paper**, reads the paper and signs.
 
-The page a signer sees names our company, you and the paper. The page never names the site.
+The page a signer sees names our company and the paper. It reads *Morgan asked you to sign*, with your first name. The page never names the site.
+
+Three steps run across the page: **Your name**, **Read** and **Sign**. The step the person is on is lit.
+
+On the signing page the person types their name again. That typed name is the signature. The page shows the name as they gave it, under the box.
 
 The signed copy goes to the email the signer typed. Nobody is texted.
 

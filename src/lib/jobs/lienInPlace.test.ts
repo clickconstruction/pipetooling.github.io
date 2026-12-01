@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses } from './lienInPlace'
+import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -86,5 +86,22 @@ describe('lienFlowPresses · one press a bin past the filing, named for its act 
   it('a bin with nothing to do has no press: a lien at the bank or the county waits on someone else', () => {
     expect(lienFlowPresses(flow([row('1140', 'bank'), row('1107', 'county'), row('1088', 'done', { recordedYmd: '2026-11-20' })]))).toEqual([])
     expect(lienFlowPresses(flow([]))).toEqual([])
+  })
+})
+
+describe('suitDayWords · a suit day says its year when it is not this year (v2.9145, finding 765)', () => {
+  it('the line under Lien in place does not let a day a year off read as two weeks off', () => {
+    // The walk of 2026-12-01: the line read "Next suit day Dec 15" for a lien with 379 days left.
+    const far = lienFlowOf([row('1232', 'money')], { todayYmd: TODAY, filingDeadline: () => '2026-12-15' })
+    expect(far.inPlace[0]!.daysLeft).toBe(379)
+    expect(far.inPlaceFoot).toBe('Next suit day Dec 15, 2027')
+    // A day in this year keeps its short words, with the count of liens counsel is due on.
+    expect(flow([row('1203', 'money')]).inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 1')
+  })
+
+  it('names the year for any other year, ahead or behind, and never for this one', () => {
+    expect(suitDayWords('2027-01-04', '2026-12-01')).toBe('Jan 4, 2027')
+    expect(suitDayWords('2026-12-31', '2026-12-01')).toBe('Dec 31')
+    expect(suitDayWords('2025-12-31', '2026-01-02')).toBe('Dec 31, 2025')
   })
 })

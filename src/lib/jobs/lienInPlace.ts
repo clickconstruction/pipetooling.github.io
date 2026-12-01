@@ -71,6 +71,15 @@ export type LienFlow = {
 const RELEASE_OWED = 'release owed'
 const COPY_TO_MAIL = 'copy to mail'
 
+/**
+ * A suit day as the line under *Lien in place* says it (v2.9145, finding 765): with its year whenever that is not this
+ * year. The line read *Next suit day Dec 15* for a day a year off, which reads as two weeks off.
+ */
+export function suitDayWords(suitYmd: string, todayYmd: string): string {
+  const year = suitYmd.slice(0, 4)
+  return year && year !== todayYmd.slice(0, 4) ? `${formatYmdMonthDay(suitYmd)}, ${year}` : formatYmdMonthDay(suitYmd)
+}
+
 const daysWords = (n: number): string => (n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'}`)
 
 function paidNote(row: Pick<LienPayoffRow, 'step'>): string {
@@ -136,7 +145,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     released: kept,
     lapsed: onePerJob(lapsed, byDay),
     releasedOlder,
-    inPlaceFoot: next ? `Next suit day ${formatYmdMonthDay(next.suitYmd!)}${counsel > 0 ? ` · counsel is due on ${counsel}` : ''}` : '',
+    inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)}${counsel > 0 ? ` · counsel is due on ${counsel}` : ''}` : '',
     releasedFoot: kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
   }
 }
