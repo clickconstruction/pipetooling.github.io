@@ -517,6 +517,24 @@ The copy goes to the address the paper was sent to. A paper signed in person, wi
 
 An hours statement, a W-9 and a certificate are never emailed.
 
+## Email a signed copy again
+
+Someone who signed off a signing code may have given a mobile number and no email. They got no copy. You can send one from the paper's signed record.
+
+1. Press the name of the signed agreement.
+2. Press **Email the signed copy…** on its signed record.
+3. Read **Email it to**. It opens on the address the paper kept.
+4. To change it, press the address, type another and press **Keep**.
+5. Press **Email the copy**.
+
+The record then says where the copy went. **Copy last emailed** shows the time.
+
+**Mobile they gave** shows the number a person typed on the code's page. Call or text them to ask for an address. The app sends no text.
+
+The email is the one the signer gets at the signature, with the same PDF. Nothing on the paper changes.
+
+Only the office sees the press. An estimator does not.
+
 ## You are told when an outside company signs
 
 You email a paper to a supply house, a customer or another outside company. When they sign, the app emails you.

@@ -1049,6 +1049,7 @@ Since v2.8013 (punch list #376, `20261120133000_person_paper_reminders.sql`) a w
 The switch for all is the `app_settings` row `person_paper_reminders_v1`, which the owner and a dev change under one update policy on that key, and it ships off.
 `remind-person-papers` runs as the service role behind the cron secret and has no caller.
 Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words or clauses for the four roles that send a paper, and only for a row the caller's own policy reads: an archived account is refused.
+Since v2.9129 the same function emails a signed agreement's PDF to an address the office gives (`email_to`), for those four roles alone and never a training account or a digital twin (`copyResendCallerRefusal`): an estimator who may open the PDF is refused the email.
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
 Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.

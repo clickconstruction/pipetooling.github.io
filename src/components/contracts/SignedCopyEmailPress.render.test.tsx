@@ -17,8 +17,11 @@ import type { SignedCopyFacts } from '../../lib/contracts/signedCopyEmail'
 
 const signed: SignedCopyFacts = { status: 'signed', docType: 'agreement', email: 'zz.walker@example.com', mobile: null, sentAt: '2026-12-01T05:25:00Z' }
 
-function ioOf(facts: SignedCopyFacts | null, send?: SignedCopyEmailIo['send']): SignedCopyEmailIo & { read: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> } {
-  return { read: vi.fn(async () => facts), send: vi.fn(send ?? (async (_id: string, to: string) => ({ to, sentAt: '2026-12-01T06:00:00Z' }))) }
+const sendsFine: SignedCopyEmailIo['send'] = async (_id, to) => ({ to, sentAt: '2026-12-01T06:00:00Z' })
+
+function ioOf(facts: SignedCopyFacts | null, send: SignedCopyEmailIo['send'] = sendsFine) {
+  const read: SignedCopyEmailIo['read'] = async () => facts
+  return { read: vi.fn(read), send: vi.fn(send) }
 }
 
 async function openPress() {
@@ -115,7 +118,8 @@ describe('SignedCopyEmailPress', () => {
   })
 
   it('draws nothing when the read fails, and does not throw', async () => {
-    const io: SignedCopyEmailIo = { read: vi.fn(async () => Promise.reject(new Error('lost signal'))), send: vi.fn() }
+    const fails: SignedCopyEmailIo['read'] = async () => Promise.reject(new Error('lost signal'))
+    const io = { read: vi.fn(fails), send: vi.fn(sendsFine) }
     renderWithProviders(<SignedCopyEmailPress documentId="pcd-4" io={io} />)
     await waitFor(() => expect(io.read).toHaveBeenCalled())
     expect(screen.queryByTestId('signed-copy-email')).toBeNull()
