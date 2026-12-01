@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · nothing built
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · nothing built
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -54,6 +54,18 @@ Two smaller facts matter.
 ## The mock-up
 
 [`mockup.html`](mockup.html). Six drawings on made-up names. The list sorts and filters, and the call's answers can be pressed and saved.
+
+**The mock-up is the look to build.** The owner's words on 2026-12-01: *add it to the punchlist card so when we build it, it can look just like what we drafted*. So each step below is built to its drawing. Where the app's own rules and the drawing differ, the app's rules win, and the difference is said in the step's pull request: the theme's colours in place of the drawing's, `Money` for an amount, `ValueSentence` for a value inside a sentence, and the app's own tab and chip styles.
+
+| Step | Its drawing | What must match |
+|---|---|---|
+| 1 · dollars, the two shares and sorting | section 2 | The Permits tab's own row of views, with **Builders** lit. *All five cities* on the picker. The columns in this order: name, permits, open now, share of dollars, share of permits, their plumber, our bids, and the chip. A dark bar for dollars and a light bar for permits, green for ours and grey for not. A press on a heading sorts, and the heading says which with a mark. The chips *Everyone*, *Ours*, *Not ours yet*. The line that says how many are drawn of how many. The line under the list that says where the records start. |
+| 2 · a company's profile | section 3, and *Six ways in* under section 2 | The name with its chips and the names it files under, on one line. The press *Call about all 5 jobs* at the right, with the real count. Four tiles: jobs open now, the two shares with a rank on each, plumbers on their last jobs, our bids in two years. *Working on now*, one row a job, each with a chip that says where it stands with us. *Who to ask for* with *Looked up, not checked* on a looked-up fact. *Who they use*. *Us and them*. And the six ways in, each of which opens this page. |
+| 3 · one call, every job | section 4 | Every open job a row. Four answers a row, in this order: *Open to us*, *Has a plumber*, *Not out to bid yet*, *Did not come up*. A second press on a lit answer takes it off. The save's own words count the answers, *Save the call and 2 answers*, and it is dead with none. The line beside it says what the save will do before it is pressed, and what was saved after. |
+| 4 · people | section 2 with **People** pressed, and section 5 | The same list, with *Files for* where *Their plumber* was. A person's page: the name, how many companies they file for, and one row a company with its permits, its open jobs, its newest and whether it is ours. The line that says only what the permits say is on the page. |
+| 5 · who holds the work | section 6 | Ten names, each with its two bars, dollars above and permits below, green or grey, and both numbers at the right. One sentence over them with four numbers: the two shares of the companies we have priced for, and the two of those we never have. |
+
+Three things in the drawing are made up and are not to be copied: every name and number, the counts in the sentence over the ten bars, and the four words for a job's standing where the app already has its own (`PLACE_WORDS` and `CLOSED_WORDS` in `src/lib/research/permitBuilders.ts`).
 
 ## The pick
 
