@@ -13,6 +13,8 @@
  *     held when the code is made if a blank has no value for that site, in the send's own words.
  *   - **The list.** One line a paper, newest first: *Started*, *Reading* or *Signed*, who, their company and the time
  *     (`codeLines`, `codeLineWords`).
+ *   - **I saw them sign.** A press on each signed line that has no witness yet, and under the list
+ *     **I saw these N sign**, one press for every such line, once two or more wait (`witnessListPress`).
  *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet. With one such
  *     paper the press names the person, *I saw Lena Park sign* (`witnessPress`).
  *
@@ -60,6 +62,8 @@ export const SIGNING_CODE_WINDOW_WORDS = {
    * 728).
    */
   empty: 'Nobody has typed in yet. Turn the screen to them.',
+  /** A signed line's own press (`WITNESS_LINE_LABEL`). */
+  witnessLine: 'I saw them sign',
   takeBack: 'Take it back',
   takingBack: 'Taking it back…',
   takeBackWho: 'A dev or the controller can take an unsigned paper back.',
@@ -349,6 +353,32 @@ export function witnessPress(lines: ReadonlyArray<CodeLine>): { label: string; h
   }
   const others = lines.length > waiting.length
   return { label: witnessLabel(waiting.length), hint: others ? `It marks the ${waiting.length} lines that read Signed.` : '' }
+}
+
+/** A signed line's own press: the Leader saw that one person sign (finding 734). */
+export const WITNESS_LINE_LABEL = SIGNING_CODE_WINDOW_WORDS.witnessLine
+
+/**
+ * A line's own press as a screen reader says it, with the person's name: several lines carry the same words, and
+ * each must say whom it marks.
+ */
+export function witnessLineName(line: Pick<CodeLine, 'name'>): string {
+  return line.name && line.name !== NO_NAME ? `I saw ${line.name} sign` : WITNESS_LINE_LABEL
+}
+
+/** True when a line has its own witness press: it is signed and nobody has said they saw it signed. */
+export function lineAwaitsWitness(line: Pick<CodeLine, 'state' | 'witnessed'>): boolean {
+  return line.state === 'signed' && !line.witnessed
+}
+
+/**
+ * The one press under the list, beside the lines' own (finding 734). Each signed line nobody has marked carries its
+ * own press, so a Leader can say they saw some people sign and not others: two of four signed on their own phones out
+ * of sight on the walk, and the one press said the Leader saw all four. The press for the whole list stays for a
+ * Leader who did see everyone, and shows once two or more lines wait: with one, the line's own press is the same act.
+ */
+export function witnessListPress(lines: ReadonlyArray<CodeLine>): { label: string; hint: string } | null {
+  return lines.filter(lineAwaitsWitness).length >= 2 ? witnessPress(lines) : null
 }
 
 /** What the window says once the press landed. */

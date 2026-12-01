@@ -23,7 +23,9 @@ import {
   codeTellChoices,
   codeTellKey,
   codeTellOfKey,
-  witnessPress,
+  lineAwaitsWitness,
+  witnessLineName,
+  witnessListPress,
   witnessedWords,
   type CodeLine,
   type CodePaperChoice,
@@ -57,7 +59,8 @@ export interface SigningCodeWindowIo {
   readFacts(site: PaperSite | null, userId: string | null | undefined): Promise<CodePaperFacts>
   make(input: { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }): Promise<ShownCode>
   end(codeId: string, leaving?: boolean): Promise<void>
-  witness(codeId: string): Promise<number>
+  /** With `documentIds`, only those papers; with none, every signed paper off the code with no witness. */
+  witness(codeId: string, documentIds?: ReadonlyArray<string>): Promise<number>
   read(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }>
   takeBack(documentId: string): Promise<TakeBackOutcome>
   /** Keep how whoever shows the code is told of a signature. */
@@ -91,6 +94,8 @@ const press: CSSProperties = { minHeight: 44, padding: '0.5rem 0.9rem', border: 
 const pressBlue: CSSProperties = { ...press, background: '#2563eb', border: '1px solid #2563eb', color: 'white' }
 const pressDead: CSSProperties = { ...press, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid var(--border)', cursor: 'default' }
 const quietRed: CSSProperties = { minHeight: 44, padding: '0 0.6rem', border: 'none', background: 'transparent', color: 'var(--text-red-700)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600 }
+const quiet: CSSProperties = { ...quietRed, color: 'var(--text-link)' }
+const quietDead: CSSProperties = { ...quiet, color: DEAD_PRESS_TEXT, cursor: 'default' }
 const muted: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
 const note: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-700)' }
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
@@ -295,12 +300,13 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     return () => window.removeEventListener('keydown', onKey)
   }, [isTopmost, close])
 
-  async function witness() {
+  /** The whole list at one press, or one line's own press (finding 734): `line` is the one person the Leader saw. */
+  async function witness(line?: CodeLine) {
     if (!code || busy) return
-    setBusy('witness')
+    setBusy(line ? `witness:${line.id}` : 'witness')
     setSaid(null)
     try {
-      const n = await io.witness(code.codeId)
+      const n = line ? await io.witness(code.codeId, [line.id]) : await io.witness(code.codeId)
       setSaid(n > 0 ? witnessedWords(n) : W.seen)
       const next = await io.read(code.codeId)
       setRows(next.papers)
@@ -391,7 +397,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   )
 
   // One press for every signed line nobody has seen signed. It names the person when there is one (finding 720).
-  const seen = witnessPress(lines)
+  const seen = witnessListPress(lines)
   const counts = codeCountsWords(lines)
   const full = codeIsFullWords(codeRow?.papers_made)
   const list = code ? (
@@ -422,6 +428,12 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
                       <ValueSentence text={words.detail} />
                     </span>
                   </div>
+                  {lineAwaitsWitness(line) ? (
+                    // The line's own press: the Leader saw this one person sign, whoever else is on the list (finding 734).
+                    <button type="button" aria-label={witnessLineName(line)} style={busy === `witness:${line.id}` ? quietDead : quiet} disabled={busy != null} onClick={() => void witness(line)} data-testid="signing-code-witness-line">
+                      {W.witnessLine}
+                    </button>
+                  ) : null}
                   {line.state !== 'signed' && mayTakeBack ? (
                     <button type="button" style={quietRed} disabled={busy != null} onClick={() => void takeBack(line)}>
                       {busy === line.id ? W.takingBack : W.takeBack}

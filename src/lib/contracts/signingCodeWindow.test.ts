@@ -29,7 +29,11 @@ import {
   codeUnwitnessed,
   jobCodeSite,
   shownCodeOf,
+  WITNESS_LINE_LABEL,
+  lineAwaitsWitness,
   witnessLabel,
+  witnessLineName,
+  witnessListPress,
   witnessPress,
   witnessedWords,
   type CodePaperRow,
@@ -231,6 +235,21 @@ describe('the list under the code', () => {
     expect(witnessPress(codeLines(seenToo))).toEqual({ label: 'I saw these 2 sign', hint: 'It marks the 2 lines that read Signed.' })
     const readingToo = [...two, row({ id: 'd', signer_name: 'Sam Ortiz', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
     expect(witnessPress(codeLines(readingToo))?.hint).toBe('It marks the 2 lines that read Signed.')
+  })
+
+  it('gives each signed line nobody has marked a press of its own, named for the person (finding 734)', () => {
+    expect(lines.map((l) => lineAwaitsWitness(l))).toEqual([false, false, false, true])
+    expect(WITNESS_LINE_LABEL).toBe('I saw them sign')
+    expect(witnessLineName(lines[3]!)).toBe('I saw Lena M. Park sign')
+    expect(witnessLineName({ name: 'Someone' })).toBe('I saw them sign')
+  })
+
+  it('keeps the one press for the whole list once two or more lines wait, and drops it for one', () => {
+    // One line waits: its own press is the same act.
+    expect(witnessListPress(lines)).toBeNull()
+    const two = codeLines([row({ id: 'a', status: 'signed', signer_name: 'Lena Park' }), row({ id: 'b', status: 'signed', signer_name: 'Omar Reyes' })])
+    expect(witnessListPress(two)).toEqual({ label: 'I saw these 2 sign', hint: '' })
+    expect(witnessListPress([])).toBeNull()
   })
 
   it('offers no press when nothing waits for it', () => {
