@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · nothing built
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · nothing built
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -81,7 +81,7 @@ So this card is both: the three tabs, and the Console's own page. Nothing is bui
 - **A person's side has one press,** named for the page it opens, where the work is done.
 - **A hand-off is drawn where it happens.** When a robot finishes work that a person must check, or stops on something only a person can fix, the robot's side says so with an arrow, and the same things are counted on the person's side. That is the owner's *backlog that needs compute or human interaction*.
 - **A side with nothing on it says so,** quietly, so a reader can tell *no robot does this step* from *the robot has caught up*.
-- **A band folds to one line.** A press on its bar hides its steps and keeps its two totals, so a folded page is the whole chain on one screen. Two presses above the chart fold or open every band. The device remembers.
+- **A band folds to one line.** A press on its bar hides its steps and keeps its two totals, so a folded page is the whole chain on one screen. Two presses above the chart fold or open every band. The page opens with every band open, the owner's answer of 2026-12-01, and the device remembers what a reader folds.
 - **Three tiles stand above the chart:** everything in line for robots, everything waiting on people, and where it is stuck, in the Bridge's own words.
 - **The Console writes nothing in its first form.** It reads, and each press opens the page that does the work.
 
@@ -268,7 +268,7 @@ None holds up steps 1 to 3. Each pick is client only and goes back with one reve
 5. **When the third tab appears.** Asked on 2026-12-01 and not yet answered. The pick: the row ships with two tabs, and *The Console* joins it with the Console's first screen, step 3. The app's own rule is that an empty page names the next press, and an empty Console has none.
 6. **The name.** The app already has a *Console*: Bids → Robots → Console (`/bids?tab=robot-console`, dev only), with its own entry in `docs/GLOSSARY.md`. The search answers to the word *console* for it. The pick: the new page is *The Console*, and the robots' page is written *Robot console* in full wherever a person reads it. The Console's Market and Sales bands link to it.
 7. **Hires and Subs.** Answered on 2026-12-01: *Bands of their own*. They are drawn so, under *Prospects, in the owner's four steps*.
-8. **How the page opens.** With forty-eight steps the open page is long. The pick: every band open the first time, as the owner asked for one long chart, and the device remembers what is folded after that. The other answer: only the Bridge's narrowest step open, the rest folded, so the first screen is the whole chain and where it is stuck.
+8. **How the page opens.** Asked on 2026-12-01, *How should the Console open the first time?*, with the answers *Every band open* and *Only the stuck band*. The owner's answer the same day: *Every band open*. So the page opens as one long chart, and the device remembers what a reader folds after that.
 
 ## Where it plugs in
 
