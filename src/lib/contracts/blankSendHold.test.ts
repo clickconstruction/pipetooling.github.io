@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { BLANK_HOLD_WORDS, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankSendHoldWords } from './blankSendHold'
+import { BLANK_HOLD_WORDS, COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD, SEND_WINDOW_ROAD, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankSendHoldWords } from './blankSendHold'
 import { PLAIN_BLANKS, plainBlank, type PlainBlank } from './plainPaperBlanks'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -11,6 +11,43 @@ const blank = (key: string): PlainBlank => plainBlank(key)!
 const AT_ADDRESS = { siteNamed: true, addressCanPrint: true }
 const AT_DEVELOPMENT = { siteNamed: true, addressCanPrint: false }
 const NO_SITE = { siteNamed: false, addressCanPrint: false }
+
+/** Finding 707: a road that sends by itself says its own doors, and never points at a box it does not have. */
+describe('the door of an empty blank on a road that is not a send window', () => {
+  it('reads the send windows’ doors when no road is named', () => {
+    for (const b of PLAIN_BLANKS) expect(blankDoor(b, { ...AT_ADDRESS, road: SEND_WINDOW_ROAD })).toBe(blankDoor(b, AT_ADDRESS))
+  })
+
+  it('names the box of the People window that sends a company’s paper, by its own label', () => {
+    expect(blankDoor(blank('signer_title'), { ...NO_SITE, road: COMPANY_PAPER_WINDOW_ROAD })).toBe('Type Title in this window.')
+    expect(blankDoor(blank('signer_name'), { ...NO_SITE, road: COMPANY_PAPER_WINDOW_ROAD })).toBe('Type Their name in this window.')
+    const window = readFileSync(resolve(here, '../../components/people/SubCompanyPaperWindow.tsx'), 'utf8')
+    expect(window).toContain(`>${COMPANY_PAPER_WINDOW_ROAD.signerBoxes.name}<`)
+    expect(window).toContain(`>${COMPANY_PAPER_WINDOW_ROAD.signerBoxes.title}<`)
+  })
+
+  it('says nothing here sets who signs where the road has no box for it', () => {
+    for (const road of [GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD]) {
+      expect(blankDoor(blank('signer_name'), { ...NO_SITE, road })).toBe(BLANK_HOLD_WORDS.noBox)
+      expect(blankDoor(blank('signer_title'), { ...NO_SITE, road })).toBe(BLANK_HOLD_WORDS.noBox)
+    }
+  })
+
+  it('never asks for a site on a road whose papers name none', () => {
+    for (const road of [COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD]) {
+      for (const key of ['code_name', 'site_contact_name', 'site_contact_phone', 'site_address']) expect(blankDoor(blank(key), { ...NO_SITE, road })).toBe(BLANK_HOLD_WORDS.noSiteHere)
+    }
+  })
+
+  it('sends a job’s paper to its site’s own block, and offers no box to print an address', () => {
+    expect(blankDoor(blank('code_name'), { ...AT_DEVELOPMENT, road: JOB_PAPER_LINK_ROAD })).toBe('Set Code name under Secrecy on this site.')
+    expect(blankDoor(blank('site_address'), { ...AT_ADDRESS, road: JOB_PAPER_LINK_ROAD })).toBe(BLANK_HOLD_WORDS.noAddress)
+  })
+
+  it('keeps every new door in plain words', () => {
+    for (const words of [BLANK_HOLD_WORDS.noBox, BLANK_HOLD_WORDS.noSiteHere]) expect(plainWordsFailures(words)).toEqual([])
+  })
+})
 
 /** Punch list #457, step 2e: a send is held for a blank with no value, named with its door. */
 describe('the door of an empty blank', () => {

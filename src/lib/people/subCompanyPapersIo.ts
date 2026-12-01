@@ -9,6 +9,8 @@ import { supabase } from '../supabase'
 import { fetchAllRows } from '../supabasePaging'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { gcTradeEmailRefusal, readTradeEmailAnswer } from '../gc/tradeEmail'
+import { COMPANY_PAPER_WINDOW_ROAD } from '../contracts/blankSendHold'
+import { blankHoldForCopy } from '../contracts/personPaperSendIo'
 import { COMPANY_PAPER_WORDS, companyPaperEmail, companyPaperSendKey, type CompanyKeptPerson, type CompanyPaperRow } from './subCompanyPapers'
 
 const PAPERS = 'person_contract_documents'
@@ -79,6 +81,9 @@ export async function sendCompanyPaperFromPeople(args: {
       .select('id')
     if (named.error) throw named.error
     if ((named.data ?? []).length === 0) return { ok: false, why: COMPANY_PAPER_WORDS.signedAlready }
+    // A paper whose blank has no value is not emailed (finding 707): the signer's page would turn the signer away.
+    const blankHold = await blankHoldForCopy(documentId, COMPANY_PAPER_WINDOW_ROAD)
+    if (blankHold) return { ok: false, why: blankHold }
 
     const email = companyPaperEmail({ paper, company: company.name, signer: signer.name })
     const r = await supabase.functions.invoke('send-contract-for-signature', {

@@ -30,9 +30,38 @@ export const BLANK_HOLD_WORDS = {
   /** The paper's site is a development, or a site asked for it: no address prints, and no box offers one. */
   noAddress: 'This paper’s site prints no address. Take the blank out of the paper to send it.',
   typeIt: (box: string): string => `Type ${box} in this window.`,
+  /** A blank the signer fills, on a road with no box for it (finding 707). */
+  noBox: 'Nothing here sets it. Take the blank out of the paper to send it from here.',
+  /** A blank the site fills, on a road whose papers name no site (finding 707). */
+  noSiteHere: 'This paper names no site, and nothing here names one. Take the blank out of the paper to send it from here.',
   /** A blank nothing fills yet. */
   noSource: 'Nothing fills this blank yet. Take the blank out of the paper to send it.',
 } as const
+
+/**
+ * What a road offers the sender for a blank (finding 707). The send windows have a box for who signs and a pick for
+ * the site. A road that sends by itself may have neither, and its hold must not point at a box that is not there.
+ * `null` for a box says the road has none.
+ */
+export interface BlankHoldRoad {
+  signerBoxes: { name: string | null; title: string | null }
+  /** False on a road whose papers never name a site: a company's own papers. */
+  namesSite: boolean
+  /** True where the sender can tick the box that prints the site's address. */
+  addressBox: boolean
+}
+
+/** The send windows: **Send a paper**, **Send to…**, the link and the code presses. */
+export const SEND_WINDOW_ROAD: BlankHoldRoad = { signerBoxes: SEND_WINDOW_SIGNER_BOXES, namesSite: true, addressBox: true }
+
+/** People → Contracts, a trade company’s papers, **Send for signature** (`SubCompanyPaperWindow`). A test holds the boxes to the window. */
+export const COMPANY_PAPER_WINDOW_ROAD: BlankHoldRoad = { signerBoxes: { name: 'Their name', title: 'Title' }, namesSite: false, addressBox: false }
+
+/** GC mode, a trade partner's Documents tab: the master agreement and the W-9 go to the company's people, and no box names a signer. */
+export const GC_PAPER_ROAD: BlankHoldRoad = { signerBoxes: { name: null, title: null }, namesSite: false, addressBox: false }
+
+/** A job's Documents tab, the links copied for a person who owes its papers: the paper's site asked for it, and no box names a title. */
+export const JOB_PAPER_LINK_ROAD: BlankHoldRoad = { signerBoxes: { name: null, title: null }, namesSite: true, addressBox: false }
 
 /** What the hold knows of the paper beside its empty blanks. */
 export interface BlankHoldFacts {
@@ -40,23 +69,29 @@ export interface BlankHoldFacts {
   siteNamed: boolean
   /** True when that site is an address, the one kind whose address can print: the send window then has the box. */
   addressCanPrint: boolean
+  /** The road the send is on. Left out, the send windows. */
+  road?: BlankHoldRoad
 }
 
 /** Where a person sets one empty blank, as one sentence. */
 export function blankDoor(blank: PlainBlank, facts: BlankHoldFacts): string {
+  const road = facts.road ?? SEND_WINDOW_ROAD
+  const noSite = road.namesSite ? BLANK_HOLD_WORDS.noSite : BLANK_HOLD_WORDS.noSiteHere
+  const typed = (box: string | null): string => (box ? BLANK_HOLD_WORDS.typeIt(box) : BLANK_HOLD_WORDS.noBox)
   switch (blank.key) {
     case 'code_name':
-      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.codeName) : BLANK_HOLD_WORDS.noSite
+      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.codeName) : noSite
     case 'site_contact_name':
-      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.contactName) : BLANK_HOLD_WORDS.noSite
+      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.contactName) : noSite
     case 'site_contact_phone':
-      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.contactPhone) : BLANK_HOLD_WORDS.noSite
+      return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.contactPhone) : noSite
     case 'site_address':
-      return !facts.siteNamed ? BLANK_HOLD_WORDS.noSite : facts.addressCanPrint ? BLANK_HOLD_WORDS.printAddress : BLANK_HOLD_WORDS.noAddress
+      // The box that prints an address is the send windows' own: another road has none to tick.
+      return !facts.siteNamed ? noSite : facts.addressCanPrint && road.addressBox ? BLANK_HOLD_WORDS.printAddress : BLANK_HOLD_WORDS.noAddress
     case 'signer_name':
-      return BLANK_HOLD_WORDS.typeIt(SEND_WINDOW_SIGNER_BOXES.name)
+      return typed(road.signerBoxes.name)
     case 'signer_title':
-      return BLANK_HOLD_WORDS.typeIt(SEND_WINDOW_SIGNER_BOXES.title)
+      return typed(road.signerBoxes.title)
     default:
       return BLANK_HOLD_WORDS.noSource
   }
