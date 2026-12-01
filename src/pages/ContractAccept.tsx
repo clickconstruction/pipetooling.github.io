@@ -31,7 +31,7 @@ import { PHONE_PRESS_MIN_HEIGHT } from '../lib/phonePress'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
 import { NEXT_PERSON_WORDS, nextPersonPath } from '../lib/contracts/codeNextPerson'
-import { SIGNER_DONE_WORDS, signedCopyWords, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
+import { SIGNER_DONE_WORDS, signedCopyWords, signedLinkAudience, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -124,6 +124,8 @@ export default function ContractAccept() {
   const lostSendRef = useRef(false)
   const [payload, setPayload] = useState<LoadPayload | null>(null)
   const [alreadySigned, setAlreadySigned] = useState(false)
+  /** Who signed, to us, as a signed paper's link says it when opened again: that page has no paper to read it from. */
+  const [signedAudience, setSignedAudience] = useState<EsignAudience | null>(null)
   const [thankYouTitle, setThankYouTitle] = useState('Thank you')
   const [thankYouBody, setThankYouBody] = useState('')
   const [printedName, setPrintedName] = useState('')
@@ -146,7 +148,7 @@ export default function ContractAccept() {
 
   const showThankYou = done || alreadySigned
   // Finding 516: an outside signer has no login and no dashboard, so the thank-you offers no press into the app.
-  const noAppDoor = signerHasNoAppDoor(payload?.audience ?? null, inPerson)
+  const noAppDoor = signerHasNoAppDoor(payload?.audience ?? signedAudience, inPerson)
   // A page handed over on our own device, off a signing code: the thank-you offers the next person the code's page
   // again (finding 726). Null for a paper opened by its own link.
   const nextPerson = inPerson ? nextPersonPath(token) : null
@@ -221,6 +223,7 @@ export default function ContractAccept() {
         if (ac.signal.aborted) return
         if (res.status === 409 && json.code === 'already_signed') {
           setAlreadySigned(true)
+          setSignedAudience(signedLinkAudience(json.audience))
           setPayload(null)
           setThankYouTitle('Thank you')
           setThankYouBody('')

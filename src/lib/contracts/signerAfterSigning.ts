@@ -8,7 +8,8 @@
  * may have a login.
  *
  * A paper signed on the office's device, handed over in person, keeps the way back: that press is for the office,
- * who is signed in there. A page that does not know its audience (a link opened again after signing) is as it was.
+ * who is signed in there. A signed paper's link opened again has no paper to read, so the function's *already signed*
+ * answer says the audience by itself (`signedLinkAudience`); from a function older than that, the page is as it was.
  */
 import type { EsignAudience } from '../esignConsent'
 
@@ -16,6 +17,14 @@ import type { EsignAudience } from '../esignConsent'
 export function signerHasNoAppDoor(audience: EsignAudience | null | undefined, inPerson: boolean): boolean {
   if (inPerson) return false
   return audience === 'customer' || audience === 'outside'
+}
+
+/**
+ * The audience a signed paper's link answers with when it is opened again, or null when the answer says none: a
+ * function from before the answer carried it, or a value this page does not know. Null leaves the page as it was.
+ */
+export function signedLinkAudience(answer: unknown): EsignAudience | null {
+  return answer === 'customer' || answer === 'outside' || answer === 'sub' ? answer : null
 }
 
 /** What the page says in place of the press. */

@@ -7272,6 +7272,9 @@ Since v2.9101 the tab keeps the paper's opened stamp from before the link beside
 Either one ends the link sent before, and the app says so first.
 Since v2.9086 (finding 691) a signing page whose link was replaced since it opened says at **Submit signature** that the link no longer works and to ask the office for a new one, where it said to try again later (`contractLinkErrorWords` in [`contractAcceptLink.ts`](../src/lib/contractAcceptLink.ts)).
 Since v2.9089 (finding 715) the signing page sends a signature once more by itself when the first send got no answer, and after an unanswered send a 404 or a 409 with no code of its own reads that the signature may already be on file (`sendOnceMore`, `signGoneWords` in [`contractSignResend.ts`](../src/lib/contractSignResend.ts)).
+Since v2.9096 (finding 698) a signature keeps the link on its row, so a signed paper's link opened again reads *Thank you* and a signature sent twice answers `alreadySigned`.
+A paper signed before v2.9096's deploy keeps its emptied link and still reads as a dead link.
+Since v2.9110 that thank-you offers no way into the app to an outside signer or a customer, as the page says right after a signature (`signedLinkAudience`).
 Since v2.9070 (finding 681) the signing page's **Draw** pad sizes its picture to its box, so the ink lands under a finger on a phone ([`signatureCanvasSize.ts`](../src/lib/signatureCanvasSize.ts), in `SignatureTypeOrDrawInput.tsx`, which the Bid Room and a checklist's signature sheet draw too).
 A job contract that waits opens its Contract window from the line ([`agreementsActs.ts`](../src/lib/documents/agreementsActs.ts)).
 Since v2.9064 the **Send for signature** window makes a new paper's link the same way from **Show a code to scan**, beside **Send email**, with nothing emailed.
