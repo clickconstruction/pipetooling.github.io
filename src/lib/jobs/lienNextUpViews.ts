@@ -21,7 +21,7 @@
  * Date). The grouping by the Board's bins (`lienNextUpByBin.ts`) stands until then.
  */
 import { formatYmdMonthDay } from './billedExpectedPay'
-import type { LienNextUpAction, LienNextUpRow } from './lienNextUp'
+import { lienRowWaits, type LienNextUpAction, type LienNextUpRow } from './lienNextUp'
 
 /** The sections of To do by what you do, in their order. `yours` is the leader's own: an approval, a signature. */
 export type LienActSection = 'yours' | 'print' | 'record' | 'send' | 'answer' | 'close' | 'follow' | 'waiting'
@@ -82,7 +82,7 @@ const ACT_OF: Record<LienNextUpAction, Exclude<LienActSection, 'waiting'>> = {
 
 /** The section of To do a row stands in. A row with no press for this viewer waits on someone else, whatever it asks. */
 export function lienActSectionOf(row: Pick<LienNextUpRow, 'action' | 'button' | 'serveStage'>): LienActSection {
-  if (!row.button) return 'waiting'
+  if (lienRowWaits(row)) return 'waiting'
   if (row.action === 'record_service' && row.serveStage === 'record') return 'record'
   return ACT_OF[row.action]
 }
@@ -185,7 +185,7 @@ export function groupLienNextUpByDay(rows: ReadonlyArray<LienNextUpRow>, opts: L
   for (const r of rows) {
     const key = lienDaySectionOf(r, nextDay)
     const part = held.get(key) ?? { rows: [], waiting: [] }
-    if (r.button) part.rows.push(r)
+    if (!lienRowWaits(r)) part.rows.push(r)
     else part.waiting.push(r)
     held.set(key, part)
   }
