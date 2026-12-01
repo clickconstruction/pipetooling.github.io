@@ -262,7 +262,8 @@ describe('the list under the code', () => {
   it('gives each signed line nobody has marked a press of its own, named for the person (finding 734)', () => {
     expect(lines.map((l) => lineAwaitsWitness(l))).toEqual([false, false, false, true])
     expect(WITNESS_LINE_LABEL).toBe('I saw them sign')
-    expect(witnessLineName(lines[3]!)).toBe('I saw Lena M. Park sign')
+    // By the name typed on the code's page, which is the line's own name (finding 743).
+    expect(witnessLineName(lines[3]!)).toBe('I saw Lena Park sign')
     expect(witnessLineName({ name: 'Someone' })).toBe('I saw them sign')
   })
 
