@@ -302,6 +302,8 @@ Naming another site takes the tick off. Tick the box again for the new address.
 
 The site and the box are kept when **Send email** is pressed. If the email then fails, the window stays open and they stay as sent. The line reads *Kept with the paper when Send email was pressed.* Press **Send email** again to send the same paper.
 
+**Show a code to scan** keeps them too. The line then reads *Kept with the paper.*
+
 The box can be grey, with a reason under it. Then the signer's page cannot show an address yet. Leave the box as it is and send the paper, or try again later.
 
 Whether a paper may print the address is your attorney's call. Leave the box off until they say so.
