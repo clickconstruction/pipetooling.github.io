@@ -57,6 +57,8 @@ The subcontractor agreement and the W-9 belong to the business. Those two papers
 
 The email goes to the signer and to anyone else at the company who gets its contracts. The paper says who signs and the company they sign for.
 
+A paper can hold [a blank](/help/manage-the-contract-library-and-packets#a-blank-in-a-paper), like the signer's title. When a blank has no value, the window names it and sends nothing. Fill it in and press **Send email** again.
+
 ## Enter a paper signed on paper
 
 1. Press {{button:outline|Enter from paper}} under the company's row.
