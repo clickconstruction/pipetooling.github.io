@@ -277,7 +277,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
     const dated = /^\d{4}-\d{2}-\d{2}$/.test(since)
     // How long it has waited (v2.7372): the day it was sent for approval, and the days since.
     const detail = dated ? `Sent for approval ${formatYmdMonthDay(since)} · ${lienWaitedWords(daysBetween(since, input.todayYmd))}` : 'Sent for approval'
-    const facts: WhyFacts = { sentOn: dated ? since : null }
+    const facts: WhyFacts = { sentOn: dated ? since : null, waitedDays: dated ? daysBetween(since, input.todayYmd) : null }
     if (leads(jobId)) return { action: 'approve', button: BUTTON.approve, sub: 'Waiting on your approval', detail, facts }
     const name = input.leaderName?.(jobId)?.trim() || 'the leader'
     return { action: 'approve', button: null, sub: `Waiting on ${name}${dated ? ` · since ${formatYmdMonthDay(since)}` : ''}`, detail, facts }
@@ -564,7 +564,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   // Needs you now with no day of its own. The office's press (a master is office too); any other role reads the row.
   // A retainage row has no bin on the Board, so its reason rides in the row's own words as well as its detail.
   for (const u of input.retainageUnrecorded ?? []) {
-    rows.push({ key: `retainage-unrecorded:${u.jobId}`, kind: 'retainage', jobId: u.jobId, gcId: null, title: u.title, sub: u.why ? `${LIEN_RETAINAGE_UNRECORDED_SUB} · ${u.why}` : LIEN_RETAINAGE_UNRECORDED_SUB, detail: u.why, dueOn: null, daysLeft: null, severity: 'amber', group: 'now', action: 'record_retainage', button: office ? BUTTON.record_retainage : null, target: { open: 'retainage_unrecorded', jobId: u.jobId }, why: lienRowWhy({ paper: 'retainage', action: 'record_retainage', canMove: office }) })
+    rows.push({ key: `retainage-unrecorded:${u.jobId}`, kind: 'retainage', jobId: u.jobId, gcId: null, title: u.title, sub: u.why ? `${LIEN_RETAINAGE_UNRECORDED_SUB} · ${u.why}` : LIEN_RETAINAGE_UNRECORDED_SUB, detail: u.why, dueOn: null, daysLeft: null, severity: 'amber', group: 'now', action: 'record_retainage', button: office ? BUTTON.record_retainage : null, target: { open: 'retainage_unrecorded', jobId: u.jobId }, why: lienRowWhy({ paper: 'retainage', action: 'record_retainage', canMove: office, evidence: u.why ? u.why.split(' · ') : [] }) })
   }
 
   // An envelope the provider mailed that came back or went unclaimed (the Docsmit train, 6b): the office's row, under Needs you now, opening the notice under Sent whose footer has the doors.

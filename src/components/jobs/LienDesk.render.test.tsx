@@ -867,8 +867,8 @@ describe('LienDesk', () => {
     // Since v2.7372 the row says when the paper was sent and how long it has waited. Under a section named for an act it says its own last day and its stage first (v2.9094): the head no longer says either.
     const line = document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement
     expect(line.querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 15 · 31 days left')
-    // Since v2.9131 the line ends with the door to the job's Lien window.
-    expect(line.textContent).toBe('Oct 15 · 31 days leftAwaiting Master approval · Sent for approval Sep 12 · waiting 2 daysLien window ›')
+    // Since v2.9134 the row says its sentence in place of the stage's word and the one fact, then the door to its steps and the door to its Lien window.
+    expect(line.textContent).toBe('Oct 15 · 31 days leftThe notice was sent to Sam for approval on Sep 12, 2 days ago. Nothing moves until Sam answers.StepsLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
   })
 
@@ -1113,10 +1113,10 @@ describe('LienDesk', () => {
       ['customer', 'AXO Schertz'],
       ['gc', 'Lowbeck Contracting'],
     ])
-    // Its status is the Board's own: the column, the bin, and the one thing to know as its To do row says it.
+    // Its status is the Board's own: the column, the bin, and the one thing to know. The To do row says that fact inside its sentence since v2.9134.
     const status = card.querySelector('[data-lien-board-card-status]') as HTMLElement
     expect(status.textContent).toContain('Monthly noticeNeeds the owner')
-    expect(card.querySelector('[data-lien-board-card-detail]')!.textContent).toBe((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-detail]') as HTMLElement).textContent!.replace(/^ · /, ''))
+    expect(card.querySelector('[data-lien-board-card-detail]')!.textContent).toBe('June, July and August 2026')
     expect(card.querySelector('[data-lien-board-card-door]')!.textContent).toMatch(/^Press to open /)
     // Pointing opens nothing: To do is still the view, with no window over it.
     expect(document.querySelector('[data-lien-do-now]')).not.toBeNull()
@@ -1223,7 +1223,8 @@ describe('LienDesk', () => {
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" />)
     await settle()
     const row = document.querySelector('[data-lien-next-up-row="mail:p2"]') as HTMLElement
-    expect(row.textContent).toContain('Docsmit · original contractor · returned to sender')
+    // Since v2.9134 the row says it as a sentence.
+    expect(row.textContent).toContain('The envelope to the original contractor reads returned to sender. Open the notice to choose what happens next.')
     fireEvent.click(within(row).getByRole('button', { name: 'Open the notice' }))
     await settle()
     expect(screen.getByRole('tab', { name: /^Monthly notices/ }).getAttribute('aria-selected')).toBe('true')
@@ -1782,10 +1783,10 @@ describe('LienDesk', () => {
     ])
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 3 to do')
     // The unsigned one's row starts with its own bin since v2.7712.
-    expect(lineOf('notice:j651')).toContain('Approved · to sign · not printed · not signed, waits on Sam')
-    expect(lineOf('notice:j652')).toContain('Approved · to print · not printed')
+    expect(lineOf('notice:j651')).toContain('The notice is approved and not signed. It cannot print until Sam signs it.')
+    expect(lineOf('notice:j652')).toContain('The notice is approved and signed, ready for the printer. Mail it by Oct 15 so the work of July 2026 keeps its notice.')
     expect(lineOf('notice:j652')).not.toContain('not signed')
-    expect(lineOf('notice:j653')).toContain('Approved · to mail · signed · not mailed')
+    expect(lineOf('notice:j653')).toContain('The notice is printed and has no mail number yet. It counts as mailed once its number is in.')
     // The tile's press narrows the list to the two rows it counted. The signed notice and the printed one wait on nobody's signature.
     fireEvent.click(document.querySelector('button[data-lien-board-tile="waiting"]') as HTMLButtonElement)
     expect(document.querySelector('[data-lien-board-pick-words]')!.textContent).toBe('Showing 2 rows waiting on Sam.')
@@ -2707,10 +2708,12 @@ describe('LienDesk affidavits (v2.3412)', () => {
     await settle()
     const affidavitRow = document.querySelector<HTMLElement>('[data-lien-next-up-row="affidavit:j650"]')
     expect(affidavitRow).not.toBeNull()
-    expect(affidavitRow!.textContent).toContain('Its § 53.056 notice is approved and not mailed yet.')
+    expect(affidavitRow!.textContent).toContain('The affidavit waits on its notice, which is approved and not mailed yet. Print and mail the notice first.')
     expect(affidavitRow!.querySelector('[data-lien-next-up-tag]')?.textContent).toBe('Notice approved · not mailed yet')
     // The row starts with its bin, and on the Board the affidavit's chip and its notice's chip are one pair.
-    expect(affidavitRow!.querySelector('[data-lien-next-up-stage]')?.textContent).toBe('Waiting on its notice')
+    // Since v2.9134 the sentence took the bin's place on the row; the door to its steps still says the bin to a screen reader.
+    expect(affidavitRow!.querySelector('[data-lien-next-up-stage]')?.textContent).toBe('Steps')
+    expect(affidavitRow!.querySelector('[data-lien-next-up-stage]')?.getAttribute('aria-label')).toBe('Waiting on its notice: where this stands')
     expect(document.querySelector('[data-lien-board-bin="affidavit:needs_notice"] [data-lien-board-chip="j650"]')?.getAttribute('data-pair')).toBe('notice:j650')
     expect(document.querySelector('[data-lien-board-bin="notice:to_sign"] [data-lien-board-chip="j650"]')?.getAttribute('data-pair')).toBe('notice:j650')
     expect(within(affidavitRow!).getByRole('button', { name: 'Print and mail' })).toBeTruthy()
@@ -2868,8 +2871,11 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     const row = document.querySelector('[data-lien-next-up-row="affidavit:j650"]') as HTMLElement
     expect(row.getAttribute('data-layout')).toBe('two-line')
     // The Board's bin first, then the one fact, in the words the gate uses everywhere; no dots on a row with a bin.
-    expect(row.querySelector('[data-lien-next-up-stage]')!.textContent).toBe('Needs the property facts')
-    expect(row.querySelector('[data-lien-next-up-detail]')!.textContent).toBe(' · Nobody has answered whether this home is a homestead.')
+    // Since v2.9134 the row says its sentence; the bin's name is what a screen reader hears on the door to its steps.
+    expect(row.querySelector('[data-lien-next-up-stage]')!.textContent).toBe('Steps')
+    expect(row.querySelector('[data-lien-next-up-stage]')!.getAttribute('aria-label')).toBe('Needs the property facts: where this stands')
+    expect(row.querySelector('[data-lien-next-up-detail]')).toBeNull()
+    expect(row.querySelector('[data-lien-next-up-why]')!.textContent).toBe('Nobody has answered whether this home is a homestead. The affidavit waits on a yes or a no.')
     expect(within(row).queryByTestId('lien-step-mark')).toBeNull()
     // Where its notice stands rides beside it: the job has one on record.
     expect(row.querySelector('[data-lien-next-up-tag]')!.getAttribute('data-lien-next-up-tag')).toBe('ok')
@@ -4189,8 +4195,9 @@ describe('LienDesk retainage (v2.3753)', () => {
     expect(document.querySelector('[data-lien-board-retainage]')?.textContent).toBe('Retainage · 2 look held, not on the job')
     const row = document.querySelector('[data-lien-next-up-row="retainage-unrecorded:j-held"]') as HTMLElement
     expect(row.textContent).toContain('C2041 · Cedar Hollow Clinic')
-    expect(row.textContent).toContain('Retainage not on the job · $2,460.00 looks held · 3 bills paid at 90%')
-    expect(document.querySelector('[data-lien-next-up-row="retainage-unrecorded:j-note"]')?.textContent).toContain('Retainage not on the job · a note of Sep 21 says retainage · no figure yet')
+    // Since v2.9134 the row says what the job shows as a sentence, with each fact apart from the words.
+    expect(row.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The job shows $2,460.00 looks held and 3 bills paid at 90%. None is recorded, so no retainage clock runs.')
+    expect(document.querySelector('[data-lien-next-up-row="retainage-unrecorded:j-note"] [data-lien-next-up-why]')?.textContent).toBe('The job shows a note of Sep 21 says retainage and no figure yet. None is recorded, so no retainage clock runs.')
     fireEvent.click(within(row).getByRole('button', { name: 'Record the retainage' }))
     await settle()
     // The Retainage list, whole, with the job's row ringed above the piles; the tab counts both jobs.
@@ -5991,7 +5998,7 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
     expect(titles).toEqual(['Waiting on someone else · 1 paper'])
     expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftAwaiting Master approval · Sent for approval Sep 14 · todayLien window ›')
+    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftThe notice was sent to Malachi Whites for approval on Sep 14. Nothing moves until Malachi Whites answers.StepsLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
     cleanup()
     // Ready, signed by Malachi's code on Robert's screen and not yet confirmed: Robert's footer draws no Yes, it was me; Malachi's own does.
@@ -6317,7 +6324,7 @@ describe('LienDesk · serve the filed liens together (punch list #366)', () => {
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={desk(['j650'])} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} />)
     await settle()
     // The row says what is owed and by when: today is Sep 14 here and its day is Sep 15.
-    expect(screen.getByText(/Lien filed · mail its copies by Sep 15/)).toBeTruthy()
+    expect(document.querySelector('[data-lien-next-up-row^="serve:"] [data-lien-next-up-why]')!.textContent).toBe('The lien is filed with the county. The owner and the GC are each owed a copy by Sep 15.')
     fireEvent.click(serveRows()[0]!)
     expect(screen.queryByTestId('lien-serve-window')).toBeNull()
     expect(onOpenLienInstruments).toHaveBeenCalledWith('j650')
