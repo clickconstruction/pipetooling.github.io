@@ -157,6 +157,27 @@ function foldRows(rows: ReadonlyArray<LienNextUpRow>, bin: LienRowBin, rules: Re
   return out
 }
 
+/**
+ * The rows with the desk's folds applied (punch list #460, step D), for a list that is not grouped by bin: papers
+ * that share one act in one bin are still one row with one press, so twelve affidavits ready to file read as one
+ * under *Print and mail*. A row with no bin is passed through. The order is the bins', then the rows with none.
+ */
+export function foldLienRows(rows: ReadonlyArray<LienNextUpRow>, binFor: LienByBinOpts['binFor'], folds: ReadonlyArray<LienBinFoldRule> = []): LienNextUpRow[] {
+  const bins = new Map<string, { bin: LienRowBin; rows: LienNextUpRow[] }>()
+  const loose: LienNextUpRow[] = []
+  for (const r of rows) {
+    const bin = binFor(r)
+    if (!bin) {
+      loose.push(r)
+      continue
+    }
+    const held = bins.get(bin.key)
+    if (held) held.rows.push(r)
+    else bins.set(bin.key, { bin, rows: [r] })
+  }
+  return [...[...bins.values()].sort((a, b) => a.bin.order - b.bin.order).flatMap(({ bin, rows: binRows }) => foldRows(binRows, bin, folds)), ...loose]
+}
+
 const LEADER_GROUPS: ReadonlyArray<LienNextUpGroup> = ['sign', 'pen', 'mine']
 
 export function groupLienNextUpByBin(rows: ReadonlyArray<LienNextUpRow>, opts: LienByBinOpts): LienByBin {
