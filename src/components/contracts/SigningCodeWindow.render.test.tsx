@@ -328,6 +328,21 @@ describe('the list under the code', () => {
     expect(screen.queryByTestId('signing-code-witness')).toBeNull()
   })
 
+  it('drops Kept. You saw 1 person sign. once the next person signs (finding 744)', async () => {
+    world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p3', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    fireEvent.click(await screen.findByRole('button', { name: 'I saw Lena Park sign' }))
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 1 person sign.')
+    await waitFor(() => expect(screen.queryByTestId('signing-code-witness-line')).toBeNull())
+    // The note stands while the list only reads again, with nobody new to mark.
+    expect(screen.getByTestId('signing-code-said').textContent).toBe('Kept. You saw 1 person sign.')
+    // Omar signs: his line has its own press, and the note about Lena no longer stands under it.
+    world.papers = world.papers.map((p) => (p.id === 'p3' ? { ...p, status: 'signed', signer_printed_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:21:00Z' } : p))
+    expect(await screen.findByRole('button', { name: 'I saw Omar Reyes sign' })).toBeTruthy()
+    await waitFor(() => expect(screen.queryByTestId('signing-code-said')).toBeNull())
+  })
+
   it('still marks the whole list at the one press under it, asking for no papers by name', async () => {
     world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' })]
     open()

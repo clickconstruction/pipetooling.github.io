@@ -386,6 +386,16 @@ export function witnessedWords(n: number): string {
   return n === 1 ? 'Kept. You saw 1 person sign.' : `Kept. You saw ${n} people sign.`
 }
 
+/**
+ * True once the note of a witness press no longer stands (finding 744). *Kept. You saw 1 person sign.* stayed under
+ * the list after the next person signed, so it stood beside a press for someone the Leader had not marked. The note
+ * is true of the lines that were there when it was said. It is dropped when a line awaits a witness that did not
+ * await one then. `waitedBefore` is the ids of the lines that awaited a witness at the draw before.
+ */
+export function witnessNoteIsStale(waitedBefore: ReadonlySet<string>, lines: ReadonlyArray<Pick<CodeLine, 'id' | 'state' | 'witnessed'>>): boolean {
+  return lines.some((l) => lineAwaitsWitness(l) && !waitedBefore.has(l.id))
+}
+
 /** True when a code has made every paper it may: the window says so beside the list. */
 export function codeIsFullWords(papersMade: number | null | undefined): string {
   return (papersMade ?? 0) >= SIGNING_CODE_PAPER_CAP ? `This code has made ${SIGNING_CODE_PAPER_CAP} papers, the most one code makes. Show a new code for anyone else.` : ''

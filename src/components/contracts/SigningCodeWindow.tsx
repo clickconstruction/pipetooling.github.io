@@ -26,6 +26,7 @@ import {
   lineAwaitsWitness,
   witnessLineName,
   witnessListPress,
+  witnessNoteIsStale,
   witnessedWords,
   type CodeLine,
   type CodePaperChoice,
@@ -128,6 +129,10 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   /** The library as last read, for the press that makes a code before the next draw. */
   const factsRef = useRef<CodePaperFacts | null>(null)
   const mounted = useRef(true)
+  /** True while the note under the list is a witness press's own, which a later signer makes stale (finding 744). */
+  const witnessNote = useRef(false)
+  /** The lines that awaited a witness at the draw before. */
+  const waited = useRef<ReadonlySet<string>>(new Set())
 
   const picks = useMemo(() => (facts ? codePaperChoices(facts.book) : { usable: [], held: [] }), [facts])
   const lines = useMemo(() => codeLines(rows), [rows])
@@ -287,6 +292,16 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     toldSigned.current = signedCount
   }, [signedCount, onChanged])
 
+  // *Kept. You saw 1 person sign.* is true of the lines that were there when it was said. Once someone else signs it
+  // would stand beside a press for a person the Leader has not marked, so it goes (finding 744).
+  useEffect(() => {
+    if (witnessNote.current && witnessNoteIsStale(waited.current, lines)) {
+      witnessNote.current = false
+      setSaid(null)
+    }
+    waited.current = new Set(lines.filter(lineAwaitsWitness).map((l) => l.id))
+  }, [lines])
+
   const close = useCallback(() => {
     endNow()
     onClose()
@@ -304,9 +319,11 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   async function witness(line?: CodeLine) {
     if (!code || busy) return
     setBusy(line ? `witness:${line.id}` : 'witness')
+    witnessNote.current = false
     setSaid(null)
     try {
       const n = line ? await io.witness(code.codeId, [line.id]) : await io.witness(code.codeId)
+      witnessNote.current = true
       setSaid(n > 0 ? witnessedWords(n) : W.seen)
       const next = await io.read(code.codeId)
       setRows(next.papers)
@@ -322,6 +339,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     if (!code || busy || !mayTakeBack) return
     if (!(await confirmDialog(codeTakeBackConfirm(line, code.paperName)))) return
     setBusy(line.id)
+    witnessNote.current = false
     setSaid(null)
     try {
       const outcome = await io.takeBack(line.id)

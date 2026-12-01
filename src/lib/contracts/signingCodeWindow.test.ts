@@ -34,6 +34,7 @@ import {
   witnessLabel,
   witnessLineName,
   witnessListPress,
+  witnessNoteIsStale,
   witnessPress,
   witnessedWords,
   type CodePaperRow,
@@ -321,5 +322,24 @@ describe('Tell me (step 7)', () => {
     const { plainWordsFailures } = await import('../plainWords')
     const { CODE_TELL_WORDS, codeTellTextWords } = await import('./signingCodeWindow')
     for (const words of [SIGNING_CODE_WINDOW_WORDS.tellHint, SIGNING_CODE_WINDOW_WORDS.tellFailed, codeTellTextWords(false), codeTellTextWords(true), ...Object.values(CODE_TELL_WORDS)]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('the note of a witness press, once someone else signs (finding 744)', () => {
+  const line = (id: string, state: 'started' | 'reading' | 'signed', witnessed = false) => ({ id, state, witnessed })
+
+  it('stands while no new line awaits a witness', () => {
+    // The list press marked both: nobody waits.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p2', 'signed', true)])).toBe(false)
+    // A line's own press marked one of two: the other waited before and still does.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed'), line('p2', 'signed', true)])).toBe(false)
+    // Someone typing in or reading changes nothing.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'reading'), line('p4', 'started')])).toBe(false)
+  })
+
+  it('goes once a line awaits a witness that did not before', () => {
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
+    // One marked and one new in the same read: the count is the same, and the note is still stale.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
   })
 })
