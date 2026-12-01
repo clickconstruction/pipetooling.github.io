@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
-import { WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
+import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
 import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
 import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
@@ -50,6 +50,9 @@ function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, 
         return chain
       },
       limit() {
+        return chain
+      },
+      order() {
         return chain
       },
       maybeSingle: done,
@@ -426,7 +429,7 @@ describe('whoever shows a code', () => {
   it('makes one for a paper and a site, and is handed the address to draw once', async () => {
     const admin = fakeAdmin(desk())
     const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
-    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, document_name: 'Site secrecy agreement' } })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
     const insert = admin.queries.find((q) => q.op === 'insert')!
     expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
     expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
@@ -435,7 +438,7 @@ describe('whoever shows a code', () => {
   it('ends the code they showed before, first', async () => {
     const admin = fakeAdmin(desk())
     await make(admin, { book_document_id: BOOK_ID })
-    const order = admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)
+    const order = admin.queries.filter((q) => q.table === 'signing_codes' && q.op !== 'select').map((q) => q.op)
     expect(order).toEqual(['update', 'insert'])
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER })
@@ -447,7 +450,7 @@ describe('whoever shows a code', () => {
     const ends = new Date(NOW + 30 * 86400000).toISOString()
     const answer = await make(admin, { book_document_id: BOOK_ID, kind: 'print', ends_at: ends, paper_cap: 120 })
     expect(answer.body).toMatchObject({ ok: true, kind: 'print', ends_at: ends, paper_cap: 120 })
-    expect(admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)).toEqual(['insert'])
+    expect(admin.queries.filter((q) => q.table === 'signing_codes' && q.op !== 'select').map((q) => q.op)).toEqual(['insert'])
     expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ kind: 'print', ends_at: ends, paper_cap: 120, shown_by: LEADER })
   })
 
@@ -509,6 +512,55 @@ describe('whoever shows a code', () => {
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ witnessed_by: LEADER, witnessed_at: '2026-11-30T20:14:00.000Z' })
     expect(update.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null })
+  })
+
+  it('a code made with no pick, by someone who never picked, keeps none and answers the start: a push, no email', async () => {
+    const admin = fakeAdmin(desk())
+    const answer = await make(admin, { book_document_id: BOOK_ID })
+    expect(answer.body.tell).toEqual({ push: true, email: false })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).not.toHaveProperty('tell')
+  })
+
+  it('a code made with no pick opens on the pick of the code that person showed last', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'select' ? { data: [{ tell: { push: false, email: true } }] } : undefined)))
+    const answer = await make(admin, { book_document_id: BOOK_ID })
+    expect(answer.body.tell).toEqual({ push: false, email: true })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ tell: { push: false, email: true } })
+    expect(admin.queries.find((q) => q.table === 'signing_codes' && q.op === 'select')!.filters).toEqual({ shown_by: LEADER })
+  })
+
+  it('a code made with a pick keeps it, and a last pick that cannot be read stops nothing', async () => {
+    const admin = fakeAdmin(desk())
+    const answer = await make(admin, { book_document_id: BOOK_ID, tell: { push: true, email: true } })
+    expect(answer.body.tell).toEqual({ push: true, email: true })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ tell: { push: true, email: true } })
+    expect(admin.queries.some((q) => q.table === 'signing_codes' && q.op === 'select')).toBe(false)
+    const down = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'select' ? { error: { message: 'down' } } : undefined)))
+    expect((await make(down, { book_document_id: BOOK_ID })).body).toMatchObject({ ok: true, tell: { push: true, email: false } })
+    // Something that is no pick is left out, and the code takes the last one.
+    expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID, tell: { push: 'yes' } })).body.tell).toEqual({ push: true, email: false })
+  })
+
+  it('changes how they are told on a code of their own', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'update' ? { data: [{ id: CODE_ID }] } : undefined)))
+    expect(await tellSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: false, email: true } })).toEqual({ status: 200, body: { ok: true, tell: { push: false, email: true } } })
+    const update = admin.queries.find((q) => q.op === 'update')!
+    expect(update.payload).toEqual({ tell: { push: false, email: true } })
+    // A code that has ended takes a pick too: its papers may still be signed.
+    expect(update.filters).toEqual({ id: CODE_ID, shown_by: LEADER })
+  })
+
+  it('is refused a pick that is none, a code someone else showed, and any pick when they may not send a paper', async () => {
+    for (const bad of [null, 'push', { push: true }, { push: 'yes', email: false }, []]) {
+      const admin = fakeAdmin(desk())
+      expect(await tellSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, tell: bad })).toEqual({ status: 400, body: { code: 'bad_request', error: TELL_NOT_A_PICK } })
+      expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+    }
+    expect(await tellSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: true, email: true } })).toEqual({ status: 403, body: { code: 'forbidden', error: TELL_NOT_YOURS } })
+    expect((await tellSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: 'x', tell: { push: true, email: true } })).status).toBe(400)
+    const training = fakeAdmin(desk((q) => (q.table === 'users' ? { data: leader({ read_only: true }) } : undefined)))
+    expect((await tellSigningCode(training, deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: true, email: true } })).status).toBe(403)
+    expect(training.queries.some((q) => q.op === 'update')).toBe(false)
   })
 
   it('is no witness of a code someone else showed', async () => {
