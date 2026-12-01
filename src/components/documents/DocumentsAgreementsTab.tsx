@@ -824,7 +824,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
         </Suspense>
       ) : null}
       {/* Punch list #458, step 8: the printed codes of every site, each with End, and the press that makes one. No job is open here, so the press asks which site first. */}
-      {!embedded && canAct ? <PrintCodesSection role={role} site={null} askSite everySite testId="agreements-print-codes" /> : null}
+      {!embedded && canAct ? <PrintCodesSection role={role} site={null} askSite everySite buttonStyle={{ ...documentsQuietButton, ...pressFloor }} testId="agreements-print-codes" /> : null}
       {!embedded && canAct ? <AgreementsContractLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onQuickSend={(documentName) => setSendStart({ documentName })} onChanged={retry} /> : null}
       {sendAgain != null ? (
         <Suspense fallback={null}>

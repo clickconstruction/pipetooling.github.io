@@ -48,6 +48,7 @@ export function PrintCodesSection({
   askSite = false,
   everySite = false,
   boxed = true,
+  buttonStyle,
   testId = 'print-codes',
   zIndex,
   onOpenChange,
@@ -64,6 +65,8 @@ export function PrintCodesSection({
   everySite?: boolean
   /** False where the page's sections carry no box of their own, as a job's Documents tab. */
   boxed?: boolean
+  /** The press's own look, where the page's presses share one, as the bar of Documents → Agreements. */
+  buttonStyle?: CSSProperties
   testId?: string
   /** The layer the window stands on, for a page that is itself a window. */
   zIndex?: number
@@ -105,7 +108,7 @@ export function PrintCodesSection({
       <PrintCodesList lines={lines} showSite={everySite} end={io?.end ?? endPrintCode} onEnded={codes.retry} testId={`${testId}-list`} />
       <button
         type="button"
-        style={dead ? pressDead : press}
+        style={dead ? pressDead : buttonStyle ? { justifySelf: 'start', ...buttonStyle } : press}
         disabled={!!dead}
         data-testid={`${testId}-make`}
         onClick={() => {
