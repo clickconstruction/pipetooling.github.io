@@ -123,6 +123,10 @@ A scan of a code that has ended reads *This code has ended*.
 
 One code makes 25 papers at the most. Show a new code for anyone after that.
 
+## A code to print
+
+A code on your screen ends with its window. For a sheet to hang up, see [print a signing code to hang up at a site](/help/print-a-signing-code-to-hang-up).
+
 ## Take a paper back
 
 A dev or the controller sees **Take it back** on a line that is not signed. The press deletes that paper and ends its link.

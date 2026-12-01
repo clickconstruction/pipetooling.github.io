@@ -48,6 +48,8 @@ vi.mock('../../lib/addresses/siteSecrecyIo', () => ({
   supabaseSiteSecrecyIo: { readLive: (site: unknown) => secrecyReadSpy(site), readCounts: () => Promise.resolve({ jobs: 2, signed: 1 }) },
 }))
 vi.mock('../../hooks/useSitePapers', () => ({ useSitePapers: () => ({ rows: [], answers: [], failure: null, reading: false, retry: () => {} }) }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here the site has none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 // A lone job's ask reads the site's jobs and bids only at the press (punch list #439): here it must never be asked.
 const addressReachSpy = vi.fn((_address: string) => Promise.resolve({ jobs: [], bidIds: [] }))
 vi.mock('../../lib/addresses/addressReachIo', () => ({ readAddressReach: (address: string) => addressReachSpy(address) }))

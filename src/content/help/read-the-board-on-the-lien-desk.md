@@ -183,7 +183,7 @@ An affidavit row also says where its notice stands. It reads like *Notice sent O
 
 A row in **Waiting on its notice** says where the notice stands in a sentence. Its press goes to the notice's next step. For an approved notice that step is the run.
 
-Point at a bin's name on a row to read where that paper stands. It opens the card the four dots used to open. A row with nothing else to say keeps the name for that. A row with no bin, like a retainage notice, keeps its dots.
+Point at a bin's name on a row to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with nothing else to say keeps the name for that. A row with no bin, like a retainage notice, keeps its dots.
 
 A heading carries the day when every row under it shares that day. Then no row repeats it. A row with another day says its own.
 

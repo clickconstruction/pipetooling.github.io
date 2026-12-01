@@ -16,6 +16,8 @@ import { HISTORY_SOURCES } from '../lib/developments/history'
 import { makeUseAuthValue, renderWithProviders, settle } from '../test/renderSmokeMocks'
 
 const authState: { current: Record<string, unknown> } = { current: { role: 'dev' } }
+// Printed signing codes (punch list #458, step 8) has its own tests. Here the site has none, and nothing is read.
+vi.mock('../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => makeUseAuthValue(authState.current),
   useOptionalAuth: () => makeUseAuthValue(authState.current),

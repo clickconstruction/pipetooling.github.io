@@ -1085,6 +1085,7 @@ last_updated: 2026-11-30
 > **v2.4631 (the steps):** `LienDeskNextUp` drew a rail per kind of paper above the rows until the Board took its place in v2.7332 (`LienStepRail` in `LienDeskSteps.tsx`, counts from `countLienSteps` in `lib/jobs/lienNextUpSteps.ts`, both out of the code in v2.7451;
 > the notice ladder's fourth rung is the desk's `counts.ready`, pressed it opens the run), four dots and a fraction per row (`LienStepMark`, `lienStepOfRow`;
 > on a phone since v2.4881 four named tiles, `LienStepRow` over `lienStepTiles` / `LIEN_STEP_SHORT`, the lit one naming whose it is), and a card on the dots (`LienStepCardView`, `lienStepCard` over `stepFactsFor` — owner, months, draft and approval days, missing affidavit gates, the run count — beside the dots on a computer, a sheet on a phone).
+> Since v2.9125 (finding 742) the card beside a row is words only: [`lienStepCardPlace.ts`](../src/lib/jobs/lienStepCardPlace.ts) `lienStepCardTakesPresses` is false beside a row, so the card draws with `pointer-events: none` and without the row's press (`lien-step-card-act`), which a phone's sheet keeps.
 > A pressed rung dims every row not on it (`data-dim`), session-only.
 > **v2.4628:** every door is text, not a chip — `.lienJobDoor` (was `.lienCalJobNo`) underlines on hover and focus;
 > a pane's heading is one button of the whole line;
