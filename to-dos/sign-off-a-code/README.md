@@ -18,7 +18,7 @@ ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
 blocker: None. The calls are answered. Finding 698 owes a deploy of accept-contract, and step 7 two deploys.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082
+ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112
 ---
 
 # Sign off a QR code (#458)
@@ -263,6 +263,18 @@ every other pick, call 21 among them.
 21. **May the Leader who showed a code take back an unsigned paper off it?** The owner's answer of 2026-11-24
     holds **Take back** to a dev and the controller. *Pick: keep that rule, and tell a Leader who can.*
 
+**Asked in run 16 (2026-12-01), nine more for the printed code of calls 3 and 9.** **Answered the same day by the person in run 16's managing session:** "Yes, every pick on every sheet".
+
+22. **Where is the press for a printed code?** *Pick: a section **Printed signing codes** under **Signing code** on a job's Documents tab and on a development's page, and a press beside **Show a signing code** on Agreements. The same four roles.*
+23. **When does a printed code end?** *Pick: its maker picks a day and the code works through the end of that day, company time. It starts 30 days out and may be up to 90.*
+24. **How many papers may a printed code make?** *Pick: its maker sets it, from 1 to 500, starting on 25.*
+25. **What does the sheet show?** *Pick: one Letter page with our company, the paper's name, the code, the day it works through and the maker's name as who to ask. No site, no job, no limit.*
+26. **May a sheet be drawn again later?** *Pick: no. The token is kept nowhere, so the sheet prints only while its window is open, and a lost sheet is ended and made again.*
+27. **Which printed codes are listed?** *Pick: every one that still works, anyone's, with its paper, its site, its day, papers made of its limit and its maker. A site's section holds that site's codes, Agreements all of them.*
+28. **Who may end a printed code?** *Pick: any of the four roles. Ending deletes nothing, and everyone who typed in keeps their own link.*
+29. **Is the maker told of every signature off a printed code?** *Pick: yes, by push and email as for any code, until step 7's picks.*
+30. **May one site have two printed codes?** *Pick: yes, and the window says how many it already has.*
+
 ## The plan
 
 Seven PRs, smallest first. Each is alone and leaves the app whole.
@@ -276,6 +288,7 @@ Seven PRs, smallest first. Each is alone and leaves the app whole.
 | 5 | **The public page.** *(built, v2.9073)* A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
 | 6 | **The Leader's side.** *(built, v2.9078 and v2.9082)* **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
 | 7 | **The picks and the reminder.** How a Leader is told, kept for each person. The text pick, grey until texts are on. The Needs you line. | S | One function deploy. A setting or a small migration, to be sized when it is built. |
+| 8 | **The printed code.** *(first half built, v2.9112)* A press that makes a code with a last day and a limit on papers, a sheet that shows the code, the paper's name and the day, and a list of the printed codes that still work, each with **End**. Added by the owner's answers to calls 3 and 9. | M | Nothing for the press, the sheet and the list. One deploy of `signing-code` for call 28. |
 
 Later, each its own card when asked for: a code that redraws every minute, a code for the crew on a job's
 own required papers (the roster already has **Copy 3 signing links**), a form off a code.
@@ -354,3 +367,5 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 - **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, which owes a deploy.
 
 Step 7 is not built.
+
+- **Step 8, first half, v2.9112.** **Printed signing codes** on a job's Documents tab and on a development's page. **Make a code to print** opens the **Code to print** window: the paper, the site, the last day and the limit as values on their own lines, **Make the code**, then the sheet and **Print the sheet**. The section lists the printed codes that still work for the site, each with **End** for whoever made it. Client only. Left: the press on Agreements with every site's codes, and **End** for any of the four roles, which owes a deploy of `signing-code`.

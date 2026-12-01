@@ -1,0 +1,87 @@
+---
+title: print a signing code to hang up at a site
+category: Office
+roles: dev, master_technician, assistant, controller
+keywords: printed code, print a signing code, qr code, sheet, poster, trailer wall, last day, end date, expiration, paper limit, end a code, nda, secrecy agreement, job documents
+order: 77
+---
+Print a signing code when people will come by over days or weeks. You hang one sheet up, and each person scans it and signs on their own phone.
+
+For people standing in front of you now, see [let everyone at the table sign off one code](/help/let-everyone-at-the-table-sign-off-one-code).
+
+## Make the code
+
+1. Open the job and go to its **Documents** tab.
+2. Find **Printed signing codes**.
+3. Press {{button:outline|Make a code to print}}.
+4. Check the paper and the site.
+5. Set the last day beside **Works through**.
+6. Set the number beside **Papers it may make**.
+7. Press {{button:blue|Make the code}}.
+
+Nothing is made until that last press.
+
+The day starts 30 days out. You can pick any day up to 90 days out. The code works through the end of that day.
+
+The number starts at 25. You can type any number from 1 to 500. Each person who types in takes one.
+
+A development's page has **Printed signing codes** too. The papers then name the development as their site.
+
+A job with no address has a dead press. Add the address first.
+
+## Print the sheet
+
+Press {{button:blue|Print the sheet}}. One page prints.
+
+:::example What the sheet says
+Our company's name and the paper's name.
+
+The code, with **Scan to read and sign** under it.
+
+*This code works through Thursday Dec 31, 2026.*
+
+*Questions? Ask Sam Rivers.*
+:::
+
+The sheet never names the site.
+
+Print it before you close the window. The app keeps no copy of the code, so the sheet cannot be drawn again.
+
+You can print as many copies as you want while the window is open.
+
+Did you lose the sheet? End the code and make a new one.
+
+## What each person does
+
+A person scans the sheet and signs as with a code on your screen. See [What each person does](/help/let-everyone-at-the-table-sign-off-one-code#what-each-person-does).
+
+You get a push and an email for each signature.
+
+Each paper is on Documents → Signatures → Agreements, like any paper you send.
+
+## See the codes that still work
+
+**Printed signing codes** lists each printed code that still works for that site.
+
+:::example What a line says
+**Site secrecy agreement**
+
+Works through Dec 31, 2026. 3 of 25 papers made. Made by you.
+:::
+
+A line that reads {{chip:yellow|Full}} has made every paper it may. End it and make a new one for anyone else.
+
+## End a code
+
+1. Press **End** on the code's line.
+2. Press {{button:red|End the code}}.
+
+Every sheet of that code stops working at once. Take the sheets down.
+
+Someone who already typed in keeps their own signing link for 14 days.
+
+You see **End** on a code you made. Another person's line names who made it.
+
+A code also ends by itself after its last day.
+
+A scan of a code that has ended reads *This code has ended*.
