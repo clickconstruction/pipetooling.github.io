@@ -355,7 +355,7 @@ A line may read *email did not go*, with the day the paper was made. The mail se
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
-**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+**Open the PDF** opens a new tab. The tab reads *Opening the PDF…* until the PDF is ready. That can take a few seconds. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
 
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
