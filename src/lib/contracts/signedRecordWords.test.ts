@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from './signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from './signedRecordWords'
 import { plainSentence } from '../valuesInPlace'
 
 describe('the Signed contract window’s words about its reads', () => {
@@ -37,5 +37,17 @@ describe('the record’s line for the site its paper names (punch list #439, fin
   it('says nothing for a paper that names no site', () => {
     expect(signedRecordSiteLine({})).toBe('')
     expect(signedRecordSiteLine({ site_address: '  ', site_development_id: null })).toBe('')
+  })
+})
+
+describe('the record’s line for a paper signed in person (finding 725)', () => {
+  it('says so for the method the signing function keeps for a handed-over device, and for no other', () => {
+    expect(signedInPersonLine('in_person')).toBe('Signed in person, on our own device.')
+    for (const method of ['type', 'draw', '', 'In_Person', null, undefined]) expect(signedInPersonLine(method), String(method)).toBe('')
+  })
+
+  it('is plain, and reads the consent row under the kind a paper’s row is kept as', () => {
+    expect(plainWordsFailures(SIGNED_IN_PERSON_WORDS)).toEqual([])
+    expect(PAPER_CONSENT_RECORD_TYPE).toBe('person_contract_document')
   })
 })

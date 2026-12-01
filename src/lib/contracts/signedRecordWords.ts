@@ -21,6 +21,22 @@ export function signedRecordSiteLine(row: { site_address?: string | null; site_p
   return note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}.` : ''
 }
 
+/** The record's line for a paper signed on our own device, handed over. */
+export const SIGNED_IN_PERSON_WORDS = 'Signed in person, on our own device.'
+
+/** The table and the kind of record a paper's consent row is kept under (`esign_consents`). */
+export const PAPER_CONSENT_RECORD_TYPE = 'person_contract_document'
+
+/**
+ * The record's line for how a paper was signed, from its consent row's method (finding 725, punch list #458). A
+ * paper handed over on our own device is kept as `in_person` there and nowhere on the paper's own row, so no screen
+ * said it: the record now does. A paper signed on the signer's own device, typed or drawn, gets no line, and so does
+ * one with no consent row or a row the reader could not be answered.
+ */
+export function signedInPersonLine(method: string | null | undefined): string {
+  return method === 'in_person' ? SIGNED_IN_PERSON_WORDS : ''
+}
+
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */
 export const SIGNED_RECORD_LAYOUT_DID_NOT_READ = 'The form’s layout did not read, so its answers are not listed here. The PDF holds them.'
 

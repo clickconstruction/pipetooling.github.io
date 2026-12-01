@@ -482,6 +482,8 @@ Press the name on a line.
 - A work order opens the work order window.
 - A GC project's paper opens the GC page.
 
+A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
+
 Press the green job name to open the job.
 
 ## Get a PDF of a signed paper
