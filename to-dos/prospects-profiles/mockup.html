@@ -53,6 +53,14 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 dl.f{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:13.5px}
 dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
 @media (max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.job{grid-template-columns:1fr}.share{grid-template-columns:110px minmax(0,1fr) 50px}dl.f{grid-template-columns:1fr}}
+.path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:8px 12px;margin:10px 0 6px}
+.crumb{font-weight:700}.sep{color:#9ca3af}
+.strip{display:flex;gap:4px;flex-wrap:wrap}
+.strip span{border:1px solid #d1d5db;border-radius:6px;padding:2px 9px;font-size:12.5px;white-space:nowrap}
+.strip span.on{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
+.city{margin-left:auto;border:1px solid #d1d5db;border-radius:6px;padding:2px 9px;font-size:12.5px;white-space:nowrap}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.ways .wh b{display:block}
 </style>
 </head>
 <body>
@@ -72,6 +80,12 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
 
 <h2>2 · Sort by company, or by the person who files</h2>
 <div class="note"><b>Press a heading to sort. Press Companies or People, and the three chips.</b> Each name has two bars. The dark one is its share of the dollars declared on the commercial permits we hold. The light one is its share of the permits themselves. A name with a long dark bar and a short light one holds a few big jobs. Green is a name we have priced a job for. Grey is one we have not.</div>
+<div class="path">
+  <span class="crumb">Prospects</span><span class="sep">›</span><span class="crumb">Permits</span><span class="sep">›</span>
+  <span class="strip"><span>Skim <b>46</b></span><span>Investigating <b>7</b></span><span>Pursuing <b>3</b></span><span>Closed</span><span class="on">Builders</span><span>Market</span><span>Ledger</span><span>Map</span></span>
+  <span class="city">All five cities ▾</span>
+</div>
+<p class="sm mu" style="margin:0 0 6px">This row is the Permits tab as it is today. <b>Builders</b> is already there. The switch under it, <b>Companies</b> or <b>People</b>, is what is new, and so is <i>All five cities</i>: today the picker holds one city at a time.</p>
 <div class="tools">
   <span class="seg" id="who"></span>
   <span class="seg" id="flt"></span>
@@ -79,6 +93,16 @@ dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
 </div>
 <div class="wrap"><div class="wh" style="padding:0;min-width:820px" id="list"></div></div>
 <p class="sm mu">The records here start on the day the first pull read back to. A count says so where a year is not yet held.</p>
+
+<h3 style="margin-top:18px">Six ways in</h3>
+<div class="ways">
+  <div class="wh"><b>1 · The Permits tab</b><span class="sm">Prospects → Permits → Builders, then Companies or People. The address holds it, so it can be sent as a link.</span></div>
+  <div class="wh"><b>2 · A name, anywhere it is drawn</b><span class="sm">On a skim card, in the ledger, on Market's call list. A press on the name opens its profile.</span></div>
+  <div class="wh"><b>3 · The calling deck</b><span class="sm">A lead that came from a permit has a press, <i>Everything they are working on</i>.</span></div>
+  <div class="wh"><b>4 · The search</b><span class="sm">Type a company's name or a person's. Today the search opens Permits and knows no name on one.</span></div>
+  <div class="wh"><b>5 · Prospects → Overview</b><span class="sm">The Identify box of the Jobs funnel gets a second press, <i>See who is building</i>.</span></div>
+  <div class="wh"><b>6 · A customer's record</b><span class="sm">Where a name is tied to a customer, the customer's page links to the profile, and back.</span></div>
+</div>
 
 <h2>3 · A company's profile</h2>
 <p>Everything the four places hold, on one page, for one company. The names it files under are folded into it.</p>

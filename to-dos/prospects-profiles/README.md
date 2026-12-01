@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · nothing built
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · nothing built
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -66,6 +66,23 @@ Two smaller facts matter.
 5. **A person's profile.** For the name that files. The companies they file for, the permits on each, how many are open, and whether each company is ours. A person who files for several companies sees jobs across all of them.
 6. **Who holds the work.** The ten companies with the most declared value, each with its two bars, green or grey, and one sentence: what part is with companies we have priced for, what part is with companies we never have, and what part is spread over the rest. Market says this for plumbers today. This says it for the companies that hire them. This is the owner's second purpose.
 
+## How a person gets there
+
+The owner's question on 2026-12-01, after *I like what you've done, let's roll with it*:
+
+> how can a user view the sort by company or by the person files view?
+
+The list is not a new page. It is the **Builders** view the Permits tab has today, with a switch added. Six ways in, drawn in the mock-up under the list.
+
+1. **The Permits tab.** Prospects → Permits → **Builders**. The tab's row of views reads *Skim · Investigating · Pursuing · Closed · Builders · Market · Ledger · Map* today, and Builders already rides the address (`/prospects?tab=permits&view=builders`, `src/lib/research/permitsLink.ts`). Under it, the switch **Companies** or **People**. The switch rides the address too, so a link opens on the side it was sent from.
+2. **A name, anywhere it is drawn.** On a skim card's *Who* line, in the ledger, on Market's call list and its table. A press on the name opens that company's profile. Today the same press opens a sheet over the permit.
+3. **The calling deck.** A lead that came from a permit gets a press, *Everything they are working on*, which opens the profile with the call's screen one press away.
+4. **The search.** A company's name or a person's, typed in the app's search, opens its profile. Today the search has a door to Permits (`src/lib/search/doors.ts`) and knows no name that is on one.
+5. **Prospects → Overview.** The Jobs funnel's Identify box gets a second press beside *Skim permits*: *See who is building*.
+6. **A customer's record.** Where a name is tied to a customer, the customer's page links to the profile, and the profile links back.
+
+One thing changes on the way in. The Permits tab's picker holds one city at a time today. The list needs *All five cities* as a choice, and it is the one the list opens on, since a company's whole book is the point. This is call 4.
+
 ## Is this the best we can do?
 
 Four other ways were weighed.
@@ -106,7 +123,8 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 | `src/lib/research/nameLikeness.ts`, `lookAlikeWorklist.ts` | which names are one company | read by the profile. The page lists what it folded |
 | `approachFromPermit` in `src/lib/research/permitResearchIo.ts`, `permit_verdicts`, `prospects`, `prospect_jobs`, the calling deck's log (`src/lib/prospects/callLogState.ts`) | a pursue makes or reuses the company's lead and adds a job, an answer is a row, a call is logged on the lead | step 3: one save writes the call once and an answer a job, through the writers that exist |
 | `contactParts` in `supabase/functions/_shared/permitLookup.ts` | the person and the company on a contact line | step 4: the key a person's permits group on |
-| `src/pages/Prospects.tsx`, `src/lib/prospects/funnelPlace.ts` | the page's addresses and which funnel step each is | step 2: an address for a company's profile · step 4: one for a person's |
+| `src/pages/Prospects.tsx`, `src/lib/prospects/funnelPlace.ts`, `src/lib/research/permitsLink.ts`, `src/components/prospects/ProspectsResearchTab.tsx` | the page's addresses, which funnel step each is, the Permits tab's views and its city picker | step 1: *All five cities* on the picker · step 2: an address for a company's profile · step 4: the switch on the address, and an address for a person's profile |
+| `src/lib/search/doors.ts`, `src/lib/prospects/funnelOverview.ts` | the search's doors, and the Overview's Identify box | step 2: a name on a permit opens its profile from the search · the Overview's second press |
 | `docs/twins/APP_DIRECTORY.md`, `docs/GLOSSARY.md`, `src/content/help/` | the pages and their guides | every step that adds a screen |
 
 ## The plan
@@ -114,8 +132,8 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 Smallest first. Each step is one pull request with its release note and its fragment.
 
 1. **Dollars, the two shares and sorting on Builders (M).** The value and the every-city read, `builderShare.ts`, the two bars, any column sorts, and the three chips. Useful alone: it is the second purpose in its plainest form.
-2. **A company's profile (M).** `builderProfile.ts`, the page and its address, opened from a row on Builders, from Market's call list and from a permit's sheet.
-3. **One call, every job (M).** The call's screen, the four answers, and the one save.
+2. **A company's profile (M).** `builderProfile.ts`, the page and its address, opened from a row on Builders, from a name wherever it is drawn, from the search, from the Overview and from a tied customer's record.
+3. **One call, every job (M).** The call's screen, the four answers, and the one save. The calling deck's press on a lead that came from a permit.
 4. **People (M).** The *People* side of the list, and a person's page.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
