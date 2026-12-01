@@ -128,6 +128,11 @@ p{margin:6px 0}
 .node em{font-style:normal;font-size:10.5px;color:#475569;background:#f9fafb;padding:0 4px;white-space:nowrap}
 .fon .node{flex-direction:row;align-items:baseline;gap:8px}
 .fon .node em{background:transparent}
+.band.side{background:#fff;color:#0f766e;border:2px dashed #0f766e}
+.band.side span{color:#115e59}
+.node.sd span{border-style:dashed;border-color:#0f766e}
+.join{grid-column:1/-1;text-align:center;position:relative;z-index:1;margin:6px 0 0}
+.join span{background:#ccfbf1;color:#115e59;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:600}
 .endn{grid-column:1/-1;text-align:center;font-size:11.5px;color:#5b6472;padding:10px 0 2px;position:relative;z-index:1}
 .endn b{background:#15803d;color:#fff;border-radius:999px;padding:3px 14px;font-size:12px}
 </style>
@@ -146,11 +151,12 @@ p{margin:6px 0}
 </div>
 
 <h2 class="t">2 · The pick: three tabs, and the Console between the two</h2>
-<div class="note"><b>The Console is open. Press the other tabs to see the row work.</b> The Console is the company's chain as one long flowchart, from Prospects to Paid. The dark bands are the Bridge's five steps, with Prospects in front. Each step has two sides: what waits on a robot, on the left, and what waits on a person, on the right. A bar shows how much waits there against the fullest step. A press on the right opens the page where the work is done.</div>
+<div class="note"><b>The Console is open. Press the other tabs to see the row work.</b> The Console is the company's chain as one long flowchart, from Prospects to Paid. The dark bands are the Bridge's five steps, with Prospects in front. The two dashed bands are Hires and Subs, side roads that join at Build. Each step has two sides: what waits on a robot, on the left, and what waits on a person, on the right. A bar shows how much waits there against the fullest step. A press on the right opens the page where the work is done.</div>
 <div class="facts">
   <span class="fact"><i class="sw" style="background:#6d28d9"></i>Robots: the digital twins and the computer's own timed work</span>
   <span class="fact"><i class="sw" style="background:#b45309"></i>People: the office, the leader and the field</span>
   <span class="fact"><i class="sw" style="background:#b91c1c"></i>The Bridge's narrowest step</span>
+  <span class="fact"><i class="sw" style="background:#fff;border:2px dashed #0f766e"></i>A side road: Hires and Subs, which feed Build</span>
   <span class="fact">A line that ends in → is work a robot handed to a person</span>
   <span class="fact">↓ 12:1 under a step: twelve go in for each one that goes on</span>
 </div>
@@ -167,6 +173,7 @@ p{margin:6px 0}
       <li>The <b>Punch list</b> press in the Bridge's corner is gone. The tab is the one door.</li>
       <li>On a phone each step of the Console is a heading with its two sides under it, robots on the left and people on the right. A side shows its count and its words. The whole side is the press.</li>
       <li>Prospects is drawn in its own four steps: Identify, Decide, Contact, Ours. The ratio beside a step says how many go in for each one that goes on.</li>
+      <li>Hires and Subs are bands of their own, in the same four steps. They are drawn dashed, as side roads, since they bring people into Build and not work into Market.</li>
     </ul>
   </div>
 </div>
@@ -223,8 +230,19 @@ p{margin:6px 0}
       ['Follow up', { n: 9, w: 'reminders in line', m: 'Go out Monday at 7 am.', st: 'idle', bar: 31 }, { n: 11, w: 'GCs to call', m: '3 said call again today.', go: 'Open the call queue', bar: 33 }],
       ['Win and sign', { n: 2, w: 'signing reminders in line', m: 'Go out tomorrow at 8 am.', st: 'idle', bar: 7 }, { n: 2, w: 'papers waiting on a signature', m: 'Sent 5 and 8 days ago.', go: 'Open Agreements', bar: 6 }]
     ] },
+    { name: 'Hires', say: 'Prospects: people we could bring on · a side road into Build', cls: 'side', steps: [
+      ['Identify', { note: 'Reads the State’s roll of licensed plumbers each Monday.', st: 'ok' }, { n: 14, w: 'plumbers new on the roll', m: 'Find the ones worth a call. 9 are journeymen.', go: 'Open the State roll' }, '7:1'],
+      ['Decide', null, { n: 6, w: 'candidates on Screen', m: 'Rank them, advance one, or pass.', go: 'Open Screen' }, '2:1'],
+      ['Contact', null, { n: 3, w: 'in Interview or on a Try-out', m: '2 in Interview. 1 on a Try-out.', go: 'Open Interview' }, '3:1'],
+      ['Ours', null, { n: 1, w: 'hire to put on the roster', m: 'With their first-day list.', go: 'Open Hire' }]
+    ] },
+    { name: 'Subs', say: 'Prospects: trade companies for the bench · a side road into Build', cls: 'side', join: 'Hires and Subs join the chain here ↓', steps: [
+      ['Identify', null, { n: 4, w: 'trades with no company listed', m: 'What GC mode needs comes first.', go: 'Open the list by trade' }, '3:1'],
+      ['Decide', null, { n: 9, w: 'companies to rank', m: 'Drag the best of a trade to the top. Pass the rest.', go: 'Open the Board' }, '2:1'],
+      ['Contact', null, { n: 5, w: 'companies never called', m: '3 answered before. 1 waits on us in Messages.', go: 'Call the deck' }, '4:1'],
+      ['Ours', null, { n: 2, w: 'companies to add to the bench', m: 'Each said yes. Trade partners is where they quote from.', go: 'Open Trade partners' }]
+    ] },
     { name: 'Build', say: 'built · $27.9k a week', steps: [
-      ['Bring on people', { note: 'Reads the State’s roll of licensed plumbers each Monday.', st: 'ok' }, { n: 5, w: 'people and trade companies to call', m: '2 candidates to screen and 3 trade companies. Hires and Subs, the same four steps on Prospects.', go: 'Open Prospects' }],
       ['Schedule', null, { n: 4, w: 'requests for a crew', m: 'Oldest asked 3 days ago.', go: 'Open the schedule', bar: 12 }],
       ['Submittals', { n: 3, w: 'submittal tasks in line', m: 'Oldest 1 day.', st: 'idle', bar: 10 }, { n: 2, w: 'answers to chase', m: 'The GC has had them 9 days.', go: 'Open submittals', bar: 6 }],
       ['Do the work', null, { quiet: '6 crews are out today. Nothing waits here.' }],
@@ -269,9 +287,10 @@ p{margin:6px 0}
       out += '<div class="band' + (stage.cls ? ' ' + stage.cls : '') + '"><b>' + stage.name + '</b><span>' + stage.say + '</span></div>'
       if (stage.src) out += '<div class="src">' + stage.src + '</div>'
       stage.steps.forEach(function (s) {
-        var node = '<div class="node"><span>' + s[0] + '</span>' + (s[3] ? '<em>↓ ' + s[3] + '</em>' : '') + '</div>'
+        var node = '<div class="node' + (stage.cls === 'side' ? ' sd' : '') + '"><span>' + s[0] + '</span>' + (s[3] ? '<em>↓ ' + s[3] + '</em>' : '') + '</div>'
         out += phone ? node + cell('rb', s[1]) + cell('hu', s[2]) : cell('rb', s[1]) + node + cell('hu', s[2])
       })
+      if (stage.join) out += '<div class="join"><span>' + stage.join + '</span></div>'
     })
     return out + '<div class="endn"><b>Paid</b></div></div>'
   }
