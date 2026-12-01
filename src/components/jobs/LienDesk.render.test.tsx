@@ -3200,12 +3200,12 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     for (const e of d.affidavits.entries) Object.assign(e, { deadline: '2026-09-16', daysLeft: 2, severity: 'red' })
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" />)
     await settle()
-    // Since v2.7456 (punch list #362, step 4) the three papers are one row, and the door is that row's press. It stood on the On track head. Since v2.9094 (punch list #460, step D) the row is under Print and mail, whose head counts the three papers; it was under the bin's name, Ready to file.
+    // Since v2.7456 (punch list #362, step 4) the three papers are one row, and the door is that row's press. It stood on the On track head. Since v2.9094 (punch list #460, step D) the row is under Print and mail; it was under the bin's name, Ready to file. Since v2.9130 (finding 739) that head counts the row, one stack, as the tab does.
     expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
     const fold = document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
     expect(document.querySelectorAll('[data-lien-next-up-section="print"] [data-lien-next-up-row]')).toHaveLength(1)
     expect(fold.textContent).toContain('3 affidavits approved and ready to file')
-    expect(document.querySelector('[data-lien-next-up-section="print"] h3')!.textContent).toBe('Print and mail · 3 papers')
+    expect(document.querySelector('[data-lien-next-up-section="print"] h3')!.textContent).toBe('Print and mail · 1 stack')
     // Its jobs wait behind the fold, each a door to its job.
     fireEvent.click(fold.querySelector('[data-lien-next-up-fold]') as HTMLElement)
     expect(fold.querySelectorAll('[data-lien-next-up-fold-body] [data-lien-next-up-fold-amount]')).toHaveLength(3)

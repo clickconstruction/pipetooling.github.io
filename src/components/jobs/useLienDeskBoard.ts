@@ -34,6 +34,7 @@ import { lienDeskJobLabel as jobLabel, lienDeskJobNumber as jobNumberOf } from '
 import { lienReminderOutcome, lienReminderPlan, lienReminderWords } from '../../lib/jobs/lienLeaderReminder'
 import { lienReminderAffidavitLabel, lienReminderSignatureLabel, lienReminderTally, lienReminderTextOf } from '../../lib/jobs/lienLeaderTold'
 import { type LienNextUpRow, buildLienNextUp, lienViewerLeadsJob } from '../../lib/jobs/lienNextUp'
+import { lienSendLeaderName } from '../../lib/jobs/lienNextUpViews'
 import { lienNoticeNamedMonths } from '../../lib/jobs/lienNoticeOwed'
 import { lienItemUnsigned } from '../../lib/jobs/lienNoticeSignature'
 import { buildLienOffPathBin } from '../../lib/jobs/lienOffPathBin'
@@ -341,6 +342,8 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
     const names = new Set(nextUpRows.filter((r) => r.action === 'approve' && !r.button && r.jobId).map((r) => leaderNameFor(data.jobsById[r.jobId!]?.master_user_id ?? null)?.trim() || ''))
     return names.size === 1 ? [...names][0] || null : null
   }, [data, nextUpRows, leaderNameFor])
+  // The leader the rows to send for approval go to (finding 740): the name on *Send to Sam for approval*, read from those rows' own jobs.
+  const nextUpSendTo = useMemo(() => (data && leaderNameFor ? lienSendLeaderName(nextUpRows, (jobId) => leaderNameFor(data.jobsById[jobId]?.master_user_id ?? null)) : null), [data, nextUpRows, leaderNameFor])
   /**
    * The press on the waiting rows' head (v2.7371, punch list #362 step 2; Taunya's ask that *Waiting on the leader* be
    * something a person can act on): reminds the leader of every paper that waits on an approval, by the message its
@@ -439,6 +442,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
     openBoardTile,
     bringBoard,
     nextUpWaitingOn,
+    nextUpSendTo,
     waitingRows,
     reminderPlan,
     reminding,

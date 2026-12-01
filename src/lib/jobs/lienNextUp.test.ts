@@ -143,6 +143,8 @@ describe('buildLienNextUp — notices', () => {
 
     const run = one({ notices: [notice('j1', 'ready', { earliestDeadline: '2026-10-20', daysLeft: 15 }), notice('j2', 'ready', { earliestDeadline: '2026-10-09', daysLeft: 4, severity: 'red' })] })
     expect([run.key, run.action, run.button, run.title, run.sub]).toEqual(['run:gc1', 'send_run', 'Print and mail 2', 'GC gc1', '2 notices approved · to print'])
+    // The run says how many papers it stands for (finding 739): a head counts the row once, and the papers stay true.
+    expect(run.papers).toBe(2)
     // A computer's row starts with the bin Approved · to print, so the GC row's detail says only the count and the tick they lack.
     expect(run.detail).toBe('2 notices · not printed')
     // One of the two approved on a rule and never signed: the row says how many the leader has yet to sign.

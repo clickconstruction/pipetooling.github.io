@@ -119,6 +119,7 @@ export default function LienDeskNextUp({
   gapsFor,
   foldsOpen,
   waitingOn,
+  sendTo,
   scrolls = true,
   amountFor,
   onOpenRow,
@@ -153,6 +154,8 @@ export default function LienDeskNextUp({
   foldsOpen?: boolean
   /** The leader the office's waiting rows wait on, by name, when they all wait on one (punch list #101 PR 3). */
   waitingOn?: string | null
+  /** The leader the rows to send for approval go to, by name, when they all go to one (finding 740; `lienSendLeaderName`): the name on *Send to Sam for approval*. Absent, `waitingOn` stands in, as it did. */
+  sendTo?: string | null
   /** Whether the list is its own scroller. A phone's desk scrolls the month, the find box and the list as one page, so there it is not (punch list #352, PR 0; `lienDoNowFrame`). */
   scrolls?: boolean
   /** What a row's job still owes, for a phone's row and its day's total (punch list #352, PR 3; `lienPhoneAmounts`). Absent, no money is drawn. */
@@ -194,11 +197,11 @@ export default function LienDeskNextUp({
   const byDay = groupLienNextUp(rows, { waitingOn, risk, riskLabel, amount: amountFor })
   // A computer's list follows the Board when the desk says which bin a row stands in; a phone keeps its days.
   // By what you do (v2.9094): the same rows, the desk's folds kept, a section an act. It takes the list from the bins.
-  const acted = byAct ? groupLienNextUpByAct(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor, leader: waitingOn }) : null
+  const acted = byAct ? groupLienNextUpByAct(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor, leader: sendTo !== undefined ? sendTo : waitingOn }) : null
   const binned = !acted && byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
   type DrawnGroup = LienNextUpGrouped & Partial<LienBinGroup> & { /** A section of the list by what you do: its key, and the line under its name. */ act?: LienActSection; sub?: string }
   const actGroups: DrawnGroup[] | null = acted
-    ? acted.map((s) => ({ group: s.key === 'waiting' ? 'waiting' : s.key === 'yours' ? 'mine' : s.key === 'follow' ? 'reminders' : 'now', label: s.label, rows: s.rows, key: `act:${s.key}`, bin: null, papers: s.papers, countWords: `${s.papers} ${s.papers === 1 ? 'paper' : 'papers'}`, total: s.total, act: s.key, sub: s.sub }))
+    ? acted.map((s) => ({ group: s.key === 'waiting' ? 'waiting' : s.key === 'yours' ? 'mine' : s.key === 'follow' ? 'reminders' : 'now', label: s.label, rows: s.rows, key: `act:${s.key}`, bin: null, papers: s.papers, countWords: s.countWords, total: s.total, act: s.key, sub: s.sub }))
     : null
   const groups: ReadonlyArray<DrawnGroup> = actGroups ?? (binned ? binned.groups : byDay)
   const laterOpen = Boolean(foldsOpen) || Boolean(byBin?.narrowed) || (laterPicked ?? !binned?.now)
