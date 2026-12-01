@@ -246,6 +246,8 @@ The pick:
 
 Nothing else on the Bridge or the Punch list changes. The owner's words are that each stays the page it is.
 
+A fourth tab, *The Scoreboard*, was asked for on 2026-12-01 and is card #466 (`to-dos/the-scoreboard`). Its pick is that it sits second, after *The Bridge*, with our place on the tab, and that on a phone the four tabs drop *The* to fit one line.
+
 ## Is this the best we can do?
 
 **For the Console,** five other shapes were weighed.
