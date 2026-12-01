@@ -398,6 +398,8 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        // The thin band on a phone, as the code's own page has it: the paper is on the first screen (finding 685).
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -413,6 +415,7 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box auth-public-landing__estimate-thankyou-inner">
@@ -479,6 +482,7 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -500,6 +504,7 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -523,6 +528,7 @@ export default function ContractAccept() {
     <AuthPublicLandingLayout
       titleLinkText="Click Plumbing and Electrical"
       titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+      compact
     >
       <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
         <div className="auth-public-landing__signin-box" style={{ maxWidth: 720 }}>
