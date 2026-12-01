@@ -28,14 +28,23 @@ export const SIGNER_DONE_WORDS = 'Nothing more is needed from you. You can close
  */
 export type SignedCopyAnswer = 'sent' | 'not_sent' | 'pending'
 
-/** What the thank-you page says of a signed copy. It is the page's promise, so it is said only when the copy went. */
+/** What the thank-you page says of a signed copy that went. It is the page's promise, so it is said only when the copy went. */
 export const SIGNED_COPY_SENT_WORDS = 'We emailed you a signed copy.'
 
 /**
- * The line for the function's answer, or '' for anything but `sent`. A paper that is only a link has no copy to
- * email, a send can fail, and an answer from an older function says nothing: in each the page says nothing of a copy,
- * since a line that is not true is worse than no line.
+ * What it says when the function answers that no copy went (finding 722, with 696 and 672; the owner's yes of
+ * 2026-12-01). The page a signing code opens tells a signer their copy goes to their email, and a signer who gave a
+ * mobile alone, or whose email the mail service refused, read a bare *Thank you* and waited for a copy that was not
+ * coming. The line says so and says whom to ask. It names nobody: the page does not know who handed the paper over.
+ */
+export const SIGNED_COPY_NOT_SENT_WORDS = 'No copy was emailed to you. Ask the person who gave you this paper for one.'
+
+/**
+ * The line for the function's answer. `sent`: the copy went. `not_sent`: none goes, as for a paper that is only a
+ * link or a signer with no email, or the send failed: the page says so and whom to ask. `pending` and an answer from
+ * an older function say nothing: the page does not know, and a line that is not true is worse than no line.
  */
 export function signedCopyWords(answer: unknown): string {
-  return answer === 'sent' ? SIGNED_COPY_SENT_WORDS : ''
+  if (answer === 'sent') return SIGNED_COPY_SENT_WORDS
+  return answer === 'not_sent' ? SIGNED_COPY_NOT_SENT_WORDS : ''
 }

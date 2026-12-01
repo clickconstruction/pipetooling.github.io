@@ -144,3 +144,38 @@ describe('the sign page after signing (finding 516)', () => {
     expect(screen.queryByTestId('contract-thank-you-done')).toBeNull()
   })
 })
+
+describe('the sign page says when no signed copy went (finding 722)', () => {
+  const NONE = 'No copy was emailed to you. Ask the person who gave you this paper for one.'
+  const answering = (signedCopy?: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('get-contract-for-signer')) return new Response(JSON.stringify(loaded), { status: 200 })
+        return new Response(JSON.stringify({ ok: true, documentId: 'pcd-9', ...(signedCopy ? { signedCopy } : {}) }), { status: 200 })
+      }),
+    )
+
+  it('the function says none went: the page says so and whom to ask, over the line that they are done', async () => {
+    answering('not_sent')
+    await signAt()
+    expect(screen.getByText(NONE)).toBeTruthy()
+    expect(screen.getByText(DONE)).toBeTruthy()
+  })
+
+  it('says nothing of a copy when the send is not known yet, or the function is an older one', async () => {
+    for (const answer of ['pending', undefined]) {
+      answering(answer)
+      await signAt()
+      expect(screen.queryByText(NONE), String(answer)).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('never says it beside the line that a copy was emailed', async () => {
+    answering('sent')
+    await signAt()
+    expect(screen.queryByText(NONE)).toBeNull()
+  })
+})
+

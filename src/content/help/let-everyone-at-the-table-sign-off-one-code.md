@@ -39,6 +39,8 @@ The page a signer sees names our company, you and the paper. The page never name
 
 The signed copy goes to the email the signer typed. Nobody is texted.
 
+A signer who types a mobile number alone gets no copy by email. The page tells them so after they sign. It tells them to ask you for one.
+
 ## Watch the list
 
 The list under the code fills in by itself. You press nothing.
