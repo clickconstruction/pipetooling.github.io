@@ -37,6 +37,7 @@ import { useAuth } from '../hooks/useAuth'
 import { DevelopmentSitePapers } from '../components/developments/DevelopmentSitePapers'
 import { SiteAskPress } from '../components/developments/SiteAskPress'
 import { SigningCodePress } from '../components/contracts/SigningCodePress'
+import { PrintCodesSection } from '../components/contracts/PrintCodesSection'
 import { SiteSecrecy } from '../components/jobs/SiteSecrecy'
 import { DevelopmentPartsCard, type SitePlansWrites } from '../components/developments/DevelopmentPartsCard'
 import { DevelopmentPlansByDate } from '../components/developments/DevelopmentPlansByDate'
@@ -1867,6 +1868,9 @@ export default function DevelopmentPage() {
 
         {/* Show a signing code (punch list #458): one code for everyone at the table, for this development. The office's four roles. */}
         <SigningCodePress role={role} site={{ kind: 'development', developmentId: dev.id, name: dev.name }} testId="development-signing-code" onChanged={() => setPapersLook((n) => n + 1)} />
+
+        {/* Printed signing codes (punch list #458, step 8): a code to print and hang up for this development, and the ones that still work. */}
+        <PrintCodesSection role={role} site={{ kind: 'development', developmentId: dev.id, name: dev.name }} testId="development-print-codes" />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
         <SiteSecrecy

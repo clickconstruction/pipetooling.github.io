@@ -68,6 +68,12 @@ export const PRINT_CODE_WORDS = {
   full: 'Full',
   mine: 'you',
   listTitle: 'Printed codes that still work',
+  closeX: 'Close the code to print',
+  setNote: 'The signer reads nothing about the site. The sheet says the day the code stops working.',
+  endsHint: 'The code works through the end of this day.',
+  limitHint: 'Each person who types in takes one.',
+  made: 'The code is made. Print the sheet and hang it where people sign.',
+  ended: 'Ended. Take its sheets down.',
 } as const
 
 // ── The day it ends ───────────────────────────────────────────────────────────────────────────────────────────────────
