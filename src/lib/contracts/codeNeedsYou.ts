@@ -110,6 +110,13 @@ export function codeNeedsYouSum(lines: ReadonlyArray<CodeNeedsYouLine>): { signe
   }
 }
 
+/** The line as Needs you prints it, or null when no code has one. */
+export function codeNeedsYouItem(lines: ReadonlyArray<CodeNeedsYouLine>): { title: string; detail: string; figure: string } | null {
+  const sum = codeNeedsYouSum(lines)
+  if (!sum) return null
+  return { title: codeNeedsYouTitle(sum), detail: codeNeedsYouDetail(sum), figure: String(sum.signedAfter > 0 ? sum.signedAfter : sum.waiting) }
+}
+
 /** Where the line's press leads: the Agreements list. */
 export const CODE_NEEDS_YOU_HREF = '/documents?tab=agreements'
 export const CODE_NEEDS_YOU_PRESS = 'Open Agreements'
