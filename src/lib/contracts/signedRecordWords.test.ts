@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from './signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine, signedRecordWitnessLine } from './signedRecordWords'
 import { plainSentence } from '../valuesInPlace'
 
 describe('the Signed contract window’s words about its reads', () => {
@@ -49,5 +49,26 @@ describe('the record’s line for a paper signed in person (finding 725)', () =>
   it('is plain, and reads the consent row under the kind a paper’s row is kept as', () => {
     expect(plainWordsFailures(SIGNED_IN_PERSON_WORDS)).toEqual([])
     expect(PAPER_CONSENT_RECORD_TYPE).toBe('person_contract_document')
+  })
+})
+
+describe('the record says who saw the paper signed (finding 748)', () => {
+  // 20:18 UTC on Nov 30 is 2:18 PM in the company's zone.
+  const AT = '2026-11-30T20:18:00Z'
+
+  it('names the person, with the day, its year and the time, each marked', () => {
+    const line = signedRecordWitnessLine({ witnessedAt: AT, witnessName: 'Dana Ruiz' })
+    expect(plainSentence(line)).toBe('Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.')
+    expect(line).not.toBe(plainSentence(line))
+  })
+
+  it('says when alone, when the name does not read', () => {
+    for (const witnessName of [null, undefined, '', '   ']) expect(plainSentence(signedRecordWitnessLine({ witnessedAt: AT, witnessName }))).toBe('Seen signed, Nov 30, 2026 at 2:18 PM.')
+  })
+
+  it('says nothing for a paper nobody marked, or a time that does not read', () => {
+    expect(signedRecordWitnessLine({ witnessedAt: null, witnessName: 'Dana Ruiz' })).toBe('')
+    expect(signedRecordWitnessLine({ witnessName: 'Dana Ruiz' })).toBe('')
+    expect(signedRecordWitnessLine({ witnessedAt: 'soon', witnessName: 'Dana Ruiz' })).toBe('')
   })
 })
