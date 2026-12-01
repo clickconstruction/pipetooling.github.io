@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Scoreboard (mock-up)</title>
+<style>
+/* The Scoreboard: our permits beside every other plumber's, Austin to San Antonio. Every company, count and rank is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1.t{margin:0 0 6px;font-size:24px}
+h2.t{margin:36px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wrap{overflow-x:auto;padding-bottom:4px}
+.ph{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.ph .say{flex:1;min-width:240px}
+.ph .say li{margin:6px 0}
+.win{background:#f9fafb;border:2px solid #9ca3af;border-radius:10px;overflow:hidden;font-size:13px}
+.win.lap{min-width:820px}
+.win.fon{width:375px;flex:none;border-radius:22px}
+.adr{background:#e5e7eb;padding:5px 10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#374151}
+.adr .url{flex:1;background:#fff;border-radius:999px;padding:2px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+.adr .url b{color:#1d4ed8}
+.app{background:#fff;border-bottom:1px solid #e5e7eb;padding:6px 14px;display:flex;align-items:center;gap:14px;color:#1d4ed8;font-size:12.5px}
+.app .sp{flex:1}
+.app .ic{width:24px;height:22px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#374151}
+.app .ic.on{background:#2563eb;color:#fff}
+.fon .app .lk{display:none}
+.tabs{display:flex;align-items:center;gap:2px;padding:8px 14px 0}
+.fon .tabs{padding:6px 4px 0}
+.tab{border:0;background:transparent;border-radius:6px;padding:6px 16px;font:inherit;font-size:14px;color:#5b6472;white-space:nowrap}
+.fon .tab{padding:10px 9px;font-size:13.5px;min-height:44px}
+.tab.on{background:#2563eb;color:#fff;font-weight:700}
+.tab .rk{display:inline-block;margin-left:6px;background:#fff;color:#1d4ed8;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700;line-height:18px}
+.tab:not(.on) .rk{background:#e0e7ff}
+.body{padding:10px 14px 16px}
+.fon .body{padding:8px 10px 14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.fon .hero{grid-template-columns:1fr}
+.tile{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px}
+.tile.us{border:2px solid #15803d}
+.tile .k{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#6b7280;text-transform:uppercase}
+.tile .big{font-size:40px;font-weight:800;line-height:1;color:#15803d}
+.tile .big small{font-size:14px;font-weight:600;color:#374151}
+.tile b.n{font-size:20px;display:block;line-height:1.2}
+.up{color:#15803d;font-weight:700}.dn{color:#b91c1c;font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 6px}
+.seg{display:inline-flex;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-size:12.5px;border:0;background:#fff;padding:5px 10px;cursor:pointer}
+.seg button.on{background:#2563eb;color:#fff;font-weight:700}
+.chip{display:inline-block;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.chip.on{background:#111827;color:#fff;border-color:#111827;font-weight:700}
+.chip b{font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:6px 10px;border-top:1px solid #eef0f2;vertical-align:middle}
+thead th{border-top:0;font-size:11.5px;background:#fafafa;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.rk{font-weight:800;width:44px}
+tr.us td{background:#f0fdf4;font-weight:700}
+tr.us td.rk{color:#15803d}
+.bar{display:inline-block;height:9px;border-radius:4px;background:#9ca3af;vertical-align:middle;margin-right:6px}
+tr.us .bar{background:#15803d}
+.fon .hide{display:none}
+.more{font:inherit;font-size:12.5px;border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;margin-top:8px}
+.foot{font-size:11.5px;color:#5b6472;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1 class="t">The Scoreboard</h1>
+<p class="mu">Punch list #466. Every company, count and rank on this page is made up. The row marked <i>Our company</i> stands for us.</p>
+
+<h2 class="t">1 · The fourth tab, and the page</h2>
+<div class="note"><b>Our place is on the tab itself</b>, so it is seen from the Bridge, the Console and the Punch list without opening the page. <b>Press the two switches</b> under the tiles: what is counted changes who is ahead of us. <b>Press <i>Show the plumbers below us</i></b> at the foot of the list.</div>
+<div class="wrap"><div class="win lap" id="w1"></div></div>
+
+<h2 class="t">2 · The same on a phone</h2>
+<div class="ph">
+  <div class="win fon" id="w2"></div>
+  <div class="say">
+    <ul>
+      <li>Four tabs do not fit a 375 px screen with <i>The</i> on each. On a phone they read <b>Bridge</b>, <b>Scoreboard</b>, <b>Console</b>, <b>Punch list</b>, and fit one line.</li>
+      <li>Our place stays on the tab.</li>
+      <li>The three tiles stand one over the other. The list keeps its place, its name, its count and its bar. The move and the builder are left to a wider screen.</li>
+      <li>The list runs from first place down to us. The rest are one press away.</li>
+    </ul>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+(function () {
+  var ALL = { key: 'all', label: 'All plumbing permits', unit: 'permits', total: 4210, plumbers: 212, moved: 3, gap: 3, ahead: 'Marlow Mechanical', first: 312,
+    rows: [['Lone Oak Plumbing', 312, 0, 'Sable Creek Construction'], ['Tri-County Mechanical', 248, 0, 'Ridgeway Builders'], ['Castell & Sons', 201, 1, 'homes, many owners'], ['Brazos Valley Plumbing', 176, -1, 'homes, many owners'], ['Pennant Mechanical', 150, 0, 'Bexley Group'], ['Hartwell Plumbing', 121, 2, 'homes, many owners'], ['Ironwood Mechanical', 98, 0, 'Calder & Finch'], ['Sutter Brothers', 84, -2, 'homes, many owners'], ['Alder Creek Plumbing', 71, 0, 'Orrin & Vale'], ['Kestrel Plumbing', 63, 1, 'homes, many owners'], ['North Fork Mechanical', 55, -1, 'Juniper Ridge Partners'], ['Wren & Daly', 47, 0, 'homes, many owners'], ['Marlow Mechanical', 40, 0, 'Pennant Contracting'], ['Our company', 37, 3, 'Halden Commercial', true]],
+    below: [['Quarry Street Plumbing', 35, -1, 'homes, many owners'], ['Bluebonnet Mechanical', 33, -1, 'Tarrow Build'], ['Fenwick Plumbing', 30, -1, 'homes, many owners']],
+    cities: [['San Antonio', 19, 21], ['Austin', 31, 6], ['New Braunfels', 4, 7], ['San Marcos', 6, 2], ['Seguin', 3, 1]], trend: [22, 21, 21, 19, 18, 18, 17, 16, 16, 15, 17, 14] }
+  var COM = { key: 'com', label: 'Commercial jobs', unit: 'jobs', total: 388, plumbers: 61, moved: 1, gap: 2, ahead: 'Ironwood Mechanical', first: 58,
+    rows: [['Lone Oak Plumbing', 58, 0, 'Sable Creek Construction'], ['Tri-County Mechanical', 44, 0, 'Ridgeway Builders'], ['Pennant Mechanical', 31, 0, 'Bexley Group'], ['Marlow Mechanical', 22, 1, 'Pennant Contracting'], ['Ironwood Mechanical', 13, -1, 'Calder & Finch'], ['Our company', 11, 1, 'Halden Commercial', true]],
+    below: [['North Fork Mechanical', 10, -1, 'Juniper Ridge Partners'], ['Alder Creek Plumbing', 8, 0, 'Orrin & Vale'], ['Bluebonnet Mechanical', 6, 0, 'Tarrow Build']],
+    cities: [['San Antonio', 8, 6], ['Austin', 14, 2], ['New Braunfels', 2, 2], ['San Marcos', 3, 1], ['Seguin', 0, 0]], trend: [9, 9, 8, 8, 8, 7, 7, 7, 8, 7, 7, 6] }
+  function spark(t) {
+    var w = 150, h = 34, lo = Math.min.apply(null, t), hi = Math.max.apply(null, t), sp = Math.max(1, hi - lo)
+    var pts = t.map(function (v, i) { return (i * w / (t.length - 1)).toFixed(1) + ',' + (4 + (v - lo) * (h - 8) / sp).toFixed(1) }).join(' ')
+    var last = pts.split(' ').pop().split(',')
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="Our place by month, twelve months"><polyline points="' + pts + '" fill="none" stroke="#15803d" stroke-width="2"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="3" fill="#15803d"/></svg>'
+  }
+  function move(n) { return n > 0 ? '<span class="up">▲ ' + n + '</span>' : n < 0 ? '<span class="dn">▼ ' + (-n) + '</span>' : '<span class="mu">·</span>' }
+  function build(id) {
+    var win = document.getElementById(id), phone = /\bfon\b/.test(win.className), data = ALL, open = false
+    function draw() {
+      var us = data.rows.length, mine = data.rows[us - 1], max = data.first
+      var names = phone ? ['Bridge', 'Scoreboard', 'Console', 'Punch list'] : ['The Bridge', 'The Scoreboard', 'The Console', 'The Punch list']
+      var rows = data.rows.concat(open ? data.below : [])
+      win.innerHTML = '<div class="adr"><span>‹ ›</span><span class="url">clicktooling.com<b>/scoreboard</b></span></div>' +
+        '<div class="app"><span class="ic">♥</span><span class="lk">Estimates</span><span class="lk">Jobs</span><span class="lk">Schedule</span><span class="lk">Bids</span><span class="sp"></span><span class="ic on" title="The Bridge">▲</span><span class="ic">✓</span><span class="ic">⚙</span></div>' +
+        '<div class="tabs" role="tablist">' + names.map(function (n, i) { return '<span class="tab' + (i === 1 ? ' on' : '') + '">' + n + (i === 1 ? '<span class="rk">#' + us + '</span>' : '') + '</span>' }).join('') + '</div>' +
+        '<div class="body"><div class="hero">' +
+        '<div class="tile us"><div class="k">Our place</div><div class="big">#' + us + ' <small>of ' + data.plumbers + ' plumbers</small></div><div class="sm"><b>' + mine[1] + '</b> ' + data.unit + ' in twelve months · <b>' + (100 * mine[1] / data.total).toFixed(1) + '%</b> of ' + data.total.toLocaleString('en-US') + '</div><div class="sm">' + move(data.moved) + ' places since last month</div></div>' +
+        '<div class="tile"><div class="k">The next place up</div><b class="n">' + data.gap + ' more ' + data.unit + '</b><div class="sm">passes ' + data.ahead + ', who has ' + data.rows[us - 2][1] + '.</div><div class="sm mu">First place has ' + data.first + '.</div></div>' +
+        '<div class="tile"><div class="k">Our place by month</div>' + spark(data.trend) + '<div class="sm mu">#' + data.trend[0] + ' a year ago. Up is better.</div></div>' +
+        '</div>' +
+        '<div class="tools"><span class="seg">' + [ALL, COM].map(function (d) { return '<button type="button" data-d="' + d.key + '" class="' + (d === data ? 'on' : '') + '">' + d.label + '</button>' }).join('') + '</span>' +
+        '<span class="seg"><button type="button" class="on">Twelve months</button><button type="button">90 days</button><button type="button">This month</button></span></div>' +
+        '<div class="tools" style="margin-top:0"><span class="chip on">All five cities <b>#' + us + '</b></span>' + data.cities.map(function (c) { return '<span class="chip">' + c[0] + ' ' + (c[1] ? '<b>#' + c[1] + '</b> · ' + c[2] : 'none yet') + '</span>' }).join('') + '</div>' +
+        '<table><thead><tr><th>Place</th><th>Plumber</th><th style="text-align:right">' + (data.unit === 'permits' ? 'Permits' : 'Jobs') + '</th><th>Share</th><th class="hide">Moved</th><th class="hide">Plumbs most for</th></tr></thead><tbody>' +
+        rows.map(function (r, i) { return '<tr class="' + (r[4] ? 'us' : '') + '"><td class="rk">#' + (i + 1) + '</td><td>' + r[0] + '</td><td class="num">' + r[1] + '</td><td><span class="bar" style="width:' + Math.max(3, Math.round((phone ? 60 : 150) * r[1] / max)) + 'px"></span>' + (100 * r[1] / data.total).toFixed(1) + '%</td><td class="hide">' + move(r[2]) + '</td><td class="hide sm">' + r[3] + '</td></tr>' }).join('') +
+        '</tbody></table>' +
+        '<button type="button" class="more" id="' + id + 'more">' + (open ? 'Hide the plumbers below us' : 'Show the ' + (data.plumbers - us) + ' plumbers below us') + '</button>' +
+        (open ? '<span class="sm mu"> 3 of ' + (data.plumbers - us) + ' drawn here.</span>' : '') +
+        '<p class="foot">Counted from the plumbing permits of the five cities we read, Austin to San Antonio, for twelve months or since each city’s records start. A city that does not name the plumber on a permit is left out and named here.</p></div>'
+      Array.prototype.forEach.call(win.querySelectorAll('[data-d]'), function (b) { b.addEventListener('click', function () { data = b.getAttribute('data-d') === 'all' ? ALL : COM; open = false; draw() }) })
+      document.getElementById(id + 'more').addEventListener('click', function () { open = !open; draw() })
+    }
+    draw()
+  }
+  build('w1'); build('w2')
+})()
+</script>
+</body>
+</html>
