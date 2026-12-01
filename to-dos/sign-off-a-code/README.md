@@ -353,4 +353,8 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 - **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, which owes a deploy.
 
-Step 7 is not built.
+- **Step 7a, v2.9116.** **Tell me** on the Signing code window is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only. The pick is kept on the code's own row, a new code opens on the pick of the code that person showed last, and a push that finds no device is replaced by the email. A text is drawn grey and is not sent. A link made by hand with no code is still told both ways. No migration. It owes deploys of `signing-code` and `accept-contract`.
+
+**Answered 2026-12-01 (UTC), by the person in run 16's managing session:** "Yes, every pick on every sheet". The picks of step 7 that this settles: a person's pick is kept on the code's own row and the next code opens on it; the push can be turned off; the text pick is grey and step 7 sends no text; a link made by hand with no code keeps the push and the email; the email goes in the push's place when no device takes it; a pick changed while the code shows holds for every signature after it; and the Needs you line is one line a code, only when something happened after the code ended, leaving three days after.
+
+Step 7b, the Needs you line, is not built.

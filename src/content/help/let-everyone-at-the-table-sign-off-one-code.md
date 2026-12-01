@@ -53,7 +53,22 @@ The list under the code fills in by itself. You press nothing.
 
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
-You get a push and an email for each signature.
+## Pick how you are told
+
+The window shows each signature by itself. The **Tell me** line says how else you are told.
+
+It starts on **Here and by push**. Press the value to change it, then press **Keep**.
+
+- **Here and by push** sends a push to your phone.
+- **Here, by push and by email** sends both.
+- **Here and by email** sends an email and no push.
+- **Here only** sends nothing.
+
+With no device for a push, you get the email instead.
+
+Your pick holds for everyone who signs off that code from then on. Your next code opens on the same pick.
+
+A text is in the list in grey. It cannot be picked while the company's texts are off.
 
 ## Say that you saw them sign
 
