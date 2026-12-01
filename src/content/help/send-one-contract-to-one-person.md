@@ -59,7 +59,11 @@ The paper is made when you press **Show a code to scan**. Its line is then on Do
 
 Someone already on file needs no email address for a code. Someone on no list needs their email typed first. Their record starts from the address.
 
+**Show a code to scan** and **Send email** stay at the foot of the window while you scroll.
+
 You get a push and an email when they sign.
+
+If you close the window before they sign, find the paper's line on Agreements. Press **Show the code again** there. The same code opens and no new link is made.
 
 The press is not there for a paper that is already out. Find that paper's line on Agreements and press **Show the signing link**. See [Let someone scan a code and sign](/help/find-an-agreement-we-sent-or-signed#let-someone-scan-a-code-and-sign).
 

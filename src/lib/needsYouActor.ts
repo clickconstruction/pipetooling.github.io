@@ -30,6 +30,8 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'tagged-notes': 'anyone',
   // Papers before a job opens: the viewer's own signature, whoever they are.
   'job-papers': 'anyone',
+  // A signing code the viewer showed (punch list #458, step 7b): their own line.
+  'signing-code-after': 'anyone',
   // A GC's proposal for a job's paper (punch list #389, step 6): the office takes it or declines, whoever reads it first.
   'job-paper-proposals': 'anyone',
   // A GC's picks to read (punch list #404, step 10): the Document builder is a dev's alone today.

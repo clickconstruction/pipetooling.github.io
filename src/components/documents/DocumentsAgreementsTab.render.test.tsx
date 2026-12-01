@@ -118,11 +118,12 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     if (io.linkReadFail) throw io.linkReadFail
     return { status: 'sent', signer_last_viewed_at: io.linkViewedAt, signer_consented_at: null, signed_at: null, signer_printed_name: null }
   },
+  readLinkBlankHold: async () => null,
 }))
 // The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
 vi.mock('../contracts/SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
-    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''}>
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; firstRow?: { signer_last_viewed_at: string | null } | null; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
+    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''} data-first-viewed={p.firstRow?.signer_last_viewed_at ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.before === undefined ? 'no stamp' : p.before}|${p.pressLabel}`}
       <button type="button" onClick={() => p.onSigned?.()}>
         fake signed
@@ -146,8 +147,8 @@ vi.mock('./PaperPartyAddToList', () => ({
   ),
 }))
 vi.mock('../contracts/ContractSendWindow', () => ({
-  ContractSendWindow: (p: { again?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
-    <div data-testid="send-window">
+  ContractSendWindow: (p: { again?: boolean; firstEmail?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
+    <div data-testid="send-window" data-first-email={p.firstEmail ? 'yes' : 'no'}>
       {`${p.again ? 'again' : 'first'}|${p.docId}|${p.target?.personName}|${p.target?.documentName}|${p.initialEmail}`}
       <span data-testid="send-window-wording">{p.wordingAsk ? `asks ${p.wordingAsk.docId} ${p.wordingAsk.source.signingBodyHtml}` : 'asks nothing'}</span>
       <button type="button" onClick={() => p.onSent({ docId: p.docId ?? '', emailed: true, planKind: null })}>
@@ -522,6 +523,25 @@ describe('DocumentsAgreementsTab', () => {
     }
   })
 
+  it('a paper whose link was only made by hand reads Made on its line, and its Send again is told it is the first email (findings 692 and 695)', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30', facts: { status: 'sent', link_made_by_hand: true } }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Made Nov 30')
+    expect(line?.textContent).not.toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('yes')
+  })
+
+  it('a paper that was emailed reads Sent, and its Send again is a send again', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30' }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('no')
+  })
+
   it('Send again opens the Send window on that paper, and the list reads again once it is sent', async () => {
     io.rows = [waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
@@ -602,6 +622,22 @@ describe('DocumentsAgreementsTab', () => {
     // No confirm was asked and no second link was made: the code just scanned still works.
     expect(io.sends).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Make the link' })).toBeNull()
+  })
+
+  it('Show the code again hands the window the stamp from before the link, so a paper opened on it reads Opened (finding 709)', async () => {
+    io.rows = [waitingPaper()]
+    // The tab made the link when the paper had never been opened, and kept that beside it. The signer opened it since.
+    keepSigningLink('d2', 'https://x/contract/accept?t=new', null)
+    io.linkViewedAt = '2026-11-30T20:15:00Z'
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(await screen.findByRole('button', { name: /^Show the code again(,|$)/ }))
+    const shown = await screen.findByTestId('signing-link-window')
+    // The stamp handed over is the one from before the link (none), not the row's stamp as it stands now.
+    expect(shown.textContent).toContain('https://x/contract/accept?t=new|d2|Referral partner agreement|Bryce Tolland|null|Show the signing link')
+    expect(shown.getAttribute('data-first-viewed')).toBe('2026-11-30T20:15:00Z')
+    expect(io.sends).toHaveLength(0)
+    dropSigningLink('d2')
   })
 
   it('a row that cannot be read before the link is made still shows the link, with no stamp', async () => {
@@ -885,6 +921,18 @@ describe('DocumentsAgreementsTab', () => {
     // Send a paper belongs to the tab, beside its own box: the Search tab has neither.
     expect(screen.queryByRole('button', { name: 'Send a paper' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
+  })
+
+  it('stands the bar’s presses and its find box one height on a line: each is the bar’s own child and stretches (finding 727)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    expect(bar.style.alignItems).toBe('stretch')
+    // A press inside a wrapper would keep its own height, so each one is a child of the bar itself.
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).parentElement, name).toBe(bar)
+    expect(screen.getByLabelText('Find an agreement').parentElement).toBe(bar)
+    // Nothing pins a press to a height of its own at a desk, which would stop the stretch.
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).style.height, name).toBe('')
   })
 
   it('Send a paper and Contract library sit beside the find box, and the library opens in place', async () => {

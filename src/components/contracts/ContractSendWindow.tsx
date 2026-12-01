@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { buildContractSigningEmail, CONTRACT_SIGNING_EMAIL_DEFAULT_INTRO, contractSigningEmailDefaultSubject } from '../../lib/contractSigningEmail'
 import { PORTAL_SHORT_ORIGIN } from '../../lib/portal/portalShortOrigin'
 import { PORTAL_COMPANY } from '../../../supabase/functions/_shared/portalCompany'
@@ -7,7 +7,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
 import { SEND_WORDING_WORDS, sendWordingAskWords, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
 import { readThePaperSource, readThePaperViews } from '../../lib/contracts/readThePaper'
-import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sendAgainNoteWords, sendAgainPressLabel, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
 import { readContactForAddress, type KnownAddress } from '../../lib/documents/paperPartyIo'
@@ -21,7 +21,25 @@ import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPh
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
 import { SigningLinkCode } from './SigningLinkCode'
+import { SHOW_CODE_AGAIN_LABEL } from '../../lib/contracts/signingLinkKept'
 import { SigningLinkWindow } from './SigningLinkWindow'
+
+/** The window's own padding, which the pinned foot reaches out over. */
+const SEND_WINDOW_PAD = '1.5rem'
+
+/**
+ * The window's foot, pinned (finding 688). It sticks to the bottom of the window's scroll, spans the window from edge
+ * to edge over the padding, and stands on the window's own surface so the form scrolls under it.
+ */
+const SEND_FOOT: CSSProperties = {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 1,
+  margin: `1rem -${SEND_WINDOW_PAD} -${SEND_WINDOW_PAD}`,
+  padding: `0.75rem ${SEND_WINDOW_PAD} ${SEND_WINDOW_PAD}`,
+  background: 'var(--surface)',
+  borderTop: '1px solid var(--border)',
+}
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
 export type SendWindowSigner = { name: string; title: string; email: string; company: string }
@@ -51,6 +69,7 @@ export function ContractSendWindow({
   sender,
   personId,
   again = false,
+  firstEmail = false,
   party = null,
   preparePartyPaper,
   siteSlot = null,
@@ -84,6 +103,8 @@ export function ContractSendWindow({
   personId: string | null
   /** The paper is already out: the window says it is sent again and that the earlier link stops working. */
   again?: boolean
+  /** The paper is out and was never emailed: its link was made by hand, as one shown as a code (finding 695). */
+  firstEmail?: boolean
   /** Who an outside party's paper is with. Left out for a person's own paper. */
   party?: SendWindowParty | null
   /**
@@ -125,7 +146,7 @@ export function ContractSendWindow({
    */
   wordingAsk?: QuickSendWordingAsk | null
   onClose: () => void
-  onRowWritten?: (docId: string) => void
+  onRowWritten?: (docId: string, by?: 'code') => void
   onSent: (sent: { docId: string; emailed: boolean; planKind: QuickSendPlan['kind'] | null }) => void
 }) {
   const { showToast } = useToastContext()
@@ -406,11 +427,11 @@ export function ContractSendWindow({
       if (!writtenDocId && party && preparePartyPaper) {
         id = await preparePartyPaper({ signerName, signerEmail: email, typedCompany: company, keep: party.keepWith != null && keep })
         setWrittenDocId(id)
-        onRowWritten?.(id)
+        onRowWritten?.(id, 'code')
       } else if (!writtenDocId && target && quickSendPlan && quickSendPlanWrites(quickSendPlan)) {
         id = await materializeQuickSendRow({ personName: target.personName, documentName: target.documentName, plan: quickSendPlan, ...(rowSite ? { site: rowSite } : {}) })
         setWrittenDocId(id)
-        onRowWritten?.(id)
+        onRowWritten?.(id, 'code')
       }
       if (!id) {
         setError('Could not prepare the document to send')
@@ -457,7 +478,7 @@ export function ContractSendWindow({
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 714, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-      <div role="dialog" aria-modal="true" aria-label={again ? 'Send again' : 'Send for signature'} style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, width: 'min(640px, 92vw)', maxHeight: 'min(92vh, 100%)', overflow: 'auto', boxSizing: 'border-box' }}>
+      <div role="dialog" aria-modal="true" aria-label={again ? 'Send again' : 'Send for signature'} style={{ background: 'var(--surface)', padding: SEND_WINDOW_PAD, borderRadius: 8, width: 'min(640px, 92vw)', maxHeight: 'min(92vh, 100%)', overflow: 'auto', boxSizing: 'border-box' }}>
         <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.125rem' }}>{again ? 'Send again' : 'Send for signature'}</h3>
         {party && target ? (
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }} data-testid="contract-send-party">
@@ -467,7 +488,7 @@ export function ContractSendWindow({
         {siteSlot}
         {again && target ? (
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }} data-testid="contract-send-again-note">
-            {target.documentName} goes to {party ? signerName.trim() || party.name || 'them' : target.personName} again, with a new signing link. The link sent before stops working.
+            {sendAgainNoteWords({ documentName: target.documentName, withName: party ? signerName.trim() || party.name || 'them' : target.personName, firstEmail })}
           </p>
         ) : null}
         <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
@@ -519,6 +540,13 @@ export function ContractSendWindow({
             style={field}
           />
         </label>
+        {/* A code needs no email for someone on file, and the box said nothing of it (finding 690). The line stands only
+            where Show a code to scan does, and not for someone on no list, whose record starts from an address. */}
+        {!again && unsent == null && !party?.unlisted ? (
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.35rem 0 0' }} data-testid="contract-send-email-hint">
+            {SHOW_CODE_WORDS.noEmailNeeded}
+          </p>
+        ) : null}
         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.35rem 0 0' }} data-testid="contract-send-signer-kept">
           The name and the address are kept on the paper.
         </p>
@@ -641,13 +669,17 @@ export function ContractSendWindow({
             {replacing ? <b data-testid="contract-send-wording-replace">{SEND_WORDING_WORDS.replaceAsk}</b> : null}
           </div>
         ) : null}
-        {/* The window scrolls and the press is at its foot: a refusal is drawn beside the press, where the eye is. */}
+        {/* The foot stays in view while the form scrolls (finding 688): at 1024 by 768 Show a code to scan and Send email
+            stood under the whole email preview, so someone standing with a signer met an email form first. It is stuck to
+            the foot of the window's own scroll, and its margins take it out to the window's edges over the padding. A
+            refusal is drawn in it, beside the press, where the eye is. */}
+        <div data-testid="contract-send-foot" style={SEND_FOOT}>
         {error ? (
-          <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0.75rem 0 0' }}>
+          <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>
             {error}
           </p>
         ) : null}
-        <div style={{ display: 'flex', marginTop: '1rem', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           {/* Nothing was written for a quick-send pick, so there is nothing to undo. */}
           {unsent ? (
             // The paper's row stands: closing hands it to the page, so the list reads again and shows it.
@@ -718,10 +750,11 @@ export function ContractSendWindow({
                 disabled={saving}
                 style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
               >
-                {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
+                {saving ? 'Sending…' : again ? sendAgainPressLabel(firstEmail) : 'Send email'}
               </button>
             </>
           )}
+        </div>
         </div>
       </div>
       {shownCode ? (
@@ -732,6 +765,10 @@ export function ContractSendWindow({
           withName={party ? signerName.trim() || party.name || null : (target?.personName ?? null)}
           before={null}
           first
+          // The tab keeps this link as it keeps one made from a paper's line, so the foot names the press that shows
+          // the same code again. Without it the foot said the code was gone and to make a new link, which ends the
+          // one being scanned (finding 716).
+          againLabel={SHOW_CODE_AGAIN_LABEL}
           pressLabel={SHOW_SIGNING_LINK_LABEL}
           onClose={() => onSent({ docId: shownCode.docId, emailed: false, planKind: shownCode.planKind })}
         />

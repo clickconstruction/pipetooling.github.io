@@ -1,3 +1,4 @@
+import { CODE_NEEDS_YOU_PRESS } from './contracts/codeNeedsYou'
 import type { UserRole } from '../types/userRole'
 import type { SubmittalNudge } from './submittals/submittalNeedsYou'
 import type { InKindCreditsDue } from './inKind/inKindCreditsDue'
@@ -153,6 +154,7 @@ export type NeedsYouItem = {
     | 'while-off'
     | 'tagged-notes'
     | 'job-papers'
+    | 'signing-code-after'
     | 'job-paper-proposals'
     | 'gc-picks-unread'
     | 'rating-low'
@@ -310,6 +312,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'tagged-notes': 40,
   // Papers before a job opens: a job stays shut to the viewer until they sign, so it sits above the chasing tier.
   'job-papers': 30,
+  // What happened after a signing code ended (punch list #458, step 7b): news for whoever showed it, with nobody waiting on them.
+  'signing-code-after': 60,
   // A GC waits on the office's answer to a proposal for a job's paper (punch list #389, step 6), beside the customers who wait.
   'job-paper-proposals': 40,
   // A GC's picks to read (punch list #404, step 10): a read, not a wait. The picks set nothing, so it sits with the hygiene lines.
@@ -888,6 +892,9 @@ export type NeedsYouInputs = {
   /** Papers before a job opens: the jobs that wait on the viewer's own signature, worded by `jobPapersNeedsYou`. */
   jobPapersEnabled?: boolean
   jobPapers?: { title: string; detail: string; figure: string } | null
+  /** A signing code the viewer showed and walked off from: who signed after it ended and who has not, worded by `codeNeedsYouItem` (punch list #458, step 7b). */
+  signingCodeAfterEnabled?: boolean
+  signingCodeAfter?: { title: string; detail: string; figure: string } | null
   /** A GC's proposals of stricter settings that wait on the office, the longest wait first (punch list #389, step 6). */
   jobPaperProposalsEnabled?: boolean
   jobPaperProposals?: Pick<PaperProposalsWaiting, 'rows'> | null
@@ -1673,6 +1680,21 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: j.detail,
       figure: j.figure,
       actionLabel: 'Sign',
+    })
+  }
+
+  // A signing code the viewer showed has ended, and someone signed after it or has not signed (punch list #458,
+  // step 7b): blue, since nobody waits on the viewer. The press opens Agreements. It leaves by itself in three days.
+  if (inputs.signingCodeAfterEnabled && inputs.signingCodeAfter) {
+    const c = inputs.signingCodeAfter
+    items.push({
+      key: 'signing-code-after',
+      severity: 'blue',
+      kicker: 'Signing code',
+      title: c.title,
+      detail: c.detail,
+      figure: c.figure,
+      actionLabel: CODE_NEEDS_YOU_PRESS,
     })
   }
 

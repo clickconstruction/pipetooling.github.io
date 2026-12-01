@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 vi.mock('../lib/supabase', async () => ({ supabase: (await import('../test/renderSmokeMocks')).makeSupabaseStub() }))
 
 import SigningCodePage from './SigningCodePage'
+import { nextPersonPath } from '../lib/contracts/codeNextPerson'
 import { installDomShims } from '../test/renderSmokeMocks'
 
 const TOKEN = 'a'.repeat(64)
@@ -43,6 +44,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 
 beforeEach(() => {
   installDomShims()
+  window.sessionStorage.clear()
   reads.length = 0
   posts.length = 0
   readReply = { status: 200, json: FACTS }
@@ -153,6 +155,54 @@ describe('a code that works', () => {
     expect(posts).toEqual([])
   })
 
+  it('takes the red mark off a box as soon as it is typed in, and off both of the pair when either is (finding 737)', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    // Neither an email nor a mobile: both boxes are marked and the line shows.
+    const email = screen.getByRole('textbox', { name: 'Your email' })
+    const mobile = screen.getByRole('textbox', { name: 'Or your mobile number' })
+    await waitFor(() => expect(email.getAttribute('aria-invalid')).toBe('true'))
+    expect(mobile.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    type('Or your mobile number', '5')
+    // No press was needed: the mark and its line are gone from both.
+    expect(email.getAttribute('aria-invalid')).toBe('false')
+    expect(mobile.getAttribute('aria-invalid')).toBe('false')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(posts).toEqual([])
+  })
+
+  it('keeps a mark on a box while another box is typed in', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    const name = screen.getByRole('textbox', { name: 'Your full name' })
+    await waitFor(() => expect(name.getAttribute('aria-invalid')).toBe('true'))
+    type('Your email', 'lena@example.com')
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    type('Your full name', 'L')
+    expect(name.getAttribute('aria-invalid')).toBe('false')
+  })
+
+  it('sends once more by itself when the first send got no answer, and goes on to the paper (finding 735)', async () => {
+    const good = openReply
+    openReply = new TypeError('Failed to fetch')
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    // The first send is refused before any answer; the connection is back for the second.
+    await waitFor(() => expect(posts).toHaveLength(1))
+    openReply = good
+    expect((await screen.findByTestId('landed', undefined, { timeout: 3000 })).textContent).toBe(`/contract/accept?t=${LINK}`)
+    expect(posts).toHaveLength(2)
+    expect(posts[1]).toEqual(posts[0])
+    expect(screen.queryByTestId('signing-code-send-failed')).toBeNull()
+  })
+
   it('marks the box the function names', async () => {
     openReply = { status: 400, json: { code: 'bad_entry', box: 'mobile', error: 'x' } }
     mount()
@@ -206,13 +256,25 @@ describe('a code that works', () => {
 })
 
 describe('our own phone, handed over', () => {
-  it('says whose phone it is and carries the mark on to the signing page', async () => {
+  it('says whose device it is and carries the mark on to the signing page', async () => {
     mount(`?c=${TOKEN}&inperson=1`)
-    expect((await screen.findByTestId('signing-code-in-person')).textContent).toBe('You are on Morgan Hale’s phone. Sign here, then hand the phone back.')
+    expect((await screen.findByTestId('signing-code-in-person')).textContent).toBe('You are on Morgan Hale’s device. Sign here, then hand it back.')
     type('Your full name', 'Lena Park')
     type('Or your mobile number', '512-555-0142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}&inperson=1`)
+    // The signing page it hands on to can offer the next person this code's page again (finding 726).
+    expect(nextPersonPath(LINK)).toBe(`/contract/code?c=${TOKEN}&inperson=1`)
+  })
+
+  it('keeps no way back for a page opened on the signer’s own phone', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    await screen.findByTestId('landed')
+    expect(nextPersonPath(LINK)).toBeNull()
   })
 
   it('offers nothing the browser remembers, so the next person starts clean', async () => {

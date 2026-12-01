@@ -62,8 +62,8 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 
 // The signing link's window is its own file's to test: here it says what it was opened on, and its button closes it.
 vi.mock('./SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; first?: boolean; pressLabel: string; onClose: () => void }) => (
-    <div data-testid="signing-link-window">
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; first?: boolean; againLabel?: string | null; pressLabel: string; onClose: () => void }) => (
+    <div data-testid="signing-link-window" data-again-label={p.againLabel ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.first ? 'first' : 'again'}|${p.pressLabel}`}
       <button type="button" onClick={p.onClose}>
         fake close
@@ -207,6 +207,44 @@ describe('ContractSendWindow', () => {
     expect(io.sends).toEqual([])
   })
 
+  it('keeps its presses in view at the foot while the form scrolls, with a refusal beside them (finding 688)', async () => {
+    io.fail = new Error('Could not activate signing link')
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    const foot = screen.getByTestId('contract-send-foot')
+    expect(foot.style.position).toBe('sticky')
+    expect(foot.style.bottom).toBe('0px')
+    // It stands on the window's own surface, so the form scrolls under it and not through it.
+    expect(foot.style.background).toBe('var(--surface)')
+    for (const name of ['Cancel', 'Show a code to scan', 'Send email']) expect(foot.contains(screen.getByRole('button', { name })), name).toBe(true)
+    // It is a child of the window that scrolls, which is what it sticks to.
+    expect(foot.parentElement).toBe(screen.getByRole('dialog', { name: 'Send for signature' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    expect(foot.contains(await screen.findByRole('alert'))).toBe(true)
+  })
+
+  it('says under Signer email that a code needs none for someone on file, and only where the code’s press stands (finding 690)', () => {
+    const HINT = 'Leave it empty to show a code to someone on file.'
+    const first = renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    expect(screen.getByTestId('contract-send-email-hint').textContent).toBe(HINT)
+    first.unmount()
+    // A paper that is already out has no code press here, so no such line.
+    const again = renderWithProviders(<ContractSendWindow {...base} again onClose={() => {}} onSent={() => {}} />)
+    expect(screen.queryByTestId('contract-send-email-hint')).toBeNull()
+    again.unmount()
+    // Someone on no list needs their email typed: their record starts from the address.
+    renderWithProviders(<ContractSendWindow {...base} target={{ personName: '', documentName: 'Mutual secrecy agreement' }} docId={null} party={{ name: '', unlisted: true, keepWith: null }} preparePartyPaper={async () => 'p1'} initialEmail="" initialSignerName="" onClose={() => {}} onSent={() => {}} />)
+    expect(screen.queryByTestId('contract-send-email-hint')).toBeNull()
+  })
+
+  it('tells the page a row was written by Show a code to scan, so nothing says Send email was pressed (finding 689)', async () => {
+    const plan = { kind: 'insert' as const, source: { kind: 'book' as const, appliedTemplateDocumentId: 'b1', signingBodyHtml: '<p>x</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } }
+    const onRowWritten = vi.fn()
+    renderWithProviders(<ContractSendWindow {...base} docId={null} quickSendPlan={plan} onClose={() => {}} onRowWritten={onRowWritten} onSent={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    await screen.findByTestId('signing-link-window')
+    expect(onRowWritten).toHaveBeenCalledWith('new-row', 'code')
+  })
+
   it('writes a quick-send pick’s row only on Send email, and a second try sends that same row', async () => {
     const plan = { kind: 'insert' as const, source: { kind: 'book' as const, appliedTemplateDocumentId: 'b1', signingBodyHtml: '<p>x</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } }
     const onRowWritten = vi.fn()
@@ -231,6 +269,14 @@ describe('ContractSendWindow', () => {
     expect(screen.getByRole('dialog', { name: 'Send again' })).toBeTruthy()
     expect(screen.getByTestId('contract-send-again-note').textContent).toBe('Employee handbook goes to Priya Nair again, with a new signing link. The link sent before stops working.')
     expect(screen.getByRole('button', { name: 'Send the email again' })).toBeTruthy()
+  })
+
+  it('a paper that is out and was never emailed says this is the first email, and its press is Send email (finding 695)', () => {
+    renderWithProviders(<ContractSendWindow {...base} again firstEmail initialEmail="" onClose={() => {}} onSent={() => {}} />)
+    expect(screen.getByRole('dialog', { name: 'Send again' })).toBeTruthy()
+    expect(screen.getByTestId('contract-send-again-note').textContent).toBe('Employee handbook has not been emailed to Priya Nair yet. This is the first email. The link made before stops working.')
+    expect(screen.getByRole('button', { name: 'Send email' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send the email again' })).toBeNull()
   })
 
   it('Cancel closes and sends nothing', () => {
@@ -456,6 +502,8 @@ describe('ContractSendWindow · an email that did not go (punch list #439)', () 
     fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
     const shown = await screen.findByTestId('signing-link-window')
     expect(shown.textContent).toContain('https://x/contract/accept?t=1|d1|Employee handbook|Priya Nair|first|Show the signing link')
+    // The window is told the press that shows this code again, so its foot does not say to make a new link (finding 716).
+    expect(shown.getAttribute('data-again-label')).toBe('Show the code again')
     // The signer is on the row before the link is asked for, and the link is asked for with no email.
     expect(io.signerWrites).toEqual([{ documentId: 'd1', name: 'Priya Nair', title: 'Foreman', email: 'priya@example.com' }])
     expect(io.sends).toEqual([{ documentId: 'd1', mode: 'link' }])

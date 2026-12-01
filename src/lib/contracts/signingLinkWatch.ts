@@ -27,25 +27,35 @@ export type SigningLinkRow = {
   signer_printed_name: string | null
 }
 
-/** Where the paper stands. `gone` is a paper that is no longer out: taken back, or replaced. */
+/**
+ * Where the paper stands. `gone` is a paper that is no longer out: taken back, or replaced. `notReady` is a paper
+ * that is out and cannot be signed now, because a blank in it has no value (finding 707): the signer's page turns
+ * the signer away, so the window says so and why, where it would have said *Waiting* or *Opened*.
+ */
 export type SigningLinkState =
   | { kind: 'waiting' }
   | { kind: 'opened'; at: string }
+  | { kind: 'notReady'; why: string; openedAt: string | null }
   | { kind: 'signed'; by: string; at: string | null; day: string | null }
   | { kind: 'gone' }
 
 /**
  * Where the paper stands, from its row. `before` is the opened stamp the row had before this link was made; left
- * out (undefined) the window has no such stamp yet and nothing reads as opened.
+ * out (undefined) the window has no such stamp yet and nothing reads as opened. `hold` is why the paper cannot be
+ * signed now, the empty blanks and where each is set, or nothing: it stands over *Waiting* and *Opened*, and never
+ * over a paper that is signed or no longer out.
  */
-export function signingLinkState(before: string | null | undefined, row: SigningLinkRow | null): SigningLinkState {
+export function signingLinkState(before: string | null | undefined, row: SigningLinkRow | null, hold?: string | null): SigningLinkState {
   if (!row) return { kind: 'gone' }
   if (row.status === 'signed') {
     return { kind: 'signed', by: (row.signer_printed_name ?? '').trim(), at: (row.signer_consented_at ?? '').trim() || null, day: (row.signed_at ?? '').trim() || null }
   }
   if (row.status !== 'sent') return { kind: 'gone' }
   const viewed = (row.signer_last_viewed_at ?? '').trim()
-  if (before !== undefined && viewed && viewed !== (before ?? '').trim()) return { kind: 'opened', at: viewed }
+  const opened = before !== undefined && viewed && viewed !== (before ?? '').trim() ? viewed : null
+  const why = (hold ?? '').trim()
+  if (why) return { kind: 'notReady', why, openedAt: opened }
+  if (opened) return { kind: 'opened', at: opened }
   return { kind: 'waiting' }
 }
 
@@ -75,7 +85,7 @@ function who(withName: string | null | undefined): string {
 }
 
 /** What the window says: the chip, its tone, and the line beside it with each value marked. */
-export type SigningLinkWords = { chip: string; tone: 'waiting' | 'opened' | 'signed' | 'gone'; line: string }
+export type SigningLinkWords = { chip: string; tone: 'waiting' | 'opened' | 'signed' | 'gone' | 'held'; line: string }
 
 /**
  * The words for a state. The signed line says the day and the time in the company's zone; a row with no moment of
@@ -87,6 +97,11 @@ export function signingLinkWords(state: SigningLinkState, withName: string | nul
     const ms = msOf(state.at)
     const chip = ms == null ? 'Opened' : `Opened ${formatDenverTimeOnly(ms)}`
     return { chip, tone: 'opened', line: `${who(withName)} opened the paper. It is not signed yet.` }
+  }
+  if (state.kind === 'notReady') {
+    // The signer's page shows nothing to sign while a blank is empty. Someone who opened the link was turned away.
+    const lead = state.openedAt ? `${who(withName)} opened the link and cannot sign yet.` : 'Nobody can sign it yet.'
+    return { chip: 'Not ready to sign', tone: 'held', line: `${lead} ${state.why}` }
   }
   if (state.kind === 'signed') {
     const ms = msOf(state.at)
@@ -127,10 +142,11 @@ export function signingCodeHint(withName: string | null | undefined): string {
 
 /**
  * The foot of the window: how long the link works and how to get the code back. A tab that keeps the link (finding
- * 691) says the code can be shown again; `againLabel` is that press, left out where the tab keeps none.
+ * 691) says the code can be shown again; `againLabel` is that press, left out where the tab keeps none. The foot
+ * says the line is in Agreements, since the Send window opens this window from other pages too (finding 716).
  */
 export function signingLinkFootWords(nowMs: number, pressLabel: string, againLabel?: string | null): string {
   const until = `The link works until ${val('day', signingLinkLastDayLabel(nowMs))}.`
-  if (againLabel) return `${until} Close this window and press ${againLabel} on the paper’s line to see it again. ${pressLabel} makes a new link and ends this one.`
+  if (againLabel) return `${until} Close this window and press ${againLabel} on the paper’s line in Agreements to see it again. ${pressLabel} makes a new link and ends this one.`
   return `${until} Close this window and the code is gone. Press ${pressLabel} for a new one.`
 }

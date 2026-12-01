@@ -40,6 +40,7 @@ import {
   type KindPick,
   type StateAsk,
   type StatePick,
+  linkMadeByHandOnRow,
 } from '../../lib/documents/agreementsLedger'
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
@@ -73,7 +74,8 @@ import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAp
 import type { JobWithDetails } from '../../types/jobWithDetails'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { AgreementsSendPaper } from './AgreementsSendPaper'
-import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptSigningLink } from '../../lib/contracts/signingLinkKept'
+import type { SigningLinkRow } from '../../lib/contracts/signingLinkWatch'
+import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptLinkBefore, keptSigningLink, keptSigningLinkEntry } from '../../lib/contracts/signingLinkKept'
 import { SigningCodePress } from '../contracts/SigningCodePress'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
@@ -225,9 +227,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
    * The paper whose Send window is open, with what the window needs to know about it: a waiting paper sent `again`, or
    * one that was made and never sent, on its first send.
    */
-  const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean } | null>(null)
+  const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean; firstEmail: boolean } | null>(null)
   /** The signing link just made, shown to copy or to scan (punch list #458). The raw link is kept nowhere else. */
-  const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; again?: boolean } | null>(null)
+  const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; firstRow?: SigningLinkRow | null; again?: boolean } | null>(null)
   /** The paper whose party is being added to a list (punch list #403). */
   const [addToList, setAddToList] = useState<string | null>(null)
   const [signedNeedsAList, setSignedNeedsAList] = useState(false)
@@ -409,7 +411,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
     setBusyAct(`send:${row.id}`)
     try {
       const facts = await readPersonPaperSendFacts(row.source_id, user?.id)
-      setSendAgain({ documentId: row.source_id, facts, again })
+      // A paper whose link was only ever made by hand was never emailed: the window says it is the first email (finding 695).
+      setSendAgain({ documentId: row.source_id, facts, again, firstEmail: again && linkMadeByHandOnRow(row) })
     } catch (e) {
       showToast(formatErrorMessage(e, 'The paper did not open to send.'), 'error')
     } finally {
@@ -459,17 +462,20 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   }
 
   // Show the code again (finding 691): the tab that made a paper's link still holds it, so the same code shows with
-  // no new link made and nothing ended. The opened stamp is read as it stands, so the window says where the paper is.
+  // no new link made and nothing ended. The window is handed the opened stamp from before the link was made, which
+  // the tab kept beside it, and the row as it reads now: a paper opened on this link reads Opened at once (finding
+  // 709). Handed the stamp as it stood now, the window read Waiting for a paper opened a minute before.
   const showCodeAgain = async (row: AgreementRow) => {
-    const url = keptSigningLink(row.source_id)
-    if (busyAct || !url) return
-    let before: string | null | undefined
+    const kept = keptSigningLinkEntry(row.source_id)
+    if (busyAct || !kept) return
+    let now: SigningLinkRow | null | undefined
     try {
-      before = (await readSigningLinkRow(row.source_id))?.signer_last_viewed_at ?? null
+      now = await readSigningLinkRow(row.source_id)
     } catch {
-      before = undefined
+      now = undefined
     }
-    setShownLink({ url, documentId: row.source_id, paperName: row.paper_name, withName: linkWindowName(row), before, again: true })
+    const before = keptLinkBefore(kept, now === undefined ? undefined : (now?.signer_last_viewed_at ?? null))
+    setShownLink({ url: kept.url, documentId: row.source_id, paperName: row.paper_name, withName: linkWindowName(row), before, firstRow: now, again: true })
   }
 
   // Take back: the paper is deleted and its signing link ends with it. The confirm says so first. The delete itself
@@ -498,7 +504,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   return (
     <section aria-label="Agreements" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       {!embedded ? (
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        // The bar's presses and its find box stand one height on a line (finding 727): the quiet presses stood 28 px
+        // beside Send a paper's 36. Each stretches to the tallest on its line, and keeps its own floor on a phone.
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'stretch' }} data-testid="documents-agreements-bar">
           <input
             type="search"
             value={typed}
@@ -819,6 +827,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
         <Suspense fallback={null}>
           <ContractSendWindow
             again={sendAgain.again}
+            firstEmail={sendAgain.firstEmail}
             target={sendAgain.facts.target}
             docId={sendAgain.documentId}
             initialEmail={sendAgain.facts.initialEmail}
@@ -847,6 +856,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             paperName={shownLink.paperName}
             withName={shownLink.withName}
             before={shownLink.before}
+            firstRow={shownLink.firstRow}
             again={shownLink.again === true}
             againLabel={SHOW_CODE_AGAIN_LABEL}
             pressLabel={SHOW_SIGNING_LINK_LABEL}

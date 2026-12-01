@@ -1,5 +1,6 @@
 import { useJobsNeedingMe } from './useJobsClosedToMe'
 import { jobPapersNeedsYou } from '../lib/jobs/jobPapers'
+import { useCodeNeedsYou } from './useCodeNeedsYou'
 import { useMemo } from 'react'
 import { buildLienBoard, lienBoardLeaderUserId } from '../lib/jobs/lienBoard'
 import { lienDeskCard, type LienDeskCard } from '../lib/dashboard/lienDeskCard'
@@ -285,6 +286,9 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const jobPapersEnabled = on('jobPapers')
   const jobsNeedingMe = useJobsNeedingMe(jobPapersEnabled)
   const jobPapers = useMemo(() => jobPapersNeedsYou(jobsNeedingMe), [jobsNeedingMe])
+  // A signing code the viewer showed and walked off from (punch list #458, step 7b): who signed after it ended, who has not.
+  const signingCodeAfterEnabled = on('signingCodeAfter')
+  const signingCodeAfter = useCodeNeedsYou(signingCodeAfterEnabled, authUserId)
   // A GC's proposal of stricter settings for a job's paper that waits on the office (punch list #389, step 6).
   const jobPaperProposalsEnabled = on('jobPaperProposals')
   const { waiting: jobPaperProposals } = usePaperProposalsWaiting(jobPaperProposalsEnabled)
@@ -409,6 +413,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     taggedNotes,
     jobPapersEnabled,
     jobPapers,
+    signingCodeAfterEnabled,
+    signingCodeAfter,
     jobPaperProposalsEnabled,
     jobPaperProposals,
     gcPicksUnreadEnabled,

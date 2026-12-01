@@ -889,4 +889,33 @@ describe('Secrecy on this site on the Documents tab (punch list #439, piece 4c)'
     expect(screen.queryByTestId('job-site-secrecy')).toBeNull()
     expect(secrecyReadSpy).not.toHaveBeenCalled()
   })
+
+  it('offers Show a signing code at the top of the tab too, over the plans, for a job with an address (finding 719)', async () => {
+    authRole = 'master_technician'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    const top = screen.getByTestId('job-signing-code-top')
+    // It is the tab's first thing, so no scroll stands before it.
+    expect(top.parentElement?.firstElementChild).toBe(top)
+    const presses = screen.getAllByRole('button', { name: 'Show a signing code' })
+    // The section's own press is still where it was, beside the site's papers.
+    expect(presses).toHaveLength(2)
+    expect(top.contains(presses[0]!)).toBe(true)
+    expect(screen.getByTestId('job-signing-code').contains(presses[1]!)).toBe(true)
+    expect(Number.parseFloat(presses[0]!.style.minHeight)).toBeGreaterThanOrEqual(44)
+  })
+
+  it('draws no press at the top for a job with no address, where the section says why, or for a role that shows no code', async () => {
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '  ' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    expect(screen.queryByTestId('job-signing-code-top')).toBeNull()
+    expect(screen.getByTestId('job-signing-code-dead')).toBeTruthy()
+    cleanup()
+    authRole = 'superintendent'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    expect(screen.queryByTestId('job-signing-code-top')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show a signing code' })).toBeNull()
+  })
 })
+

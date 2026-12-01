@@ -30,6 +30,7 @@ import { CARD, HAIR, INK } from '../lib/portal/portalTheme'
 import { PHONE_PRESS_MIN_HEIGHT } from '../lib/phonePress'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
 import { armJobPapersBack, endJobPapersReturn, readJobPapersReturn } from '../lib/jobs/jobPapersReturnIo'
+import { NEXT_PERSON_WORDS, nextPersonPath } from '../lib/contracts/codeNextPerson'
 import { SIGNER_DONE_WORDS, signedCopyWords, signerHasNoAppDoor } from '../lib/contracts/signerAfterSigning'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
@@ -146,6 +147,9 @@ export default function ContractAccept() {
   const showThankYou = done || alreadySigned
   // Finding 516: an outside signer has no login and no dashboard, so the thank-you offers no press into the app.
   const noAppDoor = signerHasNoAppDoor(payload?.audience ?? null, inPerson)
+  // A page handed over on our own device, off a signing code: the thank-you offers the next person the code's page
+  // again (finding 726). Null for a paper opened by its own link.
+  const nextPerson = inPerson ? nextPersonPath(token) : null
 
   useEffect(() => {
     if (!showThankYou) {
@@ -416,6 +420,14 @@ export default function ContractAccept() {
               footerImageSrc={`${import.meta.env.BASE_URL}pup.jpg`}
             />
             <div style={{ textAlign: 'center', padding: '0 1rem 1.5rem' }}>
+              {nextPerson ? (
+                <div data-testid="contract-thank-you-next-person">
+                  <Link to={nextPerson} style={contractThankYouPrimaryLinkStyle}>
+                    {NEXT_PERSON_WORDS.press}
+                  </Link>
+                  <p style={{ margin: '0.5rem 0 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>{NEXT_PERSON_WORDS.lead}</p>
+                </div>
+              ) : null}
               {jobReturn ? (
                 <Link to={jobReturn.path} onClick={() => (isSubPortalPath(jobReturn.path) ? endJobPapersReturn() : armJobPapersBack(jobReturn.jobId))} style={contractThankYouPrimaryLinkStyle} data-testid="contract-thank-you-back-to-job">
                   {jobPapersBackLabel(jobReturn.path)}

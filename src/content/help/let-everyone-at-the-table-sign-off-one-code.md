@@ -2,7 +2,7 @@
 title: let everyone at the table sign off one code
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal, sign on this phone, sign on this computer
+keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal, sign on this phone, sign on this computer, next person
 order: 76
 ---
 Use a signing code when several people are in front of you. You show one code, and each person signs on their own phone.
@@ -12,9 +12,10 @@ For one person you have already named, see [Let someone scan a code and sign](/h
 ## Show the code
 
 1. Open the job and go to its **Documents** tab.
-2. Find **Signing code**.
-3. Press {{button:outline|Show a signing code}}. The code is on your screen at once.
-4. Turn your screen to the people with you.
+2. Press {{button:outline|Show a signing code}} at the top of the tab. The code is on your screen at once.
+3. Turn your screen to the people with you.
+
+The **Signing code** section further down the tab has the same press.
 
 The window says which paper the code asks for. The window also says which site the papers name. That site is the job's address.
 
@@ -38,6 +39,8 @@ Documents → Signatures → Agreements has {{button:outline|Show a signing code
 The page a signer sees names our company, you and the paper. The page never names the site.
 
 The signed copy goes to the email the signer typed. Nobody is texted.
+
+A signer who types a mobile number alone gets no copy by email. The page tells them so after they sign. It tells them to ask you for one.
 
 ## Watch the list
 
@@ -70,6 +73,16 @@ Your pick holds for everyone who signs off that code from then on. Your next cod
 
 A text is in the list in grey. It cannot be picked while the company's texts are off.
 
+## If you walk away before everyone signs
+
+Someone may sign after you close the window. Someone may start a paper and not finish.
+
+Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed.
+
+Press **Open Agreements** on the line to see each paper.
+
+The line goes away by itself three days after the code ended. There is nothing to dismiss.
+
 ## Say that you saw them sign
 
 Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
@@ -95,6 +108,8 @@ Press **Sign on this phone**. On a computer the press reads **Sign on this compu
 The same page opens in a new tab on your own device.
 
 Hand your phone or your computer over. The paper is kept as signed in person.
+
+After they sign, the page offers **Next person**. Press it for anyone else at the table. The page opens again with its boxes empty.
 
 ## End the code
 

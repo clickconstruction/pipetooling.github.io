@@ -28,6 +28,7 @@ import { paperSiteOfEntry } from '../../lib/addresses/paperSite'
 import { readAddressReach } from '../../lib/addresses/addressReachIo'
 import { SiteAskPress } from '../developments/SiteAskPress'
 import { SigningCodePress } from '../contracts/SigningCodePress'
+import { canActOnAgreements } from '../../lib/documents/agreementsLedger'
 import { jobCodeSite } from '../../lib/contracts/signingCodeWindow'
 import { JobDocumentsLienPaper } from './JobDocumentsLienPaper'
 import { JobDocumentsSent } from './JobDocumentsSent'
@@ -215,6 +216,16 @@ export function JobWindowDocumentsTab({
 
   return (
     <div data-documents-phone="" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingTop: '0.5rem' }}>
+      {/* Show a signing code, at the top too (finding 719, the owner's yes of 2026-12-01): the Signing code section stands
+          about 1,770 px down this tab, beside the site's papers, which is a long scroll for a Leader standing at a table.
+          One small press here opens the same window. The section stays where it is and says why on a job with no address,
+          so no press is drawn here then. The office's four roles, as the section's own press. */}
+      {canActOnAgreements(role) && !codeSite.dead ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }} data-testid="job-signing-code-top">
+          <SigningCodePress role={role} site={codeSite.site} bare testId="job-signing-code-top-press" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} onChanged={() => setSitePapersLook((n) => n + 1)} />
+        </div>
+      ) : null}
+
       {/* Plans first (v2.6791, the owner's ask on job 879): what a person opens most from this tab sat below the papers, off the screen on most jobs. */}
       <JobPlansSection job={job} onPlansLinkChanged={(link) => onFoldersMade?.({ job_plans_link: link })} onLeave={onLeave} />
 

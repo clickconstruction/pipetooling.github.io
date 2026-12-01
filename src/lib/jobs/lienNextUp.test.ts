@@ -4,6 +4,8 @@ import type { LienAffidavitEntry, LienAffidavitPile } from './lienDeskAffidavits
 import type { LienRetainageEntry, LienRetainagePile } from './lienDeskRetainage'
 import type { LetterTwoStatus } from './lienLetterTwo'
 import type { CourtesyStatus } from './lienCourtesyNotice'
+import { plainWordsFailures, plainWordsSentences } from '../plainWords'
+import { plainSentence } from '../valuesInPlace'
 import { buildLienNextUp, lienRunEntriesFor, lienRunMailEntriesFor, lienViewerLeadsJob, groupLienNextUp, lienGateHoldWords, lienNextUpCount, lienNextUpNowHead, lienPrintedDaysWords, lienWaitedWords, type LienNextUpInput, type LienNextUpRow } from './lienNextUp'
 
 const TODAY = '2026-10-05'
@@ -27,6 +29,78 @@ const one = (over: Partial<LienNextUpInput>) => {
   expect(rows).toHaveLength(1)
   return rows[0]!
 }
+
+describe('every row says why it is here (punch list #460, `lienRowWhy.ts`)', () => {
+  it('each row the builder makes carries one or two plain sentences, for the office and for the leader', () => {
+    const noticePiles: LienDeskPile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'printed', 'held', 'missed']
+    const affidavitPiles: LienAffidavitPile[] = ['needs_property', 'needs_notice', 'to_draft', 'awaiting', 'ready', 'held']
+    const retainagePiles: LienRetainagePile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'held']
+    const unsigned = { id: 'i-word', status: 'approved', approval_mode: 'word', fields: {}, signed_at: null } as unknown as LienDeskEntry['item']
+    const input: Partial<LienNextUpInput> = {
+      notices: [
+        ...noticePiles.map((pile, i) => notice(`n${i}`, pile, { gcCustomerId: `gc-n${i}` })),
+        // A GC's run of two, two printed for the run of printed ones, an unsigned one, and a closed window nobody wrote down.
+        notice('run1', 'ready'),
+        notice('run2', 'ready'),
+        notice('p2', 'printed', { gcCustomerId: 'gc-p2' }),
+        notice('u1', 'ready', { item: unsigned, gcCustomerId: 'gc-u1' }),
+        notice('m1', 'missed', { dueMonths: [], missedMonths: ['2026-07'], missedUnrecorded: ['2026-07'], gcCustomerId: 'gc-m1' }),
+      ],
+      affidavits: [
+        ...affidavitPiles.map((pile, i) => affidavit(`a${i}`, pile)),
+        affidavit('a-public', 'needs_property', { ready: false, gates: [{ key: 'public_owner', ok: false }] as LienAffidavitEntry['gates'] }),
+        affidavit('a-notice', 'needs_notice', { ready: false, gates: [{ key: 'notice', ok: false }] as LienAffidavitEntry['gates'] }),
+      ],
+      retainage: retainagePiles.map((pile, i) => retainage(`r${i}`, pile)),
+      serveDue: [
+        { jobId: 's1', serveDue: '2026-10-08', stage: 'print' },
+        { jobId: 's2', serveDue: '2026-10-01', stage: 'record' },
+      ],
+      retainageUnrecorded: [{ jobId: 'ru1', title: 'Job ru1', why: 'a bill holds 10 percent back' }],
+      mailNeedsYou: [{ jobId: 'n0', pieceId: 'piece1', who: 'Owner of record', words: 'returned to sender' }],
+      leaderName: () => 'Sam',
+    }
+    const seen = new Set<string>()
+    for (const role of ['assistant', 'master_technician']) {
+      const rows = build({ ...input, role })
+      expect(rows.length).toBeGreaterThan(20)
+      for (const r of rows) {
+        seen.add(r.action)
+        const why = plainSentence(r.why ?? '')
+        const sentences = plainWordsSentences(why)
+        expect(sentences.length, `${r.key} (${role}): ${why}`).toBeGreaterThanOrEqual(1)
+        expect(sentences.length, `${r.key} (${role}): ${why}`).toBeLessThanOrEqual(2)
+        expect(plainWordsFailures(why), r.key).toEqual([])
+      }
+    }
+    // The fixture reaches every move but the three reminders, the leader's pen record and a late notice, which have their own cases in the kernel's test, and one printed notice alone, read below.
+    expect(plainSentence(build({ notices: [notice('j1', 'printed')] })[0]!.why!)).toBe('The notice is printed and has no mail number yet. It counts as mailed once its number is in.')
+    expect([...seen].sort()).toEqual(['approve', 'draft', 'file_affidavit', 'find_owner', 'fix_property', 'mail_needs_you', 'note_missed', 'record_mailing', 'record_retainage', 'record_service', 'review_hold', 'send', 'send_notice', 'send_run', 'sign'])
+  })
+
+  it('the sentence reads the row’s own facts: the months, the day it was sent, who it waits on', () => {
+    const office = build({ notices: [notice('j1', 'awaiting', { item: { id: 'i1', submitted_at: '2026-10-04T15:00:00Z' } as unknown as LienDeskEntry['item'] })], leaderName: () => 'Sam' })[0]!
+    expect(plainSentence(office.why!)).toBe('The notice was sent to Sam for approval on Oct 4. Nothing moves until Sam answers.')
+    const owner = build({ notices: [notice('j1', 'needs_owner')] })[0]!
+    expect(plainSentence(owner.why!)).toBe('The notice for August 2026 has no owner to mail to. Find the owner of record and it can be drafted.')
+    const ready = build({ notices: [notice('j1', 'ready')] })[0]!
+    expect(plainSentence(ready.why!)).toBe('The notice is approved and signed, ready for the printer. Mail it by Oct 15 so the work of August 2026 keeps its notice.')
+  })
+})
+
+describe('the tab’s count is the rows with a press (v2.9114, punch list #460)', () => {
+  it('an affidavit on public property has no press for anyone, so it is not counted', () => {
+    const rows = build({ affidavits: [affidavit('j1', 'needs_property', { ready: false, gates: [{ key: 'public_owner', ok: false }] as LienAffidavitEntry['gates'] }), affidavit('j2', 'ready')] })
+    expect(rows.map((r) => [r.jobId, r.action, r.button])).toEqual(expect.arrayContaining([['j1', 'fix_property', null], ['j2', 'file_affidavit', 'File the affidavit']]))
+    expect(lienNextUpCount(rows)).toBe(1)
+  })
+  it('a viewer who is neither the office nor the leader can move nothing, and the tab says none', () => {
+    const rows = build({ notices: [notice('j1', 'ready'), notice('j2', 'to_draft', { gcCustomerId: 'gc2' })], role: 'estimator' })
+    expect(rows.length).toBe(2)
+    expect(rows.every((r) => r.button === null)).toBe(true)
+    expect(lienNextUpCount(rows)).toBe(0)
+  })
+})
 
 describe('buildLienNextUp — notices', () => {
   it('an approved notice with a pay offer (v2.4713) says so in its words', () => {

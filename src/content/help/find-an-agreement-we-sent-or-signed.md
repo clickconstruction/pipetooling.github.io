@@ -137,13 +137,19 @@ The **Signing link** window also draws the link as a code. A phone's camera read
 {{chip:blue|Opened 2:14 PM}} Lena Park opened the paper. It is not signed yet.
 
 {{chip:green|Signed by Lena Park}} Signed Nov 30 at 2:16 PM.
+
+{{chip:red|Not ready to sign}} Lena Park opened the link and cannot sign yet. The code name has no value. Set Code name under Secrecy on this site.
 :::
 
 The window reads the paper every few seconds while it is open. The list behind it reads again when they sign.
 
+**Not ready to sign** means a blank in the paper has no value. The person's phone shows nothing to sign until it has one. The line names the blank and says where to set it. Set it and the line clears by itself. The person then reloads the page on their phone.
+
 A press outside the window does not close it. Press **Close** when you are done.
 
-The window cannot be opened a second time on the same link. Press **Show the signing link** again for a new one. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
+To see the same code after you close the window, see [Show the same code again](#show-the-same-code-again).
+
+**Show the signing link** makes a new link. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
 
 ## Let the app remind them
 
@@ -300,6 +306,8 @@ Naming another site takes the tick off. Tick the box again for the new address.
 
 The site and the box are kept when **Send email** is pressed. If the email then fails, the window stays open and they stay as sent. The line reads *Kept with the paper when Send email was pressed.* Press **Send email** again to send the same paper.
 
+**Show a code to scan** keeps them too. The line then reads *Kept with the paper.*
+
 The box can be grey, with a reason under it. Then the signer's page cannot show an address yet. Leave the box as it is and send the paper, or try again later.
 
 Whether a paper may print the address is your attorney's call. Leave the box off until they say so.
@@ -446,6 +454,10 @@ The line then reads *never opened*. It moves under **Waiting on a signature**.
 
 Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Show the signing link** to hand the link over yourself.
 
+Some papers are only shown as a code, or handed over as a link. Such a line reads *Made* with its day, not *Sent*. Nothing was emailed.
+
+Press **Send again** on that line to email it. The window says this is the first email. The link made before stops working.
+
 The company's own record says the same of that paper. So does **Papers for this site** on a job and on a development. Each reads *email did not go* until an email goes or the signer opens the link.
 
 :::example A paper that was never sent
@@ -483,6 +495,8 @@ Press the name on a line.
 - Maybe no one on your People list works at that company. The tab then says so. That paper is kept in GC mode.
 - A work order opens the work order window.
 - A GC project's paper opens the GC page.
+
+A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
 
 Press the green job name to open the job.
 

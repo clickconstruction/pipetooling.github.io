@@ -39,7 +39,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { materializeQuickSendRow, sendPersonPaperForSignature } from './personPaperSendIo'
+import { materializeQuickSendRow, readLinkBlankHold, sendPersonPaperForSignature } from './personPaperSendIo'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 
 // Placeholder words, made-up names and a 555-01xx number. No agreement wording is in a test.
@@ -144,5 +144,29 @@ describe('sending a saved copy that holds a blank', () => {
     tables = {}
     await sendPersonPaperForSignature({ documentId: 'gone', mode: 'link' })
     expect(fetched).toHaveBeenCalledTimes(2)
+  })
+})
+
+/** Finding 707: the signing link's window reads why a paper that is out cannot be signed, as the send's hold reads it. */
+describe('what the signing link’s window reads of a paper’s blanks', () => {
+  it('names the empty blank and where it is set, with no lead of a send', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => ({ ...SITE, code_name: null }) }
+    expect(await readLinkBlankHold('pcd-1')).toBe('The code name has no value. Set Code name under Secrecy on this site.')
+  })
+
+  it('sends a signer’s blank back to the send window, since this window sends nothing', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park' }), site_secrecy: () => SITE }
+    expect(await readLinkBlankHold('pcd-1')).toBe('The signer’s title has no value. Send the paper again and type it in the send window.')
+  })
+
+  it('answers nothing for a paper whose blanks all have a value, one with no blank, and one it cannot read', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => SITE }
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
+    tables = { person_contract_documents: () => copy({ signing_body_html: '<p>Placeholder words.</p>' }) }
+    reads.length = 0
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
+    expect(reads.map((r) => r.table)).toEqual(['person_contract_documents'])
+    tables = {}
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
   })
 })

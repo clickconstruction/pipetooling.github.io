@@ -15,6 +15,7 @@ import {
   codeInPersonFromSearch,
   codeInPersonLine,
   codeLoad,
+  codeMarkAfterTyping,
   codePageFacts,
   codePaperName,
   codeTokenFromSearch,
@@ -88,10 +89,13 @@ describe('what the page says', () => {
     expect(codePaperName(bare, 'es')).toBe('Site secrecy agreement')
   })
 
-  it('says whose phone it is when ours was handed over', () => {
-    expect(codeInPersonLine(FACTS, 'en')).toBe('You are on Morgan Hale’s phone. Sign here, then hand the phone back.')
-    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'en')).toBe('You are on our phone. Sign here, then hand the phone back.')
-    expect(codeInPersonLine(null, 'es')).toBe('Está en nuestro teléfono. Firme aquí y devuelva el teléfono.')
+  it('says whose device it is when ours was handed over, a phone or a computer (finding 723)', () => {
+    expect(codeInPersonLine(FACTS, 'en')).toBe('You are on Morgan Hale’s device. Sign here, then hand it back.')
+    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'en')).toBe('You are on our device. Sign here, then hand it back.')
+    expect(codeInPersonLine(FACTS, 'es')).toBe('Está en el dispositivo de Morgan Hale. Firme aquí y devuélvalo.')
+    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'es')).toBe('Está en nuestro dispositivo. Firme aquí y devuélvalo.')
+    for (const lang of ['en', 'es'] as const) expect(codeInPersonLine(FACTS, lang)).not.toMatch(/phone|teléfono/i)
+    expect(codeInPersonLine(null, 'es')).toBe('Está en nuestro dispositivo. Firme aquí y devuélvalo.')
   })
 
   it('refuses a box in the function’s own English words', () => {
@@ -167,5 +171,27 @@ describe('a press of Read the paper', () => {
     expect(codeBoxIsMarked('title', 'title')).toBe(true)
     expect(codeBoxIsMarked('email', 'mobile')).toBe(false)
     expect(codeBoxIsMarked(null, 'name')).toBe(false)
+  })
+})
+
+describe('a mark after its box is typed in (finding 737)', () => {
+  it('goes when the box it is on is typed in', () => {
+    expect(codeMarkAfterTyping('name', 'name')).toBeNull()
+    expect(codeMarkAfterTyping('title', 'title')).toBeNull()
+    expect(codeMarkAfterTyping('email', 'email')).toBeNull()
+    expect(codeMarkAfterTyping('mobile', 'mobile')).toBeNull()
+  })
+
+  it('goes from both the email and the mobile when either is typed in, since one of the two is all that is asked', () => {
+    expect(codeMarkAfterTyping('reach', 'email')).toBeNull()
+    expect(codeMarkAfterTyping('reach', 'mobile')).toBeNull()
+  })
+
+  it('stays when another box is typed in, and the company marks nothing', () => {
+    expect(codeMarkAfterTyping('name', 'email')).toBe('name')
+    expect(codeMarkAfterTyping('email', 'mobile')).toBe('email')
+    expect(codeMarkAfterTyping('reach', 'name')).toBe('reach')
+    expect(codeMarkAfterTyping('reach', 'company')).toBe('reach')
+    expect(codeMarkAfterTyping(null, 'name')).toBeNull()
   })
 })

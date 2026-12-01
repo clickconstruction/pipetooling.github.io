@@ -226,6 +226,11 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(top.contains(fold)).toBe(true)
     expect(top.querySelector('h2')!.textContent).toContain('Liens on job')
     expect(top.querySelector('[aria-label="Close"]')).toBeTruthy()
+    // The press is a full-height target (v2.9117, finding 733): it was as tall as its words, 16 px. The margin gives the height back to the title line.
+    expect(fold.style.minHeight).toBe('28px')
+    expect(fold.style.padding).toBe('0px 8px')
+    expect(fold.style.margin).toBe('-6px 0px')
+    expect(fold.textContent).toContain('Hide the steps')
     expect(head.getAttribute('data-folded')).toBeNull()
     expect(fold.textContent).toContain('Hide the steps')
     expect(fold.getAttribute('aria-expanded')).toBe('true')

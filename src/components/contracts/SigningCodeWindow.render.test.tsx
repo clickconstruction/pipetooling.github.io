@@ -120,7 +120,8 @@ describe('one press, then the code', () => {
     expect(text).toContain('Here and by push')
     expect(text).not.toContain('by email')
     expect(text).toMatch(/The signer reads nothing about the site\. The code ends when you close this window, or at \d{1,2}:\d{2} [AP]M\./)
-    expect(await screen.findByTestId('signing-code-empty')).toBeTruthy()
+    // The window knows of a person once they type in, not when they scan, so it says typed in (finding 728).
+    expect((await screen.findByTestId('signing-code-empty')).textContent).toBe('Nobody has typed in yet. Turn the screen to them.')
   })
 
   it('opens on the paper the site asks before the one shown last', async () => {

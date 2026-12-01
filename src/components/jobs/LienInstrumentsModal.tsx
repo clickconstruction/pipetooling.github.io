@@ -68,7 +68,7 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
 import { LIEN_WINDOW_HELD_WORDS, lienWindowBackdropAction, lienWindowEscapeAction } from '../../lib/jobs/lienWindowEscape'
-import { lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
+import { lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
 import { useScrollEdgeFade } from '../../hooks/useScrollEdgeFade'
 import { useLienJobSuppliers } from '../../hooks/useLienJobSuppliers'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
@@ -1393,7 +1393,7 @@ export default function LienInstrumentsModal({
                 <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
                   Liens on job {jobNumber}
                 </h2>
-                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', padding: 0, fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer' }}>
+                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', ...lienWindowFoldPressBox() }}>
                   {lienWindowHeadFoldWords(headFolded).short} <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
                 </button>
               </div>

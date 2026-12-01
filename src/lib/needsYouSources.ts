@@ -5,6 +5,7 @@ import { canAccessBanking } from './bankingAccess'
 import { canWorkRobotAudits } from './bids/bidAudits'
 import { canOpenGcProjects } from './gc/access'
 import { canUseDocumentBuilder } from './documentBuilder/access'
+import { canActOnAgreements } from './documents/agreementsLedger'
 import { canRoleSeeArBankUnallocatedDashboardBanner } from './arBankUnallocatedRoles'
 
 /**
@@ -92,6 +93,7 @@ export type NeedsYouSource =
   | 'taggedNotes'
   // Papers before a job opens: the jobs that wait on the viewer's signature, whoever they are.
   | 'jobPapers'
+  | 'signingCodeAfter'
   // A GC's proposal of stricter settings for a job's paper that waits on an answer (punch list #389, step 6), the office's.
   | 'jobPaperProposals'
   // The picks a GC sent from a walked builder that nobody has read (punch list #404, step 10), the Document builder's team's.
@@ -157,6 +159,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'todaysSends',
   'taggedNotes',
   'jobPapers',
+  'signingCodeAfter',
   'jobPaperProposals',
   'gcPicksUnread',
 ]
@@ -258,6 +261,9 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'jobPapers':
       // Papers before a job opens: everyone signs, the office too, so the line is anyone's who owes a paper.
       return role != null
+    case 'signingCodeAfter':
+      // What happened after a signing code ended (punch list #458, step 7b): the four roles that show one.
+      return canActOnAgreements(role)
     case 'awayBackDay':
       // The day back (punch list #256 PR 9): the office set; `away_notes` reads empty for a master who is not pay-approved.
       return office
