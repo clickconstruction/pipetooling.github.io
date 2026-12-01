@@ -12,7 +12,10 @@
  *     from a job's settings are listed with the reason (`codePaperChoices`). A paper with a blank is offered, and is
  *     held when the code is made if a blank has no value for that site, in the send's own words.
  *   - **The list.** One line a paper, newest first: *Started*, *Reading* or *Signed*, who, their company and the time
- *     (`codeLines`, `codeLineWords`).
+ *     (`codeLines`, `codeLineWords`). Who is the name typed on the code's page, with *signed as …* beside it when
+ *     the signature's name differs (`codeLineSignedAsWords`).
+ *   - **I saw them sign.** A press on each signed line that has no witness yet, and under the list
+ *     **I saw these N sign**, one press for every such line, once two or more wait (`witnessListPress`).
  *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet. With one such
  *     paper the press names the person, *I saw Lena Park sign* (`witnessPress`).
  *
@@ -60,6 +63,8 @@ export const SIGNING_CODE_WINDOW_WORDS = {
    * 728).
    */
   empty: 'Nobody has typed in yet. Turn the screen to them.',
+  /** A signed line's own press (`WITNESS_LINE_LABEL`). */
+  witnessLine: 'I saw them sign',
   takeBack: 'Take it back',
   takingBack: 'Taking it back…',
   takeBackWho: 'A dev or the controller can take an unsigned paper back.',
@@ -267,8 +272,14 @@ export type CodeLineState = 'started' | 'reading' | 'signed'
 export interface CodeLine {
   id: string
   state: CodeLineState
-  /** Who: the name they signed with once they have, else the name they typed. */
+  /**
+   * Who: the name they typed on the code's page, from the first line to the last (finding 743). It is the name the
+   * Leader was told at the table, so the line does not change its name when the paper is signed. A row with none
+   * shows the name signed with.
+   */
   name: string
+  /** The name typed as the signature, when it differs from `name`: the line adds *signed as …*. Null otherwise. */
+  signedAs: string | null
   /** The company they sign for, or null when they sign for themselves. */
   company: string | null
   /** When the line last moved: typed in, opened or signed. Null when the row keeps no moment. */
@@ -295,13 +306,26 @@ export function codeLines(rows: ReadonlyArray<CodePaperRow>): CodeLine[] {
     const opened = msOf(row.signer_last_viewed_at)
     const state: CodeLineState = signed ? 'signed' : opened != null ? 'reading' : 'started'
     const typed = word(row.signer_name)
-    const name = (signed ? word(row.signer_printed_name) : '') || typed || NO_NAME
+    const printed = signed ? word(row.signer_printed_name) : ''
+    const name = typed || printed || NO_NAME
+    const signedAs = typed && printed && printed.toLowerCase() !== typed.toLowerCase() ? printed : null
     const party = word(row.signing_for) || word(row.party_name)
-    const company = party && party.toLowerCase() !== typed.toLowerCase() && party.toLowerCase() !== name.toLowerCase() ? party : null
+    const same = (other: string): boolean => party.toLowerCase() === other.toLowerCase()
+    const company = party && !same(typed) && !same(printed) && !same(name) ? party : null
     const atMs = signed ? (msOf(row.signer_consented_at) ?? opened ?? msOf(row.created_at)) : (opened ?? msOf(row.created_at))
-    lines.push({ id: row.id, state, name, company, atMs, witnessed: signed && !!word(row.witnessed_at) })
+    lines.push({ id: row.id, state, name, signedAs, company, atMs, witnessed: signed && !!word(row.witnessed_at) })
   }
   return lines.sort((a, b) => (b.atMs ?? 0) - (a.atMs ?? 0) || a.name.localeCompare(b.name))
+}
+
+/**
+ * What a signed line adds beside its name when the signature's name differs: *signed as Lena M. Park*, the name
+ * marked (finding 743). The line showed the name typed on the code's page until the paper was signed, then the name
+ * typed as the signature, so one person's line changed its name while the Leader watched. Agreements shows both. ''
+ * when the two are the same, or the paper is not signed.
+ */
+export function codeLineSignedAsWords(line: Pick<CodeLine, 'signedAs'>): string {
+  return line.signedAs ? `signed as ${val('name', line.signedAs)}` : ''
 }
 
 /** A line's chip and what it says under the name, with the time marked. */
@@ -351,9 +375,45 @@ export function witnessPress(lines: ReadonlyArray<CodeLine>): { label: string; h
   return { label: witnessLabel(waiting.length), hint: others ? `It marks the ${waiting.length} lines that read Signed.` : '' }
 }
 
+/** A signed line's own press: the Leader saw that one person sign (finding 734). */
+export const WITNESS_LINE_LABEL = SIGNING_CODE_WINDOW_WORDS.witnessLine
+
+/**
+ * A line's own press as a screen reader says it, with the person's name: several lines carry the same words, and
+ * each must say whom it marks.
+ */
+export function witnessLineName(line: Pick<CodeLine, 'name'>): string {
+  return line.name && line.name !== NO_NAME ? `I saw ${line.name} sign` : WITNESS_LINE_LABEL
+}
+
+/** True when a line has its own witness press: it is signed and nobody has said they saw it signed. */
+export function lineAwaitsWitness(line: Pick<CodeLine, 'state' | 'witnessed'>): boolean {
+  return line.state === 'signed' && !line.witnessed
+}
+
+/**
+ * The one press under the list, beside the lines' own (finding 734). Each signed line nobody has marked carries its
+ * own press, so a Leader can say they saw some people sign and not others: two of four signed on their own phones out
+ * of sight on the walk, and the one press said the Leader saw all four. The press for the whole list stays for a
+ * Leader who did see everyone, and shows once two or more lines wait: with one, the line's own press is the same act.
+ */
+export function witnessListPress(lines: ReadonlyArray<CodeLine>): { label: string; hint: string } | null {
+  return lines.filter(lineAwaitsWitness).length >= 2 ? witnessPress(lines) : null
+}
+
 /** What the window says once the press landed. */
 export function witnessedWords(n: number): string {
   return n === 1 ? 'Kept. You saw 1 person sign.' : `Kept. You saw ${n} people sign.`
+}
+
+/**
+ * True once the note of a witness press no longer stands (finding 744). *Kept. You saw 1 person sign.* stayed under
+ * the list after the next person signed, so it stood beside a press for someone the Leader had not marked. The note
+ * is true of the lines that were there when it was said. It is dropped when a line awaits a witness that did not
+ * await one then. `waitedBefore` is the ids of the lines that awaited a witness at the draw before.
+ */
+export function witnessNoteIsStale(waitedBefore: ReadonlySet<string>, lines: ReadonlyArray<Pick<CodeLine, 'id' | 'state' | 'witnessed'>>): boolean {
+  return lines.some((l) => lineAwaitsWitness(l) && !waitedBefore.has(l.id))
 }
 
 /** True when a code has made every paper it may: the window says so beside the list. */

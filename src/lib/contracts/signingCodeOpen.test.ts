@@ -503,11 +503,41 @@ describe('whoever shows a code', () => {
     expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
   })
 
-  it('ends a code of their own, and only their own', async () => {
-    const admin = fakeAdmin(desk())
+  it('ends a code of their own with one write, and reads nothing else for it', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'update' ? { data: [{ id: CODE_ID }] } : undefined)))
     expect(await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true } })
+    expect(admin.queries).toHaveLength(1)
     expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', op: 'update', payload: { ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER }, filters: { id: CODE_ID, shown_by: LEADER, ended_at: null } })
     expect((await endSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: 'x' })).status).toBe(400)
+  })
+
+  it('ends a code to print that someone else made, and never a window’s code that someone else showed (call 28)', async () => {
+    // The first write finds no code of their own. The second is held to a code to print, so a window's code is left.
+    const admin = fakeAdmin(desk())
+    expect(await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true } })
+    const writes = admin.queries.filter((q) => q.op === 'update')
+    expect(writes).toHaveLength(2)
+    expect(writes[0]!.filters).toEqual({ id: CODE_ID, shown_by: LEADER, ended_at: null })
+    expect(writes[1]).toMatchObject({ table: 'signing_codes', payload: { ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER }, filters: { id: CODE_ID, kind: 'print', ended_at: null } })
+    expect('shown_by' in writes[1]!.filters).toBe(false)
+    // The role is read between the two, and after the first.
+    expect(admin.queries.map((q) => `${q.op} ${q.table}`)).toEqual(['update signing_codes', 'select users', 'update signing_codes'])
+  })
+
+  it('is refused another person’s code when they may not send a paper, and writes nothing more', async () => {
+    for (const who of [leader({ role: 'estimator' }), leader({ read_only: true }), leader({ is_digital_twin: true }), null]) {
+      const admin = fakeAdmin(desk((q) => (q.table === 'users' ? { data: who } : undefined)))
+      const answer = await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })
+      expect(answer.status, JSON.stringify(who)).toBe(403)
+      expect(admin.queries.filter((q) => q.op === 'update')).toHaveLength(1)
+    }
+  })
+
+  it('throws when either write fails, so the press says the code was not ended', async () => {
+    await expect(endSigningCode(fakeAdmin(desk((q) => (q.op === 'update' ? { error: { message: 'down' } } : undefined))), deps(), { userId: LEADER, codeId: CODE_ID })).rejects.toBeTruthy()
+    let n = 0
+    const second = fakeAdmin(desk((q) => (q.op === 'update' && ++n === 2 ? { error: { message: 'down' } } : undefined)))
+    await expect(endSigningCode(second, deps(), { userId: LEADER, codeId: CODE_ID })).rejects.toBeTruthy()
   })
 
   it('is kept as the witness of every signed paper off a code they showed', async () => {

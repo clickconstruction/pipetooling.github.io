@@ -355,7 +355,7 @@ A line may read *email did not go*, with the day the paper was made. The mail se
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
-**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+**Open the PDF** opens a new tab. The tab reads *Opening the PDF…* until the PDF is ready. That can take a few seconds. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
 
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
@@ -499,6 +499,8 @@ Press the name on a line.
 
 A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
 
+Someone may have pressed **I saw them sign** under a signing code. The record then names that person, with the day and the time. It reads like *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*
+
 Press the green job name to open the job.
 
 ## Get a PDF of a signed paper
@@ -517,6 +519,24 @@ A person who signs an agreement you emailed gets their signed copy by email. The
 The copy goes to the address the paper was sent to. A paper signed in person, with no address, emails nobody.
 
 An hours statement, a W-9 and a certificate are never emailed.
+
+## Email a signed copy again
+
+Someone who signed off a signing code may have given a mobile number and no email. They got no copy. You can send one from the paper's signed record.
+
+1. Press the name of the signed agreement.
+2. Press **Email the signed copy…** on its signed record.
+3. Read **Email it to**. It opens on the address the paper kept.
+4. To change it, press the address, type another and press **Keep**.
+5. Press **Email the copy**.
+
+The record then says where the copy went. **Copy last emailed** shows the time.
+
+**Mobile they gave** shows the number a person typed on the code's page. Call or text them to ask for an address. The app sends no text.
+
+The email is the one the signer gets at the signature, with the same PDF. Nothing on the paper changes.
+
+Only the office sees the press. An estimator does not.
 
 ## You are told when an outside company signs
 
