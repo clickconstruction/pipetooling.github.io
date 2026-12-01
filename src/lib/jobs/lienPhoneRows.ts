@@ -7,10 +7,14 @@
  * how long is left and the money its jobs hold. The groups that say whose move it is (only you can sign, only you
  * can approve, waiting on the leader, the reminders) keep their place and their words: who must act is not a date.
  *
+ * Since v2.9120 (punch list #460, step E) the desk asks for the list by what you do on a phone too
+ * (`lienPhoneActGroups`), the sections a computer reads. The grouping by the day stays for a list drawn without it.
+ *
  * Pure. It regroups rows the desk already built; it reads nothing and counts no money of its own beyond the sum.
  */
 import { lienMonthDayWords } from './lienMonthLine'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
+import type { LienActSection, LienViewSection } from './lienNextUpViews'
 import { lienStepTiles, type LienStepAt, type LienStepLadder } from './lienNextUpSteps'
 
 export type LienPhoneTone = 'red' | 'amber' | 'quiet'
@@ -27,6 +31,12 @@ export type LienPhoneGroup = {
   rows: LienNextUpRow[]
   /** The open money on the group's jobs, each job once; null when no row's amount is known. */
   amount: number | null
+  /** A section of the list by what you do (`lienPhoneActGroups`): which act. Absent on a group by the day. */
+  act?: LienActSection
+  /** A section's one line that says what it holds. */
+  sub?: string
+  /** A section's soonest last day, as the head says it: *first day Dec 15*, *first day today*, *first day was Nov 15*. */
+  firstDay?: string | null
 }
 
 type Grouped = { group: LienNextUpGroup; label: string; rows: ReadonlyArray<LienNextUpRow> }
@@ -113,6 +123,30 @@ export function lienPhoneGroups(groups: ReadonlyArray<Grouped>, amountFor: (row:
   if (noDay.length === 0) return out
   const rows = noDay.flatMap((g) => g.rows)
   return [...out.filter((g) => g.key !== NO_DAY_KEY), { ...noDay[0]!, rows, amount: sumOnce(rows, amountFor) }]
+}
+
+/** The desk's group a section by act stands for, for the head's colour and the reminder's press. */
+const ACT_GROUP: Record<LienActSection, LienNextUpGroup> = { yours: 'mine', print: 'now', record: 'now', send: 'now', answer: 'now', close: 'now', follow: 'reminders', waiting: 'waiting' }
+
+/** *first day Dec 15*: a section's soonest last day, said so nobody reads it as every row's day. */
+export function lienPhoneFirstDayWords(firstDay: string | null, rows: ReadonlyArray<Pick<LienNextUpRow, 'dueOn' | 'daysLeft'>>): string | null {
+  if (!firstDay) return null
+  const daysLeft = rows.find((r) => r.dueOn === firstDay && r.daysLeft != null)?.daysLeft ?? null
+  if (daysLeft === 0) return 'first day today'
+  return `first day ${daysLeft != null && daysLeft < 0 ? 'was ' : ''}${lienMonthDayWords(firstDay)}`
+}
+
+/**
+ * A phone's list by what you do (punch list #460, step E): the sections `groupLienNextUpByAct` makes, as the groups a
+ * phone draws. A computer has read its list this way since v2.9094; a phone kept its days until now, so the two
+ * screens sorted one list two ways. Each section keeps its name, its one line, the money its jobs hold and its
+ * soonest day. A row says its own day, since its head no longer does. The tone is the soonest row's.
+ */
+export function lienPhoneActGroups(sections: ReadonlyArray<LienViewSection<LienActSection>>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup[] {
+  return sections.map((s) => {
+    const soonest = s.rows.find((r) => r.dueOn === s.firstDay && r.daysLeft != null)?.daysLeft ?? null
+    return { key: `act:${s.key}`, group: ACT_GROUP[s.key], label: s.label, left: null, tone: lienPhoneTone(soonest), rows: [...s.rows], amount: sumOnce(s.rows, amountFor), act: s.key, sub: s.sub, firstDay: lienPhoneFirstDayWords(s.firstDay, s.rows) }
+  })
 }
 
 type Owed = { jobId: string; openBalance: number }

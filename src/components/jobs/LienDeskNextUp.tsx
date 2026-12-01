@@ -7,7 +7,7 @@ import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
 import { lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
-import { lienPhoneGroups, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
+import { lienPhoneActGroups, lienPhoneGroups, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
 import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
@@ -175,9 +175,10 @@ export default function LienDeskNextUp({
   /** A computer's list in the Board's order (v2.7456, punch list #362 step 4): the bin of each row, and the folds the desk has a press for. Absent, the list is by the day, as before. */
   byBin?: { binFor: (row: LienNextUpRow) => LienRowBin | null; folds?: ReadonlyArray<LienBinFoldRule>; /** The list is narrowed (a pressed bin, the tile's red line): Later opens. */ narrowed?: boolean } | null
   /**
-   * A computer's list by what you do (v2.9094, punch list #460 step D; the owner's pick of 2026-11-30): a section an
-   * act, *Print and mail* to *Waiting on someone else* (`lienNextUpViews.ts`), in place of a group a bin. `byBin`
-   * still names each row's bin, for the folds and for the stage a row says. A phone keeps its list by the day.
+   * The list by what you do (v2.9094, punch list #460 step D; the owner's pick of 2026-11-30): a section an act,
+   * *Print and mail* to *Waiting on someone else* (`lienNextUpViews.ts`), in place of a group a bin. `byBin` still
+   * names each row's bin on a computer, for the folds and for the stage a row says. Since v2.9120 (step E) a phone
+   * reads the same sections in its two columns (`lienPhoneActGroups`), where it kept its list by the day.
    */
   byAct?: boolean
 }) {
@@ -192,7 +193,7 @@ export default function LienDeskNextUp({
   const byDay = groupLienNextUp(rows, { waitingOn, risk, riskLabel, amount: amountFor })
   // A computer's list follows the Board when the desk says which bin a row stands in; a phone keeps its days.
   // By what you do (v2.9094): the same rows, the desk's folds kept, a section an act. It takes the list from the bins.
-  const acted = byAct && !isMobile ? groupLienNextUpByAct(byBin ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor, leader: waitingOn }) : null
+  const acted = byAct ? groupLienNextUpByAct(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor, leader: waitingOn }) : null
   const binned = !acted && byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
   type DrawnGroup = LienNextUpGrouped & Partial<LienBinGroup> & { /** A section of the list by what you do: its key, and the line under its name. */ act?: LienActSection; sub?: string }
   const actGroups: DrawnGroup[] | null = acted
@@ -452,7 +453,8 @@ export default function LienDeskNextUp({
   // A phone's list (punch list #352, PR 3): the day-driven groups by the day itself, each head with how long is left
   // and the money its jobs hold; a row is the job and what it owes, its state in words, then the paper, four dots,
   // the step's name and the press. The rows were cards 225 px tall with four named tiles and a full-width button.
-  const phoneGroups: LienPhoneGroup[] = isMobile ? lienPhoneGroups(groups, amountFor ?? (() => null)) : []
+  // Since v2.9120 (punch list #460, step E) a phone reads the sections by what you do when the desk asks for them, as a computer does.
+  const phoneGroups: LienPhoneGroup[] = isMobile ? (acted ? lienPhoneActGroups(acted, amountFor ?? (() => null)) : lienPhoneGroups(groups, amountFor ?? (() => null))) : []
   // A phone row's name (PR 4): the press that opens the job's own screen, where the door to the Job window now sits.
   const phoneTitle = (r: LienNextUpRow, style: CSSProperties) => {
     if (!onOpenRow) return title(r, style)
@@ -477,15 +479,18 @@ export default function LienDeskNextUp({
     const fg = g.group === 'day' ? PHONE_TONE[g.tone].fg : whose ? 'var(--text-link)' : violet ? 'var(--text-violet-700)' : 'var(--text-muted)'
     const bg = g.group === 'day' ? PHONE_TONE[g.tone].bg : 'var(--bg-subtle)'
     return (
-      <section key={g.key} aria-label={g.label} data-lien-next-up-group={g.group} data-lien-phone-group={g.key} style={{ margin: '0 -0.75rem' }}>
+      <section key={g.key} aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-phone-group={g.key} style={{ margin: '0 -0.75rem' }}>
         {/* The heading sticks under the flow's pinned line while a stage's papers are the screen (punch list #428): the desk sets its height on the scroller, and with nothing pinned it is the top as before. */}
         <h3 style={{ position: 'sticky', top: 'var(--lien-pinned-top, 0px)', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0.75rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: fg, background: bg, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             {g.label} · {g.rows.length}
           </span>
           {g.left ? <span data-lien-phone-left>{g.left}</span> : null}
+          {g.firstDay ? <span data-lien-phone-first-day>{g.firstDay}</span> : null}
           {g.amount != null ? <span data-lien-phone-group-amount style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: 0 }}>{formatUsdNoCents(g.amount)}</span> : null}
         </h3>
+        {/* A section of the list by what you do says in one line what it holds (v2.9120), as a computer's does. */}
+        {g.sub ? <div data-lien-next-up-section-sub style={{ padding: '5px 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>{g.sub}</div> : null}
         {g.group === 'waiting' && remindPress ? <div data-lien-next-up-remind-row style={{ display: 'flex', padding: '6px 0.75rem', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>{remindPress}</div> : null}
         {g.rows.map((r, i) => {
           const amount = amountFor?.(r) ?? null
