@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · nothing built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -71,6 +71,19 @@ What is missing, set beside the post:
 ## The mock-up
 
 [`mockup.html`](mockup.html). Six drawings and a table, on made-up permits. The three bands can be pressed, and the last band's one press works.
+
+**The mock-up is the look to build.** The owner's words on 2026-12-01, of the cards drawn that day: *add it to the punchlist card so when we build it, it can look just like what we drafted*. So each step of the plan is built to its drawing. Where the app's own rules and the drawing differ, the app's rules win, and the difference is said in the step's pull request: the theme's colours in place of the drawing's, `Money` for an amount, `ValueSentence` for a value inside a sentence, and the app's own tab, chip and press styles.
+
+| Step | Its drawing | What must match |
+|---|---|---|
+| 1 · three bands | section 3, and the Identify box of section 1 | The Identify box says three counts where it says one. Three presses stand over the deck, one a band, each with its count and a coloured left edge: green, amber, grey. A card has its title line with the band's chip, then the line of where, when and who, then three lines that start *Fits.*, *Missing.* and *Watch for.*, in green, amber and red. The two answers are at the right, *Investigate →* over *← Pass*. |
+| 2 · the sheet | section 2 | One table. Seven rows: *Kind of work*, *Size*, *Distance*, *The builder*, *The plumber*, *Timing*, *Never, whatever else*. Three columns with green, amber and grey heads: *We want it*, *Acceptable*, *Likely not a fit*. A value a person can change is blue and underlined. A value the app works out is bold. A press turns a value into its own field, with **Keep** and **Cancel** on the same line. The line under the table says what a change would move before it is kept, a refusal in red with Keep dead, and *Kept.* with **Undo** after. Two short sentences over the table say what blue and bold mean. The first fill is the drawing's, with *Acceptable* reaching 50 miles. |
+| 3 · one press for the last band | section 3, with *Likely not a fit* pressed | A box over the band's cards: the count, and the press *Pass 11 of 13* with the real numbers. Under it, *Held back for a look* and one line a permit with its reason. After the press, *11 passed.* and **Undo**. |
+| 4 · the research note | section 4, and the violet line on a card in section 3 | The permit's title line with the band's chip and a violet chip, *Read by a robot*, with the time. Then a list of facts, a label at the left and the fact at the right, each ending in its source in small grey words. *Could not find* is the last row. On a band's card the note is one violet line that starts *The robot's read.* |
+| 5 · the answers teach the sheet | section 5 | A heading with the count of disagreements. One paragraph a pattern, its count bold. The offered change is one press named for the change, *Set Acceptable to 20 miles*, beside *Leave it*. A pattern with too few to act on says no change is offered. |
+| 6 · the call sheet | section 6 | *Before you call*, and the name. Three or four short lines, each one true thing. No script and no paragraph. |
+
+Made up in the drawing, and not to be copied: every builder, street, plumber, day and amount, and the count of permits a change would move, which the built sheet counts from the deck.
 
 ## The pick
 
