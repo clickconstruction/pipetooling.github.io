@@ -13,10 +13,10 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6, once step 4 is pushed and deployed. The person's answers to calls 2 to 20.
+next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6 that the first run of 2026-11-30 did not make.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
-blocker: None. The calls are answered. Step 4 owes a push and two deploys, and step 7 a deploy.
+blocker: None. The calls are answered. Finding 698 owes a deploy of accept-contract, and step 7 two deploys.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082
 ---
@@ -341,7 +341,7 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 **Looked at, and not.** Steps 1 and 3 were looked at on a harness: the real window bundled over a stubbed read, at 375 px and a desk's width, light and dark. Nothing was pressed on the live site by a person. Step 2's push and email need a ZZ Test paper signed off a link. The walks are under *How to verify*.
 
-- **Step 4, v2.9071.** The ground under the code anyone at the table can use, with no screen of its own. A table for a code, five columns on a paper, and two functions: `signing-code` makes, ends and witnesses a code for the four roles that send a paper, and `signing-code-open` is the public one a scan reads and posts to. It was built as two functions where the plan said three: making and ending share one, since both are the same caller's. A walk-up's paper is an ordinary party's paper that is already out, with whoever showed the code kept as its link's maker, so step 2's notice reaches them with no change to the signing road. It owes a push and two deploys.
+- **Step 4, v2.9071.** The ground under the code anyone at the table can use, with no screen of its own. A table for a code, five columns on a paper, and two functions: `signing-code` makes, ends and witnesses a code for the four roles that send a paper, and `signing-code-open` is the public one a scan reads and posts to. It was built as two functions where the plan said three: making and ending share one, since both are the same caller's. A walk-up's paper is an ordinary party's paper that is already out, with whoever showed the code kept as its link's maker, so step 2's notice reaches them with no change to the signing road. Its migration was pushed and both functions were deployed on 2026-11-30, 21:50 UTC, and the code passed its first run on the live site at 23:00 UTC, from a job.
 
 **Built in run 15 on the picks of calls 2 to 20, then changed to the person's answers before anything was pushed.** Their answers to calls 3, 9, 10 and 12 are in step 4's table and kernel: a code has a kind, `window` or `print`; a printed code carries the end and the limit its maker sets; a form and a link go off a code; and a person on a code is their name with their email or mobile.
 
@@ -350,5 +350,7 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 - **Step 6, first half, v2.9078.** **Show a signing code** on a job's Documents tab, and the **Signing code** window: the code with no pick before it, **Paper**, **Site** and **Tell me** as values on their own lines, the list that fills in by itself, **I saw these N sign**, **Sign on this phone** and **End the code**. The site is the job's own address, in a development or not. **Take it back** follows the owner's rule of 2026-11-24 and shows for a dev and the controller alone, which is call 21. Client only.
 
 - **Step 6, second half, v2.9082.** The same press on a development's page, where the papers name the development, and beside **Send a paper** on Agreements, where it asks **Which site is the code for?** first. Client only.
+
+- **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, which owes a deploy.
 
 Step 7 is not built.

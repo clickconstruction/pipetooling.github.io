@@ -110,6 +110,8 @@ Use this when the person reads texts and not email. Use it also when the person 
 
 Nothing is emailed. The link works for 14 days.
 
+After the person signs, their link still opens. It reads **Thank you** and shows nothing of the paper.
+
 ## Show the same code again
 
 Use this when you closed the window and the person has not signed yet.
