@@ -7,6 +7,8 @@ where: /documents?tab=agreements
 ---
 The Agreements tab lists every agreement in one place. It holds job contracts, warranties, a GC's own paper, staff and sub agreements, partner agreements and sub work orders. It also holds a paper sent to a customer or a supply house.
 
+On a phone the top of the tab is short. Press **Filters** for the kind, the state and the sort. Press **More** for **Contract library**, **Upload a document**, **Find by address…** and **Find by site…**. One line over the list says what the list shows. Press **Change** beside it to pick again.
+
 The newest is on top. A press opens the window each agreement already has. A paper that waits on a signature can be sent again from its own line. A new paper can be sent from here too.
 
 ## Open the list

@@ -976,10 +976,41 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const all = presses()
+    // A phone's header (the owner's go of 2026-12-01): the filters press, More and Change stand in the page, and the
+    // chips and Contract library stand one tap away.
     expect(all.map((el) => el.textContent || el.getAttribute('aria-label'))).toEqual(
-      expect.arrayContaining(['Contract library', 'All', 'Sent and signed', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Show the signing link', 'Take back', 'Show more', 'Find an agreement']),
+      expect.arrayContaining(['Filters', 'More', 'Change', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Show the signing link', 'Take back', 'Show more', 'Find an agreement']),
     )
     for (const el of all) expect(`${el.textContent || el.getAttribute('aria-label')}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    expect(all.map((el) => el.textContent)).not.toEqual(expect.arrayContaining(['Contract library']))
+    // The one line over the list says what it shows, and the list's own count line is not drawn twice.
+    expect(screen.getByTestId('documents-agreements-line').textContent).toMatch(/agreements? · Sent and signed · Newest firstChange$/)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    // The filters press opens the one sheet with every chip, each a fingertip tall. A pick shows on the press.
+    fireEvent.click(screen.getByTestId('documents-agreements-filters'))
+    const sheet = screen.getByRole('dialog', { name: 'What the list shows' })
+    const chips = Array.from(sheet.querySelectorAll<HTMLElement>('[role="group"] button'))
+    expect(chips.map((el) => el.textContent)).toEqual(expect.arrayContaining(['All', 'Job contracts', 'Warranties', 'Sent and signed', 'Signed', 'Newest first', 'By address']))
+    for (const el of chips) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Signed' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'What the list shows' })).toBeNull()
+    expect(screen.getByTestId('documents-agreements-filters').textContent).toBe('Filters · 1')
+    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-line').textContent).toMatch(/· Signed · Newest firstChange$/))
+    // Change opens the same sheet.
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'What the list shows' })).getByRole('button', { name: 'Sent and signed' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'What the list shows' })).toBeNull()
+    await lines()
+    // More holds the quiet presses: Contract library and Find by site… here, each a fingertip tall.
+    fireEvent.click(screen.getByTestId('documents-agreements-more'))
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent)).toEqual(expect.arrayContaining(['Contract library', 'Find by site…']))
+    for (const el of Array.from(more.querySelectorAll<HTMLElement>('button')).filter((el) => el.textContent !== '×' && el.textContent !== 'Upload a document')) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
     // A name's words sit in the middle of the press, as a button's and as a link's.
     expect(screen.getByRole('button', { name: 'Residential plumbing contract' }).style.display).toBe('inline-flex')
     expect(screen.getByRole('link', { name: 'Referral partner agreement' }).style.display).toBe('inline-flex')
