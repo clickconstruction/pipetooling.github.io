@@ -125,16 +125,24 @@ export async function makeSigningCode(admin: Admin, deps: SigningCodeDeps, input
   return { status: 200, body: { ok: true, code_id: row.id, kind: life.kind, url: signingCodeUrl(linkOrigin(body.public_origin, input.fallbackOrigin), rawToken), ends_at: row.ends_at, paper_cap: row.paper_cap, tell: codeTell(tell), document_name: paper.document_name } }
 }
 
+/**
+ * End a code. Whoever showed a code ends it, whatever its kind, with one write and no other read. A code to print
+ * hangs on a wall after its maker has gone home, so any of the roles that send a paper may end one too (the card's
+ * call 28, punch list #458 step 8). A window's code stays its maker's alone. Answers ok when there was nothing left
+ * to end: the press wanted the code ended, and it is.
+ */
 export async function endSigningCode(admin: Admin, deps: SigningCodeDeps, input: { userId: string; codeId: unknown }): Promise<SigningCodeAnswer> {
   const codeId = typeof input.codeId === 'string' ? input.codeId.trim() : ''
   if (!UUID.test(codeId)) return refuse(400, 'code_id required', 'bad_request')
-  const { error } = await admin
-    .from('signing_codes')
-    .update({ ended_at: new Date(deps.nowMs()).toISOString(), ended_by: input.userId })
-    .eq('id', codeId)
-    .eq('shown_by', input.userId)
-    .is('ended_at', null)
+  const ended = { ended_at: new Date(deps.nowMs()).toISOString(), ended_by: input.userId }
+  const { data: own, error } = await admin.from('signing_codes').update(ended).eq('id', codeId).eq('shown_by', input.userId).is('ended_at', null).select('id')
   if (error) throw error
+  if (((own ?? []) as unknown[]).length > 0) return { status: 200, body: { ok: true } }
+  // Not theirs, ended already, or no such code. Only a code to print is anyone else's to end, and only for a role that sends a paper.
+  const refusal = await callerRefusal(admin, input.userId)
+  if (refusal) return refusal
+  const { error: printError } = await admin.from('signing_codes').update(ended).eq('id', codeId).eq('kind', 'print').is('ended_at', null)
+  if (printError) throw printError
   return { status: 200, body: { ok: true } }
 }
 
