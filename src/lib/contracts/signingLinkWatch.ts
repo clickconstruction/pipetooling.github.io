@@ -127,10 +127,11 @@ export function signingCodeHint(withName: string | null | undefined): string {
 
 /**
  * The foot of the window: how long the link works and how to get the code back. A tab that keeps the link (finding
- * 691) says the code can be shown again; `againLabel` is that press, left out where the tab keeps none.
+ * 691) says the code can be shown again; `againLabel` is that press, left out where the tab keeps none. The foot
+ * says the line is in Agreements, since the Send window opens this window from other pages too (finding 716).
  */
 export function signingLinkFootWords(nowMs: number, pressLabel: string, againLabel?: string | null): string {
   const until = `The link works until ${val('day', signingLinkLastDayLabel(nowMs))}.`
-  if (againLabel) return `${until} Close this window and press ${againLabel} on the paper’s line to see it again. ${pressLabel} makes a new link and ends this one.`
+  if (againLabel) return `${until} Close this window and press ${againLabel} on the paper’s line in Agreements to see it again. ${pressLabel} makes a new link and ends this one.`
   return `${until} Close this window and the code is gone. Press ${pressLabel} for a new one.`
 }
