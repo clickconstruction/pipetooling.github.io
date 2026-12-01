@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · nothing built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · nothing built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -85,6 +85,25 @@ What is missing, set beside the post:
 
 And one for the Contact step: **a call sheet, not a script.** When a permit is pursued, the robot picks the three or four true things worth saying to this builder: a job like it we did nearby, our record with them, who had their last jobs. The person says them in their own words. The Collect desk already works this way: its opener is built only from facts the kernel holds.
 
+## How a person sets the sheet
+
+The owner's question on 2026-12-01, with a picture of the sheet:
+
+> I love this, will we be able to make the user capable of setting these values? Is this how it
+> will be presented to them?
+
+Yes to both. The table in the mock-up is the screen, and its section 2 can now be pressed.
+
+- **A blue value is one a person can change.** A press turns it into its own field right there, with **Keep** and **Cancel**. Enter keeps and Escape cancels. This is the app's own rule for a value on a screen (`ChangeableValue` in `src/components/valuesInPlace/ValuesInPlace.tsx`). There is no edit window and no Settings page to find.
+- **A bold value is one the app works out.** *Under $25k* follows where Acceptable starts. *Over 50 miles* follows where Acceptable ends. So a line can never leave a gap between two bands, and a person sets two numbers a line, not three.
+- **Before Keep, a line says what the change does:** *Keep would change the miles for Acceptable from 50 to 30. 5 permits on the skim today would move from Acceptable to Likely not a fit.* It is counted from the deck as it stands, so a person sees the cost of a number before it is kept.
+- **A change that makes no sense is refused in words,** and Keep is dead: *Acceptable must reach farther than We want it, which ends at 15 miles.*
+- **A kept change can be undone,** and the sheet keeps who changed what and when. The fifth thing above reads that record.
+- **Three kinds of value.** A number: dollars, square feet, miles, days, bids. A pick from a list: the kinds of work the cities' permits name, a builder's mark, how many plumbers. And a line of the *Never* list, added from what the app can tell about a permit, a builder or a payer, and taken off with a press.
+- **Where it lives.** A press named *What we want* at the top of the skim and on the Overview's Identify box. Every login that can skim can read it. Who can change it is call 6.
+
+One thing was corrected while drawing this. The first drawing said *Acceptable* ends at 30 miles and *Likely not a fit* starts at 50, which left 30 to 50 miles in no band. The code's own rule is that only a permit over 50 miles loses points. So the first fill now reads *Acceptable, within 50 miles*, and the 30-mile line stays where it is today, in the order of the deck.
+
 ## Is this the best we can do?
 
 Five other ways were weighed.
@@ -119,7 +138,7 @@ Each is a card of its own once this one has run. They are here so the idea is no
 3. **May one press pass the last band?** The pick: yes, by a person, with what it holds back named, and an undo.
 4. **What a robot may read.** The pick: public records and our own, and nothing about a private person. The cities' permits, the county's record of the lot, the builder's own website, our bids, our bills and our liens.
 5. **How much a robot may spend.** The pick: the first band whole, each morning after the permits come in, and the second band only when the first is done. A count on the page says how many were read and how many wait.
-6. **Who changes the sheet.** The pick: the owner and a dev. Everyone who can skim can read it.
+6. **Who changes the sheet.** The pick: the owner and a dev. Everyone who can skim can read it. The owner's question spoke of *the user*. If he means the office or the estimators, this is the call to change, and the record of who changed what matters more.
 7. **Which robot.** The digital twins are estimators' seats today. The pick: the research is a timed job of the computer's own, as the permit read is, with a log of each run. Whether a twin's seat is the better home is for whoever builds step 4.
 
 ## Where it plugs in
@@ -130,7 +149,8 @@ Each is a card of its own once this one has run. They are here so the idea is no
 | new `src/lib/research/permitBand.ts` and its test | nothing yet | step 1: `permitBand(row, ctx, sheet)` answers the band, what fits, what is missing and what to watch for. Pure |
 | `src/lib/prospects/funnelOverview.ts`, `funnelOverviewIo.ts` | the Identify step's count and its one fact, `PermitCounts` | step 1: three counts in place of one |
 | the skim's deck and card under `src/components/` | one card at a time, best first | step 1: the band's chip and the three lines · step 3: the last band's one press |
-| a new table for the sheet, with its page under `docs/migrations/` | nothing yet | step 2: one row a line of the sheet. Until then the sheet is a constant in `permitBand.ts`, today's rules |
+| a new table for the sheet, with its page under `docs/migrations/` | nothing yet | step 2: one row a line of the sheet, and a record of each change. Until then the sheet is a constant in `permitBand.ts`, today's rules |
+| `src/components/valuesInPlace/ValuesInPlace.tsx` | `ChangeableValue`, `WorkedOutValue`, `ValueLines` | step 2: the sheet is drawn with them, not changed |
 | `permit_verdicts` | a person's answer and its reason | step 3: a batch pass writes one row a permit, each with the line that put it in the band · step 5 reads the answers |
 | `src/lib/batchWords.ts` | the words of a batch press | step 3: *Pass 11 of 13* |
 | a new timed function and its log, with its section in `docs/EDGE_FUNCTIONS.md` | nothing yet | step 4: the research note, one row a permit, with each fact's source |
@@ -142,7 +162,7 @@ Each is a card of its own once this one has run. They are here so the idea is no
 Smallest first. Each step is one pull request with its release note and its fragment.
 
 1. **Three bands from today's rules (S).** `permitBand.ts`, the chip and the three lines on the card, the three counts on the Overview. No table, no robot. The sheet is a constant.
-2. **The sheet (M).** A table, its page, and the rules read from it. The first fill is the constant of step 1. A migration, alone, before its client.
+2. **The sheet (M).** A table, its page, and the rules read from it. The first fill is the constant of step 1. The values pressed in place, the line that says what a change would move, the refusals, the undo and the record of changes. A migration, alone, before its client.
 3. **One press for the last band (S).** With what it holds back and an undo.
 4. **The research note (L).** The timed job, its log, the note on the card. The builder's permits and plumbers and our own records first, since they are in the database already. The builder's website last, since it is the only part that reads outside.
 5. **The answers teach the sheet (M).** The count of disagreements and the offered change.

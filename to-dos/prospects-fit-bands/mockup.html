@@ -52,6 +52,17 @@ td.rw{font-weight:600;white-space:nowrap}
 .rs dd{margin:0}
 .src{font-size:11.5px;color:#5b6472}
 @media (max-width:640px){.pc{grid-template-columns:1fr}.pc .act{flex-direction:row}.rs{grid-template-columns:1fr}}
+
+.facts2{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;margin:8px 0}
+.say2{min-height:22px;font-size:13px;margin:8px 0 2px}
+.say2 .bad{color:#b91c1c;font-weight:600}
+.say2 .ok{color:#166534}
+.ed{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ed input{width:74px;font:inherit;font-weight:600;padding:1px 6px;border:2px solid #2563eb;border-radius:6px}
+.ed .btn{padding:2px 9px;font-size:12px}
+button.val{background:none;border:0;border-bottom:1.5px solid #2563eb;padding:0;font:inherit;font-weight:600;color:#1d4ed8;cursor:pointer}
+button.val:focus-visible{outline:2px solid #111827;outline-offset:2px}
+.wk{font-weight:700}
 </style>
 </head>
 <body>
@@ -79,22 +90,11 @@ td.rw{font-weight:600;white-space:nowrap}
 </div>
 
 <h2>2 · Say what we want, once</h2>
-<p>One sheet, in the owner's words. The first fill is today's rules, read out of the code. A blue value can be changed in place. The robot reads this sheet for every permit, so nobody explains the company a second time.</p>
-<div class="wrap"><div class="wh" style="padding:0;min-width:760px">
-<table>
-<thead><tr><th></th><th class="w">We want it</th><th class="a">Acceptable</th><th class="n">Likely not a fit</th></tr></thead>
-<tbody>
-<tr><td class="rw">Kind of work</td><td>A <span class="val">new commercial building</span></td><td>An <span class="val">addition</span> or a <span class="val">remodel</span></td><td><span class="val">Site work</span> alone</td></tr>
-<tr><td class="rw">Size</td><td><span class="val">$250k</span> declared or more, or <span class="val">5,000</span> sq ft</td><td><span class="val">$25k</span> to $250k</td><td>Under $25k</td></tr>
-<tr><td class="rw">Distance</td><td>Within <span class="val">15</span> miles of the office</td><td>Within <span class="val">30</span> miles</td><td>Over <span class="val">50</span> miles</td></tr>
-<tr><td class="rw">The builder</td><td>We won with them, or they are marked <span class="val">Good</span></td><td>New to us, or bid and not yet won</td><td>Marked <span class="val">Avoid</span>, or <span class="val">3</span> bids priced and none won</td></tr>
-<tr><td class="rw">The plumber</td><td>None on the permit, and the builder uses <span class="val">more than one</span></td><td>None on the permit</td><td>The builder has used <span class="val">one plumber</span> on every job</td></tr>
-<tr><td class="rw">Timing</td><td>Applied, not yet issued</td><td>Filed within <span class="val">45</span> days</td><td>Older than 45 days</td></tr>
-<tr><td class="rw">Never, whatever else</td><td colspan="3"><span class="val">A name that only files permits for others</span> · <span class="val">a payer the Collect desk reads as doubtful</span> · <span class="val">add a line</span></td></tr>
-</tbody>
-</table>
-</div></div>
-<p class="sm mu">A permit lands in the lowest band any of its lines puts it in. The <i>Never</i> line passes nothing by itself. It puts the permit in the last band with a red flag.</p>
+<p>One sheet, in the owner's words. The first fill is today's rules, read out of the code. <b>Press a blue value to change it.</b> It turns into its own field, with <b>Keep</b> and <b>Cancel</b>. Before you keep it, a line says how many permits the change would move. The robot reads this sheet for every permit, so nobody explains the company a second time.</p>
+<div class="facts2"><span><span class="val" style="cursor:default">Blue</span> is a value you can change. Press one.</span><span><b>Bold</b> is a value the app works out from yours.</span></div>
+<div class="wrap"><div class="wh" style="padding:0;min-width:760px" id="sheet"></div></div>
+<div id="sheetsay" class="say2"></div>
+<p class="sm mu">A permit lands in the lowest band any of its lines puts it in. The <i>Never</i> line passes nothing by itself. It puts the permit in the last band with a red flag. The numbers of permits that would move are made up here. The built sheet counts them from the deck before a change is kept.</p>
 
 <h2>3 · Identify, in three bands</h2>
 <div class="note"><b>Press a band.</b> Each permit says what fits, what is missing and what to watch for, before a person opens it. A person still gives every answer. The last band can be passed in one press, and the press says what it holds back.</div>
@@ -200,6 +200,89 @@ td.rw{font-weight:600;white-space:nowrap}
     Array.prototype.forEach.call(document.querySelectorAll('.lane'), function (b) { b.addEventListener('click', function () { open = b.getAttribute('data-k'); draw() }) })
     var p = document.getElementById('pass'); if (p) p.addEventListener('click', function () { passed = true; draw() })
     var u = document.getElementById('undo'); if (u) u.addEventListener('click', function () { passed = false; draw() })
+  }
+  draw()
+})()
+
+;(function () {
+  // The sheet: seven numbers a person sets, and what the app works out from them.
+  var V = { wantUsd: 250, wantSf: 5000, accUsd: 25, wantMi: 15, accMi: 50, cold: 3, days: 45 }
+  var META = {
+    wantUsd: { pre: '$', post: 'k', unit: 25, up: ['We want it', 'Acceptable'], name: 'the size for We want it' },
+    wantSf: { post: '', unit: 500, up: ['We want it', 'Acceptable'], name: 'the area for We want it' },
+    accUsd: { pre: '$', post: 'k', unit: 5, up: ['Acceptable', 'Likely not a fit'], name: 'the size for Acceptable' },
+    wantMi: { post: '', unit: 2, up: ['Acceptable', 'We want it'], name: 'the miles for We want it' },
+    accMi: { post: '', unit: 4, up: ['Likely not a fit', 'Acceptable'], name: 'the miles for Acceptable' },
+    cold: { post: '', unit: 1, up: ['Likely not a fit', 'Acceptable'], name: 'the bids with none won' },
+    days: { post: '', unit: 5, up: ['Likely not a fit', 'Acceptable'], name: 'the days since it was filed' }
+  }
+  var PICKS = {
+    kindW: 'a pick from the kinds of work the cities’ permits name: new commercial, addition, remodel, site work.',
+    kindA: 'a pick from the same list. More than one can stand in a band.',
+    kindN: 'a pick from the same list.',
+    good: 'our own mark on a builder, Good or Avoid, set on the Builders list.',
+    avoid: 'our own mark on a builder, set on the Builders list.',
+    plW: 'a pick: more than one plumber, or any.',
+    plN: 'a pick: one plumber on every job, or on most.',
+    nv1: 'a line of the Never list. Press it to take it off.',
+    nv2: 'a line of the Never list. Press it to take it off.',
+    add: 'a pick from what the app can tell about a permit, a builder or a payer.'
+  }
+  var editing = null, last = null
+  var fmt = function (k, v) { var m = META[k]; return (m.pre || '') + Number(v).toLocaleString('en-US') + (m.post || '') }
+  function val(k) {
+    if (editing === k) return '<span class="ed">' + (META[k].pre || '') + '<input id="edin" type="number" value="' + V[k] + '" aria-label="' + META[k].name + '">' + (META[k].post || '') +
+      ' <button type="button" class="btn" id="keep">Keep</button><button type="button" class="btn o" id="cancel">Cancel</button></span>'
+    return '<button type="button" class="val" data-k="' + k + '">' + fmt(k, V[k]) + '</button>'
+  }
+  var pick = function (id, words) { return '<button type="button" class="val" data-p="' + id + '">' + words + '</button>' }
+  var wk = function (t) { return '<span class="wk">' + t + '</span>' }
+  function draw() {
+    document.getElementById('sheet').innerHTML = '<table><thead><tr><th></th><th class="w">We want it</th><th class="a">Acceptable</th><th class="n">Likely not a fit</th></tr></thead><tbody>' +
+      '<tr><td class="rw">Kind of work</td><td>A ' + pick('kindW', 'new commercial building') + '</td><td>An ' + pick('kindA', 'addition') + ' or a ' + pick('kindA', 'remodel') + '</td><td>' + pick('kindN', 'Site work') + ' alone</td></tr>' +
+      '<tr><td class="rw">Size</td><td>' + val('wantUsd') + ' declared or more, or ' + val('wantSf') + ' sq ft</td><td>' + val('accUsd') + ' to ' + wk(fmt('wantUsd', V.wantUsd)) + '</td><td>Under ' + wk(fmt('accUsd', V.accUsd)) + '</td></tr>' +
+      '<tr><td class="rw">Distance</td><td>Within ' + val('wantMi') + ' miles of the office</td><td>Within ' + val('accMi') + ' miles</td><td>Over ' + wk(V.accMi) + ' miles</td></tr>' +
+      '<tr><td class="rw">The builder</td><td>We won with them, or they are marked ' + pick('good', 'Good') + '</td><td>New to us, or bid and not yet won</td><td>Marked ' + pick('avoid', 'Avoid') + ', or ' + val('cold') + ' bids priced and none won</td></tr>' +
+      '<tr><td class="rw">The plumber</td><td>None on the permit, and the builder uses ' + pick('plW', 'more than one') + '</td><td>None on the permit</td><td>The builder has used ' + pick('plN', 'one plumber') + ' on every job</td></tr>' +
+      '<tr><td class="rw">Timing</td><td>Applied, not yet issued</td><td>Filed within ' + val('days') + ' days</td><td>Older than ' + wk(V.days) + ' days</td></tr>' +
+      '<tr><td class="rw">Never, whatever else</td><td colspan="3">' + pick('nv1', 'A name that only files permits for others') + ' · ' + pick('nv2', 'a payer the Collect desk reads as doubtful') + ' · ' + pick('add', 'add a line') + '</td></tr>' +
+      '</tbody></table>'
+    var say = document.getElementById('sheetsay')
+    if (!editing) say.innerHTML = last ? '<span class="ok">Kept. ' + last.words + '</span> <button type="button" class="btn o" id="undo2" style="padding:1px 9px;font-size:12px">Undo</button>' : ''
+    Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-k]'), function (b) { b.addEventListener('click', function () { editing = b.getAttribute('data-k'); draw(); var i = document.getElementById('edin'); i.focus(); i.select(); preview() }) })
+    Array.prototype.forEach.call(document.querySelectorAll('#sheet [data-p]'), function (b) { b.addEventListener('click', function () { editing = null; last = null; draw(); document.getElementById('sheetsay').innerHTML = '<b>' + b.innerText + '</b> is ' + PICKS[b.getAttribute('data-p')] }) })
+    var u = document.getElementById('undo2'); if (u) u.addEventListener('click', function () { V[last.k] = last.from; last = null; draw() })
+    if (editing) {
+      var input = document.getElementById('edin')
+      input.addEventListener('input', preview)
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') keep(); if (e.key === 'Escape') { editing = null; draw() } })
+      document.getElementById('keep').addEventListener('click', keep)
+      document.getElementById('cancel').addEventListener('click', function () { editing = null; draw() })
+    }
+  }
+  function refusal(k, v) {
+    if (!(v > 0)) return 'Type a number above zero.'
+    if (k === 'wantUsd' && v <= V.accUsd) return 'We want it must start above Acceptable, which starts at ' + fmt('accUsd', V.accUsd) + '.'
+    if (k === 'accUsd' && v >= V.wantUsd) return 'Acceptable must start below We want it, which starts at ' + fmt('wantUsd', V.wantUsd) + '.'
+    if (k === 'wantMi' && v >= V.accMi) return 'We want it must end nearer than Acceptable, which ends at ' + V.accMi + ' miles.'
+    if (k === 'accMi' && v <= V.wantMi) return 'Acceptable must reach farther than We want it, which ends at ' + V.wantMi + ' miles.'
+    return null
+  }
+  function moved(k, v) {
+    var m = META[k], n = Math.min(14, Math.max(1, Math.round(Math.abs(v - V[k]) / m.unit)))
+    var from = v > V[k] ? m.up[0] : m.up[1], to = v > V[k] ? m.up[1] : m.up[0]
+    return { n: n, words: n + (n === 1 ? ' permit' : ' permits') + ' on the skim today would move from <i>' + from + '</i> to <i>' + to + '</i>.' }
+  }
+  function preview() {
+    var v = Number(document.getElementById('edin').value), say = document.getElementById('sheetsay'), no = refusal(editing, v), keepB = document.getElementById('keep')
+    keepB.disabled = !!no || v === V[editing]
+    say.innerHTML = no ? '<span class="bad">' + no + '</span>' : v === V[editing] ? 'Type a new number. Nothing moves until you press Keep.' : 'Keep would change ' + META[editing].name + ' from <b>' + fmt(editing, V[editing]) + '</b> to <b>' + fmt(editing, v) + '</b>. ' + moved(editing, v).words
+  }
+  function keep() {
+    var v = Number(document.getElementById('edin').value)
+    if (refusal(editing, v) || v === V[editing]) return
+    last = { k: editing, from: V[editing], words: META[editing].name.charAt(0).toUpperCase() + META[editing].name.slice(1) + ' went from ' + fmt(editing, V[editing]) + ' to ' + fmt(editing, v) + '. ' + moved(editing, v).words }
+    V[editing] = v; editing = null; draw()
   }
   draw()
 })()
