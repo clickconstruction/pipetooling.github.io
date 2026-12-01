@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
@@ -30,6 +30,9 @@ import { openSigningCode, readSigningCode } from '../lib/contracts/signingCodePa
  * name. A code that does not work says *This code has ended* and nothing else. Opened on our own phone to hand over
  * (`&inperson=1`), it says whose phone it is and carries the mark on to the signing page.
  *
+ * Each box has a label of its own, tied to it by id, so a screen reader says *Your full name* and not the hint and
+ * the refusal with it (finding 721). The hint and a refusal are what the box is described by.
+ *
  * The words and the handling of each answer are `lib/contracts/signingCodePage.ts`.
  */
 
@@ -45,6 +48,9 @@ const go: CSSProperties = { minHeight: 48, padding: '0.6rem 1rem', border: '1px 
 const goDead: CSSProperties = { ...go, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
 const langPress: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 0.75rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }
 
+/** The ids of what says more about a box, for `aria-describedby`: the ones that are drawn, in reading order. */
+const described = (...ids: Array<string | null>): string | undefined => ids.filter(Boolean).join(' ') || undefined
+
 /** A refusal the page words itself, in the page's language. */
 type Said = 'signed' | 'full' | 'notReady' | 'slow'
 
@@ -55,6 +61,8 @@ export default function SigningCodePage() {
   const inPerson = codeInPersonFromSearch(search)
   const [lang, setLang] = useState<CodeLang>('en')
   const words = CODE_PAGE_WORDS[lang]
+  /** Each box is named by a label of its own, so a screen reader says the box's name and nothing else (finding 721). */
+  const ids = useId()
 
   /** Where the first read landed. Null while it is under way. */
   const [load, setLoad] = useState<CodeLoad | null>(null)
@@ -196,59 +204,63 @@ export default function SigningCodePage() {
       </div>
       <p style={{ margin: 0, color: 'var(--text-700)' }}>{words.first}</p>
 
-      <label style={label}>
-        {words.name}
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete={fill('name')} autoCapitalize="words" maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'name')} style={codeBoxIsMarked(marked, 'name') ? boxWrong : box} />
+      <div style={label}>
+        <label htmlFor={`${ids}-name`}>{words.name}</label>
+        <input id={`${ids}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete={fill('name')} autoCapitalize="words" maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'name')} aria-describedby={marked === 'name' ? `${ids}-name-wrong` : undefined} style={codeBoxIsMarked(marked, 'name') ? boxWrong : box} />
         {marked === 'name' ? (
-          <span role="alert" style={wrong}>
+          <span id={`${ids}-name-wrong`} role="alert" style={wrong}>
             {words.box.name}
           </span>
         ) : null}
-      </label>
+      </div>
 
-      <label style={label}>
-        {words.company}
-        <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} style={box} />
-        <span style={hint}>{words.companyHint}</span>
-      </label>
+      <div style={label}>
+        <label htmlFor={`${ids}-company`}>{words.company}</label>
+        <input id={`${ids}-company`} value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} aria-describedby={`${ids}-company-hint`} style={box} />
+        <span id={`${ids}-company-hint`} style={hint}>
+          {words.companyHint}
+        </span>
+      </div>
 
       {facts.asksTitle || marked === 'title' ? (
-        <label style={label}>
-          {words.title}
-          <input value={title} onChange={(e) => setTitle(e.target.value)} autoComplete={fill('organization-title')} maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'title')} style={codeBoxIsMarked(marked, 'title') ? boxWrong : box} />
+        <div style={label}>
+          <label htmlFor={`${ids}-title`}>{words.title}</label>
+          <input id={`${ids}-title`} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete={fill('organization-title')} maxLength={200} aria-invalid={codeBoxIsMarked(marked, 'title')} aria-describedby={marked === 'title' ? `${ids}-title-wrong` : undefined} style={codeBoxIsMarked(marked, 'title') ? boxWrong : box} />
           {marked === 'title' ? (
-            <span role="alert" style={wrong}>
+            <span id={`${ids}-title-wrong`} role="alert" style={wrong}>
               {words.box.title}
             </span>
           ) : null}
-        </label>
+        </div>
       ) : null}
 
-      <label style={label}>
-        {words.email}
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={codeBoxIsMarked(marked, 'email')} style={codeBoxIsMarked(marked, 'email') ? boxWrong : box} />
+      <div style={label}>
+        <label htmlFor={`${ids}-email`}>{words.email}</label>
+        <input id={`${ids}-email`} value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={codeBoxIsMarked(marked, 'email')} aria-describedby={described(marked === 'email' ? `${ids}-email-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-reach-hint`)} style={codeBoxIsMarked(marked, 'email') ? boxWrong : box} />
         {marked === 'email' ? (
-          <span role="alert" style={wrong}>
+          <span id={`${ids}-email-wrong`} role="alert" style={wrong}>
             {words.box.email}
           </span>
         ) : null}
-      </label>
+      </div>
 
-      <label style={label}>
-        {words.mobile}
-        <input value={mobile} onChange={(e) => setMobile(e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={codeBoxIsMarked(marked, 'mobile')} style={codeBoxIsMarked(marked, 'mobile') ? boxWrong : box} />
+      <div style={label}>
+        <label htmlFor={`${ids}-mobile`}>{words.mobile}</label>
+        <input id={`${ids}-mobile`} value={mobile} onChange={(e) => setMobile(e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={codeBoxIsMarked(marked, 'mobile')} aria-describedby={described(marked === 'mobile' ? `${ids}-mobile-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-reach-hint`)} style={codeBoxIsMarked(marked, 'mobile') ? boxWrong : box} />
         {marked === 'mobile' ? (
-          <span role="alert" style={wrong}>
+          <span id={`${ids}-mobile-wrong`} role="alert" style={wrong}>
             {words.box.mobile}
           </span>
         ) : null}
         {marked === 'reach' ? (
-          <span role="alert" style={wrong}>
+          <span id={`${ids}-reach-wrong`} role="alert" style={wrong}>
             {words.box.reach}
           </span>
         ) : null}
-        <span style={hint}>{words.reachHint}</span>
-      </label>
+        <span id={`${ids}-reach-hint`} style={hint}>
+          {words.reachHint}
+        </span>
+      </div>
 
       {saidWords ? (
         <p role="alert" data-testid="signing-code-note" style={wrong}>
