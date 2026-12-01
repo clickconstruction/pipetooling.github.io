@@ -22,8 +22,9 @@
  * Pure: Payoffs' rows and a filing deadline by job in, the four lists out.
  */
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
+import { countedLabel } from '../batchWords'
 import { LIEN_SUIT_COUNSEL_LEAD_DAYS, suitDeadlineFor } from './lienDeadlines'
-import type { LienPayoffRow } from './lienPayoff'
+import { LIEN_PAYOFF_WORDS, type LienPayoffRow } from './lienPayoff'
 
 export type LienFlowBin = 'in_place' | 'paid' | 'released' | 'lapsed'
 
@@ -61,7 +62,14 @@ export type LienFlow = {
   inPlaceFoot: string
   /** The line under *Lien released*; '' with none. */
   releasedFoot: string
+  /** Paid liens whose release is owed now: Payoffs' stop `release`. The count on *Make N release ›*. */
+  toRelease: number
+  /** Released liens whose stamped copy has not gone out. The count on *Mail N copy ›*. */
+  copiesToMail: number
 }
+
+const RELEASE_OWED = 'release owed'
+const COPY_TO_MAIL = 'copy to mail'
 
 const daysWords = (n: number): string => (n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'}`)
 
@@ -72,7 +80,7 @@ function paidNote(row: Pick<LienPayoffRow, 'step'>): string {
     case 'county':
       return 'at the county'
     default:
-      return 'release owed'
+      return RELEASE_OWED
   }
 }
 
@@ -92,7 +100,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
         releasedOlder += 1
         continue
       }
-      released.push({ ...base, bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: row.step.copiesOwed ? 'copy to mail' : '' })
+      released.push({ ...base, bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: row.step.copiesOwed ? COPY_TO_MAIL : '' })
       continue
     }
     if (row.step.step !== 'money') {
@@ -119,13 +127,32 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   const next = placed.find((l) => l.suitYmd)
   const counsel = placed.filter((l) => l.daysLeft != null && l.daysLeft <= LIEN_SUIT_AMBER_DAYS).length
   const kept = onePerJob(released, byNumber)
+  const waiting = onePerJob(paid, byNumber)
   return {
     inPlace: placed,
-    paid: onePerJob(paid, byNumber),
+    paid: waiting,
+    toRelease: waiting.filter((l) => l.note === RELEASE_OWED).length,
+    copiesToMail: kept.filter((l) => l.note === COPY_TO_MAIL).length,
     released: kept,
     lapsed: onePerJob(lapsed, byDay),
     releasedOlder,
     inPlaceFoot: next ? `Next suit day ${formatYmdMonthDay(next.suitYmd!)}${counsel > 0 ? ` · counsel is due on ${counsel}` : ''}` : '',
     releasedFoot: kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
   }
+}
+
+/** One press a bin past the filing (v2.9142): the next act its liens share. Every one opens Payoffs, where the act is done lien by lien. */
+export type LienFlowPress = { bin: Exclude<LienFlowBin, 'lapsed'>; label: string; title: string; /** A door, not a task: no lit edge on the bin. */ quiet: boolean }
+
+/**
+ * The presses the three bins carry, each named for what it does with its count. *Lien in place* has today's Payoffs
+ * door, **Someone paid ›**, while it holds a lien. *Paid awaiting release* says how many releases are owed now.
+ * *Lien released* says how many stamped copies are still to mail. A bin with nothing to do has no press.
+ */
+export function lienFlowPresses(flow: Pick<LienFlow, 'inPlace' | 'toRelease' | 'copiesToMail'>): LienFlowPress[] {
+  const out: LienFlowPress[] = []
+  if (flow.inPlace.length > 0) out.push({ bin: 'in_place', label: LIEN_PAYOFF_WORDS.open, title: 'Open Payoffs to record a payment on a filed lien', quiet: true })
+  if (flow.toRelease > 0) out.push({ bin: 'paid', label: `${countedLabel('Make', flow.toRelease, 'release')} ›`, title: 'Open Payoffs, where each paid lien has its own press to make the release', quiet: false })
+  if (flow.copiesToMail > 0) out.push({ bin: 'released', label: `${countedLabel('Mail', flow.copiesToMail, ['copy', 'copies'])} ›`, title: 'Open Payoffs to record the day each release’s stamped copy went out', quiet: false })
+  return out
 }

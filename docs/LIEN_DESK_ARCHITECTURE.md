@@ -246,6 +246,7 @@ last_updated: 2026-11-30
 > `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
 > `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
 > with `liens` absent none of the three is drawn.
+> Since v2.9142 each of the three bins has one press: `lienFlowPresses` in `lienInPlace.ts` names it with its count (*Someone paid ›*, *Make N release ›* over `toRelease`, *Mail N copy ›* over `copiesToMail`), `LienDesk.tsx` puts it on the bin through `boardBinPress` (`data-lien-board-payoffs`), and every one calls `onOpenPayoffs`, which raises `LienPayoffs`'s `openSignal` on the page.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;
