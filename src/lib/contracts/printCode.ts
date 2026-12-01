@@ -296,19 +296,14 @@ export function printCodeLineWords(line: PrintCodeLine): string {
 export const PRINT_CODE_FULL_WORDS = 'It has made every paper it may. End it and make a new one for anyone else.'
 
 /**
- * Whether the person signed in can end a line's code, and why not. The function ends a code for whoever made it and
- * for nobody else, so another person's line names its maker.
+ * The confirm before a printed code is ended. Its button names the act. Any of the four roles that send a paper may
+ * end any printed code (the card's call 28), so the confirm for a code someone else made names its maker first.
  */
-export function printCodeEndHold(line: Pick<PrintCodeLine, 'mine' | 'madeBy'>): string | null {
-  if (line.mine) return null
-  return line.madeBy ? `Only ${line.madeBy} can end this code.` : 'Only the person who made this code can end it.'
-}
-
-/** The confirm before a printed code is ended. Its button names the act. */
-export function printCodeEndConfirm(line: Pick<PrintCodeLine, 'paper' | 'site'>): { title: string; message: string; confirmLabel: string; danger: true } {
+export function printCodeEndConfirm(line: Pick<PrintCodeLine, 'paper' | 'site' | 'mine' | 'madeBy'>): { title: string; message: string; confirmLabel: string; danger: true } {
+  const whose = !line.mine && line.madeBy ? `${line.madeBy} made this code. ` : ''
   return {
     title: `End the printed code: ${line.paper}`,
-    message: `${line.site === PRINT_CODE_NO_SITE ? 'Every printed sheet of this code stops working.' : `Every printed sheet of this code for ${line.site} stops working.`} Anyone who already typed in keeps their own signing link. It cannot be undone, so take the sheets down.`,
+    message: `${whose}${line.site === PRINT_CODE_NO_SITE ? 'Every printed sheet of this code stops working.' : `Every printed sheet of this code for ${line.site} stops working.`} Anyone who already typed in keeps their own signing link. It cannot be undone, so take the sheets down.`,
     confirmLabel: 'End the code',
     danger: true,
   }

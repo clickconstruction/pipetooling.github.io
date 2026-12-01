@@ -120,8 +120,9 @@ describe('PrintCodesSection', () => {
     expect(lines).toHaveLength(2)
     expect(lines[0]!.textContent).toContain('Site secrecy agreement')
     expect(lines[0]!.textContent).toContain('Works through Dec 31, 2097. 3 of 25 papers made. Made by Lena Park.')
-    expect(lines[0]!.textContent).toContain('Only Lena Park can end this code.')
-    expect(within(lines[0]!).queryByRole('button')).toBeNull()
+    // Any of the four roles may end any printed code (call 28): another person's line has the press too.
+    expect(lines[0]!.textContent).not.toContain('can end this code')
+    expect(within(lines[0]!).getByRole('button', { name: 'End the printed code for Site secrecy agreement' })).toBeTruthy()
     expect(lines[1]!.textContent).toContain('Made by you.')
     expect(within(lines[1]!).getByRole('button', { name: 'End the printed code for Site secrecy agreement' })).toBeTruthy()
   })
@@ -230,5 +231,17 @@ describe('PrintCodesSection', () => {
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Which site is the code for?' })).getByRole('button', { name: 'Close the picker' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(seen.props).toHaveLength(0)
+  })
+
+  it('ends a code someone else made, after a confirm that names its maker', async () => {
+    world.rows = [code({ id: 'hers', shown_by: 'u-lena' })]
+    renderWithProviders(<PrintCodesSection role="controller" site={SITE} io={io} />)
+    const line = await screen.findByTestId('print-code-line')
+    fireEvent.click(within(line).getByRole('button', { name: 'End the printed code for Site secrecy agreement' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain('Lena Park made this code.')
+    fireEvent.click(within(confirm).getByRole('button', { name: 'End the code' }))
+    await waitFor(() => expect(world.ended).toEqual(['hers']))
+    await waitFor(() => expect(screen.queryByTestId('print-code-line')).toBeNull())
   })
 })
