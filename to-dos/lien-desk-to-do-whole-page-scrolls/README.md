@@ -2,7 +2,7 @@
 name: "Lien desk To do: the whole page scrolls, on a tall screen too"
 number: 462
 group: ready
-status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · the owner's answer to the one call the same day, the Payoffs line and the tab row stay · nothing built
 summary: >
   On a tall screen the Lien desk's To do view holds the Board in place and scrolls only the list
   under it. The owner does not like this and wants to scroll the whole page with nothing locked at
@@ -10,11 +10,11 @@ summary: >
   laptop already scrolls the Board and the list as one page. Only a window about 1,460 px tall or
   taller holds the Board, so the biggest screens get the smallest list. The pick is one page on
   every screen. The parts are built and in use on shorter screens. The same look found a second
-  fault: the window itself moves 56 px on every view of the desk.
+  fault: the window itself moves 56 px on every view of the desk. The owner answered the one call
+  the same day: the Payoffs line and the tab row stay at the top. No call is open.
 next: Step 1. `lienDoNowFrame` answers one page on a computer of any height, so the Board scrolls away with the list on a tall screen as it does on a laptop.
-ask: owner · decide · When To do scrolls as one page, do the Payoffs line and the tab row stay at the top, or scroll away too?
 size: S as a train of three (S · XS · S)
-blocker: Nothing. One call is open. Its pick is drawn, and a build on the pick goes back with one revert.
+blocker: Nothing. The one call is answered.
 opinion: build — the rule that holds the Board helps no screen today, and what replaces it is already built and used on every laptop
 ---
 
@@ -66,7 +66,7 @@ The guide says the rule out loud. [`read-the-board-on-the-lien-desk.md`](../../s
 
 1. **Today, on a tall screen.** The Board is held and the rows move in a strip.
 2. **The pick.** To do is one page. The Board leaves as the list comes up. The find box stays at the top with the Board's numbers and **↑ The Board**.
-3. **The other answer.** The whole window scrolls. The app's bar, Payoffs and the tab row leave too.
+3. **The other answer, set aside.** The whole window scrolls. The app's bar, Payoffs and the tab row leave too.
 
 A table under them sets the three side by side.
 
@@ -77,7 +77,7 @@ A table under them sets the three side by side.
 - The Board, the *This run* line and the rows scroll together inside the frame. Nothing else in the frame scrolls.
 - The find box stays at the top of the frame (`LienDoNowBar`). Once the Board has left it shows the Board's numbers as presses, the two prints in short form, and **↑ The Board**.
 - A pressed bin or tile brings the list up under the find box (`lienDoNowListTop`).
-- The app's bar, the Payoffs line and the tab row stay where they are. This is the open call below.
+- The app's bar, the Payoffs line and the tab row stay where they are. The owner said so on 2026-12-01, below.
 
 A phone is not changed. It has been one page since v2.7196.
 
@@ -89,16 +89,19 @@ Five answers were weighed.
 - **Keep the rule and raise the line.** Hold the Board only where the list keeps half the frame, say. No screen in the office would qualify, so it is the pick with a dead branch left in. And the owner did not ask for a bigger strip. He asked for nothing locked.
 - **A press that folds the Board to its four tiles.** The Lien window got *Hide the steps* this way (v2.9088). It gives the list room, and it keeps a locked top, which is what the owner does not like. It is one more control to learn. It could be a card of its own if the Board is ever wanted in view while reading rows.
 - **The Board beside the list on a wide screen.** The Board's two columns already take the width. Its bins would have to become one column, which is the stacked Board a tablet draws, about twice as tall.
-- **The whole window scrolls.** The mock-up's third window. It is the plainest reading of *scroll down the entire page*. It loses on three counts. The tab row leaves the screen, and it is the way to **Date**, **Paper** and **Job**. Those three views each fill the window with two panes that scroll by themselves, so the page's height rule would have to differ by view, and the place a reader stood would jump on every switch. And every part that reads the frame as its scroller would have to read the window: the find box's bar, the pressed bin, the row's hover card, a phone's pinned line. It is a medium piece of work where the pick is a small one. It stays open as the call below.
+- **The whole window scrolls.** The mock-up's third window. It is the plainest reading of *scroll down the entire page*. It loses on three counts. The tab row leaves the screen, and it is the way to **Date**, **Paper** and **Job**. Those three views each fill the window with two panes that scroll by themselves, so the page's height rule would have to differ by view, and the place a reader stood would jump on every switch. And every part that reads the frame as its scroller would have to read the window: the find box's bar, the pressed bin, the row's hover card, a phone's pinned line. It is a medium piece of work where the pick is a small one. The owner's answer below set it aside.
 
 One thing the pick changes that is easy to miss. On a tall screen a pressed bin narrows the list in place today, since the list is in view. With one page a pressed bin also scrolls the Board away, as on a laptop. On a screen tall enough to show the Board and the first rows together that jump may not be wanted. Whoever builds step 1 should look at it on a tall window. The pick: bring the list up only when under 320 px of it is in view at the press.
 
-## The call that is open
+## The call, answered
 
-**When To do scrolls as one page, do the app's bar, the Payoffs line and the tab row stay at the top?**
+One call was put to the owner on 2026-12-01, after the mock-up: *When To do scrolls as one page, do the Payoffs line and the tab row stay at the top?* The two answers offered were *They stay*, the pick, and *Scroll them too*.
 
-- **They stay. The pick.** They take 161 px of 1,590 on the owner's screen. The tabs stay one press away. A laptop works this way today.
-- **They scroll away too.** The third window of the mock-up. It adds a step 4 to the plan (M). Steps 1 to 3 are the same either way, so nothing waits on this call.
+The owner's answer the same day:
+
+> They stay
+
+So the Payoffs line and the tab row keep their place, and the app's bar above them with them. They take the first 161 px of 1,590 on the owner's screen. The tabs stay one press away. A laptop works this way today. The mock-up's third window, the whole window scrolling, is set aside.
 
 ## A second fault: the window itself moves
 
@@ -137,7 +140,8 @@ Smallest first. Each step is one pull request with its release note and its frag
 1. **One page on every screen (S).** The kernel, its tests, the render test, the map's sentence and the guide's two sentences. Look at a pressed bin on a tall window and build the pick above if the jump reads badly.
 2. **The window stays still (XS).** The page's height takes off the main area's foot pad. A render test cannot see layout, so the proof is the measurement in *How to verify*.
 3. **Take out what step 1 left unused (S).** `PINNED`, `LienDoNowRoom`, `lienDoNowListRoom`, `LIEN_DO_NOW_MIN_LIST_PX`, `useLienDoNowRoom.ts` and the `scrolls` prop, with their tests and the map's lines. Wait until the owner has used step 1 for a few days, so that step 1 still goes back with one revert until then.
-4. **Only if the open call is answered *they scroll away too* (M).** The To do view scrolls the window. It needs a height rule by view, every reader of the frame's scroller moved to the window, and a walk of all four views.
+
+There is no step 4. Scrolling the whole window was the other answer to the call, and the owner's answer set it aside.
 
 ## How to verify
 
