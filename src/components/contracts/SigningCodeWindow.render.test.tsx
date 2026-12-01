@@ -275,6 +275,22 @@ describe('the list under the code', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
   })
 
+  it('keeps a line’s name when the paper is signed, and adds the signature’s name when it differs (finding 743)', async () => {
+    world.papers = [row({ id: 'p1', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    const line = await screen.findByTestId('signing-code-line')
+    expect(within(line).getByText('Omar Reyes')).toBeTruthy()
+    expect(screen.queryByTestId('signing-code-signed-as')).toBeNull()
+    // He signs as O. J. Reyes: the line is still his by the name he typed in, and says how he signed.
+    world.papers = [{ ...world.papers[0]!, status: 'signed', signer_printed_name: 'O. J. Reyes', signer_consented_at: '2026-11-30T20:21:00Z' }]
+    await waitFor(() => expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('signed'))
+    expect(within(screen.getByTestId('signing-code-line')).getByText('Omar Reyes').tagName).toBe('B')
+    expect(screen.getByTestId('signing-code-signed-as').textContent).toBe('signed as O. J. Reyes')
+    // The press names the person by the line's own name.
+    expect(screen.getByRole('button', { name: 'I saw Omar Reyes sign' })).toBeTruthy()
+  })
+
   it('keeps who saw them sign, at one press that names its count', async () => {
     world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' })]
     open()
