@@ -10,7 +10,7 @@ import {
   canSendPartyPapers,
   contactIsOfParty,
   PAPER_EMAIL_DID_NOT_GO_WORDS,
-  paperEmailDidNotGo,
+  paperEmailDidNotGo, paperLinkMadeByHand,
   papersOfParty,
   partyContactIds,
   partyPaperCountWords,
@@ -153,6 +153,21 @@ describe('what a line says', () => {
     expect(plainSentence(l.day)).toBe('Sent Nov 16')
     expect(l.opens).toBe(false)
     expect(partyPaperLine(paper('a', { signer_last_viewed_at: '2026-11-17T10:00:00Z' }), new Set(), TODAY).state.words).toBe('viewed, not signed')
+  })
+
+  it('reads Made for its day on a paper whose link was made by hand with nothing emailed, and its state is as any waiting paper’s (finding 692)', () => {
+    const byHand = paper('a', { link_made_at: '2026-11-16T15:00:05Z' })
+    expect(paperLinkMadeByHand(byHand)).toBe(true)
+    const l = partyPaperLine(byHand, new Set(), TODAY)
+    expect(plainSentence(l.day)).toBe('Made Nov 16')
+    expect(l.state).toEqual({ words: 'never opened', tone: 'waiting' })
+    // Opened since: still made, not sent, and the state says viewed.
+    const opened = partyPaperLine(paper('a', { link_made_at: '2026-11-16T15:00:05Z', signer_last_viewed_at: '2026-11-16T16:00:00Z' }), new Set(), TODAY)
+    expect(plainSentence(opened.day)).toBe('Made Nov 16')
+    expect(opened.state.words).toBe('viewed, not signed')
+    // An email went since, which clears the mark: Sent. A signed paper says Signed.
+    expect(plainSentence(partyPaperLine(paper('a', { link_made_at: null }), new Set(), TODAY).day)).toBe('Sent Nov 16')
+    expect(paperLinkMadeByHand(paper('a', { status: 'signed', link_made_at: '2026-11-16T15:00:05Z' }))).toBe(false)
   })
 
   it('says the email did not go, and Made for its day, on a paper nobody was written to (finding 645)', () => {
