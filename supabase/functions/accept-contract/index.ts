@@ -362,6 +362,9 @@ serve(async (req) => {
     const todayYmd = todayYmdInAppTz()
 
     const inPerson = body.inPerson === true
+    // The link stays on the signed row (finding 698): its hash and its end are left as they stand. So the link opened
+    // again reads that the paper is signed, and a signature sent twice answers `alreadySigned`, where an emptied hash
+    // read as a dead link. Nothing signs twice: the write below takes only a row that is still out.
     const basePayload = hasSig
       ? {
           status: 'signed' as const,
@@ -371,8 +374,6 @@ serve(async (req) => {
           signer_user_agent: ua,
           signer_printed_name: printedName,
           signer_signature_storage_path: storagePath,
-          public_token_hash: null,
-          public_token_expires_at: null,
         }
       : {
           status: 'signed' as const,
@@ -382,8 +383,6 @@ serve(async (req) => {
           signer_user_agent: ua,
           signer_printed_name: printedName,
           signer_signature_storage_path: null,
-          public_token_hash: null,
-          public_token_expires_at: null,
         }
     const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate, ...blankUpdate }
 
