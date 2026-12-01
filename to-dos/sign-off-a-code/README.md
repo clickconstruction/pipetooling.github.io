@@ -13,10 +13,10 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Step 7, the notice picks and the Needs you line. Then the looks on the live site of steps 4 to 6 that the first run of 2026-11-30 did not make.
+next: Step 7a's deploys of signing-code and accept-contract, then the press that emails a signed copy (call 15). Then the looks on the live site of steps 4 to 7 that are not made yet.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
-blocker: None. The calls are answered. Finding 698 owes a deploy of accept-contract, and step 7 two deploys.
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7a's two deploys and the signed-copy press (S)
+blocker: None. Step 7a owes deploys of signing-code and accept-contract.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082
 ---
@@ -357,4 +357,6 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 **Answered 2026-12-01 (UTC), by the person in run 16's managing session:** "Yes, every pick on every sheet". The picks of step 7 that this settles: a person's pick is kept on the code's own row and the next code opens on it; the push can be turned off; the text pick is grey and step 7 sends no text; a link made by hand with no code keeps the push and the email; the email goes in the push's place when no device takes it; a pick changed while the code shows holds for every signature after it; and the Needs you line is one line a code, only when something happened after the code ended, leaving three days after.
 
-Step 7b, the Needs you line, is not built.
+- **Step 7b, v2.9123.** A **Signing code** line under Needs you for whoever showed a code and walked off. It says who signed after the code ended, stays three days and opens Agreements. Needs you holds one line a kind, so several codes are added up into one line. Client only.
+
+**Answered 2026-12-01 (UTC), call N1, by the person in run 16's managing session:** "Needs you: one line per kind as built". So one line for all of a person's codes stands, where the pick above said one line a code.
