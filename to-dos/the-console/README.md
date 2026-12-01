@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · nothing built
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · nothing built
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -58,6 +58,10 @@ Then, once Prospects, Hires and Subs were drawn:
 
 > can we expand the market section the same way?
 
+Asked then, *Expand Sales, Build, Bill and Collect the same way now?*, his answer:
+
+> Yes, all four
+
 So this card is both: the three tabs, and the Console's own page. Nothing is built.
 
 ## The mock-up
@@ -70,13 +74,14 @@ So this card is both: the three tabs, and the Console's own page. Nothing is bui
 
 - **The bands are the Bridge's five steps,** Market, Sales, Build, Bill and Collect, in the Bridge's order and by the Bridge's names (`STAGE_ORDER` and `STAGE_META` in `src/lib/bridge/stageFlow.ts`). Prospects stands in front of them, since the owner's chain starts there and the Bridge's does not. Hires and Subs are two more bands, side roads that join at Build.
 - **Each band says what the Bridge says of it:** its dollars a week, and which one is the narrowest step. That band is red, as it is on the Bridge. So the two pages never disagree on where the company is stuck.
-- **Inside a band are its steps,** in the order the work moves. The mock-up draws thirty-one. They are listed below.
+- **Inside a band are its steps,** in the order the work moves. The mock-up draws forty-eight. They are listed below.
 - **Each step has two sides.** On the left, what waits on a robot. On the right, what waits on a person. A line down the middle joins the steps.
 - **A side says four things:** how many wait, what they are in plain words, how long the oldest has waited or how long the line takes to clear, and a bar that sets this line against the fullest one on its side. So the eye finds the load before it reads a word.
 - **A robot's side also says its state:** *Running*, *In line*, *Stopped*, or *Waiting on a person*.
 - **A person's side has one press,** named for the page it opens, where the work is done.
 - **A hand-off is drawn where it happens.** When a robot finishes work that a person must check, or stops on something only a person can fix, the robot's side says so with an arrow, and the same things are counted on the person's side. That is the owner's *backlog that needs compute or human interaction*.
 - **A side with nothing on it says so,** quietly, so a reader can tell *no robot does this step* from *the robot has caught up*.
+- **A band folds to one line.** A press on its bar hides its steps and keeps its two totals, so a folded page is the whole chain on one screen. Two presses above the chart fold or open every band. The device remembers.
 - **Three tiles stand above the chart:** everything in line for robots, everything waiting on people, and where it is stuck, in the Bridge's own words.
 - **The Console writes nothing in its first form.** It reads, and each press opens the page that does the work.
 
@@ -127,6 +132,18 @@ On the Bridge, Market is what is asked of us: the bids GCs open with us and the 
 
 What the band leaves to the Market desk: the strip of asks by week, the book's row for each GC, and the two verdicts. The Console says where the work waits. The desk says whether enough is being asked.
 
+## Sales, Build, Bill and Collect, the same way
+
+Each band opens with one line of what the Bridge's desk behind that step already knows, and then follows the work. The line opens the desk. The desks are read, never changed.
+
+**Sales.** The top line is the Sales desk's: how many bids and estimates wait on an answer, what they ask, what they are worth at each asker's own win rate, and the one call that protects the most this week (`src/lib/bridge/sales/salesDesk.ts`). Seven steps: send the bid, chase the answer, record the answer, the estimate's wait for a yes, sign the paper, make it a job, open the supply-house account. Two of them are easy to miss today. A bid past its answer day with no word still counts as live until someone marks it. And a bid marked won feeds Build only once it is a job with an account at the supply house.
+
+**Build.** The top line is the Build desk's: the open jobs, and how many moved, took hours and moved nothing, sat with nobody on them, or wait with a reason, over the last 14 days (`BuildDeskGroup` in `src/lib/bridge/build/buildDesk.ts`). It also says how many jobs have no percent, since the Bridge reads each of those as half done. Eight steps: put a crew on it, crew it or say why it waits, clear what it waits on, submittals, do the work, file the day's photos, say how far along, approve the hours. *Clear what it waits on* reads the six reasons a job can wait (`buildWaits.ts`), so the side can say *2 on materials, 1 on an inspection*.
+
+**Bill.** The top line is the Bill desk's scorecard: the share of bills that went out the day the work finished, and what a week of sitting costs (`src/lib/bridge/bill/billDesk.ts`). Six steps: price the work, bill the day it finishes, bill what was missed, GC review, send the bill, supply-house bills. Three of them are the Bill desk's four leaks, which no other page shows alone: a job with hours and no price, a job at 100% with nothing billed or a remainder behind a part-bill, and a bill marked billed by hand with no send on file.
+
+**Collect.** The top line is the Collect desk's pile: what is owed, and how many bills are not due, late, doubtful, promised, broken or in collections, each by its payer's own pace (`CollectBillState` in `src/lib/bridge/collect/collectPile.ts`). Eight steps: send the statement, make the call, hold them to their word, lien notice, file the lien, match the bank, a check comes back, release the lien. The Lien desk's one count is split by paper here, notices and liens, since they are two steps of the chain with different days.
+
 ## The chain, as drawn
 
 A first reading of the chain, for the owner to correct. The last column says whether the app holds the count today.
@@ -147,8 +164,12 @@ Found by a search of the code on 2026-12-01. Check each source before building o
 | Market | The robot's own bid | bids in line for a twin's blind bid (`twin_shadow_runs`, `buildRobotBacklog` in `src/lib/bids/robotBacklog.ts`), and whether the rounds are alive (`robot_agents()`) | robot bids that wait on an audit or stopped on a question (`robotAudits` and `robotBlocked` in `src/lib/needsYouSources.ts`), on `/bids?tab=audits` | both |
 | Market | Estimate for a customer | none | estimates asked for and not sent, on `/estimates` | no count yet |
 | Sales | Send the bid | none | bids priced and not sent | no count yet |
-| Sales | Follow up | the reminders the computer sends (`bid-followup-reminders`) | GCs to call (`useBidFollowupsDue`, `src/lib/bids/callQueue.ts`), on `/bids?tab=bid-board` | people: yes · robots: no count yet |
-| Sales | Win and sign | signing reminders (`job-contract-reminders`, `person-paper-reminders`) | papers sent and not signed, on Documents → Agreements | no count yet |
+| Sales | Chase the answer | the reminders the computer sends (`bid-followup-reminders`) | GCs to call (`useBidFollowupsDue`, `src/lib/bids/callQueue.ts`), on `/bids?tab=call-queue` | people: yes · robots: no count yet |
+| Sales | Record the answer | none | bids past their asker's own answer pace with no word (the Sales desk fades these to nothing at twice the pace, `SALES_AGING_PACE_MULTIPLE`), and losses with no reason (the Sales desk names them), on `/bids?tab=waiting-to-hear` and `why-we-lost` | the Sales desk reads both · no count on a page |
+| Sales | Estimate: wait for the yes | none | estimates sent with no answer (the Sales desk's `awaiting.estimates`), on `/estimates` | people: yes, on the Bridge |
+| Sales | Sign the paper | signing reminders (`job-contract-reminders`, `person-paper-reminders`) | papers sent and not signed (`useJobContractsNudge`), on Documents → Agreements | people: yes · robots: no count yet |
+| Sales | Make it a job | none | bids marked won that have no job | no count yet |
+| Sales | Open the supply-house account | none | won jobs with no supply-house account (`jobAccountsMissingCount` in `src/hooks/useBidBoardScope.ts`), on `/bids?tab=job-accounts` | people: yes |
 | Hires | Identify | the weekly read of the State's roll (`license-roll-pull`) | plumbers on the roll worth a call (`loadRollCounts`: `licensed`, `journeymen`) | the roll's size: yes · what is new since the last look: no count yet |
 | Hires | Decide | none | candidates on Screen, by role (`loadHiringCounts`, `HiringCounts.screen`) | people: yes |
 | Hires | Contact | none | candidates in Interview or on a Try-out (`interview`, `tryout`) | people: yes |
@@ -157,21 +178,34 @@ Found by a search of the code on 2026-12-01. Check each source before building o
 | Subs | Decide | none | companies not yet ranked (`listed` less `ranked`) | people: yes |
 | Subs | Contact | none | companies never called (`listed` less `called`), those who answered, those who wait in Messages | people: yes |
 | Subs | Ours | none | companies who said yes and are not on the bench yet | no count yet: the Overview counts the landed (`landed`, `bench`) |
-| Build | Schedule | none | requests for a crew (`useDispatchInbox`, `dispatch_requests`), on `/schedule-dispatch` | people: yes |
+| Build | Put a crew on it | none | requests for a crew (`useDispatchInbox`, `dispatch_requests`), on `/schedule-dispatch` | people: yes |
+| Build | Crew it, or say why it waits | none | jobs quiet for 14 days with nobody on them (the Build desk's `stalled` group, `BUILD_DESK_DAYS`) | people: yes, on the Build desk |
+| Build | Clear what it waits on | none | jobs waiting with one of six reasons (`job_build_waits`, `BUILD_WAIT_REASONS` in `src/lib/bridge/build/buildWaits.ts`) | people: yes |
 | Build | Submittals | submittal tasks for a twin (`bid_submittal_tasks`, `submittal_robot_liveness`) | submittals that wait on an answer (`useSubmittalsNudge`) | both |
 | Build | Do the work | none | none: the crews out today, as a fact and not a line | not a line |
+| Build | File the day's photos | photos the computer files to each job's folder (`photo-save`, with `filed_at` and `fail_why` on each source) | photos that would not file | to check: the search named the marks, and no page sums them |
+| Build | Say how far along | none | open jobs with a contract and no percent (`buildPctPrompt` in `src/lib/bridge/pctPrompt.ts`), and jobs that took hours and moved nothing (the Build desk's `ate` group) | people: yes, on the Bridge |
 | Build | Approve the hours | none | hours that wait on approval (`count_pending_clock_session_approvals`, `list_typed_hours_waiting`) | people: yes |
-| Bill | Bill the work done | none | jobs ready to bill (`buildReadyToBillStageRows` in `src/lib/jobsStagesBoard.ts`) and GC review (`gc_review_week_status`), on `/jobs?tab=stages` | people: yes |
+| Bill | Price the work | none | jobs with hours and no price (the Bill desk's `no-price` leak) | people: yes, on the Bill desk |
+| Bill | Bill the day it finishes | none | jobs ready to bill, with the days each has sat (`buildReadyToBillStageRows` in `src/lib/jobsStagesBoard.ts`), on `/jobs?tab=stages` | people: yes |
+| Bill | Bill what was missed | none | a job at 100% with nothing billed, and a remainder behind a part-bill (the leaks `never-billed` and `remainder`) | people: yes, on the Bill desk |
+| Bill | GC review | the mail that sends a GC its week | bills that wait on a GC's review (`gc_review_week_status`, `useGcReviewWeekNudge`) | people: yes · robots: to check which mailer's line this is |
+| Bill | Send the bill | none | bills marked billed by hand with no send on file (the leak `hand-marked`) | people: yes, on the Bill desk |
 | Bill | Supply-house bills | bill lines the reader works through every ten minutes (`bill-lines-sweep`, `supply_papers`, `supply_paper_lines`) | bills the reader held for a person (`supply_bill_holds`) | both |
-| Collect | Statements and reminders | the mailers' lines (`gc_statement_email_requests`, `statement_round_email_requests` and their kin, ten rows a pass) | customers to call and promises due (the Collect desk, `list_job_payment_promises`) | both |
-| Collect | Lien notices | notices in the mail, checked each hour (`mail-poll`, `mail_pieces`) | the Lien desk's To do (`lienNextUpCount` in `src/lib/jobs/lienNextUp.ts`) and releases owed (`useLienReleasesOwedNudge`), on `/lien-desk` | both |
+| Collect | Send the statement | the mailers' lines (`gc_statement_email_requests`, `statement_round_email_requests` and their kin, ten rows a pass) | payers whose next move is a statement (`CollectMoveKind` `statement` in `src/lib/bridge/collect/collectMoves.ts`), and a round to approve (`useStatementRoundNudge`) | both |
+| Collect | Make the call | none | payers to call, each with its move and the words to say (the Collect desk, `collectMoves.ts`) | people: yes, on the Collect desk |
+| Collect | Hold them to their word | none | promises broken and promises due today (`collectPile.ts` states `broken` and `promised`, `list_job_payment_promises`) | people: yes |
+| Collect | Lien notice | notices in the mail, checked each hour (`mail-poll`, `mail_pieces`) | the Lien desk's notice rows (`lienNextUpCount` and the rows' `kind` in `src/lib/jobs/lienNextUp.ts`), on `/lien-desk` | both |
+| Collect | File the lien | none | the Lien desk's affidavit rows, the same reader | people: yes |
 | Collect | Match the bank | bank reads (`sync-mercury-transactions`, `mercury_reconcile_runs`) | payments with no job (`useArBankUnallocatedCount`), on `/banking` | both |
+| Collect | A check comes back | the hourly look for a returned check (`ar-returned-checks-hourly`, `mercury_bank_return_notices`) | returned checks nobody has answered | robots: yes · people: to check |
+| Collect | Release the lien | none | releases owed on paid liens (`useLienReleasesOwedNudge`, `src/lib/jobs/lienPayoffIo.ts`) | people: yes |
 
 Three things the search turned up that shape the build:
 
 - **Most of the people's side exists, a page at a time.** The Dashboard's *Needs you* card already gathers many of these counts (`NEEDS_YOU_SOURCES`, `useNeedsYouInputs`). It lists them by urgency for one login. The Console sets the same counts in the order the work flows, for the whole company.
 - **No page shows the computer's timed work as a whole.** Each mailer keeps its own table of what is in line. Nothing reads the scheduler's own record of what ran and what failed, so *Stopped* has no source yet for most of the timed work. Two robots do have one: the twins, by their heartbeats (`robot_agents()`), and the permit read, by `permit_pulls`. The permit read's log is the pattern for the rest: one row a run, with what it saw and its error.
-- **No robot works Contact, Ours, Send the bid, Schedule, the hours or the billing, and none works Subs at all.** The Console will show those sides empty. That is a finding the page is for, not a gap in the page.
+- **No robot works Contact, Ours, the sending of a bid, the crewing of a job, the hours or the billing itself, and none works Subs at all.** The Console will show those sides empty. That is a finding the page is for, not a gap in the page.
 
 ## The row of three tabs
 
@@ -204,17 +238,16 @@ Nothing else on the Bridge or the Punch list changes. The owner's words are that
 **For the Console,** five other shapes were weighed.
 
 - **Six bands and no steps inside them.** It is the shortest page, and it matches the Bridge one for one. It loses because a band's two sides would each be a sum of unlike things: *31 waiting in Sales* tells nobody what to do. The owner asked what needs to be done to move things forward, and that is a step.
-- **The chart running left to right,** as the Bridge's strip of pipe does. Thirty-one steps do not fit across a screen, so it would scroll sideways, and a phone could not draw it. The owner asked for one long chart.
+- **The chart running left to right,** as the Bridge's strip of pipe does. Forty-eight steps do not fit across a screen, so it would scroll sideways, and a phone could not draw it. The owner asked for one long chart.
 - **A table,** one row a step, with no line and no bands. It is easy to build and scan. It loses the one thing a flowchart says, that work moves from each step to the next and piles up in front of the slow one.
 - **Dollars on every side,** as the Bridge speaks. Most of what waits has no dollar on it: a list to read, a time card, a paper to sign. The Console counts things and how long they have waited. A band still says the Bridge's dollars a week.
 - **A board the reader drags work across.** That is a tool for doing the work, and each step has its own page for that. The Console's job is to show where to go.
 
-Five things were left out of the first form on purpose.
+Four things were left out of the first form on purpose.
 
 - **Presses that act:** *Run this line now*, *Stop the robots*. The robots' own page has them. They can come once the page is trusted to read right.
 - **A history:** how each line has grown or shrunk this week. It needs a daily record, and the first form keeps none.
 - **Who:** a person's side split by which person. Several sources can say who, and several cannot.
-- **Folding a band to one line.** With thirty-one steps the page is long. A fold that keeps a band's two totals is the first thing to add if the length gets in the way.
 - **A count on the Console's tab.** It is worth having once the page exists: the number of robot lines that are stopped is the one count that asks for a press.
 
 **For the tabs,** four other shapes were weighed.
@@ -228,13 +261,14 @@ Five things were left out of the first form on purpose.
 
 None holds up steps 1 to 3. Each pick is client only and goes back with one revert.
 
-1. **Are the thirty-one steps the chain?** The pick is the list above. This is the card's `ask`: the owner knows the chain, and the list is a first reading of it.
+1. **Are the forty-eight steps the chain?** The pick is the list above. This is the card's `ask`: the owner knows the chain, and the list is a first reading of it.
 2. **Which side is on the left.** The pick: robots on the left, people on the right. The right side holds the presses, and a hand reaches the right edge of a phone first.
 3. **What counts as a robot.** The pick: the digital twins and the computer's timed work, in one column. The other answer is two columns for them, which makes three with people.
 4. **Who opens the Console.** The pick: the owner and a dev, as the Bridge. The office may want it later. Then a person's side should show only the pages that login can open.
 5. **When the third tab appears.** Asked on 2026-12-01 and not yet answered. The pick: the row ships with two tabs, and *The Console* joins it with the Console's first screen, step 3. The app's own rule is that an empty page names the next press, and an empty Console has none.
 6. **The name.** The app already has a *Console*: Bids → Robots → Console (`/bids?tab=robot-console`, dev only), with its own entry in `docs/GLOSSARY.md`. The search answers to the word *console* for it. The pick: the new page is *The Console*, and the robots' page is written *Robot console* in full wherever a person reads it. The Console's Market and Sales bands link to it.
 7. **Hires and Subs.** Answered on 2026-12-01: *Bands of their own*. They are drawn so, under *Prospects, in the owner's four steps*.
+8. **How the page opens.** With forty-eight steps the open page is long. The pick: every band open the first time, as the owner asked for one long chart, and the device remembers what is folded after that. The other answer: only the Bridge's narrowest step open, the rest folded, so the first screen is the whole chain and where it is stuck.
 
 ## Where it plugs in
 
@@ -254,6 +288,7 @@ The tabs are client only. The Console reads what other pages read, so its people
 | `src/lib/bridge/stageFlow.ts`, `src/lib/bridge/loadBridgeData.ts` | the five steps, their dollars a week and the narrowest one | read by the Console's bands, not changed |
 | `src/lib/prospects/funnelOverview.ts`, `funnelOverviewIo.ts` | the three funnels in four steps, their counts and the ratio between two steps | read by the Prospects, Hires and Subs bands, not changed |
 | `src/lib/bridge/market/marketDesk.ts`, `loadMarketDesk.ts` | the Market desk: who is asking, by GC, in four states | read for the Market band's *who is asking* line, not changed |
+| `src/lib/bridge/sales/salesDesk.ts`, `build/buildDesk.ts`, `build/buildWaits.ts`, `bill/billDesk.ts`, `collect/collectPile.ts`, `collect/collectMoves.ts`, and the loader beside each | the four desks behind the Bridge's Sales, Build, Bill and Collect cards | read for each band's top line and for the steps the table marks *on the desk*, not changed |
 | `permit_pulls`, `supabase/functions/permit-pull/` | each run of the morning permit read, by feed | read for the Identify robot's state. The table opens to a login that may research permits (`user_can_research_permits()`), which step 5 must check for the owner and a dev |
 | `src/App.tsx`, near lines 491 and 514 | the two routes | step 3: the Console's route |
 | `src/lib/search/doors.ts`, `src/lib/settings/devDoors.ts`, `src/lib/roleGate.ts` | the search doors, the list of dev doors, where a refused role lands | step 3: the Console's rows, and *Robot console* by its full name |
@@ -266,7 +301,7 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 1. **The row, with two tabs (S).** The kernel, the row, both pages' first lines, the app's bar, the corner press retired, the docs and the guide. Worth having with no Console at all: it gives the Punch list its way back.
 2. **The chain as a kernel (S).** `consoleChain.ts` and `consoleLoad.ts` with their tests. Nothing on screen. The owner's answer to call 1 lands here, as a list in one file.
-3. **The Console's page, people's side (M).** The page, its route and its tab. The bands with the Bridge's numbers. The Prospects, Hires and Subs bands in their four steps, through the Overview's readers, with the ratio beside each. The Market band's top line, through the Market desk's reader. The people's side for every step whose count the app holds today. The robots' side is drawn and says *not read yet* where it has no reader.
+3. **The Console's page, people's side (M).** The page, its route and its tab. The bands with the Bridge's numbers. The Prospects, Hires and Subs bands in their four steps, through the Overview's readers, with the ratio beside each. Each of the Bridge's five bands' top line, through its desk's reader. The Bridge reads the desks only when one is opened, so the Console must not read all five on every visit without a look at what that costs: read a band's desk when the band is open, and count the requests. The people's side for every step whose count the app holds today. The robots' side is drawn and says *not read yet* where it has no reader.
 4. **The robots' side, the twins (M).** The lines the digital twins hold, read from where the robots' own page reads them, with their state.
 5. **The robots' side, the timed work (M).** The permit read first, since it keeps a log already. Then the readers and the mailers. This is where a line that keeps no count gets one.
 6. **The hand-offs and the three tiles (S).** A robot's line that waits on a person, counted on both sides. The tiles' sums.

@@ -134,6 +134,17 @@ p{margin:6px 0}
 .node.sd span{border-style:dashed;border-color:#0f766e}
 .join{grid-column:1/-1;text-align:center;position:relative;z-index:1;margin:6px 0 0}
 .join span{background:#ccfbf1;color:#115e59;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:600}
+.band{font:inherit;text-align:left;cursor:pointer;border:0;width:100%}
+.band.side{border:2px dashed #0f766e}
+.band:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.band .bt{margin-left:auto;display:flex;gap:6px;align-items:center;font-style:normal}
+.band .bt u{text-decoration:none;font-size:11px;border-radius:4px;padding:0 6px;white-space:nowrap}
+.band .tr{background:#ede9fe;color:#5b21b6}
+.band .th{background:#fef3c7;color:#92400e}
+.band .tf{color:inherit;opacity:.85}
+.fon .band .bt{margin-left:0;width:100%;flex-wrap:wrap}
+.folds{display:flex;gap:8px;justify-content:flex-end;margin:0 0 4px}
+.folds .q{font:inherit;font-size:11.5px;cursor:pointer}
 .endn{grid-column:1/-1;text-align:center;font-size:11.5px;color:#5b6472;padding:10px 0 2px;position:relative;z-index:1}
 .endn b{background:#15803d;color:#fff;border-radius:999px;padding:3px 14px;font-size:12px}
 </style>
@@ -152,7 +163,7 @@ p{margin:6px 0}
 </div>
 
 <h2 class="t">2 · The pick: three tabs, and the Console between the two</h2>
-<div class="note"><b>The Console is open. Press the other tabs to see the row work.</b> The Console is the company's chain as one long flowchart, from Prospects to Paid. The dark bands are the Bridge's five steps, with Prospects in front. The two dashed bands are Hires and Subs, side roads that join at Build. Each step has two sides: what waits on a robot, on the left, and what waits on a person, on the right. A bar shows how much waits there against the fullest step. A press on the right opens the page where the work is done.</div>
+<div class="note"><b>The Console is open. Press the other tabs to see the row work.</b> The Console is the company's chain as one long flowchart, from Prospects to Paid. The dark bands are the Bridge's five steps, with Prospects in front. The two dashed bands are Hires and Subs, side roads that join at Build. Each step has two sides: what waits on a robot, on the left, and what waits on a person, on the right. A bar shows how much waits there against the fullest step. A press on the right opens the page where the work is done. <b>Press a band’s bar to hide its steps</b>, or use the two presses above the chart.</div>
 <div class="facts">
   <span class="fact"><i class="sw" style="background:#6d28d9"></i>Robots: the digital twins and the computer's own timed work</span>
   <span class="fact"><i class="sw" style="background:#b45309"></i>People: the office, the leader and the field</span>
@@ -173,6 +184,7 @@ p{margin:6px 0}
       <li>The Bridge's mark in the app's bar stays lit on all three.</li>
       <li>The <b>Punch list</b> press in the Bridge's corner is gone. The tab is the one door.</li>
       <li>On a phone each step of the Console is a heading with its two sides under it, robots on the left and people on the right. A side shows its count and its words. The whole side is the press.</li>
+      <li>Press a band’s dark bar to hide its steps. The bar keeps the band’s two totals, so a folded page is still the whole chain on one screen.</li>
       <li>Prospects is drawn in its own four steps: Identify, Decide, Contact, Ours. The ratio beside a step says how many go in for each one that goes on.</li>
       <li>Market says where the asks come from and who is asking, then follows a bid from the invitation to the robot’s own bid. Sending it is the first step of Sales.</li>
       <li>Hires and Subs are bands of their own, in the same four steps. They are drawn dashed, as side roads, since they bring people into Build and not work into Market.</li>
@@ -233,10 +245,16 @@ p{margin:6px 0}
       ['The robot’s own bid', { n: 6, w: 'bids in line for a blind bid', m: '1 running. Oldest 5 hours.', st: 'run', hand: '3 stopped and ask a person a question →' }, { n: 3, w: 'robot bids to audit', m: 'A person’s look, before the real number goes out.', go: 'Open Audits' }],
       ['Estimate for a customer', null, { n: 5, w: 'estimates asked for and not sent', m: 'The short road: no plans and no count.', go: 'Open Estimates' }]
     ] },
-    { name: 'Sales', say: 'sold · $13.1k a week · the narrowest step', cls: 'lit', steps: [
-      ['Send the bid', null, { n: 5, w: 'bids ready to send', m: 'Priced and not sent. Oldest 3 days.', go: 'Open Bids', bar: 15 }],
-      ['Follow up', { n: 9, w: 'reminders in line', m: 'Go out Monday at 7 am.', st: 'idle', bar: 31 }, { n: 11, w: 'GCs to call', m: '3 said call again today.', go: 'Open the call queue', bar: 33 }],
-      ['Win and sign', { n: 2, w: 'signing reminders in line', m: 'Go out tomorrow at 8 am.', st: 'idle', bar: 7 }, { n: 2, w: 'papers waiting on a signature', m: 'Sent 5 and 8 days ago.', go: 'Open Agreements', bar: 6 }]
+    { name: 'Sales', say: 'sold · $13.1k a week · the narrowest step', cls: 'lit',
+      src: 'What is out today: <b>14</b> bids and <b>6</b> estimates wait on an answer. They ask <b>$212k</b> and are worth about <b>$58k</b>, each at its asker’s own win rate. The call that protects the most this week is to Ridgeway Builders.',
+      steps: [
+      ['Send the bid', null, { n: 5, w: 'bids ready to send', m: 'Priced and not sent. Oldest 3 days.', go: 'Open Bids' }],
+      ['Chase the answer', { n: 9, w: 'reminders in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 11, w: 'GCs to call', m: '3 said call again today.', go: 'Open the call queue' }, '4:1'],
+      ['Record the answer', null, { n: 4, w: 'bids past their answer day', m: 'Mark each won or lost. 2 lost bids have no reason.', go: 'Open Waiting to hear' }],
+      ['Estimate: wait for the yes', null, { n: 6, w: 'estimates sent with no answer', m: 'Customers answer the same day or not at all. Oldest 5 days.', go: 'Open Estimates' }, '2:1'],
+      ['Sign the paper', { n: 2, w: 'signing reminders in line', m: 'Go out tomorrow at 8 am.', st: 'idle' }, { n: 2, w: 'papers waiting on a signature', m: 'Sent 5 and 8 days ago.', go: 'Open Agreements' }],
+      ['Make it a job', null, { n: 3, w: 'won bids with no job yet', m: 'A won bid feeds Build once it is a job.', go: 'Open Bids' }],
+      ['Open the supply-house account', null, { n: 2, w: 'won jobs with no account', m: 'One email to each supply house.', go: 'Open Job accounts' }]
     ] },
     { name: 'Hires', say: 'Prospects: people we could bring on · a side road into Build', cls: 'side', steps: [
       ['Identify', { note: 'Reads the State’s roll of licensed plumbers each Monday.', st: 'ok' }, { n: 14, w: 'plumbers new on the roll', m: 'Find the ones worth a call. 9 are journeymen.', go: 'Open the State roll' }, '7:1'],
@@ -250,20 +268,39 @@ p{margin:6px 0}
       ['Contact', null, { n: 5, w: 'companies never called', m: '3 answered before. 1 waits on us in Messages.', go: 'Call the deck' }, '4:1'],
       ['Ours', null, { n: 2, w: 'companies to add to the bench', m: 'Each said yes. Trade partners is where they quote from.', go: 'Open Trade partners' }]
     ] },
-    { name: 'Build', say: 'built · $27.9k a week', steps: [
-      ['Schedule', null, { n: 4, w: 'requests for a crew', m: 'Oldest asked 3 days ago.', go: 'Open the schedule', bar: 12 }],
-      ['Submittals', { n: 3, w: 'submittal tasks in line', m: 'Oldest 1 day.', st: 'idle', bar: 10 }, { n: 2, w: 'answers to chase', m: 'The GC has had them 9 days.', go: 'Open submittals', bar: 6 }],
+    { name: 'Build', say: 'built · $27.9k a week',
+      src: 'What Build holds today: <b>23</b> open jobs. In the last 14 days <b>9</b> moved, <b>4</b> took hours and moved nothing, <b>5</b> sat with nobody on them, and <b>3</b> wait with a reason. <b>6</b> have no percent, so the Bridge reads them as half done.',
+      steps: [
+      ['Put a crew on it', null, { n: 4, w: 'requests for a crew', m: 'Oldest asked 3 days ago.', go: 'Open the schedule' }],
+      ['Crew it, or say why it waits', null, { n: 5, w: 'jobs with nobody on them', m: 'Quiet for 14 days. $41k of work left on them.', go: 'Open the Build desk' }],
+      ['Clear what it waits on', null, { n: 3, w: 'jobs waiting with a reason', m: '2 on materials. 1 on an inspection.', go: 'Open the Build desk' }],
+      ['Submittals', { n: 3, w: 'submittal tasks in line', m: 'Oldest 1 day.', st: 'idle' }, { n: 2, w: 'answers to chase', m: 'The GC has had them 9 days.', go: 'Open submittals' }],
       ['Do the work', null, { quiet: '6 crews are out today. Nothing waits here.' }],
-      ['Approve the hours', null, { n: 9, w: 'time cards to approve', m: '28 hours, held out of last week’s number.', go: 'Open Hours', bar: 27 }]
+      ['File the day’s photos', { n: 14, w: 'photos to file', m: 'Each goes to its job’s folder. About 5 minutes.', st: 'run', hand: '2 would not file and say why →' }, { n: 2, w: 'photos that would not file', m: 'Each says why.', go: 'Open the job' }],
+      ['Say how far along', null, { n: 6, w: 'jobs with no percent', m: 'And 4 that took hours and moved nothing.', go: 'Set the percents' }],
+      ['Approve the hours', null, { n: 9, w: 'time cards to approve', m: '28 hours, held out of last week’s number.', go: 'Open Hours' }]
     ] },
-    { name: 'Bill', say: 'billed · $24.2k a week', steps: [
-      ['Bill the work done', null, { n: 7, w: 'jobs ready to bill', m: '$38.6k. Oldest finished 9 days ago.', go: 'Open Bill customer', bar: 21 }],
-      ['Supply-house bills', { n: 12, w: 'bills to read', m: 'About 20 minutes at today’s pace.', st: 'run', bar: 42, hand: '4 it could not place →' }, { n: 4, w: 'bills held for a person', m: 'Each came from the reader.', go: 'Open the bills', bar: 12 }]
+    { name: 'Bill', say: 'billed · $24.2k a week',
+      src: 'How fast work becomes a bill: <b>61%</b> of the bills in the last 8 weeks went out the day the work finished. A week of sitting costs about <b>$1.1k</b>.',
+      steps: [
+      ['Price the work', null, { n: 2, w: 'jobs with hours and no price', m: 'Nothing can be billed until each has one.', go: 'Open the Bill desk' }],
+      ['Bill the day it finishes', null, { n: 7, w: 'jobs ready to bill', m: '$38.6k. The oldest has sat 9 days.', go: 'Open Bill customer' }, '1.6:1'],
+      ['Bill what was missed', null, { n: 4, w: 'jobs with work not billed', m: '2 are at 100% with no bill. 2 have a remainder behind a part-bill.', go: 'Open the Bill desk' }],
+      ['GC review', { n: 3, w: 'review mails in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 3, w: 'bills waiting on a GC’s review', m: 'The oldest was sent 6 days ago.', go: 'Open GC Review' }],
+      ['Send the bill', null, { n: 2, w: 'bills marked billed with no send on file', m: 'Marked by hand. Nobody can say the customer has it.', go: 'Open the Bill desk' }],
+      ['Supply-house bills', { n: 12, w: 'bills to read', m: 'About 20 minutes at today’s pace.', st: 'run', hand: '4 it could not place →' }, { n: 4, w: 'bills held for a person', m: 'Each came from the reader.', go: 'Open the bills' }]
     ] },
-    { name: 'Collect', say: 'paid · $33.0k a week', steps: [
-      ['Statements and reminders', { n: 14, w: 'statements in line', m: 'Go out Monday at 7 am.', st: 'idle', bar: 48 }, { n: 9, w: 'customers to call', m: '$22.7k past due. 2 promises are due today.', go: 'Open the Collect desk', bar: 27 }],
-      ['Lien notices', { n: 6, w: 'notices in the mail', m: 'The mail check is stopped. It needs a person.', st: 'stop', bar: 21, hand: 'stopped 2 days ago: the mail account needs its key →' }, { n: 20, w: 'on the Lien desk', m: '7 wait on the leader to sign.', go: 'Open the Lien desk', bar: 60 }],
-      ['Match the bank', { n: 5, w: 'deposits to match', m: 'Bank read 12 minutes ago.', st: 'run', bar: 17 }, { n: 3, w: 'payments with no job', m: 'The match could not place them.', go: 'Open payments', bar: 9 }]
+    { name: 'Collect', say: 'paid · $33.0k a week',
+      src: 'What is owed today: <b>$184k</b> on <b>41</b> bills. By each payer’s own pace <b>22</b> are not due, <b>9</b> are late, <b>3</b> are doubtful, <b>4</b> are promised, <b>2</b> are broken promises and <b>1</b> is in collections.',
+      steps: [
+      ['Send the statement', { n: 14, w: 'statements in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 5, w: 'payers whose next move is a statement', m: 'A statement is a move, not a call.', go: 'Open the Collect desk' }],
+      ['Make the call', null, { n: 9, w: 'payers to call', m: '$22.7k past due. Each row has the words to say.', go: 'Open the Collect desk' }, '3:1'],
+      ['Hold them to their word', null, { n: 2, w: 'broken promises', m: 'A second miss puts the owner on the call. 2 more are due today.', go: 'Open the Collect desk' }],
+      ['Lien notice', { n: 6, w: 'notices in the mail', m: 'The mail check is stopped. It needs a person.', st: 'stop', hand: 'stopped 2 days ago: the mail account needs its key →' }, { n: 12, w: 'notices on the Lien desk', m: '7 wait on the leader to sign. The month closes Dec 15.', go: 'Open the Lien desk' }],
+      ['File the lien', null, { n: 8, w: 'liens to file', m: '3 need the property’s facts first.', go: 'Open the Lien desk' }],
+      ['Match the bank', { n: 5, w: 'deposits to match', m: 'Bank read 12 minutes ago.', st: 'run' }, { n: 3, w: 'payments with no job', m: 'The match could not place them.', go: 'Open payments' }],
+      ['A check comes back', { note: 'Asks the bank each hour for a returned check.', st: 'ok', hand: '1 came back yesterday →' }, { n: 1, w: 'returned check to answer', m: 'Its bill is open again.', go: 'Open the check' }],
+      ['Release the lien', null, { n: 3, w: 'releases owed', m: 'Each is paid. The check has to clear first.', go: 'Open Payoffs' }]
     ] }
   ]
   var ST = { run: 'Running', idle: 'In line', stop: 'Stopped', late: 'Waiting on a person', ok: 'On time' }
@@ -278,7 +315,7 @@ p{margin:6px 0}
       '<div class="ft">' + (c.st ? '<span class="st ' + c.st + '">' + ST[c.st] + '</span>' : '') +
       '<span class="bar2"><i style="width:' + Math.round(100 * c.n / MAX[side]) + '%"></i></span>' + (c.go ? '<span class="go">' + c.go + ' ›</span>' : '') + '</div></div>'
   }
-  function consolePage(phone) {
+  function consolePage(phone, folded) {
     var t = { rb: 0, hu: 0, steps: 0, run: 0, stop: 0 }
     CHAIN.forEach(function (g) { g.steps.forEach(function (s) {
       if (s[1] && s[1].n) t.rb += s[1].n
@@ -290,9 +327,15 @@ p{margin:6px 0}
       '<div class="sm rb"><div class="k">Robots</div><b>' + t.rb + ' in line</b><span>' + t.run + ' running · ' + t.stop + ' stopped · the oldest has waited 2 days</span></div>' +
       '<div class="sm hu"><div class="k">People</div><b>' + t.hu + ' waiting</b><span>across ' + t.steps + ' steps · the oldest has waited 12 days</span></div>' +
       '<div class="sm nw"><div class="k">Where it is stuck</div><b>Sales</b><span>The Bridge’s narrowest step. 5 bids are priced and not sent.</span></div></div>' +
+      '<div class="folds"><button type="button" class="q foldall" data-all="1">Hide every band’s steps</button><button type="button" class="q foldall" data-all="0">Show every band’s steps</button></div>' +
       '<div class="flow"><div class="ch2 rb">Robots · what waits on the computer</div><div class="ch2 md">The step</div><div class="ch2 hu">People · what waits on a person</div>'
-    CHAIN.forEach(function (stage) {
-      out += '<div class="band' + (stage.cls ? ' ' + stage.cls : '') + '"><b>' + stage.name + '</b><span>' + stage.say + '</span></div>'
+    CHAIN.forEach(function (stage, bi) {
+      var bt = { rb: 0, hu: 0 }
+      stage.steps.forEach(function (s) { if (s[1] && s[1].n) bt.rb += s[1].n; if (s[2] && s[2].n) bt.hu += s[2].n })
+      var shut = !!folded[bi]
+      out += '<button type="button" class="band' + (stage.cls ? ' ' + stage.cls : '') + '" data-b="' + bi + '" aria-expanded="' + !shut + '"><b>' + stage.name + '</b><span>' + stage.say + '</span>' +
+        '<i class="bt"><u class="tr">' + bt.rb + ' in line</u><u class="th">' + bt.hu + ' waiting</u><u class="tf">' + (shut ? 'Show the steps ▾' : 'Hide the steps ▴') + '</u></i></button>'
+      if (shut) return
       if (stage.src) out += '<div class="src">' + stage.src + '</div>'
       stage.steps.forEach(function (s) {
         var node = '<div class="node' + (stage.cls === 'side' ? ' sd' : '') + '"><span>' + s[0] + '</span>' + (s[3] ? '<em>↓ ' + s[3] + '</em>' : '') + '</div>'
@@ -314,16 +357,22 @@ p{margin:6px 0}
 
   // The pick: one row, three pages.
   function build(id) {
-    var win = document.getElementById(id), open = 'console', phone = /\bfon\b/.test(win.className)
+    var win = document.getElementById(id), open = 'console', phone = /\bfon\b/.test(win.className), folded = {}
     function draw() {
       var page = PAGES.filter(function (p) { return p.key === open })[0]
       win.innerHTML = adr(page.path) + app(true, false) +
         '<div class="tabs" role="tablist" aria-label="The Bridge and its sister pages">' + PAGES.map(function (p) {
           return '<button type="button" role="tab" class="tab' + (p.key === open ? ' on' : '') + '" aria-selected="' + (p.key === open) + '" data-key="' + p.key + '">' + p.label + '</button>'
         }).join('') + '</div>' +
-        '<div class="body">' + (open === 'bridge' ? bridge(false) : open === 'console' ? consolePage(phone) : punch(false)) + '</div>'
+        '<div class="body">' + (open === 'bridge' ? bridge(false) : open === 'console' ? consolePage(phone, folded) : punch(false)) + '</div>'
       Array.prototype.forEach.call(win.querySelectorAll('.tab'), function (b) {
         b.addEventListener('click', function () { open = b.getAttribute('data-key'); draw(); win.querySelector('.tab.on').focus() })
+      })
+      Array.prototype.forEach.call(win.querySelectorAll('.band[data-b]'), function (b) {
+        b.addEventListener('click', function () { var i = b.getAttribute('data-b'); folded[i] = !folded[i]; draw(); win.querySelector('.band[data-b="' + i + '"]').focus() })
+      })
+      Array.prototype.forEach.call(win.querySelectorAll('.foldall'), function (b) {
+        b.addEventListener('click', function () { var on = b.getAttribute('data-all') === '1'; CHAIN.forEach(function (g, i) { folded[i] = on }); draw() })
       })
     }
     draw()
