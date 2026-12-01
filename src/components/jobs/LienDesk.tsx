@@ -79,7 +79,7 @@ import LienOfferBox from './LienOfferBox'
 import { lienOfferChipWords, lienOfferDayProblem, lienOfferFromItem, type LienPayOffer } from '../../lib/jobs/lienPayOffer'
 import { setLienDeskItemOffer } from '../../lib/jobs/lienPayOfferIo'
 import { lienRunEntriesFor, lienRunMailEntriesFor, lienNextUpCount, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import type { LienFlow } from '../../lib/jobs/lienInPlace'
+import { lienFlowPresses, type LienFlow } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
 import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
 import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
@@ -258,6 +258,8 @@ export type LienDeskProps = {
   onOpenLienInstruments: (jobId: string) => void
   /** Every lien on record, sorted (v2.9141, `lienFlowOf` in `lienInPlace.ts`): the page reads Payoffs' facts once and hands them here for the Board's bins past the filing. */
   liens?: LienFlow | null
+  /** Opens Payoffs (v2.9142): the one door behind each press on the Board's bins past the filing. Absent, those bins have no press. */
+  onOpenPayoffs?: () => void
   /** Affidavits (v2.3412): the Lien window on its affidavit tab — print for notarization, file, record. */
   onOpenLienAffidavit?: (jobId: string) => void
   /** The releases on the run (punch list #435, piece 5): the page's `LienRunReleases`, drawn in the run under Out the door. */
@@ -328,6 +330,9 @@ export type LienDeskProps = {
   onListTop?: (el: HTMLElement | null) => void
 }
 
+/** The Board's bin each press past the filing stands on (v2.9142, `lienFlowPresses`). */
+const LIEN_FLOW_PRESS_BIN = { in_place: 'affidavit:served', paid: 'affidavit:paid', released: 'affidavit:released' } as const satisfies Record<string, LienBoardBinKey>
+
 const PILE_ORDER: LienDeskPile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'printed', 'held', 'sent', 'missed']
 
 const isLeader = isLienLeader
@@ -360,6 +365,7 @@ export default function LienDesk({
   onOpenEditJob,
   onOpenLienInstruments,
   liens,
+  onOpenPayoffs,
   onOpenLienAffidavit,
   runReleases,
   onOpenLienProof,
@@ -1960,6 +1966,8 @@ export default function LienDesk({
     ...(sendDoor ? { 'affidavit:to_send': { label: sendDoor.label, onPress: showAffidavitsToSend, title: 'Open the affidavits to send, where one press sends every paper someone has read', marks: { 'data-lien-board-send': 'yes' } } } : null),
     ...(mailNumbersPress ? { 'notice:in_mail': { label: mailNumbersPress.label, onPress: openWholeRun, title: 'Open the run to type each printed notice’s mail number' } } : null),
     ...(office && serveDoor ? { 'affidavit:filed': { label: serveDoor, onPress: openServeAll, title: 'Print the copies each filed lien owes, then enter their mail numbers' } } : null),
+    // Past the filing (v2.9142): one press a bin, named for its act with its count. Each opens Payoffs, where the act is done lien by lien.
+    ...(liens && onOpenPayoffs ? Object.fromEntries(lienFlowPresses(liens).map((p) => [LIEN_FLOW_PRESS_BIN[p.bin], { label: p.label, onPress: onOpenPayoffs, title: p.title, quiet: p.quiet, marks: { 'data-lien-board-payoffs': p.bin } }] as const)) : null),
     // Each closed end's press: the window opens on the bin's first paper and walks the rest. `quiet`, since nothing there can be rushed.
     ...Object.fromEntries((['notice:missed', 'affidavit:missed'] as const).map((key) => [key, closedBinJobs(key)] as const).filter(([, ids]) => ids.length > 0).map(([key, ids]) => [key, { label: lienClosedAnswerPress(ids.length), onPress: () => setClosedWalk({ jobIds: ids, start: ids[0]! }), quiet: true, title: 'See what closed on each one and answer it', marks: { 'data-lien-board-closed-press': key } }])),
     // Back from the clerk (v2.7856): the press itself where no print takes the line, and a line under the print where one does.

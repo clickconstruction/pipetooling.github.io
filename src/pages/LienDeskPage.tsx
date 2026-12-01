@@ -106,6 +106,8 @@ export default function LienDeskPage() {
   // Payoffs' facts, read once for the strip and the Board (v2.9141): every lien on record, so the Board's bins past the
   // filing and Payoffs count the same liens by the same rule (`lienInPlace.ts`).
   const [payoffFacts, setPayoffFacts] = useState<LienPayoffFacts | null>(null)
+  // The Board's bins past the filing open Payoffs (v2.9142): a count that opens the window each time it rises.
+  const [payoffsSignal, setPayoffsSignal] = useState(0)
   const readPayoffs = useCallback(async (ymd: string) => {
     const facts = await readLienPayoffFacts(ymd)
     setPayoffFacts(facts)
@@ -357,6 +359,7 @@ export default function LienDeskPage() {
       <LienPayoffs
         todayYmd={todayYmd}
         read={readPayoffs}
+        openSignal={payoffsSignal}
         refreshKey={data}
         isMobile={isMobile}
         role={role}
@@ -369,6 +372,7 @@ export default function LienDeskPage() {
       />
       <LienDesk
         liens={liens}
+        onOpenPayoffs={() => setPayoffsSignal((n) => n + 1)}
         layout={isMobile ? 'stacked' : 'columns'}
         onListTop={isMobile ? setPayoffsHome : undefined}
         onOpenNotice={onOpenNotice}

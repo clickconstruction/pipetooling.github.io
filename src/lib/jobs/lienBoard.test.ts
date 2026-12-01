@@ -874,6 +874,8 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     releasedOlder: 2,
     inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 2',
     releasedFoot: 'The last 90 days · 2 older on Payoffs',
+    toRelease: 1,
+    copiesToMail: 1,
   }
   // Job 1's copies are still to mail; job 3's and job 4's papers were marked filed on the desk in the last thirty days.
   const flowBoard = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }], liens })

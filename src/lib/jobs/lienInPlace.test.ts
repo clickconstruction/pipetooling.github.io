@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, suitDayWords } from './lienInPlace'
+import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -68,6 +68,24 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
 
   it('a paid lien the bank sent back is red', () => {
     expect(flow([row('1140', 'county', { warnTone: 'red' })]).paid[0]!.tone).toBe('red')
+  })
+})
+
+describe('lienFlowPresses · one press a bin past the filing, named for its act with its count (v2.9142)', () => {
+  it('Lien in place has the Payoffs door, Paid awaiting release counts the releases owed now, Lien released the copies to mail', () => {
+    const f = flow([row('1232', 'money'), row('1122', 'release'), row('1123', 'release'), row('1140', 'bank'), row('1107', 'county'), row('1075', 'done', { recordedYmd: '2026-11-18', copiesOwed: true }), row('1088', 'done', { recordedYmd: '2026-11-20' })])
+    expect([f.toRelease, f.copiesToMail]).toEqual([2, 1])
+    expect(lienFlowPresses(f).map((p) => [p.bin, p.label, p.quiet])).toEqual([
+      ['in_place', 'Someone paid ›', true],
+      ['paid', 'Make 2 releases ›', false],
+      ['released', 'Mail 1 copy ›', false],
+    ])
+    expect(lienFlowPresses(flow([row('1122', 'release')])).map((p) => p.label)).toEqual(['Make 1 release ›'])
+  })
+
+  it('a bin with nothing to do has no press: a lien at the bank or the county waits on someone else', () => {
+    expect(lienFlowPresses(flow([row('1140', 'bank'), row('1107', 'county'), row('1088', 'done', { recordedYmd: '2026-11-20' })]))).toEqual([])
+    expect(lienFlowPresses(flow([]))).toEqual([])
   })
 })
 

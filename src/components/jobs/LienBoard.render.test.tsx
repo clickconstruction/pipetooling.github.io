@@ -66,6 +66,8 @@ describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', (
     releasedOlder: 0,
     inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 2',
     releasedFoot: 'The last 90 days',
+    toRelease: 1,
+    copiesToMail: 1,
   }
   const binEl = (key: string) => document.querySelector(`[data-lien-board-bin="${key}"]`) as HTMLElement
 
