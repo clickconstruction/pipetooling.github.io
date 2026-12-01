@@ -2,7 +2,7 @@
 title: let everyone at the table sign off one code
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal
+keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal, sign on this phone, sign on this computer
 order: 76
 ---
 Use a signing code when several people are in front of you. You show one code, and each person signs on their own phone.
@@ -59,6 +59,8 @@ You get a push and an email for each signature.
 
 Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
 
+When one signed paper waits, the press names the person. It reads **I saw Lena Park sign**.
+
 The app keeps you as the witness on each of those papers. You never have to press it.
 
 ## Change the paper
@@ -73,9 +75,11 @@ A paper with a blank needs the blank's value first. The window says which blank 
 
 ## When their phone has no signal
 
-Press **Sign on this phone**. The same page opens on your phone in a new tab.
+Press **Sign on this phone**. On a computer the press reads **Sign on this computer**.
 
-Hand your phone over. The paper is kept as signed in person.
+The same page opens in a new tab on your own device.
+
+Hand your phone or your computer over. The paper is kept as signed in person.
 
 ## End the code
 
