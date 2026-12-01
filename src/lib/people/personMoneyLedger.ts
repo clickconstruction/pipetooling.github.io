@@ -71,6 +71,7 @@ export const OFFSET_TYPE_LABELS: Record<string, string> = {
   backcharge: 'Backcharge',
   damage: 'Damage',
   employee_credit: 'Credit',
+  advance: 'Advance',
 }
 
 /** Credits count for the person; backcharges and damages count against them. */

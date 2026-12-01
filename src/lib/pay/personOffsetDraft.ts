@@ -14,3 +14,12 @@ export type PersonOffsetInitialDraft = {
   description: string
   occurredDate: string
 }
+
+/**
+ * The kind the form opens on when it edits a stored offset. An `advance` stays an advance: until v2.9147 the form
+ * knew only damage and credit, so opening an advance and pressing Save turned it into a backcharge. A type the form
+ * cannot write (a machine-posted one) opens as a backcharge, as it always has.
+ */
+export function offsetKindForEdit(storedType: string): PersonOffsetKind {
+  return storedType === 'damage' || storedType === 'employee_credit' || storedType === 'advance' ? storedType : 'backcharge'
+}

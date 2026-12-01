@@ -99,11 +99,13 @@ describe('offReportOffsets', () => {
       { id: 'o1', person_name: 'Tristen', type: 'backcharge', amount: 3500, occurred_date: '2025-10-17', description: 'Cantrell law offices', pay_stub_id: null },
       { id: 'o3', person_name: 'Tristen', type: 'employee_credit', amount: 50, occurred_date: '2026-01-05', description: null, pay_stub_id: null },
       { id: 'o4', person_name: 'Tristen', type: 'advance', amount: 100, occurred_date: '2026-02-01', description: null, pay_stub_id: 'w10' },
+      { id: 'o5', person_name: 'Tristen', type: 'advance', amount: 20, occurred_date: '2026-03-01', description: 'Overpaid on week of Feb 22', pay_stub_id: null },
     ]
     expect(offReportOffsets(offsets).map((o) => [o.id, o.kind, o.amount])).toEqual([
       ['o1', 'charge', 3500],
       ['o2', 'charge', 1800],
       ['o3', 'credit', 50],
+      ['o5', 'charge', 20],
     ])
   })
 })
@@ -230,7 +232,7 @@ describe('moveOverpaymentWords', () => {
     const shorten: MovePlan = { ...plan, ops: [{ kind: 'update', paymentId: 'a', amount: 100 }] }
     expect(moveOverpaymentWords(shorten, week, money)).toMatch(/shorten the newest payment by that much/)
     const none: MovePlan = { ...plan, to: null, insert: null }
-    expect(moveOverpaymentWords(none, week, money)).toBe('Week of Sep 6 was paid $20.00 past net, and nothing is open to move it to. Remove the payment that carried it and file the $20.00 as a credit?')
+    expect(moveOverpaymentWords(none, week, money)).toBe('Week of Sep 6 was paid $20.00 past net, and nothing is open to move it to. Remove the payment that carried it and file the $20.00 as an advance, to come off a later report?')
   })
 })
 

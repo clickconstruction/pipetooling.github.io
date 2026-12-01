@@ -559,7 +559,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
             </table>
             {offsets.length === 0 && (
               <p style={{ padding: '1rem', color: 'var(--text-muted)', margin: 0 }}>
-                No offsets yet. Add backcharges, damages, or employee credits (e.g. from Record payment) to get started.
+                No offsets yet. Add backcharges, damages, credits or advances (e.g. from Record payment) to get started.
               </p>
             )}
           </div>
