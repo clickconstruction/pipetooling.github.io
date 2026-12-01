@@ -91,6 +91,15 @@ describe('the lines', () => {
     expect(copyResendMissWords('failed')).toBe(COPY_RESEND_REFUSALS.failed)
     expect(copyResendMissWords('no_mail_key')).toBe(COPY_RESEND_REFUSALS.failed)
   })
+
+  it('says the mail service’s own reason for a mail it refused, in one line and not too long', () => {
+    expect(copyResendMissWords('failed', 'Invalid `to` field.\n  The example.com domain is not allowed. ')).toBe('The copy was not emailed. The mail service said: Invalid `to` field. The example.com domain is not allowed.')
+    expect(copyResendMissWords('failed', 'x'.repeat(500))).toHaveLength('The copy was not emailed. The mail service said: '.length + 200)
+    expect(copyResendMissWords('failed', '   ')).toBe(COPY_RESEND_REFUSALS.failed)
+    // A missing key is ours to mend: its detail is never shown.
+    expect(copyResendMissWords('no_mail_key', 'anything')).toBe(COPY_RESEND_REFUSALS.failed)
+    expect(copyResendMissWords('no_pdf', 'anything')).toBe(COPY_RESEND_REFUSALS.noPdf)
+  })
 })
 
 describe('person-paper-pdf holds the email to those rules', () => {

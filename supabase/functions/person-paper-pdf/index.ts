@@ -114,7 +114,7 @@ serve(async (req) => {
       const sent = await sendSignedCopyTo(admin, pdfLib as unknown as PdfLibLike, row, to, Deno.env.get('RESEND_API_KEY'), user.id)
       if (!sent.sent) {
         if (sent.reason === 'failed' || sent.reason === 'no_mail_key') console.error('signed copy email', docId, sent.reason, sent.detail ?? '')
-        return json({ error: copyResendMissWords(sent.reason), code: sent.reason }, sent.reason === 'no_pdf' || sent.reason === 'office_step' ? 409 : 502)
+        return json({ error: copyResendMissWords(sent.reason, sent.detail), code: sent.reason }, sent.reason === 'no_pdf' || sent.reason === 'office_step' ? 409 : 502)
       }
       return json({ ok: true, emailed: true, to: sent.to, sent_at: sent.at })
     }

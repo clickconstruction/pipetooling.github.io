@@ -56,8 +56,15 @@ export function copyResendPaperRefusal(row: CopyResendRow | null | undefined): s
 /** What became of the send, as the function answers a send that did not go. */
 export type CopyResendMiss = 'no_pdf' | 'office_step' | 'no_mail_key' | 'failed'
 
-export function copyResendMissWords(reason: CopyResendMiss): string {
+/**
+ * The words for a send that did not go. A mail the service refused says the service's own reason, since *try again*
+ * is wrong for an address it will never take (the service refuses `example.com`, finding 745). Only the office reads
+ * it. A missing mail key is ours to mend and says the plain words.
+ */
+export function copyResendMissWords(reason: CopyResendMiss, detail?: string | null): string {
   if (reason === 'no_pdf') return COPY_RESEND_REFUSALS.noPdf
   if (reason === 'office_step') return COPY_RESEND_REFUSALS.officeStep
+  const said = (detail ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
+  if (reason === 'failed' && said) return `The copy was not emailed. The mail service said: ${said}`
   return COPY_RESEND_REFUSALS.failed
 }
