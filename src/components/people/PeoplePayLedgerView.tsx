@@ -34,6 +34,7 @@ import type { UnreportedWeekRow } from '../../lib/unreportedPayrollWeeks'
 import { payWeekCounts } from '../../lib/people/payCountingStart'
 import { usePayCountingStart } from '../../hooks/usePayCountingStart'
 import { PayCountingStartNote } from './PayCountingStartLine'
+import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { sumPayStubAdditionalAmounts, type PayStubAdditionalLineRow, type PayStubDeductionRow } from '../../lib/payStubDeductions'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
@@ -166,6 +167,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [statementOpen, setStatementOpen] = useState(false)
   const [statementMode, setStatementMode] = useState<'report' | 'date'>('report')
+  const [ledgerPrintOpen, setLedgerPrintOpen] = useState(false)
   const [showSettled, setShowSettled] = useState(false)
   const [kindFilter, setKindFilter] = useState<RowKind | 'all'>('all')
   const [showAll, setShowAll] = useState(false)
@@ -816,6 +818,13 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         ) : null}
       </div>
 
+      {/* ── The printed ledger (punch list #467): the same postings as a paper, for two dates the office picks ── */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+        <button type="button" onClick={() => setLedgerPrintOpen(true)} style={BTN}>
+          Print ledger…
+        </button>
+      </div>
+
       {/* ── Statement (folded) ── */}
       <button type="button" onClick={() => setStatementOpen((v) => !v)} aria-expanded={statementOpen} style={{ width: '100%', textAlign: 'left', font: 'inherit', fontSize: '0.76rem', color: 'var(--text-muted)', border: '1px dashed var(--border-strong)', background: 'transparent', borderRadius: 8, padding: '0.45rem 0.6rem', marginTop: '0.9rem', cursor: 'pointer' }}>
         {statementOpen ? '▾ Hide the statement' : '▸ Show as a statement'} — every posting dated, for reconciling against the bank
@@ -967,6 +976,9 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
           }}
           showToast={toast}
         />
+      ) : null}
+      {ledgerPrintOpen && selected ? (
+        <PayLedgerPrintWindow personName={selected.name} payStubs={stubsByKey.get(selected.key) ?? []} countFrom={countFrom} onClose={() => setLedgerPrintOpen(false)} />
       ) : null}
     </section>
   )

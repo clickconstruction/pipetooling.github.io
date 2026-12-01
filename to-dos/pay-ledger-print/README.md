@@ -1,8 +1,8 @@
 ---
 name: "Pay: a ledger you can print, and a start date you can set"
 number: 467
-group: ready
-status: asked 2026-12-01 by the owner, while reconciling a Cash App export · the four pay printables read the same day, two of them opened on a real person · the card and the mock-up written · his word the same day, *Yes, build it*
+group: close
+status: asked 2026-12-01 by the owner, while reconciling a Cash App export · the four pay printables read the same day, two of them opened on a real person · the card and the mock-up written · his word the same day, *Yes, build it* · all three steps built the same day: the migration `20261201231000`, v2.9149 (the start day) and v2.9150 (the ledger)
 summary: >
   The owner has to show a team member every payment and every amount earned. The app holds all of
   it and cannot print it. The Pay statement lists payments with hours, never the dollars earned, no
@@ -11,7 +11,7 @@ summary: >
   up counts hours of all time and reads thousands too high for anyone who worked before that day.
   This card adds the day as one value a person presses in the sentence that uses it, and one
   printed ledger with two dates the office picks.
-next: Step 1. The migration alone, one settings key and who may change it.
+next: The owner sets the day on People → Pay → Offsets once the migration `20261201231000` is pushed, then a live look at Settle up with a day set and one printed ledger.
 size: M as a train of three (S · M · M)
 blocker: Nothing.
 opinion: build — the numbers are already right on the screen, a paper that agrees with them is what is missing, and the start day is one fact the app should be told once
@@ -137,9 +137,9 @@ Read in the code and on the screen the same day:
 
 | Step | What ships | Size |
 |---|---|---|
-| 1 | The migration alone: the `pay_counting_start` row, empty, and the controller's key-scoped UPDATE and INSERT. Pushed before step 2 merges. | S |
-| 2 | The start day: the kernel with its tests, the sentence on Settle up and the Payroll ledger, the amber line, the quiet line, the guide. | M |
-| 3 | The ledger: the kernel with its tests, the paper, **Print ledger…**, the Pay statement retired, the guide. | M |
+| 1 | **Built**, migration `20261201231000`. The migration alone: the `pay_counting_start` row, empty, and a key-scoped UPDATE for a dev or the controller. An UPDATE and no INSERT, since the row exists from the migration. | S |
+| 2 | **Built, v2.9149.** The start day: the kernel with its tests, the sentence on Settle up and the Payroll ledger, the line that says what a change does, the quiet line, the guide. On the Payroll ledger the date is plain bold, because that screen does not hold every person's hours and could not say what a change would do. | M |
+| 3 | **Built, v2.9150.** The ledger: the kernel with its tests, the paper, **Print ledger…**, the Pay statement retired, the guide. The window has **Print** alone: the print window saves a PDF, so a second press for it was not drawn. | M |
 
 ## How to verify
 
@@ -158,3 +158,4 @@ Read in the code and on the screen the same day:
 - The pay report's own print.
 - A person reading their own ledger in the app.
 - Reports for weeks before the start day. They are not made, and nothing is back-filled.
+- Draft Payroll's Earlier weeks list, which still offers a week from before the start day.

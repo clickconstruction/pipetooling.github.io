@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildOffsetPaymentTimeline,
-  buildPayStatementHtml,
-  buildPayStatementPayments,
   offsetSignedAmount,
   paidTotalInRange,
   personOffsetBalances,
@@ -70,58 +68,6 @@ describe('buildOffsetPaymentTimeline', () => {
   })
 })
 
-describe('pay statement build', () => {
-  const workDays = [
-    { workDate: '2026-07-28', hours: 8, jobLabel: 'Tarrow Road sewer repair' },
-    { workDate: '2026-07-29', hours: 8, jobLabel: 'Tarrow Road sewer repair' },
-    { workDate: '2026-07-31', hours: 6, jobLabel: 'Shellan pinpoint' },
-    { workDate: '2026-08-05', hours: 8, jobLabel: 'Outside the period' },
-  ]
-  it('groups the paid period days by job and attaches applied offsets', () => {
-    const payments = buildPayStatementPayments({
-      payStubs: [stub({ id: 's1' }), stub({ id: 's-unpaid', paid_at: null })],
-      offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-      workDays,
-      rangeStart: null,
-      rangeEnd: null,
-    })
-    expect(payments.length).toBe(1)
-    expect(payments[0]?.jobLines).toEqual([
-      { label: 'Tarrow Road sewer repair', hours: 16 },
-      { label: 'Shellan pinpoint', hours: 6 },
-    ])
-    expect(payments[0]?.offsets).toEqual([{ label: 'Windshield', amount: -425 }])
-  })
-  it('range-filters by paid date', () => {
-    expect(
-      buildPayStatementPayments({ payStubs: [stub({})], offsets: [], workDays: [], rangeStart: '2026-08-09', rangeEnd: null }).length,
-    ).toBe(0)
-  })
-  it('renders the document with payments, job hours, offsets, and no revenue numbers', () => {
-    const html = buildPayStatementHtml({
-      personName: 'Abraham',
-      companyName: 'Click Plumbing',
-      rangeLabel: 'Jul 1 – Aug 14, 2026',
-      payments: buildPayStatementPayments({
-        payStubs: [stub({})],
-        offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-        workDays,
-        rangeStart: null,
-        rangeEnd: null,
-      }),
-      generatedYmd: '2026-08-14',
-    })
-    expect(html).toContain('Pay statement — Abraham')
-    expect(html).toContain('Paid Aug 8, 2026 — $1,840.00')
-    expect(html).toContain('Tarrow Road sewer repair')
-    expect(html).toContain('16 h')
-    expect(html).toContain('Less: Windshield')
-    expect(html).toContain('−$425.00')
-    expect(html).not.toContain('billing')
-    expect(html).not.toContain('revenue')
-  })
-})
-
 describe('recorded payments (pay_stub_payments)', () => {
   const payments = [
     { id: 'p1', pay_stub_id: 's1', amount: 1000, paid_at: '2026-08-05T12:00:00Z', memo: 'cashapp' },
@@ -177,22 +123,6 @@ describe('recorded payments (pay_stub_payments)', () => {
       rangeEnd: null,
     })
     expect(total).toBe(2340)
-  })
-  it('statement entries come from recorded payments, offsets listed once per report', () => {
-    const entries = buildPayStatementPayments({
-      payStubs: [stub({ id: 's1', paid_at: null })],
-      offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-      workDays: [],
-      stubPayments: payments,
-      rangeStart: null,
-      rangeEnd: null,
-    })
-    expect(entries.map((e) => [e.paidAtYmd, e.gross])).toEqual([
-      ['2026-08-08', 840],
-      ['2026-08-05', 1000],
-    ])
-    expect(entries[0]?.offsets).toEqual([{ label: 'Windshield', amount: -425 }])
-    expect(entries[1]?.offsets).toEqual([])
   })
 })
 
