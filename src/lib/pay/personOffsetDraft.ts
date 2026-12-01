@@ -23,3 +23,14 @@ export type PersonOffsetInitialDraft = {
 export function offsetKindForEdit(storedType: string): PersonOffsetKind {
   return storedType === 'damage' || storedType === 'employee_credit' || storedType === 'advance' ? storedType : 'backcharge'
 }
+
+/**
+ * The words a Less line carries when the Less step takes a pending offset out of a report: the kind, then the
+ * offset's own description. An advance says *Advance*. Until v2.9147 it fell through to *Offset*, which told the
+ * person reading their pay report nothing.
+ */
+export function offsetLessLineDescription(type: string, description: string | null): string {
+  const label = type === 'backcharge' ? 'Backcharge' : type === 'damage' ? 'Damage' : type === 'employee_credit' ? 'Employee credit' : type === 'advance' ? 'Advance' : 'Offset'
+  const d = description?.trim()
+  return d ? `${label}: ${d}` : label
+}
