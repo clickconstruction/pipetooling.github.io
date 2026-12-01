@@ -502,7 +502,9 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
   return (
     <section aria-label="Agreements" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       {!embedded ? (
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        // The bar's presses and its find box stand one height on a line (finding 727): the quiet presses stood 28 px
+        // beside Send a paper's 36. Each stretches to the tallest on its line, and keeps its own floor on a phone.
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'stretch' }} data-testid="documents-agreements-bar">
           <input
             type="search"
             value={typed}

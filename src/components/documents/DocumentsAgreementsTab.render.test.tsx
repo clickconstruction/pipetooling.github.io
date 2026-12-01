@@ -903,6 +903,18 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
   })
 
+  it('stands the bar’s presses and its find box one height on a line: each is the bar’s own child and stretches (finding 727)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    expect(bar.style.alignItems).toBe('stretch')
+    // A press inside a wrapper would keep its own height, so each one is a child of the bar itself.
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).parentElement, name).toBe(bar)
+    expect(screen.getByLabelText('Find an agreement').parentElement).toBe(bar)
+    // Nothing pins a press to a height of its own at a desk, which would stop the stretch.
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).style.height, name).toBe('')
+  })
+
   it('Send a paper and Contract library sit beside the find box, and the library opens in place', async () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findByTestId('documents-agreements-empty')
