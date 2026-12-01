@@ -351,7 +351,7 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 - **Step 6, second half, v2.9082.** The same press on a development's page, where the papers name the development, and beside **Send a paper** on Agreements, where it asks **Which site is the code for?** first. Client only.
 
-- **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, which owes a deploy.
+- **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, deployed on 2026-12-01 at 02:43 UTC; the signing road was walked on it at once and passed.
 
 - **Step 7a, v2.9116.** **Tell me** on the Signing code window is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only. The pick is kept on the code's own row, a new code opens on the pick of the code that person showed last, and a push that finds no device is replaced by the email. A text is drawn grey and is not sent. A link made by hand with no code is still told both ways. No migration. It owes deploys of `signing-code` and `accept-contract`.
 

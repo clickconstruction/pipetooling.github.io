@@ -119,13 +119,25 @@ serve(async (req) => {
     // An outside party's paper (punch list #403) is filed under a stored name too: it names who signs, else the party.
     const forName = isPartyPaperName(r.person_name) ? paperForWords(r) : paperForName(r.person_name ?? '', companyName)
 
+    // Who the signer is to us: a party's follows what its contact points at. For the consent words the page keeps,
+    // and for the thank-you of a link opened again, which offers no way into the app to a signer who has none.
+    const readAudience = async () => {
+      const partyContact = r.party_contact_id
+        ? ((await admin.from('contacts').select('customer_id, customer_contact_person_id, gc_company_id, gc_company_person_id').eq('id', r.party_contact_id).maybeSingle()).data as Record<string, string | null> | null)
+        : null
+      return paperAudience(r, partyContact)
+    }
+
     if (r.status === 'signed') {
+      // A signed paper's link reaches this since v2.9096 (finding 698). The answer says the signer's kind and nothing
+      // of the paper: not its name, its words, who signed or its site.
       return new Response(
         JSON.stringify({
           code: 'already_signed',
           error: 'This contract has already been signed.',
           thank_you_title: 'Thank you',
           thank_you_body: 'This record has already been completed.',
+          audience: await readAudience(),
         }),
         {
           status: 409,
@@ -240,10 +252,7 @@ serve(async (req) => {
       }
     }
 
-    // Who the signer is to us, for the consent words the page keeps: a party's follows what its contact points at.
-    const partyContact = r.party_contact_id
-      ? ((await admin.from('contacts').select('customer_id, customer_contact_person_id, gc_company_id, gc_company_person_id').eq('id', r.party_contact_id).maybeSingle()).data as Record<string, string | null> | null)
-      : null
+    const audience = await readAudience()
 
     return new Response(
       JSON.stringify({
@@ -253,7 +262,7 @@ serve(async (req) => {
         signer_name: paperWord(r.signer_name),
         signer_title: paperWord(r.signer_title),
         signing_for: paperWord(r.signing_for),
-        audience: paperAudience(r, partyContact),
+        audience,
         // The site's address, only when the office ticked the box that prints it (punch list #439); else null. Nothing
         // else of a site is read here or handed on: not its key, not its development, not that the paper names one.
         site_address: printedSiteAddress(r),

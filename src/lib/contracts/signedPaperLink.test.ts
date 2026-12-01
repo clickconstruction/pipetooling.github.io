@@ -52,7 +52,17 @@ describe('the signer’s page reads a signed paper’s link as signed', () => {
     const answer = fn.slice(signed, fn.indexOf("if (r.status !== 'sent') {"))
     expect(answer).toContain("code: 'already_signed'")
     expect(answer).toContain('status: 409')
-    for (const kept of ['signing_body_html', 'document_name', 'person_name', 'site_address', 'forName']) expect(answer, kept).not.toContain(kept)
+    for (const kept of ['signing_body_html', 'document_name', 'person_name', 'site_address', 'forName', 'signer_name', 'signing_for']) expect(answer, kept).not.toContain(kept)
+  })
+
+  it('says the signer’s kind with it, worked out as the paper’s own read works it out', () => {
+    const signed = fn.indexOf("if (r.status === 'signed') {")
+    const answer = fn.slice(signed, fn.indexOf("if (r.status !== 'sent') {"))
+    expect(answer).toContain('audience: await readAudience(),')
+    // One rule for both answers: the paper's read hands on the same value.
+    expect(fn.match(/await readAudience\(\)/g)).toHaveLength(2)
+    expect(fn.match(/paperAudience\(r, partyContact\)/g)).toHaveLength(1)
+    expect(fn.indexOf('const readAudience = async () => {')).toBeLessThan(signed)
   })
 })
 
