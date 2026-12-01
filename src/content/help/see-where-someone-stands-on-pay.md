@@ -1,8 +1,8 @@
 ---
-title: see where someone stands and share a pay statement
+title: see where someone stands and print a pay ledger
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: payments made, payments list, sort payments, pay run payments, payment method, how it was sent, cash app, mercury, apple pay, offsets, balance, settle up, backcharge, damage, credit, ledger, pay statement, payments, unpaid, unreported, jobs worked, share
+keywords: payments made, payments list, sort payments, pay run payments, payment method, how it was sent, cash app, mercury, apple pay, offsets, balance, settle up, backcharge, damage, credit, ledger, pay ledger, print ledger, pay statement, start day, counting from, payments, unpaid, unreported, jobs worked, share
 ---
 
 **People → Offsets** opens with the **Settle up** table. The table has one row per person, with the whole pay picture priced into columns.
@@ -77,6 +77,24 @@ Beside the window chips, ***Flat · By week paid · By person*** choose the layo
 
 Nothing is recorded on this view. Record payment stays on the Pay run row and on Balances. One send can pay more than one week. Then each row's memo ends *· 1 of 2 from $1,067.23*. The ending shows the row's part and the whole send. So a $600.06 row is never mistaken for the whole payment.
 
-## Sharing a pay statement
+## Printing a pay ledger
 
-{{button:outline|Pay statement}} builds a printable statement of every recorded payment. The statement shows each payment's paid date and amount, and the period's job hours that earned it. The statement also shows the offsets applied to that report, like *Less: windshield damage*. The statement shows **hours and job names only**, never company revenue. So the statement is safe to hand to the person. You print or save as PDF from the dialog.
+{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. It is also on **Payroll → Ledger**, under the person's weeks.
+
+The ledger lists every pay report in the dates you pick. Each week shows what was earned, with the hours and the rate. Under it sits every Additional line and every Less line on that week. Then comes each payment, with its day and how it was sent. The last line says what is left on the week.
+
+A week with no payment is still on the paper. So a week that a Less line closed shows that line.
+
+A box at the end adds it up. It shows earned, taken out, paid and still owed.
+
+:::example The dates at the top of the window
+From {{chip:blue|Apr 1, 2026}} to {{chip:blue|Nov 30, 2026}}. Every pay report in those dates is on the paper.
+:::
+
+You press a date to change it. The first date cannot go before the day pay is counted from. The last date cannot go past today.
+
+The foot of the paper names any hours not yet on a pay report. Those hours are not in the totals.
+
+The ledger shows the person's own pay only. It never shows company revenue. A payment's memo is the office's note, so the paper leaves it off. So the ledger is safe to hand to the person. You press **Print**, then print or save as PDF.
+
+The ledger took the place of the Pay statement. The Pay statement listed payments, so it left out a week that had none.

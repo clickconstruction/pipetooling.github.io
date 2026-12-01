@@ -15,8 +15,6 @@ import {
   type CrewPnlTeamLaborInput,
 } from '../../lib/crewPnlSummary'
 import {
-  buildPayStatementHtml,
-  buildPayStatementPayments,
   buildWeeklyHistoryGroups,
   personSettleUp,
   priceUncoveredWeeks,
@@ -24,10 +22,9 @@ import {
   type ApprovedDayHours,
   type PayStubLike,
   type PersonOffsetLike,
-  type PersonWorkDay,
   type StubPaymentLike,
 } from '../../lib/people/personMoneyLedger'
-import { openPayStubWindow } from '../../lib/peopleDocuments/buildPayStubHtml'
+import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import { hoursSetAside, setAsideWeeksWords } from '../../lib/people/payCountingStart'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { Money, MoneyText } from '../Money'
@@ -97,6 +94,8 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
   const [hourlyWage, setHourlyWage] = useState<number | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+  /** Print ledger… (punch list #467): the paper for two dates the office picks. It took the Pay statement's place. */
+  const [ledgerOpen, setLedgerOpen] = useState(false)
   const [jobsOpen, setJobsOpen] = useState(false)
   const [jobsPreset, setJobsPreset] = useState<CrewPnlRangePreset>('this_year')
 
@@ -225,40 +224,6 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
     return summary.rows.find((r) => r.displayName.trim().toLowerCase() === target) ?? null
   }, [teamLabor, jobs, roster, jobsRange, personName])
 
-  const workDays: PersonWorkDay[] = useMemo(() => {
-    if (!teamLabor) return []
-    const target = personName.trim().toLowerCase()
-    const out: PersonWorkDay[] = []
-    for (const row of teamLabor) {
-      for (const b of row.breakdown) {
-        if (b.personName.trim().toLowerCase() !== target) continue
-        for (const d of b.byWorkDate) {
-          out.push({ workDate: d.workDate, hours: d.hours, jobLabel: (row.jobName ?? '').trim() || row.hcpNumber || row.jobId.slice(0, 8) })
-        }
-      }
-    }
-    return out
-  }, [teamLabor, personName])
-
-  function openStatement() {
-    const payments = buildPayStatementPayments({
-      payStubs,
-      offsets,
-      workDays,
-      stubPayments: stubPayments ?? [],
-      rangeStart: null,
-      rangeEnd: null,
-    })
-    const html = buildPayStatementHtml({
-      personName,
-      companyName: 'Click Plumbing',
-      rangeLabel: 'All payments on record',
-      payments,
-      generatedYmd: calendarYmdInAppTzFromIso(new Date().toISOString()),
-    })
-    openPayStubWindow(html, false)
-  }
-
   function goToPayroll() {
     onClose()
     setSearchParams((p) => {
@@ -341,8 +306,8 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
           <h3 style={{ margin: 0 }}>{personName}</h3>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <button type="button" onClick={openStatement} style={{ ...actionBtn, fontSize: '0.8125rem', padding: '0.35rem 0.8rem' }}>
-              Pay statement
+            <button type="button" onClick={() => setLedgerOpen(true)} style={{ ...actionBtn, fontSize: '0.8125rem', padding: '0.35rem 0.8rem' }}>
+              Print ledger…
             </button>
             <button
               type="button"
@@ -551,9 +516,10 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
 
         <p style={{ margin: '0.6rem 0 0', fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
           Unreported weeks are priced at the person's hourly wage (~estimates). Job figures use clocked crew labor; sub-sheet labor isn't included yet.
-          The pay statement shares hours and job names only.
+          The printed ledger shows the person's own pay and nothing of the company's.
         </p>
       </div>
+      {ledgerOpen ? <PayLedgerPrintWindow personName={personName} payStubs={payStubs} countFrom={countFrom} onClose={() => setLedgerOpen(false)} /> : null}
     </div>
   )
 }

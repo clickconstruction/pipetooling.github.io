@@ -6154,6 +6154,14 @@ A database trigger prevents the sum of installment amounts from exceeding **Net 
 **See also**: `RECENT_FEATURES.md` → v2.172, v2.173, v2.174;
 `PROJECT_DOCUMENTATION.md` → People (**Payroll** tab).
 
+### Pay ledger (printed)
+One person's pay as a paper, a week at a time, for two dates the office picks (punch list #467): **Print ledger…** on a person's ledger window and on Payroll → Ledger.
+A week is on it because its pay report falls in the dates, whatever was paid, so a week a Less line closed is there with the line.
+It shows what was earned, each Additional and Less line, each payment with how it was sent, what is left on the week, and a totals box.
+A payment's memo is never printed.
+It took the place of the **Pay statement**, which listed payments only.
+The kernel is `src/lib/people/payLedgerPaper.ts` and the page is `src/lib/peopleDocuments/buildPayLedgerHtml.ts`.
+
 ### Pay counting start
 The day the firm began counting pay (`app_settings.pay_counting_start`, migration **`20261201231000`**, punch list #467).
 Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
