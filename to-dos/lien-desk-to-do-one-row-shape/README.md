@@ -1,8 +1,8 @@
 ---
 name: "Lien desk To do: one row shape, and every row says its paper and why it is here"
 number: 460
-group: waiting
-status: asked 2026-11-30 · the whole surface read, a canvas of mock-ups drawn the same day (today's page, three shapes, the pick) · the owner looked the same day and is between B and C, so the pick is redrawn as one list in two views · nothing built · waits on the owner's yes to that and on calls 1 to 11
+group: ready
+status: asked 2026-11-30 · the owner's yes to every pick the same day · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) · the kernel that writes each row's sentence (v2.9104) · left: a phone, the row's words on the screen, Date by the day, releases, Start here, the clean-up · branch claude/460-lien-to-do-run16-400207
 summary: >
   The owner does not like how everything on the Lien desk's To do page is a different size, and
   cannot tell at first glance where things fit: *Window closed* does not say whether it is a lien
@@ -12,10 +12,14 @@ summary: >
   and is between two of them, by what you do and by the day. The pick is one list seen two ways:
   To do by what you do, Date by the day, with one row shape in both, the paper named on every row,
   one or two sentences that say why it is here and what happens, and one press named for the act.
-next: The owner's yes to one list in two views, and to where the view by the day lives (call 10). Then step 1, the kernel that writes each row's sentence, with no screen changed.
-ask: owner · decide · Is one list in two views right, To do by what you do and Date by the day, and yes or no on calls 1 to 11?
-size: L as a train of seven (S · M · M · S · M · S · S)
-blocker: The owner's yes to the two views and to call 10. Nothing is built on it before that.
+  The owner said yes to every pick. A computer's presses are one size, its heads say their paper,
+  and the kernels that sort the list both ways and write each row's sentence are built. The rest
+  is in Left to do.
+next: To do on a phone, the same sections in its two columns. Then the row's words on the screen.
+ask: owner · decide · Yes or no on the four open calls: the tab's count, which rows Start here lifts, releases in the count, and Date as call 10 picks?
+size: L as a train of eleven (S · S · M · M · S · S · M · M · S · M · S); left: a phone, the words, Date, releases, Start here, the clean-up (L)
+blocker: Nothing for a phone and the words. Start here, releases in the count and the tab's count wait on the four open calls.
+ver: v2.9090 · 9091 · 9093 · 9094 · 9104
 opinion: build — the complaint is about the page the lien office works from all day, and the kernels already hold every fact the new rows need
 ---
 
@@ -49,7 +53,49 @@ So the lean is B, by what you do, and C, by the day, and not A, by paper. The fi
 
 The managing session's answer to the owner, which this card takes as the direction: yes, as one list seen two ways and not two screens. The desk's tab row already offers **Date**, **Paper** and **Job** beside To do. B becomes the To do view. C becomes what **Date** shows. Both draw the same row, the same presses and counts that agree, with *Start here* above either. Each row still names its paper in plain words, so *Window closed* can never read bare. What Shape A gave is kept as that label on the row and as the **Paper** view.
 
-## The surface today
+The owner's answer to the calls below, the same day, on the sheet that listed them: *Yes, every pick*. It is quoted in the fragment for v2.9093. So calls 1 to 11 each stand as their pick, call 10 among them: **Date** opens on the to-do rows by the day and keeps the three levels it has under them.
+
+## Where it stands
+
+Brought up to date 2026-12-01. Every step is client only and goes back with one revert.
+
+| Step | What a person sees | State |
+|---|---|---|
+| A | every press on a computer's To do list is one size, and a row's second way out is blue words | built, v2.9090 |
+| B | every head on a computer's list is one size and starts with its paper when its rows are all one paper | built, v2.9091 |
+| C | nothing on screen: `lienNextUpViews.ts`, the kernel that sorts the one list by what you do and by the day | built, v2.9093 |
+| D | a computer's To do list in sections named for what you do, *Print and mail* to *Waiting on someone else*, each row saying its stage | built, v2.9094 |
+| the sentence kernel | nothing on screen: `lienRowWhy.ts` writes one or two sentences for every kind of row, and each row carries them as `why` | built, v2.9104 |
+
+Two things were built that the pick did not draw. The leader's own rows lead the list under *Approve and sign*, since the mock-up drew the office's list, which has none. The follow-up section reads *Follow up on a sent notice* until releases join the list, when it takes the name *Follow up and release*.
+
+One number differs from the pick. A press is 172 px wide and 42 tall, not 196 by 38: the widest words fit at 172 once they wrap.
+
+## Left to do
+
+In this order. The first two lean on no open call.
+
+1. **To do on a phone (S).** The same sections in the phone's two columns (`lienPhoneRows.ts`, `lienPhonePress.ts`). A phone still lists by the day.
+2. **The row's words (M).** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact. The press words of call 6, in `BUTTON` in `lienNextUp.ts`. The paper's words of call 11 on the row's chip.
+3. **Date shows the same rows by the day (M).** `groupLienNextUpByDay` at the top of `LienDeskCalendarTab`, above the three levels Date has, on a computer and a phone.
+4. **Releases in the list (S).** A release owed as a row and the paid liens that wait on the bank as a waiting line, from the Payoffs facts (`lienPayoff.ts`). The section's name becomes *Follow up and release*.
+5. **Start here (M).** The band above either view. It has no kernel yet.
+6. **Take out what is left (S).** The dots on a row, the three colours of counts, the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, the unused styles, and the docs' map.
+
+Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top.
+
+## The calls still open
+
+Asked 2026-12-01, each with a pick. Nothing is built on one before its answer.
+
+1. **The tab's count and a row with no press.** The tab leaves out only an approval with no press. *Waiting on someone else* takes every row with no press. They differ on one kind of row: an affidavit on public property, which has no press for anyone and says to ask the attorney. It is counted and sits under *Waiting on someone else*, so the tab reads one more than the rows a person can move. Pick: the tab counts the rows that have a press. That also changes the number on a phone.
+2. **Which rows Start here lifts.** The pick says *what is due today, with its press*. Pick: the rows this login can move whose last day is today or has passed, lifted into the band and not drawn a second time below, so the counts still agree. With none, no band.
+3. **Releases in the tab's number.** Pick: a release owed counts. A paid lien that waits on the bank does not.
+4. **Date, as call 10 picks.** Answered by *Yes, every pick*. Asked again only because Date is the owner's own view of 2026-11-14 and step 3 of *Left to do* changes what it opens on.
+
+## The surface when the card was written
+
+This section and the next describe the page of 2026-11-30, before step A. *Where it stands* says what has changed.
 
 The To do tab is `LienDeskNextUp.tsx` over `lienNextUp.ts` (the rows) and `lienNextUpByBin.ts` (a computer's groups, the Board's bins in the Board's order, the owner's pick of 2026-11-16). A phone groups by the day (`lienPhoneRows.ts`). Above the list sit the Payoffs strip and the Board.
 
@@ -65,7 +111,7 @@ Every kind of to-do the desk can draw, by paper:
 
 What the app already knows about each row and leaves the person to work out: which paper it is, the last day and how many days are left, what is lost if the day passes, what it found (no owner on the roll, a bill that holds money back, an envelope that came back), who it waits on, and which press is the next act.
 
-## What is uneven today
+## What was uneven
 
 Measured on the static copy's drawing of today's page, which follows the component's own styles:
 
@@ -100,6 +146,8 @@ One list, seen two ways.
 
 ## The calls, each with a pick
 
+All eleven are answered: *Yes, every pick* (2026-11-30).
+
 1. **One list in two views.** The owner is between B and C and asked whether both can be offered. Pick: yes, as the pick above. Two groupings of one list of rows, never two lists, so a row cannot be in one and missing from the other.
 2. **The section names.** Pick: for To do, the seven acts named in the pick. For Date, *Today*, *This week*, *By* the next legal day, *Later*, *The day has passed*, *No legal day*. *Reminders* as a group name goes. A reminder's row says *Reminder on a notice*.
 3. **Releases join the list.** Pick: yes. A release owed is a row under *Follow up and release*, and paid liens the bank has not cleared are a line under *Waiting on someone else*, both read from the Payoffs facts. The Payoffs strip stays as the door for *Someone paid*.
@@ -125,18 +173,24 @@ One list, seen two ways.
 
 ## The plan, in small steps
 
-1. **The sentence kernel (S).** `lienRowWhy.ts`: one function a kind of row, tests for every `LienNextUpAction`, plain words held by `plainWordsFailures`. No screen changes.
-2. **The two groupings (M).** `groupLienNextUpByAct` and `groupLienNextUpByDay` over one list of rows, with the heads' counts, money and first day, the waiting section and *Start here*. A test holds that both hold the same rows. No screen changes.
-3. **To do on a computer (M).** `LienDeskNextUp.tsx` draws the grouping by act with one row and one head. The press words of call 6 and the paper's words of call 11. Render tests, the guides, the release note.
-4. **To do on a phone (S).** The same sections in two columns.
-5. **Date shows the same rows by the day (M).** The grouping by day at the top of **Date**, on a computer and a phone, as call 10 is answered.
-6. **Releases in the list (S).** A release owed and the paid liens that wait on the bank, from the Payoffs facts.
-7. **Take out what is left (S).** The dots on a row, the three colours of counts, the unused styles, and the docs' map.
+The plan as first written had seven steps. Two were put in front of it on the owner's order of words, sizes first, and the steps took letters. The first plan's step 1, the sentence kernel, was built after step D and has no letter.
 
-Each step is client only and goes back with one revert.
+| Letter | The first plan's step | What |
+|---|---|---|
+| A | added | one press size |
+| B | added | heads say their paper |
+| C | 2 | the two groupings as a kernel |
+| D | 3 | To do on a computer, without the sentence and the words of calls 6 and 11 |
+| E | 4 | To do on a phone |
+| F | 5 | Date shows the same rows by the day |
+| G | 6 | releases in the list |
+| H | 7 | take out what is left |
+
+*Where it stands* holds what is built and *Left to do* what is not. Each step is client only and goes back with one revert.
 
 ## How to verify
 
-- Steps 1 and 2: the kernels' tests.
-- Steps 3 to 6: To do and **Date** on the live site at a laptop's width and a phone's, as the office and as the leader, against the pick's drawings and Shape C's. Every press on a ZZ Test job only.
-- A count to hold: the tab's number, both views' sections and *Start here* agree.
+- The kernels (step C and the sentence kernel): their tests. A row's sentence is held to plain words there.
+- Every step that changes a screen: To do and **Date** on the live site at a laptop's width and a phone's, as the office and as the leader, against the pick's drawings and Shape C's. Every press on a ZZ Test job only.
+- A count to hold: the tab's number, both views' sections and *Start here* agree. Add the rows outside *Waiting on someone else*, a folded row counting each paper behind it.
+- Looks on the live site, reads only: steps A and B were read 2026-12-01 and passed. Step D's is owed: the sections in order, and the count.
