@@ -2,7 +2,7 @@
 name: "Bids: a robot bids beside the estimator, and she sees its work by checking it"
 number: 468
 group: ready
-status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and three stages · nothing built
+status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and two stages · his answer the same day: every estimator tries it first, on test bids · nothing built
 summary: >
   The owner has decided to change how the robots work on the Bids page. Today a robot bids a job
   alone and blind, and the estimator is offered its results at the end. From now on the robots
@@ -133,11 +133,12 @@ The owner's question on 2026-12-01, after *I like what we are building*:
 - **It never stops her.** Nothing of her own work waits on the robot. If she does not check, the robot goes on by itself after its wait and the line leaves her Dashboard.
 - **The first time, it explains itself where it stands.** The shut side carries three sentences and a link to the guide: *A robot has done this step too. You see its work by checking it, a row at a time. What you fix, it keeps.* No tour and no window to close. The words stay until her first check is done.
 
-**Who gets it, and when.** Three stages, each a switch the owner or a dev sets.
+**Who gets it, and when.** Asked on 2026-12-01, *Who should try it first, on test bids?*, with the answers *One estimator* and *All estimators*, the owner answered *All estimators*. So there are two stages and not three.
 
-1. **One estimator, on test bids.** A switch a person. ZZ bids only, to prove the check and the robot's pause before a real bid depends on either.
-2. **Her new live bids.** A bid already under way stays as it is. A new one starts *Beside me*.
-3. **Every estimator.** New bids only, each still hers to set *Blind* or to leave to herself.
+1. **Every estimator, on test bids.** All of them from the first day. ZZ bids only, to prove the check and the robot's pause before a real bid depends on either. Every estimator is a teacher from the start, so the fixes come from more than one hand.
+2. **Their new live bids.** A bid already under way stays as it is. A new one starts *Beside me*, and is still hers to set *Blind* or to leave to herself.
+
+A switch a person stays, set by the owner or a dev and on for every estimator, so that one person can be turned off without turning the rest off. One thing follows from all of them starting together: the robots learn from every estimator's fixes at once, and two estimators will not always fix a row the same way. The rule's question of the fifth rule is where that shows, and it should name whose fixes it is built from.
 
 Two things were left out on purpose. **A phone:** the check is rows of presses and would work on one, but a bid is worked at a desk, so the desk comes first and a phone shows the line and opens the tab. **A message or a text when a step is ready:** the Dashboard's line and the mark on the card are enough until someone says they missed one.
 
@@ -175,7 +176,7 @@ Four things this card does not claim.
 | RLS on `bids_count_rows` and `bid_pricing_assignments` for a robot's own copy, and the bid picker's *Hide robots* switch (`src/lib/bids/bidPickerRobots.ts`) | a search of the code on 2026-12-01 found no rule that keeps a person from opening a robot's copy | step 1: read the live policies and say what is open. To check before anything is built on a condition |
 | `bids.robot_opt_out`, `src/lib/bids/robotLeftToYou.ts`, the robot's status sheet | the one choice a bid has today: a robot, or *Leave this one to me* | step 2: a choice of three, kept on the bid, and fixed once the robot's first step is shown |
 | `src/components/bids/RobotReadinessLine.tsx`, `RobotStatusSheet.tsx`, `src/lib/bids/robotRowState.ts`, `src/lib/needsYouSources.ts` with `src/hooks/useNeedsYouInputs.ts` | the form's robot line, the robot's sheet, the card's mark, and the Dashboard's *Needs you* sources | step 2: the choice on the form and the sheet · step 3: the count on the mark, the step that is ready on the sheet, and one new *Needs you* source |
-| a switch a person, in the app's settings | nothing yet | step 2: who has *Beside me* at all, set by the owner or a dev, for the three stages |
+| a switch a person, in the app's settings | nothing yet | step 2: who has *Beside me* at all, set by the owner or a dev, on for every estimator, and whether it reaches live bids yet |
 | `robot_fixture_gate` and the RPCs `take_robot_fixtures`, `set_aside_robot_fixtures`, `put_back_robot_fixtures`, `untake_robot_fixtures` (migration `20261030230000_robot_fixtures.sql`) | the fixtures window's gate: open at the seal, shut once sent | step 2: open once the fixtures are written. A migration, alone, before its client |
 | `src/lib/bids/robotFixtures.ts` and the window on `BidsCountsTab.tsx` | the pairing of her rows to the robot's, the buckets, what starts ticked, the words | step 2: every row needs an answer before the rest shows, and a missed row can be added |
 | `src/lib/bids/robotStage.ts` | the bid's seven stops with the robots: plans, read, fixtures, checked, sealed, sent, scored | step 3: a stop a step, each with her standing and the robot's |
@@ -193,7 +194,7 @@ Four things this card does not claim.
 Smallest first. Each step is one pull request with its release note and its fragment. A change to a robot's verb is deployed after its merge.
 
 1. **Who can read a robot's copy (S).** Read the live policies. If a person can open the copy's rows, close it for everyone but a dev and the robot, before a condition is built on top.
-2. **The choice, and the fixtures at the fixtures, by checking (M).** The switch a person, off for everyone at first. The three ways on a bid, on its form and on the robot's sheet, with *Beside me* as what a new bid starts on for a person switched on. Then, for a bid beside her: the gate moved, every row answered, a missed row added. The robot is not changed: it still runs to its seal. This alone is the decision in small, and it can be used the day it ships.
+2. **The choice, and the fixtures at the fixtures, by checking (M).** The switch a person, on for every estimator and for ZZ bids only at first. The three ways on a bid, on its form and on the robot's sheet, with *Beside me* as what a new bid starts on for a person switched on. Then, for a bid beside her: the gate moved, every row answered, a missed row added. The robot is not changed: it still runs to its seal. This alone is the decision in small, and it can be used the day it ships.
 3. **The strip, and the places she meets it (M).** A bid's steps with the robot under each, on the Counts head and the robot's sheet. The count on the card's mark, the Dashboard's line, and the first time's three sentences.
 4. **A run in steps (M).** The robot stops after its fixtures, reads her check, and goes on from it. A seal a step. The wait and what happens when it runs out.
 5. **Takeoff and pricing, checked (M).** The same window for the next two steps, on the comparisons that exist.
