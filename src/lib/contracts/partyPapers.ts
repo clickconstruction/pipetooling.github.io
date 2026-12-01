@@ -108,6 +108,8 @@ export type PartyPaperRow = {
   person_name?: string | null
   /** The moment the paper's *Please sign* email did not go, when the read asks for it (finding 513's mark). Null once one went. */
   email_failed_at?: string | null
+  /** The moment the paper's working link was made by hand with nothing emailed, when the read asks for it (finding 692). Null once an email goes. */
+  link_made_at?: string | null
 }
 
 /** What a line says of a paper whose email did not go, in place of *never opened*: the Agreements tab's own words. */
@@ -120,6 +122,16 @@ export const PAPER_EMAIL_DID_NOT_GO_WORDS = 'email did not go'
  */
 export function paperEmailDidNotGo(row: Pick<PartyPaperRow, 'status' | 'email_failed_at' | 'signer_last_viewed_at'>): boolean {
   return row.status === 'sent' && (row.email_failed_at ?? '') !== '' && row.signer_last_viewed_at == null
+}
+
+/**
+ * Whether a waiting paper's working link was made by hand, with nothing emailed (finding 692): one shown as a code,
+ * one whose link was made on its line, a walk-up's paper off a signing code. Its day is the day of that link, so the
+ * line reads *Made*, never *Sent*. The Agreements tab's own rule (`linkMadeByHandOnRow`). Its state's words are as
+ * any waiting paper's: *never opened*, or *viewed, not signed*.
+ */
+export function paperLinkMadeByHand(row: Pick<PartyPaperRow, 'status' | 'link_made_at'>): boolean {
+  return row.status === 'sent' && (row.link_made_at ?? '') !== ''
 }
 
 /** The moment a paper sorts on: the day it was signed, the moment it was sent, or the moment it was made. */
@@ -235,7 +247,8 @@ export function partyPaperLine(row: PartyPaperRow, replaced: ReadonlySet<string>
   } else if (sent && row.sent_at) {
     const words = ymdWords(calendarYmdInAppTzFromIso(row.sent_at), todayYmd)
     // A paper whose email did not go was made that day and its link works: *Made Nov 29*, as its Agreements line reads.
-    day = words ? `${notEmailed ? 'Made' : 'Sent'} ${val('day', words)}` : ''
+    // So was one whose link was made by hand with nothing emailed (finding 692).
+    day = words ? `${notEmailed || paperLinkMadeByHand(row) ? 'Made' : 'Sent'} ${val('day', words)}` : ''
   } else if (!signed && !sent && row.created_at) {
     const words = ymdWords(calendarYmdInAppTzFromIso(row.created_at), todayYmd)
     day = words ? `Made ${val('day', words)}` : ''
