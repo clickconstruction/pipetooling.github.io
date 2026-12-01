@@ -2,7 +2,7 @@
 name: "Bids: a robot bids beside the estimator, and she sees its work by checking it"
 number: 468
 group: ready
-status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · nothing built
 summary: >
   The owner has decided to change how the robots work on the Bids page. Today a robot bids a job
   alone and blind, and the estimator is offered its results at the end. From now on the robots
@@ -15,9 +15,8 @@ summary: >
   each step, makes the check the price of seeing, sends her corrections into the robot's next
   step, and scores each step as it stood before she looked.
 next: Step 1. Check who can read a robot's own copy of a bid today, since a condition on seeing means nothing while the copy is open. Then step 2, the fixtures window opened at the fixtures and by answering every row.
-ask: owner · decide · Does every live bid go side by side, or does the estimator choose bid by bid, so some stay blind for the score?
 size: L as a train of seven (S · M · M · M · M · S · M)
-blocker: Nothing for steps 1 and 2. The open call decides how the scoreboard keeps a yardstick, and steps 3 on lean on it.
+blocker: Nothing. Which bids go side by side is answered.
 opinion: build — the end-of-bid audit is the part nobody has time for, and this puts the same correction inside the estimator's own work, where she gets something back for it
 ---
 
@@ -83,6 +82,7 @@ Set beside the decision, four things.
 | Step | Its drawing | What must match |
 |---|---|---|
 | 2 · the fixtures, checked | *The Counts step, open* | Two sides: her counts at the left, the robot's at the right with a violet edge. Shut, the robot's side says how many fixtures it found, that she sees them by checking them, and about how long that takes, with one press, *Check the robot's fixtures*. Open, one row a fixture: its name, the robot's count, the sheet it is on, and three answers, *Right*, *Wrong count* with a field for the right one, *Set aside* with its reason. A bar and a line say how many rows are answered. When all are, the line says how many were right, fixed and set aside, the press reads *Take 7 into my count* with the real number, and one line says the robot's score on the step and what it does next. |
+| 2 · the choice | *The estimator chooses, on each bid* | Three presses side by side, each with its name bold and one sentence under it: *Beside me*, *Blind*, *Leave this one to me*. The chosen one has a violet edge. One line under them says what the choice means for the score. |
 | 3 · the strip | *A bid's steps, with the robot under each* | One box a step. In each, her own standing first, then the robot's under a dashed rule in violet, in one short sentence: what it did and when, what it waits on, or that no robot does the step. |
 | 5 · what a fix does | section 3 | One line a fix, starting *Learned, on this bid.* A fix made three times is one question, *Asked once, as a rule*, with two presses. |
 | 6 · the score | section 4 | The bid's name with a violet chip, *Bid side by side*. One bar a step with what it measures in words beside it. A line under them that the two kinds of bid are never mixed in one average. |
@@ -131,7 +131,7 @@ Four things this card does not claim.
 
 ## The calls, each with a pick
 
-1. **Which bids go side by side.** This is the card's `ask`. The pick: the estimator chooses on each bid, with side by side as what a new bid starts on, and one press to leave a bid blind. The blind runs are the only measure of what a robot can do alone, and the scoreboard's gate counts only those. If every bid goes side by side that gate never moves again. The other answers: every bid, and the gate is rebuilt on step scores; or a share kept blind by rule, one bid in three.
+1. **Which bids go side by side.** Asked on 2026-12-01, *Which bids should go side by side with a robot?*, with the answers *Estimator chooses* and *Every bid*. The owner's answer the same day: *Estimator chooses*. So each bid carries a choice of three, drawn in the mock-up: *Beside me*, the new way, which a new bid starts on; *Blind*, the robot alone to the end, as today; and *Leave this one to me*, no robot, the press the status sheet already has (`bids.robot_opt_out`, `src/lib/bids/robotLeftToYou.ts`). A bid left blind is the only kind that counts in the blind score, so the scoreboard keeps its yardstick for as long as some are left that way. The choice is hers until the robot's first step is shown. After that the bid cannot go back to blind, since she has seen its work.
 2. **What the check asks.** The pick: an answer on every row, to begin with. Once step scores exist, an answer on the rows the robot is unsure of and a look at the rest.
 3. **Whether the robot waits for her.** The pick: it waits a set time for her check and then goes on from its own step, marked unchecked, so a busy day does not stop the robots. A step she checks later still teaches, and no longer steers.
 4. **Whether she sees the number before she sends.** The pick: yes, once every step is checked, as the last row of the table says. This overturns the rule the envelope enforces today, on purpose.
@@ -144,6 +144,7 @@ Four things this card does not claim.
 | File | What it holds | What changes |
 |---|---|---|
 | RLS on `bids_count_rows` and `bid_pricing_assignments` for a robot's own copy, and the bid picker's *Hide robots* switch (`src/lib/bids/bidPickerRobots.ts`) | a search of the code on 2026-12-01 found no rule that keeps a person from opening a robot's copy | step 1: read the live policies and say what is open. To check before anything is built on a condition |
+| `bids.robot_opt_out`, `src/lib/bids/robotLeftToYou.ts`, the robot's status sheet | the one choice a bid has today: a robot, or *Leave this one to me* | step 2: a choice of three, kept on the bid, and fixed once the robot's first step is shown |
 | `robot_fixture_gate` and the RPCs `take_robot_fixtures`, `set_aside_robot_fixtures`, `put_back_robot_fixtures`, `untake_robot_fixtures` (migration `20261030230000_robot_fixtures.sql`) | the fixtures window's gate: open at the seal, shut once sent | step 2: open once the fixtures are written. A migration, alone, before its client |
 | `src/lib/bids/robotFixtures.ts` and the window on `BidsCountsTab.tsx` | the pairing of her rows to the robot's, the buckets, what starts ticked, the words | step 2: every row needs an answer before the rest shows, and a missed row can be added |
 | `src/lib/bids/robotStage.ts` | the bid's seven stops with the robots: plans, read, fixtures, checked, sealed, sent, scored | step 3: a stop a step, each with her standing and the robot's |
@@ -161,7 +162,7 @@ Four things this card does not claim.
 Smallest first. Each step is one pull request with its release note and its fragment. A change to a robot's verb is deployed after its merge.
 
 1. **Who can read a robot's copy (S).** Read the live policies. If a person can open the copy's rows, close it for everyone but a dev and the robot, before a condition is built on top.
-2. **The fixtures, at the fixtures, by checking (M).** The gate moved, every row answered, a missed row added. The robot is not changed: it still runs to its seal. This alone is the decision in small, and it can be used the day it ships.
+2. **The choice, and the fixtures at the fixtures, by checking (M).** The three ways on a bid, with *Beside me* as what a new bid starts on. Then, for a bid beside her: the gate moved, every row answered, a missed row added. The robot is not changed: it still runs to its seal. This alone is the decision in small, and it can be used the day it ships.
 3. **The strip (M).** A bid's steps with the robot under each, on the Counts head and the robot's status sheet.
 4. **A run in steps (M).** The robot stops after its fixtures, reads her check, and goes on from it. A seal a step. The wait and what happens when it runs out.
 5. **Takeoff and pricing, checked (M).** The same window for the next two steps, on the comparisons that exist.
@@ -176,7 +177,7 @@ On a ZZ test bid, with a robot run made for it. A real bid is not touched.
 - After step 2, the robot's side is shut while one row has no answer, and opens on the last. The run reads *assisted*. A row marked *Wrong count* keeps both numbers.
 - After step 4, set a fixture aside and let the robot go on. Its takeoff and its prices hold nothing for that fixture.
 - The robot's step, as sealed, is the same after her check as before it. Read it both times.
-- A bid left blind behaves in every way as it does today, to its score.
+- A bid left *Blind* behaves in every way as it does today, to its score. A bid *Beside me* cannot be set to *Blind* once a step of the robot's has been shown.
 - Opening Counts adds no read that runs again and again: count the requests for ten seconds after it has drawn.
 
 ## What this card leaves alone

@@ -58,6 +58,12 @@ tr.done td{background:#faf5ff}
 .score{display:grid;grid-template-columns:120px minmax(0,1fr) 150px;gap:6px 10px;align-items:center;font-size:13px}
 .score .t{height:12px;border-radius:4px;background:#eef0f2;overflow:hidden}
 .score .t i{display:block;height:100%;background:#6d28d9}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:700px){.pick{grid-template-columns:1fr}}
+.pick button{font:inherit;text-align:left;border:1px solid #d1d5db;background:#fff;border-radius:9px;padding:9px 11px;cursor:pointer}
+.pick button b{display:block;font-size:14px}
+.pick button span{font-size:12.5px;color:#374151}
+.pick button.on{border:2px solid #6d28d9;background:#faf5ff}
 </style>
 </head>
 <body>
@@ -82,6 +88,14 @@ tr.done td{background:#faf5ff}
   <div class="wh"><b>3 · The robot goes on from your corrections</b><span class="sm">Its next step starts from the checked one, so a wrong count is not priced.</span></div>
   <div class="wh"><b>4 · Your bid stays yours</b><span class="sm">Nothing of the robot's reaches your bid unless you press for it.</span></div>
   <div class="wh"><b>5 · Every fix teaches</b><span class="sm">A fix is a fact the robot keeps. The same fix three times becomes one question for a rule.</span></div>
+</div>
+
+<h3 style="margin-top:18px">The estimator chooses, on each bid</h3>
+<div class="note"><b>Press one of the three.</b> The first two are new. The third is the press the robot's status sheet has today.</div>
+<div class="wh">
+  <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0">Ridgeway medical office</h3><span class="sm mu">due Thursday</span></div>
+  <div class="pick" id="pick"></div>
+  <p class="sm" id="picksay" style="margin:8px 0 0"></p>
 </div>
 
 <h3 style="margin-top:18px">A bid's steps, with the robot under each</h3>
@@ -176,6 +190,20 @@ tr.done td{background:#faf5ff}
     var u = document.getElementById('use'); if (u) u.addEventListener('click', function () { used = true; draw() })
   }
   draw()
+
+  // The estimator's choice, on each bid.
+  var WAYS = [
+    ['Beside me', 'The robot bids a step at a time. I see each step by checking it.', 'Side by side. Each step is scored as the robot had it before you looked. This bid is left out of the blind score.'],
+    ['Blind', 'The robot bids alone to the end, as it does today.', 'Blind. You see its fixtures at the seal and its number once yours has gone out. This bid counts in the blind score.'],
+    ['Leave this one to me', 'No robot on this bid.', 'No robot. Nothing is scored. Let the robot back in from its status sheet.']
+  ]
+  var way = 0
+  function pick() {
+    document.getElementById('pick').innerHTML = WAYS.map(function (w, i) { return '<button type="button" data-w="' + i + '" class="' + (i === way ? 'on' : '') + '" aria-pressed="' + (i === way) + '"><b>' + w[0] + '</b><span>' + w[1] + '</span></button>' }).join('')
+    document.getElementById('picksay').innerHTML = '<b>' + WAYS[way][2].split('. ')[0] + '.</b> ' + WAYS[way][2].split('. ').slice(1).join('. ')
+    Array.prototype.forEach.call(document.querySelectorAll('#pick [data-w]'), function (b) { b.addEventListener('click', function () { way = Number(b.getAttribute('data-w')); pick() }) })
+  }
+  pick()
 })()
 </script>
 </body>
