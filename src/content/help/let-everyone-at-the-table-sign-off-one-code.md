@@ -58,6 +58,16 @@ Each paper is also on Documents → Signatures → Agreements, like any paper yo
 
 You get a push and an email for each signature.
 
+## If you walk away before everyone signs
+
+Someone may sign after you close the window. Someone may start a paper and not finish.
+
+Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed.
+
+Press **Open Agreements** on the line to see each paper.
+
+The line goes away by itself three days after the code ended. There is nothing to dismiss.
+
 ## Say that you saw them sign
 
 Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
