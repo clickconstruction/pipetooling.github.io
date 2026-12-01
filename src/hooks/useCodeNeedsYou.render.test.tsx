@@ -21,7 +21,7 @@ describe('useCodeNeedsYou', () => {
     await waitFor(() => expect(result.current).toEqual({ title: '1 person has not signed off your signing code', detail: 'The code was for 118 Old Quarry Trl, Sampleton, TX. Each keeps a signing link of their own for 14 days.', figure: '1' }))
     rerender()
     expect(read).toHaveBeenCalledTimes(1)
-    expect(read.mock.calls[0]![0]).toBe('leader-1')
+    expect(read).toHaveBeenCalledWith('leader-1', expect.any(Number))
   })
 
   it('reads nothing while the line is off or nobody is signed in', async () => {
