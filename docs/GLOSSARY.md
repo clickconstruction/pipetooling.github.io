@@ -7300,6 +7300,7 @@ Since v2.9078 a job's Documents tab has **Show a signing code**, for the four ro
 Since v2.9115 the same press also stands at the top of a job's Documents tab, over the plans, for a job with an address, and the **Signing code** section is where it was (finding 719).
 The **Signing code** window lists each person who scanned it as *Started*, *Reading* or *Signed*, by itself, and **I saw these N sign** keeps whoever showed the code as the witness of each signed paper.
 Since v2.9100 that press names the person when one signed paper waits for it, **I saw Lena Park sign**, and with several it says which lines it marks when the list holds others (`witnessPress`).
+Since v2.9124 each signed line that nobody has marked carries its own press, **I saw them sign**, which marks that one paper, and **I saw these N sign** stays under the list once two or more wait (`witnessListPress`, finding 734).
 A signing code ends when its window closes, at **End the code** or after one hour, and everyone who already typed in keeps a signing link of their own.
 Since v2.9116 (step 7) the window's **Tell me** line is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only, kept on the code's own row (`signing_codes.tell`, [`signingCodeTell.ts`](../supabase/functions/_shared/signingCodeTell.ts)).
 A new signing code opens on the pick of the code that person showed last, a push that finds no device is replaced by the email, and a text is drawn grey and is not sent.

@@ -85,11 +85,13 @@ The line goes away by itself three days after the code ended. There is nothing t
 
 ## Say that you saw them sign
 
-Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
+Each signed line has its own press, **I saw them sign**. Press it on the line of each person you watched sign.
 
-When one signed paper waits, the press names the person. It reads **I saw Lena Park sign**.
+Did you watch everyone sign? Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
 
-The app keeps you as the witness on each of those papers. You never have to press it.
+Leave a line alone when the person signed out of your sight. That paper is still signed.
+
+The app keeps you as the witness on each paper you mark. You never have to press it.
 
 ## Change the paper
 

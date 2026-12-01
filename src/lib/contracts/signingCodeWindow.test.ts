@@ -29,7 +29,12 @@ import {
   codeUnwitnessed,
   jobCodeSite,
   shownCodeOf,
+  WITNESS_LINE_LABEL,
+  lineAwaitsWitness,
   witnessLabel,
+  witnessLineName,
+  witnessListPress,
+  witnessNoteIsStale,
   witnessPress,
   witnessedWords,
   type CodePaperRow,
@@ -233,6 +238,21 @@ describe('the list under the code', () => {
     expect(witnessPress(codeLines(readingToo))?.hint).toBe('It marks the 2 lines that read Signed.')
   })
 
+  it('gives each signed line nobody has marked a press of its own, named for the person (finding 734)', () => {
+    expect(lines.map((l) => lineAwaitsWitness(l))).toEqual([false, false, false, true])
+    expect(WITNESS_LINE_LABEL).toBe('I saw them sign')
+    expect(witnessLineName(lines[3]!)).toBe('I saw Lena M. Park sign')
+    expect(witnessLineName({ name: 'Someone' })).toBe('I saw them sign')
+  })
+
+  it('keeps the one press for the whole list once two or more lines wait, and drops it for one', () => {
+    // One line waits: its own press is the same act.
+    expect(witnessListPress(lines)).toBeNull()
+    const two = codeLines([row({ id: 'a', status: 'signed', signer_name: 'Lena Park' }), row({ id: 'b', status: 'signed', signer_name: 'Omar Reyes' })])
+    expect(witnessListPress(two)).toEqual({ label: 'I saw these 2 sign', hint: '' })
+    expect(witnessListPress([])).toBeNull()
+  })
+
   it('offers no press when nothing waits for it', () => {
     expect(witnessPress([])).toBeNull()
     expect(witnessPress(codeLines([row({ id: 'a' }), row({ id: 'c', status: 'signed', witnessed_at: '2026-11-30T20:18:00Z' })]))).toBeNull()
@@ -302,5 +322,24 @@ describe('Tell me (step 7)', () => {
     const { plainWordsFailures } = await import('../plainWords')
     const { CODE_TELL_WORDS, codeTellTextWords } = await import('./signingCodeWindow')
     for (const words of [SIGNING_CODE_WINDOW_WORDS.tellHint, SIGNING_CODE_WINDOW_WORDS.tellFailed, codeTellTextWords(false), codeTellTextWords(true), ...Object.values(CODE_TELL_WORDS)]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('the note of a witness press, once someone else signs (finding 744)', () => {
+  const line = (id: string, state: 'started' | 'reading' | 'signed', witnessed = false) => ({ id, state, witnessed })
+
+  it('stands while no new line awaits a witness', () => {
+    // The list press marked both: nobody waits.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p2', 'signed', true)])).toBe(false)
+    // A line's own press marked one of two: the other waited before and still does.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed'), line('p2', 'signed', true)])).toBe(false)
+    // Someone typing in or reading changes nothing.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'reading'), line('p4', 'started')])).toBe(false)
+  })
+
+  it('goes once a line awaits a witness that did not before', () => {
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
+    // One marked and one new in the same read: the count is the same, and the note is still stale.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
   })
 })
