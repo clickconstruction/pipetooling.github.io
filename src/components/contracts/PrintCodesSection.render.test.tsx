@@ -217,7 +217,7 @@ describe('PrintCodesSection', () => {
     fireEvent.click(within(picker).getByRole('button', { name: '9 Elm St, Sampleton, TX' }))
     await screen.findByRole('dialog', { name: 'Code to print' })
     expect(screen.queryByRole('dialog', { name: 'Which site is the code for?' })).toBeNull()
-    const handed = seen.props.at(-1)!
+    const handed = seen.props[seen.props.length - 1]!
     expect(handed.site).toEqual({ kind: 'address', key: '9 elm st sampleton tx', address: '9 Elm St, Sampleton, TX' })
     expect(handed.already).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'Close the stand-in' }))
