@@ -141,7 +141,9 @@ The window reads the paper every few seconds while it is open. The list behind i
 
 A press outside the window does not close it. Press **Close** when you are done.
 
-The window cannot be opened a second time on the same link. Press **Show the signing link** again for a new one. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
+To see the same code after you close the window, see [Show the same code again](#show-the-same-code-again).
+
+**Show the signing link** makes a new link. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
 
 ## Let the app remind them
 

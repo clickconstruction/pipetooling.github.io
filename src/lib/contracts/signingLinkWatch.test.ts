@@ -95,7 +95,7 @@ describe('the window’s own words', () => {
     // Nov 30, 2:14 PM company time.
     const now = Date.parse('2026-11-30T20:14:00Z')
     expect(signingLinkLastDayLabel(now)).toBe('Dec 14')
-    expect(plainSentence(signingLinkFootWords(now, 'Show the signing link', 'Show the code again'))).toBe('The link works until Dec 14. Close this window and press Show the code again on the paper’s line to see it again. Show the signing link makes a new link and ends this one.')
+    expect(plainSentence(signingLinkFootWords(now, 'Show the signing link', 'Show the code again'))).toBe('The link works until Dec 14. Close this window and press Show the code again on the paper’s line in Agreements to see it again. Show the signing link makes a new link and ends this one.')
     expect(plainSentence(signingLinkFootWords(now, 'Show the signing link'))).toBe('The link works until Dec 14. Close this window and the code is gone. Press Show the signing link for a new one.')
   })
 

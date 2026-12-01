@@ -62,8 +62,8 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
 
 // The signing link's window is its own file's to test: here it says what it was opened on, and its button closes it.
 vi.mock('./SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; first?: boolean; pressLabel: string; onClose: () => void }) => (
-    <div data-testid="signing-link-window">
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; first?: boolean; againLabel?: string | null; pressLabel: string; onClose: () => void }) => (
+    <div data-testid="signing-link-window" data-again-label={p.againLabel ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.first ? 'first' : 'again'}|${p.pressLabel}`}
       <button type="button" onClick={p.onClose}>
         fake close
@@ -456,6 +456,8 @@ describe('ContractSendWindow · an email that did not go (punch list #439)', () 
     fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
     const shown = await screen.findByTestId('signing-link-window')
     expect(shown.textContent).toContain('https://x/contract/accept?t=1|d1|Employee handbook|Priya Nair|first|Show the signing link')
+    // The window is told the press that shows this code again, so its foot does not say to make a new link (finding 716).
+    expect(shown.getAttribute('data-again-label')).toBe('Show the code again')
     // The signer is on the row before the link is asked for, and the link is asked for with no email.
     expect(io.signerWrites).toEqual([{ documentId: 'd1', name: 'Priya Nair', title: 'Foreman', email: 'priya@example.com' }])
     expect(io.sends).toEqual([{ documentId: 'd1', mode: 'link' }])

@@ -21,6 +21,7 @@ import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPh
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
 import { SigningLinkCode } from './SigningLinkCode'
+import { SHOW_CODE_AGAIN_LABEL } from '../../lib/contracts/signingLinkKept'
 import { SigningLinkWindow } from './SigningLinkWindow'
 
 /** The signer as the window's boxes stand: what the caller's ask list and its fill-ahead read. */
@@ -732,6 +733,10 @@ export function ContractSendWindow({
           withName={party ? signerName.trim() || party.name || null : (target?.personName ?? null)}
           before={null}
           first
+          // The tab keeps this link as it keeps one made from a paper's line, so the foot names the press that shows
+          // the same code again. Without it the foot said the code was gone and to make a new link, which ends the
+          // one being scanned (finding 716).
+          againLabel={SHOW_CODE_AGAIN_LABEL}
           pressLabel={SHOW_SIGNING_LINK_LABEL}
           onClose={() => onSent({ docId: shownCode.docId, emailed: false, planKind: shownCode.planKind })}
         />

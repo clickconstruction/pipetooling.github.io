@@ -72,7 +72,7 @@ describe('SigningLinkWindow', () => {
     open({ again: true, againLabel: 'Show the code again' })
     const win = screen.getByRole('dialog', { name: 'Signing link' })
     expect(screen.getByTestId('signing-link-made').textContent).toBe('This is the link you made before. No new link was made.')
-    expect(win.textContent).toMatch(/The link works until [A-Z][a-z]{2} \d{1,2}\. Close this window and press Show the code again on the paper’s line to see it again\. Show the signing link makes a new link and ends this one\./)
+    expect(win.textContent).toMatch(/The link works until [A-Z][a-z]{2} \d{1,2}\. Close this window and press Show the code again on the paper’s line in Agreements to see it again\. Show the signing link makes a new link and ends this one\./)
   })
 
   it('keeps the link for the tab while the paper is out, and drops it once the paper is signed (finding 691)', async () => {
