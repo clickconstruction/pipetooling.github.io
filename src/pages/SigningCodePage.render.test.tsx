@@ -264,6 +264,53 @@ describe('a code that does not work', () => {
   })
 })
 
+describe('a screen reader', () => {
+  /** What a box is described by: the words its `aria-describedby` points at, in order. */
+  const describedBy = (box: HTMLElement): string[] =>
+    (box.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((id) => document.getElementById(id)?.textContent ?? `(no element ${id})`)
+
+  it('hears each box by its own name, with no hint and no refusal in it (finding 721)', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    // The name is exact: a label that wrapped its box and its hint read as one long name.
+    const names = ['Your full name', 'Your company', 'Your email', 'Or your mobile number']
+    expect(screen.getAllByRole('textbox').map((box) => (box.id ? document.querySelector(`label[for="${box.id}"]`)?.textContent : null))).toEqual(names)
+    for (const name of names) expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your full name' }))).toEqual([])
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your company' }))).toEqual(['Leave the company empty if you sign for yourself.'])
+    const reach = 'Give one of the two. Your signed copy goes to the email. Nobody texts you.'
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))).toEqual([reach])
+    expect(describedBy(screen.getByRole('textbox', { name: 'Or your mobile number' }))).toEqual([reach])
+  })
+
+  it('hears a refusal as what the box is described by, and the name stays the name', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    const name = await screen.findByRole('textbox', { name: 'Your full name' })
+    await waitFor(() => expect(describedBy(name)).toHaveLength(1))
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(describedBy(name)[0]).toBe(screen.getByRole('alert').textContent)
+    type('Your full name', 'Lena Park')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    // Neither an email nor a mobile: both boxes are marked, and both are described by the one refusal and the hint.
+    await waitFor(() => expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))).toHaveLength(2))
+    const refusal = screen.getByRole('alert').textContent
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))[0]).toBe(refusal)
+    expect(describedBy(screen.getByRole('textbox', { name: 'Or your mobile number' }))[0]).toBe(refusal)
+  })
+
+  it('hears the names in Spanish once the page reads in Spanish', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    fireEvent.click(screen.getByRole('button', { name: 'Español' }))
+    for (const name of ['Su nombre completo', 'Su empresa', 'Su correo electrónico', 'O su número de celular']) expect(screen.getByRole('textbox', { name })).toBeTruthy()
+  })
+})
+
 describe('a thumb', () => {
   it('finds every press and box 44 px tall or more', async () => {
     mount()
