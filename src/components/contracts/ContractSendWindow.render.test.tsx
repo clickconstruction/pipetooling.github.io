@@ -271,6 +271,14 @@ describe('ContractSendWindow', () => {
     expect(screen.getByRole('button', { name: 'Send the email again' })).toBeTruthy()
   })
 
+  it('a paper that is out and was never emailed says this is the first email, and its press is Send email (finding 695)', () => {
+    renderWithProviders(<ContractSendWindow {...base} again firstEmail initialEmail="" onClose={() => {}} onSent={() => {}} />)
+    expect(screen.getByRole('dialog', { name: 'Send again' })).toBeTruthy()
+    expect(screen.getByTestId('contract-send-again-note').textContent).toBe('Employee handbook has not been emailed to Priya Nair yet. This is the first email. The link made before stops working.')
+    expect(screen.getByRole('button', { name: 'Send email' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send the email again' })).toBeNull()
+  })
+
   it('Cancel closes and sends nothing', () => {
     const onClose = vi.fn()
     renderWithProviders(<ContractSendWindow {...base} onClose={onClose} onSent={() => {}} />)

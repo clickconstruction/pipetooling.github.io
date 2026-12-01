@@ -135,6 +135,22 @@ export function showCodeRefusal(input: { signerName: string; email: string; unli
   return signerEmailRefusal(email)
 }
 
+/**
+ * The note at the head of the Send window for a paper that is already out. A paper that was emailed goes *again* and
+ * the link sent before stops working. A paper whose link was only ever made by hand, as one shown as a code, was
+ * never emailed: the note then says this is the first email (finding 695). It read *goes to … again … The link sent
+ * before stops working* over an empty email box.
+ */
+export function sendAgainNoteWords(input: { documentName: string; withName: string; firstEmail: boolean }): string {
+  if (input.firstEmail) return `${input.documentName} has not been emailed to ${input.withName} yet. This is the first email. The link made before stops working.`
+  return `${input.documentName} goes to ${input.withName} again, with a new signing link. The link sent before stops working.`
+}
+
+/** The press that sends a paper already out: *again* only when an email went before. */
+export function sendAgainPressLabel(firstEmail: boolean): string {
+  return firstEmail ? 'Send email' : 'Send the email again'
+}
+
 /** The toast after a send from the window: the email went, or a link was made with no email asked for. */
 export function sentToastWords(result: PersonPaperSendResult): { words: string; tone: 'success' | 'info' | 'error' } {
   if (result.emailed) return { words: 'Signing link emailed.', tone: 'success' }

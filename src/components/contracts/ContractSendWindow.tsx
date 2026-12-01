@@ -7,7 +7,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { quickSendPlanWrites, type QuickSendPlan } from '../../lib/contractsQuickSend'
 import { SEND_WORDING_WORDS, sendWordingAskWords, todaysWordingPlan, type QuickSendWordingAsk } from '../../lib/contractsSendWording'
 import { readThePaperSource, readThePaperViews } from '../../lib/contracts/readThePaper'
-import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, PERSON_PAPER_LINK_DAYS, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName as signerNameToOpenOn, sendAgainNoteWords, sendAgainPressLabel, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from '../../lib/contracts/personPaperSend'
 import { PAPER_WORD_MAX } from '../../lib/contracts/paperParty'
 import { ADDRESS_NOT_CHECKED, addressLookUpVerdict, keepSignerWords, knownAddressRefusal, knownAddressWords, partySaysLine, partySigningFor, sendPartyHint, type PartySendInput, type SendWindowParty } from '../../lib/documents/paperPartyPick'
 import { readContactForAddress, type KnownAddress } from '../../lib/documents/paperPartyIo'
@@ -69,6 +69,7 @@ export function ContractSendWindow({
   sender,
   personId,
   again = false,
+  firstEmail = false,
   party = null,
   preparePartyPaper,
   siteSlot = null,
@@ -102,6 +103,8 @@ export function ContractSendWindow({
   personId: string | null
   /** The paper is already out: the window says it is sent again and that the earlier link stops working. */
   again?: boolean
+  /** The paper is out and was never emailed: its link was made by hand, as one shown as a code (finding 695). */
+  firstEmail?: boolean
   /** Who an outside party's paper is with. Left out for a person's own paper. */
   party?: SendWindowParty | null
   /**
@@ -485,7 +488,7 @@ export function ContractSendWindow({
         {siteSlot}
         {again && target ? (
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }} data-testid="contract-send-again-note">
-            {target.documentName} goes to {party ? signerName.trim() || party.name || 'them' : target.personName} again, with a new signing link. The link sent before stops working.
+            {sendAgainNoteWords({ documentName: target.documentName, withName: party ? signerName.trim() || party.name || 'them' : target.personName, firstEmail })}
           </p>
         ) : null}
         <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
@@ -747,7 +750,7 @@ export function ContractSendWindow({
                 disabled={saving}
                 style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
               >
-                {saving ? 'Sending…' : again ? 'Send the email again' : 'Send email'}
+                {saving ? 'Sending…' : again ? sendAgainPressLabel(firstEmail) : 'Send email'}
               </button>
             </>
           )}

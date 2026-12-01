@@ -40,6 +40,7 @@ import {
   type KindPick,
   type StateAsk,
   type StatePick,
+  linkMadeByHandOnRow,
 } from '../../lib/documents/agreementsLedger'
 import { countAgreementsNotSent, countAgreementsWaiting, readAgreements } from '../../lib/documents/agreementsLedgerIo'
 import {
@@ -226,7 +227,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
    * The paper whose Send window is open, with what the window needs to know about it: a waiting paper sent `again`, or
    * one that was made and never sent, on its first send.
    */
-  const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean } | null>(null)
+  const [sendAgain, setSendAgain] = useState<{ documentId: string; facts: PersonPaperSendFacts; again: boolean; firstEmail: boolean } | null>(null)
   /** The signing link just made, shown to copy or to scan (punch list #458). The raw link is kept nowhere else. */
   const [shownLink, setShownLink] = useState<{ url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; firstRow?: SigningLinkRow | null; again?: boolean } | null>(null)
   /** The paper whose party is being added to a list (punch list #403). */
@@ -410,7 +411,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
     setBusyAct(`send:${row.id}`)
     try {
       const facts = await readPersonPaperSendFacts(row.source_id, user?.id)
-      setSendAgain({ documentId: row.source_id, facts, again })
+      // A paper whose link was only ever made by hand was never emailed: the window says it is the first email (finding 695).
+      setSendAgain({ documentId: row.source_id, facts, again, firstEmail: again && linkMadeByHandOnRow(row) })
     } catch (e) {
       showToast(formatErrorMessage(e, 'The paper did not open to send.'), 'error')
     } finally {
@@ -825,6 +827,7 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
         <Suspense fallback={null}>
           <ContractSendWindow
             again={sendAgain.again}
+            firstEmail={sendAgain.firstEmail}
             target={sendAgain.facts.target}
             docId={sendAgain.documentId}
             initialEmail={sendAgain.facts.initialEmail}

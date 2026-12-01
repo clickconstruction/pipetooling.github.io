@@ -450,6 +450,10 @@ The line then reads *never opened*. It moves under **Waiting on a signature**.
 
 Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Show the signing link** to hand the link over yourself.
 
+Some papers are only shown as a code, or handed over as a link. Such a line reads *Made* with its day, not *Sent*. Nothing was emailed.
+
+Press **Send again** on that line to email it. The window says this is the first email. The link made before stops working.
+
 The company's own record says the same of that paper. So does **Papers for this site** on a job and on a development. Each reads *email did not go* until an email goes or the signer opens the link.
 
 :::example A paper that was never sent
