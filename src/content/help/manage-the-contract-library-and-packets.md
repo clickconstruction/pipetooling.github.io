@@ -167,17 +167,19 @@ To add one, open **Add Contract** or **Edit** on a paper.
 
 The box shows the blank as a short key in braces, like `{code_name}`. **As the signer reads it** shows it as a pill with its name. Under the box, **Blanks in this paper** names each one.
 
-The list offers the six blanks that fill today.
+The list offers the eight blanks that fill today.
 
+- **Our company:** `{company_name}` and `{outside_paper_goes_to}`.
 - **Who signs:** `{signer_name}` and `{signer_title}`.
 - **The site:** `{code_name}`, `{site_address}`, `{site_contact_name}` and `{site_contact_phone}`.
 
-The app knows two more keys that nothing fills yet. They are `{company_name}` and `{base_signed_on}`. A paper that holds one cannot be sent, and the form says so.
+The app knows one more key that nothing fills yet. It is `{base_signed_on}`. A paper that holds it cannot be sent, and the form says so.
 
 Braces round any other word print as typed.
 
 A signer reads each blank filled. The signed PDF prints what each blank read on the day it was signed.
 
+- **Our company** comes from Settings. The owner or a dev sets the two values there. More is in [set the company's name on a secrecy paper](/help/require-papers-before-a-job-opens#set-the-company-s-name-on-a-secrecy-paper).
 - **Who signs** comes from the send window. Type **Signer name** and **Title** there.
 - **The site** comes from the site's block, **Secrecy on this site**. More is in [set a site's code name and contact](/help/require-papers-before-a-job-opens#set-a-site-s-code-name-and-contact).
 - **The site's address** prints only when you tick **Print the site’s address on the paper**.

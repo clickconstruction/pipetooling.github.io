@@ -39,6 +39,7 @@ export interface PlainBlank {
 /** Every blank the app fills, in the order the form offers them. A key is never renamed: papers hold it. */
 export const PLAIN_BLANKS: readonly PlainBlank[] = [
   { key: 'company_name', label: 'Our company’s name', says: 'The company’s legal name, from its settings.', source: 'company' },
+  { key: 'outside_paper_goes_to', label: 'Who an outside paper goes to', says: 'A name or a title, from the company’s settings.', source: 'company' },
   { key: 'signer_name', label: 'The signer’s name', says: 'The person who signs, or the outside company.', source: 'signer' },
   { key: 'signer_title', label: 'The signer’s title', says: 'The title of the person who signs for an outside company.', source: 'signer' },
   { key: 'code_name', label: 'The code name', says: 'The site’s code name, from the site.', source: 'site' },
