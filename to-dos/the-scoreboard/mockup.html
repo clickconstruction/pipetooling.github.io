@@ -77,7 +77,7 @@ tr.us .bar{background:#15803d}
 <p class="mu">Punch list #466. Every company, count and rank on this page is made up. The row marked <i>Our company</i> stands for us.</p>
 
 <h2 class="t">1 · The fourth tab, and the page</h2>
-<div class="note"><b>Our place is on the tab itself</b>, so it is seen from the Bridge, the Console and the Punch list without opening the page. <b>Press the two switches</b> under the tiles: what is counted changes who is ahead of us. <b>Press <i>Show the plumbers below us</i></b> at the foot of the list.</div>
+<div class="note"><b>Our place is on the tab itself</b>, so it is seen from the Bridge, the Console and the Punch list without opening the page. <b>Press <i>Commercial jobs</i></b> under the tiles: what is counted changes who is ahead of us. The page opens on every plumbing permit, and the tab keeps that place whatever is pressed. <b>Press <i>Show the plumbers below us</i></b> at the foot of the list.</div>
 <div class="wrap"><div class="win lap" id="w1"></div></div>
 
 <h2 class="t">2 · The same on a phone</h2>
@@ -120,7 +120,7 @@ tr.us .bar{background:#15803d}
       var rows = data.rows.concat(open ? data.below : [])
       win.innerHTML = '<div class="adr"><span>‹ ›</span><span class="url">clicktooling.com<b>/scoreboard</b></span></div>' +
         '<div class="app"><span class="ic">♥</span><span class="lk">Estimates</span><span class="lk">Jobs</span><span class="lk">Schedule</span><span class="lk">Bids</span><span class="sp"></span><span class="ic on" title="The Bridge">▲</span><span class="ic">✓</span><span class="ic">⚙</span></div>' +
-        '<div class="tabs" role="tablist">' + names.map(function (n, i) { return '<span class="tab' + (i === 1 ? ' on' : '') + '">' + n + (i === 1 ? '<span class="rk">#' + us + '</span>' : '') + '</span>' }).join('') + '</div>' +
+        '<div class="tabs" role="tablist">' + names.map(function (n, i) { return '<span class="tab' + (i === 1 ? ' on' : '') + '">' + n + (i === 1 ? '<span class="rk">#' + ALL.rows.length + '</span>' : '') + '</span>' }).join('') + '</div>' +
         '<div class="body"><div class="hero">' +
         '<div class="tile us"><div class="k">Our place</div><div class="big">#' + us + ' <small>of ' + data.plumbers + ' plumbers</small></div><div class="sm"><b>' + mine[1] + '</b> ' + data.unit + ' in twelve months · <b>' + (100 * mine[1] / data.total).toFixed(1) + '%</b> of ' + data.total.toLocaleString('en-US') + '</div><div class="sm">' + move(data.moved) + ' places since last month</div></div>' +
         '<div class="tile"><div class="k">The next place up</div><b class="n">' + data.gap + ' more ' + data.unit + '</b><div class="sm">passes ' + data.ahead + ', who has ' + data.rows[us - 2][1] + '.</div><div class="sm mu">First place has ' + data.first + '.</div></div>' +

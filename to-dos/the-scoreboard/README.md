@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about plumbers on permits read in the code the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner · what the app holds about plumbers on permits read in the code the same day · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · nothing built
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -13,9 +13,8 @@ summary: >
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
 next: Step 1. The kernel that ranks every plumber across the five cities and finds us in the list, with its tests. Nothing on screen.
-ask: owner · decide · Does the Scoreboard count every plumbing permit, or only the commercial jobs a plumber is named on?
 size: M as a train of four (S · M · S · S)
-blocker: Nothing for step 1. What is counted is the one call that changes our place, and both answers are drawn.
+blocker: Nothing. What is counted is answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
 ---
 
@@ -69,8 +68,8 @@ Made up in the drawing, and not to be copied: every company, count and place.
 3. **The next place up.** *3 more permits passes Marlow Mechanical, who has 40.* It turns a place into something a person can do.
 4. **Our place by month.** One line, twelve months. It is the only part that needs a record kept.
 5. **Our place in each city.** A chip a city. A press narrows the list to that city. We are high in a small city and low in a big one, and one number hides that.
-6. **What is counted is a switch,** not a setting: every plumbing permit, or only the commercial jobs a plumber is named on. This is the open call. The mock-up draws us fourteenth one way and sixth the other, to show that the measure is the score.
-7. **The fourth tab,** with our place on it. It is seen from the Bridge, the Console and the Punch list without opening the page.
+6. **What is counted is a switch,** not a setting: every plumbing permit, or only the commercial jobs a plumber is named on. The page opens on every permit, the owner's answer of 2026-12-01 under call 1. The mock-up draws us fourteenth one way and sixth the other, to show that the measure is the score.
+7. **The fourth tab,** with our place on it, by every permit over twelve months across the five cities. It is seen from the Bridge, the Console and the Punch list without opening the page. It does not change when a reader presses a switch or a city on the page.
 
 The page writes nothing. A plumber's name opens what the app holds about them, where it holds anything.
 
@@ -91,7 +90,7 @@ Three things this card does not claim.
 
 ## The calls, each with a pick
 
-1. **What is counted.** This is the card's `ask`. The pick: every plumbing permit, with the commercial jobs as the switch's other side. The owner's words are *our company's permits next to every other companies permits*. The other answer is the commercial jobs alone, which is what Market counts today and is nearer to the work the company wants.
+1. **What is counted.** Asked on 2026-12-01, *Should the Scoreboard count every plumbing permit, or only commercial jobs?*, with the answers *Every permit* and *Commercial jobs only*. The owner's answer the same day: *Every permit*. So the page opens on every plumbing permit, and the place on the tab is that count's place. The commercial jobs stay as the switch's other side, one press away, and the tab does not follow the switch.
 2. **Where the tab sits.** The pick: second, after The Bridge. The Bridge is where the company stands inside. The Scoreboard is where it stands outside. The Console and the Punch list are the work.
 3. **Four tabs on a phone.** The pick: they drop *The* and read *Bridge*, *Scoreboard*, *Console*, *Punch list*, which fits 375 px. The other answer is a row that slides sideways.
 4. **How far back.** The pick: twelve months, with 90 days and this month as the switch's other sides. A year says who is big. A month says who is busy now.
@@ -130,7 +129,7 @@ A local preview reads the live site. Look only.
 - For one city, the first five names and their counts are the five Market draws today under *who holds the work*, with the switch on commercial jobs.
 - Count our own row by hand: the permits in the ledger whose plumber is one of the names on Settings → Company. It is the row's number.
 - The shares of every row add to 100.
-- The place on the tab is the place on the page, with the switch as it was left.
+- The place on the tab is the place on the page as it opens: every permit, twelve months, all five cities. Pressing a switch or a city changes the page and not the tab.
 - A city with no named plumbers says so on its chip and adds nothing to the count.
 - Opening the page adds no read that runs again and again: count the requests for ten seconds after it has drawn.
 
