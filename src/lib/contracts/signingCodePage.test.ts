@@ -15,6 +15,7 @@ import {
   codeInPersonFromSearch,
   codeInPersonLine,
   codeLoad,
+  codeMarkAfterTyping,
   codePageFacts,
   codePaperName,
   codeTokenFromSearch,
@@ -167,5 +168,27 @@ describe('a press of Read the paper', () => {
     expect(codeBoxIsMarked('title', 'title')).toBe(true)
     expect(codeBoxIsMarked('email', 'mobile')).toBe(false)
     expect(codeBoxIsMarked(null, 'name')).toBe(false)
+  })
+})
+
+describe('a mark after its box is typed in (finding 737)', () => {
+  it('goes when the box it is on is typed in', () => {
+    expect(codeMarkAfterTyping('name', 'name')).toBeNull()
+    expect(codeMarkAfterTyping('title', 'title')).toBeNull()
+    expect(codeMarkAfterTyping('email', 'email')).toBeNull()
+    expect(codeMarkAfterTyping('mobile', 'mobile')).toBeNull()
+  })
+
+  it('goes from both the email and the mobile when either is typed in, since one of the two is all that is asked', () => {
+    expect(codeMarkAfterTyping('reach', 'email')).toBeNull()
+    expect(codeMarkAfterTyping('reach', 'mobile')).toBeNull()
+  })
+
+  it('stays when another box is typed in, and the company marks nothing', () => {
+    expect(codeMarkAfterTyping('name', 'email')).toBe('name')
+    expect(codeMarkAfterTyping('email', 'mobile')).toBe('email')
+    expect(codeMarkAfterTyping('reach', 'name')).toBe('reach')
+    expect(codeMarkAfterTyping('reach', 'company')).toBe('reach')
+    expect(codeMarkAfterTyping(null, 'name')).toBeNull()
   })
 })

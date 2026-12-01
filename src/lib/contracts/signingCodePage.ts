@@ -220,6 +220,17 @@ export function codeAnswer(status: number, json: unknown, inPerson: boolean): Co
   return { kind: 'failed', status }
 }
 
+/**
+ * The mark after a box is typed in (finding 737). A mark is cleared by typing in the box it is on: the red border
+ * and the line under it stood until the next press, so a mobile typed to mend *give one of the two* left both boxes
+ * red. The pair's mark is on both the email and the mobile, so typing in either clears it. A mark on another box
+ * stays.
+ */
+export function codeMarkAfterTyping(marked: WalkUpBox | null, typedIn: 'name' | 'company' | 'title' | 'email' | 'mobile'): WalkUpBox | null {
+  if (marked === null || typedIn === 'company') return marked
+  return codeBoxIsMarked(marked, typedIn) ? null : marked
+}
+
 /** The box a refusal marks as wrong: the pair marks both the email and the mobile. */
 export function codeBoxIsMarked(marked: WalkUpBox | null, box: 'name' | 'email' | 'mobile' | 'title'): boolean {
   return marked === box || (marked === 'reach' && (box === 'email' || box === 'mobile'))
