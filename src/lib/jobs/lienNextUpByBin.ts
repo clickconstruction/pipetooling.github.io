@@ -19,6 +19,7 @@
  * A phone keeps its list by the day (`lienPhoneGroups`).
  */
 import { groupLienNextUp, type LienNextUpAction, type LienNextUpGroup, type LienNextUpGrouped, type LienNextUpGroupOpts, type LienNextUpKind, type LienNextUpRow, type LienNextUpTarget } from './lienNextUp'
+import { lienRowWhy } from './lienRowWhy'
 import type { LienDeskSeverity } from './lienDesk'
 import { countedLabel } from '../batchWords'
 
@@ -149,6 +150,8 @@ function foldRows(rows: ReadonlyArray<LienNextUpRow>, bin: LienRowBin, rules: Re
       button: members.some((m) => m.button) ? rule.button : null,
       target: rule.target,
       jobs: members.map((m) => ({ jobId: m.jobId!, title: m.title, dueOn: m.dueOn })),
+      // The fold's own sentence (`lienRowWhy.ts`): how many, and the first day among them.
+      why: lienRowWhy({ paper: first.kind, action: rule.action, canMove: members.some((m) => m.button), dueOn: first.dueOn, count: members.length }),
     }
     const at = out.indexOf(members[0]!)
     const taken = new Set(members)
