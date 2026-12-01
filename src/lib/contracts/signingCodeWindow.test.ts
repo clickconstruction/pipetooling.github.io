@@ -237,6 +237,11 @@ describe('the words', () => {
     expect(SHOW_SIGNING_CODE_LABEL).toBe('Show a signing code')
   })
 
+  it('says of an empty list that nobody has typed in, which a page open on a phone does not make false (finding 728)', () => {
+    expect(SIGNING_CODE_WINDOW_WORDS.empty).toBe('Nobody has typed in yet. Turn the screen to them.')
+    expect(SIGNING_CODE_WINDOW_WORDS.empty).not.toMatch(/scan/i)
+  })
+
   it('are plain', () => {
     const W = SIGNING_CODE_WINDOW_WORDS
     for (const line of [W.whichPaperLead, W.noPaper, W.pressLead, W.empty, W.takeBackWho, W.endedLead, W.notLive, W.seen, codeIsFullWords(25), plainSentence(codeEndsWords('2026-11-30T21:14:00.000Z'))]) expect(plainWordsFailures(line), line).toEqual([])

@@ -51,7 +51,12 @@ export const SIGNING_CODE_WINDOW_WORDS = {
   whichPaperLead: 'Pick the paper this code asks people to sign.',
   noPaper: 'The Contract library holds no paper a code can carry yet. Add a paper there first.',
   pressLead: 'One code for everyone at the table. Each person scans it, says who they are and signs on their own phone.',
-  empty: 'Nobody has scanned the code yet. Turn the screen to them.',
+  /**
+   * The list with nobody on it. The window learns of a person when they type in, never when they scan: a scan reads
+   * the code's page and keeps nothing. So it says *typed in*, which stays true with the page open on a phone (finding
+   * 728).
+   */
+  empty: 'Nobody has typed in yet. Turn the screen to them.',
   takeBack: 'Take it back',
   takingBack: 'Taking it back…',
   takeBackWho: 'A dev or the controller can take an unsigned paper back.',
