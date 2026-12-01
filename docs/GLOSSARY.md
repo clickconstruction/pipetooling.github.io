@@ -6154,6 +6154,14 @@ A database trigger prevents the sum of installment amounts from exceeding **Net 
 **See also**: `RECENT_FEATURES.md` → v2.172, v2.173, v2.174;
 `PROJECT_DOCUMENTATION.md` → People (**Payroll** tab).
 
+### Pay counting start
+The day the firm began counting pay (`app_settings.pay_counting_start`, migration **`20261201231000`**, punch list #467).
+Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
+It sets aside hours only: a charge or a payment dated before it still counts.
+A dev or the controller changes it in place, in the sentence that begins *Counting pay from* above Settle up.
+An empty value means count everything.
+The rule and its words are in `src/lib/people/payCountingStart.ts`.
+
 ### person_offsets
 Per-person **backcharges**, **damages**, **employee credits** and **advances** (`person_offsets.type`, migration **`20270408163000`**).
 Pending rows (`pay_stub_id` null) surface on printed pay reports;

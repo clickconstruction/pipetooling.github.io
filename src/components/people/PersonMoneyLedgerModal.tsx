@@ -28,6 +28,7 @@ import {
   type StubPaymentLike,
 } from '../../lib/people/personMoneyLedger'
 import { openPayStubWindow } from '../../lib/peopleDocuments/buildPayStubHtml'
+import { hoursSetAside, setAsideWeeksWords } from '../../lib/people/payCountingStart'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { Money, MoneyText } from '../Money'
 
@@ -56,6 +57,8 @@ export type PersonMoneyLedgerModalProps = {
   payStubs: PayStubLike[]
   /** Each report's net (`payStubNetById`): Settle up and the weekly history owe net − paid, as Balances does (v2.4900). */
   netByStubId: ReadonlyMap<string, number>
+  /** The day pay is counted from (punch list #467): hours before it are not owed. Null counts everything. */
+  countFrom?: string | null
   onClose: () => void
   /** Open the existing apply-to-report modal for a pending charge (closes this ledger first). */
   onApplyOffset?: (offsetId: string) => void
@@ -84,7 +87,7 @@ const JOBS_RANGE_OPTIONS: Array<{ value: CrewPnlRangePreset; label: string }> = 
   { value: 'all', label: 'All time' },
 ]
 
-export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, netByStubId, onClose, onApplyOffset }: PersonMoneyLedgerModalProps) {
+export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, netByStubId, countFrom = null, onClose, onApplyOffset }: PersonMoneyLedgerModalProps) {
   const [, setSearchParams] = useSearchParams()
   const [teamLabor, setTeamLabor] = useState<TeamLaborRow[] | null>(null)
   const [jobs, setJobs] = useState<JobRow[] | null>(null)
@@ -152,8 +155,18 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
   }, [personName])
 
   const pricedWeeks = useMemo(
-    () => priceUncoveredWeeks(uncoveredApprovedWeeks({ dayHours: approvedDayHours, payStubs }), hourlyWage),
-    [approvedDayHours, payStubs, hourlyWage],
+    () => priceUncoveredWeeks(uncoveredApprovedWeeks({ dayHours: approvedDayHours, payStubs, countFrom }), hourlyWage),
+    [approvedDayHours, payStubs, hourlyWage, countFrom],
+  )
+
+  // This person's hours from before the day pay is counted from: said in one quiet line, never counted.
+  const setAsideLine = useMemo(
+    () =>
+      setAsideWeeksWords(
+        hoursSetAside({ dayHours: approvedDayHours.map((d) => ({ personName, workDate: d.workDate, hours: d.hours })), payStubs, start: countFrom, wageForPerson: () => hourlyWage }),
+        countFrom,
+      ),
+    [approvedDayHours, payStubs, countFrom, hourlyWage, personName],
   )
 
   const settle = useMemo(
@@ -377,6 +390,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
             </>
           )}
         </div>
+        {setAsideLine ? <p data-pay-set-aside style={{ margin: '-0.45rem 0 0.85rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{setAsideLine}</p> : null}
 
         <div style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.4rem' }}>Needs action</div>
         {paymentsLoading ? (

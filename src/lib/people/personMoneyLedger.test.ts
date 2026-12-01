@@ -197,6 +197,18 @@ describe('recorded payments (pay_stub_payments)', () => {
 })
 
 describe('uncoveredApprovedWeeks (approved hours, no pay report)', () => {
+  it('skips a day before the day pay is counted from, and keeps the rest of a week that straddles it', () => {
+    const dayHours = [
+      { workDate: '2026-02-03', hours: 8 },
+      { workDate: '2026-03-30', hours: 7 },
+      { workDate: '2026-04-02', hours: 5 },
+      { workDate: '2026-11-10', hours: 6 },
+    ]
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [] }).map((w) => [w.weekStart, w.hours])).toEqual([['2026-11-08', 6], ['2026-03-29', 12], ['2026-02-01', 8]])
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [], countFrom: '2026-04-01' }).map((w) => [w.weekStart, w.hours])).toEqual([['2026-11-08', 6], ['2026-03-29', 5]])
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [], countFrom: null })).toHaveLength(3)
+  })
+
   it('groups uncovered worked days into Sunday weeks, skipping covered and zero days', () => {
     const weeks = uncoveredApprovedWeeks({
       dayHours: [
@@ -278,6 +290,24 @@ describe('settle-up math', () => {
     expect(rows[0]?.net).toBe(150 - 6617.5)
     expect(rows[0]?.unreportedEst).toBe(150)
     expect(rows[3]?.net).toBe(0)
+  })
+  it('buildSettleUpBoard leaves out hours before the day pay is counted from (#467), and still counts a charge from before it', () => {
+    const args = {
+      netByStubId: new Map<string, number>(),
+      // A loan dated before the start day still counts: the day sets aside hours, never a charge.
+      offsets: [offset({ id: 'a', person_name: 'Dana', type: 'backcharge', amount: 100, occurred_date: '2026-01-10' })],
+      payStubs: [],
+      stubPayments: [],
+      dayHours: [
+        { personName: 'Dana', workDate: '2026-02-03', hours: 10 },
+        { personName: 'Dana', workDate: '2026-11-10', hours: 4 },
+      ],
+      wageForPerson: () => 20,
+    }
+    const all = buildSettleUpBoard(args)[0]
+    expect([all?.unreportedWeeks, all?.unreportedEst, all?.net]).toEqual([2, 280, 180])
+    const counted = buildSettleUpBoard({ ...args, countFrom: '2026-04-01' })[0]
+    expect([counted?.unreportedWeeks, counted?.unreportedEst, counted?.charges, counted?.net]).toEqual([1, 80, 100, -20])
   })
 })
 

@@ -14,7 +14,35 @@ The columns are these:
 - **Credits** and **Charges** are pending offsets, split by direction. An offset is an amount added to pay or taken off it.
 - **Settle up** is the answer. Settle up totals everything above into one figure, with charges taken off: {{chip:green|pay $1,499.82}} or {{chip:red|owes $3,082.49}}.
 
-Everything is **all-time**, so old charges can't hide behind a date filter. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
+Charges, credits and reports are **all-time**, so an old charge can't hide behind a date filter. Hours can have a start day, which the next section covers. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
+
+## The day pay is counted from
+
+Above the table one line says where the count begins.
+
+:::example The line above Settle up
+Counting pay from {{chip:blue|Apr 1, 2026}}. Hours before that are not counted.
+:::
+
+The firm began counting pay on one day. Hours worked before that day were paid outside the app. So they are not owed, and Settle up leaves them out of **No report yet**.
+
+A dev or the controller presses the date. The date turns into its own field with **Keep** and **Cancel**. A line under the field says what the change would do. It names the people, the weeks and the dollars it brings back or sets aside. You read that line, then press **Keep**.
+
+Everyone else reads the date as plain bold.
+
+Under the table a grey line says what the day set aside.
+
+:::example The grey line under the table
+Before Apr 1, 2026: 3 people, 11 weeks, 402.6 h. Not counted.
+:::
+
+A person's own ledger has the same line for that person alone.
+
+The day sets aside hours only. A loan, a charge or a payment dated before the day still counts.
+
+With no day set, the line reads *the first hour on file*. Then every hour on no pay report is counted as owed.
+
+The same line stands on **Payroll → Ledger**. There the date is plain bold. You change it on the Offsets tab.
 
 ## The person ledger
 
