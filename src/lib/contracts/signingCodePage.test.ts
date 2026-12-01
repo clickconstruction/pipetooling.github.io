@@ -88,10 +88,13 @@ describe('what the page says', () => {
     expect(codePaperName(bare, 'es')).toBe('Site secrecy agreement')
   })
 
-  it('says whose phone it is when ours was handed over', () => {
-    expect(codeInPersonLine(FACTS, 'en')).toBe('You are on Morgan Hale’s phone. Sign here, then hand the phone back.')
-    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'en')).toBe('You are on our phone. Sign here, then hand the phone back.')
-    expect(codeInPersonLine(null, 'es')).toBe('Está en nuestro teléfono. Firme aquí y devuelva el teléfono.')
+  it('says whose device it is when ours was handed over, a phone or a computer (finding 723)', () => {
+    expect(codeInPersonLine(FACTS, 'en')).toBe('You are on Morgan Hale’s device. Sign here, then hand it back.')
+    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'en')).toBe('You are on our device. Sign here, then hand it back.')
+    expect(codeInPersonLine(FACTS, 'es')).toBe('Está en el dispositivo de Morgan Hale. Firme aquí y devuélvalo.')
+    expect(codeInPersonLine({ ...FACTS, shownBy: null }, 'es')).toBe('Está en nuestro dispositivo. Firme aquí y devuélvalo.')
+    for (const lang of ['en', 'es'] as const) expect(codeInPersonLine(FACTS, lang)).not.toMatch(/phone|teléfono/i)
+    expect(codeInPersonLine(null, 'es')).toBe('Está en nuestro dispositivo. Firme aquí y devuélvalo.')
   })
 
   it('refuses a box in the function’s own English words', () => {

@@ -191,7 +191,7 @@ export function shownCodeOf(json: unknown): ShownCode | null {
   return bag.ok === true && code.codeId && code.url && code.endsAt ? code : null
 }
 
-/** The same code's address for our own phone, handed over: the page then says whose phone it is. */
+/** The same code's address for our own device, handed over: the page then says whose device it is. */
 export function codeInPersonUrl(url: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}inperson=1`
 }

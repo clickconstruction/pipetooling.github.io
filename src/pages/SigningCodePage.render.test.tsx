@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 vi.mock('../lib/supabase', async () => ({ supabase: (await import('../test/renderSmokeMocks')).makeSupabaseStub() }))
 
 import SigningCodePage from './SigningCodePage'
+import { nextPersonPath } from '../lib/contracts/codeNextPerson'
 import { installDomShims } from '../test/renderSmokeMocks'
 
 const TOKEN = 'a'.repeat(64)
@@ -43,6 +44,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 
 beforeEach(() => {
   installDomShims()
+  window.sessionStorage.clear()
   reads.length = 0
   posts.length = 0
   readReply = { status: 200, json: FACTS }
@@ -206,13 +208,25 @@ describe('a code that works', () => {
 })
 
 describe('our own phone, handed over', () => {
-  it('says whose phone it is and carries the mark on to the signing page', async () => {
+  it('says whose device it is and carries the mark on to the signing page', async () => {
     mount(`?c=${TOKEN}&inperson=1`)
-    expect((await screen.findByTestId('signing-code-in-person')).textContent).toBe('You are on Morgan Hale’s phone. Sign here, then hand the phone back.')
+    expect((await screen.findByTestId('signing-code-in-person')).textContent).toBe('You are on Morgan Hale’s device. Sign here, then hand it back.')
     type('Your full name', 'Lena Park')
     type('Or your mobile number', '512-555-0142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}&inperson=1`)
+    // The signing page it hands on to can offer the next person this code's page again (finding 726).
+    expect(nextPersonPath(LINK)).toBe(`/contract/code?c=${TOKEN}&inperson=1`)
+  })
+
+  it('keeps no way back for a page opened on the signer’s own phone', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    await screen.findByTestId('landed')
+    expect(nextPersonPath(LINK)).toBeNull()
   })
 
   it('offers nothing the browser remembers, so the next person starts clean', async () => {

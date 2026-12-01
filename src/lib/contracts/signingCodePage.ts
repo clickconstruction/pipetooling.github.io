@@ -68,8 +68,9 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     reachHint: 'Give one of the two. Your signed copy goes to the email. Nobody texts you.',
     go: 'Read the paper',
     going: 'Opening the paper…',
-    inPersonNamed: (who) => `You are on ${who}’s phone. Sign here, then hand the phone back.`,
-    inPerson: 'You are on our phone. Sign here, then hand the phone back.',
+    // *Device*, not *phone*: the page is handed over on a computer too, and cannot tell which it is on (finding 723).
+    inPersonNamed: (who) => `You are on ${who}’s device. Sign here, then hand it back.`,
+    inPerson: 'You are on our device. Sign here, then hand it back.',
     box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title },
     full: SIGNING_CODE_WORDS.full,
     alreadySigned: SIGNING_CODE_WORDS.alreadySigned,
@@ -93,8 +94,8 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     reachHint: 'Dé uno de los dos. Su copia firmada va al correo. Nadie le envía mensajes de texto.',
     go: 'Leer el documento',
     going: 'Abriendo el documento…',
-    inPersonNamed: (who) => `Está en el teléfono de ${who}. Firme aquí y devuelva el teléfono.`,
-    inPerson: 'Está en nuestro teléfono. Firme aquí y devuelva el teléfono.',
+    inPersonNamed: (who) => `Está en el dispositivo de ${who}. Firme aquí y devuélvalo.`,
+    inPerson: 'Está en nuestro dispositivo. Firme aquí y devuélvalo.',
     box: {
       name: 'Escriba su nombre completo.',
       reach: 'Escriba un correo electrónico o un número de celular.',

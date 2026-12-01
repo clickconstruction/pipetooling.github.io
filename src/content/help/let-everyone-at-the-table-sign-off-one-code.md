@@ -2,7 +2,7 @@
 title: let everyone at the table sign off one code
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal, sign on this phone, sign on this computer
+keywords: signing code, qr code, scan, nda, secrecy agreement, sign on their phone, walk up, crew at a table, job documents, i saw them sign, end the code, no signal, sign on this phone, sign on this computer, next person
 order: 76
 ---
 Use a signing code when several people are in front of you. You show one code, and each person signs on their own phone.
@@ -80,6 +80,8 @@ Press **Sign on this phone**. On a computer the press reads **Sign on this compu
 The same page opens in a new tab on your own device.
 
 Hand your phone or your computer over. The paper is kept as signed in person.
+
+After they sign, the page offers **Next person**. Press it for anyone else at the table. The page opens again with its boxes empty.
 
 ## End the code
 
