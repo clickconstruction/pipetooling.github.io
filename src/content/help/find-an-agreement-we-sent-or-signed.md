@@ -137,9 +137,13 @@ The **Signing link** window also draws the link as a code. A phone's camera read
 {{chip:blue|Opened 2:14 PM}} Lena Park opened the paper. It is not signed yet.
 
 {{chip:green|Signed by Lena Park}} Signed Nov 30 at 2:16 PM.
+
+{{chip:red|Not ready to sign}} Lena Park opened the link and cannot sign yet. The code name has no value. Set Code name under Secrecy on this site.
 :::
 
 The window reads the paper every few seconds while it is open. The list behind it reads again when they sign.
+
+**Not ready to sign** means a blank in the paper has no value. The person's phone shows nothing to sign until it has one. The line names the blank and says where to set it. Set it and the line clears by itself. The person then reloads the page on their phone.
 
 A press outside the window does not close it. Press **Close** when you are done.
 

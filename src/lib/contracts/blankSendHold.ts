@@ -49,6 +49,8 @@ export interface BlankHoldRoad {
   namesSite: boolean
   /** True where the sender can tick the box that prints the site's address. */
   addressBox: boolean
+  /** What a road with no box for who signs says in place of `noBox`, where another screen has the box. */
+  noBoxWords?: string
 }
 
 /** The send windows: **Send a paper**, **Send to…**, the link and the code presses. */
@@ -59,6 +61,12 @@ export const COMPANY_PAPER_WINDOW_ROAD: BlankHoldRoad = { signerBoxes: { name: '
 
 /** GC mode, a trade partner's Documents tab: the master agreement and the W-9 go to the company's people, and no box names a signer. */
 export const GC_PAPER_ROAD: BlankHoldRoad = { signerBoxes: { name: null, title: null }, namesSite: false, addressBox: false }
+
+/**
+ * The signing link's window (finding 707): it sends nothing, so it has no box. Who signs is typed where the paper is
+ * sent, and a new send makes a new link.
+ */
+export const LINK_WINDOW_ROAD: BlankHoldRoad = { signerBoxes: { name: null, title: null }, namesSite: true, addressBox: false, noBoxWords: 'Send the paper again and type it in the send window.' }
 
 /** A job's Documents tab, the links copied for a person who owes its papers: the paper's site asked for it, and no box names a title. */
 export const JOB_PAPER_LINK_ROAD: BlankHoldRoad = { signerBoxes: { name: null, title: null }, namesSite: true, addressBox: false }
@@ -77,7 +85,7 @@ export interface BlankHoldFacts {
 export function blankDoor(blank: PlainBlank, facts: BlankHoldFacts): string {
   const road = facts.road ?? SEND_WINDOW_ROAD
   const noSite = road.namesSite ? BLANK_HOLD_WORDS.noSite : BLANK_HOLD_WORDS.noSiteHere
-  const typed = (box: string | null): string => (box ? BLANK_HOLD_WORDS.typeIt(box) : BLANK_HOLD_WORDS.noBox)
+  const typed = (box: string | null): string => (box ? BLANK_HOLD_WORDS.typeIt(box) : (road.noBoxWords ?? BLANK_HOLD_WORDS.noBox))
   switch (blank.key) {
     case 'code_name':
       return facts.siteNamed ? BLANK_HOLD_WORDS.onSite(SITE_DETAIL_WORDS.labels.codeName) : noSite
@@ -108,17 +116,24 @@ export function blankHoldLines(missing: ReadonlyArray<PlainBlank>, facts: BlankH
 }
 
 /**
- * The hold as one run of sentences, for a window that shows its reason on one line, or null when no blank is empty.
- * Each empty blank is named, then its door. A door two blanks share is said once, after the last of them.
+ * Which blanks are empty and where each is set, as one run of sentences, or null when none is. Each empty blank is
+ * named, then its door. A door two blanks share is said once, after the last of them. It leads with nothing, so a
+ * screen that is not a send can say it under its own first sentence (the signing link's window, finding 707).
  */
-export function blankSendHoldWords(missing: ReadonlyArray<PlainBlank>, facts: BlankHoldFacts): string | null {
+export function blankHoldReasons(missing: ReadonlyArray<PlainBlank>, facts: BlankHoldFacts): string | null {
   const lines = blankHoldLines(missing, facts)
   if (lines.length === 0) return null
-  const out: string[] = [BLANK_HOLD_WORDS.lead]
+  const out: string[] = []
   lines.forEach((line, i) => {
     out.push(BLANK_HOLD_WORDS.empty(line.blank.label))
     const sharedLater = lines.slice(i + 1).some((later) => later.door === line.door)
     if (!sharedLater) out.push(line.door)
   })
   return out.join(' ')
+}
+
+/** The hold as one run of sentences, for a window that shows its reason on one line, or null when no blank is empty. */
+export function blankSendHoldWords(missing: ReadonlyArray<PlainBlank>, facts: BlankHoldFacts): string | null {
+  const reasons = blankHoldReasons(missing, facts)
+  return reasons ? `${BLANK_HOLD_WORDS.lead} ${reasons}` : null
 }

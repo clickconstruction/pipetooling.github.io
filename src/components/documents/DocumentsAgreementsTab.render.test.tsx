@@ -118,6 +118,7 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     if (io.linkReadFail) throw io.linkReadFail
     return { status: 'sent', signer_last_viewed_at: io.linkViewedAt, signer_consented_at: null, signed_at: null, signer_printed_name: null }
   },
+  readLinkBlankHold: async () => null,
 }))
 // The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
 vi.mock('../contracts/SigningLinkWindow', () => ({
