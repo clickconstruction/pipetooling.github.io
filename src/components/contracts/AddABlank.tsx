@@ -6,7 +6,7 @@
  * `addABlank.ts`. The key itself is `plainPaperBlanks.ts`'s, which this never writes.
  */
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
+import { ADD_A_BLANK_OPEN_MARK, ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
 import { insertBlank, type PlainBlank } from '../../lib/contracts/plainPaperBlanks'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -49,6 +49,24 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
     box.setSelectionRange(at, at)
   }, [body, boxId])
 
+  // Escape shuts the list and nothing around it, wherever the cursor is (finding 730). The press keeps the cursor
+  // after it opens the list, and a browser may leave it on nothing at all, so a listener on the list's own box never
+  // heard the key and the window round the form closed, with the words typed in it. This one hears the key on its way
+  // down and takes it: the library's listener sees a key that was taken, and the Contract Book's reads the mark on
+  // this block (`ADD_A_BLANK_OPEN_MARK`) and leaves the key alone.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+      press.current?.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open])
+
   function add(blank: PlainBlank) {
     const box = document.getElementById(boxId)
     // A box keeps where its cursor stood after it loses it. A box never touched takes the blank at its end.
@@ -62,7 +80,7 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
   const note = blanksNote(body)
 
   return (
-    <div data-testid="contract-book-add-a-blank" style={{ marginTop: '0.4rem' }}>
+    <div data-testid="contract-book-add-a-blank" {...(open ? { [ADD_A_BLANK_OPEN_MARK]: '' } : {})} style={{ marginTop: '0.4rem' }}>
       <button ref={press} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} disabled={disabled} style={{ ...quietPress, cursor: disabled ? 'not-allowed' : 'pointer' }}>
         {ADD_A_BLANK_WORDS.press}
       </button>
@@ -71,14 +89,6 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
           id={listId}
           role="group"
           aria-label={ADD_A_BLANK_WORDS.list}
-          onKeyDown={(e) => {
-            // Escape shuts the list and nothing around it: the window's own Escape never hears a key that was taken.
-            if (e.key !== 'Escape') return
-            e.preventDefault()
-            e.stopPropagation()
-            setOpen(false)
-            press.current?.focus()
-          }}
           style={{ marginTop: '0.4rem', border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.6rem', background: 'var(--bg-subtle)' }}
         >
           <p style={{ margin: '0 0 0.45rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{ADD_A_BLANK_WORDS.lead}</p>
