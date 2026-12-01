@@ -3702,6 +3702,7 @@ The `merge-customers` bed holds the refusals: nobody signed out, an estimator, a
 
 **Payroll / Housing / Offsets (assistants):** since the v2.660–v2.663 pay-visibility overhaul, these tabs are hidden from assistants (`canAccessPay` in **`usePeopleAccess.ts`** is dev / controller / Pay-Approved-master only).
 **Payroll** and **Offsets** are also blocked at the DB — the pay-stub family and **`person_offsets`** require **`has_payroll_access()`** (migration **`20260714120000_assistant_pay_lockdown.sql`**).
+The day pay is counted from (`app_settings.pay_counting_start`, punch list #467) is read by every signed-in role and changed by a dev or the controller alone, through the key-scoped policy `dev_or_controller_update_pay_counting_start` (migration **`20261201231000_pay_counting_start.sql`**).
 **Housing** table RLS still admits plain **assistant** (v2.661's **`20260714200000_dissolve_assistant_pay_linkage.sql`** rewrote the old master-linked checks to `is_assistant()`), but no assistant-visible UI reads those tables — the grant is latent.
 **Vehicles** left this bundle in v2.1650 (owner decision): the tab is gated by the new **`canAccessVehicles`** (dev / controller / Pay-Approved master / **assistant**), matching the `is_assistant()` table RLS that had been latent since v2.661.
 Master adoption confers nothing: `is_assistant_of_pay_approved_master()` was dropped in v2.661.
