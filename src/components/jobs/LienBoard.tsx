@@ -20,7 +20,7 @@ import { LienBoardFlowDayLine, LienBoardFlowGrid, LienBoardFlowRail, LienBoardFl
  * a closed end at each column's foot only while a job is in it; retainage one line under the notices.
  *
  * A closed end at the foot of each column (the owner's pick of 2026-11-18, `lienClosedEnd.ts`): under Sent, *Window
- * closed · no notice*, and under Served, *Lien day passed · not filed*. No arrow runs into either, the bin is dashed
+ * closed · no notice*, and under Lien in place, *Lien day passed · not filed*. No arrow runs into either, the bin is dashed
  * and its chips are grey, since nothing there can be rushed. A chip a late notice can still save is amber. Each is
  * drawn only while a job is in it. Missed stood on the heading line from v2.7714 until then.
  *

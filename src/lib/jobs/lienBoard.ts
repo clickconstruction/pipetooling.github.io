@@ -192,7 +192,7 @@ export type LienBoardInput = {
   publicJobIds?: ReadonlySet<string>
   /**
    * Every filed affidavit whose copies are not yet mailed (punch list #366), with its serve-by day: its job stands in
-   * *Filed · copies to mail*, and a filed affidavit that is not here stands in *Served*. A job listed here with no
+   * *Filed · copies to mail*, and a filed affidavit that is not here stands in *Lien in place*. A job listed here with no
    * affidavit on the desk (filed long ago, or outside the app) still gets a chip, so the bin, the list and the window
    * that mails the copies count the same liens. Absent reads as none.
    */
@@ -214,7 +214,8 @@ export const LIEN_BOARD_WORDS = {
   ready: 'Ready to file',
   /** Filed with the county, its copies not yet mailed (punch list #366): the five days of § 53.055 are running. Until v2.7497 this bin and the next were one, *Filed · Served*. */
   filed: 'Filed · copies to mail',
-  served: 'Served',
+  /** A filed lien whose copies are mailed. *Served* until v2.9141, when the owner named the bin for what the paper is now: *Use "lien in place"*. The statute's own word stays on the Lien window's § 53.055 step and on a filing's line, which are the record. */
+  served: 'Lien in place',
   held: 'Held',
 } as const
 

@@ -79,7 +79,7 @@ describe('buildLienBoard — the bins', () => {
     expect(board.notices.map((b) => b.stage)).toEqual(LIEN_BOARD_NOTICE_STAGES)
     expect(board.affidavits.map((b) => b.stage)).toEqual(LIEN_BOARD_AFFIDAVIT_STAGES)
     expect(board.notices.map((b) => b.label)).toEqual(['Needs the owner', 'To send for Master approval', 'Awaiting Master approval', 'Approved · to sign', 'Approved · to print', 'Approved · to mail', 'Sent', 'Window closed · no notice'])
-    expect(board.affidavits.map((b) => b.label)).toEqual(['Needs the property facts', 'Waiting on its notice', 'To send for Master approval', 'Awaiting Master approval', 'Ready to file', 'Filed · copies to mail', 'Served', 'Lien day passed · not filed'])
+    expect(board.affidavits.map((b) => b.label)).toEqual(['Needs the property facts', 'Waiting on its notice', 'To send for Master approval', 'Awaiting Master approval', 'Ready to file', 'Filed · copies to mail', 'Lien in place', 'Lien day passed · not filed'])
     // No bin stands beside a column: Held is drawn where its paper stopped, and the closed end stands at the column's foot.
     expect(board.notices.filter((b) => b.closed).map((b) => b.stage)).toEqual(['missed'])
     expect(board.affidavits.filter((b) => b.closed).map((b) => b.key)).toEqual(['affidavit:missed'])
@@ -873,11 +873,11 @@ describe('a filed lien’s copies on the Board (punch list #366)', () => {
   })
   const toMail = bin(board, 'affidavit:filed')
 
-  it('a filed affidavit stands in Filed · copies to mail while its copies are owed, and in Served after', () => {
+  it('a filed affidavit stands in Filed · copies to mail while its copies are owed, and in Lien in place after (Served until v2.9141)', () => {
     expect(toMail.label).toBe('Filed · copies to mail')
     expect(toMail.chips.map((c) => c.label)).toEqual(['JP2', 'JP1', 'JP9'])
     expect(bin(board, 'affidavit:served').chips.map((c) => c.label)).toEqual(['JP3'])
-    expect(bin(board, 'affidavit:served').label).toBe('Served')
+    expect(bin(board, 'affidavit:served').label).toBe('Lien in place')
   })
 
   it('its chip races the serve-by day, not the day it had to be filed by', () => {
