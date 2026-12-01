@@ -518,10 +518,18 @@ export default function LienDeskNextUp({
               {/* The words, at the left: the job, what is asked, then the paper, its dots and what the job owes. */}
               <div data-lien-next-up-words style={{ display: 'grid', gap: 2, minWidth: 0 }}>
                 <div>{phoneTitle(r, { fontWeight: 700, fontSize: '1rem', lineHeight: 1.25, overflowWrap: 'anywhere', whiteSpace: 'normal' })}</div>
+                {g.act && r.why ? (
+                  // The row's sentence (v2.9137, punch list #460), as a computer's row says it: the day in front, then why the row is here and what happens, its values apart from the words.
+                  <div data-lien-next-up-sub style={{ fontSize: '0.8125rem', lineHeight: 1.4, color: 'var(--text-700)' }}>
+                    {due ? <span data-lien-next-up-due style={{ fontWeight: 600, color: dueColor(r), marginRight: 6 }}>{due}</span> : null}
+                    <span data-lien-next-up-why><ValueSentence text={r.why} /></span>
+                  </div>
+                ) : (
                 <div data-lien-next-up-sub style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                   {r.sub}
                   {due ? <span style={{ fontWeight: 600, color: dueColor(r) }}>{r.sub ? ' · ' : ''}{due}</span> : null}
                 </div>
+                )}
                 <div data-lien-next-up-meta style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                   {chip(r)}
                   {mark(r)}

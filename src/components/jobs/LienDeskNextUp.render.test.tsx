@@ -785,11 +785,34 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(fold.querySelector('[data-lien-next-up-run-sub]')).toBeNull()
     expect(fold.querySelector('[data-lien-next-up-stage]')).toBeNull()
     desk.unmount()
-    // A list by the Board's bins keeps the stage's word and the one fact, and a phone keeps its two columns.
-    const bins = draw({ rows: said })
+    // A list by the Board's bins keeps the stage's word and the one fact.
+    draw({ rows: said })
     expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
-    bins.unmount()
-    draw({ byAct: true, isMobile: true, rows: said })
+  })
+
+  it('a phone’s row says the same sentence in its words column, the day in front, and keeps its two columns and one press (v2.9137, punch list #460)', () => {
+    const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
+    const said = rows.map((r) => (r.key === 'notice:j1' ? { ...r, why } : r))
+    const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
+    const phone = draw({ byAct: true, isMobile: true, rows: said })
+    const row = rowOf('notice:j1')
+    expect(row.getAttribute('data-layout')).toBe('columns')
+    const sub = row.querySelector('[data-lien-next-up-sub]') as HTMLElement
+    // The day, then the sentence with its value apart from the words. The row's old words are not said twice.
+    expect(sub.querySelector('[data-lien-next-up-due]')!.textContent).toBe(lienNextUpDueWords(said.find((r) => r.key === 'notice:j1')!))
+    expect(sub.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
+    expect([...sub.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['September 2026'])
+    expect(sub.textContent).toBe(`${lienNextUpDueWords(said.find((r) => r.key === 'notice:j1')!)}The notice for September 2026 is drafted. Send it for approval.`)
+    // The words are in the words column, and the press column still holds one press.
+    expect(sub.closest('[data-lien-next-up-words]')).toBeTruthy()
+    expect(row.querySelectorAll('[data-lien-next-up-act]')).toHaveLength(1)
+    // A row with no sentence keeps its words, with its day after them.
+    const plain = rowOf('notice:j6').querySelector('[data-lien-next-up-sub]') as HTMLElement
+    expect(plain.querySelector('[data-lien-next-up-why]')).toBeNull()
+    expect(plain.textContent).toContain(said.find((r) => r.key === 'notice:j6')!.sub)
+    phone.unmount()
+    // A phone's list by the day, drawn without the sections, reads as it did.
+    draw({ isMobile: true, rows: said })
     expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
