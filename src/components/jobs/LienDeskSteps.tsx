@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { LIEN_STEP_CARD_GAP_PX, lienStepCardOver } from '../../lib/jobs/lienStepCardPlace'
+import { LIEN_STEP_CARD_GAP_PX, lienStepCardOver, lienStepCardTakesPresses } from '../../lib/jobs/lienStepCardPlace'
 import { lienStepTiles, type LienStepAt, type LienStepCard, type LienStepLadder } from '../../lib/jobs/lienNextUpSteps'
 import { LIEN_REMINDER_SCHEDULE, LIEN_SCHEDULE_AXIS_DAYS, LIEN_SCHEDULE_TAIL, lienScheduleMarks, lienSchedulePct, lienScheduleWords } from '../../lib/jobs/lienReminderSchedule'
 
@@ -196,10 +196,12 @@ export function LienStepCardView({ card, place, onClose, onMouseEnter, onMouseLe
       </div>
     )
   }
+  // Beside a row the card opens with no press from the person, so it takes none (v2.9125, finding 742): a press
+  // aimed at what the card covers reaches it, and the pointer cannot rest on the card to hold it open.
   const over = Boolean(place.mark) && lienStepCardOver({ height: height ?? 0, under: place.mark!.under, over: place.mark!.over })
   const top = over ? place.mark!.top - LIEN_STEP_CARD_GAP_PX - (height ?? 0) : place.top
   return (
-    <div ref={besideRef} role="tooltip" data-testid="lien-step-card" data-place="beside" data-side={over ? 'over' : 'under'} onClick={(e) => e.stopPropagation()} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} style={{ position: 'absolute', top, left: place.left, visibility: height == null ? 'hidden' : 'visible', zIndex: 5, width: 'min(340px, calc(100vw - 32px))', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 10, boxShadow: '0 14px 40px rgba(0,0,0,0.35)', padding: '12px 14px' }}>
+    <div ref={besideRef} role="tooltip" data-testid="lien-step-card" data-place="beside" data-side={over ? 'over' : 'under'} onClick={(e) => e.stopPropagation()} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} style={{ position: 'absolute', top, left: place.left, visibility: height == null ? 'hidden' : 'visible', pointerEvents: lienStepCardTakesPresses('beside') ? 'auto' : 'none', zIndex: 5, width: 'min(340px, calc(100vw - 32px))', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 10, boxShadow: '0 14px 40px rgba(0,0,0,0.35)', padding: '12px 14px' }}>
       {body}
     </div>
   )

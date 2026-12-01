@@ -333,7 +333,7 @@ describe('LienDeskNextUp · the steps (v2.4631)', () => {
     render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={() => {}} />)
     expect(screen.queryByTestId('lien-step-rails-fold')).toBeNull()
   })
-  it('every row wears four dots and its fraction; hovering them opens the card beside, with the ladder written out and the row’s own button', () => {
+  it('every row wears four dots and its fraction; hovering them opens the card beside, with the ladder written out and no press of its own', () => {
     const onAct = vi.fn()
     render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={onAct} factsFor={() => ({ ownerName: 'Elwick Holdings LLC', viewerIsLeader: true })} viewerIsLeader />)
     expect(screen.getAllByTestId('lien-step-mark')).toHaveLength(4)
@@ -350,10 +350,13 @@ describe('LienDeskNextUp · the steps (v2.4631)', () => {
     expect(screen.getAllByTestId('lien-step-card-item').map((el) => el.getAttribute('data-state'))).toEqual(['done', 'done', 'now', 'todo'])
     expect(card.textContent).toContain('Elwick Holdings LLC, from the property record.')
     expect(screen.getByTestId('lien-step-card-foot').textContent).toBe('Step 3 of 4 · 2 done · 2 to go')
-    fireEvent.click(screen.getByTestId('lien-step-card-act'))
-    expect(onAct).toHaveBeenCalledTimes(1)
-    expect(onAct.mock.calls[0]![0].key).toBe('notice:j3')
-    expect(screen.queryByTestId('lien-step-card')).toBeNull()
+    // Finding 742 (v2.9125): the card opened under a pointer, so it is words only. It carries no press that writes
+    // and takes none, so a press aimed at what it covers reaches it. The row keeps its own press.
+    expect(screen.queryByTestId('lien-step-card-act')).toBeNull()
+    expect(within(card).queryAllByRole('button')).toHaveLength(0)
+    expect(card.style.pointerEvents).toBe('none')
+    expect(onAct).not.toHaveBeenCalled()
+    fireEvent.mouseLeave(marks[2]!)
     // Esc closes a card and nothing else.
     fireEvent.mouseEnter(marks[3]!)
     expect(screen.getByTestId('lien-step-card-blocked').textContent).toBe('Blocked by: the property record')
@@ -367,6 +370,18 @@ describe('LienDeskNextUp · the steps (v2.4631)', () => {
     fireEvent.click(mark)
     expect(screen.getByTestId('lien-step-card').getAttribute('data-place')).toBe('sheet')
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByTestId('lien-step-card')).toBeNull()
+  })
+  it('a phone’s sheet opens on a tap, so it keeps the row’s press and takes it (v2.9125, finding 742)', () => {
+    const onAct = vi.fn()
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={onAct} />)
+    const mark = within(document.querySelector('[data-lien-next-up-row="notice:j3"]') as HTMLElement).getByTestId('lien-step-mark')
+    fireEvent.click(mark)
+    const sheet = screen.getByTestId('lien-step-card')
+    expect(sheet.style.pointerEvents).toBe('')
+    fireEvent.click(screen.getByTestId('lien-step-card-act'))
+    expect(onAct).toHaveBeenCalledTimes(1)
+    expect(onAct.mock.calls[0]![0].key).toBe('notice:j3')
     expect(screen.queryByTestId('lien-step-card')).toBeNull()
   })
 })
