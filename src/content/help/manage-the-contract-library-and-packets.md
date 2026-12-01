@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -80,6 +80,19 @@ Press {{button:blue|Save and send…}} in place of **Save**. It is on the form o
 The paper is saved first. Then the app asks who it goes to, as **Send to…** does.
 
 **Save and send…** needs words or a link. A paper with neither cannot be sent, and the form says so.
+
+## Close the library with words not saved
+
+The library asks before it closes on a form you changed. That is so for **Close** and for the Escape key.
+
+A window asks **Close without saving?** It has two presses.
+
+- {{button:outline|Keep editing}} goes back to the form. Your words are still there.
+- {{button:red|Close without saving}} closes the library. The words you did not save are gone.
+
+A form you did not change closes at once. So does a form whose change you put back.
+
+The form's own **Cancel** does not ask.
 
 ## Find a paper in the library
 

@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import ConfirmDialog from '../ConfirmDialog'
+import { LIBRARY_CLOSE_ASK_WORDS } from '../../lib/contracts/libraryUnsaved'
+
+/**
+ * The ask before the Contract library, or the Contract Book opened by itself, closes on a form that holds unsaved
+ * words (finding 755). `askClose` stands in for the window's own close: with nothing changed it closes at once, as
+ * it always did. With a changed form it opens one confirm. **Keep editing** shuts the confirm and hands the cursor
+ * back to where it was, the box of words when Escape was pressed there. **Close without saving** closes the window.
+ * Escape on the confirm keeps editing: it is the confirm's own, so the window's listener leaves the key while
+ * `asking` is true.
+ */
+export function useLibraryCloseAsk(open: boolean, unsaved: boolean, onClose: () => void): { asking: boolean; askClose: () => void; ask: ReactNode } {
+  const [asking, setAsking] = useState(false)
+  /** What held the cursor when the ask opened. */
+  const from = useRef<HTMLElement | null>(null)
+
+  const askClose = useCallback(() => {
+    if (!unsaved) {
+      onClose()
+      return
+    }
+    from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setAsking(true)
+  }, [unsaved, onClose])
+
+  const keep = useCallback(() => setAsking(false), [])
+  const drop = useCallback(() => {
+    from.current = null
+    setAsking(false)
+    onClose()
+  }, [onClose])
+
+  // The cursor goes back once the confirm is gone, so a person who kept editing types on where they were.
+  useEffect(() => {
+    if (asking || !from.current) return
+    const el = from.current
+    from.current = null
+    if (el.isConnected) el.focus()
+  }, [asking])
+
+  // A window closed from outside takes its ask with it.
+  useEffect(() => {
+    if (open) return
+    from.current = null
+    setAsking(false)
+  }, [open])
+
+  const ask =
+    open && asking ? (
+      <ConfirmDialog title={LIBRARY_CLOSE_ASK_WORDS.title} body={LIBRARY_CLOSE_ASK_WORDS.body} confirmLabel={LIBRARY_CLOSE_ASK_WORDS.confirm} cancelLabel={LIBRARY_CLOSE_ASK_WORDS.cancel} onConfirm={drop} onCancel={keep} />
+    ) : null
+  return { asking, askClose, ask }
+}

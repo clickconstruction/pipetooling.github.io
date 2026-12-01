@@ -33,6 +33,8 @@ import { CONTRACT_PREVIEW_WORDS, openContractBookEntryPreview } from '../../lib/
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { AddABlank } from './AddABlank'
+import { useLibraryCloseAsk } from './LibraryCloseAsk'
+import { libraryFormMark, libraryFormUnsaved, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
 import { SaveChangesNote } from './SaveChangesNote'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -71,6 +73,11 @@ type ContractBookModalProps = {
    * library puts away what belongs to the list (a walk of 2026-11-29: *Outside the library* drew under the page).
    */
   onPaperPage?: (open: boolean) => void
+  /**
+   * Told when the Add or Edit form holds words that are not saved, and when it no longer does (finding 755), so the
+   * window around the library asks before it closes.
+   */
+  onUnsaved?: (held: boolean) => void
 }
 
 /** The Add form's heading, and its name for a screen reader when the form takes the cursor. */
@@ -153,6 +160,7 @@ export function ContractBookModal({
   onQuickSend,
   onOpenPackets,
   onPaperPage,
+  onUnsaved,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -251,6 +259,9 @@ export function ContractBookModal({
   const [findTyped, setFindTyped] = useState('')
   /** The paper **Save and send…** just saved. It is handed to Send a paper once the list holds it. */
   const [sendAfterSave, setSendAfterSave] = useState<{ id: string; name: string } | null>(null)
+  /** Counts each time a form is opened, so a form opened again on the same paper reads as a new form (finding 755). */
+  const [formTurn, setFormTurn] = useState(0)
+  const [formStart, setFormStart] = useState<LibraryFormStart | null>(null)
   /** Phones (v2.1413): title on its own line, chips under it, centered action row — the inline header wraps raggedly there. */
   const narrowViewport = useNarrowViewport660()
 
@@ -359,12 +370,36 @@ export function ContractBookModal({
     }
   }, [open])
 
+  // What the open form holds, and whether that is what it opened with (finding 755). The opening mark is read from
+  // the first draw of a form, after the press that opened it has set every box, so a copy's words and a paper's own
+  // are where a form starts and neither is a change.
+  const formKey = addPanelOpen ? `add:${formTurn}` : editingId ? `edit:${editingId}:${formTurn}` : null
+  const formMark = addPanelOpen
+    ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName })
+    : editingId
+      ? libraryFormMark({ name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate })
+      : null
+  useEffect(() => {
+    setFormStart(formKey != null && formMark != null ? { key: formKey, mark: formMark } : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once as a form opens: what it holds later is the change
+  }, [formKey])
+  const unsaved = open && libraryFormUnsaved(formStart, formKey, formMark)
+  useEffect(() => {
+    onUnsaved?.(unsaved)
+    return () => onUnsaved?.(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's handler is its own to keep steady
+  }, [unsaved])
+  // Opened by itself, this window asks before it closes on a changed form. Inside the library the window round it asks.
+  const closeAsk = useLibraryCloseAsk(open && !embedded, unsaved, onClose)
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       // An open Add a blank list takes the key and shuts alone (finding 730): this window and its words stay.
       if (addABlankListIsOpen(document)) return
+      // The ask about unsaved words takes the key itself and keeps editing (finding 755).
+      if (closeAsk.asking) return
       if (bookEntryDeleteConfirmOpen) {
         // The confirm takes the key, so the window around it stays (finding 595's kind: inside the library, Escape
         // on the delete confirm closed the whole library).
@@ -374,12 +409,13 @@ export function ContractBookModal({
       }
       // Inside the library the window around this list owns the key.
       if (embedded) return
-      if (!saving && !addSaving && !deleting) onClose()
+      if (!saving && !addSaving && !deleting) closeAsk.askClose()
     }
     // On the way down, so the confirm answers before the library's own listener hears the key, whichever was added last.
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [open, embedded, onClose, saving, addSaving, deleting, bookEntryDeleteConfirmOpen])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `closeAsk` is a new object each draw; its two parts are named
+  }, [open, embedded, closeAsk.askClose, closeAsk.asking, saving, addSaving, deleting, bookEntryDeleteConfirmOpen])
 
   function nextSequenceOrder(templateId: string): number {
     let max = -1
@@ -427,6 +463,7 @@ export function ContractBookModal({
 
   function openAddPanel() {
     setBookEntryDeleteConfirmOpen(false)
+    setFormTurn((n) => n + 1)
     setAddPanelOpen(true)
     setAddFactsOpen(false)
     setError(null)
@@ -470,6 +507,7 @@ export function ContractBookModal({
 
   function startEdit(row: ContractBookTemplateDocument) {
     setBookEntryDeleteConfirmOpen(false)
+    setFormTurn((n) => n + 1)
     setEditingId(row.id)
     setViewingId(null)
     setEditDocumentName(row.document_name)
@@ -722,7 +760,7 @@ export function ContractBookModal({
             type="button"
             onClick={() => {
               if (bookEntryDeleteConfirmOpen) setBookEntryDeleteConfirmOpen(false)
-              else onClose()
+              else closeAsk.askClose()
             }}
             disabled={busy}
             style={{
@@ -1768,6 +1806,7 @@ export function ContractBookModal({
         {body}
       </div>
       {deleteConfirm}
+      {closeAsk.ask}
     </div>
   )
 }
