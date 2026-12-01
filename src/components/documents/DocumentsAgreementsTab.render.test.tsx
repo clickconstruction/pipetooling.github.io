@@ -84,6 +84,8 @@ vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
   deleteUploadedDraft: async () => undefined,
   readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here there are none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }

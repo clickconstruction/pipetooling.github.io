@@ -77,6 +77,7 @@ import { AgreementsSendPaper } from './AgreementsSendPaper'
 import type { SigningLinkRow } from '../../lib/contracts/signingLinkWatch'
 import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptLinkBefore, keptSigningLink, keptSigningLinkEntry } from '../../lib/contracts/signingLinkKept'
 import { SigningCodePress } from '../contracts/SigningCodePress'
+import { PrintCodesSection } from '../contracts/PrintCodesSection'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
@@ -822,6 +823,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
           />
         </Suspense>
       ) : null}
+      {/* Punch list #458, step 8: the printed codes of every site, each with End, and the press that makes one. No job is open here, so the press asks which site first. */}
+      {!embedded && canAct ? <PrintCodesSection role={role} site={null} askSite everySite buttonStyle={{ ...documentsQuietButton, ...pressFloor }} testId="agreements-print-codes" /> : null}
       {!embedded && canAct ? <AgreementsContractLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onQuickSend={(documentName) => setSendStart({ documentName })} onChanged={retry} /> : null}
       {sendAgain != null ? (
         <Suspense fallback={null}>

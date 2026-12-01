@@ -71,6 +71,17 @@ Works through Dec 31, 2026. 3 of 25 papers made. Made by you.
 
 A line that reads {{chip:yellow|Full}} has made every paper it may. End it and make a new one for anyone else.
 
+## See every site's codes
+
+1. Open **Documents**, then **Signatures**, then **Agreements**.
+2. Scroll to **Printed signing codes** at the foot of the tab.
+
+It lists every printed code that still works, at every site. Each line names its site.
+
+You can end your own codes from here with no job open.
+
+**Make a code to print** is here too. It asks *Which site is the code for?* first. Pick the address, and the same window opens.
+
 ## End a code
 
 1. Press **End** on the code's line.

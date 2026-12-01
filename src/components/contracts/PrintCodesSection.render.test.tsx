@@ -33,6 +33,24 @@ vi.mock('./PrintCodeWindow', () => ({
   },
 }))
 
+// The window that finds a site has its own tests. Here it offers one address, no site, and a way out.
+vi.mock('../documents/PaperSitePicker', () => ({
+  PaperSitePicker: (props: { title?: string; lead?: string; none?: { label: string }; onPick: (site: unknown) => void; onClose: () => void }) => (
+    <div role="dialog" aria-label={props.title}>
+      <p>{props.lead}</p>
+      <button type="button" onClick={() => props.onPick({ kind: 'address', key: '9 elm st sampleton tx', address: '9 Elm St, Sampleton, TX' })}>
+        9 Elm St, Sampleton, TX
+      </button>
+      <button type="button" onClick={() => props.onPick(null)}>
+        {props.none?.label}
+      </button>
+      <button type="button" onClick={props.onClose}>
+        Close the picker
+      </button>
+    </div>
+  ),
+}))
+
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { PrintCodesSection, type PrintCodesSectionIo } from './PrintCodesSection'
 import { JOB_CODE_NO_ADDRESS } from '../../lib/contracts/signingCodeWindow'
@@ -177,5 +195,40 @@ describe('PrintCodesSection', () => {
   it('stands 44 px tall', () => {
     renderWithProviders(<PrintCodesSection role="master_technician" site={SITE} io={io} />)
     expect(Number.parseFloat((screen.getByRole('button', { name: 'Make a code to print' }) as HTMLElement).style.minHeight)).toBeGreaterThanOrEqual(44)
+  })
+  it('on a page with no site, lists every site’s codes, each naming its site', async () => {
+    world.rows = [code({ id: 'here' }), code({ id: 'elsewhere', site_address_key: '9 elm st sampleton tx', site_address: '9 Elm St, Sampleton, TX', ends_at: '2098-01-01T05:59:59.999Z' })]
+    renderWithProviders(<PrintCodesSection role="assistant" site={null} askSite everySite io={io} testId="agreements-print-codes" />)
+    const lines = await screen.findAllByTestId('print-code-line')
+    expect(lines).toHaveLength(2)
+    expect(lines[0]!.textContent).toContain('9 Elm St, Sampleton, TX')
+    expect(lines[1]!.textContent).toContain('118 Old Quarry Trl, Sampleton, TX')
+    expect(within(lines[0]!).getByRole('button', { name: 'End the printed code for Site secrecy agreement' })).toBeTruthy()
+  })
+
+  it('on a page with no site, asks which site first, and hands the window that site and how many codes it has', async () => {
+    world.rows = [code({ id: 'here' }), code({ id: 'elsewhere', site_address_key: '9 elm st sampleton tx', site_address: '9 Elm St, Sampleton, TX' })]
+    const opened: boolean[] = []
+    renderWithProviders(<PrintCodesSection role="assistant" site={null} askSite everySite io={io} onOpenChange={(open) => opened.push(open)} />)
+    await screen.findAllByTestId('print-code-line')
+    fireEvent.click(screen.getByRole('button', { name: 'Make a code to print' }))
+    const picker = screen.getByRole('dialog', { name: 'Which site is the code for?' })
+    expect(screen.queryByRole('dialog', { name: 'Code to print' })).toBeNull()
+    fireEvent.click(within(picker).getByRole('button', { name: '9 Elm St, Sampleton, TX' }))
+    await screen.findByRole('dialog', { name: 'Code to print' })
+    expect(screen.queryByRole('dialog', { name: 'Which site is the code for?' })).toBeNull()
+    const handed = seen.props[seen.props.length - 1]!
+    expect(handed.site).toEqual({ kind: 'address', key: '9 elm st sampleton tx', address: '9 Elm St, Sampleton, TX' })
+    expect(handed.already).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Close the stand-in' }))
+    expect(opened).toEqual([true, false])
+  })
+
+  it('on a page with no site, closing the picker opens no window and makes nothing', async () => {
+    renderWithProviders(<PrintCodesSection role="assistant" site={null} askSite everySite io={io} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Make a code to print' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Which site is the code for?' })).getByRole('button', { name: 'Close the picker' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(seen.props).toHaveLength(0)
   })
 })
