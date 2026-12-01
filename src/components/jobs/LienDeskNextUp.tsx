@@ -15,6 +15,7 @@ import { LIEN_JOB_DOOR_TITLE } from './LienJobNumber'
 import { splitLienJobLabel } from '../../lib/jobs/lienJobLabel'
 import { LienStepCardView, LienStepMark, useLienStepCard } from './LienDeskSteps'
 import { lienStepCardTakesPresses } from '../../lib/jobs/lienStepCardPlace'
+import { type LienRowWindowDoor, lienRowWindowDoor } from '../../lib/jobs/lienRowWindowDoor'
 
 /**
  * The Lien desk's To do tab (Next up until v2.4630; punch list #82, PR 2): every lien paper that asks for an act,
@@ -120,6 +121,7 @@ export default function LienDeskNextUp({
   foldsOpen,
   waitingOn,
   sendTo,
+  onOpenLienWindow,
   scrolls = true,
   amountFor,
   onOpenRow,
@@ -156,6 +158,8 @@ export default function LienDeskNextUp({
   waitingOn?: string | null
   /** The leader the rows to send for approval go to, by name, when they all go to one (finding 740; `lienSendLeaderName`): the name on *Send to Sam for approval*. Absent, `waitingOn` stands in, as it did. */
   sendTo?: string | null
+  /** Opens a job's Lien window from its row (v2.9131, punch list #460; `lienRowWindowDoor`): a computer's row of one job ends its second line with the door. Absent, no row has it. */
+  onOpenLienWindow?: (door: LienRowWindowDoor) => void
   /** Whether the list is its own scroller. A phone's desk scrolls the month, the find box and the list as one page, so there it is not (punch list #352, PR 0; `lienDoNowFrame`). */
   scrolls?: boolean
   /** What a row's job still owes, for a phone's row and its day's total (punch list #352, PR 3; `lienPhoneAmounts`). Absent, no money is drawn. */
@@ -592,6 +596,7 @@ export default function LienDeskNextUp({
               const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null })
               const foldOwed = folded ? (r.jobs ?? []).reduce((sum, j) => sum + (amountFor?.({ ...r, jobId: j.jobId }) ?? 0), 0) : 0
               const amount = folded ? (foldOwed > 0 ? foldOwed : null) : amountFor?.(r) ?? null
+              const windowDoor = lienRowWindowDoor(r)
               return (
                 <div
                   key={r.key}
@@ -614,6 +619,21 @@ export default function LienDeskNextUp({
                     {line.tags.map((t) => (
                       <span key={t.words} data-lien-next-up-tag={t.tone} style={{ ...TAG_TONE[t.tone], display: 'inline-block', marginLeft: 8, padding: '0 6px', borderRadius: 5, fontSize: '0.72rem', fontWeight: 600, lineHeight: '18px', whiteSpace: 'nowrap' }}>{t.words}</span>
                     ))}
+                    {/* The door to the job's Lien window (v2.9131): words in the link colour at the line's end, so the row keeps its height and its one press. */}
+                    {windowDoor && onOpenLienWindow ? (
+                      <button
+                        type="button"
+                        data-lien-next-up-window={r.key}
+                        aria-label={windowDoor.label}
+                        onClick={(ev) => {
+                          ev.stopPropagation()
+                          onOpenLienWindow(windowDoor)
+                        }}
+                        style={{ ...QUIET_PRESS, marginLeft: 10, whiteSpace: 'nowrap' }}
+                      >
+                        {windowDoor.words}
+                      </button>
+                    ) : null}
                   </span>
                   {fold(r)}
                   {/* The row's other doors (punch list #353) read on a line of their own under the row, so the title keeps its column. */}

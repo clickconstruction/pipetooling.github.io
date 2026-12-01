@@ -1812,6 +1812,19 @@ describe('LienDesk', () => {
     }
   })
 
+  it('a To do row’s Lien window › opens the job’s Lien window, and the row’s own act is not done (v2.9131, punch list #460)', async () => {
+    const onOpenLienInstruments = vi.fn()
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} />)
+    await settle()
+    const door = document.querySelector('[data-lien-next-up-window="notice:j650"]') as HTMLButtonElement
+    expect(door.textContent).toBe('Lien window ›')
+    fireEvent.click(door)
+    expect(onOpenLienInstruments).toHaveBeenCalledTimes(1)
+    expect(onOpenLienInstruments).toHaveBeenCalledWith('j650')
+    // The row's own press opens the property record; the door did not.
+    expect(screen.queryByTestId('lien-paper-property-window')).toBeNull()
+  })
+
   it('a chip is a zoom (v2.7333): each destination kind opens its own door, and the job number on a To do row and a By paper row is the same press', async () => {
     const onOpenLienInstruments = vi.fn()
     const onZoomAddress = vi.fn()
