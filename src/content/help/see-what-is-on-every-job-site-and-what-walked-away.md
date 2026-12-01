@@ -2,7 +2,7 @@
 title: see what is on every job site and what walked away
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: materials on site, materials desk, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site
+keywords: materials on site, materials desk, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site, ledger value, multiplier, worth times, set the multiplier
 order: 45
 ---
 The Materials tab on Jobs is the office side of the cages and boxes on a big site. It reads the same ledger the crew writes on the phone. You see what came in, what is on site, what was used and what is missing, job by job.
@@ -88,6 +88,27 @@ Press **By place** to read the boxes by where they stand. A place name that two 
 Nothing on this screen changes a count. A count and a correction stay on the job's page and the phone.
 
 Press **Print the material location report** at the top to print the site. The [report](/help/print-the-material-location-report) opens on the site's Development page. The report's **By part** chip prints this same list.
+
+### Read the ledger value
+
+**Ledger value** is a second figure beside **Worth**. It is Worth times a multiplier the company sets for this site.
+
+Worth is what the material on site cost. The ledger value is the office's own working figure. Only the office reads it.
+
+A dev or a controller sets the multiplier.
+
+1. Press the number after **Worth ×** on the **Ledger value** tile.
+2. Type the multiplier, such as 3.
+3. Type the reason in **Why this number**.
+4. Press **Keep**.
+
+The tile shows the reason under the figure. It also shows who set the multiplier and the day.
+
+Press **Undo** to take the multiplier off. The one set before it stands again.
+
+The multiplier changes this one figure. Worth stays as it was. A part that comes up short is still priced at its own price.
+
+The tile reads *Not set* until someone sets a multiplier. It draws no figure while nothing on the site has a price.
 
 ## See what one person did on a site
 

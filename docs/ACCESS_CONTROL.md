@@ -1259,7 +1259,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A site's materials on one screen** (v2.7074, punch list #330): `?site=<development id>` on the On site tab and on Jobs → Materials draws every part across the site's jobs from the rows the desk already read, so the gate above decides it and a job the reader may not touch adds nothing.
   Since v2.7818 the screen's **By person** look, every press and box move on the site by who made it, is offered at the desk's mount to dev, master_technician, assistant and controller alone (`isOfficeRole`), a client gate over rows those roles already read, and the crew's mount never offers it.
 - **Who changed a box** (v2.7825, `20261118140000_on_site_box_changes.sql`): `job_container_changes` is read by the on-site gate on the box's job, as `job_container_names` is, and written by its trigger alone.
-  `on_site_removed_answers`, a part tie or a site price deleted, is read by `on_site_can_tie_parts()` with `on_site_can_read_ties()` and written by its trigger alone.
+  `on_site_removed_answers`, a part tie or a site price deleted, is read with `on_site_can_read_ties()` and written by its trigger alone.
+  Since v2.9095 a removed price is read by `on_site_can_read_money()` and a removed tie by that helper or `on_site_can_tie_parts()`, so a primary reads no removed price.
 - **A watch on one person** (v2.7825, `20261118150000_person_watches.sql`): `person_watches` and `watched_box_opens` are read by devs alone (`is_dev()`), and a dev inserts and updates a watch and never deletes one.
   `on_site_note_box_open(uuid)` is granted to every signed-in caller, writes only for a caller with a live watch and answers nothing either way, so no caller learns from it whether they are watched.
   `person_watch_notices` (v2.7842), the notices a watch sent, is read by devs alone and written by the `watch-notify-dispatch` function with the service role, which answers 401 to any call without the cron secret.
@@ -1282,11 +1283,19 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.7078 the same roles tie a typed name to a parts-book part with the same kind of row (**This is a parts-book part**);
   the picker reads `material_parts` under that table's own select policy, and the site's **Worth** is drawn only for the roles that read the desk's money.
 - **`on_site_prices`** (v2.7159, punch list #342, `docs/migrations/20261113160000_on_site_prices.md`): a price a person accepted for a row of a site's materials (what a bill paid, typed, or since v2.7216 a parts-book part's price taken without the tie), or the answer that the row is not a part to price, scoped as a tie is.
-  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_tie_parts()` on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
+  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_read_money()`, the office roles dev, master_technician, assistant and controller since v2.9095, on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
   Insert is in the caller's own name.
   No update policy and no update grant.
   The on-site ledger and the Parts Book are never changed by an answer.
   Training mode's blocks, the twin fence and the archived caller's block apply.
+  Until v2.9095 the three were held to `on_site_can_tie_parts()`, which names primary (`docs/migrations/20261130233000_on_site_ledger_value.md`).
+  A primary, the client-side login, reads and writes no site price: a price is what the material cost us.
+- **`on_site_multipliers`** (v2.9095, `docs/migrations/20261130233000_on_site_ledger_value.md`): the multiplier the office sets for a site's materials and the reason for it, scoped as a price is.
+  The site screen's **Ledger value** tile is the site's Worth times the newest row of the scope.
+  **Read** by `on_site_can_read_money()` on a scope `on_site_can_read_ties(development_id, job_id)` lets the caller read.
+  **Insert** in the caller's own name and **delete** by `on_site_can_set_multiplier()`, dev and controller, on the same scopes.
+  No update policy and no update grant: an answer is undone by deleting its row, and the one before it stands again.
+  The tile is drawn on the office's site screen alone (`SiteLedgerValueTile`, where Worth is drawn), with the multiplier a press for a dev or a controller and a plain value for a leader or an assistant.
 - **A row's job is its container's** (v2.6808, `docs/migrations/20261109160000_on_site_move_job.md`): a `BEFORE INSERT` trigger on `job_material_movements` and `job_box_photos` gives a new row the job of the container it names (a definer lookup, so it sees a box the caller cannot), and the INSERT policy above then judges the row on that job;
   a press under a job the box has left lands with the box or is refused.
   **No policy lets anyone change a row's job**, and since v2.7240 no direct update of a box or a photo does either (`job_containers_keep_job`, `job_box_photos_guard`).
