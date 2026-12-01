@@ -3,9 +3,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { usePrintCodes } from '../../hooks/usePrintCodes'
 import type { PaperSite } from '../../lib/addresses/paperSite'
 import { PRINT_CODE_WORDS as W, printCodeLines } from '../../lib/contracts/printCode'
+import { CODE_SITE_PICK_WORDS } from '../../lib/contracts/signingCodeWindow'
 import { endPrintCode, type PrintCodesRead } from '../../lib/contracts/printCodeIo'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { canActOnAgreements } from '../../lib/documents/agreementsLedger'
+import { PaperSitePicker } from '../documents/PaperSitePicker'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { PrintCodesList } from './PrintCodesList'
 import type { PrintCodeWindowIo } from './PrintCodeWindow'
@@ -33,12 +35,18 @@ export interface PrintCodesSectionIo {
  * `dead` is the reason no code can be made here, such as a job with no address: the press then stands dead with the
  * reason under it, and no list is read, since a job with no address is no site.
  *
+ * On a page that holds no site, as Documents → Agreements, the press asks which site first (`askSite`), with the
+ * picker the window code's press uses, and the list is of every site's codes (`everySite`), each line naming its site.
+ * A sheet hung at a site can then be ended from the office with no job open.
+ *
  * The window is loaded when the press is first used, so a page that only shows the section carries none of it.
  */
 export function PrintCodesSection({
   role,
   site,
   dead = null,
+  askSite = false,
+  everySite = false,
   boxed = true,
   testId = 'print-codes',
   zIndex,
@@ -50,6 +58,10 @@ export function PrintCodesSection({
   site: PaperSite | null
   /** Why no code can be made here, or null. */
   dead?: string | null
+  /** Ask which site before the window opens, on a page that holds none. */
+  askSite?: boolean
+  /** List every site's codes, each line naming its site. */
+  everySite?: boolean
   /** False where the page's sections carry no box of their own, as a job's Documents tab. */
   boxed?: boolean
   testId?: string
@@ -62,17 +74,27 @@ export function PrintCodesSection({
   const { user, profileName } = useAuth()
   const allowed = canActOnAgreements(role)
   const codes = usePrintCodes(allowed && !dead, io?.read)
-  const [open, setOpen] = useState(false)
+  /** Closed, asking which site, or showing the window. */
+  const [stage, setStage] = useState<'closed' | 'site' | 'window'>('closed')
+  /** The site picked on a page that holds none. */
+  const [picked, setPicked] = useState<PaperSite | null>(null)
   // A page hands in a new object for the same site on every draw, so the list is worked out again by what the site is.
   const siteKey = !site ? '' : site.kind === 'address' ? `address:${site.key}` : `development:${site.developmentId}`
   const lines = useMemo(
-    () => (codes.read && !dead ? printCodeLines(codes.read.rows, { nowMs: codes.atMs, userId: user?.id, papers: codes.read.papers, people: codes.read.people, developments: codes.read.developments, site }) : []),
+    () => (codes.read && !dead ? printCodeLines(codes.read.rows, { nowMs: codes.atMs, userId: user?.id, papers: codes.read.papers, people: codes.read.people, developments: codes.read.developments, ...(everySite ? {} : { site }) }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [codes.read, codes.atMs, dead, user?.id, siteKey],
+    [codes.read, codes.atMs, dead, user?.id, siteKey, everySite],
+  )
+  // How many codes the window's own site already has: on a page of every site, only the picked site's count.
+  const windowSite = askSite ? picked : site
+  const already = useMemo(
+    () => (!everySite ? lines.length : codes.read && stage === 'window' ? printCodeLines(codes.read.rows, { nowMs: codes.atMs, userId: user?.id, papers: codes.read.papers, people: codes.read.people, developments: codes.read.developments, site: windowSite }).length : 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [everySite, lines, codes.read, codes.atMs, stage, picked, user?.id],
   )
   if (!allowed) return null
   const close = () => {
-    setOpen(false)
+    setStage('closed')
     onOpenChange?.(false)
   }
   return (
@@ -80,14 +102,14 @@ export function PrintCodesSection({
       <h3 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-strong)' }}>{W.section}</h3>
       <p style={muted}>{W.lead}</p>
       {codes.failure ? <OfflineRetryPanel failure={codes.failure} onRetry={codes.retry} surface="print-codes" idempotent busy={codes.reading} /> : null}
-      <PrintCodesList lines={lines} end={io?.end ?? endPrintCode} onEnded={codes.retry} testId={`${testId}-list`} />
+      <PrintCodesList lines={lines} showSite={everySite} end={io?.end ?? endPrintCode} onEnded={codes.retry} testId={`${testId}-list`} />
       <button
         type="button"
         style={dead ? pressDead : press}
         disabled={!!dead}
         data-testid={`${testId}-make`}
         onClick={() => {
-          setOpen(true)
+          setStage(askSite ? 'site' : 'window')
           onOpenChange?.(true)
         }}
       >
@@ -98,9 +120,23 @@ export function PrintCodesSection({
           {dead}
         </p>
       ) : null}
-      {open && !dead ? (
+      {stage === 'site' && !dead ? (
+        <PaperSitePicker
+          busy={false}
+          closesOnEscape
+          title={CODE_SITE_PICK_WORDS.title}
+          lead={CODE_SITE_PICK_WORDS.lead}
+          none={{ label: CODE_SITE_PICK_WORDS.none, hint: CODE_SITE_PICK_WORDS.noneHint }}
+          onPick={(next) => {
+            setPicked(next)
+            setStage('window')
+          }}
+          onClose={close}
+        />
+      ) : null}
+      {stage === 'window' && !dead ? (
         <Suspense fallback={null}>
-          <PrintCodeWindow site={site} userId={user?.id ?? null} userName={profileName} already={lines.length} {...(zIndex != null ? { zIndex } : {})} {...(io?.window ? { io: io.window } : {})} onMade={codes.retry} onClose={close} />
+          <PrintCodeWindow site={windowSite} userId={user?.id ?? null} userName={profileName} already={already} {...(zIndex != null ? { zIndex } : {})} {...(io?.window ? { io: io.window } : {})} onMade={codes.retry} onClose={close} />
         </Suspense>
       ) : null}
     </section>
