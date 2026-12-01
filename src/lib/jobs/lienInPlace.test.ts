@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { suitDeadlineFor } from './lienDeadlines'
+import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf } from './lienInPlace'
+import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
+
+// Every job, number and day here is made up. Today is 2026-12-01.
+const TODAY = '2026-12-01'
+const row = (jobId: string, step: LienPayoffStep['step'], over: Partial<LienPayoffStep> = {}, open = step === 'money' ? 1200 : 0): LienPayoffRow =>
+  ({ affidavitId: `a-${jobId}`, jobId, jobNumber: jobId, jobName: `ZZ Test ${jobId}`, open, step: { step, say: '', warn: null, warnTone: null, press: null, releaseId: null, paid: null, check: null, recordedYmd: null, ...over } }) as unknown as LienPayoffRow
+
+// The last day each job's affidavit could have been filed. The suit day is a year on (`suitDeadlineFor`).
+const DEADLINES: Record<string, string> = { '1203': '2025-12-19', '1187': '2026-01-28', '1164': '2026-02-25', '1232': '2026-06-15', '1098': '2025-11-10' }
+const flow = (rows: LienPayoffRow[]) => lienFlowOf(rows, { todayYmd: TODAY, filingDeadline: (jobId) => DEADLINES[jobId] })
+
+describe('lienFlowOf · every lien on record, where it stands after it is filed (v2.9141)', () => {
+  it('sorts by Payoffs’ own stop: owed is in place, paid waits on its release, a recorded release is released', () => {
+    const f = flow([row('1232', 'money'), row('1122', 'release'), row('1140', 'bank'), row('1107', 'county'), row('1088', 'done', { recordedYmd: '2026-11-18' })])
+    expect(f.inPlace.map((l) => l.jobId)).toEqual(['1232'])
+    expect(f.paid.map((l) => [l.jobId, l.note])).toEqual([['1107', 'at the county'], ['1122', 'release owed'], ['1140', 'at the bank']])
+    expect(f.released.map((l) => l.jobId)).toEqual(['1088'])
+    expect(f.lapsed).toEqual([])
+  })
+
+  it('a lien in place carries its suit day, a year from the last day to file, with its days on the chip from ninety and red from thirty', () => {
+    expect([LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS]).toEqual([90, 30])
+    const f = flow([row('1232', 'money'), row('1164', 'money'), row('1187', 'money'), row('1203', 'money')])
+    // The soonest suit day first.
+    expect(f.inPlace.map((l) => [l.jobId, l.suitYmd, l.daysLeft, l.tone, l.note])).toEqual([
+      ['1203', suitDeadlineFor('2025-12-19'), 20, 'red', '20 days'],
+      ['1187', suitDeadlineFor('2026-01-28'), 58, 'amber', '58 days'],
+      ['1164', suitDeadlineFor('2026-02-25'), 86, 'amber', '86 days'],
+      ['1232', suitDeadlineFor('2026-06-15'), 196, 'quiet', ''],
+    ])
+    expect(f.inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 3')
+  })
+
+  it('never guesses a suit day: a lien whose job’s filing deadline does not read stands in place with no day and no colour', () => {
+    const f = flow([row('1999', 'money'), row('1232', 'money')])
+    expect(f.inPlace.map((l) => [l.jobId, l.suitYmd, l.daysLeft, l.tone, l.note])).toEqual([
+      ['1232', suitDeadlineFor('2026-06-15'), 196, 'quiet', ''],
+      ['1999', null, null, 'quiet', ''],
+    ])
+    expect(flow([row('1999', 'money')]).inPlaceFoot).toBe('')
+  })
+
+  it('a lien still owed whose suit day has passed is lapsed, a closed end, and not in place', () => {
+    const f = flow([row('1098', 'money'), row('1232', 'money')])
+    expect(f.lapsed.map((l) => [l.jobId, l.daysLeft != null && l.daysLeft < 0])).toEqual([['1098', true]])
+    expect(f.inPlace.map((l) => l.jobId)).toEqual(['1232'])
+    // Paid, it waits on its release instead: no suit is needed.
+    expect(flow([row('1098', 'release')]).lapsed).toEqual([])
+  })
+
+  it('a released lien stays ninety days from the county’s day, says when its copy is still to mail, and older ones are counted', () => {
+    expect(LIEN_RELEASED_KEEP_DAYS).toBe(90)
+    const f = flow([row('1075', 'done', { recordedYmd: '2026-11-18', copiesOwed: true }), row('1088', 'done', { recordedYmd: '2026-09-02' }), row('1001', 'done', { recordedYmd: '2026-09-01' }), row('1002', 'done', { recordedYmd: '2025-03-01' })])
+    expect(f.released.map((l) => [l.jobId, l.note])).toEqual([['1075', 'copy to mail'], ['1088', '']])
+    expect(f.releasedOlder).toBe(2)
+    expect(f.releasedFoot).toBe('The last 90 days · 2 older on Payoffs')
+    expect(flow([row('1075', 'done', { recordedYmd: '2026-11-18' })]).releasedFoot).toBe('The last 90 days')
+    expect(flow([]).releasedFoot).toBe('')
+  })
+
+  it('a job with two filed liens is one chip a bin, the sooner day kept', () => {
+    const two = [row('1203', 'money'), { ...row('1203', 'money'), affidavitId: 'a-second' }]
+    expect(flow(two).inPlace).toHaveLength(1)
+  })
+
+  it('a paid lien the bank sent back is red', () => {
+    expect(flow([row('1140', 'county', { warnTone: 'red' })]).paid[0]!.tone).toBe('red')
+  })
+})

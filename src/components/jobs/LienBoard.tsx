@@ -149,9 +149,9 @@ export function lienBoardArrowPaths(arrows: ReadonlyArray<LienBoardArrow>, boxes
 function Chip({ chip, lit, apart, onChip, onHover, onCard }: { chip: LienBoardChip; lit: boolean; /** The first held chip after the ones that can move: a little air before it. */ apart?: boolean; onChip?: (chip: LienBoardChip) => void; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
   const tone = TONE[chip.urgency]
   // A chip at a closed end is quiet, dashed and grey. One a late notice can still save is amber.
-  const closed = chip.stage === 'missed'
+  const closed = chip.stage === 'missed' || chip.stage === 'lapsed'
   // The hover: the job's name, its GC and its money, how soon its day is, the risk, and where the press goes (v2.7333).
-  const title = [chip.tip, lienBoardHoldWords(chip), lienBoardUnreadWords(chip), closed ? (chip.lateNotice ? 'the notice window closed, a late notice can still go' : chip.kind === 'notice' ? 'the notice window closed' : 'the lien day passed') : chip.publicMark ? 'public property, no paper until the property is answered' : lienBoardUrgencyWords(chip.urgency), chip.atRisk ? 'will not make its day as it stands' : '', onChip ? lienBoardDoorWords(chip.destination) : ''].filter(Boolean).join(' · ')
+  const title = [chip.tip, lienBoardHoldWords(chip), lienBoardUnreadWords(chip), closed ? (chip.lateNotice ? 'the notice window closed, a late notice can still go' : chip.kind === 'notice' ? 'the notice window closed' : chip.stage === 'lapsed' ? 'the day to file suit passed' : 'the lien day passed') : chip.publicMark ? 'public property, no paper until the property is answered' : lienBoardUrgencyWords(chip.urgency), chip.atRisk ? 'will not make its day as it stands' : '', onChip ? lienBoardDoorWords(chip.destination) : ''].filter(Boolean).join(' · ')
   // A held chip keeps its day's colour: the hold is its dashed edge and its mark, never a colour of its own. An affidavit nobody has read (v2.7852) is drawn the same way with its own mark. A closed chip is grey with no fill.
   const style: CSSProperties = closed
     ? { color: chip.lateNotice ? 'var(--text-amber-800)' : 'var(--text-muted)', background: 'transparent', borderColor: chip.lateNotice ? 'var(--text-amber-800)' : 'var(--border-strong)', borderStyle: 'dashed', ...(apart ? { marginLeft: 8 } : null) }
@@ -171,6 +171,8 @@ function Chip({ chip, lit, apart, onChip, onHover, onCard }: { chip: LienBoardCh
   const body = (
     <>
       {chip.label}
+      {/* Past the filing (v2.9141) a chip says one thing after its number: the days left to the suit day, or where the release stands. */}
+      {chip.note ? <span data-lien-board-chip-note style={{ marginLeft: 4, fontWeight: 600 }}>· {chip.note}</span> : null}
       {chip.atRisk ? <span aria-hidden="true" data-lien-board-risk style={{ marginLeft: 3, fontWeight: 800 }}>!</span> : null}
       {chip.publicMark ? <span aria-hidden="true" data-lien-board-public-mark style={{ marginLeft: 4, color: 'var(--text-amber-800)', fontWeight: 700 }}>⊘</span> : null}
       {chip.held ? <span aria-hidden="true" data-lien-board-held-mark style={{ marginLeft: 4, fontWeight: 800 }}>‖</span> : null}
@@ -286,6 +288,8 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
           {all === 0 ? <span data-lien-board-empty style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>none</span> : chips}
         </div>
       )}
+      {/* One line under the chips (v2.9141): the next suit day under Lien in place, the days kept under Lien released. */}
+      {bin.foot && !folded ? <div data-lien-board-bin-foot={bin.key} style={{ fontSize: '0.74rem', lineHeight: 1.35, color: 'var(--text-muted)', minWidth: 0 }}>{bin.foot}</div> : null}
     </div>
   )
 }

@@ -48,6 +48,8 @@ import {
   lienLeaderWaitWords,
   type LienBoardInput,
 } from './lienBoard'
+import type { LienFlow, LienFlowLien } from './lienInPlace'
+import { lienBoardChipCard } from './lienBoardChipCard'
 
 /** A Sunday: the owner read the desk on 2026-11-15, and the 15th rolls to Monday the 16th. */
 const TODAY = '2026-11-15'
@@ -77,7 +79,8 @@ describe('buildLienBoard — the bins', () => {
   it('draws the notice column and the affidavit column in flow order, Missed beside each, and no bin named Held (v2.7783)', () => {
     const board = build({})
     expect(board.notices.map((b) => b.stage)).toEqual(LIEN_BOARD_NOTICE_STAGES)
-    expect(board.affidavits.map((b) => b.stage)).toEqual(LIEN_BOARD_AFFIDAVIT_STAGES)
+    // The three bins past the filing are drawn once every lien on record is read (v2.9141); with none read the column is as it was.
+    expect(board.affidavits.map((b) => b.stage)).toEqual(LIEN_BOARD_AFFIDAVIT_STAGES.filter((st) => st !== 'paid' && st !== 'released' && st !== 'lapsed'))
     expect(board.notices.map((b) => b.label)).toEqual(['Needs the owner', 'To send for Master approval', 'Awaiting Master approval', 'Approved · to sign', 'Approved · to print', 'Approved · to mail', 'Sent', 'Window closed · no notice'])
     expect(board.affidavits.map((b) => b.label)).toEqual(['Needs the property facts', 'Waiting on its notice', 'To send for Master approval', 'Awaiting Master approval', 'Ready to file', 'Filed · copies to mail', 'Lien in place', 'Lien day passed · not filed'])
     // No bin stands beside a column: Held is drawn where its paper stopped, and the closed end stands at the column's foot.
@@ -531,7 +534,7 @@ describe('the arrows, the day words, the retainage line, the dots and the leader
     expect(lienBoardDoorWords({ kind: 'closed', jobId: '3' })).toBe('See what closed and answer it')
   })
   it('the words constant holds every bin name once', () => {
-    expect(Object.keys(LIEN_BOARD_WORDS).sort()).toEqual(['awaiting', 'filed', 'held', 'in_mail', 'needs_notice', 'needs_owner', 'needs_property', 'ready', 'sent', 'served', 'to_print', 'to_send', 'to_sign'])
+    expect(Object.keys(LIEN_BOARD_WORDS).sort()).toEqual(['awaiting', 'filed', 'held', 'in_mail', 'lapsed', 'needs_notice', 'needs_owner', 'needs_property', 'paid', 'ready', 'released', 'sent', 'served', 'to_print', 'to_send', 'to_sign'])
   })
 })
 
@@ -858,6 +861,88 @@ describe('buildLienBoard — an affidavit nobody has read, in To send for Master
     const board = build({ notices: [notice('1', 'to_draft'), notice('2', 'to_draft')] })
     expect(bin(board, 'notice:to_send').chips.every((c) => !c.unread)).toBe(true)
     expect(lienBoardBinCount(bin(board, 'notice:to_send'))).toBe(2)
+  })
+})
+
+describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.ts`)', () => {
+  const lien = (jobId: string, bin: LienFlowLien['bin'], over: Partial<LienFlowLien> = {}): LienFlowLien => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet', note: '', open: bin === 'in_place' || bin === 'lapsed' ? 900 : 0, ...over })
+  const liens: LienFlow = {
+    inPlace: [lien('21', 'in_place', { suitYmd: '2026-12-03', daysLeft: 18, tone: 'red', note: '18 days' }), lien('22', 'in_place', { suitYmd: '2027-01-12', daysLeft: 58, tone: 'amber', note: '58 days' }), lien('23', 'in_place'), lien('1', 'in_place')],
+    paid: [lien('31', 'paid', { note: 'release owed' }), lien('3', 'paid', { note: 'at the county' })],
+    released: [lien('41', 'released', { note: 'copy to mail' })],
+    lapsed: [lien('51', 'lapsed', { suitYmd: '2026-11-01', daysLeft: -14 })],
+    releasedOlder: 2,
+    inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 2',
+    releasedFoot: 'The last 90 days · 2 older on Payoffs',
+  }
+  // Job 1's copies are still to mail; job 3's and job 4's papers were marked filed on the desk in the last thirty days.
+  const flowBoard = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }], liens })
+
+  it('draws three bins after Filed · copies to mail and a second closed end, in the flow’s order', () => {
+    expect(flowBoard.affidavits.map((b) => [b.stage, b.label, b.closed])).toEqual([
+      ['needs_property', 'Needs the property facts', false],
+      ['needs_notice', 'Waiting on its notice', false],
+      ['to_send', 'To send for Master approval', false],
+      ['awaiting', 'Awaiting Master approval', false],
+      ['ready', 'Ready to file', false],
+      ['filed', 'Filed · copies to mail', false],
+      ['served', 'Lien in place', false],
+      ['paid', 'Paid awaiting release', false],
+      ['released', 'Lien released', false],
+      ['missed', 'Lien day passed · not filed', true],
+      ['lapsed', 'Suit day passed · lien lapsed', true],
+    ])
+    const down = flowBoard.arrows.filter((a) => a.kind === 'down').map((a) => `${a.from}>${a.to}`)
+    expect(down).toContain('affidavit:served>affidavit:paid')
+    expect(down).toContain('affidavit:paid>affidavit:released')
+    // No arrow runs into a closed end.
+    expect(flowBoard.arrows.some((a) => a.to === 'affidavit:lapsed' || a.to === 'affidavit:missed')).toBe(false)
+  })
+
+  it('Lien in place holds every lien still owed, the soonest suit day first, each with its days once counsel is due', () => {
+    const inPlace = bin(flowBoard, 'affidavit:served')
+    // Job 1 owes its copies, so it stands in Filed · copies to mail and not here. The job's number is Payoffs' own.
+    expect(inPlace.chips.map((c) => [c.label, c.note ?? '', c.urgency, c.dueYmd])).toEqual([
+      ['P21', '18 days', 'day', '2026-12-03'],
+      // A paper the desk marked filed that Payoffs does not list keeps its chip, so nothing leaves the Board unseen.
+      ['JP4', '', 'later', '2026-12-15'],
+      ['P22', '58 days', 'week', '2027-01-12'],
+      ['P23', '', 'later', null],
+    ])
+    expect(inPlace.foot).toBe('Next suit day Dec 3 · counsel is due on 2')
+    expect(bin(flowBoard, 'affidavit:filed').chips.map((c) => c.label)).toEqual(['JP1'])
+    expect(inPlace.chips.every((c) => c.destination.kind === 'lienWindow' && !c.atRisk)).toBe(true)
+  })
+
+  it('a paid lien has a bin of its own, and a released one the next, each chip saying where it stands', () => {
+    // Job 3 is paid: Payoffs' word moves it out of Lien in place, where the desk's own paper would have left it.
+    expect(bin(flowBoard, 'affidavit:paid').chips.map((c) => [c.label, c.note])).toEqual([['P3', 'at the county'], ['P31', 'release owed']])
+    expect(bin(flowBoard, 'affidavit:released').chips.map((c) => [c.label, c.note])).toEqual([['P41', 'copy to mail']])
+    expect(bin(flowBoard, 'affidavit:released').foot).toBe('The last 90 days · 2 older on Payoffs')
+    expect(bin(flowBoard, 'affidavit:lapsed').chips.map((c) => c.label)).toEqual(['P51'])
+  })
+
+  it('a chip past the filing names its day as the suit day on its card, never as a day to file by', () => {
+    const facts = { todayYmd: TODAY, jobName: 'ZZ Test job', address: '', customer: '', gc: '', detail: '' }
+    const [soon] = bin(flowBoard, 'affidavit:served').chips
+    expect(soon!.suitDay).toBe(true)
+    expect(lienBoardChipCard(soon!, flowBoard, facts).day).toBe('Suit day Thu Dec 3 · 18 days left')
+    expect(lienBoardChipCard(bin(flowBoard, 'affidavit:lapsed').chips[0]!, flowBoard, facts).day).toBe('The suit day was Sun Nov 1 · 14 days late')
+    // A lien with no suit day worked out says no day at all.
+    expect(lienBoardChipCard(bin(flowBoard, 'affidavit:served').chips.find((c) => c.label === 'P23')!, flowBoard, facts).day).toBeNull()
+  })
+
+  it('the tiles do not count a lien past its filing: nothing there is still to file or send', () => {
+    const plain = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }] })
+    expect(flowBoard.tiles.map((t) => [t.key, t.figure])).toEqual(plain.tiles.map((t) => [t.key, t.figure]))
+    expect(flowBoard.atRisk).toBe(plain.atRisk)
+  })
+
+  it('until the liens are read the column is as it was: no new bin, and Lien in place holds what the desk’s own papers say', () => {
+    const plain = build({ affidavits: [affidavit('3', 'filed')], liens: null })
+    expect(plain.affidavits.map((b) => b.stage)).not.toContain('paid')
+    expect(bin(plain, 'affidavit:served').chips.map((c) => c.label)).toEqual(['JP3'])
+    expect(plain.arrows.some((a) => a.to === 'affidavit:paid')).toBe(false)
   })
 })
 
