@@ -5,7 +5,7 @@
  * Browser io, not pure; the rules are `personPaperSend.ts`.
  */
 import { blankValuesNow, type BlankAdmin } from '../../../supabase/functions/_shared/paperBlankValues'
-import { blankSendHoldWords } from './blankSendHold'
+import { blankSendHoldWords, type BlankHoldRoad } from './blankSendHold'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 import { BLANK_WORDS, blanksIn, missingBlanks, type BlankSource } from './plainPaperBlanks'
 import { supabase } from '../supabase'
@@ -57,7 +57,7 @@ const BLANK_HOLD_COLUMNS = 'signing_body_html, signing_body_format, person_name,
  * door. `skip` leaves out the blanks a caller cannot judge yet: a row written before the window's boxes are known
  * leaves the signer's to the send. Throws when a value cannot be read, so nothing is sent on a guess.
  */
-export async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<BlankSource> = []): Promise<string | null> {
+export async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<BlankSource> = [], road?: BlankHoldRoad): Promise<string | null> {
   const held = blanksIn(row.signing_body_html)
   if (held.length === 0) return null
   if (!PLAIN_BLANKS_ARE_FILLED) return BLANK_WORDS.holdSend
@@ -66,7 +66,20 @@ export async function blankHoldForRow(row: BlankHoldRow, skip: ReadonlyArray<Bla
   return blankSendHoldWords(missing, {
     siteNamed: Boolean(row.job_required_paper_id || row.site_address_key || row.site_development_id),
     addressCanPrint: Boolean(row.site_address_key && row.site_address),
+    ...(road ? { road } : {}),
   })
+}
+
+/**
+ * The hold on a copy that is already made, for a road that calls the send function itself (finding 707): a trade
+ * company's paper from GC mode or from People, and a job's paper given to a person as a link. The road reads the
+ * copy's own row as it stands, after it has written who signs, and says its own doors. A copy that cannot be read
+ * here is not held: the send function answers for it, and the signer's page offers no paper that shows a blank.
+ */
+export async function blankHoldForCopy(documentId: string, road: BlankHoldRoad): Promise<string | null> {
+  const { data } = await supabase.from('person_contract_documents').select(BLANK_HOLD_COLUMNS).eq('id', documentId).maybeSingle()
+  const row = data as BlankHoldRow | null
+  return row ? blankHoldForRow(row, [], road) : null
 }
 
 /**

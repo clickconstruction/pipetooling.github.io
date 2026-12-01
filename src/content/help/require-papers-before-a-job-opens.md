@@ -163,6 +163,8 @@ Your own change of the settings sets a waiting proposal aside. Taking the paper 
 
 Each paper has its own link. A new link replaces the last one for that paper.
 
+A paper can hold [a blank](/help/manage-the-contract-library-and-packets#a-blank-in-a-paper), like the site's code name. A paper whose blank has no value gets no link. A line names the blank and says where to set it. The other papers' links still copy.
+
 A row can say *No file is tied to this login*. That person cannot sign yet. A line over the table names everyone in that state.
 
 1. Press **Open their desk** on the row. The desk opens in a new tab.
