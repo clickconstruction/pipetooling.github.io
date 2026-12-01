@@ -207,6 +207,44 @@ describe('ContractSendWindow', () => {
     expect(io.sends).toEqual([])
   })
 
+  it('keeps its presses in view at the foot while the form scrolls, with a refusal beside them (finding 688)', async () => {
+    io.fail = new Error('Could not activate signing link')
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    const foot = screen.getByTestId('contract-send-foot')
+    expect(foot.style.position).toBe('sticky')
+    expect(foot.style.bottom).toBe('0px')
+    // It stands on the window's own surface, so the form scrolls under it and not through it.
+    expect(foot.style.background).toBe('var(--surface)')
+    for (const name of ['Cancel', 'Show a code to scan', 'Send email']) expect(foot.contains(screen.getByRole('button', { name })), name).toBe(true)
+    // It is a child of the window that scrolls, which is what it sticks to.
+    expect(foot.parentElement).toBe(screen.getByRole('dialog', { name: 'Send for signature' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    expect(foot.contains(await screen.findByRole('alert'))).toBe(true)
+  })
+
+  it('says under Signer email that a code needs none for someone on file, and only where the code’s press stands (finding 690)', () => {
+    const HINT = 'Leave it empty to show a code to someone on file.'
+    const first = renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    expect(screen.getByTestId('contract-send-email-hint').textContent).toBe(HINT)
+    first.unmount()
+    // A paper that is already out has no code press here, so no such line.
+    const again = renderWithProviders(<ContractSendWindow {...base} again onClose={() => {}} onSent={() => {}} />)
+    expect(screen.queryByTestId('contract-send-email-hint')).toBeNull()
+    again.unmount()
+    // Someone on no list needs their email typed: their record starts from the address.
+    renderWithProviders(<ContractSendWindow {...base} target={{ personName: '', documentName: 'Mutual secrecy agreement' }} docId={null} party={{ name: '', unlisted: true, keepWith: null }} preparePartyPaper={async () => 'p1'} initialEmail="" initialSignerName="" onClose={() => {}} onSent={() => {}} />)
+    expect(screen.queryByTestId('contract-send-email-hint')).toBeNull()
+  })
+
+  it('tells the page a row was written by Show a code to scan, so nothing says Send email was pressed (finding 689)', async () => {
+    const plan = { kind: 'insert' as const, source: { kind: 'book' as const, appliedTemplateDocumentId: 'b1', signingBodyHtml: '<p>x</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } }
+    const onRowWritten = vi.fn()
+    renderWithProviders(<ContractSendWindow {...base} docId={null} quickSendPlan={plan} onClose={() => {}} onRowWritten={onRowWritten} onSent={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show a code to scan' }))
+    await screen.findByTestId('signing-link-window')
+    expect(onRowWritten).toHaveBeenCalledWith('new-row', 'code')
+  })
+
   it('writes a quick-send pick’s row only on Send email, and a second try sends that same row', async () => {
     const plan = { kind: 'insert' as const, source: { kind: 'book' as const, appliedTemplateDocumentId: 'b1', signingBodyHtml: '<p>x</p>', signingBodyFormat: 'html', canonicalDocumentUrl: null } }
     const onRowWritten = vi.fn()

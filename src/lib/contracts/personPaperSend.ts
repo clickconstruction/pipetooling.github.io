@@ -118,6 +118,8 @@ export const SHOW_CODE_WORDS = {
   press: 'Show a code to scan',
   busy: 'Making the code…',
   hint: 'A code makes the paper now and emails nobody. They scan it and sign on their own phone.',
+  /** Under **Signer email**, where the code's press stands: someone on file needs no address for a code (finding 690). */
+  noEmailNeeded: 'Leave it empty to show a code to someone on file.',
   /** Someone on no list has no record until an address starts one. */
   needsEmail: 'Type their email first. Their record starts from the address.',
   /** The paper and its link were made, and who signs was not written on the row. */
