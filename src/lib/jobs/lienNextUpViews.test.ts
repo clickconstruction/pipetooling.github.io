@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import type { LienNextUpRow } from './lienNextUp'
+import { lienNextUpCount, lienRowWaits, type LienNextUpRow } from './lienNextUp'
 import { groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDaySectionOf, lienViewRowKeys } from './lienNextUpViews'
 
 // Every job, GC, day and amount here is made up. Today is 2026-11-30.
@@ -102,6 +102,19 @@ describe('one list, two views', () => {
     const papers = (view: ReadonlyArray<{ papers: number }>) => view.reduce((n, s) => n + s.papers, 0)
     expect(papers(groupLienNextUpByAct(rows))).toBe(papers(groupLienNextUpByDay(rows)))
     expect(papers(groupLienNextUpByAct(rows))).toBe(16)
+  })
+
+  it('the tab’s count is the rows outside Waiting on someone else, by one rule (v2.9114)', () => {
+    // An affidavit on public property has no press for anyone: it waits, and the tab leaves it out. So does a row for a viewer with no move on it.
+    const more = [...rows, row({ key: 'affidavit:j10', kind: 'affidavit', jobId: 'j10', title: '710 · Hazel Yard', action: 'fix_property', button: null, sub: 'Affidavit · public property, no lien attaches. Ask the attorney about the bond' }), row({ key: 'notice:j11', jobId: 'j11', title: '711 · Maple Row', action: 'send', button: null })]
+    const sections = groupLienNextUpByAct(more)
+    const movable = sections.filter((s) => s.key !== 'waiting').reduce((n, s) => n + s.rows.length, 0)
+    expect(sections.find((s) => s.key === 'waiting')!.rows.map((r) => r.key)).toEqual(['affidavit:j10', 'notice:j11', 'notice:j3'])
+    expect(lienNextUpCount(more)).toBe(movable)
+    expect(lienNextUpCount(more)).toBe(more.length - 3)
+    // The view by the day keeps the same rows apart, so its count agrees too.
+    expect(groupLienNextUpByDay(more).reduce((n, s) => n + s.rows.length, 0)).toBe(movable)
+    expect(more.filter(lienRowWaits).map((r) => r.key).sort()).toEqual(['affidavit:j10', 'notice:j11', 'notice:j3'])
   })
 
   it('keeps every section’s words plain', () => {

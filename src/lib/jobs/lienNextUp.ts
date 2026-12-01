@@ -719,7 +719,21 @@ export function lienNextUpNowHead(groups: ReadonlyArray<Pick<LienNextUpGrouped, 
   return { label: 'Needs you now', count, waiting: waiting ? `${waiting.rows.length} ${waiting.label.charAt(0).toLowerCase()}${waiting.label.slice(1)}` : null }
 }
 
-/** To do's count (punch list #101 PR 3): every row but the ones waiting on the leader — what this viewer can move. */
+/**
+ * A row this viewer cannot move: it has no press. It waits on someone else, whatever it asks. One rule for the tab's
+ * count and for the list's last section (`lienActSectionOf`), so the two can never disagree.
+ */
+export function lienRowWaits(row: Pick<LienNextUpRow, 'button'>): boolean {
+  return !row.button
+}
+
+/**
+ * To do's count (punch list #101 PR 3): what this viewer can move, which is every row with a press.
+ *
+ * Until v2.9105 (punch list #460, the owner's yes of 2026-12-01) it left out only an approval with no press, so a row
+ * nobody has a press for was counted: an affidavit on public property, and every row for a viewer who is neither the
+ * office nor the leader. The tab then read one more than the rows outside *Waiting on someone else*.
+ */
 export function lienNextUpCount(rows: ReadonlyArray<LienNextUpRow>): number {
-  return rows.filter((r) => approvalGroup(r) !== 'waiting').length
+  return rows.filter((r) => !lienRowWaits(r)).length
 }

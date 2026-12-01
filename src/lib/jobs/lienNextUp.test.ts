@@ -88,6 +88,20 @@ describe('every row says why it is here (punch list #460, `lienRowWhy.ts`)', () 
   })
 })
 
+describe('the tab’s count is the rows with a press (v2.9114, punch list #460)', () => {
+  it('an affidavit on public property has no press for anyone, so it is not counted', () => {
+    const rows = build({ affidavits: [affidavit('j1', 'needs_property', { ready: false, gates: [{ key: 'public_owner', ok: false }] as LienAffidavitEntry['gates'] }), affidavit('j2', 'ready')] })
+    expect(rows.map((r) => [r.jobId, r.action, r.button])).toEqual(expect.arrayContaining([['j1', 'fix_property', null], ['j2', 'file_affidavit', 'File the affidavit']]))
+    expect(lienNextUpCount(rows)).toBe(1)
+  })
+  it('a viewer who is neither the office nor the leader can move nothing, and the tab says none', () => {
+    const rows = build({ notices: [notice('j1', 'ready'), notice('j2', 'to_draft', { gcCustomerId: 'gc2' })], role: 'estimator' })
+    expect(rows.length).toBe(2)
+    expect(rows.every((r) => r.button === null)).toBe(true)
+    expect(lienNextUpCount(rows)).toBe(0)
+  })
+})
+
 describe('buildLienNextUp — notices', () => {
   it('an approved notice with a pay offer (v2.4713) says so in its words', () => {
     // Signed (v2.5087): an unsigned approved notice is the leader's Sign row, and the office's row says it waits.
