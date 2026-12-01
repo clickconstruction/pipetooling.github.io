@@ -9,6 +9,7 @@
 
 import { stubNetPay } from '../payStubDeductions'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
+import { payDayCounts } from './payCountingStart'
 
 export type PersonOffsetLike = {
   id: string
@@ -152,16 +153,19 @@ function weekStartSunday(ymd: string): string {
 /**
  * Approved worked days covered by NO pay report period, grouped into
  * Sunday–Saturday weeks — the "worked but never rolled into a pay report"
- * state the office needs to see. Newest week first.
+ * state the office needs to see. Newest week first. `countFrom` is the day pay
+ * is counted from (punch list #467): a day before it is not owed and is skipped.
  */
 export function uncoveredApprovedWeeks(args: {
   dayHours: ApprovedDayHours[]
   payStubs: Array<Pick<PayStubLike, 'period_start' | 'period_end'>>
+  countFrom?: string | null
 }): UncoveredWeek[] {
   const byWeek = new Map<string, number>()
   for (const d of args.dayHours) {
     const hours = Number(d.hours)
     if (!Number.isFinite(hours) || hours <= 0) continue
+    if (!payDayCounts(d.workDate, args.countFrom ?? null)) continue
     const covered = args.payStubs.some((s) => d.workDate >= s.period_start && d.workDate <= s.period_end)
     if (covered) continue
     const ws = weekStartSunday(d.workDate)
@@ -366,6 +370,8 @@ export function buildSettleUpBoard(args: {
   wageForPerson: (name: string) => number | null
   /** Each report's net (`payStubNetById`), passed through to personSettleUp (v2.4900). */
   netByStubId: ReadonlyMap<string, number>
+  /** The day pay is counted from (punch list #467): hours before it are not owed. Null counts everything. */
+  countFrom?: string | null
 }): SettleUpRow[] {
   const names = new Set<string>()
   for (const o of args.offsets) if (o.person_name.trim()) names.add(o.person_name.trim())
@@ -388,7 +394,7 @@ export function buildSettleUpBoard(args: {
     const personDays = args.dayHours
       .filter((d) => d.personName.trim().toLowerCase() === key)
       .map((d) => ({ workDate: d.workDate, hours: d.hours }))
-    const weeks = uncoveredApprovedWeeks({ dayHours: personDays, payStubs: personStubs })
+    const weeks = uncoveredApprovedWeeks({ dayHours: personDays, payStubs: personStubs, countFrom: args.countFrom })
     const priced = priceUncoveredWeeks(weeks, args.wageForPerson(name))
     rows.push({ personName: name, ...personSettleUp({ payStubs: personStubs, stubPayments: personPayments, offsets: personOffsets, pricedWeeks: priced, netByStubId: args.netByStubId }) })
   }

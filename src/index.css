@@ -7197,6 +7197,11 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 /* A pick box takes a height, not a floor alone (finding 482): a phone's Safari gives a native pick box a least height of its own over ours. */
 [data-write-up-sheet] select.vipInput { height: 44px; }
 .vipChangeSample { cursor: default; }
+/* The day pay is counted from (punch list #467): while its field is open the rest of the sentence steps aside,
+   since the field's own hint says the same and the words would hang beside a block of three lines. */
+.payCountingStart:has(.vipField) .payCountingStartTail { display: none; }
+/* The open field takes the line, so the sentence that says what the change would do reads across, not down. */
+.payCountingStart > .vipField { display: flex; margin-top: 4px; }
 /* A bid photo's name under its tile (punch list #306): the press keeps to the tile's width and ends in dots, and its open field fills the tile. */
 .bidPhotoName { display: block; overflow: hidden; }
 .bidPhotoName .vipChange { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
