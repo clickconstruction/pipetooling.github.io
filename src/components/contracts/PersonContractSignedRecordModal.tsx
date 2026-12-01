@@ -25,7 +25,7 @@ import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -95,6 +95,9 @@ export function PersonContractSignedRecordModal({
   // How the paper was signed, from its consent row (finding 725): a paper handed over on our own device says so here.
   const [signedHow, setSignedHow] = useState<string | null>(null)
   const inPersonLine = row ? signedInPersonLine(signedHow) : ''
+  // Who said they saw it signed, and when (finding 748): the press under a signing code, kept on the paper's row.
+  const [witness, setWitness] = useState<{ witnessedAt: string | null; witnessName: string | null } | null>(null)
+  const witnessLine = row && witness ? signedRecordWitnessLine(witness) : ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signatureSignedUrl, setSignatureSignedUrl] = useState<string | null>(null)
@@ -157,6 +160,7 @@ export function PersonContractSignedRecordModal({
     setRow(null)
     setSignatureSignedUrl(null)
     setSignedHow(null)
+    setWitness(null)
 
     void (async () => {
       try {
@@ -194,6 +198,25 @@ export function PersonContractSignedRecordModal({
             if (!cancelled) setSignedHow(consent?.method ?? null)
           } catch {
             if (!cancelled) setSignedHow(null)
+          }
+        })()
+        // Who saw it signed is on the paper's own row, and their name on the people list (finding 748). A read of its
+        // own that never fails the window: with no witness there is no line, and with no name the line says when.
+        void (async () => {
+          try {
+            const seen = await withSupabaseRetry<{ witnessed_at: string | null; witnessed_by: string | null } | null>(
+              async () => await supabase.from('person_contract_documents').select('witnessed_at, witnessed_by').eq('id', id).maybeSingle(),
+              'load who saw the paper signed',
+              { maxRetries: 0 },
+            )
+            if (cancelled || !seen?.witnessed_at) return
+            setWitness({ witnessedAt: seen.witnessed_at, witnessName: null })
+            if (!seen.witnessed_by) return
+            const by = seen.witnessed_by
+            const who = await withSupabaseRetry<{ name: string | null } | null>(async () => await supabase.from('users').select('name').eq('id', by).maybeSingle(), 'load the name of who saw the paper signed', { maxRetries: 0 })
+            if (!cancelled && who?.name) setWitness({ witnessedAt: seen.witnessed_at, witnessName: who.name })
+          } catch {
+            // The line stays as far as it got: the time alone, or nothing.
           }
         })()
         // Not in the generated types yet: a read of its own, and a copy with none draws its body as before.
@@ -414,6 +437,12 @@ export function PersonContractSignedRecordModal({
             {inPersonLine ? (
               <p data-testid="signed-record-in-person" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                 {inPersonLine}
+              </p>
+            ) : null}
+            {/* Whoever showed the signing code said they saw it signed (finding 748). */}
+            {witnessLine ? (
+              <p data-testid="signed-record-witness" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                <ValueSentence text={witnessLine} />
               </p>
             ) : null}
             {/* The site the paper names: a signed paper of words says nothing of it unless the office ticked the print. */}
