@@ -6155,10 +6155,12 @@ A database trigger prevents the sum of installment amounts from exceeding **Net 
 `PROJECT_DOCUMENTATION.md` → People (**Payroll** tab).
 
 ### person_offsets
-Per-person **backcharges**, **damages**, and **employee credits** (`person_offsets.type`, migration **`20270408163000`**).
+Per-person **backcharges**, **damages**, **employee credits** and **advances** (`person_offsets.type`, migration **`20270408163000`**).
 Pending rows (`pay_stub_id` null) surface on printed pay reports;
 applied rows link to a pay stub.
-**Employee credit** records money owed *to* the employee (for example a payment overage captured as a pending offset).
+**Employee credit** records money owed *to* the employee (a bonus not yet paid, for example), and every ledger adds it to what we owe.
+**Advance** records pay sent ahead of a report or past one, a charge every ledger takes off what we owe.
+Record payment's extra and **Move extra** with no open week each file an advance, where they filed an employee credit before `v2.9147`.
 **Less** in `src/components/pay/PayStubLessModal.tsx` does not **Apply** employee credits as deductions.
 
 **See also**: `RECENT_FEATURES.md` → v2.252;

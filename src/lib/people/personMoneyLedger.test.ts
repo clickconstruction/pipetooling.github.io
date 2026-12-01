@@ -29,6 +29,8 @@ describe('offset signs and balances', () => {
     expect(offsetSignedAmount('employee_credit', 100)).toBe(100)
     expect(offsetSignedAmount('backcharge', 100)).toBe(-100)
     expect(offsetSignedAmount('damage', 425)).toBe(-425)
+    // v2.9147: money sent past a report is filed as an advance, and an advance counts against the person.
+    expect(offsetSignedAmount('advance', 150)).toBe(-150)
   })
   it('splits pending from lifetime and sorts most-negative pending first, settled last', () => {
     const rows = personOffsetBalances([

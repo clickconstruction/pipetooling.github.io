@@ -360,7 +360,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
       toast('Nothing to move on this week.', 'info')
       return
     }
-    const ok = await confirmDialog({ message: moveOverpaymentWords(plan, weekOf, money), confirmLabel: plan.to ? 'Move it' : 'File a credit' })
+    const ok = await confirmDialog({ message: moveOverpaymentWords(plan, weekOf, money), confirmLabel: plan.to ? 'Move it' : 'File an advance' })
     if (!ok) return
     setBusy(`move:${row.stubId}`)
     try {
@@ -375,7 +375,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         await loadPayStubs()
       } else {
         await loadPayStubs()
-        setOffsetModal({ editing: null, draft: { personName: selected?.name ?? '', type: 'employee_credit', amount: plan.amount.toFixed(2), description: `Overpaid on week of ${weekOf(plan.from)}`, occurredDate: todayYmdInAppTz() } })
+        setOffsetModal({ editing: null, draft: { personName: selected?.name ?? '', type: 'advance', amount: plan.amount.toFixed(2), description: `Overpaid on week of ${weekOf(plan.from)}`, occurredDate: todayYmdInAppTz() } })
       }
     } catch (e) {
       toast(formatErrorMessage(e, 'Could not move the overpayment'), 'error')
@@ -596,7 +596,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         ))}
         {r.state === 'overpaid' ? (
           <li style={{ color: 'var(--text-link)', padding: '0.2rem 0' }}>
-            Paid {money(-r.balance)} past net. {pickableWeeks.some((x) => x.stubId !== r.stubId) ? `Move extra puts it on the week of ${shortDate(pickableWeeks.find((x) => x.stubId !== r.stubId)!.periodStart, nowYear)}.` : 'Nothing is open to move it to — Move extra files it as a credit.'}
+            Paid <MoneyText text={money(-r.balance)} /> past net. {pickableWeeks.some((x) => x.stubId !== r.stubId) ? `Move extra puts it on the week of ${shortDate(pickableWeeks.find((x) => x.stubId !== r.stubId)!.periodStart, nowYear)}.` : 'Nothing is open to move it to. Move extra files it as an advance, which comes off a later report.'}
           </li>
         ) : null}
         {r.state === 'residue' ? <li style={{ color: 'var(--text-muted)', padding: '0.2rem 0' }}><MoneyText text={money(r.balance)} /> short of net, under the residue line — fees or rounding, not debt. Mark settled closes it with a Less line of that amount.</li> : null}
