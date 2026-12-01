@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · nothing built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answer the same day: all office staff may change it · nothing built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -100,7 +100,7 @@ Yes to both. The table in the mock-up is the screen, and its section 2 can now b
 - **A change that makes no sense is refused in words,** and Keep is dead: *Acceptable must reach farther than We want it, which ends at 15 miles.*
 - **A kept change can be undone,** and the sheet keeps who changed what and when. The fifth thing above reads that record.
 - **Three kinds of value.** A number: dollars, square feet, miles, days, bids. A pick from a list: the kinds of work the cities' permits name, a builder's mark, how many plumbers. And a line of the *Never* list, added from what the app can tell about a permit, a builder or a payer, and taken off with a press.
-- **Where it lives.** A press named *What we want* at the top of the skim and on the Overview's Identify box. Every login that can skim can read it. Who can change it is call 6.
+- **Where it lives.** A press named *What we want* at the top of the skim and on the Overview's Identify box. Every login that can skim can read it. All office staff can change it, the owner's answer of 2026-12-01 under call 6.
 
 One thing was corrected while drawing this. The first drawing said *Acceptable* ends at 30 miles and *Likely not a fit* starts at 50, which left 30 to 50 miles in no band. The code's own rule is that only a permit over 50 miles loses points. So the first fill now reads *Acceptable, within 50 miles*, and the 30-mile line stays where it is today, in the order of the deck.
 
@@ -138,7 +138,7 @@ Each is a card of its own once this one has run. They are here so the idea is no
 3. **May one press pass the last band?** The pick: yes, by a person, with what it holds back named, and an undo.
 4. **What a robot may read.** The pick: public records and our own, and nothing about a private person. The cities' permits, the county's record of the lot, the builder's own website, our bids, our bills and our liens.
 5. **How much a robot may spend.** The pick: the first band whole, each morning after the permits come in, and the second band only when the first is done. A count on the page says how many were read and how many wait.
-6. **Who changes the sheet.** The pick: the owner and a dev. Everyone who can skim can read it. The owner's question spoke of *the user*. If he means the office or the estimators, this is the call to change, and the record of who changed what matters more.
+6. **Who changes the sheet.** Asked on 2026-12-01, *Who should be able to change the sheet's values?*, with the answers *Owner and dev* and *The office too*. The owner's answer the same day: *All office staff*. So the office pool changes it: a dev, the owner, an assistant and the controller, the set `isStagesOfficeRole` in `src/lib/jobs/stagesRoleGates.ts` names. An estimator who skims is not in that pool, so an estimator reads the sheet and does not change it, unless the owner says otherwise. With this many hands on it, the record of who changed what, and the undo, are part of step 2 and not an extra.
 7. **Which robot.** The digital twins are estimators' seats today. The pick: the research is a timed job of the computer's own, as the permit read is, with a log of each run. Whether a twin's seat is the better home is for whoever builds step 4.
 
 ## Where it plugs in
@@ -149,7 +149,7 @@ Each is a card of its own once this one has run. They are here so the idea is no
 | new `src/lib/research/permitBand.ts` and its test | nothing yet | step 1: `permitBand(row, ctx, sheet)` answers the band, what fits, what is missing and what to watch for. Pure |
 | `src/lib/prospects/funnelOverview.ts`, `funnelOverviewIo.ts` | the Identify step's count and its one fact, `PermitCounts` | step 1: three counts in place of one |
 | the skim's deck and card under `src/components/` | one card at a time, best first | step 1: the band's chip and the three lines · step 3: the last band's one press |
-| a new table for the sheet, with its page under `docs/migrations/` | nothing yet | step 2: one row a line of the sheet, and a record of each change. Until then the sheet is a constant in `permitBand.ts`, today's rules |
+| a new table for the sheet, with its page under `docs/migrations/` | nothing yet | step 2: one row a line of the sheet, and a record of each change. Every login that may research permits reads it (`user_can_research_permits()`), and the office pool writes it. Until then the sheet is a constant in `permitBand.ts`, today's rules |
 | `src/components/valuesInPlace/ValuesInPlace.tsx` | `ChangeableValue`, `WorkedOutValue`, `ValueLines` | step 2: the sheet is drawn with them, not changed |
 | `permit_verdicts` | a person's answer and its reason | step 3: a batch pass writes one row a permit, each with the line that put it in the band · step 5 reads the answers |
 | `src/lib/batchWords.ts` | the words of a batch press | step 3: *Pass 11 of 13* |
