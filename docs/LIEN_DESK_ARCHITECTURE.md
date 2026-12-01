@@ -658,6 +658,7 @@ last_updated: 2026-11-30
 > the stylesheet hides every child of the header but its title line, so nothing unmounts.
 > The press on the title line (`data-lien-window-head-fold`) folds and unfolds by hand and holds the fold against the scroll.
 > Since v2.9088 a computer folds the same way, where the timeline took 376 px of a 662 px card and left the paper 230: its title line, the press (*Hide the steps*, *Show the steps*, `lienWindowHeadFoldWords().short`) and × are the header's first child (`data-lien-window-head-top`), which folded also draws the next step and its press (`data-lien-window-next-line`), only a scroller that is the card's own child counts as the paper, and it never opens folded (`lienWindowHeadStartsFolded` stays a phone's).
+> Since v2.9117 that press is a target 28 px tall with 8 px either side of its words (`lienWindowFoldPressBox` in `lienPhoneWindows.ts`), where it was as tall as its words, 16 px, and its margin gives the height back so the title line does not grow.
 > `lienWindowHeadStartsFolded` is read after every draw until that press: a header that leaves the paper under 140 px starts folded.
 > `LienRunJourney` on a phone is one line from `lienRunJourneyLine` (`data-testid="run-journey-line"`) that unfolds the nodes (the run's three steps since v2.7477, six envelope stages until then);
 > `LienDeskRunModal`'s panel is `.lienRunWindow`, which a phone-width rule makes the whole screen with 40 px presses and 16 px fields.
