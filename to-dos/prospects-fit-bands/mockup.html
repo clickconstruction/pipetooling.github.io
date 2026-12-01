@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospects: what we want, and a robot's read of every permit (mock-up)</title>
+<style>
+/* Prospects, Identify: three bands and a robot's read. Every builder, street, plumber, day and amount is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+h3{margin:0 0 4px;font-size:15px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:10px}
+.btn{border:0;border-radius:7px;background:#2563eb;color:#fff;font-weight:600;font-size:13px;padding:6px 12px;font-family:inherit;cursor:pointer}
+.btn.o{background:#fff;color:#374151;border:1px solid #d1d5db}
+.btn.g{background:#15803d}
+.btn:disabled{background:#e5e7eb;color:#6b7280;cursor:default}
+.chip{display:inline-block;padding:0 8px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:19px;white-space:nowrap}
+.cw{background:#dcfce7;color:#166534}.ca{background:#fef3c7;color:#92400e}.cn{background:#f3f4f6;color:#4b5563}.cr{background:#fee2e2;color:#b91c1c}.cv{background:#ede9fe;color:#5b21b6}
+.val{border-bottom:1.5px solid #2563eb;color:#1d4ed8;font-weight:600;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid #eef0f2;vertical-align:top}
+thead th{border-top:0;font-size:12.5px}
+th.w{background:#f0fdf4;color:#166534}th.a{background:#fffbeb;color:#92400e}th.n{background:#f9fafb;color:#4b5563}
+td.rw{font-weight:600;white-space:nowrap}
+.wrap{overflow-x:auto}
+.lanes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.lane{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer;display:flex;align-items:baseline;gap:8px}
+.lane b{font-size:18px}
+.lane.on{outline:2px solid #2563eb;outline-offset:1px}
+.lane.w{border-left:4px solid #15803d}.lane.a{border-left:4px solid #b45309}.lane.n{border-left:4px solid #9ca3af}
+.pc{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px 14px}
+.pc .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pc .hd b{font-size:15px}
+.pc .ln{font-size:13px;margin-top:2px}
+.pc .ln i{font-style:normal;font-weight:700}
+.fit i{color:#166534}.gap i{color:#92400e}.flag i{color:#b91c1c}.rob i{color:#5b21b6}
+.pc .act{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.pc .act .btn{width:100%}
+.batch{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-top:8px}
+.held{font-size:13px;margin:4px 0 0;padding-left:18px}
+.rs{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;font-size:13.5px}
+.rs dt{font-weight:600;color:#374151}
+.rs dd{margin:0}
+.src{font-size:11.5px;color:#5b6472}
+@media (max-width:640px){.pc{grid-template-columns:1fr}.pc .act{flex-direction:row}.rs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Prospects: what we want, and a robot's read of every permit</h1>
+<p class="mu">Punch list #464. Every builder, street, plumber, day and amount on this page is made up.</p>
+
+<h2>1 · Today</h2>
+<p>The skim shows one permit at a time, best first. A green line says why it sits where it does. The rules behind that line are numbers in the code. Nobody in the office can read them or change them, and every permit still gets the same slow look.</p>
+<div class="two">
+  <div class="wh">
+    <div class="sm mu">Prospects → Overview · Identify</div>
+    <h3 style="font-size:26px;margin:2px 0">546 <span class="sm mu" style="font-weight:400">permits on file</span></h3>
+    <p class="sm">46 wait on the skim.</p>
+    <span class="btn o">Skim permits</span>
+  </div>
+  <div class="wh">
+    <div class="sm mu">The skim · card 1 of 46</div>
+    <h3>New commercial · 18,400 sq ft · $2.1M declared</h3>
+    <p class="sm">4100 block of Marlow Bend · applied 3 days ago · Halden Commercial</p>
+    <p class="sm" style="color:#166534">No plumber yet · $2.1M · a builder we won with</p>
+    <span class="btn o">← Pass</span> <span class="btn">Investigate →</span>
+  </div>
+</div>
+
+<h2>2 · Say what we want, once</h2>
+<p>One sheet, in the owner's words. The first fill is today's rules, read out of the code. A blue value can be changed in place. The robot reads this sheet for every permit, so nobody explains the company a second time.</p>
+<div class="wrap"><div class="wh" style="padding:0;min-width:760px">
+<table>
+<thead><tr><th></th><th class="w">We want it</th><th class="a">Acceptable</th><th class="n">Likely not a fit</th></tr></thead>
+<tbody>
+<tr><td class="rw">Kind of work</td><td>A <span class="val">new commercial building</span></td><td>An <span class="val">addition</span> or a <span class="val">remodel</span></td><td><span class="val">Site work</span> alone</td></tr>
+<tr><td class="rw">Size</td><td><span class="val">$250k</span> declared or more, or <span class="val">5,000</span> sq ft</td><td><span class="val">$25k</span> to $250k</td><td>Under $25k</td></tr>
+<tr><td class="rw">Distance</td><td>Within <span class="val">15</span> miles of the office</td><td>Within <span class="val">30</span> miles</td><td>Over <span class="val">50</span> miles</td></tr>
+<tr><td class="rw">The builder</td><td>We won with them, or they are marked <span class="val">Good</span></td><td>New to us, or bid and not yet won</td><td>Marked <span class="val">Avoid</span>, or <span class="val">3</span> bids priced and none won</td></tr>
+<tr><td class="rw">The plumber</td><td>None on the permit, and the builder uses <span class="val">more than one</span></td><td>None on the permit</td><td>The builder has used <span class="val">one plumber</span> on every job</td></tr>
+<tr><td class="rw">Timing</td><td>Applied, not yet issued</td><td>Filed within <span class="val">45</span> days</td><td>Older than 45 days</td></tr>
+<tr><td class="rw">Never, whatever else</td><td colspan="3"><span class="val">A name that only files permits for others</span> · <span class="val">a payer the Collect desk reads as doubtful</span> · <span class="val">add a line</span></td></tr>
+</tbody>
+</table>
+</div></div>
+<p class="sm mu">A permit lands in the lowest band any of its lines puts it in. The <i>Never</i> line passes nothing by itself. It puts the permit in the last band with a red flag.</p>
+
+<h2>3 · Identify, in three bands</h2>
+<div class="note"><b>Press a band.</b> Each permit says what fits, what is missing and what to watch for, before a person opens it. A person still gives every answer. The last band can be passed in one press, and the press says what it holds back.</div>
+<div class="lanes" id="lanes"></div>
+<div id="lane"></div>
+
+<h2>4 · Spend the computer on the ones worth it</h2>
+<p>For a permit in the first band, a robot does the reading before the person does. It reads only public records and our own. It says where each fact came from and what it could not find.</p>
+<div class="wh">
+  <div class="pc" style="border:0;padding:0;margin:0">
+    <div>
+      <div class="hd"><b>New commercial · 18,400 sq ft · $2.1M declared</b><span class="chip cw">We want it</span><span class="chip cv">Read by a robot, 6:12 am</span></div>
+      <p class="sm">4100 block of Marlow Bend · applied 3 days ago · Halden Commercial</p>
+    </div>
+    <div class="act"><span class="btn">Investigate →</span><span class="btn o">← Pass</span></div>
+  </div>
+  <dl class="rs" style="margin-top:10px">
+    <dt>The builder</dt><dd>14 permits in the last year, in 3 cities. Most are $1M to $4M. <span class="src">· the cities' permit feeds</span></dd>
+    <dt>Who plumbs for them</dt><dd>3 plumbers on their last 9 jobs: Lone Oak Plumbing on 5, Tri-County Mechanical on 3, one other. <b>They shop around.</b> <span class="src">· plumbing permits on their own permit numbers</span></dd>
+    <dt>Us and them</dt><dd>4 bids in two years, 1 won. We lost 2 on price. They answer in about 3 weeks. <span class="src">· our bids</span></dd>
+    <dt>How they pay</dt><dd>The one job paid in 41 days, inside their own pace. No lien notice was sent. <span class="src">· the Collect desk and the Lien desk</span></dd>
+    <dt>The lot</dt><dd>Owned by Juniper Ridge Partners since 2024. Nothing stands on it. <span class="src">· the county's record</span></dd>
+    <dt>What the job likely is</dt><dd>A medical office, by the permit's own words. We have bid 6 medical offices and won 2. <span class="src">· the permit and our bids</span></dd>
+    <dt>Who to call</dt><dd>Their estimator is named on their website, with a direct line. <span class="src">· the builder's own site, read today</span></dd>
+    <dt>Could not find</dt><dd>The architect. Whether the plans are out to bid yet.</dd>
+  </dl>
+</div>
+
+<h2>5 · Let the answers teach the sheet</h2>
+<p>When a person and the sheet disagree, that is the lesson. The app counts it and offers the change. A person makes it.</p>
+<div class="wh">
+  <h3>This month you and the sheet disagreed 9 times</h3>
+  <p class="sm"><b>6 times</b> you passed a permit in <i>We want it</i> as <b>Too far</b>. Each was 22 to 29 miles out.</p>
+  <p class="sm">The sheet says <i>We want it</i> reaches 15 miles and <i>Acceptable</i> reaches 30. Your answers say <i>Acceptable</i> ends nearer 20.</p>
+  <span class="btn">Set Acceptable to 20 miles</span> <span class="btn o">Leave it</span>
+  <p class="sm mu" style="margin-top:8px"><b>3 times</b> you kept a permit in <i>Likely not a fit</i>. Each was a remodel under $25k for a builder marked Good. No change is offered for 3.</p>
+</div>
+
+<h2>6 · A call sheet, not a script</h2>
+<p>When a permit is pursued, the robot picks which true things are worth saying to this builder. The person says them in their own words.</p>
+<div class="wh">
+  <h3>Before you call Halden Commercial</h3>
+  <ul class="sm" style="margin:6px 0 0;padding-left:18px">
+    <li>We plumbed a medical office 4 miles from this lot last spring.</li>
+    <li>We have bid them 4 times. The one we won finished on its day.</li>
+    <li>Lone Oak has had their last 2 jobs. Ask whether this one is open.</li>
+    <li>Ask for the estimator by name. Ask when plans go out.</li>
+  </ul>
+</div>
+
+<h2>The post, and us</h2>
+<div class="wrap"><div class="wh" style="padding:0;min-width:700px">
+<table>
+<thead><tr><th>What the job hunter did</th><th>What we have</th><th>What this card adds</th></tr></thead>
+<tbody>
+<tr><td>Wrote down who he is, what he wants and where his limits are, once</td><td>Rules in the code that sort the skim</td><td>The sheet of section 2, in the owner's words</td></tr>
+<tr><td>Got a verdict on every posting: apply, maybe or skip, with the match, the gaps and the red flags</td><td>One green line of why</td><td>Three bands, and what fits, what is missing and what to watch for</td></tr>
+<tr><td>Kept every decision his own</td><td>A person answers every card</td><td>The same. One press may pass the last band, by a person</td></tr>
+<tr><td>Tailored his own record to each posting and wrote the words himself</td><td>Templates for a first text</td><td>The call sheet of section 6</td></tr>
+<tr><td>Built searches to find postings early and off the big boards</td><td>Five cities' permits each morning</td><td>Earlier signals as more sources, each a card of its own</td></tr>
+<tr><td>Counted: far fewer applications, more interviews for each</td><td>The ratio between two steps on the Overview</td><td>How often a person and the sheet agree, and what a call costs to land</td></tr>
+</tbody>
+</table>
+</div></div>
+
+</div></div>
+
+<script>
+(function () {
+  var LANES = [
+    { key: 'w', name: 'We want it', n: 12, chip: 'cw', cards: [
+      { t: 'New commercial · 18,400 sq ft · $2.1M declared', s: '4100 block of Marlow Bend · applied 3 days ago · Halden Commercial', fit: 'A new building. 9 miles out. A builder we won with.', gap: 'None.', flag: 'None.', rob: 'They used 3 plumbers on their last 9 jobs. They shop around.' },
+      { t: 'New commercial · 7,200 sq ft · $640k declared', s: '900 block of Tanner Row · applied 6 days ago · Sable Creek Construction', fit: 'A new building. 12 miles out. No plumber yet.', gap: 'New to us. No bid on file.', flag: 'None.', rob: 'Their first permit in our cities. 2 last year in another county.' }
+    ] },
+    { key: 'a', name: 'Acceptable', n: 21, chip: 'ca', cards: [
+      { t: 'Commercial remodel · 3,100 sq ft · $180k declared', s: '2200 block of Orchard Lane · issued 11 days ago · Northgate Commercial', fit: 'No plumber yet. A builder we have bid.', gap: '24 miles out. A remodel, not a new building.', flag: 'None.', rob: 'Not read. A robot reads this band only when the first is done.' },
+      { t: 'Commercial addition · $95k declared', s: '600 block of Foundry Street · applied 2 days ago · Calder & Finch', fit: '8 miles out. Applied, not yet issued.', gap: 'Under $250k. No area on the permit.', flag: 'None.', rob: 'Not read.' }
+    ] },
+    { key: 'n', name: 'Likely not a fit', n: 13, chip: 'cn', cards: [
+      { t: 'Commercial site work · $60k declared', s: '5300 block of Quarry Road · issued 20 days ago · Ridgeway Builders', fit: 'A builder we won with.', gap: 'Site work alone. 38 miles out.', flag: 'None.', rob: 'Not read. This band is not worth the reading.' }
+    ] }
+  ]
+  var open = 'w', passed = false
+  function draw() {
+    document.getElementById('lanes').innerHTML = LANES.map(function (l) {
+      return '<button type="button" class="lane ' + l.key + (l.key === open ? ' on' : '') + '" data-k="' + l.key + '"><b>' + (l.key === 'n' && passed ? 2 : l.n) + '</b>' + l.name + '</button>'
+    }).join('')
+    var l = LANES.filter(function (x) { return x.key === open })[0]
+    var out = ''
+    if (l.key === 'n') {
+      out += '<div class="batch">' + (passed
+        ? '<b>11 passed.</b> <span class="sm">Each says <i>Passed on the skim: likely not a fit</i>, with the line that put it here.</span> <button type="button" class="btn o" id="undo">Undo</button>'
+        : '<b>13 permits are likely not a fit.</b> <button type="button" class="btn" id="pass">Pass 11 of 13</button>') +
+        '<p class="sm mu" style="margin:6px 0 0">Held back for a look, 2:</p><ul class="held"><li>Ridgeway Builders, site work. Held: a builder we won with.</li><li>Calder & Finch, 62 miles out. Held: $3.4M declared.</li></ul></div>'
+    }
+    out += l.cards.map(function (c) {
+      return '<div class="pc"><div><div class="hd"><b>' + c.t + '</b><span class="chip ' + l.chip + '">' + l.name + '</span></div><div class="ln mu">' + c.s + '</div>' +
+        '<div class="ln fit"><i>Fits.</i> ' + c.fit + '</div><div class="ln gap"><i>Missing.</i> ' + c.gap + '</div><div class="ln flag"><i>Watch for.</i> ' + c.flag + '</div><div class="ln rob"><i>The robot’s read.</i> ' + c.rob + '</div></div>' +
+        '<div class="act"><button type="button" class="btn">Investigate →</button><button type="button" class="btn o">← Pass</button></div></div>'
+    }).join('')
+    out += '<p class="sm mu" style="margin-top:8px">' + (l.cards.length) + ' of ' + (l.key === 'n' && passed ? 2 : l.n) + ' drawn here.</p>'
+    document.getElementById('lane').innerHTML = out
+    Array.prototype.forEach.call(document.querySelectorAll('.lane'), function (b) { b.addEventListener('click', function () { open = b.getAttribute('data-k'); draw() }) })
+    var p = document.getElementById('pass'); if (p) p.addEventListener('click', function () { passed = true; draw() })
+    var u = document.getElementById('undo'); if (u) u.addEventListener('click', function () { passed = false; draw() })
+  }
+  draw()
+})()
+</script>
+</body>
+</html>

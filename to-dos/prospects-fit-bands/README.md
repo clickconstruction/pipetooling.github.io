@@ -1,0 +1,176 @@
+---
+name: "Prospects: say what we want, and a robot reads every permit against it"
+number: 464
+group: ready
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · nothing built
+summary: >
+  The owner read how a job hunter cut his applications by most and still landed more interviews. He
+  wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
+  spent his time only on the ones worth it. The owner asked what the same would be for Prospects:
+  bands on Identify for what we want, what is acceptable and what is likely not a fit, and computer
+  time spent researching jobs. The skim already sorts permits best first, by rules that are numbers
+  in the code. This card turns those rules into a sheet the owner can read and change, sorts every
+  permit into three bands with what fits, what is missing and what to watch for, lets one press
+  pass the last band, has a robot research the first band before a person looks, and lets a
+  person's answers correct the sheet. A person still gives every answer.
+next: Step 1. The three bands on the skim and on the Overview's Identify box, worked out from the rules the skim has today. No robot and no table.
+ask: owner · read · Read the sheet in the mock-up's section 2, which is today's rules read out of the code, and say what is wrong in it.
+size: L as a train of six (S · M · S · L · M · M)
+blocker: Nothing for steps 1 to 3. Step 4, the research, needs the calls on which records a robot may read and how much it may spend.
+opinion: build — steps 1 to 3 use nothing the app does not hold today, and they give the office back the time it spends answering permits nobody would pursue
+---
+
+# Prospects: what we want, and a robot's read of every permit (#464)
+
+## The ask, in the owner's words
+
+2026-12-01, with a link to a post and its text:
+
+> Regarding prospects, I was reading the following reddit thread and I came across this guy who
+> used AI to screen and talk to jobs better. Can you help me look at what he is doing and help me
+> draw parallels to what we are doing? For example on the identify section of Prospects maybe we
+> should be drawing bands as to what we want vs what we find acceptable vs what we are likely not
+> a good fit for
+>
+> as well as spending AI compute further researching jobs. Help me come up with what we can do:
+
+The post is *How Claude helped me land a job with 87% fewer applications*, at https://www.reddit.com/r/claude/comments/1y6dnnf/how_claude_helped_me_land_a_job_with_87_fewer/.
+
+## What the job hunter did
+
+In his own account, five things.
+
+1. **He wrote himself down, once.** His background, what he wants, what he prefers and where his limits are, in one long document the AI always had. He never explained himself again.
+2. **He asked for a verdict on every posting.** Apply, maybe or skip, with how well it matched, what he lacked, the good and the bad, and the red flags.
+3. **He kept every decision.** The verdict saved him the reading. The yes or no stayed his.
+4. **He tailored, and wrote his own words.** The AI said which parts of his real record mattered for this posting. He wrote the application.
+5. **He searched wider and earlier.** Built searches found postings off the big boards while they were fresh.
+
+His numbers: about an eighth of the applications, and about two and a half times the interviews for each one. His own conclusion is the point for us. The gain was not in applying faster. It was in knowing sooner which ones were not worth it.
+
+## What we have today
+
+Prospects → Permits already does part of this. Read in the code on 2026-12-01.
+
+- **A robot brings the permits in.** Five cities, each morning (`permit-pull`).
+- **The skim shows them best first.** `skimScore` in `src/lib/research/permitSkim.ts` gives each permit points and sorts on them. A builder marked Good, a builder we won with, a declared value over $25k, $250k and $1M, a new building, 5,000 square feet, within 15 or 30 miles, applied and not yet issued. It takes points off for a builder marked Avoid, a name that only files for others, three bids priced and none won, site work, a value under $25k, over 50 miles, and older than 45 days.
+- **A green line says why** a card sits where it does: *No plumber yet · $2.1M · a builder we won with*.
+- **A person answers every card:** Investigate or Pass. A pass can carry one of four reasons: too small, too far, not our work, not this builder (`PASS_REASONS`).
+- **The app knows the builder:** their mark, our bids with them and how many we won (`src/lib/research/ourBids.ts`), their permits, and the plumber a plumbing permit on the same number names.
+- **The lot is looked up when a person opens the permit** (`permit-lookup`): the owner of record, and what stands there.
+
+What is missing, set beside the post:
+
+| The job hunter | Us today | The gap |
+|---|---|---|
+| What he wants, written once in his own words | Numbers in a kernel | Nobody in the office can read the rules or change them |
+| A verdict with its reasons | An order, and one line | No bands. No word on what is missing or what to watch for |
+| The reading done for him | A person opens each one | No robot reads ahead. The lot is looked up only on a press |
+| Skips cost him nothing | Every permit gets the same card and the same answer | A permit nobody would pursue costs as much as a good one |
+| He counted what changed | The ratio between two steps | Nothing says how often a person and the rules agree |
+
+## The mock-up
+
+[`mockup.html`](mockup.html). Six drawings and a table, on made-up permits. The three bands can be pressed, and the last band's one press works.
+
+## The pick
+
+**Six things, the first three with no robot at all.**
+
+1. **Three bands.** Every permit on the skim is in one: *We want it*, *Acceptable*, or *Likely not a fit*. Those are the owner's three. A permit lands in the lowest band any one line of the sheet puts it in. The Overview's Identify box says the three counts where it says one today.
+2. **What fits, what is missing, what to watch for.** Three short lines on every card, in place of the one green line. They are the post's match, gaps and red flags. The facts are the ones `skimScore` already weighs. Nothing new is read.
+3. **The sheet.** The rules as one table the owner reads and changes in place: kind of work, size, distance, the builder, the plumber, timing, and a line of things that are never a fit. Its first fill is today's rules, read out of the code, so the day it ships nothing sorts differently. This is the post's long document. It is short because the company's limits are few.
+4. **One press for the last band.** *Pass 11 of 13.* It passes what is plainly in the band and holds back what a second rule argues for, each with its reason: a builder we won with, a very large value. It is undone in one press. This is where the time comes back. The app's own rule for a batch holds: do what is ready, say what was held and why.
+5. **A robot reads the first band before a person does.** For each permit in *We want it*, a research note: the builder's last year of permits, which plumbers they used and whether they shop around, our bids with them and why we lost, how they paid us, the lot, what kind of building it is, and who to call. Each fact says where it came from, and the note says what it could not find. The second band is read only when the first is done. The last band is never read.
+6. **The answers teach the sheet.** When a person passes a permit the sheet wanted, or keeps one it did not, the app counts it. Past a handful that agree, it offers the change: *Six times you passed* We want it *as too far, each 22 to 29 miles out. Set Acceptable to 20 miles?* A person makes the change. The four pass reasons collected today are what it reads.
+
+And one for the Contact step: **a call sheet, not a script.** When a permit is pursued, the robot picks the three or four true things worth saying to this builder: a job like it we did nearby, our record with them, who had their last jobs. The person says them in their own words. The Collect desk already works this way: its opener is built only from facts the kernel holds.
+
+## Is this the best we can do?
+
+Five other ways were weighed.
+
+- **Let the robot pass by itself.** It would save the most presses. It loses because a permit passed with nobody looking is a job the company never knew it lost, and nothing would show it. The one press on the last band costs a person two seconds and keeps a person's name on it.
+- **A score out of a hundred on each card.** It is what the kernel has underneath. A number invites arguing about 62 against 58. Three bands and three plain lines are what a person acts on.
+- **Research every permit.** Simple to say. Most of a deck is passed, and the post's whole lesson is to spend where it pays. The first band is the part of the deck a person would have opened anyway.
+- **Have the AI write the rules from our history.** The decided bids are too few to learn a rule from. A look at the record on 2026-10-02 found 71 decided plumbing bids. About 5 had a cost estimate good enough to read a margin from, and 32 were lost because the GC lost the project. The owner knows what he wants better than the record does. The record's job is the sixth thing above, to correct him at the edges.
+- **Bands that move with the Bridge.** When Sales is the narrowest step the company should take more, and when Build is, less. It is right in principle. It is left out of the first form because a band that moves by itself is a band nobody trusts. The sheet could carry a line for it later: *while Build is the narrowest step, Acceptable ends at $100k*.
+
+Four things this card does not claim.
+
+- **It does not promise the post's numbers.** He was choosing among hundreds of look-alike postings. A permit deck is smaller and better sorted already. The honest measure is in *How we will know*.
+- **The research is only as good as what is public.** A builder with no website and four permits gives a thin note. The note says so, and a thin note is still a fact about the builder.
+- **The note says what kind of building it is and how we have done on that kind.** It does not guess the plumbing's size. The counts on our bids mix fixtures with feet of pipe, so a price by the fixture cannot be read from them.
+- **The plumber line is a reading, not a record.** That a builder used three plumbers on nine jobs is counted from plumbing permits on their permit numbers. Where a city's feed does not tie the two, the line is left off.
+
+## Where else the same idea fits
+
+Each is a card of its own once this one has run. They are here so the idea is not lost.
+
+- **Invitations to bid.** The post's skip is closest to our Market. The Market desk already names the GC who has taken six priced bids and answered none. An invitation from that GC could say so on its **Bid it?** line before an estimator spends a day on it.
+- **Hires.** The State's roll, in three bands by licence, county and years.
+- **Subs.** The list by trade, in three bands by what GC mode needs.
+- **Earlier signals.** A building permit is late in a project's life. Site plans, plats and zoning cases come before it. So, as far as this card's writer knows, does the State's register of commercial projects for its accessibility review. That one is to be checked before anyone leans on it. Each would be a new feed, as a city is, and each needs its own look at what the record holds before a card is written.
+- **The Console** (punch list #463). The Identify step's robot side would show two more lines: permits in line to be read, and what a person has not yet answered in each band.
+
+## The calls, each with a pick
+
+1. **Is the sheet right?** This is the card's `ask`. The sheet in the mock-up is the code's rules today. The owner reads it and says what is wrong.
+2. **The bands' names.** The pick: *We want it*, *Acceptable*, *Likely not a fit*, the owner's own words.
+3. **May one press pass the last band?** The pick: yes, by a person, with what it holds back named, and an undo.
+4. **What a robot may read.** The pick: public records and our own, and nothing about a private person. The cities' permits, the county's record of the lot, the builder's own website, our bids, our bills and our liens.
+5. **How much a robot may spend.** The pick: the first band whole, each morning after the permits come in, and the second band only when the first is done. A count on the page says how many were read and how many wait.
+6. **Who changes the sheet.** The pick: the owner and a dev. Everyone who can skim can read it.
+7. **Which robot.** The digital twins are estimators' seats today. The pick: the research is a timed job of the computer's own, as the permit read is, with a log of each run. Whether a twin's seat is the better home is for whoever builds step 4.
+
+## Where it plugs in
+
+| File | What it holds | What changes |
+|---|---|---|
+| `src/lib/research/permitSkim.ts` | `skimScore`, its points, the why line, `PASS_REASONS`, `skimDeck` | step 1: the points stay for the order · a new kernel beside it reads the same facts into a band and three lines |
+| new `src/lib/research/permitBand.ts` and its test | nothing yet | step 1: `permitBand(row, ctx, sheet)` answers the band, what fits, what is missing and what to watch for. Pure |
+| `src/lib/prospects/funnelOverview.ts`, `funnelOverviewIo.ts` | the Identify step's count and its one fact, `PermitCounts` | step 1: three counts in place of one |
+| the skim's deck and card under `src/components/` | one card at a time, best first | step 1: the band's chip and the three lines · step 3: the last band's one press |
+| a new table for the sheet, with its page under `docs/migrations/` | nothing yet | step 2: one row a line of the sheet. Until then the sheet is a constant in `permitBand.ts`, today's rules |
+| `permit_verdicts` | a person's answer and its reason | step 3: a batch pass writes one row a permit, each with the line that put it in the band · step 5 reads the answers |
+| `src/lib/batchWords.ts` | the words of a batch press | step 3: *Pass 11 of 13* |
+| a new timed function and its log, with its section in `docs/EDGE_FUNCTIONS.md` | nothing yet | step 4: the research note, one row a permit, with each fact's source |
+| `supabase/functions/permit-lookup/`, `src/lib/research/ourBids.ts`, `permitBuilders.ts`, the Collect desk's pace (`src/lib/jobs/payPace.ts`) | the lot, our bids with a name, the builder's mark and permits, how a payer pays | read by step 4, not changed |
+| `src/content/help/` | the guides for Permits and the skim | every step that changes a screen |
+
+## The plan
+
+Smallest first. Each step is one pull request with its release note and its fragment.
+
+1. **Three bands from today's rules (S).** `permitBand.ts`, the chip and the three lines on the card, the three counts on the Overview. No table, no robot. The sheet is a constant.
+2. **The sheet (M).** A table, its page, and the rules read from it. The first fill is the constant of step 1. A migration, alone, before its client.
+3. **One press for the last band (S).** With what it holds back and an undo.
+4. **The research note (L).** The timed job, its log, the note on the card. The builder's permits and plumbers and our own records first, since they are in the database already. The builder's website last, since it is the only part that reads outside.
+5. **The answers teach the sheet (M).** The count of disagreements and the offered change.
+6. **The call sheet (M).** On a pursued permit, and on the calling deck's card.
+
+## How we will know
+
+Counted before step 1 ships and again a month after step 3. The app holds all of it today.
+
+- **Seconds a permit takes to answer,** from the skim's own times.
+- **Permits kept for each one pursued,** and **pursued for each customer made:** the ratios the Overview already draws.
+- **How many of the last band a person keeps.** If it is more than a few in a hundred, the sheet is wrong, and step 5 will say where.
+- **How many the first band holds that a person passes.** The same, from the other side.
+
+## How to verify
+
+A local preview reads the live site. Look only. Give no answer on a real permit.
+
+- After step 1, the three counts on Identify add up to the count that waits on the skim.
+- The deck's order has not changed: the same permit is first as before the step.
+- A permit's three lines name only facts that are on its card or its builder's record.
+- After step 3, the press's number is the band's count less what it holds, and each held permit says why.
+- Opening the skim adds no read that runs again and again: count the requests for ten seconds after it has drawn.
+
+## What this card leaves alone
+
+- Card #302, the permit skim: its four places, its two answers, its swipe and its keys.
+- Who may skim, and who may see Permits.
+- The calling deck and every step after Identify, but for the call sheet.
+- The order of the deck. Best first stays as it is.
