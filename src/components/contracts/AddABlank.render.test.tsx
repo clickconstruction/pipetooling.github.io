@@ -142,7 +142,7 @@ describe('Add a blank, in the Contract Book opened by itself', () => {
   // The window People → Contracts opens hears Escape on its own, on the key's way down. It leaves the key to an open list.
   it('Escape with the list open shuts the list alone, and the next one closes the window', () => {
     const onClose = vi.fn()
-    renderWithProviders(<ContractBookModal open onClose={onClose} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} assignments={[]} personDocuments={[]} canDeletePeopleContracts onSaved={() => {}} />)
+    renderWithProviders(<ContractBookModal open onClose={onClose} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} onSaved={() => {}} />)
     fireEvent.click(press('Edit ZZ Test site rules'))
     fireEvent.click(press('Add a blank'))
     fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
