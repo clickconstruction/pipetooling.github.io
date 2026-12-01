@@ -12,6 +12,9 @@ const io = vi.hoisted(() => ({
   rows: [] as Array<unknown>,
   reads: [] as string[],
   fail: false,
+  /** What the read of the paper's blanks answers, read by read; the last one stays. `'fail'` is a read that failed. */
+  holds: [null] as Array<string | null | 'fail'>,
+  holdReads: 0,
 }))
 
 // The window reads every few seconds; the test reads every few milliseconds, on the same real timer.
@@ -22,6 +25,12 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     if (io.fail) throw new Error('offline')
     // Each read takes the next row; the last one stays.
     return (io.rows.length > 1 ? io.rows.shift() : io.rows[0]) ?? null
+  },
+  readLinkBlankHold: async () => {
+    io.holdReads += 1
+    const next = io.holds.length > 1 ? io.holds.shift() : io.holds[0]
+    if (next === 'fail') throw new Error('offline')
+    return next ?? null
   },
 }))
 
@@ -45,6 +54,8 @@ beforeEach(() => {
   io.rows = [row()]
   io.reads = []
   io.fail = false
+  io.holds = [null]
+  io.holdReads = 0
 })
 
 describe('SigningLinkWindow', () => {
@@ -189,5 +200,70 @@ describe('SigningLinkWindow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close the signing link' }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(3)
+  })
+})
+
+/** Finding 707: a paper whose blank has no value cannot be signed, and the window says so where it said Waiting or Opened. */
+describe('SigningLinkWindow, a paper that is not ready to sign', () => {
+  const WHY = 'The code name has no value. Set Code name under Secrecy on this site.'
+
+  it('says nobody can sign it yet, with the blank and where it is set, and still shows the code', async () => {
+    io.holds = [WHY]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('notReady'))
+    expect(stateOf().textContent).toContain('Not ready to sign')
+    expect(stateOf().textContent).toContain(`Nobody can sign it yet. ${WHY}`)
+    // The link works once the value is set, so the code stays.
+    expect(screen.getByRole('img', { name: 'Signing code for Site secrecy agreement' })).toBeTruthy()
+  })
+
+  it('says who opened the link and cannot sign, never Opened and not signed yet', async () => {
+    io.holds = [WHY]
+    io.rows = [row({ signer_last_viewed_at: '2026-11-30T20:14:00Z' })]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('notReady'))
+    expect(stateOf().textContent).toContain(`Lena Park opened the link and cannot sign yet. ${WHY}`)
+    expect(stateOf().textContent).not.toContain('It is not signed yet.')
+  })
+
+  it('clears by itself once the value is set, and then reads the blanks no more until the paper is opened again', async () => {
+    io.holds = [WHY, WHY, null]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('notReady'))
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('waiting'))
+    const reads = io.holdReads
+    expect(reads).toBe(3)
+    await waitFor(() => expect(io.reads.length).toBeGreaterThan(reads + 3))
+    expect(io.holdReads).toBe(reads)
+  })
+
+  it('reads the blanks again when the paper is opened', async () => {
+    io.holds = [null, WHY]
+    io.rows = [row(), row(), row({ signer_last_viewed_at: '2026-11-30T20:14:00Z' })]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('notReady'))
+    expect(stateOf().textContent).toContain('Lena Park opened the link and cannot sign yet.')
+  })
+
+  it('a paper with every value, or no blank, reads Waiting and Opened as before, on one read of its blanks', async () => {
+    open()
+    await waitFor(() => expect(io.reads.length).toBeGreaterThan(3))
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
+    expect(io.holdReads).toBe(1)
+  })
+
+  it('never says not ready on a read that failed', async () => {
+    io.holds = ['fail']
+    open()
+    await waitFor(() => expect(io.holdReads).toBeGreaterThan(1))
+    expect(stateOf().getAttribute('data-state')).toBe('waiting')
+    expect(stateOf().textContent).not.toContain('This line is not reading right now')
+  })
+
+  it('says Signed over it once the paper is signed', async () => {
+    io.holds = [WHY]
+    io.rows = [row(), row({ status: 'signed', signer_printed_name: 'Lena Park', signer_consented_at: '2026-11-30T20:20:00Z', signed_at: '2026-11-30' })]
+    open()
+    await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
   })
 })

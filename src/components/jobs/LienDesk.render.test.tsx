@@ -871,6 +871,25 @@ describe('LienDesk', () => {
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
   })
 
+  it('on a phone the desk reads the same sections (v2.9120, punch list #460 step E): the waiting notice is under Waiting on someone else, with the reminder’s press, and the tab says none', async () => {
+    const awaiting = { id: 'it1', job_id: 'j650', kind: 'notice_53_056', months: ['2026-07'], status: 'awaiting_approval', fields: {}, cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-12T14:00:00Z', submitted_at: '2026-09-12T14:12:00Z' } as unknown as LienDeskItemRow
+    const before = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 640px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [awaiting], true)} initialKind="next" layout="stacked" leaderNameFor={() => 'Sam'} />)
+      await settle()
+      const sections = Array.from(document.querySelectorAll('[data-lien-next-up-section]')).map((s) => [s.getAttribute('data-lien-next-up-section'), Array.from(s.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row'))])
+      expect(sections).toEqual([['waiting', ['notice:j650']]])
+      expect(document.querySelector('[data-lien-phone-group^="day:"]')).toBeNull()
+      expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-section-sub]')!.textContent).toBe('Nothing for you to do. Here so nothing is out of sight.')
+      expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-remind]')!.textContent).toBe('Remind Sam of 1 paper')
+      expect(document.querySelector('[data-lien-next-up-row="notice:j650"]')!.getAttribute('data-layout')).toBe('columns')
+      expect(screen.getByRole('tab', { name: /^To do/ }).textContent).toContain('To do · 0')
+    } finally {
+      window.matchMedia = before
+    }
+  })
+
   it('the office reminds the leader of what waits on him: one press on the waiting head asks, sends the notice’s own message again, says what was sent and is dead after (v2.7371, punch list #362 step 2)', async () => {
     tellLeaderMock.mockClear()
     const awaiting = { id: 'it1', job_id: 'j650', kind: 'notice_53_056', months: ['2026-07'], status: 'awaiting_approval', fields: {}, cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-12T14:00:00Z', submitted_at: '2026-09-12T14:12:00Z' } as unknown as LienDeskItemRow

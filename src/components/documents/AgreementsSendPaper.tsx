@@ -87,7 +87,7 @@ type Step =
    * A roster person's own paper. `sub` is a roster sub, whose paper can name the site it is for (punch list #439): a
    * sub is an outside company whose paper is filed under the sub's own name. A teammate's paper names no site.
    */
-  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
+  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; keptByCode?: boolean; wordsForSend?: string | null }
   /**
    * An outside party's paper: nothing is decided until Send email, when its contact is found and its row written.
    * `again` is a copy that is already out, sent to the same person again. `second` is a second copy for someone else
@@ -95,7 +95,7 @@ type Step =
    * under a named site, as the office left it. `kept` is set once Send email wrote the row: a send that failed after
    * it is pressed again on that row, so the site and the box stand as written.
    */
-  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
+  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; keptByCode?: boolean; wordsForSend?: string | null }
   /** The company already has this paper out: the office says whether it goes to the same person again or to another. */
   | { at: 'party-out'; documentName: string; pick: Extract<PartyPick, { kind: 'record' }>; party: SendWindowParty; sender: PersonPaperSendFacts['sender']; copies: PartyCopyOut[]; site?: PaperSite | null }
 
@@ -633,12 +633,12 @@ export function AgreementsSendPaper({
               // A copy that is out keeps the site it was sent for: only a new paper is asked.
               step.again ? null : (
                 <>
-                  <PaperSiteLine site={step.site ?? null} box={printBox} kept={step.kept === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSite(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
+                  <PaperSiteLine site={step.site ?? null} box={printBox} kept={step.kept === true} keptByCode={step.keptByCode === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSite(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
                   {secrecySite ? <SiteSecrecy site={secrecySite} mode="offer" role={role} testId="contract-send-site-secrecy" /> : null}
                 </>
               )
             }
-            onRowWritten={() => setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true } : s))}
+            onRowWritten={(_id, by) => setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true, keptByCode: by === 'code' } : s))}
             initialEmail={step.facts.initialEmail}
             initialSignerName={step.facts.signerName}
             initialSignerTitle={step.facts.signerTitle}
@@ -674,11 +674,11 @@ export function AgreementsSendPaper({
               // A roster sub's own paper can name its site (punch list #439). A copy that is out keeps the site it went
               // for, so the line stands as kept. A teammate's paper names no site.
               step.sub && (!step.again || step.site) ? (
-                <PaperSiteLine site={step.site ?? null} box={step.again ? null : printBox} kept={step.kept === true || step.again} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSiteForPerson(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
+                <PaperSiteLine site={step.site ?? null} box={step.again ? null : printBox} kept={step.kept === true || step.again} keptByCode={step.keptByCode === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSiteForPerson(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
               ) : null
             }
             {...(step.site && !step.again ? { rowSite: paperSiteColumns(step.site, sitePrintsAtSend(step.site, step.printsAddress === true, printReady)) } : {})}
-            onRowWritten={() => setStep((s) => (s?.at === 'send' ? { ...s, kept: true } : s))}
+            onRowWritten={(_id, by) => setStep((s) => (s?.at === 'send' ? { ...s, kept: true, keptByCode: by === 'code' } : s))}
             onClose={close}
             onSent={() => {
               setStep(null)

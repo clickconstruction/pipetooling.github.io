@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { BLANK_HOLD_WORDS, COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD, SEND_WINDOW_ROAD, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankSendHoldWords } from './blankSendHold'
+import { BLANK_HOLD_WORDS, COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD, LINK_WINDOW_ROAD, SEND_WINDOW_ROAD, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankHoldReasons, blankSendHoldWords } from './blankSendHold'
 import { PLAIN_BLANKS, plainBlank, type PlainBlank } from './plainPaperBlanks'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -45,7 +45,19 @@ describe('the door of an empty blank on a road that is not a send window', () =>
   })
 
   it('keeps every new door in plain words', () => {
-    for (const words of [BLANK_HOLD_WORDS.noBox, BLANK_HOLD_WORDS.noSiteHere]) expect(plainWordsFailures(words)).toEqual([])
+    for (const words of [BLANK_HOLD_WORDS.noBox, BLANK_HOLD_WORDS.noSiteHere, LINK_WINDOW_ROAD.noBoxWords ?? '']) expect(plainWordsFailures(words)).toEqual([])
+  })
+
+  it('the signing link’s window sends who signs back to the send window, and a site’s blank to the site', () => {
+    expect(blankDoor(blank('signer_title'), { ...AT_ADDRESS, road: LINK_WINDOW_ROAD })).toBe('Send the paper again and type it in the send window.')
+    expect(blankDoor(blank('code_name'), { ...AT_ADDRESS, road: LINK_WINDOW_ROAD })).toBe('Set Code name under Secrecy on this site.')
+  })
+
+  it('says the reasons alone, with no lead, for a screen that is not a send', () => {
+    expect(blankHoldReasons([blank('code_name')], AT_ADDRESS)).toBe('The code name has no value. Set Code name under Secrecy on this site.')
+    expect(blankHoldReasons([], AT_ADDRESS)).toBeNull()
+    // The send's own words are the lead and then the same reasons.
+    expect(blankSendHoldWords([blank('code_name')], AT_ADDRESS)).toBe(`${BLANK_HOLD_WORDS.lead} ${blankHoldReasons([blank('code_name')], AT_ADDRESS)}`)
   })
 })
 

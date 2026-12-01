@@ -12,9 +12,10 @@ For one person you have already named, see [Let someone scan a code and sign](/h
 ## Show the code
 
 1. Open the job and go to its **Documents** tab.
-2. Find **Signing code**.
-3. Press {{button:outline|Show a signing code}}. The code is on your screen at once.
-4. Turn your screen to the people with you.
+2. Press {{button:outline|Show a signing code}} at the top of the tab. The code is on your screen at once.
+3. Turn your screen to the people with you.
+
+The **Signing code** section further down the tab has the same press.
 
 The window says which paper the code asks for. The window also says which site the papers name. That site is the job's address.
 
@@ -39,6 +40,8 @@ The page a signer sees names our company, you and the paper. The page never name
 
 The signed copy goes to the email the signer typed. Nobody is texted.
 
+A signer who types a mobile number alone gets no copy by email. The page tells them so after they sign. It tells them to ask you for one.
+
 ## Watch the list
 
 The list under the code fills in by itself. You press nothing.
@@ -54,6 +57,16 @@ The list under the code fills in by itself. You press nothing.
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
 You get a push and an email for each signature.
+
+## If you walk away before everyone signs
+
+Someone may sign after you close the window. Someone may start a paper and not finish.
+
+Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed.
+
+Press **Open Agreements** on the line to see each paper.
+
+The line goes away by itself three days after the code ended. There is nothing to dismiss.
 
 ## Say that you saw them sign
 

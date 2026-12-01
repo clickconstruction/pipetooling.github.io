@@ -116,7 +116,7 @@ vi.mock('../contracts/ContractSendWindow', () => ({
     docId: string | null
     siteSlot?: ReactNode
     preparePartyPaper?: (input: { signerName: string; signerEmail: string; typedCompany: string; keep: boolean }) => Promise<string>
-    onRowWritten?: (docId: string) => void
+    onRowWritten?: (docId: string, by?: 'code') => void
   }) => (
     <div data-testid="send-window">
       {`${p.again ? 'again' : 'first'}|${p.docId}`}
@@ -133,6 +133,20 @@ vi.mock('../contracts/ContractSendWindow', () => ({
           }
         >
           fake party send
+        </button>
+      ) : null}
+      {p.preparePartyPaper ? (
+        <button
+          type="button"
+          onClick={() =>
+            void p.preparePartyPaper!({ signerName: 'Lena Park', signerEmail: '', typedCompany: '', keep: false }).then((docId) => {
+              // As the real window's Show a code to scan: the row is written and nothing is emailed.
+              p.onRowWritten?.(docId, 'code')
+              io.wrote.push(`code ${docId}`)
+            })
+          }
+        >
+          fake party code
         </button>
       ) : null}
     </div>
@@ -464,6 +478,14 @@ describe('Send a paper · the box that prints the site’s address', () => {
     expect(box().checked).toBe(true)
     expect(box().disabled).toBe(true)
     expect(hint()).toBe(`Above the paper the signer reads Site address: ${QUARRY}.`)
+  })
+
+  it('a row written by Show a code to scan says it is kept, and names no Send email (finding 689)', async () => {
+    await openOn(/^Lena Park/)
+    await screen.findByTestId('send-window')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party code' }))
+    await waitFor(() => expect(siteLine().textContent).toBe('This paper names no site.Kept with the paper.'))
+    expect(screen.queryByRole('button', { name: 'Name a site…' })).toBeNull()
   })
 
   it('a paper sent with no site stands as sent too', async () => {

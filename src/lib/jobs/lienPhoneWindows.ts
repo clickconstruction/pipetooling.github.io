@@ -43,6 +43,18 @@ export function lienWindowHeadFoldWords(folded: boolean): { label: string; mark:
   return folded ? { label: 'Show the next step and the job’s details', mark: '▾', short: 'Show the steps' } : { label: 'Hide the next step and the job’s details', mark: '▴', short: 'Hide the steps' }
 }
 
+/** The least height of a computer's fold press, in px. */
+export const LIEN_WINDOW_FOLD_PRESS_MIN_PX = 28
+
+/**
+ * The box a computer's fold press takes on the title line (v2.9117, finding 733). It was as tall as its words, 16 px,
+ * a small thing to hit beside the window's ×. It is `LIEN_WINDOW_FOLD_PRESS_MIN_PX` tall now, with room either side of
+ * the words. The margin gives that height back to the line, so the title line stands exactly as tall as it did.
+ */
+export function lienWindowFoldPressBox(): { minHeight: number; padding: string; margin: string; borderRadius: number } {
+  return { minHeight: LIEN_WINDOW_FOLD_PRESS_MIN_PX, padding: '0 8px', margin: '-6px 0', borderRadius: 6 }
+}
+
 /** Whether a scroll the card heard is the paper's: up and down, in something that scrolls that way. A tab strip sliding sideways is not. */
 export function lienWindowScrollIsPaper(i: { scrollHeight: number; clientHeight: number; insideHead: boolean }): boolean {
   return !i.insideHead && i.scrollHeight > i.clientHeight + 2

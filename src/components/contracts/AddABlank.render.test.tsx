@@ -17,6 +17,7 @@ vi.mock('./formStudio/FormStudio', () => ({ FormStudio: () => <div data-testid="
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { resetModalStackForTests } from '../../lib/modalStack'
 import { ContractLibraryModal } from './ContractLibraryModal'
+import { ContractBookModal } from './ContractBookModal'
 
 const TEMPLATES = [{ id: 't1', name: 'ZZ Test papers', sequence_order: 1 }]
 const BOOK = [{ id: 'b1', template_id: 't1', document_name: 'ZZ Test site rules', sequence_order: 1, book_body_html: 'Placeholder words for .', book_body_format: 'plain', tags: [], canonical_document_url: null, updated_at: '2026-11-20T15:00:00Z', book_version_date: null, audience: 'staff', form_template_id: null, settings_def: null }]
@@ -92,6 +93,64 @@ describe('Add a blank, in Edit', () => {
     expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(press('Add a blank'))
+  })
+
+  // Finding 730: the press keeps the cursor after it opens the list, so that is where a person's Escape lands.
+  it('Escape with the cursor on the press shuts the list alone, and the words typed stay', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: 'Placeholder words not yet saved.' } })
+    press('Add a blank').focus()
+    fireEvent.click(press('Add a blank'))
+    expect(document.activeElement).toBe(press('Add a blank'))
+    fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(editBox().value).toBe('Placeholder words not yet saved.')
+    expect(document.activeElement).toBe(press('Add a blank'))
+  })
+
+  it('the same from the box of words, and from a page with the cursor on nothing', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press('Add a blank'))
+    fireEvent.keyDown(editBox(), { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
+    fireEvent.click(press('Add a blank'))
+    // A browser that gives a pressed button no cursor leaves it on the page itself.
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(editBox()).toBeTruthy()
+  })
+
+  it('a second Escape, with the list shut, closes the library as before', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press('Add a blank'))
+    fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Add a blank, in the Contract Book opened by itself', () => {
+  // The window People → Contracts opens hears Escape on its own, on the key's way down. It leaves the key to an open list.
+  it('Escape with the list open shuts the list alone, and the next one closes the window', () => {
+    const onClose = vi.fn()
+    renderWithProviders(<ContractBookModal open onClose={onClose} templates={any(TEMPLATES)} templateDocuments={any(BOOK)} onSaved={() => {}} />)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press('Add a blank'))
+    fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(editBox()).toBeTruthy()
+    fireEvent.keyDown(press('Add a blank'), { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 

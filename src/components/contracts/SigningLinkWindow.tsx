@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
-import { readSigningLinkRow } from '../../lib/contracts/personPaperSendIo'
+import { readLinkBlankHold, readSigningLinkRow } from '../../lib/contracts/personPaperSendIo'
 import {
   SIGNING_LINK_READ_MS,
   SIGNING_LINK_WINDOW_WORDS,
@@ -67,6 +67,7 @@ const TONE: Record<SigningLinkWords['tone'], CSSProperties> = {
   opened: { background: 'var(--bg-blue-tint)', color: 'var(--text-link)', border: '1px solid var(--border-blue)' },
   signed: { background: 'var(--bg-green-tint)', color: 'var(--text-green-700)', border: '1px solid var(--border-green)' },
   gone: { background: 'var(--bg-muted)', color: 'var(--text-muted)', border: '1px solid var(--border)' },
+  held: { background: 'var(--bg-red-tint)', color: 'var(--text-red-700)', border: '1px solid var(--border-red)' },
 }
 
 const press: CSSProperties = { padding: '0.5rem 0.9rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600 }
@@ -82,8 +83,12 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
   const beforeRef = useRef<string | null | undefined>(before)
   const signedTold = useRef(false)
   const [openedAt] = useState(() => Date.now())
+  // Why the paper cannot be signed now, when a blank in it has no value (finding 707). It is read when the window
+  // opens, each time the opened stamp changes, and on every read while it stands, so it clears once the value is set.
+  const [hold, setHold] = useState<string | null>(null)
+  const holdRead = useRef<{ stamp: string | null; held: boolean } | null>(null)
 
-  const state = row === undefined ? ({ kind: 'waiting' } as const) : signingLinkState(beforeRef.current, row)
+  const state = row === undefined ? ({ kind: 'waiting' } as const) : signingLinkState(beforeRef.current, row, hold)
   const settled = signingLinkSettled(state)
   const words = signingLinkWords(state, withName)
 
@@ -105,6 +110,17 @@ export function SigningLinkWindow({ url, documentId, paperName, withName, before
         }
         setRow(next)
         setLive(true)
+        const stamp = next?.signer_last_viewed_at ?? null
+        const last = holdRead.current
+        if (next?.status === 'sent' && (!last || last.held || last.stamp !== stamp)) {
+          // A failed read of the blanks changes nothing: the window never says *not ready* on a guess.
+          const why = await readLinkBlankHold(documentId).catch(() => undefined)
+          if (stopped) return
+          if (why !== undefined) {
+            holdRead.current = { stamp, held: why != null }
+            setHold(why)
+          }
+        }
       } catch {
         if (!stopped) setLive(false)
       } finally {

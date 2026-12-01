@@ -34,7 +34,7 @@ vi.mock('../supabase', () => {
 })
 
 import { AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT } from './agreementsLedger'
-import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
+import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPaperSendMarks, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
 
 const calls = () => db.reads[db.reads.length - 1]?.calls ?? []
 const ops = () => calls().map(([op]) => op)
@@ -237,18 +237,32 @@ describe('the papers whose email did not go (punch list #439, finding 513)', () 
   it('asks the papers’ own table for the page’s waiting papers, and marks the ones it answers', async () => {
     db.first = [
       { data: [waiting, signed], error: null, count: null },
-      { data: [{ id: 'p1' }], error: null, count: null },
+      { data: [{ id: 'p1', email_failed_at: '2026-11-29T15:00:00Z', link_made_at: null }], error: null, count: null },
     ]
     const { rows } = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
     expect(db.reads.map((r) => r.table)).toEqual([AGREEMENTS_VIEW, 'person_contract_documents'])
+    // One ask brings both marks: the email that did not go, and a link made by hand (finding 692).
     expect(db.reads[1]!.calls).toEqual([
-      ['select', ['id']],
+      ['select', ['id, email_failed_at, link_made_at']],
       ['in', ['id', ['p1']]],
       ['eq', ['status', 'sent']],
-      ['not', ['email_failed_at', 'is', null]],
+      ['or', ['email_failed_at.not.is.null,link_made_at.not.is.null']],
     ])
     expect(rows[0]!.facts).toEqual({ status: 'sent', email_did_not_go: true })
     expect(rows[1]!.facts).toEqual({ status: 'signed' })
+  })
+
+  it('marks a waiting paper whose working link was made by hand, with nothing emailed (finding 692)', async () => {
+    db.first = [
+      { data: [waiting, signed], error: null, count: null },
+      { data: [{ id: 'p1', email_failed_at: null, link_made_at: '2026-11-30T21:00:00Z' }], error: null, count: null },
+    ]
+    const { rows } = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })
+    expect(rows[0]!.facts).toEqual({ status: 'sent', link_made_by_hand: true })
+    expect(rows[1]!.facts).toEqual({ status: 'signed' })
+    db.first = [{ data: [{ id: 'p1', email_failed_at: '2026-11-29T15:00:00Z', link_made_at: '2026-11-30T21:00:00Z' }, { id: 'p3', email_failed_at: null, link_made_at: null }], error: null, count: null }]
+    expect(await readPaperSendMarks(['p1', 'p3'])).toEqual({ emailDidNotGo: new Set(['p1']), linkMadeByHand: new Set(['p1']) })
+    expect(await readPaperSendMarks([])).toEqual({ emailDidNotGo: new Set(), linkMadeByHand: new Set() })
   })
 
   it('a page with no waiting paper asks nothing more', async () => {
@@ -276,7 +290,7 @@ describe('the papers whose email did not go (punch list #439, finding 513)', () 
     db.throws = true
     expect(await readPapersWhoseEmailDidNotGo(['p1'])).toEqual(new Set())
     db.throws = false
-    db.first = [{ data: [{ id: 'p1' }], error: null, count: null }]
+    db.first = [{ data: [{ id: 'p1', email_failed_at: '2026-11-29T15:00:00Z' }], error: null, count: null }]
     expect(await readPapersWhoseEmailDidNotGo(['p1'])).toEqual(new Set(['p1']))
     expect(await readPapersWhoseEmailDidNotGo([])).toEqual(new Set())
   })

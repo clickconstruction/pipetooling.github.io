@@ -60,6 +60,9 @@ import {
   emailDidNotGoOnRow,
   paperIdsToAskOfEmail,
   withEmailDidNotGo,
+  LINK_MADE_BY_HAND_FACT,
+  linkMadeByHandOnRow,
+  withLinkMadeByHand,
 } from './agreementsLedger'
 
 /** Every name, job and date here is made up. */
@@ -796,6 +799,25 @@ describe('a paper whose email did not go (punch list #439, finding 513)', () => 
     expect(emailDidNotGoOnRow(r)).toBe(false)
     expect(agreementStateChip(r, TODAY).words).toBe('viewed, not signed')
     expect(agreementDayWords(r, TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('a waiting paper whose link was made by hand reads Made with its day, and its chip is as it was (finding 692)', () => {
+    const byHand = paper({ state: 'waiting', facts: { status: 'sent', [LINK_MADE_BY_HAND_FACT]: true } })
+    expect(linkMadeByHandOnRow(byHand)).toBe(true)
+    expect(agreementDayWords(byHand, TODAY)).toMatch(/^Made /)
+    // The same paper with no such mark was emailed: Sent.
+    expect(agreementDayWords(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY)).toMatch(/^Sent /)
+    expect(agreementStateChip(byHand, TODAY)).toEqual(agreementStateChip(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY))
+    // A signed paper says Signed, and a job's contract carries no such mark.
+    expect(agreementDayWords(paper({ state: 'signed', facts: { status: 'signed', [LINK_MADE_BY_HAND_FACT]: true } }), TODAY)).toMatch(/^Signed /)
+    expect(linkMadeByHandOnRow(row({ kind: 'job_contract', state: 'waiting', facts: { [LINK_MADE_BY_HAND_FACT]: true } }))).toBe(false)
+  })
+
+  it('puts that mark on the lines whose papers were answered, and on no other', () => {
+    const rows = [paper({ id: 'supply_house_agreement:p1', source_id: 'p1', state: 'waiting' }), paper({ id: 'supply_house_agreement:p2', source_id: 'p2', state: 'waiting' })]
+    const marked = withLinkMadeByHand(rows, new Set(['p2']))
+    expect(marked.map((r) => linkMadeByHandOnRow(r))).toEqual([false, true])
+    expect(withLinkMadeByHand(rows, new Set())).toEqual(rows)
   })
 
   it('a signed paper, one never sent and a job’s contract never say it, whatever fact they carry', () => {

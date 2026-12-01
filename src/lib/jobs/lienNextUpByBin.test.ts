@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
 import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
+import { plainSentence } from '../valuesInPlace'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
 const BINS: Record<string, LienRowBin> = {
@@ -62,6 +63,8 @@ describe('groupLienNextUpByBin — the list in the Board’s order (punch list #
     expect(isLienFoldRow(fold)).toBe(true)
     expect(fold).toMatchObject({ key: 'fold:affidavit:ready:file_affidavit', kind: 'affidavit', jobId: null, title: '3 affidavits approved and ready to file', sub: 'One stack for the notary, then the county clerk.', button: 'Print 3 for notarization ›', action: 'file_affidavit', dueOn: '2026-11-14', daysLeft: -1, severity: 'red' })
     expect(fold.jobs?.map((j) => j.jobId).sort()).toEqual(['5', '6', '7'])
+    // The fold says why it is here in its own sentence (`lienRowWhy.ts`): how many, and the first lien day among them.
+    expect(plainSentence(fold.why ?? '')).toBe('3 affidavits are approved and ready to file as one stack. The first lien day among them is Nov 14.')
     // The head counts the papers, not the rows, and the money is every job's.
     expect([ready.countWords, ready.papers, ready.total]).toEqual(['3 affidavits', 3, 1800])
     // One paper alone in its bin is never folded.

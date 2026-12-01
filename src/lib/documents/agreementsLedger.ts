@@ -657,12 +657,37 @@ export function emailDidNotGoOnRow(row: Pick<AgreementRow, 'kind' | 'state' | 'f
   return isPaperRowKind(row.kind) && stateOf(row) === 'waiting' && fact(row, EMAIL_DID_NOT_GO_FACT) === true && fact(row, 'signer_last_viewed_at') == null
 }
 
+/**
+ * The fact a line carries when its paper's working link was made by hand, with nothing emailed (finding 692): the
+ * row keeps `link_made_at` then, and a later email clears it (`paperLinkMaker.ts`). A paper shown as a code from the
+ * Send window, one whose link was made on its line, and a walk-up's paper off a signing code all keep it.
+ */
+export const LINK_MADE_BY_HAND_FACT = 'link_made_by_hand'
+
+/** The page's rows with the fact put on each line whose paper's link was made by hand. */
+export function withLinkMadeByHand<T extends Pick<AgreementRow, 'kind' | 'source_id' | 'facts'>>(rows: ReadonlyArray<T>, madeByHandIds: ReadonlySet<string>): T[] {
+  if (madeByHandIds.size === 0) return [...rows]
+  return rows.map((r) => (isPaperRowKind(r.kind) && madeByHandIds.has(r.source_id) ? { ...r, facts: { ...(r.facts ?? {}), [LINK_MADE_BY_HAND_FACT]: true } } : r))
+}
+
+/**
+ * True when a waiting paper's day is the day a link was made by hand, with nothing sent to anyone. The line then
+ * reads *Made Nov 30*, as a paper whose email did not go reads (finding 692). The day on the line is the day of that
+ * link, since each link rewrites the paper's sent time, so *Made* is the true word for it even when an email went on
+ * an earlier day.
+ */
+export function linkMadeByHandOnRow(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
+  return isPaperRowKind(row.kind) && stateOf(row) === 'waiting' && fact(row, LINK_MADE_BY_HAND_FACT) === true
+}
+
 /** The verb before the day: what happened on it. */
 function dayVerb(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): string {
   const tone = stateOf(row)
   if (tone === 'signed') return 'Signed'
   // A paper whose email did not go was made and its link works, and nothing was sent to anyone: *Made Nov 29*.
   if (emailDidNotGoOnRow(row)) return 'Made'
+  // A link made by hand, with nothing emailed, is made and not sent: a paper only ever shown as a code read *Sent*.
+  if (linkMadeByHandOnRow(row)) return 'Made'
   if (tone === 'waiting') return 'Sent'
   // A paper that was never sent has one day to show: the day it was made.
   if (tone === 'not_sent') return 'Made'

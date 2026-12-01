@@ -14,6 +14,7 @@ import { RECEIPT_CHASE_TEAM_HREF } from './needsYou/fillInReceipts'
 import { stagesDoneHref } from './needsYou/stagesDone'
 import { paperProposalsHref } from './needsYou/paperProposals'
 import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
+import { CODE_NEEDS_YOU_HREF } from './contracts/codeNeedsYou'
 import { startOwedHref } from './needsYou/startAnswersOwed'
 import type { UserRole } from '../types/userRole'
 
@@ -103,6 +104,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return { kind: 'window', window: 'tally-team' }
     case 'todays-sends':
       return { kind: 'window', window: 'todays-sends' }
+    case 'signing-code-after':
+      // A signing code that ended (punch list #458, step 7b): the papers are on Agreements.
+      return href(CODE_NEEDS_YOU_HREF)
     case 'job-papers':
       // Papers before a job opens: the job's prompt in place, on any page and for any role.
       return { kind: 'window', window: 'job-papers' }
