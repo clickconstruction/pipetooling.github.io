@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · nothing built
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -67,6 +67,19 @@ So this card is both: the three tabs, and the Console's own page. Nothing is bui
 ## The mock-up
 
 [`mockup.html`](mockup.html). Today's two pages, then a window whose three tabs can be pressed, at a laptop's width and a phone's. It opens on the Console. Every number, day and card in it is made up.
+
+**The mock-up is the look to build.** The owner's words on 2026-12-01, of the cards drawn that day: *add it to the punchlist card so when we build it, it can look just like what we drafted*. So each step of the plan is built to its drawing. Where the app's own rules and the drawing differ, the app's rules win, and the difference is said in the step's pull request: the theme's colours in place of the drawing's, `Money` for an amount, `ValueSentence` for a value inside a sentence, and the app's own tab, chip and press styles.
+
+| Step | Its drawing | What must match |
+|---|---|---|
+| 1 · the row of tabs | the row at the top of section 2's window, and section 3 on a phone | Three tabs in this order: *The Bridge*, *The Console*, *The Punch list*. The open one is a blue pill with white bold words, and the others are quiet words. The row is at the page's left edge, above everything a page draws itself, in the same spot on all three. The address changes with the tab. The Bridge's mark in the app's bar is lit on all three. The Bridge's corner has no *Punch list* press. On a phone the row is one line, each tab 44 px tall. |
+| 2 · the chain as a kernel | nothing on screen | The bands, their order and every step's name are the drawing's: eight bands and forty-eight steps, as the table under *The chain, as drawn* lists them. |
+| 3 · the page, people's side | section 2, with the Console open | Three tiles over the chart: *Robots*, *People*, *Where it is stuck*. Two presses that hide or show every band's steps. Three column heads: robots at the left, the step in the middle, people at the right. A band is a dark bar with its name, the Bridge's words for it, its two totals, and *Hide the steps* or *Show the steps*. The Bridge's narrowest step is red, Prospects is grey, and Hires and Subs are dashed. A band's top line sits under its bar. A line runs down the middle through the steps' names, each a pill, a side road's pill dashed. A person's side has its count large, its words, a second line, a bar, and one press named for the page it opens. An empty side says *Nothing here for a person*, quietly. A ratio sits under a step's name where the drawing has one. *Paid* closes the chart. |
+| 4 and 5 · the robots' side | the same window | A robot's side mirrors a person's, with its coloured edge on the right: the count, its words, a second line, a state chip and a bar. The five states and their words: *Running*, *In line*, *Stopped*, *Waiting on a person*, *On time*. A robot with no line of its own is a tinted note with its state. An empty side says *Nothing here for a robot*, quietly. |
+| 6 · the hand-offs and the tiles | the same window | A hand-off is one amber line on the robot's side that ends in an arrow. Each tile's number is the sum of the sides under it. |
+| every step, on a phone | section 3 | Each step is a heading with its two sides under it, robots at the left and people at the right. A side shows its count, its words and its press. A band's two totals wrap under its name. |
+
+Made up in the drawing, and not to be copied: every number, name and day, and each band's top line, which the built page reads from the Bridge's desk behind that band.
 
 ## What the Console is
 
