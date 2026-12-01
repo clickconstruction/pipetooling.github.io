@@ -19,6 +19,7 @@ import {
   type CodeLoad,
   type WalkUpBox,
 } from '../lib/contracts/signingCodePage'
+import { keepNextPerson } from '../lib/contracts/codeNextPerson'
 import { openSigningCode, readSigningCode } from '../lib/contracts/signingCodePageIo'
 
 /**
@@ -28,7 +29,8 @@ import { openSigningCode, readSigningCode } from '../lib/contracts/signingCodePa
  *
  * It names no site, no job and no customer: the function tells it only our company, who shows the code and the paper's
  * name. A code that does not work says *This code has ended* and nothing else. Opened on our own phone to hand over
- * (`&inperson=1`), it says whose phone it is and carries the mark on to the signing page.
+ * (`&inperson=1`), it says whose device it is, carries the mark on to the signing page, and keeps where it came from so
+ * the thank-you there can offer the next person this page again (finding 726).
  *
  * Each box has a label of its own, tied to it by id, so a screen reader says *Your full name* and not the hint and
  * the refusal with it (finding 721). The hint and a refusal are what the box is described by.
@@ -127,6 +129,8 @@ export default function SigningCodePage() {
       const res = await openSigningCode(token, entry)
       const answer = codeAnswer(res.status, res.json, inPerson)
       if (answer.kind === 'go') {
+        // On our own device the thank-you offers the next person this page again (finding 726).
+        if (inPerson) keepNextPerson(answer.path, token)
         navigate(answer.path)
         return
       }

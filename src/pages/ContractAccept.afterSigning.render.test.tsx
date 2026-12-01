@@ -22,6 +22,7 @@ vi.mock('../hooks/useAuth', async () => {
 
 import { ToastProvider } from '../contexts/ToastContext'
 import ContractAccept from './ContractAccept'
+import { keepNextPerson } from '../lib/contracts/codeNextPerson'
 import { installDomShims } from '../test/renderSmokeMocks'
 
 const PAPER = {
@@ -41,6 +42,7 @@ const PAPER = {
 let loaded: Record<string, unknown> = PAPER
 
 beforeEach(() => {
+  window.sessionStorage.clear()
   device.signedIn = false
   loaded = PAPER
   vi.stubGlobal(
@@ -102,6 +104,33 @@ describe('the sign page says a signed copy was emailed only when it was (finding
       expect(screen.getByText(DONE)).toBeTruthy()
       cleanup()
     }
+  })
+})
+
+describe('a device handed over off a signing code (finding 726)', () => {
+  const CODE = 'a'.repeat(64)
+
+  it('offers the next person the code’s page again, over the way back into the app', async () => {
+    device.signedIn = true
+    keepNextPerson('/contract/accept?t=tok-9&inperson=1', CODE)
+    await signAt('/contract/accept?t=tok-9&inperson=1')
+    const next = screen.getByRole('link', { name: 'Next person' })
+    expect(next.getAttribute('href')).toBe(`/contract/code?c=${CODE}&inperson=1`)
+    expect(Number.parseFloat(next.style.minHeight)).toBeGreaterThanOrEqual(44)
+    expect(screen.getByTestId('contract-thank-you-next-person').textContent).toContain('Press it for someone else at the table. The page opens with its boxes empty.')
+    // The office's own way back is still there, under it.
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Return to ClickTooling' })).toBeTruthy())
+  })
+
+  it('offers nothing of the kind for a paper signed by its own link, in person or not', async () => {
+    keepNextPerson('/contract/accept?t=another&inperson=1', CODE)
+    await signAt('/contract/accept?t=tok-9&inperson=1')
+    expect(screen.queryByTestId('contract-thank-you-next-person')).toBeNull()
+    cleanup()
+    // The signer's own phone never shows it, even with the pair kept for this link.
+    keepNextPerson('/contract/accept?t=tok-9', CODE)
+    await signAt('/contract/accept?t=tok-9')
+    expect(screen.queryByTestId('contract-thank-you-next-person')).toBeNull()
   })
 })
 
