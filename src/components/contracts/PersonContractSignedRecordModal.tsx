@@ -23,6 +23,7 @@ import { isPartyPaperName, paperSaysLine } from '../../lib/contracts/paperParty'
 import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clauseSign'
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
+import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
 import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
 
@@ -554,6 +555,9 @@ export function PersonContractSignedRecordModal({
                   ) : null}
                 </div>
               ) : null}
+
+              {/* The copy by email (punch list #458, call 15): it draws itself for the office on a signed agreement, a form too. */}
+              {row ? <SignedCopyEmailPress documentId={row.id} pressStyle={pressFloor} /> : null}
 
               {isForm ? (
                 <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.85rem 1rem', background: 'var(--bg-subtle)', marginBottom: '0.75rem' }}>
