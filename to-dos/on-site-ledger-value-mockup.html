@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger value tile, mock-up (#461)</title>
+<style>
+  :root { --bg:#f1f2f6; --surface:#fff; --border:#d9dce3; --text:#16181d; --muted:#667085; --link:#2563eb; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, Segoe UI, Arial, sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  p.sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+  .tile { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px 10px; display:grid; gap:1px; align-content:start; min-width:0; }
+  .tile.new { outline:2px solid var(--link); outline-offset:1px; }
+  .key { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .big { font-size:18px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .cents { font-size:12px; }
+  .small { font-size:12px; color:var(--muted); }
+  .change { color:var(--link); text-decoration:underline; text-underline-offset:3px; font-weight:700; }
+  .note { margin-top:14px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gray Fox</h1>
+  <p class="sub">A made-up site with made-up figures. The tile outlined in blue is the new one.</p>
+  <div class="row" role="group" aria-label="This site at a glance">
+    <div class="tile"><span class="key">Boxes</span><span class="big">42</span><span class="small">2 jobs · 3 places</span></div>
+    <div class="tile"><span class="key">On hand</span><span class="big">61 lines</span><span class="small">1,180 pieces</span></div>
+    <div class="tile"><span class="key">Worth</span><span class="big">$12,400<span class="cents">.50</span> known</span><span class="small">58 of 61 lines have a price · 3 left out</span></div>
+    <div class="tile new">
+      <span class="key">Ledger value</span>
+      <span class="big">$37,201<span class="cents">.50</span></span>
+      <span class="small">Worth × <span class="change">3</span></span>
+      <span class="small">Product, freight and handling, and margin.</span>
+      <span class="small">Set by Dana, Nov 30. The office reads this figure and no one else. <span class="change" style="font-weight:400">Undo</span></span>
+    </div>
+  </div>
+  <p class="note">A dev or a controller presses the 3. It turns into its own field with <b>Why this number</b>, <b>Keep</b> and <b>Cancel</b>. A leader or an assistant reads it and cannot press it. Worth and every other figure stay as they are.</p>
+</div>
+</body>
+</html>
