@@ -3,8 +3,10 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { PaperSite } from '../../lib/addresses/paperSite'
-import { endSigningCode, makeSigningCode, readCodePaperFacts, readSigningCode, witnessSigningCode, type CodePaperFacts, type CodeRowRead } from '../../lib/contracts/signingCodeIo'
+import { endSigningCode, makeSigningCode, readCodePaperFacts, readSigningCode, readTextsOn, tellSigningCode, witnessSigningCode, type CodePaperFacts, type CodeRowRead } from '../../lib/contracts/signingCodeIo'
 import {
+  CODE_TELL_START,
+  CODE_TELL_WORDS,
   SIGNING_CODE_READ_MS,
   SIGNING_CODE_WINDOW_WORDS as W,
   codeCountsWords,
@@ -18,11 +20,15 @@ import {
   codePaperStart,
   codeSiteLabel,
   codeTakeBackConfirm,
+  codeTellChoices,
+  codeTellKey,
+  codeTellOfKey,
   witnessPress,
   witnessedWords,
   type CodeLine,
   type CodePaperChoice,
   type CodePaperRow,
+  type CodeTell,
   type ShownCode,
 } from '../../lib/contracts/signingCodeWindow'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
@@ -54,9 +60,13 @@ export interface SigningCodeWindowIo {
   witness(codeId: string): Promise<number>
   read(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }>
   takeBack(documentId: string): Promise<TakeBackOutcome>
+  /** Keep how whoever shows the code is told of a signature. */
+  tell(codeId: string, tell: CodeTell): Promise<void>
+  /** Whether the company's texts are on, for the reason beside the text pick. Left out: off. */
+  textsOn?(): Promise<boolean>
 }
 
-const liveIo: SigningCodeWindowIo = { readFacts: readCodePaperFacts, make: makeSigningCode, end: endSigningCode, witness: witnessSigningCode, read: readSigningCode, takeBack: takeBackPartyPaper }
+const liveIo: SigningCodeWindowIo = { readFacts: readCodePaperFacts, make: makeSigningCode, end: endSigningCode, witness: witnessSigningCode, read: readSigningCode, takeBack: takeBackPartyPaper, tell: tellSigningCode, textsOn: readTextsOn }
 
 export type SigningCodeWindowProps = {
   /** The site every paper off the code names. Null names none. */
@@ -98,6 +108,9 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   const [failure, setFailure] = useState<string | null>(null)
   const [rows, setRows] = useState<CodePaperRow[]>([])
   const [codeRow, setCodeRow] = useState<CodeRowRead | null>(null)
+  /** How this person is told of a signature: the code's own pick, as the function answered it and as changed here. */
+  const [tell, setTell] = useState<CodeTell>(CODE_TELL_START)
+  const [textsOn, setTextsOn] = useState(false)
   const [live, setLive] = useState(true)
   const [said, setSaid] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -147,6 +160,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
         endedRef.current = false
         setChoice(picked)
         setCode(next)
+        // A new code opens on the pick of the one this person showed last; the function says which.
+        setTell(next.tell ?? CODE_TELL_START)
         setRows([])
         setCodeRow(null)
         setPhase('shown')
@@ -189,6 +204,20 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     // The site and the person are the window's own for its whole life: a new site is a new window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readKey])
+
+  // Whether the company's texts are on, read once: it only words why a text is not a pick.
+  useEffect(() => {
+    let alive = true
+    void io.textsOn?.().then(
+      (on) => {
+        if (alive) setTextsOn(on)
+      },
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [io])
 
   // A code lives only while its window shows. A tab that closes ends it, and so does the window going away for any
   // reason. The timer tells a real unmount from the double mount a development build makes.
@@ -335,7 +364,28 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
         <WorkedOutValue>{codeSiteLabel(site)}</WorkedOutValue>
       </ValueLine>
       <ValueLine label={W.tell}>
-        <WorkedOutValue>{W.tellNow}</WorkedOutValue>
+        {code && (phase === 'shown' || phase === 'ended') ? (
+          <ChangeableValue
+            text={CODE_TELL_WORDS[codeTellKey(tell)]}
+            label={W.tellLabel}
+            type="choice"
+            value={codeTellKey(tell)}
+            choices={codeTellChoices(textsOn)}
+            hint={W.tellHint}
+            onKeep={async (key) => {
+              const picked = codeTellOfKey(key)
+              if (!picked) return
+              try {
+                await io.tell(code.codeId, picked)
+              } catch (e) {
+                throw new Error(formatErrorMessage(e, W.tellFailed))
+              }
+              if (mounted.current) setTell(picked)
+            }}
+          />
+        ) : (
+          <WorkedOutValue>{CODE_TELL_WORDS[codeTellKey(tell)]}</WorkedOutValue>
+        )}
       </ValueLine>
     </ValueLines>
   )
