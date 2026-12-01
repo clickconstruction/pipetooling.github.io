@@ -34,6 +34,7 @@ import { JobDocumentsLienPaper } from './JobDocumentsLienPaper'
 import { JobDocumentsSent } from './JobDocumentsSent'
 import { JobDocumentsTestReports } from './JobDocumentsTestReports'
 import { HoursStatementsSection } from './HoursStatementsSection'
+import { PrintCodesSection } from '../contracts/PrintCodesSection'
 import { StatementsOfChargesSection } from '../charges/StatementsOfChargesSection'
 import { JobDocumentsChecklists } from './JobDocumentsChecklists'
 import { JobDocumentsStartChecks } from './JobDocumentsStartChecks'
@@ -427,6 +428,10 @@ export function JobWindowDocumentsTab({
       {/* Show a signing code (punch list #458): one code for everyone at the table, for the job's own address. The office's four
           roles. A job with no address has a dead press that says why. The window stands above this job's own. */}
       <SigningCodePress role={role} site={codeSite.site} dead={codeSite.dead} boxed={false} testId="job-signing-code" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} onChanged={() => setSitePapersLook((n) => n + 1)} />
+
+      {/* Printed signing codes (punch list #458, step 8): a code to print and hang up, with the day it ends and its limit, and the ones
+          that still work for this job's address, each with End. The same four roles. */}
+      <PrintCodesSection role={role} site={codeSite.site} dead={codeSite.dead} boxed={false} testId="job-print-codes" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} />
 
       <JobDocumentsTestReports job={job} />
 

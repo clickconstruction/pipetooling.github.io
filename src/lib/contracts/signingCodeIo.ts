@@ -23,7 +23,8 @@ async function signedInHeaders(): Promise<Record<string, string>> {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string }
 }
 
-async function call(body: Record<string, unknown>, keepalive = false): Promise<Record<string, unknown>> {
+/** One post to `signing-code` as the person signed in. Throws with the function's own reason. */
+export async function call(body: Record<string, unknown>, keepalive = false): Promise<Record<string, unknown>> {
   const res = await fetch(FUNCTION_URL, { method: 'POST', headers: await signedInHeaders(), body: JSON.stringify(body), ...(keepalive ? { keepalive: true } : {}) })
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>
   if (!res.ok) throw new Error(typeof json.error === 'string' && json.error.trim() ? json.error : 'That did not go through.')
@@ -38,7 +39,20 @@ async function call(body: Record<string, unknown>, keepalive = false): Promise<R
  * signing yet. The signer's own blanks are left out: the code's page asks for those. So no code is made for a paper
  * nobody could sign, and the reason names each blank and where it is set.
  */
-export async function makeSigningCode(input: { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }): Promise<ShownCode> {
+export async function makeSigningCode(input: MakeCodeInput): Promise<ShownCode> {
+  const code = shownCodeOf(await makeSigningCodeAnswer(input))
+  if (!code) throw new Error('The app could not make the code.')
+  return code
+}
+
+/** What a code is made from. `life` is a printed code's kind, end and limit (`printCode.ts`): left out, a window's code. */
+export type MakeCodeInput = { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null; life?: { kind: 'print'; ends_at: string; paper_cap: number } }
+
+/**
+ * The same make, answering what the function said: a printed code reads its limit and its kind from it. The blank
+ * check stands before it, as for a window's code.
+ */
+export async function makeSigningCodeAnswer(input: MakeCodeInput): Promise<Record<string, unknown>> {
   const site = codeSiteColumns(input.site)
   if ((input.body ?? '').trim()) {
     const hold = await blankHoldForRow(
@@ -59,17 +73,15 @@ export async function makeSigningCode(input: { bookDocumentId: string; site: Pap
     )
     if (hold) throw new Error(hold)
   }
-  const json = await call({
+  return call({
     action: 'make',
     book_document_id: input.bookDocumentId,
     site_development_id: site.site_development_id,
     site_address_key: site.site_address_key,
     site_address: site.site_address,
     public_origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+    ...(input.life ?? {}),
   })
-  const code = shownCodeOf(json)
-  if (!code) throw new Error('The app could not make the code.')
-  return code
 }
 
 /**
