@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · nothing built
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · nothing built
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -54,6 +54,10 @@ Then, after the first drawing of the Console:
 > This is really good! can we expand the prospects section? for example right now we are getting
 > our intelligence from permits and we should include the details of identify decide contact ours
 
+Then, once Prospects, Hires and Subs were drawn:
+
+> can we expand the market section the same way?
+
 So this card is both: the three tabs, and the Console's own page. Nothing is built.
 
 ## The mock-up
@@ -66,7 +70,7 @@ So this card is both: the three tabs, and the Console's own page. Nothing is bui
 
 - **The bands are the Bridge's five steps,** Market, Sales, Build, Bill and Collect, in the Bridge's order and by the Bridge's names (`STAGE_ORDER` and `STAGE_META` in `src/lib/bridge/stageFlow.ts`). Prospects stands in front of them, since the owner's chain starts there and the Bridge's does not. Hires and Subs are two more bands, side roads that join at Build.
 - **Each band says what the Bridge says of it:** its dollars a week, and which one is the narrowest step. That band is red, as it is on the Bridge. So the two pages never disagree on where the company is stuck.
-- **Inside a band are its steps,** in the order the work moves. The mock-up draws twenty-seven. They are listed below.
+- **Inside a band are its steps,** in the order the work moves. The mock-up draws thirty-one. They are listed below.
 - **Each step has two sides.** On the left, what waits on a robot. On the right, what waits on a person. A line down the middle joins the steps.
 - **A side says four things:** how many wait, what they are in plain words, how long the oldest has waited or how long the line takes to clear, and a bar that sets this line against the fullest one on its side. So the eye finds the load before it reads a word.
 - **A robot's side also says its state:** *Running*, *In line*, *Stopped*, or *Waiting on a person*.
@@ -106,6 +110,23 @@ So each is a band, in its own four steps, with its ratios:
 - **Subs.** Identify is the list of trade companies by trade, with what GC mode needs first. Decide is the Board, where a drag ranks one. Contact is the calling deck. Ours is the bench, on Trade partners. No robot works any of the four today.
 - **A closed door is drawn as words.** The State roll and the Hiring board open with the Hiring switch (`OverviewDoors`). A step the reader cannot open says so in words and offers no press, as the Overview does.
 
+## Market, the same way
+
+On the Bridge, Market is what is asked of us: the bids GCs open with us and the estimates customers ask for (`bidsInvited` and `estimatesRequested` in `src/lib/bridge/stageFlow.ts`). Sales starts when a bid is sent. So the Console's Market band runs from the ask arriving to the bid being ready, and *Send the bid* stays the first step of Sales.
+
+- **Where the asks come from** is said at the top of the band, as permits are for Prospects. Today there are two sources: invitations from GCs, and estimate requests from customers.
+- **Who is asking** is on the same line: how many GCs are *feeding*, *fading*, a *new name*, or giving *no answers* this quarter. Those are the Market desk's own four words (`MarketRowState`, `buildMarketDesk` in `src/lib/bridge/market/marketDesk.ts`). The line opens the Market desk.
+- **The ask arrives.** Robots: the mail reader marks an invitation to bid as each mail comes in (`gmail-sync`, with the kernel `src/lib/emailIn/invitation.ts`, which keeps the project's name, the due day and the bid site on the line). People: the lines that read **Bid it?** in Messages and have not been made a bid. The press is **Open Messages**, where **Start a bid** is.
+- **Start the bid.** Robots: none. People: new bids that sit in an estimator's inbox on the Working board (`useWorkingBoardInboxCount`). That count is one login's own today. The Console needs it for every estimator.
+- **Plans.** Robots: the plan questions a person asked, which a twin answers within a round (`bid_plan_questions`, `usePlanQuestions`). People: bids with no plans filed, which no robot can start.
+- **Count, take off and labor.** People: the bids being worked, on the Bids page's Counts, Takeoffs and Labor tabs. Robots: a twin does all three inside its own bid, so it has no line of its own here, and the side says so.
+- **Price.** Robots: the price sheets a twin builds (`bid_price_matrix_requests`). People: the price requests a supply house has not answered (`src/lib/rfq/rfqDesk.ts`). A sheet that waits on a quote is a hand-off: only a person can ask for it.
+- **The robot's own bid.** Robots: the bids in line for a twin's blind bid, and whether the rounds are alive (`twin_shadow_runs`, `buildRobotBacklog`, `robot_agents()`). People: the robot bids that wait on an audit, and the ones that stopped on a question (`robotAudits` and `robotBlocked` in `src/lib/needsYouSources.ts`). The press is **Open Audits**.
+- **Estimate for a customer.** The short road: no plans and no count. Robots: none. People: the estimates asked for and not sent.
+- **Two ratios.** Invitations to bids started, and bids started to bids sent. No kernel works them out for Market today. `throughRatio` from the Prospects Overview takes two counts and can be used as it is.
+
+What the band leaves to the Market desk: the strip of asks by week, the book's row for each GC, and the two verdicts. The Console says where the work waits. The desk says whether enough is being asked.
+
 ## The chain, as drawn
 
 A first reading of the chain, for the owner to correct. The last column says whether the app holds the count today.
@@ -118,9 +139,13 @@ Found by a search of the code on 2026-12-01. Check each source before building o
 | Prospects | Decide | the lot and owner looked up when a permit is opened (`permit-lookup`): no line | permits under Investigating, and those marked Pursue (`PermitCounts.investigating`, `pursuing`) | people: yes · robots: not a line |
 | Prospects | Contact | none | builders to call on the deck, and those who wait on us in Messages (`loadDeckCounts`, `DeckCounts.toCall`, `onMessages`) | people: yes |
 | Prospects | Ours | none | builders who sent plans and are not a customer yet | no count yet: the Overview counts customers made (`DeckCounts.landed`) |
-| Market | Read the plans | plan questions for a twin (`bid_plan_questions`) | bids with no plans filed | robots: yes · people: no count yet |
+| Market | The ask arrives | the mail reader marks an invitation to bid (`gmail-sync`, `src/lib/emailIn/invitation.ts`, `messages.invitation`) | lines that read **Bid it?** in Messages and are not a bid yet | no count yet: the lines carry the mark, nothing sums them |
+| Market | Start the bid | none | new bids in an estimator's inbox on the Working board (`useWorkingBoardInboxCount`), on `/bids?tab=working` | one login's own: yes · every estimator's: no count yet |
+| Market | Plans | plan questions for a twin (`bid_plan_questions`) | bids with no plans filed | robots: yes · people: no count yet |
+| Market | Count, take off and labor | none of its own: a twin does these inside its bid | bids being worked, on `/bids?tab=counts`, `takeoffs` and `labor` | no count yet |
 | Market | Price | price sheets for a twin to build (`bid_price_matrix_requests`) | price requests a supply house has not answered (`src/lib/rfq/rfqDesk.ts`) | both |
-| Market | Bid it blind | bids in line for a twin's blind bid (`twin_shadow_runs`, `buildRobotBacklog` in `src/lib/bids/robotBacklog.ts`), and whether the rounds are alive (`robot_agents()`) | robot bids that stopped or wait on a look (`robotAudits` and `robotBlocked` in `src/lib/needsYouSources.ts`) | both |
+| Market | The robot's own bid | bids in line for a twin's blind bid (`twin_shadow_runs`, `buildRobotBacklog` in `src/lib/bids/robotBacklog.ts`), and whether the rounds are alive (`robot_agents()`) | robot bids that wait on an audit or stopped on a question (`robotAudits` and `robotBlocked` in `src/lib/needsYouSources.ts`), on `/bids?tab=audits` | both |
+| Market | Estimate for a customer | none | estimates asked for and not sent, on `/estimates` | no count yet |
 | Sales | Send the bid | none | bids priced and not sent | no count yet |
 | Sales | Follow up | the reminders the computer sends (`bid-followup-reminders`) | GCs to call (`useBidFollowupsDue`, `src/lib/bids/callQueue.ts`), on `/bids?tab=bid-board` | people: yes · robots: no count yet |
 | Sales | Win and sign | signing reminders (`job-contract-reminders`, `person-paper-reminders`) | papers sent and not signed, on Documents → Agreements | no count yet |
@@ -179,7 +204,7 @@ Nothing else on the Bridge or the Punch list changes. The owner's words are that
 **For the Console,** five other shapes were weighed.
 
 - **Six bands and no steps inside them.** It is the shortest page, and it matches the Bridge one for one. It loses because a band's two sides would each be a sum of unlike things: *31 waiting in Sales* tells nobody what to do. The owner asked what needs to be done to move things forward, and that is a step.
-- **The chart running left to right,** as the Bridge's strip of pipe does. Twenty-seven steps do not fit across a screen, so it would scroll sideways, and a phone could not draw it. The owner asked for one long chart.
+- **The chart running left to right,** as the Bridge's strip of pipe does. Thirty-one steps do not fit across a screen, so it would scroll sideways, and a phone could not draw it. The owner asked for one long chart.
 - **A table,** one row a step, with no line and no bands. It is easy to build and scan. It loses the one thing a flowchart says, that work moves from each step to the next and piles up in front of the slow one.
 - **Dollars on every side,** as the Bridge speaks. Most of what waits has no dollar on it: a list to read, a time card, a paper to sign. The Console counts things and how long they have waited. A band still says the Bridge's dollars a week.
 - **A board the reader drags work across.** That is a tool for doing the work, and each step has its own page for that. The Console's job is to show where to go.
@@ -189,7 +214,7 @@ Five things were left out of the first form on purpose.
 - **Presses that act:** *Run this line now*, *Stop the robots*. The robots' own page has them. They can come once the page is trusted to read right.
 - **A history:** how each line has grown or shrunk this week. It needs a daily record, and the first form keeps none.
 - **Who:** a person's side split by which person. Several sources can say who, and several cannot.
-- **Folding a band to one line.** With twenty-seven steps the page is long. A fold that keeps a band's two totals is the first thing to add if the length gets in the way.
+- **Folding a band to one line.** With thirty-one steps the page is long. A fold that keeps a band's two totals is the first thing to add if the length gets in the way.
 - **A count on the Console's tab.** It is worth having once the page exists: the number of robot lines that are stopped is the one count that asks for a press.
 
 **For the tabs,** four other shapes were weighed.
@@ -203,7 +228,7 @@ Five things were left out of the first form on purpose.
 
 None holds up steps 1 to 3. Each pick is client only and goes back with one revert.
 
-1. **Are the twenty-seven steps the chain?** The pick is the list above. This is the card's `ask`: the owner knows the chain, and the list is a first reading of it.
+1. **Are the thirty-one steps the chain?** The pick is the list above. This is the card's `ask`: the owner knows the chain, and the list is a first reading of it.
 2. **Which side is on the left.** The pick: robots on the left, people on the right. The right side holds the presses, and a hand reaches the right edge of a phone first.
 3. **What counts as a robot.** The pick: the digital twins and the computer's timed work, in one column. The other answer is two columns for them, which makes three with people.
 4. **Who opens the Console.** The pick: the owner and a dev, as the Bridge. The office may want it later. Then a person's side should show only the pages that login can open.
@@ -228,6 +253,7 @@ The tabs are client only. The Console reads what other pages read, so its people
 | new `src/pages/Console.tsx`, `src/components/console/` and their render smokes | nothing yet | step 3: the page and the two sides |
 | `src/lib/bridge/stageFlow.ts`, `src/lib/bridge/loadBridgeData.ts` | the five steps, their dollars a week and the narrowest one | read by the Console's bands, not changed |
 | `src/lib/prospects/funnelOverview.ts`, `funnelOverviewIo.ts` | the three funnels in four steps, their counts and the ratio between two steps | read by the Prospects, Hires and Subs bands, not changed |
+| `src/lib/bridge/market/marketDesk.ts`, `loadMarketDesk.ts` | the Market desk: who is asking, by GC, in four states | read for the Market band's *who is asking* line, not changed |
 | `permit_pulls`, `supabase/functions/permit-pull/` | each run of the morning permit read, by feed | read for the Identify robot's state. The table opens to a login that may research permits (`user_can_research_permits()`), which step 5 must check for the owner and a dev |
 | `src/App.tsx`, near lines 491 and 514 | the two routes | step 3: the Console's route |
 | `src/lib/search/doors.ts`, `src/lib/settings/devDoors.ts`, `src/lib/roleGate.ts` | the search doors, the list of dev doors, where a refused role lands | step 3: the Console's rows, and *Robot console* by its full name |
@@ -240,7 +266,7 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 1. **The row, with two tabs (S).** The kernel, the row, both pages' first lines, the app's bar, the corner press retired, the docs and the guide. Worth having with no Console at all: it gives the Punch list its way back.
 2. **The chain as a kernel (S).** `consoleChain.ts` and `consoleLoad.ts` with their tests. Nothing on screen. The owner's answer to call 1 lands here, as a list in one file.
-3. **The Console's page, people's side (M).** The page, its route and its tab. The bands with the Bridge's numbers. The Prospects, Hires and Subs bands in their four steps, through the Overview's readers, with the ratio beside each. The people's side for every step whose count the app holds today. The robots' side is drawn and says *not read yet* where it has no reader.
+3. **The Console's page, people's side (M).** The page, its route and its tab. The bands with the Bridge's numbers. The Prospects, Hires and Subs bands in their four steps, through the Overview's readers, with the ratio beside each. The Market band's top line, through the Market desk's reader. The people's side for every step whose count the app holds today. The robots' side is drawn and says *not read yet* where it has no reader.
 4. **The robots' side, the twins (M).** The lines the digital twins hold, read from where the robots' own page reads them, with their state.
 5. **The robots' side, the timed work (M).** The permit read first, since it keeps a log already. Then the readers and the mailers. This is where a line that keeps no count gets one.
 6. **The hand-offs and the three tiles (S).** A robot's line that waits on a person, counted on both sides. The tiles' sums.
