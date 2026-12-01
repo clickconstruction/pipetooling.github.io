@@ -30,6 +30,7 @@ import {
   jobCodeSite,
   shownCodeOf,
   witnessLabel,
+  witnessPress,
   witnessedWords,
   type CodePaperRow,
 } from './signingCodeWindow'
@@ -214,6 +215,27 @@ describe('the list under the code', () => {
     expect(witnessLabel(3)).toBe('I saw these 3 sign')
     expect(witnessedWords(1)).toBe('Kept. You saw 1 person sign.')
     expect(witnessedWords(2)).toBe('Kept. You saw 2 people sign.')
+  })
+
+  it('names the one person the press marks, so it is told from a line already seen (finding 720)', () => {
+    // Four lines, one signed and seen, one signed and not: the press says which one it is for.
+    expect(witnessPress(lines)).toEqual({ label: 'I saw Lena M. Park sign', hint: '' })
+    // A row that keeps no name has none to say.
+    expect(witnessPress(codeLines([row({ id: 'y', status: 'signed', signer_name: null, party_name: null })]))).toEqual({ label: 'I saw this person sign', hint: '' })
+  })
+
+  it('keeps its count for several, and says which lines it marks when the list holds others', () => {
+    const two = [row({ id: 'a', status: 'signed', signer_name: 'Lena Park' }), row({ id: 'b', status: 'signed', signer_name: 'Omar Reyes' })]
+    expect(witnessPress(codeLines(two))).toEqual({ label: 'I saw these 2 sign', hint: '' })
+    const seenToo = [...two, row({ id: 'c', status: 'signed', signer_name: 'Dana Whitfield', witnessed_at: '2026-11-30T20:18:00Z' })]
+    expect(witnessPress(codeLines(seenToo))).toEqual({ label: 'I saw these 2 sign', hint: 'It marks the 2 lines that read Signed.' })
+    const readingToo = [...two, row({ id: 'd', signer_name: 'Sam Ortiz', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    expect(witnessPress(codeLines(readingToo))?.hint).toBe('It marks the 2 lines that read Signed.')
+  })
+
+  it('offers no press when nothing waits for it', () => {
+    expect(witnessPress([])).toBeNull()
+    expect(witnessPress(codeLines([row({ id: 'a' }), row({ id: 'c', status: 'signed', witnessed_at: '2026-11-30T20:18:00Z' })]))).toBeNull()
   })
 
   it('says when the code has made every paper it may', () => {

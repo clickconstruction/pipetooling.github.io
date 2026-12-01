@@ -18,8 +18,7 @@ import {
   codePaperStart,
   codeSiteLabel,
   codeTakeBackConfirm,
-  codeUnwitnessed,
-  witnessLabel,
+  witnessPress,
   witnessedWords,
   type CodeLine,
   type CodePaperChoice,
@@ -341,7 +340,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     </ValueLines>
   )
 
-  const unwitnessed = codeUnwitnessed(lines)
+  // One press for every signed line nobody has seen signed. It names the person when there is one (finding 720).
+  const seen = witnessPress(lines)
   const counts = codeCountsWords(lines)
   const full = codeIsFullWords(codeRow?.papers_made)
   const list = code ? (
@@ -382,10 +382,17 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
             })}
           </ul>
           {!mayTakeBack && lines.some((l) => l.state !== 'signed') ? <p style={muted}>{W.takeBackWho}</p> : null}
-          {unwitnessed > 0 ? (
-            <button type="button" style={busy === 'witness' ? pressDead : press} disabled={busy != null} onClick={() => void witness()} data-testid="signing-code-witness">
-              {witnessLabel(unwitnessed)}
-            </button>
+          {seen ? (
+            <div style={{ display: 'grid', gap: '0.25rem' }}>
+              <button type="button" style={{ ...(busy === 'witness' ? pressDead : press), overflowWrap: 'anywhere' }} disabled={busy != null} onClick={() => void witness()} data-testid="signing-code-witness">
+                {seen.label}
+              </button>
+              {seen.hint ? (
+                <span style={muted} data-testid="signing-code-witness-hint">
+                  {seen.hint}
+                </span>
+              ) : null}
+            </div>
           ) : null}
         </>
       )}

@@ -13,7 +13,8 @@
  *     held when the code is made if a blank has no value for that site, in the send's own words.
  *   - **The list.** One line a paper, newest first: *Started*, *Reading* or *Signed*, who, their company and the time
  *     (`codeLines`, `codeLineWords`).
- *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet.
+ *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet. With one such
+ *     paper the press names the person, *I saw Lena Park sign* (`witnessPress`).
  *
  * Pure: no React, no supabase, no clock of its own. The calls are `signingCodeIo.ts` and the window is
  * `components/contracts/SigningCodeWindow.tsx`. The code's own rules are `supabase/functions/_shared/signingCode.ts`.
@@ -239,6 +240,9 @@ export interface CodeLine {
   witnessed: boolean
 }
 
+/** The name a line shows when its row keeps none. */
+const NO_NAME = 'Someone'
+
 const word = (v: string | null | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim()
 const msOf = (iso: string | null | undefined): number | null => {
   const ms = iso ? Date.parse(iso) : NaN
@@ -254,7 +258,7 @@ export function codeLines(rows: ReadonlyArray<CodePaperRow>): CodeLine[] {
     const opened = msOf(row.signer_last_viewed_at)
     const state: CodeLineState = signed ? 'signed' : opened != null ? 'reading' : 'started'
     const typed = word(row.signer_name)
-    const name = (signed ? word(row.signer_printed_name) : '') || typed || 'Someone'
+    const name = (signed ? word(row.signer_printed_name) : '') || typed || NO_NAME
     const party = word(row.signing_for) || word(row.party_name)
     const company = party && party.toLowerCase() !== typed.toLowerCase() && party.toLowerCase() !== name.toLowerCase() ? party : null
     const atMs = signed ? (msOf(row.signer_consented_at) ?? opened ?? msOf(row.created_at)) : (opened ?? msOf(row.created_at))
@@ -291,6 +295,23 @@ export function codeUnwitnessed(lines: ReadonlyArray<CodeLine>): number {
 /** The press that says so: *I saw these 2 sign*, or *I saw this person sign* for one. It names its count. */
 export function witnessLabel(n: number): string {
   return n === 1 ? 'I saw this person sign' : `I saw these ${n} sign`
+}
+
+/**
+ * The one press under the list, worded so it says whom it marks (finding 720). It is still one press for every
+ * signed line nobody has seen signed. With one such line the press names that person: under two rows, one of them
+ * already *Signed, seen*, *I saw this person sign* did not say which. With several it keeps its count, and when the
+ * list holds other lines too, a line under the press says which ones it marks. Null when there is nothing to mark.
+ */
+export function witnessPress(lines: ReadonlyArray<CodeLine>): { label: string; hint: string } | null {
+  const waiting = lines.filter((l) => l.state === 'signed' && !l.witnessed)
+  if (waiting.length === 0) return null
+  if (waiting.length === 1) {
+    const name = waiting[0]!.name
+    return { label: name && name !== NO_NAME ? `I saw ${name} sign` : witnessLabel(1), hint: '' }
+  }
+  const others = lines.length > waiting.length
+  return { label: witnessLabel(waiting.length), hint: others ? `It marks the ${waiting.length} lines that read Signed.` : '' }
 }
 
 /** What the window says once the press landed. */

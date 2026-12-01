@@ -213,6 +213,33 @@ describe('the list under the code', () => {
     expect(screen.getAllByTestId('signing-code-line')[0]!.textContent).toContain('Signed, seen')
   })
 
+  it('names the one person the press marks when another line is already seen (finding 720)', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:16:00Z', witnessed_at: '2026-11-30T20:16:30Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:17:00Z' }),
+    ]
+    open()
+    await shown()
+    const press = await screen.findByRole('button', { name: 'I saw Omar Reyes sign' })
+    expect(Number.parseFloat(press.style.minHeight)).toBeGreaterThanOrEqual(44)
+    expect(screen.queryByTestId('signing-code-witness-hint')).toBeNull()
+    fireEvent.click(press)
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 1 person sign.')
+    await waitFor(() => expect(screen.queryByTestId('signing-code-witness')).toBeNull())
+  })
+
+  it('says which lines the press marks when it is for several and the list holds others', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' }),
+      row({ id: 'p3', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' }),
+    ]
+    open()
+    await shown()
+    expect(await screen.findByRole('button', { name: 'I saw these 2 sign' })).toBeTruthy()
+    expect(screen.getByTestId('signing-code-witness-hint').textContent).toBe('It marks the 2 lines that read Signed.')
+  })
+
   it('offers Take it back on an unsigned line to a dev, after a confirm, and never on a signed one', async () => {
     world.papers = [row({ id: 'p1', signer_name: 'Omar Reyes', party_name: 'Omar Reyes' }), row({ id: 'p2', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' })]
     const { onChanged } = open({ role: 'dev' })
