@@ -18,7 +18,7 @@ ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: step 7 (S)
 blocker: None. Step 7a owes deploys of signing-code and accept-contract.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112
+ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112 · 9126
 ---
 
 # Sign off a QR code (#458)
@@ -369,3 +369,4 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 Step 7 is not built.
 
 - **Step 8, first half, v2.9112.** **Printed signing codes** on a job's Documents tab and on a development's page. **Make a code to print** opens the **Code to print** window: the paper, the site, the last day and the limit as values on their own lines, **Make the code**, then the sheet and **Print the sheet**. The section lists the printed codes that still work for the site, each with **End** for whoever made it. Client only. Left: the press on Agreements with every site's codes, and **End** for any of the four roles, which owes a deploy of `signing-code`.
+- **Step 8, second part, v2.9126.** **Printed signing codes** stands at the foot of Documents → Agreements too, for the four roles: every site's printed codes that still work, each line naming its site and each of the maker's own with **End**, and **Make a code to print**, which asks which site first. Client only. Left: **End** for any of the four roles (call 28), which owes a few lines in `signing-code` and one deploy.
