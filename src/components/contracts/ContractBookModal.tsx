@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
+import { addABlankListIsOpen } from '../../lib/contracts/addABlank'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
@@ -362,6 +363,8 @@ export function ContractBookModal({
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
+      // An open Add a blank list takes the key and shuts alone (finding 730): this window and its words stay.
+      if (addABlankListIsOpen(document)) return
       if (bookEntryDeleteConfirmOpen) {
         // The confirm takes the key, so the window around it stays (finding 595's kind: inside the library, Escape
         // on the delete confirm closed the whole library).

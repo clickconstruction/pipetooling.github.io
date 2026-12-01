@@ -13,6 +13,17 @@
 import { BLANK_WORDS, PLAIN_BLANKS, blanksIn, otherBraces, plainBlank, type PlainBlank } from './plainPaperBlanks'
 
 /**
+ * The mark the **Add a blank** block carries while its list is open (finding 730). Escape then shuts the list alone,
+ * so a window round the form that hears Escape itself leaves the key when it finds this mark.
+ */
+export const ADD_A_BLANK_OPEN_MARK = 'data-add-a-blank-open'
+
+/** True while an **Add a blank** list is open on the page. */
+export function addABlankListIsOpen(doc: Pick<Document, 'querySelector'>): boolean {
+  return doc.querySelector(`[${ADD_A_BLANK_OPEN_MARK}]`) != null
+}
+
+/**
  * The blanks nothing fills yet. The functions give neither a value, so a paper that holds one is never ready to
  * sign: the list does not offer it, and the form says so of one typed by hand. A key leaves this list in the PR that
  * gives it a source.
