@@ -1,0 +1,139 @@
+---
+name: "Prospects: a profile for every company and every person on a permit"
+number: 465
+group: ready
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · nothing built
+summary: >
+  The owner wants to sort permits by GC or by the person who files them, and build a profile for
+  each. It serves two ends. When the office calls someone, it should see everything they are
+  working on, so one call covers all of it and nobody calls back about the job next door. And it
+  is how to see the companies we do no business with and what share of the market each holds. The
+  app already knows much of this, in four places: the Builders list, the Market page, a permit's
+  own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
+  share, none is sorted by the person, and a call is logged against one job. This card gathers
+  them into one page a name, one call for every job, and a share for every company.
+next: Step 1. On the Builders list, the declared value and the share of it beside each name, sorting on any column, and the three chips Everyone, Ours and Not ours yet.
+ask: owner · decide · Does a profile's share count the dollars declared on permits, the number of permits, or both?
+size: L as a train of six (M · M · M · M · S · M)
+blocker: Nothing for step 1. The share's measure is the one call that changes what a number means, and its pick is drawn.
+opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
+---
+
+# Prospects: a profile for every company and every person (#465)
+
+## The ask, in the owner's words
+
+2026-12-01, after the sheet of card #464:
+
+> Awesome, I would like to further be able to sort per GC or the per the person filing the permit
+> to build profiles for people
+>
+> this serves two pruposes
+>
+> the inital purpose is so that when we call someone, we see everything they're working on so we
+> can talk about those things on the call with them instead of calling them back multiple times
+>
+> the 2nd purpose is competive reasearch so we can see people who we are not doing business with
+> and know about what their market share is
+
+## What the app holds today
+
+Read in the code on 2026-12-01. Most of what a profile needs is already read and kept.
+
+| Place | What it shows | What it does not |
+|---|---|---|
+| **Builders**, on Prospects → Permits (`BuilderRow` in `src/lib/research/permitBuilders.ts`, the `research_builders` read) | every name on one city's permits: its permits, how many are open, its newest, the plumber it uses most, our bids and wins, our mark | dollars, share, more than one city at once, the people |
+| **Market** (punch list #405: `permitMarket.ts`, `permitMarketShape.ts`, `permitCallList.ts`) | five builders to call this week, the companies we bid beside the permits they pulled, which plumbers hold the work and how tied each builder is to one | a share for the builders themselves, the companies we have never bid |
+| **A permit's "who pulled it" sheet** (`permitPublic.ts`, `builderLookups.ts`) | the other permits one name pulled, and what a lookup found: the kind of company, an office phone, a person to ask for | a page of its own: it opens from one permit |
+| **The calling deck** (`approachFromPermit` in `permitResearchIo.ts`, `prospects` and `prospect_jobs`) | one lead a company, with the jobs we pursued | the jobs we did not pursue or have not skimmed, and a call is logged against the lead, not each job |
+
+Two smaller facts matter.
+
+- **A permit's contact line is split already.** `contactParts` in `supabase/functions/_shared/permitLookup.ts` reads *Milton G. Ramirez, Synergy Construction, LLC* as a person and a company. Nothing groups permits by the person.
+- **A name is not always one company.** The app folds look-alike names (`nameLikeness.ts`, `lookAlikeWorklist.ts`) and ties a name to a customer on a person's word (`builderAnswers.ts`). A profile stands on that folding.
+
+## The mock-up
+
+[`mockup.html`](mockup.html). Six drawings on made-up names. The list sorts and filters, and the call's answers can be pressed and saved.
+
+## The pick
+
+**One page a name, one call for every job, and a share for every company.**
+
+1. **The list sorts both ways.** One switch: *Companies* or *People*. Any column sorts. Three chips narrow it: *Everyone*, *Ours*, *Not ours yet*. A name is *ours* when we priced a job for it in two years, the rule the app has (`OUR_BID_DAYS` in `src/lib/research/ourBids.ts`), or a person tied it to a customer.
+2. **A share beside every name.** The dollars declared on its commercial permits, as a part of all the dollars declared on the permits we hold. A bar draws it, green for ours and grey for not. The count of permits stays beside it. This is the open call.
+3. **A company's profile.** Its own page, with an address of its own. The names it files under, folded. Four numbers: jobs open now, its share and rank, how many plumbers it has used, our bids in two years. Then *Working on now*, every open permit with where it stands with us: on the skim, investigating, pursuing, passed and why, or has a plumber and which. Then who to ask for, who files their permits, who they use, and us and them.
+4. **One call, every job.** The press on a profile is *Call about all 5 jobs*. The call's screen lists every open job with four answers a job: *Open to us*, *Has a plumber*, *Not out to bid yet*, *Did not come up*. One press saves one call and an answer on each job. A job that is open to us goes to Pursuing. A job with no answer stays where it is. This is the owner's first purpose.
+5. **A person's profile.** For the name that files. The companies they file for, the permits on each, how many are open, and whether each company is ours. A person who files for several companies sees jobs across all of them.
+6. **Who holds the work.** The ten companies with the most declared value, green or grey, and one sentence: what part is with companies we have priced for, what part is with companies we never have, and what part is spread over the rest. Market says this for plumbers today. This says it for the companies that hire them. This is the owner's second purpose.
+
+## Is this the best we can do?
+
+Four other ways were weighed.
+
+- **More columns on Builders, and no profile.** It is the smallest change, and it is step 1. It cannot be the whole answer, because the owner's first purpose is a call, and a row is not something a person can hold a call from.
+- **Put the profile on the customer's record.** A company we already work with has one. Most of the names here are not customers, which is the point of the second purpose. A profile that needs a customer first would leave out exactly the companies he wants to see. Where a name is tied to a customer, the profile links to it.
+- **Buy the picture from a lead service.** They sell exactly this. We would be reading someone else's view of the same public permits, with no tie to our own bids, calls and marks. The permits are already here each morning.
+- **Research a person the way #464 researches a builder.** No. A company's website is a company's own word about itself. A person on a permit is named there because the city requires it. The person's page shows what the permits say and nothing else.
+
+Three things this card does not claim.
+
+- **The share is of the permits we hold, not of the market.** Five cities, commercial permits, above the deck's floor, since the day the first pull read back to. `permitReach.ts` already makes every count say how far back it can see, and the share must use it. A name can also hold work the cities never show us.
+- **Declared value is the filer's own number.** Some leave it blank and some round it. That is why the count of permits stays beside the dollars.
+- **A profile is only as whole as the folding of names.** Two spellings the app has not folded are two profiles, each with half the picture. The page says which names it folded, so a person can see what is missing.
+
+## How this sits beside card #464
+
+Card #464 has a robot research the builder behind a wanted permit, and writes a call sheet. Both belong on the profile, not on the permit. A company is researched once, and every one of its permits reads the same note. The call sheet's *true things worth saying* become the top of the call's screen here. Whoever builds either card first should give the note its home on the company.
+
+## The calls, each with a pick
+
+1. **What the share counts.** This is the card's `ask`. The pick: the dollars declared, with the count of permits beside it. Dollars say who holds the big work. The count says who is busy. The other answers are the count alone, which treats a $40k remodel and a $4M building as one each, or both as two bars.
+2. **How far back.** The pick: twelve months, or as far as the records reach where that is less, said on the page. It is the window Builders uses (`BUILDER_PERMIT_DAYS`).
+3. **What makes a name ours.** The pick: a bid from us in two years, or a person's word that ties the name to a customer. A company we called and never priced for is still *not ours yet*.
+4. **Which cities a profile covers.** The pick: all five at once. Builders shows one city at a time today, and a company's whole book is the point of a profile.
+5. **What a person's page may hold.** The pick: only what the permits say. The name, the company on the line, and the jobs. No lookup, no mark and no notes on a person.
+6. **Who sees profiles.** The pick: everyone who reads permits today, the office and the estimators.
+7. **Whether one call may answer a job nobody has skimmed.** The pick: yes. A job the builder says is open to us goes to Pursuing with the call as its reason, and the skim never sees it. A job they say has a plumber is closed the same way.
+
+## Where it plugs in
+
+| File | What it holds | What changes |
+|---|---|---|
+| the `research_builders` read and `BuilderRow` in `src/lib/research/permitBuilders.ts` | a name's permits, open jobs, plumber, bids and mark, for one city | step 1: the declared value, and the read across every city. A migration, alone, before its client |
+| new `src/lib/research/builderShare.ts` and its test | nothing yet | step 1: a name's share and rank from the rows and `recordsReach`, and the sentence of step 5. Pure |
+| new `src/lib/research/builderProfile.ts` and its test | nothing yet | step 2: one company's page from the rows already read: its folded names, its four numbers, its open jobs with where each stands. Pure |
+| `src/lib/research/permitPublic.ts`, `builderLookups.ts`, `builderAnswers.ts`, `ourBids.ts`, `permitMarketShape.ts` | the other permits one name pulled, the looked-up facts, the names tied to customers, our bids, the plumbers a builder uses | read by the profile, not changed |
+| `src/lib/research/nameLikeness.ts`, `lookAlikeWorklist.ts` | which names are one company | read by the profile. The page lists what it folded |
+| `approachFromPermit` in `src/lib/research/permitResearchIo.ts`, `permit_verdicts`, `prospects`, `prospect_jobs`, the calling deck's log (`src/lib/prospects/callLogState.ts`) | a pursue makes or reuses the company's lead and adds a job, an answer is a row, a call is logged on the lead | step 3: one save writes the call once and an answer a job, through the writers that exist |
+| `contactParts` in `supabase/functions/_shared/permitLookup.ts` | the person and the company on a contact line | step 4: the key a person's permits group on |
+| `src/pages/Prospects.tsx`, `src/lib/prospects/funnelPlace.ts` | the page's addresses and which funnel step each is | step 2: an address for a company's profile · step 4: one for a person's |
+| `docs/twins/APP_DIRECTORY.md`, `docs/GLOSSARY.md`, `src/content/help/` | the pages and their guides | every step that adds a screen |
+
+## The plan
+
+Smallest first. Each step is one pull request with its release note and its fragment.
+
+1. **Dollars, share and sorting on Builders (M).** The value and the every-city read, `builderShare.ts`, any column sorts, and the three chips. Useful alone: it is the second purpose in its plainest form.
+2. **A company's profile (M).** `builderProfile.ts`, the page and its address, opened from a row on Builders, from Market's call list and from a permit's sheet.
+3. **One call, every job (M).** The call's screen, the four answers, and the one save.
+4. **People (M).** The *People* side of the list, and a person's page.
+5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
+6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
+
+## How to verify
+
+A local preview reads the live site. Look only. Save no call on a real company.
+
+- After step 1, pick three names and add their permits' declared values by hand from the ledger. Each is the row's number, and the shares of every row add to 100.
+- A count that reaches back less than twelve months says the day its records start.
+- After step 2, a profile's open jobs are the ones the ledger shows for every name the page says it folded.
+- After step 3, on a ZZ test name, one save leaves one call on the lead and one answer on each job answered, and a job with no answer is where it was.
+- Opening a profile adds no read that runs again and again: count the requests for ten seconds after it has drawn.
+
+## What this card leaves alone
+
+- Card #405, the Market page: its call list, its table, its clock and the plumbers' part. Step 5 adds a part beside them.
+- Card #302, the skim, and card #464, the sheet and the bands.
+- A builder's mark, the lookups and their checks. The profile shows them and does not change how they are set.
+- The customers' own records.

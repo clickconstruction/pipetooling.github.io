@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospects: a profile for every company and every person on a permit (mock-up)</title>
+<style>
+/* Profiles for the companies and the people on permits. Every name, street, plumber, day and amount is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+h3{margin:0 0 4px;font-size:15px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:10px}
+.btn{border:0;border-radius:7px;background:#2563eb;color:#fff;font-weight:600;font-size:13px;padding:6px 12px;font-family:inherit;cursor:pointer}
+.btn.o{background:#fff;color:#374151;border:1px solid #d1d5db}
+.btn:disabled{background:#e5e7eb;color:#6b7280;cursor:default}
+.chip{display:inline-block;padding:0 8px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:19px;white-space:nowrap}
+.cg{background:#dcfce7;color:#166534}.ca{background:#fef3c7;color:#92400e}.cq{background:#f3f4f6;color:#4b5563}.cr{background:#fee2e2;color:#b91c1c}.cb{background:#eff6ff;color:#1d4ed8}.cv{background:#ede9fe;color:#5b21b6}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-top:1px solid #eef0f2;vertical-align:middle}
+thead th{border-top:0;font-size:12.5px;background:#fafafa;white-space:nowrap}
+th button{font:inherit;font-weight:700;background:none;border:0;padding:0;cursor:pointer;color:#111827}
+th button.on{color:#1d4ed8}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto}
+.seg{display:inline-flex;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-size:13px;border:0;background:#fff;padding:5px 12px;cursor:pointer}
+.seg button.on{background:#2563eb;color:#fff;font-weight:700}
+.bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
+.ours{background:#15803d}.not{background:#9ca3af}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.tile{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px}
+.tile b{display:block;font-size:20px;line-height:1.15}
+.tile span{font-size:12px;color:#5b6472}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid #eef0f2}
+.job:first-of-type{border-top:0}
+.ans{display:flex;gap:4px;flex-wrap:wrap}
+.ans button{font:inherit;font-size:12px;border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
+.ans button.on{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+.share{display:grid;grid-template-columns:200px minmax(0,1fr) 70px;gap:4px 10px;align-items:center;font-size:13px}
+.share .t{height:14px;border-radius:4px;background:#eef0f2;overflow:hidden}
+.share .t i{display:block;height:100%}
+dl.f{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:13.5px}
+dl.f dt{font-weight:600;color:#374151}dl.f dd{margin:0}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.job{grid-template-columns:1fr}.share{grid-template-columns:110px minmax(0,1fr) 50px}dl.f{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Prospects: a profile for every company and every person on a permit</h1>
+<p class="mu">Punch list #465. Every name, street, plumber, day and amount on this page is made up.</p>
+
+<h2>1 · Today</h2>
+<p>The app knows a great deal about a builder, in four places. No one screen shows a company whole, and a call is made about one job.</p>
+<div class="two">
+  <div class="wh"><h3>Builders</h3><p class="sm">Every name on one city's permits, with its permits, its plumber and our bids beside it. One city at a time. No dollars, no share, no people.</p></div>
+  <div class="wh"><h3>Market</h3><p class="sm">Five builders to call this week, the companies we bid beside the permits they pulled, and which plumbers hold the work.</p></div>
+  <div class="wh"><h3>A permit's "who pulled it" sheet</h3><p class="sm">The other permits one name pulled, and what a lookup found: the kind of company, a phone, a person to ask for.</p></div>
+  <div class="wh"><h3>The calling deck</h3><p class="sm">One lead a company, with the jobs we pursued on it. The jobs we did not pursue, or have not skimmed yet, are not on the card.</p></div>
+</div>
+
+<h2>2 · Sort by company, or by the person who files</h2>
+<div class="note"><b>Press a heading to sort. Press Companies or People, and the three chips.</b> The bar is a name's share of the declared value on the commercial permits we hold. Green is a name we have priced a job for. Grey is one we have not.</div>
+<div class="tools">
+  <span class="seg" id="who"></span>
+  <span class="seg" id="flt"></span>
+  <span class="sm mu" id="cnt"></span>
+</div>
+<div class="wrap"><div class="wh" style="padding:0;min-width:820px" id="list"></div></div>
+<p class="sm mu">The records here start on the day the first pull read back to. A count says so where a year is not yet held.</p>
+
+<h2>3 · A company's profile</h2>
+<p>Everything the four places hold, on one page, for one company. The names it files under are folded into it.</p>
+<div class="wh">
+  <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="font-size:19px;margin:0">Sable Creek Construction</h3><span class="chip cq">Not ours yet</span><span class="chip cb">General contractor</span><span class="sm mu">also files as Sable Creek Const. LLC · SCC Builders</span><span style="margin-left:auto"><span class="btn">Call about all 5 jobs</span></span></div>
+  <div class="tiles">
+    <div class="tile"><b>5</b><span>jobs open now</span></div>
+    <div class="tile"><b>7.4%</b><span>of the declared value we hold · 3rd</span></div>
+    <div class="tile"><b>2</b><span>plumbers on their last 7 jobs</span></div>
+    <div class="tile"><b>0</b><span>bids from us in two years</span></div>
+  </div>
+  <div class="two" style="margin-top:0">
+    <div>
+      <h3>Working on now</h3>
+      <div class="job"><div><b>New commercial · $2.4M</b><div class="sm mu">900 block of Tanner Row · applied 6 days ago</div></div><span class="chip cg">On the skim · no plumber</span></div>
+      <div class="job"><div><b>New commercial · $1.1M</b><div class="sm mu">300 block of Pell Avenue · issued 3 weeks ago</div></div><span class="chip ca">Investigating</span></div>
+      <div class="job"><div><b>Addition · $410k</b><div class="sm mu">1500 block of Harbor Court · issued 5 weeks ago</div></div><span class="chip cq">Has a plumber · Lone Oak</span></div>
+      <div class="job"><div><b>Remodel · $95k</b><div class="sm mu">70 block of Mill Street · applied 2 days ago</div></div><span class="chip cg">On the skim · no plumber</span></div>
+      <div class="job"><div><b>New commercial · $3.0M</b><div class="sm mu">In the next county · applied 9 days ago</div></div><span class="chip cq">Passed: too far</span></div>
+    </div>
+    <div>
+      <h3>Who to ask for</h3>
+      <dl class="f"><dt>Office</dt><dd>A phone, from their own site. <span class="chip cv">Looked up, not checked</span></dd><dt>Ask for</dt><dd>Their estimator, by name and title. <span class="chip cv">Looked up, not checked</span></dd><dt>Files their permits</dt><dd><u>Dana Whitlock</u>, on 4 of the 5. Also files for 2 other companies.</dd></dl>
+      <h3 style="margin-top:12px">Who they use</h3>
+      <p class="sm">Lone Oak Plumbing on 5 of their last 7 jobs. Tri-County Mechanical on 2. <b>Mostly one plumber.</b></p>
+      <h3 style="margin-top:12px">Us and them</h3>
+      <p class="sm">No bid in two years. Never called. No mark.</p>
+    </div>
+  </div>
+</div>
+
+<h2>4 · One call, every job</h2>
+<div class="note"><b>Press an answer on each job, then Save the call.</b> One call is logged, and each job gets its own answer. Nobody calls back tomorrow about the job next door.</div>
+<div class="wh">
+  <h3>On the phone with Sable Creek Construction</h3>
+  <div id="call"></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="save" disabled>Save the call</button><span class="sm mu" id="callsay">Nothing answered yet.</span></div>
+</div>
+
+<h2>5 · A person's profile</h2>
+<p>The name on a permit is often a person and not the builder. Some file for several companies. Their page shows every job they touch.</p>
+<div class="wh">
+  <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="font-size:19px;margin:0">Dana Whitlock</h3><span class="chip cb">Files permits for 3 companies</span><span class="sm mu">named on 11 permits since the records start</span></div>
+  <table style="margin-top:8px"><thead><tr><th>Files for</th><th>Permits</th><th>Open now</th><th>Newest</th><th>Ours?</th></tr></thead><tbody>
+  <tr><td><u>Sable Creek Construction</u></td><td class="num">6</td><td class="num">4</td><td>2 days ago</td><td><span class="chip cq">Not ours yet</span></td></tr>
+  <tr><td><u>Halden Commercial</u></td><td class="num">3</td><td class="num">1</td><td>3 weeks ago</td><td><span class="chip cg">Ours</span></td></tr>
+  <tr><td><u>Juniper Ridge Partners</u></td><td class="num">2</td><td class="num">2</td><td>5 days ago</td><td><span class="chip cq">Not ours yet</span></td></tr>
+  </tbody></table>
+  <p class="sm mu" style="margin-top:8px">Only what the permits say: the name, the company on the line, and the jobs. Nothing about a private person is looked up.</p>
+</div>
+
+<h2>6 · Who holds the work, and how much of it is ours to ask for</h2>
+<p>The ten names with the most declared value on the commercial permits we hold. Market already says this for plumbers. This says it for the companies that hire them.</p>
+<div class="wh">
+  <p>Four of these ten are companies we have priced a job for. They hold <b>29%</b> of the declared value. The six we have never priced for hold <b>30%</b>. The other <b>41%</b> is spread over 202 smaller names.</p>
+  <div class="share" id="share"></div>
+</div>
+
+</div></div>
+
+<script>
+(function () {
+  var CO = [
+    { n: 'Halden Commercial', p: 14, o: 6, v: 12.8, pl: 'Lone Oak · 3 plumbers', b: '4 · 1 won', ours: true },
+    { n: 'Ridgeway Builders', p: 11, o: 4, v: 10.1, pl: 'Tri-County · 2 plumbers', b: '6 · 2 won', ours: true },
+    { n: 'Sable Creek Construction', p: 9, o: 5, v: 7.4, pl: 'Lone Oak · mostly one', b: 'none', ours: false },
+    { n: 'Juniper Ridge Partners', p: 7, o: 3, v: 6.6, pl: 'not named', b: 'none', ours: false },
+    { n: 'Calder & Finch', p: 12, o: 2, v: 5.8, pl: 'Marlow Mechanical · one', b: 'none', ours: false },
+    { n: 'Northgate Commercial', p: 6, o: 2, v: 4.3, pl: 'Tri-County · 2 plumbers', b: '2 · none won', ours: true },
+    { n: 'Bexley Group', p: 5, o: 4, v: 4.1, pl: 'not named', b: 'none', ours: false },
+    { n: 'Orrin & Vale', p: 4, o: 1, v: 3.1, pl: 'Lone Oak · one', b: 'none', ours: false },
+    { n: 'Pennant Contracting', p: 8, o: 2, v: 2.6, pl: 'Marlow Mechanical · 2 plumbers', b: 'none', ours: false },
+    { n: 'Tarrow Build', p: 3, o: 1, v: 2.1, pl: 'not named', b: '1 · none won', ours: true }
+  ]
+  var PE = [
+    { n: 'Dana Whitlock', p: 11, o: 7, v: 5.9, pl: 'files for 3 companies', b: '3 with Halden', ours: false },
+    { n: 'Marcus Idell', p: 9, o: 3, v: 8.5, pl: 'Halden Commercial', b: '4 · 1 won', ours: true },
+    { n: 'Priya Castellan', p: 8, o: 5, v: 3.7, pl: 'files for 5 companies', b: 'none', ours: false },
+    { n: 'Owen Barrick', p: 6, o: 2, v: 5.2, pl: 'Ridgeway Builders', b: '6 · 2 won', ours: true },
+    { n: 'Lena Forsythe', p: 4, o: 4, v: 2.3, pl: 'Bexley Group', b: 'none', ours: false }
+  ]
+  var who = 'co', flt = 'all', sort = 'v'
+  var COLS = [['n', 'Name'], ['p', 'Permits'], ['o', 'Open now'], ['v', 'Share of value'], ['pl', ''], ['b', 'Our bids']]
+  function draw() {
+    var rows = (who === 'co' ? CO : PE).filter(function (r) { return flt === 'all' || (flt === 'ours') === r.ours })
+    rows = rows.slice().sort(function (a, b) { return sort === 'n' ? a.n.localeCompare(b.n) : b[sort] - a[sort] })
+    document.getElementById('who').innerHTML = [['co', 'Companies'], ['pe', 'People']].map(function (x) { return '<button type="button" data-w="' + x[0] + '" class="' + (who === x[0] ? 'on' : '') + '">' + x[1] + '</button>' }).join('')
+    document.getElementById('flt').innerHTML = [['all', 'Everyone'], ['ours', 'Ours'], ['not', 'Not ours yet']].map(function (x) { return '<button type="button" data-f="' + x[0] + '" class="' + (flt === x[0] ? 'on' : '') + '">' + x[1] + '</button>' }).join('')
+    document.getElementById('cnt').textContent = rows.length + ' drawn here of ' + (who === 'co' ? '212 companies' : '347 people')
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v }).concat([1]))
+    document.getElementById('list').innerHTML = '<table><thead><tr>' + COLS.map(function (c) {
+      var label = c[0] === 'pl' ? (who === 'co' ? 'Their plumber' : 'Files for') : c[1]
+      return c[0] === 'pl' || c[0] === 'b' ? '<th>' + label + '</th>' : '<th><button type="button" data-s="' + c[0] + '" class="' + (sort === c[0] ? 'on' : '') + '">' + label + (sort === c[0] ? ' ▾' : '') + '</button></th>'
+    }).join('') + '<th></th></tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><td><u>' + r.n + '</u></td><td class="num">' + r.p + '</td><td class="num">' + r.o + '</td><td><span class="bar ' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(110 * r.v / max) + 'px"></span>' + r.v.toFixed(1) + '%</td><td class="sm">' + r.pl + '</td><td class="sm">' + r.b + '</td><td><span class="chip ' + (r.ours ? 'cg' : 'cq') + '">' + (r.ours ? 'Ours' : 'Not ours yet') + '</span></td></tr>'
+    }).join('') + '</tbody></table>'
+    Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.addEventListener('click', function () { who = b.getAttribute('data-w'); draw() }) })
+    Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (b) { b.addEventListener('click', function () { flt = b.getAttribute('data-f'); draw() }) })
+    Array.prototype.forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.addEventListener('click', function () { sort = b.getAttribute('data-s'); draw() }) })
+  }
+  draw()
+
+  // One call, every job.
+  var JOBS = ['New commercial · $2.4M · Tanner Row', 'New commercial · $1.1M · Pell Avenue', 'Addition · $410k · Harbor Court', 'Remodel · $95k · Mill Street', 'New commercial · $3.0M · the next county']
+  var ANS = ['Open to us', 'Has a plumber', 'Not out to bid yet', 'Did not come up'], got = {}
+  function call() {
+    document.getElementById('call').innerHTML = JOBS.map(function (j, i) {
+      return '<div class="job"><div><b>' + j + '</b></div><div class="ans">' + ANS.map(function (a, k) { return '<button type="button" data-j="' + i + '" data-a="' + k + '" class="' + (got[i] === k ? 'on' : '') + '">' + a + '</button>' }).join('') + '</div></div>'
+    }).join('')
+    var n = Object.keys(got).length, open = Object.keys(got).filter(function (i) { return got[i] === 0 }).length
+    document.getElementById('save').disabled = n === 0
+    document.getElementById('save').textContent = n === 0 ? 'Save the call' : 'Save the call and ' + n + (n === 1 ? ' answer' : ' answers')
+    document.getElementById('callsay').textContent = n === 0 ? 'Nothing answered yet.' : open + (open === 1 ? ' job is' : ' jobs are') + ' open to us and would go to Pursuing. ' + (JOBS.length - n) + ' left with no answer stay where they are.'
+    Array.prototype.forEach.call(document.querySelectorAll('#call [data-j]'), function (b) { b.addEventListener('click', function () { var i = b.getAttribute('data-j'), k = Number(b.getAttribute('data-a')); if (got[i] === k) delete got[i]; else got[i] = k; call() }) })
+  }
+  call()
+  document.getElementById('save').addEventListener('click', function () { var n = Object.keys(got).length; document.getElementById('callsay').textContent = 'Saved. One call on Sable Creek Construction, and ' + n + (n === 1 ? ' answer' : ' answers') + ' on its jobs.'; document.getElementById('save').disabled = true })
+
+  // The share board.
+  var top = CO.slice().sort(function (a, b) { return b.v - a.v }), mx = top[0].v
+  document.getElementById('share').innerHTML = top.map(function (r) {
+    return '<div><u>' + r.n + '</u></div><div class="t"><i class="' + (r.ours ? 'ours' : 'not') + '" style="width:' + Math.round(100 * r.v / mx) + '%"></i></div><div class="num" style="text-align:right">' + r.v.toFixed(1) + '%</div>'
+  }).join('')
+})()
+</script>
+</body>
+</html>
