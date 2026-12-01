@@ -146,8 +146,8 @@ vi.mock('./PaperPartyAddToList', () => ({
   ),
 }))
 vi.mock('../contracts/ContractSendWindow', () => ({
-  ContractSendWindow: (p: { again?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
-    <div data-testid="send-window">
+  ContractSendWindow: (p: { again?: boolean; firstEmail?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
+    <div data-testid="send-window" data-first-email={p.firstEmail ? 'yes' : 'no'}>
       {`${p.again ? 'again' : 'first'}|${p.docId}|${p.target?.personName}|${p.target?.documentName}|${p.initialEmail}`}
       <span data-testid="send-window-wording">{p.wordingAsk ? `asks ${p.wordingAsk.docId} ${p.wordingAsk.source.signingBodyHtml}` : 'asks nothing'}</span>
       <button type="button" onClick={() => p.onSent({ docId: p.docId ?? '', emailed: true, planKind: null })}>
@@ -520,6 +520,25 @@ describe('DocumentsAgreementsTab', () => {
       expect(bryce.textContent).toBe(press)
       expect(screen.queryByRole('button', { name: press })).toBeNull()
     }
+  })
+
+  it('a paper whose link was only made by hand reads Made on its line, and its Send again is told it is the first email (findings 692 and 695)', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30', facts: { status: 'sent', link_made_by_hand: true } }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Made Nov 30')
+    expect(line?.textContent).not.toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('yes')
+  })
+
+  it('a paper that was emailed reads Sent, and its Send again is a send again', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30' }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('no')
   })
 
   it('Send again opens the Send window on that paper, and the list reads again once it is sent', async () => {

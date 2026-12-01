@@ -3,7 +3,7 @@
  * and what the app says once the send comes back. Every name and address here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { EMAIL_DID_NOT_GO_PRESSES, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendAgainNoteWords, sendAgainPressLabel, sendWindowSender, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
 import { plainWordsFailures } from '../plainWords'
 
 const people = [
@@ -137,3 +137,18 @@ describe('Show a code to scan (punch list #458, step 3)', () => {
     for (const line of [SHOW_CODE_WORDS.hint, SHOW_CODE_WORDS.needsEmail, SHOW_CODE_WORDS.signerNotKept]) expect(plainWordsFailures(line), line).toEqual([])
   })
 })
+
+describe('the Send window on a paper that is already out (finding 695)', () => {
+  it('says the paper goes again when an email went before', () => {
+    expect(sendAgainNoteWords({ documentName: 'Vendor NDA', withName: 'Lena Park', firstEmail: false })).toBe('Vendor NDA goes to Lena Park again, with a new signing link. The link sent before stops working.')
+    expect(sendAgainPressLabel(false)).toBe('Send the email again')
+  })
+
+  it('says it is the first email when the paper’s link was only ever made by hand', () => {
+    const words = sendAgainNoteWords({ documentName: 'Vendor NDA', withName: 'Lena Park', firstEmail: true })
+    expect(words).toBe('Vendor NDA has not been emailed to Lena Park yet. This is the first email. The link made before stops working.')
+    expect(words).not.toMatch(/again|sent before/)
+    expect(sendAgainPressLabel(true)).toBe('Send email')
+  })
+})
+
