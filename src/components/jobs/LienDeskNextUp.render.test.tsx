@@ -785,10 +785,29 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(7)
   })
 
-  it('by what you do is a computer’s list: a phone keeps its days, and without the word the list stays by bin', () => {
-    const phone = draw({ byAct: true, isMobile: true })
-    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+  it('a phone reads the same sections in its two columns (punch list #460, step E), and without the word a list keeps its days or its bins', () => {
+    const remind = { button: 'Remind Malachi of 1 paper', dead: false, onPress: vi.fn() }
+    const phone = draw({ byAct: true, isMobile: true, remind })
+    const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
+    // A phone has no folds, so the three affidavits are three rows. Each head says its name and its rows, its soonest day and the money. One line under it says what it holds.
+    expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), s.querySelector('h3')!.textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent, [...s.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))])).toEqual([
+      ['print', 'Print and mail · 3first day Fri Oct 9$20,700', 'Each stack has its own press.', ['affidavit:j3', 'affidavit:j4', 'affidavit:j5']],
+      ['send', 'Send to Malachi for approval · 2first day Fri Oct 9$1,600', 'Drafted and not yet seen by Malachi.', ['notice:j1', 'notice:j6']],
+      ['waiting', 'Waiting on someone else · 1first day Fri Oct 9$1,200', 'Nothing for you to do. Here so nothing is out of sight.', ['notice:j2']],
+    ])
+    // No head is a day any more, so every row says its own.
+    expect(document.querySelector('[data-lien-phone-group^="day:"]')).toBeNull()
+    expect(document.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-sub]')!.textContent).toContain('Oct 9')
+    // The rows keep the phone's two columns, and the reminder's press is under Waiting on someone else.
+    expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"]')!.getAttribute('data-layout')).toBe('columns')
+    expect(sections[2]!.querySelector('[data-lien-next-up-remind]')!.textContent).toBe('Remind Malachi of 1 paper')
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(6)
     phone.unmount()
+    // Without the word a phone keeps its list by the day.
+    const days = draw({ isMobile: true })
+    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+    expect(document.querySelector('[data-lien-phone-group^="day:"]')).toBeTruthy()
+    days.unmount()
     draw()
     expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
     expect(document.querySelector('[data-lien-next-up-bin="affidavit:ready"]')).toBeTruthy()

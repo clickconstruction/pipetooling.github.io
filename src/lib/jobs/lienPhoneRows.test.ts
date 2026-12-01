@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lienPhoneAmounts, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
+import { lienPhoneActGroups, lienPhoneAmounts, lienPhoneFirstDayWords, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
+import { groupLienNextUpByAct } from './lienNextUpViews'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
 
 const row = (key: string, over: Partial<LienNextUpRow> = {}): LienNextUpRow => ({
@@ -94,6 +95,50 @@ describe('lienPhoneGroups', () => {
 
   it('nothing in, nothing out', () => {
     expect(lienPhoneGroups([], () => null)).toEqual([])
+  })
+})
+
+describe('lienPhoneActGroups (punch list #460, step E): a phone’s list by what you do', () => {
+  const rows = [
+    row('a', { dueOn: '2026-11-16', daysLeft: 3 }),
+    row('b', { dueOn: '2026-11-13', daysLeft: 0, action: 'record_service', serveStage: 'print', button: 'Print the copies to mail' }),
+    row('c', { kind: 'notice', dueOn: '2026-12-15', daysLeft: 32, action: 'draft', button: 'Open the notice' }),
+    row('d', { kind: 'notice', dueOn: '2026-11-10', daysLeft: -3, action: 'note_missed', button: 'Note it' }),
+    row('e', { kind: 'notice', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the courtesy notice' }),
+    row('f', { kind: 'notice', action: 'approve', button: null }),
+    row('g', { kind: 'notice', action: 'approve', button: 'Approve' }),
+  ]
+  const groups = lienPhoneActGroups(groupLienNextUpByAct(rows, { leader: 'Sam' }), amounts({ a: 100, b: 200, c: 300, d: 400, f: 600 }))
+
+  it('one group a section, in the order a person works a stack, each with its name, its one line and its rows', () => {
+    expect(groups.map((x) => [x.key, x.act, x.label, x.rows.map((r) => r.key)])).toEqual([
+      ['act:yours', 'yours', 'Approve and sign', ['g']],
+      ['act:print', 'print', 'Print and mail', ['b', 'a']],
+      ['act:send', 'send', 'Send to Sam for approval', ['c']],
+      ['act:close', 'close', 'Close out what passed', ['d']],
+      ['act:follow', 'follow', 'Follow up on a sent notice', ['e']],
+      ['act:waiting', 'waiting', 'Waiting on someone else', ['f']],
+    ])
+    expect(groups.every((x) => Boolean(x.sub))).toBe(true)
+    // Every row is in one group, once.
+    expect(groups.flatMap((x) => x.rows.map((r) => r.key)).sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+  })
+
+  it('a head stands for the desk’s own group, so the leader’s rows, the reminders and the waiting rows keep their colour and the reminder’s press', () => {
+    expect(groups.map((x) => x.group)).toEqual(['mine', 'now', 'now', 'now', 'reminders', 'waiting'])
+  })
+
+  it('a head says its soonest day as a first day, the money its jobs hold, and takes the soonest row’s tone', () => {
+    expect(groups.map((x) => [x.act, x.firstDay, x.amount, x.tone, x.left])).toEqual([
+      ['yours', 'first day Mon Nov 16', null, 'red', null],
+      ['print', 'first day today', 300, 'red', null],
+      ['send', 'first day Tue Dec 15', 300, 'quiet', null],
+      ['close', 'first day was Tue Nov 10', 400, 'red', null],
+      ['follow', null, null, 'quiet', null],
+      ['waiting', 'first day Mon Nov 16', 600, 'red', null],
+    ])
+    expect(lienPhoneFirstDayWords(null, [])).toBeNull()
+    expect(lienPhoneFirstDayWords('2026-11-16', [])).toBe('first day Mon Nov 16')
   })
 })
 

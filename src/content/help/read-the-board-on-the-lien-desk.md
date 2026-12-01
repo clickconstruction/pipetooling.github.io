@@ -171,7 +171,7 @@ A paper the office waits on sits under **Waiting on someone else**. The office c
 
 The leader's own rows stay on top, under **Approve and sign**. A paper due later than a week is in the list too, under its own act. Its row says its day.
 
-On a phone the list is drawn by day. The papers at risk lead their day. The waiting rows follow the days that need you. Rows with no day set are one group at the end. Each row has its words at the left and one button at the right.
+A phone reads the same sections in the same order. Each heading says its section, its first day and the money its jobs still owe. Each row says its own day. Each row has its words at the left and one button at the right.
 
 ## What a row says
 
