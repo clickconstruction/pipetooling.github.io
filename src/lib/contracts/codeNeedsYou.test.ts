@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { CODE_NEEDS_YOU_DAYS, CODE_NEEDS_YOU_PRESS, codeEndedAtMs, codeNeedsYouDetail, codeNeedsYouLines, codeNeedsYouTitle, type NeedsYouCode, type NeedsYouCodePaper } from './codeNeedsYou'
+import { CODE_NEEDS_YOU_DAYS, CODE_NEEDS_YOU_PRESS, codeEndedAtMs, codeNeedsYouDetail, codeNeedsYouLines, codeNeedsYouSum, codeNeedsYouTitle, type NeedsYouCode, type NeedsYouCodePaper } from './codeNeedsYou'
 
 const NOW = Date.parse('2026-12-01T18:00:00.000Z')
 const code = (over: Partial<NeedsYouCode> = {}): NeedsYouCode => ({ id: 'c1', ends_at: '2026-12-01T17:00:00.000Z', ended_at: '2026-12-01T16:30:00.000Z', site_address: '118 Old Quarry Trl, Sampleton, TX', ...over })
@@ -50,6 +50,16 @@ describe('the lines for the codes one person showed', () => {
     const lines = codeNeedsYouLines([code(), code({ id: 'c2', ended_at: '2026-12-01T17:30:00.000Z', site_address: '  ' })], [paper(), paper({ signing_code_id: 'c2' })], NOW)
     expect(lines.map((l) => l.codeId)).toEqual(['c2', 'c1'])
     expect(lines[0]!.site).toBeNull()
+  })
+})
+
+describe('several codes in the three days', () => {
+  it('are added up into one line, which names the site only when one code has a line', () => {
+    expect(codeNeedsYouSum([])).toBeNull()
+    const one = codeNeedsYouLines([code()], [paper()], NOW)
+    expect(codeNeedsYouSum(one)).toEqual({ signedAfter: 0, waiting: 1, site: '118 Old Quarry Trl, Sampleton, TX', codes: 1 })
+    const two = codeNeedsYouLines([code(), code({ id: 'c2', site_address: '9 Mill Rd' })], [paper(), paper({ signing_code_id: 'c2' }), paper({ signing_code_id: 'c2', status: 'signed', signer_consented_at: '2026-12-01T17:00:00.000Z' })], NOW)
+    expect(codeNeedsYouSum(two)).toEqual({ signedAfter: 1, waiting: 2, site: null, codes: 2 })
   })
 })
 

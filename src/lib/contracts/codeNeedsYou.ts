@@ -96,6 +96,20 @@ export function codeNeedsYouDetail(line: Pick<CodeNeedsYouLine, 'site' | 'signed
   return parts.join(' ')
 }
 
+/**
+ * Needs you holds one line a kind, so several codes in the three days are added up into one: the counts are summed,
+ * and the site is named only when one code has a line. Null when no code has one.
+ */
+export function codeNeedsYouSum(lines: ReadonlyArray<CodeNeedsYouLine>): { signedAfter: number; waiting: number; site: string | null; codes: number } | null {
+  if (lines.length === 0) return null
+  return {
+    signedAfter: lines.reduce((n, l) => n + l.signedAfter, 0),
+    waiting: lines.reduce((n, l) => n + l.waiting, 0),
+    site: lines.length === 1 ? lines[0]!.site : null,
+    codes: lines.length,
+  }
+}
+
 /** Where the line's press leads: the Agreements list. */
 export const CODE_NEEDS_YOU_HREF = '/documents?tab=agreements'
 export const CODE_NEEDS_YOU_PRESS = 'Open Agreements'
