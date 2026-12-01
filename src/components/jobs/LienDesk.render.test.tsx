@@ -857,12 +857,17 @@ describe('LienDesk', () => {
     const awaiting = { id: 'it1', job_id: 'j650', kind: 'notice_53_056', months: ['2026-07'], status: 'awaiting_approval', fields: {}, cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-12T14:00:00Z', submitted_at: '2026-09-12T14:12:00Z' } as unknown as LienDeskItemRow
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [awaiting], true)} initialKind="next" leaderNameFor={() => 'Sam'} />)
     await settle()
-    // Since v2.7456 (punch list #362, step 4) a computer's list follows the Board: the paper sits under its bin's name, and a bin whose papers all wait on the leader names him. It read *Waiting on Sam · 1*.
-    const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h4')).map((h) => h.textContent)
-    expect(titles).toEqual(['Awaiting Master approval · 1 notice · waiting on Sam'])
-    expect(document.querySelector('[data-lien-next-up-bin="notice:awaiting"]')).toBeTruthy()
-    // The head names the leader; since v2.7372 the row under it says when the paper was sent and how long it has waited.
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sent for approval Sep 12 · waiting 2 days')
+    // Since v2.9094 (punch list #460, step D) a computer's list reads by what you do: a paper the office cannot move sits in the last section, and the press on its head names the leader. It read *Awaiting Master approval · 1 notice · waiting on Sam*, a bin's name (v2.7456).
+    const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
+    expect(titles).toEqual(['Waiting on someone else · 1 paper'])
+    expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
+    expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-remind]')!.textContent).toBe('Remind Sam of 1 paper')
+    // Nothing the office can move is on the list, and the tab says the same: no row stands outside the waiting section.
+    expect(document.querySelectorAll('[data-lien-next-up-section]:not([data-lien-next-up-section="waiting"]) [data-lien-next-up-row]')).toHaveLength(0)
+    // Since v2.7372 the row says when the paper was sent and how long it has waited. Under a section named for an act it says its own last day and its stage first (v2.9094): the head no longer says either.
+    const line = document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement
+    expect(line.querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 15 · 31 days left')
+    expect(line.textContent).toBe('Oct 15 · 31 days leftAwaiting Master approval · Sent for approval Sep 12 · waiting 2 days')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
   })
 
@@ -1745,11 +1750,17 @@ describe('LienDesk', () => {
     expect(print.querySelector('[data-lien-board-print-left]')).toBeNull()
     expect(print.querySelector('[data-lien-board-count]')!.textContent).toBe('1')
     expect(document.querySelector('[data-lien-board-bin-title="notice:to_sign"] [data-lien-board-remind]')!.textContent).toContain('Remind Sam')
-    // Since v2.7456 (punch list #362, step 4) what is due later than a week waits under one line, Later, while something needs someone now: one press shows its rows.
-    expect(rowKeys()).toEqual(['notice:j650'])
-    fireEvent.click(document.querySelector('[data-lien-next-up-later-press]') as HTMLButtonElement)
-    // Every row is on the list. An approved notice's row reads its bin, then only what the bin does not say.
+    // Since v2.9094 (punch list #460, step D) the list reads by what you do and nothing waits under a Later line (v2.7456): every row is on the list from the start. An approved notice's row reads its bin, then only what the bin does not say.
+    expect(document.querySelector('[data-lien-next-up-later-press]')).toBeNull()
     expect(rowKeys()).toEqual(['notice:j650', 'notice:j651', 'notice:j652', 'notice:j653'])
+    // The sections, in the order a person works a stack, each with the rows it holds. The tab counts the three the office can move.
+    const sections = () => Array.from(document.querySelectorAll('[data-lien-next-up-section]')).map((s) => [s.getAttribute('data-lien-next-up-section'), Array.from(s.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row'))])
+    expect(sections()).toEqual([
+      ['print', ['notice:j651', 'notice:j652']],
+      ['record', ['notice:j653']],
+      ['waiting', ['notice:j650']],
+    ])
+    expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 3 to do')
     // The unsigned one's row starts with its own bin since v2.7712.
     expect(lineOf('notice:j651')).toContain('Approved · to sign · not printed · not signed, waits on Sam')
     expect(lineOf('notice:j652')).toContain('Approved · to print · not printed')
@@ -3170,12 +3181,12 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     for (const e of d.affidavits.entries) Object.assign(e, { deadline: '2026-09-16', daysLeft: 2, severity: 'red' })
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" />)
     await settle()
-    // Since v2.7456 (punch list #362, step 4) the three papers are one row under Ready to file, and the door is that row's press. It stood on the On track head.
+    // Since v2.7456 (punch list #362, step 4) the three papers are one row, and the door is that row's press. It stood on the On track head. Since v2.9094 (punch list #460, step D) the row is under Print and mail, whose head counts the three papers; it was under the bin's name, Ready to file.
     expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
     const fold = document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
-    expect(document.querySelectorAll('[data-lien-next-up-bin="affidavit:ready"] [data-lien-next-up-row]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-lien-next-up-section="print"] [data-lien-next-up-row]')).toHaveLength(1)
     expect(fold.textContent).toContain('3 affidavits approved and ready to file')
-    expect(document.querySelector('[data-lien-next-up-bin="affidavit:ready"] h4')!.textContent).toBe('Ready to file · 3 affidavits')
+    expect(document.querySelector('[data-lien-next-up-section="print"] h3')!.textContent).toBe('Print and mail · 3 papers')
     // Its jobs wait behind the fold, each a door to its job.
     fireEvent.click(fold.querySelector('[data-lien-next-up-fold]') as HTMLElement)
     expect(fold.querySelectorAll('[data-lien-next-up-fold-body] [data-lien-next-up-fold-amount]')).toHaveLength(3)
@@ -5943,9 +5954,11 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
     const d = awaitingOn({ master_user_id: 'u-malachi' })
     renderWithProviders(<LienDesk {...baseProps} authRole="dev" authUserId="u-robert" authName="Robert" leaderNameFor={(id) => (id === 'u-malachi' ? 'Malachi Whites' : 'Robert')} data={d} initialKind="next" />)
     await settle()
-    const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h4')).map((h) => h.textContent)
-    expect(titles).toEqual(['Awaiting Master approval · 1 notice · waiting on Malachi Whites'])
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sent for approval Sep 14 · today')
+    // By what you do since v2.9094 (punch list #460, step D): the row is in the last section, and the reminder's press names the leader.
+    const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
+    expect(titles).toEqual(['Waiting on someone else · 1 paper'])
+    expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
+    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftAwaiting Master approval · Sent for approval Sep 14 · today')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
     cleanup()
     // Ready, signed by Malachi's code on Robert's screen and not yet confirmed: Robert's footer draws no Yes, it was me; Malachi's own does.
