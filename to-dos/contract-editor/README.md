@@ -14,10 +14,10 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: See steps 3 and 4 merge, then step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
+next: Step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
-ver: v2.9056 · 9058 · 9074 · 9080 · 9083
+ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -279,4 +279,5 @@ toolbar, the PDF drawing headings, and the phone.
 
 Findings on these files from the walks of 2026-11-30: 651 and 655 (where the cursor stands when the library
 opens and after **Cancel**) and 656 (the delete confirm's cursor) are mended in v2.9074. One half of 655 is
-not: **Cancel** on **Send again** is the send window's, not this form's.
+not: **Cancel** on **Send again** is the send window's, not this form's. 703 and 704 (on a phone, **Add
+Contract** opening under its **Packet** menu, and the box for the words a screen tall) are mended in v2.9083.

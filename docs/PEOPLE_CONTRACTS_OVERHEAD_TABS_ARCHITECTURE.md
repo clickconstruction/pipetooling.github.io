@@ -240,7 +240,7 @@ Already extracted with tests (do not re-do): `contractsQuickSend`, `contractsRos
 
 ## Test coverage
 
-No render smoke exists for either tab (`PeopleContractsTab.render.test.tsx` / `PeopleOverheadTab.render.test.tsx` absent), nor for `OverheadPoolTrendCard`, `OverheadPoolDayModal`, `OverheadLensModal`, `OverheadPeopleTable`, `OverheadPeopleCellModal`, `ContractsAgreementsPanel`, `ContractQuickSendPicker`, `ContractLibraryModal`. Test counts are `it(`/`test(` occurrences.
+`PeopleContractsTab` has five render smokes, each over one flow (`PeopleContractsTab.docLink`, `.signedKept`, `.subCompany`, `.subCompanyPapers` and `.wordsForSend`, each `.render.test.tsx`), `ContractLibraryModal` four (`.cursor`, `.escape`, `.outside`, `.tabs`) and `ContractsAgreementsPanel` one; none exists for `PeopleOverheadTab`, nor for `OverheadPoolTrendCard`, `OverheadPoolDayModal`, `OverheadLensModal`, `OverheadPeopleTable`, `OverheadPeopleCellModal` or `ContractQuickSendPicker`. Test counts are `it(`/`test(` occurrences.
 
 | Region | Kernel tests | Inline, untested | Risk flag |
 |---|---|---|---|

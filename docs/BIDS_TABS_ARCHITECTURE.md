@@ -360,7 +360,7 @@ These primitives are touched by many tabs; any extracted piece must be handed th
 
 ## Test coverage by region
 
-The parent has a render smoke, [`Bids.render.test.tsx`](../src/pages/Bids.render.test.tsx) (34 `it` blocks, two of them `it.each` over the seven roles and the nine workflow tabs): the default landing, every `?tab=` key for every role, the refused links and the two old slugs, a link to a bid, Counts with an alternate, the Day book's params, and *Edit Bid writes* (autosave, the close guard, delete, Go/no-go, Open Counts, New Bid). `Bids.followupDoors.render.test.tsx` (3) pins the two state-only doors into By status. e2e touches the page through `e2e/deep-links.spec.ts` (`/bids?newBid=true&project=…`) and `e2e/viewport-smoke.spec.ts` (`/bids?tab=bid-board`, `/bids?tab=labor`).
+The parent has a render smoke, [`Bids.render.test.tsx`](../src/pages/Bids.render.test.tsx) (46 `it` blocks, two of them `it.each` over the seven roles and the nine workflow tabs): the default landing, every `?tab=` key for every role, the refused links and the two old slugs, a link to a bid, Counts with an alternate, the Day book's params, and *Edit Bid writes* (autosave, the close guard, delete, Go/no-go, Open Counts, New Bid). `Bids.followupDoors.render.test.tsx` (3) pins the two state-only doors into By status. e2e touches the page through `e2e/deep-links.spec.ts` (`/bids?newBid=true&project=…`) and `e2e/viewport-smoke.spec.ts` (`/bids?tab=bid-board`, `/bids?tab=labor`).
 
 | Region | Kernels it leans on — tested | Untested in or behind the region |
 |---|---|---|
