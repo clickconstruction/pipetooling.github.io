@@ -7,7 +7,8 @@
  *     The token is in that answer and nowhere else. A window's code ends the window code that person showed before:
  *     one person shows one code. A printed code ends none, and is ended by hand or by its own day.
  *   - `endSigningCode` ends a code its caller showed. Ending twice is the same as once.
- *   - `witnessSigningCode` keeps the caller as the witness of every signed paper off a code they showed.
+ *   - `witnessSigningCode` keeps the caller as the witness of every signed paper off a code they showed, or of the
+ *     papers it is handed alone (finding 734): one person's line, where the whole list was the only press.
  *   - `tellSigningCode` keeps how the caller is told of a signature, on a code they showed (step 7). A code made with
  *     no pick takes the pick of the code that person showed last, so a pick is kept for each person with no setting.
  *
@@ -24,6 +25,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const refuse = (status: number, error: string, code = 'refused'): SigningCodeAnswer => ({ status, body: { code, error } })
 
 export const WITNESS_NOT_YOURS = 'Only the person who showed the code can say they saw it signed.'
+export const WITNESS_NOT_A_LIST = 'The papers to mark could not be read. Press it again.'
+/** The most papers one witness press names: a window's list holds no more. */
+export const WITNESS_MOST_PAPERS = 60
 export const TELL_NOT_YOURS = 'Only the person who showed the code can change how they are told.'
 export const TELL_NOT_A_PICK = 'Pick how you are told: a push, an email, both or neither.'
 
@@ -134,21 +138,43 @@ export async function endSigningCode(admin: Admin, deps: SigningCodeDeps, input:
   return { status: 200, body: { ok: true } }
 }
 
-export async function witnessSigningCode(admin: Admin, deps: SigningCodeDeps, input: { userId: string; codeId: unknown }): Promise<SigningCodeAnswer> {
+/**
+ * The papers a witness press names, or `'all'` when it names none, or null when what was sent is no list of papers.
+ * Left out, null and an empty list are all: the whole-list press, as before the press on one line.
+ */
+export function witnessPapers(raw: unknown): string[] | 'all' | null {
+  if (raw === undefined || raw === null) return 'all'
+  if (!Array.isArray(raw)) return null
+  if (raw.length === 0) return 'all'
+  if (raw.length > WITNESS_MOST_PAPERS) return null
+  const ids: string[] = []
+  for (const value of raw) {
+    const id = typeof value === 'string' ? value.trim() : ''
+    if (!UUID.test(id)) return null
+    if (!ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
+
+export async function witnessSigningCode(admin: Admin, deps: SigningCodeDeps, input: { userId: string; codeId: unknown; documentIds?: unknown }): Promise<SigningCodeAnswer> {
   const refusal = await callerRefusal(admin, input.userId)
   if (refusal) return refusal
   const codeId = typeof input.codeId === 'string' ? input.codeId.trim() : ''
   if (!UUID.test(codeId)) return refuse(400, 'code_id required', 'bad_request')
+  const named = witnessPapers(input.documentIds)
+  if (!named) return refuse(400, WITNESS_NOT_A_LIST, 'bad_request')
   const { data: code, error: codeErr } = await admin.from('signing_codes').select('id, shown_by').eq('id', codeId).maybeSingle()
   if (codeErr) throw codeErr
   if ((code as { shown_by?: string } | null)?.shown_by !== input.userId) return refuse(403, WITNESS_NOT_YOURS, 'forbidden')
-  const { data, error } = await admin
+  // Named papers are still held to this code, signed and unwitnessed: a paper off another code is never marked.
+  let marking = admin
     .from('person_contract_documents')
     .update({ witnessed_by: input.userId, witnessed_at: new Date(deps.nowMs()).toISOString() })
     .eq('signing_code_id', codeId)
     .eq('status', 'signed')
     .is('witnessed_by', null)
-    .select('id')
+  if (named !== 'all') marking = marking.in('id', named)
+  const { data, error } = await marking.select('id')
   if (error) throw error
   return { status: 200, body: { ok: true, witnessed: ((data ?? []) as unknown[]).length } }
 }

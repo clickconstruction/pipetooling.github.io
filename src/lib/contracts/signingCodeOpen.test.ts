@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
-import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
+import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_MOST_PAPERS, WITNESS_NOT_A_LIST, WITNESS_NOT_YOURS, witnessPapers, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
 import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
 import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
@@ -53,6 +53,10 @@ function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, 
         return chain
       },
       order() {
+        return chain
+      },
+      in(column: string, values: unknown) {
+        q.filters[column] = values
         return chain
       },
       maybeSingle: done,
@@ -561,6 +565,31 @@ describe('whoever shows a code', () => {
     const training = fakeAdmin(desk((q) => (q.table === 'users' ? { data: leader({ read_only: true }) } : undefined)))
     expect((await tellSigningCode(training, deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: true, email: true } })).status).toBe(403)
     expect(training.queries.some((q) => q.op === 'update')).toBe(false)
+  })
+
+  it('is kept as the witness of the papers one press names, and of no other (finding 734)', async () => {
+    const ONE = 'aaaaaaaa-2222-4333-8444-555555555555'
+    const TWO = 'bbbbbbbb-2222-4333-8444-555555555555'
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : q.table === 'person_contract_documents' ? { data: [{ id: ONE }] } : undefined)))
+    expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: [ONE, ` ${ONE} `, TWO] })).toEqual({ status: 200, body: { ok: true, witnessed: 1 } })
+    // The named papers are still held to this code, signed and unwitnessed.
+    expect(admin.queries.find((q) => q.op === 'update')!.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null, id: [ONE, TWO] })
+  })
+
+  it('reads no list, null and an empty list as every paper, and refuses anything that is no list of papers', async () => {
+    expect(witnessPapers(undefined)).toBe('all')
+    expect(witnessPapers(null)).toBe('all')
+    expect(witnessPapers([])).toBe('all')
+    for (const bad of ['all', { id: 'x' }, ['not-a-uuid'], [CODE_ID, 7], Array.from({ length: WITNESS_MOST_PAPERS + 1 }, () => CODE_ID)]) {
+      expect(witnessPapers(bad)).toBeNull()
+      const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : undefined)))
+      expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: bad })).toEqual({ status: 400, body: { code: 'bad_request', error: WITNESS_NOT_A_LIST } })
+      expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+    }
+    // A whole-list press, as before: no papers named, no filter on the paper.
+    const all = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : q.table === 'person_contract_documents' ? { data: [] } : undefined)))
+    await witnessSigningCode(all, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: [] })
+    expect(all.queries.find((q) => q.op === 'update')!.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null })
   })
 
   it('is no witness of a code someone else showed', async () => {
