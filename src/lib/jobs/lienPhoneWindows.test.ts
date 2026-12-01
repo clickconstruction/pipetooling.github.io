@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
+import { LIEN_WINDOW_FOLD_PRESS_MIN_PX, lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
 import type { LienRunNode } from './lienRunParts'
 
 const node = (step: LienRunNode['step'], label: string, over: Partial<LienRunNode> = {}): LienRunNode => ({ step, label, count: '0 of 7', state: 'todo', ...over })
@@ -44,6 +44,11 @@ describe('a header too tall for the screen', () => {
   it('its press says what it will do', () => {
     expect(lienWindowHeadFoldWords(true)).toEqual({ label: 'Show the next step and the job’s details', mark: '▾', short: 'Show the steps' })
     expect(lienWindowHeadFoldWords(false)).toEqual({ label: 'Hide the next step and the job’s details', mark: '▴', short: 'Hide the steps' })
+    // A computer's press is a target of its own height, not its words' (v2.9117, finding 733), and takes no height from the title line: the margin gives back what the height adds to a line of 16 px.
+    const box = lienWindowFoldPressBox()
+    expect(LIEN_WINDOW_FOLD_PRESS_MIN_PX).toBeGreaterThanOrEqual(28)
+    expect(box).toEqual({ minHeight: LIEN_WINDOW_FOLD_PRESS_MIN_PX, padding: '0 8px', margin: '-6px 0', borderRadius: 6 })
+    expect(box.minHeight + 2 * parseFloat(box.margin)).toBe(16)
   })
 })
 
