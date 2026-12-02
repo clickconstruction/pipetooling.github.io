@@ -12,7 +12,7 @@ summary: >
   Cost reports do: overhead goes down and bid labor goes up. The weak point is the part of the
   day the app did not see, and the rule for those hours is the first call.
 next: The walk of the code that costs a bid's labor, and a plan in steps. Calls 2 to 5 are put to the person, and nothing that leans on one is built before its answer.
-ask: owner · decide · Four smaller calls on the split: does a bid opened and not changed take its seen time, does a bid added by hand take anything, does the split reach back over days already kept, and are a salaried estimator's hours split the same way?
+ask: owner · decide · Four smaller calls on the split: a bid only opened, a bid added by hand, the days already kept, and a salaried estimator's hours.
 size: M, not broken into steps until the code that costs a bid's labor is walked
 blocker: Calls 2 to 5, for the parts that lean on them. The walk of the code does not wait.
 opinion: build to the rule the person picked — only the hours seen move to a bid, so every figure has a reason the app can show, and a bid's cost reads low and says so
