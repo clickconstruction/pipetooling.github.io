@@ -69,7 +69,7 @@ const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcon
 
 const BACK_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none', marginRight: 8 }
 
-type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null }
+type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null; /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on it. */ releaseLienId?: string | null }
 
 export default function LienDeskPage() {
   const { user, role, loading: authLoading, profileName } = useAuth()
@@ -370,7 +370,7 @@ export default function LienDeskPage() {
         initiallyOpen={searchParams.get('payoffs') === '1'}
         onOpenBill={(jobId) => openEditJob(jobId, 'bill')}
         onChanged={refetch}
-        onOpenRelease={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record' }))}
+        onOpenRelease={(jobId, affidavitId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: affidavitId ?? null }))}
       />
       <LienDesk
         liens={liens}
@@ -430,7 +430,7 @@ export default function LienDeskPage() {
             isMobile={isMobile}
             issuer={issuer}
             who={user?.id && isLienOffice(role) ? { id: user.id, name: profileName ?? '' } : null}
-            onOpenRelease={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record' }))}
+            onOpenRelease={(jobId, affidavitId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: affidavitId ?? null }))}
             onChanged={refetch}
           />
         }
@@ -454,6 +454,7 @@ export default function LienDeskPage() {
         invoice={null}
         initialTab={lienWindow?.initialTab}
         land={lienWindow?.land ?? null}
+        releaseLienId={lienWindow?.releaseLienId ?? null}
         noticeMonths={lienWindow?.noticeMonths ?? null}
         // v2.7077: the window's header names the step the desk's row names.
         deskNotice={lienWindowDeskNotice(lienWindow ? data?.queue.entries.find((e) => e.jobId === lienWindow.job.id) : null)}

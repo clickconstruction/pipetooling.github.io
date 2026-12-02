@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ChangeableValue, ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
@@ -42,6 +42,9 @@ export function SignedCopyEmailPress({ documentId, pressStyle, io = liveIo }: { 
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  /** The press that opens the part, and whether the cursor is owed back to it. */
+  const pressRef = useRef<HTMLButtonElement>(null)
+  const cursorBack = useRef(false)
 
   useEffect(() => {
     if (!sees) return
@@ -63,6 +66,17 @@ export function SignedCopyEmailPress({ documentId, pressStyle, io = liveIo }: { 
       alive = false
     }
   }, [documentId, io, sees])
+
+  /**
+   * **Close** closes the part, and the press that was pressed is gone with it. The cursor fell to the page behind
+   * (finding 790, punch list #482). It goes back to the press that opened the part, as soon as that press is drawn
+   * again. The first draw, and a record that changes its paper, take no cursor.
+   */
+  useEffect(() => {
+    if (open || !cursorBack.current) return
+    cursorBack.current = false
+    pressRef.current?.focus()
+  }, [open])
 
   if (!sees || !paperTakesCopyEmail(facts)) return null
 
@@ -92,7 +106,7 @@ export function SignedCopyEmailPress({ documentId, pressStyle, io = liveIo }: { 
   if (!open) {
     return (
       <div style={{ marginBottom: '0.75rem' }} data-testid="signed-copy-email">
-        <button type="button" onClick={() => setOpen(true)} style={press}>
+        <button type="button" ref={pressRef} onClick={() => setOpen(true)} style={press}>
           {W.press}
         </button>
       </div>
@@ -132,7 +146,15 @@ export function SignedCopyEmailPress({ documentId, pressStyle, io = liveIo }: { 
         <button type="button" onClick={() => void send()} disabled={busy} style={press}>
           {busy ? W.sending : W.send}
         </button>
-        <button type="button" onClick={() => setOpen(false)} disabled={busy} style={{ ...press, fontWeight: 400 }}>
+        <button
+          type="button"
+          onClick={() => {
+            cursorBack.current = true
+            setOpen(false)
+          }}
+          disabled={busy}
+          style={{ ...press, fontWeight: 400 }}
+        >
           {W.cancel}
         </button>
       </div>

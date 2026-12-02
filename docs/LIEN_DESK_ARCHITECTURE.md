@@ -731,7 +731,11 @@ last_updated: 2026-12-02
 > The stamp is two `ChangeableValue`s, and each Keep is one update of the release row through `keepReleaseStamp`.
 > A saved release prints from its own saved fields, and a lien with a release draws no save press.
 > Since v2.9179 `releasePaymentDayCheck` in `lienReleaseOfRecord.ts` holds the three presses of a release not yet saved while the payment date is cleared or still to come (`payDayMissing`, `payDayFuture`), with the reason under the date (`data-lien-release-day-why`), and a saved release's two presses are left alone.
-> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508 and 22 since v2.9179.
+> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179 and 25 since v2.9190.
+> **v2.9190 (a door names its lien, findings 808 and 813):** `pickReleaseTarget` takes a third value, the lien the door named, read after the lien the tab holds and before the rule.
+> The doors are a lien's row in Payoffs and a release's line on the day's run: each `onOpenRelease` hands the job and its `affidavitId`, `LienDeskPage` keeps it as `releaseLienId` on the window it opens, and `LienInstrumentsModal` hands it to `LienFilingTabs`.
+> The tab holds the lien it stands on: an effect writes the picked lien's id into `releaseTargetId`, so a release the county has just recorded no longer hands the tab to the job's other lien.
+> A door that names no lien (the Accounts Receivable chip, a deep link, the head's step) leaves the rule to pick, as before.
 > **v2.8510 (one check over many bills, piece 3):** `PayoffsWindow` holds `checkKey`, and a place whose liened jobs still have an open bill hands `PlaceCard` an `onCheck`, the press *One check for this place ›*.
 > [`LienPayoffCheck`](../src/components/jobs/LienPayoffCheck.tsx) then stands in for the list, with three inputs for the check, a `ChangeableValue` for what each bill gets, three totals, the sentence and the batch press.
 > Its rule is [`lienPayoffCheck.ts`](../src/lib/jobs/lienPayoffCheck.ts), whose `checkBills`, `spreadCheck` and `checkPlan` are held by 14 tests.

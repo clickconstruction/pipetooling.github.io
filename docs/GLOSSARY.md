@@ -230,6 +230,7 @@ Since v2.8877 Schedule Dispatch's page for one job's week draws the signing card
 Since v2.8879 a job window that finds no job offers a helper, a sub, a superintendent and an estimator **Check again**, which reads the lock and then the job, because a lock read that fails shuts nobody out and so can hide a paper (`jobNotFoundOffersCheck` in [`jobNotFound.ts`](../src/lib/jobs/jobNotFound.ts)).
 The Needs you line **Papers to sign** leads to the prompt.
 Since v2.9123 (punch list #458, step 7b) Needs you has a line **Signing code** for whoever showed a signing code that has ended: how many signed after it closed and how many started and have not signed, opening Agreements, gone three days after the code ended with nothing to dismiss (`codeNeedsYou.ts`, `useCodeNeedsYou`).
+Since v2.9202 (finding 761) the **Signing code** line's number counts every person the line names, those who signed after the code closed and those who started and have not signed together (`codeNeedsYouFigure`).
 Each person's copy is a line on Documents → Signatures → Agreements once it goes out, with the paper's own name and the job beside it (v2.7726).
 The database holds the lock too (v2.7659) for helpers, subs, superintendents and estimators: `job_shut_to_me`.
 Since v2.9060 (punch list #457, step 2) a site whose secrecy is on keeps a **contact**, a name and a phone, beside its **code name** (`site_secrecy.contact_name`, `contact_phone`, `code_name`), set by the office through `site_secrecy_set_details`, and a signed copy keeps what each of its blanks read in `person_contract_documents.blank_values`.
@@ -401,6 +402,9 @@ Since v2.8776 **Hires** is one top tab where State roll and Hiring were two, so 
 Since v2.8778 a prospect's card has **Open their thread**, the door to their Messages thread: the contact on their row or one made through `contact_for_prospect`, then `/messages?thread=`, so a text, an email or a logged call puts the person in Follow up (`src/lib/prospects/threadDoor.ts`), and Overview's Contact step counts the ones who wait on us there.
 Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
 Since v2.8780 a call logged on the deck is written on the person's Messages thread too, once they have one: an Answered with words as a logged call (`log_call`), a call nobody picked up as a team note (`deckCallLine`).
+A permit's **band** (v2.9196, punch list #464, `permitBand.ts`) is how well it fits what we want: **We want it**, **Acceptable** or **Likely not a fit**.
+A permit lands in the lowest band any one line of the **sheet** puts it in, the sheet being what we want by kind of work, size, distance, builder and timing, a constant (`TODAYS_SHEET`) until it gets its table.
+The skim says a card's band on a chip and in three lines, **Fits**, **Missing** and **Watch for**, and three presses over the deck narrow it to one band.
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -5548,6 +5552,12 @@ It is the first key the part matcher tries (`matchRow` in `src/lib/materials/par
 Punch list #298 calls the same table the crosswalk.
 Not the **model number**, which is the maker's and is read out of the part's name.
 
+### Bundle price not in use
+A fixture on a bid's takeoff whose part lines match an assembly on file exactly, where a supply house has quoted that assembly whole (punch list #474, v2.9191).
+The Takeoffs tab lists them in one quiet row above both views, each with what its part lines add up to beside the house's price, and **Use** puts one bundle line in place of the part lines.
+The match is by parts and never by memory (`bundlePricesNotInUse` in `src/lib/bids/bundlePriceNotInUse.ts`), so a fixture whose lines changed since drops off the list.
+Nothing changes by itself, and a sent bid shows the figures with no press.
+
 ### Price sheet
 A supply house's quote read into rows (punch list #308): a `supply_papers` row of kind `quote` with `came_by = 'sheet'`, its fixtures in `supply_paper_groups` and its rows in `supply_paper_lines`.
 Opened from **Price sheet ▾** on Takeoffs or, with no bid, on the Parts Book (v2.6920, part prices only), by a drop or by a paste, or left as a draft by the pricing twin (`put_price_sheet`, v2.6923, files nothing), and shown in a panel beside the takeoff;
@@ -7399,6 +7409,7 @@ Since v2.9082 **Show a signing code** is also on a development's page, where the
 Since v2.9108 (finding 726) the thank-you of a paper signed off a code's page that was opened on our own device, by **Sign on this phone** or **Sign on this computer**, has **Next person**, which opens the code's page again with its boxes empty, from a pair the tab keeps in its own session storage ([`codeNextPerson.ts`](../src/lib/contracts/codeNextPerson.ts)), and the handed-over page says *device*, not *phone*.
 Since v2.9107 the *Signed contract* record of a paper handed over on our own device reads *Signed in person, on our own device.*, from the method on the paper's consent row (`signedInPersonLine`, finding 725).
 Since v2.9140 the *Signed contract* record says who saw a paper signed and when, *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*, from `witnessed_by` and `witnessed_at` on the paper's row (`signedRecordWitnessLine` in [`signedRecordWords.ts`](../src/lib/contracts/signedRecordWords.ts), finding 748).
+Since v2.9204 the *Signed contract* record shows the name typed on a signing code's page as **Typed on the signing code's page:** beside **Signed as:**, when the paper came off a code and the two names differ (`signer_name` beside `signer_printed_name`, `signedRecordTypedOnCodeName`, finding 792).
 Since v2.9015 (punch list #439, finding 513) a paper that waits, whose *Please sign* email did not go and whose link nobody has opened, reads *Made* with its day and *email did not go* where it read *Sent* and *never opened* (`emailDidNotGoOnRow` in [`agreementsLedger.ts`](../src/lib/documents/agreementsLedger.ts), `readPapersWhoseEmailDidNotGo` in `agreementsLedgerIo.ts`, over `person_contract_documents.email_failed_at`, which `send-contract-for-signature` writes).
 Since v2.9121 a waiting paper whose working link was made by hand, with nothing emailed, reads *Made* with its day too, from `link_made_at` on the paper's row (`linkMadeByHandOnRow`, finding 692), and its **Send again** says it is the first email (finding 695).
 Since v2.9077 (finding 645) a company's own record and **Papers for this site** say the same of that paper, *email did not go* with *Made* and its day, from the mark read with the papers (`paperEmailDidNotGo` in [`partyPapers.ts`](../src/lib/contracts/partyPapers.ts)).
