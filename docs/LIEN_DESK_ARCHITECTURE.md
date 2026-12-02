@@ -1059,6 +1059,8 @@ last_updated: 2026-12-01
 > `jobReleaseStanding` stands a job on its newest filed lien whose release the county has not recorded, so on a job with two liens one release does not make the job read released.
 > Both timeline builders in `lienTimelineDesk.ts` hand `buildLienTimeline` the county's day as `releasedAt` and a saved release's day as `releaseSavedAt`, the Accounts Receivable chip (`lienArChip.ts`) reads the same standing, and the three stop windows word their line with `releaseStopWords`.
 > A saved release keeps the suit stop counting, its Next line is Payoffs' own sentence, and the path's press reads **Record the county’s stamp ›**.
+> **v2.9213 (the other readers, finding 831):** `isRecordedRelease` in [`lienDeadlines.ts`](../src/lib/jobs/lienDeadlines.ts) is the one test for a release row the county has recorded, its `filed_at` kept.
+> The suit watch (`assessLienWatch`), the billed clocks (`useBilledLienClocks.ts`) and the Legal packet's lien clock (`legalPacket.ts`) read it, so a release saved with no county day leaves the lien on the watch and on its runway.
 > **v2.8554 (the path reads the notices on record, punch list #415):** `lienTimelineMonthsWithNoticeRecords` in the same file adds every month a live § 53.056 record names to the path's months as sent, on the day its packet left.
 > Until then a notice recorded by hand on a job with no live desk paper dropped off the path once the reader stopped returning its month, and the § 53.056 stop read *no work month yet*.
 > `lienDeskDatingMonth` still reads the desk's own months, so a month only a record names dates nothing, and `lienTimelineBook.ts` reads its rows' months the same way.
