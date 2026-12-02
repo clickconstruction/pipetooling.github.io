@@ -2597,6 +2597,7 @@ Kernel `src/lib/people/openReports.ts`.
 Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the view with its day in plain bold, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
+Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
 Sibling view: **Pay run**.
 
 ### Write someone up (Dashboard, v2.8160)
@@ -6171,6 +6172,7 @@ The day the firm began counting pay (`app_settings.pay_counting_start`, migratio
 Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
 It sets aside hours only: a charge or a payment dated before it still counts.
 A dev or the controller changes it in place, in the sentence that begins *Counting pay from* above Settle up.
+On Payroll → Balances the day stands in the header's one line as a link to Offsets (`PayCountingStartShort`, v2.9151).
 An empty value means count everything.
 The rule and its words are in `src/lib/people/payCountingStart.ts`.
 

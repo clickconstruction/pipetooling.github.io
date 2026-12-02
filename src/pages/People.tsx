@@ -33,6 +33,8 @@ import PeopleVehiclesTab from '../components/people/PeopleVehiclesTab'
 import PeopleHousingTab from '../components/people/PeopleHousingTab'
 import PeopleLicensesTab from '../components/people/PeopleLicensesTab'
 import PeopleOffsetsTab from '../components/people/PeopleOffsetsTab'
+import { PayrollViewSwitch } from '../components/people/PayrollViewSwitch'
+import { payrollViewFromParam, payrollViewParams, type PayrollView } from '../lib/people/payrollViewSwitch'
 import PeopleContractsTab from '../components/people/PeopleContractsTab'
 import PeopleSubsTab from '../components/people/PeopleSubsTab'
 import PeopleHrTab from '../components/people/PeopleHrTab'
@@ -231,11 +233,10 @@ const PEOPLE_HOURS_CLOCK_REALTIME_MAX_USER_IDS = 150
 export default function People() {
   const [searchParams, setSearchParams] = useSearchParams()
   /** Payroll tab view (v2.2168, dev-only): **Pay run** (the per-report table, key "reports") or **Balances** (the per-person ledger, key "ledger" — v2.3317 renamed the labels only; the key and the ?view=ledger&person=<name> deep-link are unchanged). */
-  const [payrollView, setPayrollView] = useState<'reports' | 'ledger' | 'payments'>(() => {
-    const v = searchParams.get('view')
-    // v2.3577: a third view, Payments — one row per payment made; ?view=payments deep-links it.
-    return v === 'ledger' ? 'ledger' : v === 'payments' ? 'payments' : 'reports'
-  })
+  // v2.3577: a third view, Payments — one row per payment made; ?view=payments deep-links it.
+  const [payrollView, setPayrollView] = useState<PayrollView>(() => payrollViewFromParam(searchParams.get('view')))
+  /** The place beside the Payroll view's switch, where the open view draws its own header (punch list #470). */
+  const [payrollHeaderSlot, setPayrollHeaderSlot] = useState<HTMLDivElement | null>(null)
   const { user: authUser, role: authRole, readOnly: authReadOnly } = useAuth()
   const isDocVisible = useDocumentVisibility()
   const { showToast } = useToastContext()
@@ -2050,39 +2051,20 @@ export default function People() {
         />
       )}
 
+      {/* One line under the Pay tabs (punch list #470): the view's switch at the left, as the page's name, and
+          the open view's own header in the place beside it. The rule over it keeps 1.5rem clear for every tab;
+          this line takes 1rem of that back, so it stands 8px under the rule. */}
       {activeTab === 'pay_stubs' && canSeePayrollLedgerViews ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
-          <div role="tablist" aria-label="Payroll view" style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }}>
-            {(
-              [
-                ['reports', 'Pay run'],
-                ['ledger', 'Balances'],
-                ['payments', 'Payments'],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={payrollView === v}
-                onClick={() => {
-                  setPayrollView(v)
-                  const next = new URLSearchParams(searchParams)
-                  if (v === 'ledger' || v === 'payments') {
-                    next.set('view', v)
-                    if (v === 'payments') next.delete('person')
-                  } else {
-                    next.delete('view')
-                    next.delete('person')
-                  }
-                  setSearchParams(next, { replace: true })
-                }}
-                style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 650, padding: '0.3rem 0.8rem', border: 'none', background: payrollView === v ? '#2563eb' : 'var(--surface)', color: payrollView === v ? '#fff' : 'var(--text-700)', cursor: 'pointer' }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div data-payroll-header-line style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginTop: '-1rem', marginBottom: '0.4rem' }}>
+          <PayrollViewSwitch
+            view={payrollView}
+            tall={narrowViewport}
+            onPick={(v) => {
+              setPayrollView(v)
+              setSearchParams(payrollViewParams(searchParams, v), { replace: true })
+            }}
+          />
+          <div ref={setPayrollHeaderSlot} style={{ display: 'contents' }} />
         </div>
       ) : null}
 
@@ -2100,6 +2082,7 @@ export default function People() {
           onGenerateReport={generateCatchUpReport}
           authUserId={authUser?.id ?? null}
           showToast={showToast}
+          headerSlot={payrollHeaderSlot}
         />
       )}
 
