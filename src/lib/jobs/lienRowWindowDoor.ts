@@ -29,6 +29,6 @@ export type LienRowWindowDoor = {
 /** The door a row carries to its job's Lien window; null for a row that stands for no one job. */
 export function lienRowWindowDoor(row: Pick<LienNextUpRow, 'jobId' | 'jobs' | 'kind' | 'title'>): LienRowWindowDoor | null {
   if (!row.jobId || row.jobs?.length) return null
-  const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : 'notice'
+  const paper = row.kind === 'affidavit' || row.kind === 'release' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : 'notice'
   return { jobId: row.jobId, paper, words: LIEN_ROW_WINDOW_DOOR_WORDS, label: `Open the Lien window for ${row.title}` }
 }

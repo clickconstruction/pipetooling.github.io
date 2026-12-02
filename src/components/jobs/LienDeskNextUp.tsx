@@ -6,7 +6,7 @@ import { groupLienNextUpByAct, type LienActSection } from '../../lib/jobs/lienNe
 import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
-import { lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
+import { lienKindLadder, lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
 import { lienPhoneActGroups, lienPhoneGroups, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
 import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
@@ -51,11 +51,13 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * A table on a computer; the same rows as cards on a phone.
  */
 
-const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage' }
+const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage', release: 'Release' }
 const KIND_TONE: Record<LienNextUpKind, { bg: string; fg: string }> = {
   notice: { bg: 'var(--bg-blue-tint)', fg: 'var(--text-blue-700)' },
   affidavit: { bg: 'var(--bg-red-tint)', fg: 'var(--text-red-700)' },
   retainage: { bg: 'var(--bg-amber-tint)', fg: 'var(--text-amber-800)' },
+  // A paid lien (v2.9163): the Board's green, the one tone the three papers do not use.
+  release: { bg: 'var(--bg-green-tint)', fg: 'var(--text-green-700)' },
 }
 
 /** A row's kind chip: small and bold, the same on every row. */
@@ -260,7 +262,7 @@ export default function LienDeskNextUp({
     // A folded row stands for several papers of one kind (v2.7456): the kind, in the plural.
     if (isLienFoldRow(r)) return <span style={tag(r.kind)}>{KIND_WORDS[r.kind]}s</span>
     if (r.jobs) return <span style={{ ...tag('retainage') }}>Run</span>
-    const canOpen = onOpenPaper && r.jobId && r.kind !== 'retainage'
+    const canOpen = onOpenPaper && r.jobId && r.kind !== 'retainage' && r.kind !== 'release'
     if (!canOpen) return <span style={tag(r.kind)}>{KIND_WORDS[r.kind]}</span>
     const gaps = gapsFor?.(r) ?? null
     return (
@@ -287,7 +289,7 @@ export default function LienDeskNextUp({
   const mark = (r: LienNextUpRow) => (
     <LienStepMark
       at={lienStepOfRow(r)}
-      ladder={lienStepOfRow(r)?.ladder ?? r.kind}
+      ladder={lienStepOfRow(r)?.ladder ?? lienKindLadder(r.kind)}
       card={lienStepCard(r, factsFor?.(r))}
       isMobile={isMobile}
       compact={isMobile}
@@ -509,7 +511,7 @@ export default function LienDeskNextUp({
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
           // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is.
-          const stepWords = r.button ? '' : lienPhoneStepWords(at, at?.ladder ?? r.kind, leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
+          const stepWords = r.button ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
           // A day's head says the day; under any other head the row says its own.
           const due = g.group === 'day' ? '' : lienNextUpDueWords(r)
           const quiet = secondary(r)

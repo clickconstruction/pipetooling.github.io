@@ -69,7 +69,7 @@ export type LienByBin = {
 }
 
 /** A paper's name as a group's head says it (punch list #460, step B): the desk's own words for the three papers. */
-export const LIEN_PAPER_HEAD_WORDS: Record<LienNextUpKind, string> = { notice: 'Monthly notices', affidavit: 'Lien affidavits', retainage: 'Retainage' }
+export const LIEN_PAPER_HEAD_WORDS: Record<LienNextUpKind, string> = { notice: 'Monthly notices', affidavit: 'Lien affidavits', retainage: 'Retainage', release: 'Releases' }
 
 /**
  * The paper a group's rows are all of, for its head (punch list #460, step B; the owner's words of 2026-11-30:

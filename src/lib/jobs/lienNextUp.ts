@@ -11,6 +11,7 @@
 import { lienServeClock, lienServeRowWords } from './lienServeClock'
 import { LIEN_SERVE_STAGE_WORDS, type LienServeStage } from './lienServeStage'
 import { isLienLeader, isLienOffice, type LienDeskEntry, type LienDeskPile, type LienDeskSeverity } from './lienDesk'
+import type { LienFlowOwed } from './lienInPlace'
 import { lienOtherScreen } from './lienCodeSigner'
 import { lienAffidavitGateHeld, type LienAffidavitEntry } from './lienDeskAffidavits'
 import type { LienRetainageEntry } from './lienDeskRetainage'
@@ -30,7 +31,8 @@ import { lienRowWhy, type LienRowWhyInput } from './lienRowWhy'
 import { LIEN_JOB_PATH_DOOR } from './lienJobPathWindow'
 import { lienAffidavitNoticePile, lienAffidavitNoticeStanding, lienAffidavitNoticeWaits, lienAffidavitNoticeWords } from './lienAffidavitNoticeStanding'
 
-export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage'
+/** `release` (v2.9163, punch list #472 step 6): a filed lien past its payment, whose release or stamped copy is owed. It is no paper of the three lists, and its press opens Payoffs. */
+export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage' | 'release'
 
 export type LienNextUpAction =
   | 'find_owner'
@@ -60,6 +62,12 @@ export type LienNextUpAction =
   | 'mail_needs_you'
   /** Retainage the job's own bills or notes show and nobody recorded (fix A of the retainage clock check, PR 2): the office answers with the figure, or with none. */
   | 'record_retainage'
+  /** A paid lien's release is owed (v2.9163; Payoffs' stop `release`, § 53.152). */
+  | 'make_release'
+  /** The county recorded a release and its stamped copy has not gone out. */
+  | 'mail_release_copy'
+  /** A paid lien whose money the bank has not cleared: no press, so it reads under *Waiting on someone else* and is not counted. */
+  | 'await_bank'
 
 /** Where a row's button goes — always a screen that exists today. */
 export type LienNextUpTarget =
@@ -80,6 +88,8 @@ export type LienNextUpTarget =
   | { open: 'job_path'; jobId: string }
   /** The window that mails every filed lien's copies together (punch list #366): a folded row's press, and the Board's own. */
   | { open: 'serve_copies' }
+  /** The Payoffs window (v2.9163), where a release is made and a stamped copy's day is recorded, lien by lien. */
+  | { open: 'payoffs' }
 
 /** `now` / `coming` by the day; the list draws `sign` (v2.5087, his signature on an approved notice) and `mine` (only the viewer can press it) first — punch list #101 PR 3. `reminders` (punch list #262) holds the sent notices' courtesy and letter-two rows between `now` and `coming`. Since v2.7371 (punch list #362, step 2) `risk` holds the `now` rows that will not make their day as they stand, first, and `waiting` (on the leader) stands right after it, above the rest of `now`. */
 export type LienNextUpGroup = 'sign' | 'pen' | 'mine' | 'risk' | 'now' | 'reminders' | 'coming' | 'waiting'
@@ -131,6 +141,9 @@ export type LienNextUpRow = {
 /** A row inside this many days, or past its day, is *Needs you now*. */
 export const LIEN_NEXT_UP_NOW_DAYS = 7
 
+/** The presses on a release row (v2.9163). `open` is never drawn: a lien at the bank has no press. */
+export const LIEN_RELEASE_ROW_WORDS = { make: 'Make the release ›', copy: 'Mail the copy ›', open: 'Open Payoffs ›' } as const
+
 const BUTTON: Record<LienNextUpAction, string> = {
   find_owner: 'Find the owner',
   draft: 'Open the notice',
@@ -156,6 +169,10 @@ const BUTTON: Record<LienNextUpAction, string> = {
   record_service: LIEN_SERVE_STAGE_WORDS.print,
   mail_needs_you: 'Open the notice',
   record_retainage: 'Record the retainage',
+  // Each opens Payoffs, where the act is done on the lien's own row (v2.9163): a door, so it ends with ›.
+  make_release: LIEN_RELEASE_ROW_WORDS.make,
+  mail_release_copy: LIEN_RELEASE_ROW_WORDS.copy,
+  await_bank: LIEN_RELEASE_ROW_WORDS.open,
 }
 
 /** The To do row's first words for retainage the bills or notes show and nobody recorded; the reason follows them. */
@@ -215,6 +232,8 @@ export type LienNextUpInput = {
   noticeMonthsByJob?: Readonly<Record<string, ReadonlyArray<string>>>
   /** The open jobs under a GC whose bills or notes say retainage is held with none recorded (`retainageSuggested.ts`), each with its row's words. Absent, no such row. */
   retainageUnrecorded?: ReadonlyArray<{ jobId: string; title: string; why: string }>
+  /** The filed liens past their payment (`LienFlow.owed`, v2.9163): a release owed and a stamped copy to mail are rows with a press, and a paid lien at the bank is a waiting row. Absent, no such row. */
+  owed?: ReadonlyArray<LienFlowOwed>
 }
 
 function daysBetween(fromYmd: string, toYmd: string): number {
@@ -565,6 +584,27 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   // A retainage row has no bin on the Board, so its reason rides in the row's own words as well as its detail.
   for (const u of input.retainageUnrecorded ?? []) {
     rows.push({ key: `retainage-unrecorded:${u.jobId}`, kind: 'retainage', jobId: u.jobId, gcId: null, title: u.title, sub: u.why ? `${LIEN_RETAINAGE_UNRECORDED_SUB} · ${u.why}` : LIEN_RETAINAGE_UNRECORDED_SUB, detail: u.why, dueOn: null, daysLeft: null, severity: 'amber', group: 'now', action: 'record_retainage', button: office ? BUTTON.record_retainage : null, target: { open: 'retainage_unrecorded', jobId: u.jobId }, why: lienRowWhy({ paper: 'retainage', action: 'record_retainage', canMove: office, evidence: u.why ? u.why.split(' · ') : [] }) })
+  }
+
+  // A filed lien past its payment (v2.9163). The release is the office's to make, with a leader for an early one, so
+  // both have the press. A written request starts ten days (§ 53.152), and that day is the row's own. A lien at the
+  // bank has no press: it waits, and the tab does not count it.
+  for (const o of input.owed ?? []) {
+    // Named as the desk names a job, from Payoffs' own row: the lien's job may be one the desk no longer lists.
+    const title = o.jobNumber ? (o.jobName ? `${o.jobNumber} · ${o.jobName}` : o.jobNumber) : input.jobTitle(o.jobId)
+    const base = { kind: 'release' as const, jobId: o.jobId, gcId: null, title, target: { open: 'payoffs' as const } }
+    const facts: WhyFacts = { paidOn: o.paidYmd || null, askedOn: o.askedYmd || null, recordedOn: o.recordedYmd || null }
+    if (o.owes === 'copy') {
+      push({ ...base, key: `release-copy:${o.affidavitId}`, sub: 'Released · the stamped copy has not gone out', detail: 'stamped copy to mail', dueOn: null, daysLeft: null, severity: 'quiet', action: 'mail_release_copy', facts })
+      continue
+    }
+    const late = o.daysLeft != null && o.daysLeft < 0
+    const severity: LienDeskSeverity = late ? 'red' : o.dueYmd ? 'amber' : 'quiet'
+    if (o.owes === 'bank') {
+      push({ ...base, key: `release-bank:${o.affidavitId}`, sub: 'Paid · the bank has not cleared it', detail: 'waiting on the bank', dueOn: o.dueYmd, daysLeft: o.daysLeft, severity, action: 'await_bank', button: null, facts })
+      continue
+    }
+    push({ ...base, key: `release:${o.affidavitId}`, sub: o.askedYmd ? 'Paid · the release was asked for in writing' : 'Paid · the release is owed', detail: o.askedYmd ? 'asked for in writing' : 'release owed', dueOn: o.dueYmd, daysLeft: o.daysLeft, severity, action: 'make_release', facts: { ...facts, late } })
   }
 
   // An envelope the provider mailed that came back or went unclaimed (the Docsmit train, 6b): the office's row, under Needs you now, opening the notice under Sent whose footer has the doors.

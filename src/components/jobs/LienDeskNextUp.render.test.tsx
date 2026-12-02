@@ -861,7 +861,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
       ['send', 'Send to Malachi for approval · 2 papers', 'Drafted and not yet seen by Malachi.'],
       ['answer', 'Answer what the app found · 1 paper', 'Each paper is stopped on one question.'],
       ['close', 'Close out what passed · 1 paper', 'The day went by. Each needs a decision on the record.'],
-      ['follow', 'Follow up on a sent notice · 1 paper', 'Mailed and still unpaid. None has a legal day.'],
+      ['follow', 'Follow up and release · 1 paper', 'A notice mailed and still unpaid, or a paid lien whose release is owed.'],
       ['waiting', 'Waiting on someone else · 1 paper', 'Nothing for you to do. Here so nothing is out of sight.'],
     ])
     // No group is a bin, nothing waits under Later, and the head over the bins is gone.

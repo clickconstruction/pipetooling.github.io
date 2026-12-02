@@ -7,7 +7,7 @@
  *
  * - **By what you do** (`groupLienNextUpByAct`, the To do view): a section an act, in the order a person works a
  *   stack. *Print and mail*, *Record what was mailed*, *Send for approval*, *Answer what the app found*, *Close out
- *   what passed*, *Follow up on a sent notice*, and last *Waiting on someone else*. The leader's own rows lead, as
+ *   what passed*, *Follow up and release*, and last *Waiting on someone else*. The leader's own rows lead, as
  *   they always have, under *Approve and sign*.
  * - **By the day** (`groupLienNextUpByDay`, what Date shows): *Today*, *This week*, *By* the next legal day,
  *   *Later*, *The day has passed*, *No legal day*.
@@ -60,6 +60,9 @@ export type LienViewOpts = {
   leader?: string | null
 }
 
+/** The follow-up section's name. *Follow up on a sent notice* until v2.9163, when a paid lien's release joined the list (punch list #460's call 3). */
+export const LIEN_FOLLOW_SECTION_WORDS = 'Follow up and release'
+
 /** The act a row asks for, by its action. An approval, a signature and a pen record are the leader's own. */
 const ACT_OF: Record<LienNextUpAction, Exclude<LienActSection, 'waiting'>> = {
   approve: 'yours',
@@ -84,6 +87,10 @@ const ACT_OF: Record<LienNextUpAction, Exclude<LienActSection, 'waiting'>> = {
   courtesy: 'follow',
   letter_two: 'follow',
   promise: 'follow',
+  // A filed lien past its payment (v2.9163): the section took the name *Follow up and release* when these joined it.
+  make_release: 'follow',
+  mail_release_copy: 'follow',
+  await_bank: 'follow',
 }
 
 /** The section of To do a row stands in. A row with no press for this viewer waits on someone else, whatever it asks. */
@@ -110,7 +117,7 @@ function actWords(key: LienActSection, leader: string): { label: string; sub: st
     case 'close':
       return { label: 'Close out what passed', sub: 'The day went by. Each needs a decision on the record.' }
     case 'follow':
-      return { label: 'Follow up on a sent notice', sub: 'Mailed and still unpaid. None has a legal day.' }
+      return { label: LIEN_FOLLOW_SECTION_WORDS, sub: 'A notice mailed and still unpaid, or a paid lien whose release is owed.' }
     case 'waiting':
       return { label: 'Waiting on someone else', sub: 'Nothing for you to do. Here so nothing is out of sight.' }
   }

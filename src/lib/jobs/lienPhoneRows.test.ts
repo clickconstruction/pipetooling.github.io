@@ -116,7 +116,7 @@ describe('lienPhoneActGroups (punch list #460, step E): a phone’s list by what
       ['act:print', 'print', 'Print and mail', ['b', 'a']],
       ['act:send', 'send', 'Send to Sam for approval', ['c']],
       ['act:close', 'close', 'Close out what passed', ['d']],
-      ['act:follow', 'follow', 'Follow up on a sent notice', ['e']],
+      ['act:follow', 'follow', 'Follow up and release', ['e']],
       ['act:waiting', 'waiting', 'Waiting on someone else', ['f']],
     ])
     expect(groups.every((x) => Boolean(x.sub))).toBe(true)

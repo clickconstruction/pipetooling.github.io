@@ -98,6 +98,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
       gcName: (gcId) => data.gcsById[gcId]?.name ?? 'A GC',
       leaderName: (jobId) => leaderNameFor?.(data.jobsById[jobId]?.master_user_id ?? null)?.trim() || null,
       userName: (userId) => leaderNameFor?.(userId)?.trim() || null,
+      owed: liens?.owed,
       mailNeedsYou: mailNeedsYouRows(data.filingsByJob, data.mailPiecesByFiling ?? {}, formatYmdMonthDay),
       retainageUnrecorded: (data.retainageUnrecorded ?? []).map((r) => ({ jobId: r.jobId, title: r.name ? r.label + ' · ' + r.name : r.label, why: retainageUnrecordedWhy(r) })),
       // The months the live notices name, by job (punch list #353, part 2): a To draft row with a notice on record names the owed month beside them.
@@ -106,7 +107,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
       viewerUserId: authUserId,
       masterUserId: (jobId) => data.jobsById[jobId]?.master_user_id ?? null,
     })
-  }, [data, authRole, authUserId, todayYmd, leaderNameFor, courtesyByJob, serveDue])
+  }, [data, authRole, authUserId, todayYmd, leaderNameFor, courtesyByJob, serveDue, liens])
   // Whether this viewer is the leader a row's job waits on (v2.6734): the step tiles and the step card say *you* only then.
   const leadsRow = (row: LienNextUpRow): boolean => lienViewerLeadsJob({ role: authRole, viewerUserId: authUserId, masterUserId: (jobId) => data?.jobsById[jobId]?.master_user_id ?? null }, row.jobId)
   // The Board (v2.7332, the owner's ask of 2026-11-15): the month as one picture over the list, in the place of The lien
@@ -378,7 +379,8 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
         const affidavit = r.kind === 'affidavit' ? data.affidavits.entries.find((e) => e.jobId === r.jobId) : undefined
         // A retainage notice has its message since v2.7478: one each, as a notice's.
         const retainage = r.kind === 'retainage' ? data.retainage.entries.find((e) => e.jobId === r.jobId) : undefined
-        return { kind: r.kind, label: r.title, itemId: notice?.item?.id ?? affidavit?.item?.id ?? retainage?.item?.id ?? null, dueYmd: notice?.earliestDeadline ?? affidavit?.deadline ?? retainage?.deadline ?? null }
+        // A row that waits on an approval is one of the three papers, never a release.
+        return { kind: r.kind === 'release' ? ('affidavit' as const) : r.kind, label: r.title, itemId: notice?.item?.id ?? affidavit?.item?.id ?? retainage?.item?.id ?? null, dueYmd: notice?.earliestDeadline ?? affidavit?.deadline ?? retainage?.deadline ?? null }
       }),
       ...signWaits.map((e) => ({ kind: 'signature' as const, label: jobLabel(data.jobsById[e.jobId], e.jobId), itemId: e.item?.id ?? null, dueYmd: e.earliestDeadline ?? null })),
     ])
