@@ -8,7 +8,7 @@
  * The signed file has its own gate (`open-contract-form-pdf`, `_shared/contractFormPdfGate.ts`), and the window says
  * who it opens for.
  */
-import { formatDenverCalendarDayWithYear, formatDenverTimeOnly } from '../../utils/dateUtils'
+import { formatDenverCalendarDayWithYear, formatDenverTimeOnly, formatWorkDateYmdFriendly } from '../../utils/dateUtils'
 import { paperSiteNote, type DevelopmentNames } from '../addresses/paperSite'
 import { val } from '../valuesInPlace'
 
@@ -53,6 +53,39 @@ export function signedRecordWitnessLine(input: { witnessedAt?: string | null; wi
   const when = `${val('day', formatDenverCalendarDayWithYear(ms))} at ${val('time', formatDenverTimeOnly(ms))}`
   const name = (input.witnessName ?? '').replace(/\s+/g, ' ').trim()
   return name ? `${val('name', name)} saw it signed, ${when}.` : `Seen signed, ${when}.`
+}
+
+/**
+ * When the signer agreed, for the record's **Signed:** (finding 788, punch list #482): `Nov 30, 2026 at 2:16 PM`, the
+ * day in the app's own words and the time to the minute, on the company's clock. The record drew it through the
+ * device's own format, a date with slashes and the seconds. The day carries its year, since a record is read long
+ * after. '' for a time that does not read, and the record then draws no **Signed:**.
+ */
+export function signedRecordSignedWhen(consentedAt: string | null | undefined): string {
+  const ms = consentedAt ? Date.parse(consentedAt) : NaN
+  if (Number.isNaN(ms)) return ''
+  return `${formatDenverCalendarDayWithYear(ms)} at ${formatDenverTimeOnly(ms)}`
+}
+
+/**
+ * The day a paper was recorded as signed, for the record's **Recorded:** (finding 788): `Nov 30, 2026`. The paper
+ * keeps a calendar day there and no time (`person_contract_documents.signed_at` is a date). Read as a moment it is
+ * midnight in London, which the record drew as the evening of the day before with a time nobody recorded. A plain
+ * day is written from its own parts and says no time. A full moment, should one ever be kept, gives its day on the
+ * company's clock. '' for a day that does not read.
+ */
+export function signedRecordRecordedDay(signedAt: string | null | undefined): string {
+  const raw = (signedAt ?? '').trim()
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  if (day) {
+    const month = Number(day[2])
+    const date = Number(day[3])
+    // Day 0 of the next month is this month's last day.
+    if (month < 1 || month > 12 || date < 1 || date > new Date(Number(day[1]), month, 0).getDate()) return ''
+    return formatWorkDateYmdFriendly(raw)
+  }
+  const ms = raw ? Date.parse(raw) : NaN
+  return Number.isNaN(ms) ? '' : formatDenverCalendarDayWithYear(ms)
 }
 
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */

@@ -97,7 +97,7 @@ The line goes away by itself three days after the code ended. There is nothing t
 
 ## Say that you saw them sign
 
-Each signed line has its own press, **I saw them sign**. Press it on the line of each person you watched sign.
+Each signed line has its own press. It names the person, such as **I saw Lena Park sign**. Press it on the line of each person you watched sign.
 
 Did you watch everyone sign? Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
 
