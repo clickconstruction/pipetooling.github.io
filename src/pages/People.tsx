@@ -2083,6 +2083,7 @@ export default function People() {
           authUserId={authUser?.id ?? null}
           showToast={showToast}
           headerSlot={payrollHeaderSlot}
+          archived={archivedRoster}
         />
       )}
 

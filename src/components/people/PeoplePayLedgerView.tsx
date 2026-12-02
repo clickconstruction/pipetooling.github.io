@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -14,6 +14,7 @@ import {
   type LedgerOffset,
   type PersonLedger,
   type RosterGroup,
+  type RosterRow,
 } from '../../lib/people/personLedger'
 import {
   allocateOldestFirst,
@@ -35,6 +36,8 @@ import { payWeekCounts } from '../../lib/people/payCountingStart'
 import { usePayCountingStart } from '../../hooks/usePayCountingStart'
 import { PayBalancesHeaderBits } from './PayBalancesHeaderBits'
 import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
+import { NO_ARCHIVED_ROSTER, type ArchivedRoster } from '../../lib/people/rosterPeople'
+import { archivedFoldOpen, payLedgerArchivedRule, readArchivedFoldOpen, splitByArchived, writeArchivedFoldOpen } from '../../lib/people/payLedgerArchived'
 import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { sumPayStubAdditionalAmounts, type PayStubAdditionalLineRow, type PayStubDeductionRow } from '../../lib/payStubDeductions'
@@ -87,6 +90,12 @@ export type PeoplePayLedgerViewProps = {
    * Null while the page has not drawn the line yet. Left out, the view draws the line itself.
    */
   headerSlot?: HTMLElement | null
+  /**
+   * Who is archived (`buildArchivedRoster`, from `roster_people`), as the Offsets tab is handed it. Their rows
+   * stand under the *Archived users* fold, and the list over it is the people who work here (punch list #470).
+   * Left out, nobody is archived and the page is one list.
+   */
+  archived?: ArchivedRoster
 }
 
 const money = (n: number) => `$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -148,6 +157,10 @@ const BTN_PRIMARY: CSSProperties = { ...BTN, background: '#2563eb', borderColor:
 const BTN_LINK: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer' }
 /** The header's own line, for a screen that hands in no place beside the switch. */
 const HEADER_LINE: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginBottom: '0.4rem' }
+/** The fold the archived people stand under: a dashed box, as the card's drawing has it (punch list #470). */
+const ARCHIVED_FOLD: CSSProperties = { display: 'block', width: '100%', textAlign: 'left', fontFamily: 'inherit', border: '1px dashed var(--border-strong)', background: 'var(--bg-subtle)', borderRadius: 8, padding: '0.4rem 0.55rem', marginTop: '0.6rem', cursor: 'pointer' }
+/** An offset as this view reads it: with the person's id, which says who is archived before the name does. */
+type LedgerOffsetWithPerson = LedgerOffset & { person_id: string | null }
 const CHIP = (on: boolean): CSSProperties => ({ font: 'inherit', fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: 999, border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`, boxShadow: on ? 'inset 0 0 0 1px var(--text-link)' : 'none', background: on ? 'var(--bg-muted)' : 'transparent', color: on ? 'var(--text-strong)' : 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap' })
 
 function Meter({ r }: { r: OpenReportRow }) {
@@ -164,12 +177,12 @@ function StatePill({ r }: { r: OpenReportRow }) {
   return <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 700, padding: '1px 7px', borderRadius: 999, whiteSpace: 'nowrap', background: s.bg, color: s.fg, border: s.border }}><MoneyText text={stateLabel(r)} /></span>
 }
 
-export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId, onViewStub, onRecordPayment, onError, loadPayStubs, loadUnreportedWeeks, onGenerateReport, authUserId = null, showToast, headerSlot }: PeoplePayLedgerViewProps) {
+export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId, onViewStub, onRecordPayment, onError, loadPayStubs, loadUnreportedWeeks, onGenerateReport, authUserId = null, showToast, headerSlot, archived = NO_ARCHIVED_ROSTER }: PeoplePayLedgerViewProps) {
   const isMobile = useIsMobile()
   const nowYear = new Date().getFullYear()
   const [searchParams, setSearchParams] = useSearchParams()
   const { start: countFrom, canChange: canChangeCountFrom } = usePayCountingStart()
-  const [offsets, setOffsets] = useState<LedgerOffset[] | null>(null)
+  const [offsets, setOffsets] = useState<LedgerOffsetWithPerson[] | null>(null)
   const [stubsLoaded, setStubsLoaded] = useState(false)
   const [rosterFilter, setRosterFilter] = useState<'all' | RosterGroup>('all')
   const [search, setSearch] = useState('')
@@ -192,14 +205,15 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   /** The settle line's Record one payment, oldest first… modal (v2.3693). */
   const [splitModalOpen, setSplitModalOpen] = useState(false)
   const confirmDialog = useConfirmDialog()
+  const archivedListId = useId()
 
   const loadOffsets = useCallback(async () => {
     try {
       const data = await withSupabaseRetry(
-        async () => supabase.from('person_offsets').select('id, person_name, type, amount, occurred_date, description, pay_stub_id').order('occurred_date', { ascending: true }),
+        async () => supabase.from('person_offsets').select('id, person_name, person_id, type, amount, occurred_date, description, pay_stub_id').order('occurred_date', { ascending: true }),
         'load person offsets for the payroll ledger',
       )
-      setOffsets((data ?? []) as LedgerOffset[])
+      setOffsets((data ?? []) as LedgerOffsetWithPerson[])
     } catch (e) {
       onError(formatErrorMessage(e, 'Could not load offsets'))
       setOffsets([])
@@ -250,14 +264,14 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     return m
   }, [ledgers, stubsByKey, payStubPaymentsByStubId])
   const roster = useMemo(() => {
-    const r = buildPeopleLedgerRoster(ledgers, moneyWhole)
+    const r = buildPeopleLedgerRoster(ledgers, moneyWhole, payLedgerArchivedRule(archived, (offsets ?? []).map((o) => ({ name: o.person_name, person_id: o.person_id }))))
     for (const row of r.rows) {
       const o = openByKey.get(row.key)
       const l = ledgerByKey.get(row.key)
       if (o && l) row.caption = openReportsCaption({ rows: o.rows, offsets: o.offs, unreportedCount: (unreportedByKey[row.key] ?? []).filter((u) => payWeekCounts(u.weekEnd, countFrom)).length, stubCount: l.counts.stubs, money: moneyWhole })
     }
     return r
-  }, [ledgers, openByKey, ledgerByKey, unreportedByKey, countFrom])
+  }, [ledgers, openByKey, ledgerByKey, unreportedByKey, countFrom, archived, offsets])
 
   const selectedKey = searchParams.get('person') ? personKey(searchParams.get('person') ?? '') : null
   const selected: PersonLedger | null = selectedKey ? (ledgerByKey.get(selectedKey) ?? null) : null
@@ -314,6 +328,21 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   }, [selectedKey])
 
   const rosterRows = roster.rows.filter((r) => (rosterFilter === 'all' || r.group === rosterFilter) && (!search.trim() || r.name.toLowerCase().includes(search.trim().toLowerCase())))
+  /** The list over the fold is the people who work here; the archived stand under it (punch list #470). */
+  const rosterSets = splitByArchived(rosterRows)
+  /** A press opens and shuts the fold and this device remembers it. A search that finds someone inside opens it too. */
+  const [archivedPressedOpen, setArchivedPressedOpen] = useState(() => readArchivedFoldOpen(typeof localStorage === 'undefined' ? null : localStorage))
+  const archivedOpen = archivedFoldOpen({ pressedOpen: archivedPressedOpen, searching: search.trim() !== '', matches: rosterSets.archived.length })
+  const toggleArchived = () => {
+    const next = !archivedOpen
+    setArchivedPressedOpen(next)
+    writeArchivedFoldOpen(typeof localStorage === 'undefined' ? null : localStorage, next)
+  }
+  // A link or a press that lands on an archived person opens the fold on them. The device's memory is not changed.
+  const selectedArchived = selectedKey != null && roster.rows.some((r) => r.archived && r.key === selectedKey)
+  useEffect(() => {
+    if (selectedArchived) setArchivedPressedOpen(true)
+  }, [selectedKey, selectedArchived])
 
   const toggleExpanded = (stubId: string) =>
     setExpanded((prev) => {
@@ -513,26 +542,61 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   }
 
   // ── Panels ──
+  /** The three groups of a set of rows, We owe, Owes us and Even: the list over the fold and the list inside it. */
+  const rosterGroups = (set: RosterRow[]) =>
+    (['owe', 'owed', 'even'] as RosterGroup[]).map((g) => {
+      const rows = set.filter((r) => r.group === g)
+      if (rows.length === 0) return null
+      return (
+        <Fragment key={g}>
+          <div style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, margin: '0.6rem 0.3rem 0.15rem' }}>
+            {g === 'owe' ? 'We owe' : g === 'owed' ? 'Owes us' : 'Even'}
+          </div>
+          {rows.map((r) => {
+            const sel = r.key === selectedKey
+            const o = openByKey.get(r.key)
+            return (
+              <button key={r.key} type="button" onClick={() => select(r.key)} aria-pressed={sel} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.1rem 0.6rem', width: '100%', textAlign: 'left', font: 'inherit', padding: '0.45rem 0.5rem', borderRadius: 8, border: 'none', borderBottom: sel ? '1px solid transparent' : '1px solid var(--border)', background: sel ? 'var(--bg-muted)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.85rem', minWidth: 0 }}>{r.name}</span>
+                <span style={{ textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 800, fontSize: '0.85rem', color: balanceColor(r.balance) }}><SignedBalanceSC n={r.balance} /></span>
+                <span title={r.caption} style={{ fontSize: '0.68rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{r.caption}</span>
+                <span style={{ fontSize: '0.64rem', color: 'var(--text-muted)', textAlign: 'right' }}>{r.lastPostingDate ? shortDate(r.lastPostingDate, nowYear) : ''}</span>
+                {o && o.rows.length > 0 ? (
+                  <span aria-hidden style={{ gridColumn: '1 / -1', display: 'flex', gap: 2, height: 4, marginTop: 2 }}>
+                    {o.rows.map((x) => (
+                      <span key={x.stubId} style={{ flex: 1, borderRadius: 2, position: 'relative', overflow: 'hidden', background: x.state === 'unpaid' ? 'transparent' : 'var(--border)', boxShadow: x.state === 'unpaid' ? 'inset 0 0 0 1px var(--border-strong)' : 'none' }}>
+                        <span style={{ position: 'absolute', inset: 0, width: x.state === 'overpaid' ? '100%' : `${Math.max(0, Math.min(100, Math.round((x.paid / (x.net || 1)) * 100)))}%`, background: METER_FILL[x.state] }} />
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+        </Fragment>
+      )
+    })
+
   const rosterPanel = (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '0.75rem 0.85rem', alignSelf: 'start', position: isMobile ? undefined : 'sticky', top: isMobile ? undefined : '0.5rem', maxHeight: isMobile ? undefined : 'calc(100vh - 1rem)', overflowY: isMobile ? undefined : 'auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem', marginBottom: '0.3rem' }}>
-        <b style={{ fontSize: '0.95rem' }}>Balances</b>
-        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{roster.rows.length} people</span>
+        <b style={{ fontSize: '0.95rem' }}>Working here</b>
+        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{roster.working.count} {roster.working.count === 1 ? 'person' : 'people'}</span>
       </div>
       {/* Two centered lines (owner's ask): one for each direction; the even count lives on its chip below. */}
       <p style={{ margin: '0 0 0.6rem', fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.45, textAlign: 'center' }}>
-        We owe <b style={{ color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.totals.oweAmount} /></b> across {roster.totals.oweCount}
+        We owe <b style={{ color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.working.oweAmount} /></b> across {roster.working.oweCount}
         <br />
-        owed to us <b style={{ color: 'var(--text-red-600)', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.totals.owedAmount} /></b> across {roster.totals.owedCount}
+        owed to us <b style={{ color: 'var(--text-red-600)', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.working.owedAmount} /></b> across {roster.working.owedCount}
       </p>
       {/* One centered line on purpose: the roster column is 300px, and four chips at the old padding/gap wrapped the last one. */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: '0.25rem', flexWrap: 'nowrap', marginBottom: '0.55rem' }}>
         {(
           [
-            ['all', `All ${roster.rows.length}`],
-            ['owe', `We owe ${roster.totals.oweCount}`],
-            ['owed', `Owes us ${roster.totals.owedCount}`],
-            ['even', `Even ${roster.totals.evenCount}`],
+            ['all', `All ${roster.working.count}`],
+            ['owe', `We owe ${roster.working.oweCount}`],
+            ['owed', `Owes us ${roster.working.owedCount}`],
+            ['even', `Even ${roster.working.evenCount}`],
           ] as const
         ).map(([v, label]) => (
           <button key={v} type="button" onClick={() => setRosterFilter(v)} aria-pressed={rosterFilter === v} style={{ ...CHIP(rosterFilter === v), padding: '0.15rem 0.4rem' }}>
@@ -546,38 +610,29 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
       ) : rosterRows.length === 0 ? (
         <EmptyState compact {...payLedgerRosterEmptyWords({ query: search, filtered: rosterFilter !== 'all', clearSearch: () => setSearch(''), showAll: () => setRosterFilter('all') })} />
       ) : (
-        (['owe', 'owed', 'even'] as RosterGroup[]).map((g) => {
-          const rows = rosterRows.filter((r) => r.group === g)
-          if (rows.length === 0) return null
-          return (
-            <Fragment key={g}>
-              <div style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, margin: '0.6rem 0.3rem 0.15rem' }}>
-                {g === 'owe' ? 'We owe' : g === 'owed' ? 'Owes us' : 'Even'}
-              </div>
-              {rows.map((r) => {
-                const sel = r.key === selectedKey
-                const o = openByKey.get(r.key)
-                return (
-                  <button key={r.key} type="button" onClick={() => select(r.key)} aria-pressed={sel} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.1rem 0.6rem', width: '100%', textAlign: 'left', font: 'inherit', padding: '0.45rem 0.5rem', borderRadius: 8, border: 'none', borderBottom: sel ? '1px solid transparent' : '1px solid var(--border)', background: sel ? 'var(--bg-muted)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.85rem', minWidth: 0 }}>{r.name}</span>
-                    <span style={{ textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 800, fontSize: '0.85rem', color: balanceColor(r.balance) }}><SignedBalanceSC n={r.balance} /></span>
-                    <span title={r.caption} style={{ fontSize: '0.68rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{r.caption}</span>
-                    <span style={{ fontSize: '0.64rem', color: 'var(--text-muted)', textAlign: 'right' }}>{r.lastPostingDate ? shortDate(r.lastPostingDate, nowYear) : ''}</span>
-                    {o && o.rows.length > 0 ? (
-                      <span aria-hidden style={{ gridColumn: '1 / -1', display: 'flex', gap: 2, height: 4, marginTop: 2 }}>
-                        {o.rows.map((x) => (
-                          <span key={x.stubId} style={{ flex: 1, borderRadius: 2, position: 'relative', overflow: 'hidden', background: x.state === 'unpaid' ? 'transparent' : 'var(--border)', boxShadow: x.state === 'unpaid' ? 'inset 0 0 0 1px var(--border-strong)' : 'none' }}>
-                            <span style={{ position: 'absolute', inset: 0, width: x.state === 'overpaid' ? '100%' : `${Math.max(0, Math.min(100, Math.round((x.paid / (x.net || 1)) * 100)))}%`, background: METER_FILL[x.state] }} />
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </Fragment>
-          )
-        })
+        <>
+          {rosterGroups(rosterSets.working)}
+          {rosterSets.archived.length > 0 ? (
+            <div data-archived-fold>
+              <button type="button" onClick={toggleArchived} aria-expanded={archivedOpen} aria-controls={archivedOpen ? archivedListId : undefined} style={ARCHIVED_FOLD}>
+                <b style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: 'var(--text)' }}>
+                  <span aria-hidden="true" style={{ display: 'inline-block', transform: archivedOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.1s' }}>›</span>
+                  Archived users · {roster.archived.count}
+                </b>
+                <span style={{ display: 'block', marginTop: '0.15rem', fontSize: '0.72rem', lineHeight: 1.45, color: 'var(--text-muted)' }}>
+                  We owe <b style={{ color: '#16a34a', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.archived.oweAmount} /></b> across {roster.archived.oweCount}
+                  {' · '}owed to us <b style={{ color: 'var(--text-red-600)', fontVariantNumeric: 'tabular-nums' }}><MoneySC n={roster.archived.owedAmount} /></b> across {roster.archived.owedCount}
+                  {' · '}{roster.archived.evenCount} even
+                </span>
+              </button>
+              {archivedOpen ? (
+                <div id={archivedListId} data-archived-rows style={{ opacity: 0.78 }}>
+                  {rosterGroups(rosterSets.archived)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   )
