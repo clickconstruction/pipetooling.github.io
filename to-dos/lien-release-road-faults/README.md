@@ -1,0 +1,181 @@
+---
+name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
+number: 479
+group: ready
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · five mends are in open PRs, none on main yet · fourteen steps are left, none started
+summary: >
+  The owner asked for help releasing a paid lien and printing its release, and for every bug on
+  the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
+  A walk on a ZZ Test lien saw four of them live. Seven more were found on the same road, three
+  of them by that walk. This card lists all of them: what a person sees, how sure the finding is,
+  whether it is mended and by which PR. What is left is cut into fourteen steps, one PR each,
+  the most serious first. Two can mislead on a real lien today. On a job with two liens the
+  county's stamp can land on the wrong release. And a release that is only saved already reads
+  Released.
+next: Step 1, findings 808 and 813. Every door to the Release of record tab names the lien, so the county's stamp lands on the release it was pressed for.
+ask: owner · decide · Three picks are on the card. May a saved release be corrected before the county's day is kept?
+size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: all fourteen
+blocker: Steps 1, 2, 5, 6 and 10 to 14 have none. Step 3 waits on PR #10639. Steps 4 and 7 wait on the owner's picks. Step 8 owes a migration. Step 9 is built after card #477.
+opinion: build — steps 1 and 2 first. They are the two that can mislead on a real lien, and a release cannot be taken back once the county records it.
+mockup: not required — each step mends a press, a line or a guard on a screen that is already drawn. A step that redraws a screen draws it then.
+---
+
+# The release road: the faults, and the ones left to mend (#479)
+
+No name, job, check, date or figure on this card is from a real lien.
+
+## The ask, in the owner's words
+
+On 2026-12-02 (UTC), relayed by the managing session of run 17:
+
+> we want to release and print a release to file and you should help me do this and find any and all
+> bugs along the way
+
+## How the faults were found
+
+- **A read of the code.** A reader thread of the Lien desk lane read the road on `main` at
+  `c7cdafa95c`. It changed nothing and touched no row. It found fourteen faults, numbered 808 to
+  821. None of the fourteen was seen in a browser by that read.
+- **A walk.** A walker then took one ZZ Test lien down the whole road on the live site and undid
+  it. It saw 804, 809 and 810 live, and the line of 816. It found 825, 826 and 827.
+- **How sure.** The table says *seen* for a fault met on the screen, *read* for one read in the
+  code, and *plausible* for one that follows from the code and was not made to happen.
+
+## The road
+
+A filed lien's release is made on the Lien window's **Release of record** tab. The presses are
+**Print for notarization**, **Download PDF** and **Save release record**. After the county records
+the paper, its day and number go in **The county's stamp**. The Lien desk's **Payoffs** walks the
+same lien through its stops, and the Board and To do show where it stands.
+
+## The fourteen faults of the read
+
+State is as read on GitHub on 2026-12-02 at 14:34 UTC.
+
+| # | What a person sees | Sure | State |
+| --- | --- | --- | --- |
+| 808 | A job has two filed liens, each with a saved release. **Record the county's stamp ›** on the second lien's Payoffs row opens the tab on the first lien. The day and the number are kept on the wrong release. | read | Not started. Step 1. |
+| 809 | A release that is only saved reads *Released* in five places. They are the window's head, its suit stop, the stop's window, the desk's path and the Accounts Receivable chip. The day its row was made stands in for the county's day. The tab, Payoffs and the Board still say it waits for the county. The chip also shows the lien's own number as the release's. On a job with two liens, one release makes the whole job read released. | seen | Not started. Step 2. |
+| 810 | A job has nothing open and no payment. It reads *The bills read paid. The release is owed.* A filed lien whose bill goes back to draft is one such job. The tab then prints a paper that swears payment as of today. | seen | Decided on card #477, call 2. Not built. Not a step here. |
+| 811 | **Payment / satisfaction date** is not checked. Cleared, the paper prints *as of —*. A day still to come is taken. A day before the lien was filed is taken. The date is set once, from the window's kept copy of the job. So it can show today while the money line shows the real day. | read | Mended in part by PR #10639, open and held behind #10636. It stops an empty day and a day still to come. The rest is step 3. |
+| 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Not started. Step 4. |
+| 813 | A job has two liens. Keeping **Recorded on** throws the tab onto the other lien before **Instrument number** is typed. | read | Not started. Step 1, with 808. |
+| 814 | A release is saved and the county has not recorded it. The job's bills owe again. The tab still says *Sign it before a notary. Then record it at the county.* Its print is live. Payoffs and the day's run hold the same release. | read | Not started. Step 5. |
+| 815 | **Download PDF** files no copy. Neither press marks the release as printed for the notary. When a check then comes back, the app says no release has left the office. The day's run prints it again. | read | Not started. Step 6. |
+| 816 | Voiding a filed affidavit that has a release leaves the release with no lien. Payoffs, the Board and the tab offer a second release, and the head still says released. Under **Filings on this job** a release's line names no lien, number or day, so two cannot be told apart. A release the county recorded voids with the same two presses and no words. | read, its line seen | Not started. Step 7. |
+| 817 | Around the reload after **Save release record** a second release row can be written. Nothing in the database ties one release to one lien. A reload that fails draws *No recorded lien on this job*. | plausible | Not started. Step 8. |
+| 818 | The desk's path is never told that a release waits on a check. It says *Paid — file the release of record.* with **File the release ›** while the tab's presses are dead. The Board keeps one chip a job in a bin. So on a job with two liens **Make N release ›** can leave one out. | read | Not started. Step 9. |
+| 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Not started. Step 10. |
+| 820 | **Go to the affidavit ›** does nothing a person can see when the **Lien affidavit** tab is already picked. It is the same dead press as 804. | read | Not started. Step 11. |
+| 821 | The stamp box says the stamped copy is saved on the release's line. That line takes a typed Drive link only. The scan press is drawn for a filed affidavit alone. | read | Not started. Step 12. |
+
+## Found on the same road
+
+| # | What a person sees | Sure | State |
+| --- | --- | --- | --- |
+| 776 | On the Board, a chip's card names a suit day in another year with no year. | seen | PR #10641, in the merge queue. |
+| 803 | In the Lien window, scrolling the paper folds the steps and the paper leaps. | seen | PR #10637, open. Its looks passed. It is held behind #10636. |
+| 804 | **Go to the release of record ›** only picks the tab, and a second press changes nothing. **Save release record** sat cut off at the window's bottom edge. | seen | PR #10636, in the merge queue. |
+| 824 | The bin *Paid awaiting release* counts liens. Its press leaves no To do row for a paid lien that owes its release. | seen | PR #10623, open and held behind two others. It is step 6 of card #472. |
+| 825 | On a job with no property facts, the paper's owner and property description are blank lines. The tab says nothing before **Save release record** takes it. | seen | Not started. Step 13. |
+| 826 | A lien was filed and then released. It never had a To do row, while the Board and Payoffs showed it. | seen | PR #10623 adds the rows. Check this case on the live site once it lands. |
+| 827 | A link that opens the Lien window on a job took about nine seconds to draw the window. | seen | Not started. Step 14. |
+
+Findings 822 and 823 are faults of the desk's Board and To do, not of the road. They are in the
+Lien desk lane's note of run 17 and are not on this card.
+
+## What other cards already hold
+
+- **Card #477**, *Lien release: what opens it once a payment is in* (PR #10644, in the merge
+  queue). It holds what opens the three presses, the wait on a check, the override and its
+  prompt. It also holds 810's mend: a job with no payment stops reading paid.
+- **Card #472**, [*Lien desk Board: the flow after a lien is filed*](../lien-desk-board-flow-after-filing/README.md).
+  Its step 6 is the two To do rows of 824 and 826. Its steps 7 and 8 are the lapsed lien's answer
+  and the counsel row.
+
+## Until these are mended: releasing a lien on a job with one lien
+
+- Check **Payment / satisfaction date** before printing. It is the day the paper swears to.
+- Print and save the same paper. Save before the paper is signed, and change nothing between.
+- A print before the save files a copy on the job. Each print press files another.
+- After **Save release record** the head reads *Released* at once. The county's day is still
+  owed in **The county's stamp**.
+
+## The steps left, one PR each
+
+1. **Every door to the tab names the lien (M). 808 and 813.** A press made on one lien opens the
+   tab on that lien. The tab stays on it after **Recorded on** is kept. The doors are in Payoffs,
+   the day's run, the desk's page and the tabs themselves.
+2. **Saved is not released (M). 809.** One reading says where a release stands: saved, or
+   recorded with the county's day. The five places read it. The chip shows the release's own
+   number. On a job with two liens each lien reads for itself.
+3. **The rest of the payment date (S). 811.** After #10639 is on `main`. The date follows the
+   payment's own day, not the window's kept copy. A day before the lien was filed waits on call 3.
+4. **A saved release, and the paper that was printed (S). 812.** Waits on call 1. At the least,
+   the tab says before the save that a saved release cannot be changed. It also says when the
+   facts on the screen differ from the last printed copy.
+5. **Bills that owe again hold the print (S). 814.** The tab reads the same hold as Payoffs and
+   the run, and says why.
+6. **A download is a copy, and a print is marked (S). 815.** **Download PDF** files a copy as the
+   print does. Either press marks the release as out for the notary.
+7. **Voids that leave nothing behind (M). 816.** Waits on call 2. A release's line under
+   **Filings on this job** names its lien, its number and its day. Voiding a release the county
+   recorded takes words.
+8. **One release a lien (M). 817.** The save is guarded in the client. A rule in the database
+   ties one live release to one lien. This step is a migration and owes a push.
+9. **The desk's path knows the wait, and one chip a lien (S). 818.** Built after card #477, since
+   that card changes what opens the presses.
+10. **Keeping one fact writes one fact (S). 819.** The write reads the row fresh, or merges in the
+    database. If it merges in the database it owes a push.
+11. **Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
+12. **The release's line takes a scan (S). 821.** Or the stamp box's words say a link.
+13. **Missing property facts are named before the save (S). 825.**
+14. **The slow link (S). 827.** Measure what the nine seconds are first. Then mend what the
+    measure shows.
+
+## The calls left open
+
+| # | Question | Your pick | The other way |
+| --- | --- | --- | --- |
+| 1 | May a saved release be corrected in place? | **Yes, until the county's day is kept.** After that it is the county's record. | Never. Keep void and make again, and say so on the tab. |
+| 2 | What happens when a person voids an affidavit that has a live release? | **The void is refused, with words that say to void the release first.** | Both are voided in one press, the release first. |
+| 3 | A payment day before the day the lien was filed: refused, or asked about? | **Asked once, then taken.** The app counts days and does not judge the law. | Refused, with the reason under the date. |
+
+## Where each lives
+
+Files and lines are `main`'s at `c7cdafa95c`. Read them again before a step: five PRs on these
+files land first.
+
+| # | Where |
+| --- | --- |
+| 808 | `LienPayoffs.tsx:298`, `:479` · `LienRunReleases.tsx:181` · `LienDeskPage.tsx:371`, `:430` · `LienFilingTabs.tsx:231`, `:261` · `lienReleaseOfRecord.ts:85-87` |
+| 809 | `lienTimelineDesk.ts:262`, `:300`, `:431`, `:452` · `lienTimeline.ts:628-629`, `:643-644`, `:693-694` · `LienInstrumentsModal.tsx:1012-1013` · `lienArChip.ts:373-376` |
+| 810 | `lienReleaseOfRecord.ts:143-144` · `lienPayoff.ts:331`, `:351` · `lienBilledOpen.ts:31-41` · `lienInPlace.ts:127-131` |
+| 811 | `LienFilingTabs.tsx:229`, `:909-921`, `:1802` · `demandDate.ts:8` · `lienFilingDocuments.ts:1235` |
+| 812 | `LienFilingTabs.tsx:446-448`, `:1728-1768`, `:1805-1814` |
+| 813 | `lienReleaseOfRecord.ts:86` · `LienFilingTabs.tsx:261`, `:924-930` |
+| 814 | `LienFilingTabs.tsx:1728-1767` · `lienReleaseRun.ts:138-140` · `lienPayoff.ts:307-312` |
+| 815 | `LienFilingTabs.tsx:737`, `:748-766` · `payoffReturned.ts:224-228`, `:247-249` · `lienReleaseFacts.ts:119` · `LienRunReleases.tsx:114` |
+| 816 | `LienFilingTabs.tsx:1010-1028`, `:1094-1099` · `lienFilingVoidIo.ts:39-48` · `lienPayoff.ts:205-211` |
+| 817 | `LienFilingTabs.tsx:768-791`, `:910` · `LienInstrumentsModal.tsx:339-354` |
+| 818 | `lienTimelineDesk.ts:286-305` · `lienNextAct.ts:99-100` · `lienInPlace.ts:146-149`, `:160-164` |
+| 819 | `LienFilingTabs.tsx:924-927` · `lienReleaseOfRecord.ts:229-234` · `lienReleaseRunIo.ts:72` · `LienPayoffs.tsx:144` |
+| 820 | `LienInstrumentsModal.tsx`, the next step's press · `lienWindowNextStep.ts` |
+| 821 | `LienFilingTabs.tsx:1118` |
+
+## How to verify
+
+- **Made-up data first.** A harness page draws the real window over invented rows, with no
+  sign-in and no live row. The looks of #10637 were made that way.
+- **A ZZ Test lien for the live look.** One ZZ Test job, and for steps 1, 2 and 9 a ZZ Test job
+  with two filed liens. Every row is voided before the look ends, the release before its
+  affidavit.
+- **A real lien is read only.** No walker presses a write on one.
+- **Step 8** is proved on the SQL bed before its push. After the push, a second save on a ZZ
+  Test lien is refused.
+
+## Where it stands
+
+Written on 2026-12-02 (UTC). Of the fourteen faults of the read, one is mended in part by an open
+PR and one is decided on card #477. Of the seven neighbours, five are in four open PRs. None of
+those PRs is on `main` yet. Nothing on this card is started.
