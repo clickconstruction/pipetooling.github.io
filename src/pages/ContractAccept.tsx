@@ -24,9 +24,9 @@ import { ValueLine, ValueLines, WorkedOutValue } from '../components/valuesInPla
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry } from '../utils/errorHandling'
-import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords } from '../lib/contractAcceptLink'
+import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords, contractLinkOfficePhone } from '../lib/contractAcceptLink'
 import { showsUnfilledBlank } from '../lib/contracts/plainPaperBlanks'
-import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
+import { deadLinkCall, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { sendOnceMore, signGoneWords } from '../lib/contractSignResend'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { CARD, HAIR, INK } from '../lib/portal/portalTheme'
@@ -122,6 +122,8 @@ export default function ContractAccept() {
   const [error, setError] = useState<string | null>(null)
   /** A load or a signature that failed, as kept (v2.5965): its class or the function's own known sentence, never other server text. */
   const [failure, setFailure] = useState<{ cause: PortalFailureCause; from: 'load' | 'sign' } | null>(null)
+  /** The office's number, when a link that no longer works answered with it: the page offers **Call the office**. */
+  const [deadLinkPhone, setDeadLinkPhone] = useState<string | null>(null)
   /** Bumped by Try again on a failed load: the paper reads again. */
   const [reloadKey, setReloadKey] = useState(0)
   /**
@@ -216,6 +218,7 @@ export default function ContractAccept() {
       setLoading(true)
       setError(null)
       setFailure(null)
+      setDeadLinkPhone(null)
       try {
         const res = await fetch(
           `${supabaseUrl}/functions/v1/get-contract-for-signer?token=${encodeURIComponent(token)}`,
@@ -252,8 +255,10 @@ export default function ContractAccept() {
         }
         if (!res.ok) {
           const own = contractLinkErrorWords(res.status, json.code)
-          if (own) setError(own)
-          else setFailure({ cause: portalFailureCause(res.status, json, 'open'), from: 'load' })
+          if (own) {
+            setError(own)
+            setDeadLinkPhone(contractLinkOfficePhone(res.status, json.code, json))
+          } else setFailure({ cause: portalFailureCause(res.status, json, 'open'), from: 'load' })
           setPayload(null)
           setLoading(false)
           return
@@ -520,7 +525,7 @@ export default function ContractAccept() {
           <div className="auth-public-landing__signin-box">
             <h1 style={{ fontSize: '1.25rem' }}>Contract</h1>
             <p style={{ color: 'var(--text-red-700)' }}>{error ?? loadFailed?.message}</p>
-            <PortalFailureNote failure={error ? null : loadFailed} doorsOnly onTryAgain={() => setReloadKey((n) => n + 1)} />
+            <PortalFailureNote failure={error ? deadLinkCall(deadLinkPhone) : loadFailed} doorsOnly onTryAgain={() => setReloadKey((n) => n + 1)} />
           </div>
         </div>
       </AuthPublicLandingLayout>

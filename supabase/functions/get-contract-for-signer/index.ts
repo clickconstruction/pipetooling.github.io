@@ -11,6 +11,7 @@ import { JOB_PAPER_NOT_READY, clausePaperFor, isJobPaperNotReady, isSettingsPape
 import { printedSiteAddress } from '../_shared/paperSitePrint.ts'
 import { blankSeal, paperBlanksFor } from '../_shared/paperBlankValues.ts'
 import { paperAsksReach } from '../_shared/signingCode.ts'
+import { officeMainLine } from '../_shared/officePhone.ts'
 
 const FORM_TEMPLATES_BUCKET = 'contract-form-templates'
 
@@ -82,7 +83,8 @@ serve(async (req) => {
       .maybeSingle()
 
     if (error || !row) {
-      return new Response(JSON.stringify({ error: 'Not found' }), {
+      // A link that no longer works names the office's number and nothing else (punch list #471, step 4).
+      return new Response(JSON.stringify({ error: 'Not found', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -151,7 +153,7 @@ serve(async (req) => {
     }
 
     if (r.status !== 'sent') {
-      return new Response(JSON.stringify({ error: 'Not available' }), {
+      return new Response(JSON.stringify({ error: 'Not available', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -159,7 +161,7 @@ serve(async (req) => {
 
     const exp = r.public_token_expires_at ? Date.parse(String(r.public_token_expires_at)) : NaN
     if (!Number.isNaN(exp) && exp < Date.now()) {
-      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired' }), {
+      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired', phone: await officeMainLine(admin) }), {
         status: 410,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })

@@ -4,7 +4,9 @@
  * top 215 points of a 667-point phone, so the paper's name started a third of the way down, and a tap made a tile
  * rise as if it were a press. The page now asks the layout for its compact band in every state, as the code's own
  * page does: on a phone the title is small and the tiles are gone, and a desk is as it was. The stylesheet does the
- * drawing, so this holds only that every state asks for it. Every name is made up.
+ * drawing, so this holds only that every state asks for it. Its last group holds what a link that no longer works
+ * offers under its words: the office's number, when the answer gives it (punch list #471, step 4). Every name and
+ * number is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -95,5 +97,37 @@ describe('the signing page wears the thin band on a phone (finding 685)', () => 
     const { container } = open()
     await screen.findByRole('heading', { name: 'Contract' })
     expect(compact(container)).toBe(true)
+  })
+})
+
+describe('a link that no longer works names somebody to ask (punch list #471, step 4, finding 684)', () => {
+  it('offers Call the office under its words when the answer gives the number', async () => {
+    answer = async () => new Response(JSON.stringify({ error: 'Not found', phone: '(555) 010-0199' }), { status: 404 })
+    open()
+    await screen.findByText('This link no longer works. A newer link may have replaced it. Ask the office for a new link.')
+    const call = screen.getByRole('link', { name: 'Call the office' })
+    expect(call.getAttribute('href')).toContain('5550100199')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('the same on an expired link', async () => {
+    answer = async () => new Response(JSON.stringify({ error: 'Link expired', code: 'expired', phone: '(555) 010-0199' }), { status: 410 })
+    open()
+    await screen.findByText('This link has expired. Ask the office for a new link.')
+    expect(screen.getByRole('link', { name: 'Call the office' })).toBeTruthy()
+  })
+
+  it('draws no press when the answer gives no number: a function older than the page', async () => {
+    answer = async () => new Response(JSON.stringify({ error: 'Not found' }), { status: 404 })
+    open()
+    await screen.findByText('This link no longer works. A newer link may have replaced it. Ask the office for a new link.')
+    expect(screen.queryByRole('link', { name: 'Call the office' })).toBeNull()
+  })
+
+  it('a paper that is not ready keeps its own sentence and gets no number', async () => {
+    answer = async () => new Response(JSON.stringify({ code: 'paper_not_ready', phone: '(555) 010-0199' }), { status: 409 })
+    open()
+    await screen.findByText('This paper is not ready to sign yet. Ask the office that sent it.')
+    expect(screen.queryByRole('link', { name: 'Call the office' })).toBeNull()
   })
 })

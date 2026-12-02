@@ -5,6 +5,7 @@ import { linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeAnsw
 import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
 import { randomCodeToken, randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
 import type { WalkUpBody } from '../_shared/signingCode.ts'
+import { withOfficePhoneWhenEnded } from '../_shared/officePhone.ts'
 
 /**
  * A signing code, opened by whoever scanned it (punch list #458, step 4). Public: the code's token is the only key,
@@ -16,7 +17,9 @@ import type { WalkUpBody } from '../_shared/signingCode.ts'
  *     walk-up's own signing link, on the paper they started off this code or a new one.
  *
  * A code that has ended, a token nobody made and a code whose maker may no longer show one all answer 410 `ended`,
- * which names no paper, no site and nobody. A code makes no more papers than its limit, counted in the database. The
+ * which names no paper, no site and nobody. It carries `phone`, the company's main line from Settings, so the page
+ * can offer **Call the office** (punch list #471, step 4; `_shared/officePhone.ts`). A code makes no more papers than
+ * its limit, counted in the database. The
  * same name with the same email or mobile on the same code is handed the paper it started, and another name is
  * another person. The rules are `_shared/signingCode.ts`.
  */
@@ -59,11 +62,11 @@ serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
     const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, codeToken: randomCodeToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
 
-    if (req.method === 'GET') return json(await readSigningCodeFacts(admin, deps, new URL(req.url).searchParams.get('token')))
+    if (req.method === 'GET') return json(await withOfficePhoneWhenEnded(admin, await readSigningCodeFacts(admin, deps, new URL(req.url).searchParams.get('token'))))
 
     const body = (await req.json().catch(() => ({}))) as WalkUpBody & { token?: unknown; public_origin?: unknown }
     const origin = linkOrigin(body.public_origin, Deno.env.get('ESTIMATE_PUBLIC_ORIGIN') ?? 'https://pipetooling.github.io')
-    return json(await openSigningCode(admin, deps, { token: body.token, body, origin }))
+    return json(await withOfficePhoneWhenEnded(admin, await openSigningCode(admin, deps, { token: body.token, body, origin })))
   } catch (e) {
     console.error(e)
     return json({ status: 500, body: { error: 'Internal error' } })

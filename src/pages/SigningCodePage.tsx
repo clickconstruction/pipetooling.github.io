@@ -6,7 +6,7 @@ import { SignerReachBox } from '../components/contracts/SignerReachBox'
 import { SignerSteps } from '../components/contracts/SignerPagePieces'
 import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from '../components/contracts/signerFieldStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
-import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
+import { deadLinkCall, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import {
   CODE_PAGE_WORDS,
   codeAnswer,
@@ -40,7 +40,8 @@ import { signingDeviceId } from '../lib/contracts/signingDevice'
  * asked there, after the paper is read (punch list #471, step 3).
  *
  * It names no site, no job and no customer: the function tells it only our company, who shows the code and the paper's
- * name. A code that does not work says *This code has ended* and nothing else. Opened on our own phone to hand over
+ * name. A code that does not work says *This code has ended* and offers **Call the office** when the answer gives the
+ * company's number (punch list #471, step 4), and nothing else. Opened on our own phone to hand over
  * (`&inperson=1`), it says whose device it is, carries the mark on to the signing page, and keeps where it came from so
  * the thank-you there can offer the next person this page again (finding 726).
  *
@@ -167,7 +168,7 @@ export default function SigningCodePage() {
         navigate(answer.path, { state: codeHandOver(name) })
         return
       }
-      if (answer.kind === 'ended') setLoad({ kind: 'ended' })
+      if (answer.kind === 'ended') setLoad(answer)
       else if (answer.kind === 'box' && answer.box === 'reach' && !reachAsked) {
         // A function older than this page: it asks where the copy goes here. The box shows, with nothing marked wrong.
         setReachAsked(true)
@@ -214,10 +215,14 @@ export default function SigningCodePage() {
   if (!load) return frame(<p role="status">{words.loading}</p>)
 
   if (load.kind === 'ended') {
+    // The office's number, when the answer gave it: somebody to ask once the person who showed the code has gone.
     return frame(
-      <div role="alert" data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.35rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{words.ended}</h1>
-        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{words.endedHint}</p>
+      <div style={{ display: 'grid', gap: '0.75rem' }}>
+        <div role="alert" data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.35rem' }}>
+          <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{words.ended}</h1>
+          <p style={{ margin: 0, color: 'var(--text-muted)' }}>{words.endedHint}</p>
+        </div>
+        <PortalFailureNote failure={deadLinkCall(load.phone, lang)} lang={lang} doorsOnly />
       </div>,
     )
   }

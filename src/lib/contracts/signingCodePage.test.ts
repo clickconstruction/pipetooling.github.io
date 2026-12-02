@@ -10,6 +10,7 @@ import {
   SIGNING_CODE_PATH,
   acceptPathOf,
   codeAnswer,
+  codeEnded,
   codeAskLine,
   codeBoxIsMarked,
   codeInPersonFromSearch,
@@ -71,6 +72,16 @@ describe('the first read', () => {
   it('lands on ended for a code that does not work, whatever the answer says', () => {
     expect(codeLoad(410, { code: 'ended', error: 'x' })).toEqual({ kind: 'ended' })
     expect(codeLoad(404, {})).toEqual({ kind: 'ended' })
+  })
+
+  it('keeps the office\u2019s number on ended when the answer gives one, and reads nothing else off it (punch list #471, step 4)', () => {
+    const phone = '(555) 010-0199'
+    expect(codeLoad(410, { code: 'ended', error: 'x', hint: 'y', phone, shown_by: 'Morgan Hale' })).toEqual({ kind: 'ended', phone })
+    expect(codeAnswer(410, { code: 'ended', phone }, false)).toEqual({ kind: 'ended', phone })
+    // An older function sends none: the landing is the bare one, with no phone key at all.
+    expect(Object.keys(codeLoad(410, { code: 'ended' }))).toEqual(['kind'])
+    expect(Object.keys(codeAnswer(410, { code: 'ended', phone: ' ' }, false))).toEqual(['kind'])
+    expect(codeEnded(null)).toEqual({ kind: 'ended' })
   })
 
   it('says the paper cannot be signed now, or to wait a minute', () => {

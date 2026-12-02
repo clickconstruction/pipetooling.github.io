@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONTRACT_LINK_EXPIRED_WORDS, CONTRACT_LINK_GONE_WORDS, CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords } from './contractAcceptLink'
+import { CONTRACT_LINK_EXPIRED_WORDS, CONTRACT_LINK_GONE_WORDS, CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords, contractLinkOfficePhone } from './contractAcceptLink'
 import { JOB_PAPER_NOT_READY } from '../../supabase/functions/_shared/clausePaper'
 import { plainWordsFailures } from './plainWords'
 
@@ -22,5 +22,17 @@ describe('the signing page’s words when its link does not load', () => {
     expect(contractLinkErrorWords(409, 'paper_not_ready')).toBe(CONTRACT_PAPER_NOT_READY_WORDS)
     expect(CONTRACT_PAPER_NOT_READY_WORDS).toBe(JOB_PAPER_NOT_READY)
     expect(plainWordsFailures(CONTRACT_PAPER_NOT_READY_WORDS)).toEqual([])
+  })
+
+  it('keeps the office\u2019s number off a dead or an expired link\u2019s answer, and off no other (punch list #471, step 4)', () => {
+    const phone = '(555) 010-0199'
+    expect(contractLinkOfficePhone(404, undefined, { error: 'Not found', phone })).toBe(phone)
+    expect(contractLinkOfficePhone(404, undefined, { error: 'Not available', phone })).toBe(phone)
+    expect(contractLinkOfficePhone(410, 'expired', { error: 'Link expired', code: 'expired', phone })).toBe(phone)
+    // An older function sends none, and the page then draws no press.
+    expect(contractLinkOfficePhone(404, undefined, { error: 'Not found' })).toBeNull()
+    expect(contractLinkOfficePhone(410, 'expired', { code: 'expired', phone: '  ' })).toBeNull()
+    expect(contractLinkOfficePhone(409, 'paper_not_ready', { code: 'paper_not_ready', phone })).toBeNull()
+    expect(contractLinkOfficePhone(500, null, { phone })).toBeNull()
   })
 })

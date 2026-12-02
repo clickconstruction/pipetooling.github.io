@@ -3,7 +3,8 @@
  * The page a signing code opens (punch list #458, step 5). Whoever scans a Leader's code lands here with no login:
  * the page says who shows the code and what they ask, takes a name and a company, and goes on to the signing page,
  * which asks where the signed copy goes (punch list #471, step 3). Only a function older than the page still asks an
- * email or a mobile here. A code that does not work says it has ended and nothing else. Every name here is made up.
+ * email or a mobile here. A code that does not work says it has ended, offers the office's
+ * number when the answer gives it, and nothing else. Every name and number here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -423,6 +424,39 @@ describe('a code that does not work', () => {
     expect(ended.textContent).toBe('This code has ended.Ask the person who showed it for a new one.')
     expect(screen.queryByTestId('signing-code-form')).toBeNull()
     expect(document.body.textContent ?? '').not.toMatch(/Morgan|secrecy/i)
+  })
+
+  it('offers Call the office when the answer gives the number, and still names no paper and nobody (punch list #471, step 4)', async () => {
+    readReply = { status: 410, json: { code: 'ended', error: 'This code has ended.', phone: '(555) 010-0199' } }
+    mount()
+    const ended = await screen.findByTestId('signing-code-ended')
+    // The ended words are the same words, and the press sits under them.
+    expect(ended.textContent).toBe('This code has ended.Ask the person who showed it for a new one.')
+    const call = screen.getByRole('link', { name: 'Call the office' })
+    expect(call.getAttribute('href')).toMatch(/^tel:\+?[0-9]+$/)
+    expect(call.getAttribute('href')).toContain('5550100199')
+    expect(ended.contains(call)).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(document.body.textContent ?? '').not.toMatch(/Morgan|secrecy/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Español' }))
+    expect(screen.getByRole('link', { name: 'Llamar a la oficina' })).toBeTruthy()
+  })
+
+  it('draws no press when the answer gives no number: a function older than the page', async () => {
+    readReply = { status: 410, json: { code: 'ended' } }
+    mount()
+    await screen.findByTestId('signing-code-ended')
+    expect(screen.queryByRole('link', { name: 'Call the office' })).toBeNull()
+  })
+
+  it('offers the call when the code ended while they typed, too', async () => {
+    openReply = { status: 410, json: { code: 'ended', phone: '(555) 010-0199' } }
+    mount()
+    await screen.findByTestId('signing-code-form')
+    type('Your full name', 'Lena Park')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    await screen.findByTestId('signing-code-ended')
+    expect(screen.getByRole('link', { name: 'Call the office' })).toBeTruthy()
   })
 
   it('says the same with no token in the address, and asks the function nothing', async () => {

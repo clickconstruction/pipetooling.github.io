@@ -135,6 +135,8 @@ Someone who already typed in keeps their own signing link for 14 days. Ending th
 
 A scan of a code that has ended reads *This code has ended*.
 
+That page offers **Call the office**. The number is the company's own, from Settings.
+
 One code makes 25 papers at the most. Show a new code for anyone after that.
 
 ## A code to print

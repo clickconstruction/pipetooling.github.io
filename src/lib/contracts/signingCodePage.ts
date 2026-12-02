@@ -12,6 +12,7 @@
  *
  * Pure: no React, no network. The calls are `signingCodePageIo.ts` and the page is `pages/SigningCodePage.tsx`.
  */
+import { refusalPhone } from '../portal/portalFailure'
 import { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_WORDS, signerReach, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
 
 export { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, signerReach, walkUpEntry }
@@ -321,10 +322,22 @@ export function codeInPersonLine(facts: CodePageFacts | null, lang: CodeLang): s
 }
 
 /**
+ * A code that has ended. It carries the office's number when the answer gave one (punch list #471, step 4), and the
+ * page then offers **Call the office**. It still names no paper, no site and nobody.
+ */
+export type CodeEnded = { kind: 'ended'; phone?: string }
+
+/** The *ended* landing for an answer: with the office's number when the answer holds one, bare when it holds none. */
+export function codeEnded(json: unknown): CodeEnded {
+  const phone = refusalPhone(json)
+  return phone ? { kind: 'ended', phone } : { kind: 'ended' }
+}
+
+/**
  * Where the first read lands the page: on the boxes, on *ended*, on a paper that cannot be signed now, or on a
  * failure the public pages' own voice words (`failed`, with the status for it).
  */
-export type CodeLoad = { kind: 'facts'; facts: CodePageFacts } | { kind: 'ended' } | { kind: 'notReady' } | { kind: 'slow' } | { kind: 'failed'; status: number }
+export type CodeLoad = { kind: 'facts'; facts: CodePageFacts } | CodeEnded | { kind: 'notReady' } | { kind: 'slow' } | { kind: 'failed'; status: number }
 
 const codeOf = (json: unknown): string => word((typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : {}).code)
 
@@ -333,7 +346,7 @@ export function codeLoad(status: number, json: unknown): CodeLoad {
     const facts = codePageFacts(json)
     return facts ? { kind: 'facts', facts } : { kind: 'failed', status: 500 }
   }
-  if (status === 410 || status === 404) return { kind: 'ended' }
+  if (status === 410 || status === 404) return codeEnded(json)
   if (status === 409 && codeOf(json) === 'paper_not_ready') return { kind: 'notReady' }
   if (status === 429) return { kind: 'slow' }
   return { kind: 'failed', status }
@@ -356,7 +369,7 @@ export function acceptPathOf(acceptUrl: unknown, inPerson: boolean): string | nu
 export type CodeAnswer =
   | { kind: 'go'; path: string }
   | { kind: 'box'; box: WalkUpBox }
-  | { kind: 'ended' }
+  | CodeEnded
   | { kind: 'signed' }
   | { kind: 'full' }
   | { kind: 'notReady' }
@@ -372,7 +385,7 @@ export function codeAnswer(status: number, json: unknown, inPerson: boolean): Co
     const path = acceptPathOf(bag.accept_url, inPerson)
     return path ? { kind: 'go', path } : { kind: 'failed', status: 500 }
   }
-  if (status === 410) return { kind: 'ended' }
+  if (status === 410) return codeEnded(json)
   if (status === 400 && code === 'bad_entry') {
     const box = BOXES.find((b) => b === bag.box)
     return box ? { kind: 'box', box } : { kind: 'failed', status }
