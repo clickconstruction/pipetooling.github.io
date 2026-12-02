@@ -1,8 +1,8 @@
 ---
 name: "Payroll → Balances: a short header, and archived people apart"
 number: 470
-group: ready
-status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · step 3 built 2026-12-02, v2.9157 (the same line on Pay run and Payments) · the owner's yes to all four calls on 2026-12-02 · step 2 not built
+group: close
+status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · step 3 built 2026-12-02, v2.9157 (the same line on Pay run and Payments) · the owner's yes to all four calls on 2026-12-02 · step 2 built the same day, v2.9164 (archived users under a fold)
 summary: >
   On People → Pay → Payroll → Balances the owner wants two things. The header should be more
   compact: today the view's switch, a title, two lines of description and a line about the day
@@ -12,7 +12,7 @@ summary: >
   as the page's name and the words behind a question mark, and an *Archived users* fold under the
   list with totals of its own. The Offsets tab beside it already folds archived people the same
   way, and the rule for who is archived is already written.
-next: Step 2. Archived users under a fold of their own, as the card picks: the owner said yes to every pick on 2026-12-02.
+next: A live look at all three steps on the deployed page, then the card is retired.
 size: S as a train of three (S · S · XS)
 blocker: Nothing. Every call is answered.
 opinion: build — both halves reuse what the next tab already does, and the page is one a person reads every pay week
@@ -135,7 +135,7 @@ All of it is client code. No table and no function changes.
 Each step is one pull request with its release note and its fragment.
 
 1. **Built, v2.9151. The header in one line (S).** Balances alone. Pay run and Payments keep their own lines under the moved switch until step 3. The page hands the open view the place beside its switch, so step 3 draws the other two headers into the same place.
-2. **Archived users under a fold (S).** The kernel's two sets of totals with tests, the fold, the search and the link.
+2. **Built, v2.9164. Archived users under a fold (S).** The kernel's two sets of totals with tests, the fold, the search and the link.
 3. **Built, v2.9157. The same line on Pay run and Payments (XS).** Payments draws its line of totals beside the switch. Pay run draws its count and its seven presses there, in one line from about 1,340 px wide and in two rows under that.
 
 ## How to verify
