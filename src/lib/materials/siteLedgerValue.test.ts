@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestMultiplier, ledgerValue, ledgerValueNote, multiplierCheck, multiplierText, whyCheck, type SiteMultiplier } from './siteLedgerValue'
+import { latestMultiplier, ledgerValue, ledgerValueNote, ledgerValueReading, multiplierCheck, multiplierText, whyCheck, type SiteMultiplier } from './siteLedgerValue'
 
 const row = (id: string, multiplier: number, at: string, why = 'One third product, one third transport, one third margin.'): SiteMultiplier => ({ id, multiplier, why, byName: 'Dana', at })
 
@@ -78,7 +78,21 @@ describe('ledgerValueNote', () => {
   it('says Worth comes first on a site with no price', () => {
     expect(ledgerValueNote({ hasMultiplier: true, pricedLines: 0, canSet: true, why: 'Because.' })).toMatch(/no Worth to multiply/)
   })
+  it('while a read is out it names the read, never a missing price or a missing multiplier (finding 800)', () => {
+    expect(ledgerValueNote({ hasMultiplier: true, pricedLines: 0, canSet: true, why: 'Because.', reading: 'boxes' })).toBe('The boxes are still being read.')
+    expect(ledgerValueNote({ hasMultiplier: false, pricedLines: 4, canSet: true, why: '', reading: 'multiplier' })).toBe('The multiplier is still being read.')
+    expect(ledgerValueNote({ hasMultiplier: true, pricedLines: 0, canSet: true, why: 'Because.', reading: null })).toMatch(/no Worth to multiply/)
+  })
   it('is the reason as written otherwise', () => {
     expect(ledgerValueNote({ hasMultiplier: true, pricedLines: 4, canSet: true, why: 'Product, transport and margin.' })).toBe('Product, transport and margin.')
+  })
+})
+
+describe('ledgerValueReading', () => {
+  it('waits on the boxes first, then on the multiplier, then on nothing', () => {
+    expect(ledgerValueReading({ boxesReading: true, multiplierRead: false })).toBe('boxes')
+    expect(ledgerValueReading({ boxesReading: true, multiplierRead: true })).toBe('boxes')
+    expect(ledgerValueReading({ boxesReading: false, multiplierRead: false })).toBe('multiplier')
+    expect(ledgerValueReading({ boxesReading: false, multiplierRead: true })).toBeNull()
   })
 })
