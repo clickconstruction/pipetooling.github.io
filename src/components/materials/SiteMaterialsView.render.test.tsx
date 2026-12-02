@@ -289,6 +289,18 @@ describe('SiteMaterialsView', () => {
     expect(document.querySelector('[data-same-part-ask]')).toBeNull()
   })
 
+  it('while the boxes are read, Worth and the Ledger value say so and name no missing price (finding 800)', async () => {
+    fill()
+    renderWithProviders(<SiteMaterialsView site={{ id: 'dev2', name: 'Alder Court' }} jobs={[]} showMoney loading onBack={() => {}} backLabel="Materials desk" boxHref={() => '/'} />)
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(screen.getByText('Reading the boxes…')).toBeTruthy()
+    expect(glance.textContent).toContain('the boxes are still being read')
+    expect(glance.textContent).not.toMatch(/No price yet|no line on hand/)
+    const tile = within(glance).getByTestId('site-ledger-value')
+    expect(tile.textContent).toContain('The boxes are still being read.')
+    expect(tile.textContent).not.toMatch(/Not set|no Worth to multiply/)
+  })
+
   it('the Ledger value tile sits beside Worth for a reader of the money, and is not drawn without it (v2.9127)', async () => {
     setup()
     const glance = screen.getByRole('group', { name: 'This site at a glance' })
