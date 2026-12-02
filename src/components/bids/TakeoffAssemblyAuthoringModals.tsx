@@ -74,8 +74,8 @@ export type TakeoffAssemblyAuthoringModalsProps = {
   takeoffNewTemplateBundleUse: BundleUseChoice
   setTakeoffNewTemplateBundleUse: Dispatch<SetStateAction<BundleUseChoice>>
   takeoffRoughPartLines: TakeoffRoughPartLineRow[]
-  setTakeoffRoughPartLines: Dispatch<SetStateAction<TakeoffRoughPartLineRow[]>>
-  insertRoughBundleLine: (countRowId: string, templateId: string, unitPrice: number) => Promise<TakeoffRoughPartLineRow>
+  /** Replace a fixture’s part lines with one bundle line at a price: the hook’s one function for it. */
+  replaceRowLinesWithBundle: (countRowId: string, templateId: string, unitPrice: number) => Promise<{ ok: true } | { ok: false; reason: string }>
   // Edit Template modal (open pointer + PartFormModal-routed part id parent-owned)
   editTemplateModalOpen: boolean
   setEditTemplateModalOpen: Dispatch<SetStateAction<boolean>>
@@ -131,8 +131,7 @@ export function TakeoffAssemblyAuthoringModals({
   takeoffNewTemplateBundleUse,
   setTakeoffNewTemplateBundleUse,
   takeoffRoughPartLines,
-  setTakeoffRoughPartLines,
-  insertRoughBundleLine,
+  replaceRowLinesWithBundle,
   editTemplateModalOpen,
   setEditTemplateModalOpen,
   editTemplateModalId,
@@ -251,21 +250,13 @@ export function TakeoffAssemblyAuthoringModals({
     const overrideCountRowId = saveAsAssemblyCountRowId
     const overridePrice = bundlePriceForFixture?.price
     if (overrideCountRowId && overridePrice != null) {
-      const existingForRow = takeoffRoughPartLines.filter((l) => l.countRowId === overrideCountRowId)
-      const savedIds = existingForRow.filter((l) => l.isSaved).map((l) => l.id)
-      if (savedIds.length > 0) {
-        const { error: delError } = await supabase
-          .from('bids_takeoff_rough_part_lines')
-          .delete()
-          .in('id', savedIds)
-        if (delError) {
-          setError(`Failed to replace part lines: ${delError.message}`)
-          setSavingTakeoffNewTemplate(false)
-          return
-        }
+      // One function with the list of bundle prices not in use (punch list #474, step 2): `useTakeoffRoughLines`.
+      const replaced = await replaceRowLinesWithBundle(overrideCountRowId, templateId, overridePrice)
+      if (!replaced.ok) {
+        setError(`Failed to replace part lines: ${replaced.reason}`)
+        setSavingTakeoffNewTemplate(false)
+        return
       }
-      setTakeoffRoughPartLines((prev) => prev.filter((l) => l.countRowId !== overrideCountRowId))
-      await insertRoughBundleLine(overrideCountRowId, templateId, overridePrice)
       const asmName = takeoffNewTemplateName.trim() || 'Assembly'
       showToast(`Saved "${asmName}" and applied its bundle price ($${overridePrice.toFixed(2)}).`, 'success')
     }
