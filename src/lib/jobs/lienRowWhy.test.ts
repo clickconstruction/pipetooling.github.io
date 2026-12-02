@@ -175,7 +175,7 @@ describe('lienRowWhy (punch list #460): why a row is on To do, and what happens 
   it('a closed window, an envelope that came back and the reminders after a notice', () => {
     expect(plain({ paper: 'notice', action: 'note_missed' })).toBe('A notice window closed with nothing sent and nothing on record. A notice can no longer cover that month.')
     expect(plain({ paper: 'notice', action: 'draft_late', dueOn: '2026-12-15' })).toBe('Every notice window closed with nothing sent. A late notice can still go until Dec 15, the affidavit’s last day.')
-    expect(plain({ paper: 'notice', action: 'mail_needs_you', mail: { who: 'Owner of record', words: 'returned to sender' } })).toBe('The envelope to the owner of record reads returned to sender. Open the notice to choose what happens next.')
+    expect(plain({ paper: 'notice', action: 'mail_needs_you', mail: { who: 'Owner of record', words: 'returned to sender' } })).toBe('The envelope to the owner of record reads returned to sender. See what came back and choose what happens next.')
     expect(plain({ paper: 'notice', action: 'courtesy', daysOut: 10 })).toBe('The notice went out 10 days ago and nothing has come in. A plain reminder by email and text is next.')
     expect(plain({ paper: 'notice', action: 'letter_two', remindedOn: '2026-11-12' })).toBe('A reminder went out on Nov 12 and nothing came in. The attorney’s letter is next.')
     expect(plain({ paper: 'notice', action: 'promise', paying: { lastPaidYmd: '2026-11-24', lastAmount: 1000, promisedYmd: null } })).toBe('They paid $1,000 on Nov 24, so the reminders are paused. Ask what they promised for the rest.')

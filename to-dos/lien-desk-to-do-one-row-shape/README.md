@@ -79,7 +79,7 @@ One number differs from the pick. A press is 172 px wide and 42 tall, not 196 by
 
 In this order. Every call each one leans on is answered.
 
-1. **The row's words (M).** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact. The press words of call 6, in `BUTTON` in `lienNextUp.ts`. The paper's words of call 11 on the row's chip.
+1. **The row's words (M).** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact. The press words of call 6, in `BUTTON` in `lienNextUp.ts` (built, v2.9168). The paper's words of call 11 on the row's chip.
 2. **The door to the Lien window (S).** A quiet blue link on a row that opens its job's Lien window. A row has no such door today, which the walk of 2026-12-01 found. The owner's words the same day: *Yes to the Lien window door*.
 3. **Date shows the same rows by the day (M).** `groupLienNextUpByDay` at the top of `LienDeskCalendarTab`, above the three levels Date has, on a computer and a phone.
 4. **Releases in the list (S). Built, v2.9163, as punch list #472's step 6.** A release owed as a row and the paid liens that wait on the bank as a waiting line, from the Payoffs facts (`lienPayoff.ts`). The section's name becomes *Follow up and release*. A release owed counts in the tab's number. A paid lien that waits on the bank does not.
