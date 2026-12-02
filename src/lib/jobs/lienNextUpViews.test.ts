@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { lienNextUpCount, lienRowWaits, type LienNextUpRow } from './lienNextUp'
-import { groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDaySectionOf, lienViewRowKeys } from './lienNextUpViews'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDaySectionOf, lienRowPapers, lienSendLeaderName, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
 
 // Every job, GC, day and amount here is made up. Today is 2026-11-30.
 const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
@@ -64,6 +64,75 @@ describe('To do by what you do (punch list #460, step C)', () => {
       ['send', 'Send to the leader for approval'],
     ])
     expect(groupLienNextUpByAct([])).toEqual([])
+  })
+})
+
+describe('a head counts its rows, as the tab does (v2.9130, finding 739)', () => {
+  // The walk of 2026-12-01: the tab read 20, the heads added to 25 and the rows' own words to 30.
+  const run = row({ key: 'run:gc2', jobId: null, gcId: 'gc2', title: 'Harbor Row Builders', action: 'send_run', button: 'Print and mail 4', target: { open: 'run', gcId: 'gc2' }, papers: 4 })
+
+  it('a row that stands for several papers is a stack, and a head says stacks when it holds one', () => {
+    expect(lienRowPapers(row({}))).toBe(1)
+    expect(lienRowPapers(run)).toBe(4)
+    expect(lienRowPapers(rows[2]!)).toBe(6)
+    expect(lienViewCountWords([row({})])).toBe('1 paper')
+    expect(lienViewCountWords([row({}), row({ key: 'notice:j2', jobId: 'j2' })])).toBe('2 papers')
+    expect(lienViewCountWords([run])).toBe('1 stack')
+    expect(lienViewCountWords([run, row({})])).toBe('2 stacks')
+    expect(lienViewCountWords([])).toBe('0 papers')
+  })
+
+  it('each head says how many rows it holds, and the heads outside Waiting add to the tab’s number', () => {
+    const list = [...rows, run]
+    const view = groupLienNextUpByAct(list, { leader: 'Sam' })
+    expect(view.map((s) => [s.key, s.countWords])).toEqual([
+      ['print', '3 stacks'],
+      ['record', '1 stack'],
+      ['send', '1 paper'],
+      ['answer', '4 papers'],
+      ['close', '1 paper'],
+      ['follow', '1 paper'],
+      ['waiting', '1 paper'],
+    ])
+    const counted = view.filter((s) => s.key !== 'waiting').reduce((n, s) => n + Number.parseInt(s.countWords, 10), 0)
+    expect(counted).toBe(lienNextUpCount(list))
+    expect(counted).toBe(11)
+    // The papers behind the rows are a second fact, kept true: a GC's run counts its notices, as a fold counts its jobs.
+    expect(view.find((s) => s.key === 'print')!.papers).toBe(6)
+    expect(view.find((s) => s.key === 'record')!.papers).toBe(6)
+  })
+
+  it('by the day a head counts the rows with a press, and the rows that wait stay apart', () => {
+    const next = groupLienNextUpByDay([...rows, run]).find((s) => s.key === 'next')!
+    expect(next.countWords).toBe(`${next.rows.length} stacks`)
+    expect(next.waiting.map((r) => r.key)).toEqual(['notice:j3'])
+  })
+})
+
+describe('the leader a section names (v2.9130, finding 740)', () => {
+  const nameOf = (jobId: string) => ({ j1: 'Sam', j2: 'Sam', j5: 'Sam', jb: 'Bo' })[jobId] ?? ''
+
+  it('is the one the rows to send for approval share, whether or not a paper already waits', () => {
+    // Seen as a login that can approve every paper: nothing waits, and the head still names him.
+    expect(lienSendLeaderName([row({})], nameOf)).toBe('Sam')
+    expect(lienSendLeaderName([row({}), row({ key: 'notice:j5', jobId: 'j5', action: 'draft_late' })], nameOf)).toBe('Sam')
+  })
+
+  it('reads only the rows under Send for approval', () => {
+    // A row to answer and a row this login cannot move do not vote.
+    expect(lienSendLeaderName([row({ key: 'notice:jb', jobId: 'jb', action: 'find_owner' }), row({}), row({ key: 'notice:jb', jobId: 'jb', button: null })], nameOf)).toBe('Sam')
+    expect(lienSendLeaderName([row({ action: 'find_owner' })], nameOf)).toBeNull()
+  })
+
+  it('is null when the rows go to two leaders or to one with no name, so the head says the leader', () => {
+    expect(lienSendLeaderName([row({}), row({ key: 'notice:jb', jobId: 'jb' })], nameOf)).toBeNull()
+    expect(lienSendLeaderName([row({ key: 'notice:jx', jobId: 'jx' })], nameOf)).toBeNull()
+    expect(groupLienNextUpByAct([row({})], { leader: null })[0]!.label).toBe('Send to the leader for approval')
+  })
+
+  it('a folded row votes with each of its jobs', () => {
+    const fold = row({ key: 'fold:x', jobId: null, jobs: [{ jobId: 'j1', title: 'a', dueOn: null }, { jobId: 'jb', title: 'b', dueOn: null }] })
+    expect(lienSendLeaderName([fold], nameOf)).toBeNull()
   })
 })
 

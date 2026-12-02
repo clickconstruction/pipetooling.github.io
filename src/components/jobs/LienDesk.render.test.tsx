@@ -16,6 +16,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import LienDesk from './LienDesk'
+import type { LienFlow } from '../../lib/jobs/lienInPlace'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
 import { buildLienDeskQueue, summarizeLienDeskForNeedsYou, type LienDeskItemRow, type LienNoticeMonthRow } from '../../lib/jobs/lienDesk'
 import { LIEN_DESK_JOB_COLUMNS, type LienDeskData } from '../../hooks/useLienDeskData'
@@ -1124,14 +1125,16 @@ describe('LienDesk', () => {
     await waitFor(() => expect(document.querySelector('[data-lien-board-chip-card]')).toBeNull())
   })
 
-  it('To do on a computer pins the Board and scrolls the list; stacked, the Board and the list scroll as one page and a pressed bin brings its rows up (punch list #352, PR 0; the Board since v2.7332)', async () => {
+  it('To do on a computer is one page with nothing measured (v2.9152, punch list #462); stacked, the Board and the list scroll as one page and a pressed bin brings its rows up (punch list #352, PR 0; the Board since v2.7332)', async () => {
     const view = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650)} initialKind="next" />)
     await settle()
     const frame = () => document.querySelector('[data-lien-do-now]') as HTMLElement
     const list = () => document.querySelector('[data-lien-next-up="list"]') as HTMLElement
-    expect(frame().getAttribute('data-lien-do-now')).toBe('pinned')
-    expect(frame().style.gridTemplateRows).toBe('auto auto minmax(0, 1fr)')
-    expect(list().getAttribute('data-scrolls')).toBe('yes')
+    // Until v2.9152 an unmeasured computer read `pinned` and its list was the scroller. Nothing is locked now.
+    expect(frame().getAttribute('data-lien-do-now')).toBe('one-page')
+    expect(frame().style.gridTemplateRows).toBe('')
+    expect(frame().style.overflowY).toBe('auto')
+    expect(list().getAttribute('data-scrolls')).toBe('no')
     // The month, the find box and the list are all inside the one frame.
     expect(frame().contains(list())).toBe(true)
     view.unmount()
@@ -1191,6 +1194,12 @@ describe('LienDesk', () => {
       fireEvent.click(frame.querySelector('button[data-lien-board-bin-head="notice:to_send"]') as HTMLButtonElement)
       await settle()
       expect(scrolled).toEqual([{ top: 614, behavior: 'smooth' }])
+      // A tall window, where the Board and 449 px of list stand together (v2.9152, punch list #462): a press on the bin changes the list and the page keeps its place.
+      frame.getBoundingClientRect = () => ({ top: 140, bottom: 1561, left: 0, right: 1400, width: 1400, height: 1421, x: 0, y: 140, toJSON: () => ({}) })
+      boardEl.getBoundingClientRect = () => ({ top: 140, bottom: 1065, left: 0, right: 1400, width: 1400, height: 925, x: 0, y: 140, toJSON: () => ({}) })
+      fireEvent.click(frame.querySelector('button[data-lien-board-bin-head="notice:to_send"]') as HTMLButtonElement)
+      await settle()
+      expect(scrolled).toHaveLength(1)
     } finally {
       if (client) Object.defineProperty(Element.prototype, 'clientHeight', client)
       if (offset) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', offset)
@@ -1812,6 +1821,29 @@ describe('LienDesk', () => {
     }
   })
 
+  it('past the filing each Board bin has one press named for its act with its count, and each opens Payoffs (v2.9142)', async () => {
+    const onOpenPayoffs = vi.fn()
+    const lien = (jobId: string, bin: LienFlow['inPlace'][number]['bin'], note = '') => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note, open: 0 })
+    const liens: LienFlow = { inPlace: [lien('21', 'in_place')], paid: [lien('31', 'paid', 'release owed'), lien('32', 'paid', 'at the bank')], released: [lien('41', 'released', 'copy to mail')], lapsed: [], releasedOlder: 0, inPlaceFoot: '', releasedFoot: 'The last 90 days', toRelease: 1, copiesToMail: 1 }
+    const pressOf = (key: string) => document.querySelector(`[data-lien-board-bin-press="${key}"]`) as HTMLButtonElement | null
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onOpenPayoffs={onOpenPayoffs} />)
+    await settle()
+    expect(pressOf('affidavit:served')!.textContent).toBe('Someone paid ›')
+    expect(pressOf('affidavit:paid')!.textContent).toBe('Make 1 release ›')
+    expect(pressOf('affidavit:released')!.textContent).toBe('Mail 1 copy ›')
+    for (const key of ['affidavit:served', 'affidavit:paid', 'affidavit:released']) fireEvent.click(pressOf(key)!)
+    expect(onOpenPayoffs).toHaveBeenCalledTimes(3)
+    // The door to Payoffs is a door, not a task: its bin has no lit edge. A release to make and a copy to mail are tasks.
+    const bin = (key: string) => document.querySelector(`[data-lien-board-bin="${key}"]`) as HTMLElement
+    expect([bin('affidavit:served').getAttribute('data-act'), bin('affidavit:paid').getAttribute('data-act'), bin('affidavit:released').getAttribute('data-act')]).toEqual([null, 'yes', 'yes'])
+    desk.unmount()
+    // A desk handed no door to Payoffs draws the bins and no press on them.
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    expect(bin('affidavit:paid')).toBeTruthy()
+    expect(pressOf('affidavit:paid')).toBeNull()
+  })
+
   it('a chip is a zoom (v2.7333): each destination kind opens its own door, and the job number on a To do row and a By paper row is the same press', async () => {
     const onOpenLienInstruments = vi.fn()
     const onZoomAddress = vi.fn()
@@ -1875,7 +1907,7 @@ describe('LienDesk', () => {
     desk.unmount()
     desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={withAff('sent', { sent_at: '2026-09-12T14:00:00Z' })} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} onZoomAddress={onZoomAddress} />)
     await settle()
-    // A filed affidavit with no copies owed stands in Served (punch list #366); its chip still opens the job's Lien window.
+    // A filed affidavit with no copies owed stands in Lien in place, Served until v2.9141 (punch list #366); its chip still opens the job's Lien window.
     expect(chip('j650', 'affidavit').closest('[data-lien-board-bin]')!.getAttribute('data-lien-board-bin')).toBe('affidavit:served')
     fireEvent.click(chip('j650', 'affidavit'))
     expect(onOpenLienInstruments).toHaveBeenCalledWith('j650')
@@ -3200,12 +3232,12 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     for (const e of d.affidavits.entries) Object.assign(e, { deadline: '2026-09-16', daysLeft: 2, severity: 'red' })
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" />)
     await settle()
-    // Since v2.7456 (punch list #362, step 4) the three papers are one row, and the door is that row's press. It stood on the On track head. Since v2.9094 (punch list #460, step D) the row is under Print and mail, whose head counts the three papers; it was under the bin's name, Ready to file.
+    // Since v2.7456 (punch list #362, step 4) the three papers are one row, and the door is that row's press. It stood on the On track head. Since v2.9094 (punch list #460, step D) the row is under Print and mail; it was under the bin's name, Ready to file. Since v2.9130 (finding 739) that head counts the row, one stack, as the tab does.
     expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
     const fold = document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
     expect(document.querySelectorAll('[data-lien-next-up-section="print"] [data-lien-next-up-row]')).toHaveLength(1)
     expect(fold.textContent).toContain('3 affidavits approved and ready to file')
-    expect(document.querySelector('[data-lien-next-up-section="print"] h3')!.textContent).toBe('Print and mail · 3 papers')
+    expect(document.querySelector('[data-lien-next-up-section="print"] h3')!.textContent).toBe('Print and mail · 1 stack')
     // Its jobs wait behind the fold, each a door to its job.
     fireEvent.click(fold.querySelector('[data-lien-next-up-fold]') as HTMLElement)
     expect(fold.querySelectorAll('[data-lien-next-up-fold-body] [data-lien-next-up-fold-amount]')).toHaveLength(3)

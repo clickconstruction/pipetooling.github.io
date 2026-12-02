@@ -12,7 +12,8 @@ import { paperSecrecySite } from '../addresses/siteSecrecy'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { supabaseJobPapersIo } from '../jobs/jobPapersIo'
 import { blankHoldForRow } from './personPaperSendIo'
-import { CODE_PAPER_COLUMNS, codeSiteColumns, shownCodeOf, type CodePaperRow, type ShownCode } from './signingCodeWindow'
+import { supabaseTextsSwitchIo } from '../quo/textsSwitchIo'
+import { CODE_PAPER_COLUMNS, codeSiteColumns, shownCodeOf, type CodePaperRow, type CodeTell, type ShownCode } from './signingCodeWindow'
 
 const FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/signing-code`
 
@@ -96,10 +97,31 @@ export async function endSigningCode(codeId: string, leaving = false): Promise<v
   }
 }
 
-/** Keep the person signed in as the witness of every signed paper off their code. Answers how many it wrote. */
-export async function witnessSigningCode(codeId: string): Promise<number> {
-  const json = await call({ action: 'witness', code_id: codeId })
+/**
+ * Keep the person signed in as the witness of every signed paper off their code, or of the named papers alone
+ * (finding 734). Answers how many it wrote. A function older than the named papers marks every one: the press on one
+ * line is drawn only once that function is deployed.
+ */
+export async function witnessSigningCode(codeId: string, documentIds?: ReadonlyArray<string>): Promise<number> {
+  const json = await call({ action: 'witness', code_id: codeId, ...(documentIds && documentIds.length > 0 ? { document_ids: [...documentIds] } : {}) })
   return typeof json.witnessed === 'number' ? json.witnessed : 0
+}
+
+/**
+ * Keep how the person signed in is told of a signature, on a code they showed (step 7). It holds for every signature
+ * after it. Throws with the function's reason. A code made later opens on this pick with nothing more sent.
+ */
+export async function tellSigningCode(codeId: string, tell: CodeTell): Promise<void> {
+  await call({ action: 'tell', code_id: codeId, tell: { push: tell.push, email: tell.email } })
+}
+
+/** Whether the company's texts are on, for the reason beside the text pick. A read that fails says off. */
+export async function readTextsOn(): Promise<boolean> {
+  try {
+    return await supabaseTextsSwitchIo().load()
+  } catch {
+    return false
+  }
 }
 
 /** The code's own row as the window reads it: whether it still works, and how many papers it has made. */

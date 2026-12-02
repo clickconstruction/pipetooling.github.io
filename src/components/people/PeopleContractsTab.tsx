@@ -82,9 +82,10 @@ import { canTakeBackPapers, companyPaperTakeBackRow, takeBackConfirm, takeBackOu
 import { takeBackCompanyPaper } from '../../lib/documents/paperTakeBackIo'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { SubCompanyPaperWindow } from './SubCompanyPaperWindow'
+import { personPaperChipLabel, personPaperChipTip, personPaperSendPressLabel } from '../../lib/contracts/personPaperChip'
 
 /** Small tinted pill for a document signing state; anything unknown renders as unsent. */
-function ContractStatusChip({ status, label }: { status: string; label: string }) {
+function ContractStatusChip({ status, label, title }: { status: string; label: string; title?: string }) {
   const tone =
     status === 'signed'
       ? { background: 'var(--bg-green-100)', color: 'var(--text-green-800)' }
@@ -92,7 +93,7 @@ function ContractStatusChip({ status, label }: { status: string; label: string }
         ? { background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)' }
         : { background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' }
   return (
-    <span style={{ fontSize: '0.7rem', fontWeight: 500, padding: '0.1rem 0.45rem', borderRadius: 999, whiteSpace: 'nowrap', ...tone }}>
+    <span title={title} style={{ fontSize: '0.7rem', fontWeight: 500, padding: '0.1rem 0.45rem', borderRadius: 999, whiteSpace: 'nowrap', ...tone }}>
       {label}
     </span>
   )
@@ -194,6 +195,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     status: string
     signed_at: string | null
     sent_at: string | null
+    /** Kept while the paper's working link is one made by hand, with nothing emailed (finding 692). An email clears it. */
+    link_made_at?: string | null
     signer_last_viewed_at: string | null
     note: string | null
     dashboard_prompt_after_clock_in?: boolean | null
@@ -688,7 +691,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       supabase.from('contract_template_documents').select(CONTRACT_BOOK_COLUMNS).order('template_id').order('sequence_order'),
       supabase.from('person_contract_assignments').select(CONTRACT_ASSIGNMENT_COLUMNS),
       // signing_for (punch list #403, step 6): a worker's own paper says which company they sign for.
-      supabase.from('person_contract_documents').select(`${PERSON_PAPER_COLUMNS}, signing_for`),
+      // link_made_at (finding 692): a paper only shown as a code reads *link made*, never *sent*.
+      supabase.from('person_contract_documents').select(`${PERSON_PAPER_COLUMNS}, signing_for, link_made_at`),
     ])
     setContractsLoading(false)
     if (templatesRes.error) setContractsError(templatesRes.error.message)
@@ -913,7 +917,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                         cursor: 'pointer',
                                                       }}
                                                     >
-                                                      {doc.status === 'sent' ? 'Resend' : 'Send'}
+                                                      {personPaperSendPressLabel(doc)}
                                                     </button>
                                                   ) : null}
                                                   {doc && doc.status !== 'signed' ? (
@@ -2193,7 +2197,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                             >
                                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                                 <span style={{ flex: 1, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>{document_name}</span>
-                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={doc?.status ?? 'unsent'} />
+                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={personPaperChipLabel(doc)} title={personPaperChipTip(doc)} />
                                               </div>
                                               {metaBits.length > 0 ? (
                                                 <div style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{metaBits.join(' · ')}</div>
@@ -2333,7 +2337,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                 })()}
                                               </td>
                                               <td style={{ padding: '0.5rem' }}>
-                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={doc?.status ?? 'unsent'} />
+                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={personPaperChipLabel(doc)} title={personPaperChipTip(doc)} />
                                                 {doc?.signed_at ? (
                                                   <div style={{ marginTop: '0.15rem', fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{doc.signed_at}</div>
                                                 ) : null}

@@ -3,8 +3,10 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { PaperSite } from '../../lib/addresses/paperSite'
-import { endSigningCode, makeSigningCode, readCodePaperFacts, readSigningCode, witnessSigningCode, type CodePaperFacts, type CodeRowRead } from '../../lib/contracts/signingCodeIo'
+import { endSigningCode, makeSigningCode, readCodePaperFacts, readSigningCode, readTextsOn, tellSigningCode, witnessSigningCode, type CodePaperFacts, type CodeRowRead } from '../../lib/contracts/signingCodeIo'
 import {
+  CODE_TELL_START,
+  CODE_TELL_WORDS,
   SIGNING_CODE_READ_MS,
   SIGNING_CODE_WINDOW_WORDS as W,
   codeCountsWords,
@@ -12,17 +14,25 @@ import {
   codeHasEnded,
   codeInPersonUrl,
   codeIsFullWords,
+  codeLineSignedAsWords,
   codeLineWords,
   codeLines,
   codePaperChoices,
   codePaperStart,
   codeSiteLabel,
   codeTakeBackConfirm,
-  witnessPress,
+  codeTellChoices,
+  codeTellKey,
+  codeTellOfKey,
+  lineAwaitsWitness,
+  witnessLineName,
+  witnessListPress,
+  witnessNoteIsStale,
   witnessedWords,
   type CodeLine,
   type CodePaperChoice,
   type CodePaperRow,
+  type CodeTell,
   type ShownCode,
 } from '../../lib/contracts/signingCodeWindow'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
@@ -51,12 +61,17 @@ export interface SigningCodeWindowIo {
   readFacts(site: PaperSite | null, userId: string | null | undefined): Promise<CodePaperFacts>
   make(input: { bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }): Promise<ShownCode>
   end(codeId: string, leaving?: boolean): Promise<void>
-  witness(codeId: string): Promise<number>
+  /** With `documentIds`, only those papers; with none, every signed paper off the code with no witness. */
+  witness(codeId: string, documentIds?: ReadonlyArray<string>): Promise<number>
   read(codeId: string): Promise<{ code: CodeRowRead | null; papers: CodePaperRow[] }>
   takeBack(documentId: string): Promise<TakeBackOutcome>
+  /** Keep how whoever shows the code is told of a signature. */
+  tell(codeId: string, tell: CodeTell): Promise<void>
+  /** Whether the company's texts are on, for the reason beside the text pick. Left out: off. */
+  textsOn?(): Promise<boolean>
 }
 
-const liveIo: SigningCodeWindowIo = { readFacts: readCodePaperFacts, make: makeSigningCode, end: endSigningCode, witness: witnessSigningCode, read: readSigningCode, takeBack: takeBackPartyPaper }
+const liveIo: SigningCodeWindowIo = { readFacts: readCodePaperFacts, make: makeSigningCode, end: endSigningCode, witness: witnessSigningCode, read: readSigningCode, takeBack: takeBackPartyPaper, tell: tellSigningCode, textsOn: readTextsOn }
 
 export type SigningCodeWindowProps = {
   /** The site every paper off the code names. Null names none. */
@@ -81,6 +96,8 @@ const press: CSSProperties = { minHeight: 44, padding: '0.5rem 0.9rem', border: 
 const pressBlue: CSSProperties = { ...press, background: '#2563eb', border: '1px solid #2563eb', color: 'white' }
 const pressDead: CSSProperties = { ...press, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid var(--border)', cursor: 'default' }
 const quietRed: CSSProperties = { minHeight: 44, padding: '0 0.6rem', border: 'none', background: 'transparent', color: 'var(--text-red-700)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600 }
+const quiet: CSSProperties = { ...quietRed, color: 'var(--text-link)' }
+const quietDead: CSSProperties = { ...quiet, color: DEAD_PRESS_TEXT, cursor: 'default' }
 const muted: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
 const note: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-700)' }
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
@@ -98,6 +115,9 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   const [failure, setFailure] = useState<string | null>(null)
   const [rows, setRows] = useState<CodePaperRow[]>([])
   const [codeRow, setCodeRow] = useState<CodeRowRead | null>(null)
+  /** How this person is told of a signature: the code's own pick, as the function answered it and as changed here. */
+  const [tell, setTell] = useState<CodeTell>(CODE_TELL_START)
+  const [textsOn, setTextsOn] = useState(false)
   const [live, setLive] = useState(true)
   const [said, setSaid] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -110,6 +130,10 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   /** The library as last read, for the press that makes a code before the next draw. */
   const factsRef = useRef<CodePaperFacts | null>(null)
   const mounted = useRef(true)
+  /** True while the note under the list is a witness press's own, which a later signer makes stale (finding 744). */
+  const witnessNote = useRef(false)
+  /** The lines that awaited a witness at the draw before. */
+  const waited = useRef<ReadonlySet<string>>(new Set())
 
   const picks = useMemo(() => (facts ? codePaperChoices(facts.book) : { usable: [], held: [] }), [facts])
   const lines = useMemo(() => codeLines(rows), [rows])
@@ -147,6 +171,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
         endedRef.current = false
         setChoice(picked)
         setCode(next)
+        // A new code opens on the pick of the one this person showed last; the function says which.
+        setTell(next.tell ?? CODE_TELL_START)
         setRows([])
         setCodeRow(null)
         setPhase('shown')
@@ -189,6 +215,20 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     // The site and the person are the window's own for its whole life: a new site is a new window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readKey])
+
+  // Whether the company's texts are on, read once: it only words why a text is not a pick.
+  useEffect(() => {
+    let alive = true
+    void io.textsOn?.().then(
+      (on) => {
+        if (alive) setTextsOn(on)
+      },
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [io])
 
   // A code lives only while its window shows. A tab that closes ends it, and so does the window going away for any
   // reason. The timer tells a real unmount from the double mount a development build makes.
@@ -253,6 +293,16 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     toldSigned.current = signedCount
   }, [signedCount, onChanged])
 
+  // *Kept. You saw 1 person sign.* is true of the lines that were there when it was said. Once someone else signs it
+  // would stand beside a press for a person the Leader has not marked, so it goes (finding 744).
+  useEffect(() => {
+    if (witnessNote.current && witnessNoteIsStale(waited.current, lines)) {
+      witnessNote.current = false
+      setSaid(null)
+    }
+    waited.current = new Set(lines.filter(lineAwaitsWitness).map((l) => l.id))
+  }, [lines])
+
   const close = useCallback(() => {
     endNow()
     onClose()
@@ -266,12 +316,15 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     return () => window.removeEventListener('keydown', onKey)
   }, [isTopmost, close])
 
-  async function witness() {
+  /** The whole list at one press, or one line's own press (finding 734): `line` is the one person the Leader saw. */
+  async function witness(line?: CodeLine) {
     if (!code || busy) return
-    setBusy('witness')
+    setBusy(line ? `witness:${line.id}` : 'witness')
+    witnessNote.current = false
     setSaid(null)
     try {
-      const n = await io.witness(code.codeId)
+      const n = line ? await io.witness(code.codeId, [line.id]) : await io.witness(code.codeId)
+      witnessNote.current = true
       setSaid(n > 0 ? witnessedWords(n) : W.seen)
       const next = await io.read(code.codeId)
       setRows(next.papers)
@@ -287,6 +340,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     if (!code || busy || !mayTakeBack) return
     if (!(await confirmDialog(codeTakeBackConfirm(line, code.paperName)))) return
     setBusy(line.id)
+    witnessNote.current = false
     setSaid(null)
     try {
       const outcome = await io.takeBack(line.id)
@@ -335,13 +389,34 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
         <WorkedOutValue>{codeSiteLabel(site)}</WorkedOutValue>
       </ValueLine>
       <ValueLine label={W.tell}>
-        <WorkedOutValue>{W.tellNow}</WorkedOutValue>
+        {code && (phase === 'shown' || phase === 'ended') ? (
+          <ChangeableValue
+            text={CODE_TELL_WORDS[codeTellKey(tell)]}
+            label={W.tellLabel}
+            type="choice"
+            value={codeTellKey(tell)}
+            choices={codeTellChoices(textsOn)}
+            hint={W.tellHint}
+            onKeep={async (key) => {
+              const picked = codeTellOfKey(key)
+              if (!picked) return
+              try {
+                await io.tell(code.codeId, picked)
+              } catch (e) {
+                throw new Error(formatErrorMessage(e, W.tellFailed))
+              }
+              if (mounted.current) setTell(picked)
+            }}
+          />
+        ) : (
+          <WorkedOutValue>{CODE_TELL_WORDS[codeTellKey(tell)]}</WorkedOutValue>
+        )}
       </ValueLine>
     </ValueLines>
   )
 
   // One press for every signed line nobody has seen signed. It names the person when there is one (finding 720).
-  const seen = witnessPress(lines)
+  const seen = witnessListPress(lines)
   const counts = codeCountsWords(lines)
   const full = codeIsFullWords(codeRow?.papers_made)
   const list = code ? (
@@ -366,12 +441,24 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                       <span style={{ padding: '0.1rem 0.5rem', borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, ...TONE[words.tone] }}>{words.chip}</span>
                       <b style={{ color: 'var(--text-strong)', overflowWrap: 'anywhere' }}>{line.name}</b>
+                      {line.signedAs ? (
+                        // The name typed as the signature, when it is not the name typed on the code's page (finding 743).
+                        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }} data-testid="signing-code-signed-as">
+                          <ValueSentence text={codeLineSignedAsWords(line)} />
+                        </span>
+                      ) : null}
                     </div>
                     {line.company ? <span style={{ fontSize: '0.8125rem', color: 'var(--text-700)', overflowWrap: 'anywhere' }}>{line.company}</span> : null}
                     <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                       <ValueSentence text={words.detail} />
                     </span>
                   </div>
+                  {lineAwaitsWitness(line) ? (
+                    // The line's own press: the Leader saw this one person sign, whoever else is on the list (finding 734).
+                    <button type="button" aria-label={witnessLineName(line)} style={busy === `witness:${line.id}` ? quietDead : quiet} disabled={busy != null} onClick={() => void witness(line)} data-testid="signing-code-witness-line">
+                      {W.witnessLine}
+                    </button>
+                  ) : null}
                   {line.state !== 'signed' && mayTakeBack ? (
                     <button type="button" style={quietRed} disabled={busy != null} onClick={() => void takeBack(line)}>
                       {busy === line.id ? W.takingBack : W.takeBack}

@@ -79,6 +79,7 @@ import LienOfferBox from './LienOfferBox'
 import { lienOfferChipWords, lienOfferDayProblem, lienOfferFromItem, type LienPayOffer } from '../../lib/jobs/lienPayOffer'
 import { setLienDeskItemOffer } from '../../lib/jobs/lienPayOfferIo'
 import { lienRunEntriesFor, lienRunMailEntriesFor, lienNextUpCount, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
+import { lienFlowPresses, type LienFlow } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
 import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
 import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
@@ -255,6 +256,10 @@ export type LienDeskProps = {
   onOpenCustomerRecord?: (customerId: string) => void
   /** The send door until the run ships: the Lien window on its notice tab. */
   onOpenLienInstruments: (jobId: string) => void
+  /** Every lien on record, sorted (v2.9141, `lienFlowOf` in `lienInPlace.ts`): the page reads Payoffs' facts once and hands them here for the Board's bins past the filing. */
+  liens?: LienFlow | null
+  /** Opens Payoffs (v2.9142): the one door behind each press on the Board's bins past the filing. Absent, those bins have no press. */
+  onOpenPayoffs?: () => void
   /** Affidavits (v2.3412): the Lien window on its affidavit tab — print for notarization, file, record. */
   onOpenLienAffidavit?: (jobId: string) => void
   /** The releases on the run (punch list #435, piece 5): the page's `LienRunReleases`, drawn in the run under Out the door. */
@@ -325,6 +330,9 @@ export type LienDeskProps = {
   onListTop?: (el: HTMLElement | null) => void
 }
 
+/** The Board's bin each press past the filing stands on (v2.9142, `lienFlowPresses`). */
+const LIEN_FLOW_PRESS_BIN = { in_place: 'affidavit:served', paid: 'affidavit:paid', released: 'affidavit:released' } as const satisfies Record<string, LienBoardBinKey>
+
 const PILE_ORDER: LienDeskPile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'printed', 'held', 'sent', 'missed']
 
 const isLeader = isLienLeader
@@ -356,6 +364,8 @@ export default function LienDesk({
   onChanged,
   onOpenEditJob,
   onOpenLienInstruments,
+  liens,
+  onOpenPayoffs,
   onOpenLienAffidavit,
   runReleases,
   onOpenLienProof,
@@ -901,6 +911,7 @@ export default function LienDesk({
     openBoardTile,
     bringBoard,
     nextUpWaitingOn,
+    nextUpSendTo,
     waitingRows,
     reminderPlan,
     reminding,
@@ -919,6 +930,7 @@ export default function LienDesk({
     courtesyByJob,
     serveDue,
     serveJobs,
+    liens,
     onChanged,
     onOpenRun: () => {
       setRunTakeBack(false)
@@ -1955,6 +1967,8 @@ export default function LienDesk({
     ...(sendDoor ? { 'affidavit:to_send': { label: sendDoor.label, onPress: showAffidavitsToSend, title: 'Open the affidavits to send, where one press sends every paper someone has read', marks: { 'data-lien-board-send': 'yes' } } } : null),
     ...(mailNumbersPress ? { 'notice:in_mail': { label: mailNumbersPress.label, onPress: openWholeRun, title: 'Open the run to type each printed notice’s mail number' } } : null),
     ...(office && serveDoor ? { 'affidavit:filed': { label: serveDoor, onPress: openServeAll, title: 'Print the copies each filed lien owes, then enter their mail numbers' } } : null),
+    // Past the filing (v2.9142): one press a bin, named for its act with its count. Each opens Payoffs, where the act is done lien by lien.
+    ...(liens && onOpenPayoffs ? Object.fromEntries(lienFlowPresses(liens).map((p) => [LIEN_FLOW_PRESS_BIN[p.bin], { label: p.label, onPress: onOpenPayoffs, title: p.title, quiet: p.quiet, marks: { 'data-lien-board-payoffs': p.bin } }] as const)) : null),
     // Each closed end's press: the window opens on the bin's first paper and walks the rest. `quiet`, since nothing there can be rushed.
     ...Object.fromEntries((['notice:missed', 'affidavit:missed'] as const).map((key) => [key, closedBinJobs(key)] as const).filter(([, ids]) => ids.length > 0).map(([key, ids]) => [key, { label: lienClosedAnswerPress(ids.length), onPress: () => setClosedWalk({ jobIds: ids, start: ids[0]! }), quiet: true, title: 'See what closed on each one and answer it', marks: { 'data-lien-board-closed-press': key } }])),
     // Back from the clerk (v2.7856): the press itself where no print takes the line, and a line under the print where one does.
@@ -3174,7 +3188,7 @@ export default function LienDesk({
             </LienDoNowBar>
             ) : null}
             <LienGetItRightHost door={underLine.run} run={getItRight.run} open={getItRight.open} failure={getItRight.failure} onOpen={() => getItRight.setOpen(true)} onRetry={() => void getItRight.reload()} scrolls={doNow.listScrolls} isMobile={isMobile} canLeaveOut={office} userName={(id) => leaderNameFor?.(id)?.trim() || null} onBack={() => getItRight.setOpen(false)} onAct={(rowKey) => { const row = nextUpRows.find((r) => r.key === rowKey); if (row) actOnNextUp(row) }} onOpenLine={(line) => zoomFor(line.jobId, line.kind)?.press()} onLeaveOut={getItRight.leaveOut} onPutBack={getItRight.putBack} print={runPrint} printed={runPrinted} releases={runReleases} onRecordMailing={office ? (lines) => openRunOnMail(lines.map((l) => l.jobId)) : undefined} onRecordFiling={office ? (line) => (onOpenLienAffidavit ?? onOpenLienInstruments)(line.jobId) : undefined} countyFor={(jobIds) => aff.runAffidavitPapers(jobIds).map((p) => ({ jobId: p.jobId, county: p.fields.county }))} onReprintNotice={(paper) => { if (paper.itemId) openRunOnOne(paper.itemId) }} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.label, left: side.left?.words ?? null, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
-            <LienDeskNextUp scrolls={doNow.listScrolls} amountFor={phoneAmountFor} rows={nextUpRowsShown} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} risk={rowRisk} riskLabel={riskLabel} stageFor={rowStage} noticeFor={rowNotice} byAct={Boolean(board)} byBin={board && !isMobile ? { binFor: rowBin, folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: affPrintPlanAll.ready.length, printButton: lienAffidavitPrintDoorWords(affPrintPlanAll), sendReady: affSendPlanAll.ready.length }), narrowed: Boolean(boardPick) } : null} trackPress={office && !isMobile && affPrintPlanAll.ready.length >= 2 ? { button: lienAffidavitPrintDoorWords(affPrintPlanAll), onPress: () => { setAffHeldOnlyPicked(false); setAffPile('ready'); setKind('affidavit') } } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
+            <LienDeskNextUp scrolls={doNow.listScrolls} amountFor={phoneAmountFor} rows={nextUpRowsShown} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} sendTo={nextUpSendTo} risk={rowRisk} riskLabel={riskLabel} stageFor={rowStage} noticeFor={rowNotice} byAct={Boolean(board)} byBin={board && !isMobile ? { binFor: rowBin, folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: affPrintPlanAll.ready.length, printButton: lienAffidavitPrintDoorWords(affPrintPlanAll), sendReady: affSendPlanAll.ready.length }), narrowed: Boolean(boardPick) } : null} trackPress={office && !isMobile && affPrintPlanAll.ready.length >= 2 ? { button: lienAffidavitPrintDoorWords(affPrintPlanAll), onPress: () => { setAffHeldOnlyPicked(false); setAffPile('ready'); setKind('affidavit') } } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
             </LienGetItRightHost>
             </div>
           ) : kind === 'calendar' ? (

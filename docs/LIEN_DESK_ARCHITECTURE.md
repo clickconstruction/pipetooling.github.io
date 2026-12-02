@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -241,6 +241,13 @@ last_updated: 2026-11-30
 > The line is 21 px shorter: with the margin counted on both sides of the change and the run's door gone (v2.7490), everything fits from 1,038 px (1,060 with the title beside the views) and the presses from 829 (851).
 
 > **v2.7497 (a filed lien's copies on the Board and the list, punch list #366 step 2):** `LIEN_BOARD_WORDS.filed` is *Filed · copies to mail* and a new stage `served` follows it.
+> Since v2.9141 the Board's bin after *Filed · copies to mail* reads *Lien in place* (`LIEN_BOARD_WORDS.served`, the stage key still `served`), on the owner's words of 2026-12-01, and the statute's word *served* stays on the Lien window's § 53.055 step and a filing's line.
+> The same version draws the flow past the filing from every lien on record: [`lienInPlace.ts`](../src/lib/jobs/lienInPlace.ts) `lienFlowOf` sorts Payoffs' rows (`lienPayoffPlaces`) by Payoffs' own stop (`lienPayoffStep`) into in place, paid, released and lapsed, with each lien's suit day from `suitDeadlineFor` over the job's filing deadline in `data.affidavitRows`, and no day where that does not read.
+> Since v2.9145 (finding 765) the line under *Lien in place* writes the next suit day with its year when that is not this year, *Next suit day Dec 15, 2027* (`suitDayWords` in `lienInPlace.ts`, read by `lienFlowOf`).
+> `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
+> `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
+> with `liens` absent none of the three is drawn.
+> Since v2.9142 each of the three bins has one press: `lienFlowPresses` in `lienInPlace.ts` names it with its count (*Someone paid ›*, *Make N release ›* over `toRelease`, *Mail N copy ›* over `copiesToMail`), `LienDesk.tsx` puts it on the bin through `boardBinPress` (`data-lien-board-payoffs`), and every one calls `onOpenPayoffs`, which raises `LienPayoffs`'s `openSignal` on the page.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;
@@ -456,9 +463,11 @@ last_updated: 2026-11-30
 > No date, bucket rule or paper changed.
 
 > **v2.7196 (To do scrolls as one page on a phone, punch list #352 PR 0):** the To do view's box takes its style from [`lienDoNowFrame.ts`](../src/lib/jobs/lienDoNowFrame.ts): `pinned` (the grid `auto auto minmax(0, 1fr)`, the list its own scroller) and `one-page` (the box scrolls, `LienDeskNextUp` gets `scrolls={false}`), so exactly one thing scrolls.
-> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both keeps `pinned`.
+> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both kept `pinned` until v2.9152.
+> Since v2.9152 (punch list #462, step 1) `lienDoNowFrame` answers `one-page` on every screen, so nothing in To do is locked at the top on a tall window;
+> `PINNED` (`LIEN_DO_NOW_PINNED_FRAME`), the room and `useLienDoNowRoom` stay unused by the frame until that card's step 3.
 > There the find box sits in [`LienDoNowBar`](../src/components/jobs/LienDoNowBar.tsx) (`data-lien-do-now-bar`, `data-pins`, `data-stuck`), sticky at the top of the frame: stuck (`lienDoNowBarStuck`) it draws the Board's counts from [`lienDoNowBar.ts`](../src/lib/jobs/lienDoNowBar.ts) with the tiles' presses (`openBoardTile`), or the pick's words with *Show every row*, and *↑ The Board*;
-> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge.
+> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge, unless the list's start is on screen with 320 px or more under it (`lienDoNowListInView`, `lienDoNowPressBringsList`, v2.9152).
 > A pressed bin (`pickBoardBins`;
 > `pickMonthZone` over `setMonthZone` until the Board took the month bar's place in v2.7332) brings, one-page where the bar does not pin, the first `[data-lien-next-up-group]` to the top (`LIEN_DO_NOW_ROWS_SELECTOR`).
 > `LienDeskPage` reads its top edge through [`useTopEdge`](../src/hooks/useTopEdge.ts), which reads again when anything above the page changes.
@@ -616,6 +625,8 @@ last_updated: 2026-11-30
 > The grouping by bin stays in the component for a list drawn without `byAct`, with its tests, until the clean-up step.
 > Since v2.9104 (punch list #460) a row says why it is on the list: [`lienRowWhy.ts`](../src/lib/jobs/lienRowWhy.ts) (10 tests) writes one or two plain sentences for every `LienNextUpAction` on every paper, each value marked with `val`, and `buildLienNextUp` and the folds of `lienNextUpByBin.ts` write them on the row as `why`, which no screen draws yet.
 > Since v2.9114 (punch list #460) the tab's count and the list's last section use one rule, `lienRowWaits` in `lienNextUp.ts` (a row with no press waits): `lienNextUpCount` counts the rows with a press, where it left out only an approval with no press, so an affidavit on public property is no longer counted.
+> Since v2.9130 (findings 739 and 740) a section's head counts its rows, as the tab does: `lienViewCountWords` in `lienNextUpViews.ts` says *3 stacks* when a row stands for several papers (`lienRowPapers`: a fold's `jobs`, a GC's run by `LienNextUpRow.papers`) and *5 papers* when each row is one, so the heads outside *Waiting on someone else* add to `lienNextUpCount`.
+> The leader *Send to Sam for approval* names is `lienSendLeaderName`, read from that section's own rows' jobs (`nextUpSendTo` in `useLienDeskBoard.ts`, `LienDeskNextUp`'s `sendTo`), where it was the name the waiting rows shared and so *the leader* for a login with nothing waiting.
 > Since v2.8346 (punch list #428, the owner's pick *One screen, pinned line*) a phone's Board draws no bin: `LienBoard` returns a phone section (`data-lien-board-phone` = `day`, `flow` or `line`) with the switch `LienBoardFlowSwitch`, and on **The flow** `LienBoardFlowDayLine` and `LienBoardFlowGrid` (`data-lien-board-phone-flow`, a press a stage, `data-lien-board-stage`), all in `LienBoardPhoneFlow.tsx` over [`lienBoardFlow.ts`](../src/lib/jobs/lienBoardFlow.ts) (`lienFlowStage`, `lienFlowRail`, `lienFlowDayLine`, `lienFlowCrossPath`, the view kept in `localStorage`).
 > A pick of exactly one bin with no `line` and no `words` is a stage of the flow (`lienFlowPickedStage`): the Board then draws `LienBoardFlowRail` alone (`data-lien-board-line`), sticky on the desk's scroller, and reports its height through `onPinned`, which the desk writes as `--lien-pinned-top` for `LienDeskNextUp`'s day headings.
 > Since v2.8575 `lienFlowUnderLine` says what stands around that line on a phone: with a stage picked the list-top slot, the find box (unless it holds words) and the run's door (`LienGetItRightHost`'s `door`) are not drawn, so the stage's rows start right under the line.

@@ -6,7 +6,7 @@
  * `addABlank.ts`. The key itself is `plainPaperBlanks.ts`'s, which this never writes.
  */
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { ADD_A_BLANK_OPEN_MARK, ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
+import { ADD_A_BLANK_IN_VIEW, ADD_A_BLANK_OPEN_MARK, ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
 import { insertBlank, type PlainBlank } from '../../lib/contracts/plainPaperBlanks'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -36,6 +36,7 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
   const [open, setOpen] = useState(false)
   const listId = useId()
   const press = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   /** Where the cursor goes once the box holds the blank just put in. */
   const caret = useRef<number | null>(null)
 
@@ -67,6 +68,13 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
     return () => window.removeEventListener('keydown', onKey, true)
   }, [open])
 
+  // The list comes into view when it opens (finding 754). On a phone the press sits at the foot of the screen, so
+  // the list opened under the fold: nothing seemed to happen, and a second press shut it. A list already in view
+  // moves nothing.
+  useEffect(() => {
+    if (open) list.current?.scrollIntoView?.(ADD_A_BLANK_IN_VIEW)
+  }, [open])
+
   function add(blank: PlainBlank) {
     const box = document.getElementById(boxId)
     // A box keeps where its cursor stood after it loses it. A box never touched takes the blank at its end.
@@ -86,6 +94,7 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
       </button>
       {open ? (
         <div
+          ref={list}
           id={listId}
           role="group"
           aria-label={ADD_A_BLANK_WORDS.list}

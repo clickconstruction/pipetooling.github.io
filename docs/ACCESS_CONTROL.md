@@ -975,12 +975,13 @@ Since v2.7932 a waiting staff, sub or partner line carries **Send again** and **
 Since v2.8101 that function also says who may send before it reads the paper: the four roles that write one, never a training account or a digital twin.
 `signing_codes` (v2.9071, punch list #458, `20261130210442_signing_codes.sql`) is one row a signing code, read by the four roles that send a paper (`is_office_staff()`) and written only by `signing-code` and `signing-code-open` with the service role: no signed-in caller inserts, changes or deletes one.
 `signing-code` makes, ends and witnesses a code, a window's or one to print, for those four roles alone, never an archived account, a training account or a digital twin, in the send's own words (`signingCodeCallerRefusal`).
+Since v2.9116 its `tell` action keeps how whoever showed a code is told of a signature, for the same four roles and on a code of their own alone: someone else's code answers 403.
 `signing-code-open` is public: the code's token is its only key, it answers only our company, who showed the code and the paper's name, and a code whose maker may no longer send a paper stops working for everyone.
 `signing_code_take_seat` is the service role's alone.
 Since v2.9078 **Show a signing code** is drawn on a job's Documents tab for the four roles that send a paper (`canActOnAgreements`), and the window reads `signing_codes` and the code's papers under the caller's own row policies.
 Since v2.9082 the same press is on a development's page and on Documents → Agreements for the same four roles, and an estimator, who reads that tab, has none.
 On the code's list **Take it back** is drawn for a dev and the controller alone (`canTakeBackPapers`, v2.8530), and **I saw these N sign** is whoever showed the code's own press: `signing-code` refuses a witness of someone else's code.
-Since v2.9112 **Printed signing codes** is drawn on a job's Documents tab and a development's page for the same four roles (`canActOnAgreements`), its list reads `signing_codes` under the caller's own row policy, and **End** is drawn on a code's line for whoever made it, since `signing-code` ends a code for its maker alone.
+Since v2.9112 **Printed signing codes** is drawn on a job's Documents tab and a development's page for the same four roles (`canActOnAgreements`), its list reads `signing_codes` under the caller's own row policy, and since v2.9136 **End** is drawn on every line for those four roles, since `signing-code` ends a code to print for any caller who may send a paper and a window's code for its maker alone.
 Since v2.8348 (punch list #403, the owner's first decision) an outside party's line that is not signed carries **Take back**: one delete of the paper's row as the caller, asking for a party's paper with no job that is unsent or sent, so a signed paper is never removed and the signing link ends with the row.
 Since v2.8488 a trade company's own paper that is not signed is taken back through `take_back_company_paper` (`20261124103000`), a definer whose door, since v2.8530 and `20261124214500`, is a dev and the controller (`is_dev()` or `is_controller()`, where it was the leader and a dev), with a training account, a digital twin and an archived caller refused first: it refuses a paper a job requires, one a newer copy replaced and one GC mode is waiting on (an open `gc_trade_promises` row of the paper's kind), and the press is drawn for the same two roles on Documents → Agreements and on People → Contracts.
 Since v2.8530 (punch list #403, the answer of 2026-11-24) the press is drawn for a dev and the controller (`canTakeBackPapers`), and no longer for the two roles the library lets delete a paper (`canDeleteFromContractLibrary`, below, unchanged), so the leader has no **Take back**: for an outside party's paper that is the app's own rule, since `person_contract_documents`' delete policy has answered the office's four roles since `20260714200000_dissolve_assistant_pay_linkage.sql`, and no policy changed.
@@ -1049,6 +1050,7 @@ Since v2.8013 (punch list #376, `20261120133000_person_paper_reminders.sql`) a w
 The switch for all is the `app_settings` row `person_paper_reminders_v1`, which the owner and a dev change under one update policy on that key, and it ships off.
 `remind-person-papers` runs as the service role behind the cron secret and has no caller.
 Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words or clauses for the four roles that send a paper, and only for a row the caller's own policy reads: an archived account is refused.
+Since v2.9129 the same function emails a signed agreement's PDF to an address the office gives (`email_to`), for those four roles alone and never a training account or a digital twin (`copyResendCallerRefusal`): an estimator who may open the PDF is refused the email.
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
 Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.
@@ -1259,7 +1261,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A site's materials on one screen** (v2.7074, punch list #330): `?site=<development id>` on the On site tab and on Jobs → Materials draws every part across the site's jobs from the rows the desk already read, so the gate above decides it and a job the reader may not touch adds nothing.
   Since v2.7818 the screen's **By person** look, every press and box move on the site by who made it, is offered at the desk's mount to dev, master_technician, assistant and controller alone (`isOfficeRole`), a client gate over rows those roles already read, and the crew's mount never offers it.
 - **Who changed a box** (v2.7825, `20261118140000_on_site_box_changes.sql`): `job_container_changes` is read by the on-site gate on the box's job, as `job_container_names` is, and written by its trigger alone.
-  `on_site_removed_answers`, a part tie or a site price deleted, is read by `on_site_can_tie_parts()` with `on_site_can_read_ties()` and written by its trigger alone.
+  `on_site_removed_answers`, a part tie or a site price deleted, is read with `on_site_can_read_ties()` and written by its trigger alone.
+  Since v2.9127 a removed price is read by `on_site_can_read_money()` and a removed tie by that helper or `on_site_can_tie_parts()`, so a primary reads no removed price.
 - **A watch on one person** (v2.7825, `20261118150000_person_watches.sql`): `person_watches` and `watched_box_opens` are read by devs alone (`is_dev()`), and a dev inserts and updates a watch and never deletes one.
   `on_site_note_box_open(uuid)` is granted to every signed-in caller, writes only for a caller with a live watch and answers nothing either way, so no caller learns from it whether they are watched.
   `person_watch_notices` (v2.7842), the notices a watch sent, is read by devs alone and written by the `watch-notify-dispatch` function with the service role, which answers 401 to any call without the cron secret.
@@ -1282,11 +1285,19 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.7078 the same roles tie a typed name to a parts-book part with the same kind of row (**This is a parts-book part**);
   the picker reads `material_parts` under that table's own select policy, and the site's **Worth** is drawn only for the roles that read the desk's money.
 - **`on_site_prices`** (v2.7159, punch list #342, `docs/migrations/20261113160000_on_site_prices.md`): a price a person accepted for a row of a site's materials (what a bill paid, typed, or since v2.7216 a parts-book part's price taken without the tie), or the answer that the row is not a part to price, scoped as a tie is.
-  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_tie_parts()` on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
+  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_read_money()`, the office roles dev, master_technician, assistant and controller since v2.9127, on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
   Insert is in the caller's own name.
   No update policy and no update grant.
   The on-site ledger and the Parts Book are never changed by an answer.
   Training mode's blocks, the twin fence and the archived caller's block apply.
+  Until v2.9127 the three were held to `on_site_can_tie_parts()`, which names primary (`docs/migrations/20261202120756_on_site_ledger_value.md`).
+  A primary, the client-side login, reads and writes no site price: a price is what the material cost us.
+- **`on_site_multipliers`** (v2.9127, `docs/migrations/20261202120756_on_site_ledger_value.md`): the multiplier the office sets for a site's materials and the reason for it, scoped as a price is.
+  The site screen's **Ledger value** tile is the site's Worth times the newest row of the scope.
+  **Read** by `on_site_can_read_money()` on a scope `on_site_can_read_ties(development_id, job_id)` lets the caller read.
+  **Insert** in the caller's own name and **delete** by `on_site_can_set_multiplier()`, dev and controller, on the same scopes.
+  No update policy and no update grant: an answer is undone by deleting its row, and the one before it stands again.
+  The tile is drawn on the office's site screen alone (`SiteLedgerValueTile`, where Worth is drawn), with the multiplier a press for a dev or a controller and a plain value for a leader or an assistant.
 - **A row's job is its container's** (v2.6808, `docs/migrations/20261109160000_on_site_move_job.md`): a `BEFORE INSERT` trigger on `job_material_movements` and `job_box_photos` gives a new row the job of the container it names (a definer lookup, so it sees a box the caller cannot), and the INSERT policy above then judges the row on that job;
   a press under a job the box has left lands with the box or is refused.
   **No policy lets anyone change a row's job**, and since v2.7240 no direct update of a box or a photo does either (`job_containers_keep_job`, `job_box_photos_guard`).
@@ -3700,6 +3711,7 @@ The `merge-customers` bed holds the refusals: nobody signed out, an estimator, a
 
 **Payroll / Housing / Offsets (assistants):** since the v2.660–v2.663 pay-visibility overhaul, these tabs are hidden from assistants (`canAccessPay` in **`usePeopleAccess.ts`** is dev / controller / Pay-Approved-master only).
 **Payroll** and **Offsets** are also blocked at the DB — the pay-stub family and **`person_offsets`** require **`has_payroll_access()`** (migration **`20260714120000_assistant_pay_lockdown.sql`**).
+The day pay is counted from (`app_settings.pay_counting_start`, punch list #467) is read by every signed-in role and changed by a dev or the controller alone, through the key-scoped policy `dev_or_controller_update_pay_counting_start` (migration **`20261201231000_pay_counting_start.sql`**).
 **Housing** table RLS still admits plain **assistant** (v2.661's **`20260714200000_dissolve_assistant_pay_linkage.sql`** rewrote the old master-linked checks to `is_assistant()`), but no assistant-visible UI reads those tables — the grant is latent.
 **Vehicles** left this bundle in v2.1650 (owner decision): the tab is gated by the new **`canAccessVehicles`** (dev / controller / Pay-Approved master / **assistant**), matching the `is_assistant()` table RLS that had been latent since v2.661.
 Master adoption confers nothing: `is_assistant_of_pay_approved_master()` was dropped in v2.661.

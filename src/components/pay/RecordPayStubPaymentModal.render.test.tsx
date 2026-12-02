@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for Record payment (v2.3930): the dialog over `useRecordPayStubPayment` opens on
- * a stub with what is left, offers the employee credit when the amount runs over, and Confirm
+ * a stub with what is left, offers the advance when the amount runs over, and Confirm
  * writes no more than the remaining balance.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -94,7 +94,7 @@ describe('RecordPayStubPaymentModal', () => {
     expect(screen.queryByText('Record payment')).toBeNull()
   })
 
-  it('opens on the stub with what is left, and offers the employee credit past it', async () => {
+  it('opens on the stub with what is left, and offers the advance past it', async () => {
     renderWithProviders(<Harness />)
     fireEvent.click(screen.getByText('open record payment'))
 
@@ -105,10 +105,10 @@ describe('RecordPayStubPaymentModal', () => {
     expect(summary).toContain('Remaining $500.00')
     const amount = screen.getByPlaceholderText('0.00') as HTMLInputElement
     expect(amount.value).toBe('500.00')
-    expect(screen.queryByRole('button', { name: 'Record employee credit…' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Record the extra as an advance…' })).toBeNull()
 
     fireEvent.change(amount, { target: { value: '650' } })
-    expect(await screen.findByRole('button', { name: 'Record employee credit…' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Record the extra as an advance…' })).toBeTruthy()
   })
 
   it('Confirm writes no more than the remaining balance, reloads, and closes', async () => {

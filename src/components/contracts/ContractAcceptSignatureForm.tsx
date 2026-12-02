@@ -13,6 +13,7 @@ import { SignerNameInput } from './SignerNameInput'
 import { resolveSignerName } from '../../lib/signerNameField'
 import { useHoldsUnsavedWork } from '../../hooks/useHoldsUnsavedWork'
 import { SIGN_TICK_BOX, SIGN_TICK_ROW } from './signatureFormStyles'
+import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from './signerFieldStyles'
 
 const SIGNATURE_DISCLOSURE = 'By signing, you acknowledge that you have read and agree to this contract.'
 
@@ -44,6 +45,11 @@ export type ContractAcceptSignatureFormProps = {
   lang?: SignatureFormLang
   /** v2.4274: one mode only, no Type / Draw switch — a present leader draws on someone else's screen. */
   lockMode?: SignatureMode
+  /**
+   * The name box in the look of the page a signing code opens (the owner's pick of 2026-12-01): its label on the
+   * left over the box, and one line under the label that says what the box is for. Left out, the box is as it was.
+   */
+  nameField?: { label: string; hint: string }
 }
 
 export function ContractAcceptSignatureForm({
@@ -61,6 +67,7 @@ export function ContractAcceptSignatureForm({
   submitLabel = 'Submit signature',
   lang,
   lockMode,
+  nameField,
 }: ContractAcceptSignatureFormProps) {
   const s = signatureFormStrings(lang ?? consent?.lang)
   const [acceptMode, setAcceptMode] = useState<SignatureMode>(lockMode ?? 'type')
@@ -73,6 +80,7 @@ export function ContractAcceptSignatureForm({
   // v2.3742: someone mid-signature holds the auto-reload off — a typed name, a ticked box or a drawing in progress.
   useHoldsUnsavedWork(printedName.trim() !== '' || agreed || consented || acceptMode === 'draw', 'Signature form')
   const headingId = useId()
+  const nameFieldId = useId()
 
   function handleSubmit() {
     setFieldHint(null)
@@ -154,6 +162,18 @@ export function ContractAcceptSignatureForm({
           width: '100%',
         }}
       >
+      {nameField ? (
+        <div style={{ ...SIGNER_FIELD, marginTop: '0.75rem', width: '100%', maxWidth: 400 }} data-testid="signature-name-field">
+          <label htmlFor={nameFieldId}>
+            {nameField.label}
+            <span aria-hidden="true"> *</span>
+          </label>
+          <span id={`${nameFieldId}-hint`} style={SIGNER_HINT}>
+            {nameField.hint}
+          </span>
+          <SignerNameInput ref={nameInputRef} id={nameFieldId} value={printedName} onValueChange={onPrintedNameChange} disabled={submitting} required placeholder={s.namePlaceholder} aria-describedby={`${nameFieldId}-hint`} style={SIGNER_BOX} />
+        </div>
+      ) : (
       <label
         style={{
           display: 'block',
@@ -183,6 +203,7 @@ export function ContractAcceptSignatureForm({
           }}
         />
       </label>
+      )}
 
       <SignatureTypeOrDrawInput
         ref={padRef}

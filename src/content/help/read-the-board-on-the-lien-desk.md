@@ -21,7 +21,7 @@ The fourth tile is the money still unpaid on the desk. Each job counts once.
 
 The left column is the monthly notices. Its bins run down in order. They are **Needs the owner**, **To send for Master approval**, **Awaiting Master approval**, *Approved · to sign*, *Approved · to print*, *Approved · to mail* and **Sent**. An approved notice with no signature on it stands in *Approved · to sign*. This happens when the leader said to send it and has not signed yet. Once it is signed it stands in *Approved · to print* until its packet prints. Then it stands in *Approved · to mail* until its mail numbers are typed in. The Monthly notices list uses the same two names. A thin grey arrow joins each bin to the next.
 
-The right column is the lien affidavits. Its first two bins are **Needs the property facts** and **Waiting on its notice**. Then come **To send for Master approval**, **Awaiting Master approval** and **Ready to file**. Its last two are *Filed · copies to mail* and *Served*. A filed lien owes a copy of its affidavit to the owner within five days. It stands in *Filed · copies to mail* until the copies are mailed and the day is recorded. Then it stands in *Served*. Its chip there is coloured by the day the copies must be mailed by. That bin has a press of its own. It reads like {{button:outline|Print 12 liens’ copies ›}} while any lien waits to print. Once they are printed, it reads like {{button:outline|Enter mail numbers · 12 ›}}. With some of each it names both, like {{button:outline|Print 1 · Enter mail numbers 10 ›}}. Either way it opens one window, on the half the press named.
+The right column is the lien affidavits. Its first two bins are **Needs the property facts** and **Waiting on its notice**. Then come **To send for Master approval**, **Awaiting Master approval** and **Ready to file**. After a lien is filed come *Filed · copies to mail*, *Lien in place*, *Paid awaiting release* and *Lien released*. A filed lien owes a copy of its affidavit to the owner within five days. It stands in *Filed · copies to mail* until the copies are mailed and the day is recorded. Then it stands in *Lien in place*. That bin holds every filed lien that still has money owed. The Payoffs strip counts the same liens. A lien must be sued on within a year of the last day its affidavit could be filed. That day is its suit day. From 90 days before it, the chip is amber and says the days left. From 30 days it is red. The line under the chips says the next suit day. A lien that is paid in full moves to *Paid awaiting release*. Its chip says where the release stands, like *release owed*, *at the bank* or *at the county*. When the county records the release, the lien moves to *Lien released*. It stays there for 90 days. Each of these three bins has one press. *Lien in place* has {{button:outline|Someone paid ›}}. *Paid awaiting release* reads like {{button:outline|Make 2 releases ›}} when a release is owed now. *Lien released* reads like {{button:outline|Mail 1 copy ›}} when a stamped copy has not gone out. Each press opens Payoffs, where you act on one lien at a time. A bin with nothing for you to do has no press. Its chip there is coloured by the day the copies must be mailed by. That bin has a press of its own. It reads like {{button:outline|Print 12 liens’ copies ›}} while any lien waits to print. Once they are printed, it reads like {{button:outline|Enter mail numbers · 12 ›}}. With some of each it names both, like {{button:outline|Print 1 · Enter mail numbers 10 ›}}. Either way it opens one window, on the half the press named.
 
 **Needs the property facts** holds an affidavit that still needs a fact. The fact is on the property record or on the GC's customer record. **Waiting on its notice** holds an affidavit that needs nothing but its notice. A job with a GC needs a notice mailed and on record before its affidavit can go. An affidavit that needs both a fact and a notice stays in **Needs the property facts**.
 
@@ -71,7 +71,7 @@ Every chip is a press to the right place for its stage. Point at a chip to read 
 - A chip in *Approved · to print* or *Approved · to mail* opens the run on that envelope.
 - A chip in **Ready to file** opens the affidavit.
 - A line under the bin's print reads *Back from the clerk?* Its press reads like {{button:outline|Enter document numbers · 3 ›}}. It opens one window that records every filed lien. See [Several liens back from the clerk](/help/file-a-lien-and-never-miss-its-deadlines#several-liens-back-from-the-clerk).
-- A chip in *Filed · copies to mail* or *Served* opens the job's Lien window.
+- A chip in *Filed · copies to mail*, *Lien in place*, *Paid awaiting release* or *Lien released* opens the job's Lien window.
 - A chip in a closed bin opens the window that asks what to do. See [A window that has closed](#a-window-that-has-closed).
 
 A paper opened from a chip is a step of its own in the browser. Press Back and the desk returns to To do with the Board in view. The property record and the run open over the Board. Close them and the Board is where it was.
@@ -145,21 +145,19 @@ When a bin is pressed, that line says what the list is showing instead. It reads
 
 Press {{button:outline|↑ The Board}} to go back to the top.
 
-On a very tall screen the Board and the list fit together. There the Board stays put and the list scrolls under it.
-
 ## The list by what you do
 
 On a computer the list under the Board is sorted by what you do. Each section is one kind of act, in the order you would work a stack.
 
 - **Print and mail** holds the papers that are approved and ready for the printer.
 - **Record what was mailed** holds printed papers that still need their mail numbers.
-- **Send for approval** holds drafted papers the leader has not seen. The heading names the leader.
+- **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
 - **Answer what the app found** holds papers stopped on one question, like a missing owner.
 - **Close out what passed** holds papers whose day went by.
 - **Follow up on a sent notice** holds the reminders on a mailed notice that is still unpaid.
 - **Waiting on someone else** comes last. It holds what you cannot move.
 
-Each heading says how many papers the section holds and what their jobs still owe. A line under it says what the section is for. Inside a section the soonest day comes first.
+Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
 
 Each row names its paper on a chip. It also says the stage it stands in, in the Board's own words. So a row reads like *Window closed · no notice* beside a **Notice** chip. Press a bin on the Board to narrow the list to that bin's papers.
 
@@ -307,7 +305,7 @@ This bin sits under **Sent**. Every month of the job passed its notice day and n
 
 :::card Lien day passed · not filed
 
-This bin sits under **Served**. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+This bin sits at the foot of the column, under **Lien released**. A second one, *Suit day passed · lien lapsed*, holds a lien that is still owed after its suit day. It stays until someone records what was decided. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
 
 :::
 

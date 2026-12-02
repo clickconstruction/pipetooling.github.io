@@ -5,7 +5,7 @@
  * to the signing page. A code that does not work says it has ended and nothing else. Every name here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../lib/supabase', async () => ({ supabase: (await import('../test/renderSmokeMocks')).makeSupabaseStub() }))
@@ -40,7 +40,17 @@ function mount(search = `?c=${TOKEN}`) {
   )
 }
 
-const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } })
+/** Open the mobile's side of the one box, or the email's. */
+const pick = (way: 'Email' | 'Mobile instead') => fireEvent.click(screen.getByRole('radio', { name: way }))
+/** Type in a box by its label. A box behind its line or its side of the switch is opened first, as a person would. */
+const type = (label: string, value: string) => {
+  if (!screen.queryByLabelText(label, { exact: false })) {
+    if (/company/i.test(label)) fireEvent.click(screen.getByTestId('signing-code-company-add'))
+    else if (/mobile/i.test(label)) pick('Mobile instead')
+    else if (/email/i.test(label)) pick('Email')
+  }
+  fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } })
+}
 
 beforeEach(() => {
   installDomShims()
@@ -71,14 +81,35 @@ describe('a code that works', () => {
   it('says who shows the code and what they ask, and names no site', async () => {
     mount()
     expect(await screen.findByRole('heading', { name: 'Site secrecy agreement' })).toBeTruthy()
-    expect(screen.getByText('Morgan Hale is showing you this code and asks you to sign')).toBeTruthy()
-    expect(screen.getByText('First, say who you are. It goes on the paper.')).toBeTruthy()
-    expect(screen.getByText('Give one of the two. Your signed copy goes to the email. Nobody texts you.')).toBeTruthy()
+    // The head: the company's mark and name, and who asked. True of a code on a screen and of a printed one.
+    expect(screen.getByTestId('signing-code-company').textContent).toBe(FACTS.company)
+    expect(screen.getByTestId('signing-code-company').querySelector('img')?.getAttribute('src')).toBe('/favicon.svg')
+    expect(screen.getByTestId('signing-code-asked').textContent).toBe('Morgan asked you to sign')
+    // The paper's card: its name, and no minutes, since this page holds no words of the paper to count.
+    expect(screen.getByTestId('signing-code-paper').textContent).toBe('Site secrecy agreementNo account needed.')
+    // Three steps, the first one lit.
+    const steps = within(screen.getByTestId('signer-steps')).getAllByRole('listitem')
+    expect(steps.map((li) => [li.textContent, li.getAttribute('aria-current')])).toEqual([
+      ['1Your name', 'step'],
+      ['2Read', null],
+      ['3Sign', null],
+    ])
+    // One question for the copy, with one box, and the line with the lock over the button.
+    expect(screen.getByText('Where should your signed copy go?')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Email' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Mobile instead' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByTestId('signing-code-lock').textContent).toBe('Used only to send your copy and to show who signed. Nobody texts or calls you.')
+    // The company is behind a quiet line until it is asked for.
+    expect(screen.getByRole('button', { name: 'Signing for a company? Add it' })).toBeTruthy()
     expect(reads).toHaveLength(1)
     expect(reads[0]).toContain(`/functions/v1/signing-code-open?token=${TOKEN}`)
     expect(document.body.textContent ?? '').not.toMatch(/site at|address/i)
     expect(screen.queryByTestId('signing-code-in-person')).toBeNull()
-    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['name', 'organization', 'email', 'tel'])
+    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['name', 'email'])
+    fireEvent.click(screen.getByRole('button', { name: 'Signing for a company? Add it' }))
+    pick('Mobile instead')
+    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['name', 'organization', 'tel'])
+    expect(screen.getByText('A mobile gets no copy. Ask for one after you sign.')).toBeTruthy()
   })
 
   it('reads in Spanish at one press, the paper’s name with it', async () => {
@@ -86,7 +117,9 @@ describe('a code that works', () => {
     await screen.findByTestId('signing-code-form')
     fireEvent.click(screen.getByRole('button', { name: 'Español' }))
     expect(screen.getByRole('heading', { name: 'Acuerdo de confidencialidad' })).toBeTruthy()
-    expect(screen.getByText('Morgan Hale le muestra este código y le pide firmar')).toBeTruthy()
+    expect(screen.getByTestId('signing-code-asked').textContent).toBe('Morgan le pidió firmar')
+    expect(within(screen.getByTestId('signer-steps')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Su nombre', '2Leer', '3Firmar'])
+    expect(screen.getByRole('radio', { name: 'Mejor celular' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Leer el documento' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('button', { name: 'Read the paper' })).toBeTruthy()
@@ -135,7 +168,7 @@ describe('a code that works', () => {
     mount()
     await screen.findByTestId('signing-code-form')
     type('Your full name', 'Dana Ruiz')
-    type('Or your mobile number', '(512) 555-0142')
+    type('Your mobile number', '(512) 555-0142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     await screen.findByTestId('landed')
     expect(posts[0]).toMatchObject({ name: 'Dana Ruiz', email: '', mobile: '(512) 555-0142' })
@@ -160,17 +193,18 @@ describe('a code that works', () => {
     await screen.findByTestId('signing-code-form')
     type('Your full name', 'Lena Park')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
-    // Neither an email nor a mobile: both boxes are marked and the line shows.
-    const email = screen.getByRole('textbox', { name: 'Your email' })
-    const mobile = screen.getByRole('textbox', { name: 'Or your mobile number' })
-    await waitFor(() => expect(email.getAttribute('aria-invalid')).toBe('true'))
-    expect(mobile.getAttribute('aria-invalid')).toBe('true')
+    // Neither an email nor a mobile: the one box is marked and the line shows.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Your email' }).getAttribute('aria-invalid')).toBe('true'))
     expect(screen.getByRole('alert')).toBeTruthy()
-    type('Or your mobile number', '5')
-    // No press was needed: the mark and its line are gone from both.
-    expect(email.getAttribute('aria-invalid')).toBe('false')
-    expect(mobile.getAttribute('aria-invalid')).toBe('false')
+    // The other side of the switch wears the same mark: the pair is marked, whichever of the two is showing.
+    pick('Mobile instead')
+    expect(screen.getByRole('textbox', { name: 'Your mobile number' }).getAttribute('aria-invalid')).toBe('true')
+    type('Your mobile number', '5')
+    // No press was needed: the mark and its line are gone, from this side and from the other.
+    expect(screen.getByRole('textbox', { name: 'Your mobile number' }).getAttribute('aria-invalid')).toBe('false')
     expect(screen.queryByRole('alert')).toBeNull()
+    pick('Email')
+    expect(screen.getByRole('textbox', { name: 'Your email' }).getAttribute('aria-invalid')).toBe('false')
     expect(posts).toEqual([])
   })
 
@@ -208,7 +242,7 @@ describe('a code that works', () => {
     mount()
     await screen.findByTestId('signing-code-form')
     type('Your full name', 'Lena Park')
-    type('Or your mobile number', '5125550142')
+    type('Your mobile number', '5125550142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect(await screen.findByText('That mobile number does not look right. Type all ten digits.')).toBeTruthy()
   })
@@ -260,7 +294,7 @@ describe('our own phone, handed over', () => {
     mount(`?c=${TOKEN}&inperson=1`)
     expect((await screen.findByTestId('signing-code-in-person')).textContent).toBe('You are on Morgan Hale’s device. Sign here, then hand it back.')
     type('Your full name', 'Lena Park')
-    type('Or your mobile number', '512-555-0142')
+    type('Your mobile number', '512-555-0142')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
     expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}&inperson=1`)
     // The signing page it hands on to can offer the next person this code's page again (finding 726).
@@ -280,8 +314,12 @@ describe('our own phone, handed over', () => {
   it('offers nothing the browser remembers, so the next person starts clean', async () => {
     mount(`?c=${TOKEN}&inperson=1`)
     await screen.findByTestId('signing-code-form')
-    expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['off', 'off', 'off', 'off'])
-    expect(screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)).toEqual(['', '', '', ''])
+    fireEvent.click(screen.getByTestId('signing-code-company-add'))
+    for (const way of ['Email', 'Mobile instead'] as const) {
+      pick(way)
+      expect(screen.getAllByRole('textbox').map((box) => box.getAttribute('autocomplete'))).toEqual(['off', 'off', 'off'])
+      expect(screen.getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)).toEqual(['', '', ''])
+    }
   })
 })
 
@@ -338,14 +376,20 @@ describe('a screen reader', () => {
     mount()
     await screen.findByTestId('signing-code-form')
     // The name is exact: a label that wrapped its box and its hint read as one long name.
-    const names = ['Your full name', 'Your company', 'Your email', 'Or your mobile number']
-    expect(screen.getAllByRole('textbox').map((box) => (box.id ? document.querySelector(`label[for="${box.id}"]`)?.textContent : null))).toEqual(names)
-    for (const name of names) expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    fireEvent.click(screen.getByTestId('signing-code-company-add'))
+    const labelled = () => screen.getAllByRole('textbox').map((box) => (box.id ? document.querySelector(`label[for="${box.id}"]`)?.textContent : null))
+    expect(labelled()).toEqual(['Your full name', 'Your company', 'Your email'])
+    for (const name of ['Your full name', 'Your company', 'Your email']) expect(screen.getByRole('textbox', { name })).toBeTruthy()
     expect(describedBy(screen.getByRole('textbox', { name: 'Your full name' }))).toEqual([])
     expect(describedBy(screen.getByRole('textbox', { name: 'Your company' }))).toEqual(['Leave the company empty if you sign for yourself.'])
-    const reach = 'Give one of the two. Your signed copy goes to the email. Nobody texts you.'
-    expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))).toEqual([reach])
-    expect(describedBy(screen.getByRole('textbox', { name: 'Or your mobile number' }))).toEqual([reach])
+    // The one box is described by the line with the lock, and a mobile by what a mobile gets too.
+    const lock = 'Used only to send your copy and to show who signed. Nobody texts or calls you.'
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))).toEqual([lock])
+    pick('Mobile instead')
+    expect(labelled()).toEqual(['Your full name', 'Your company', 'Your mobile number'])
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your mobile number' }))).toEqual(['A mobile gets no copy. Ask for one after you sign.', lock])
+    // The switch is a pair of choices named by the question.
+    expect(screen.getByRole('radiogroup', { name: 'Where should your signed copy go?' })).toBeTruthy()
   })
 
   it('hears a refusal as what the box is described by, and the name stays the name', async () => {
@@ -358,18 +402,22 @@ describe('a screen reader', () => {
     expect(describedBy(name)[0]).toBe(screen.getByRole('alert').textContent)
     type('Your full name', 'Lena Park')
     fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
-    // Neither an email nor a mobile: both boxes are marked, and both are described by the one refusal and the hint.
+    // Neither an email nor a mobile: the one box is described by the refusal first, on either side of the switch.
     await waitFor(() => expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))).toHaveLength(2))
     const refusal = screen.getByRole('alert').textContent
     expect(describedBy(screen.getByRole('textbox', { name: 'Your email' }))[0]).toBe(refusal)
-    expect(describedBy(screen.getByRole('textbox', { name: 'Or your mobile number' }))[0]).toBe(refusal)
+    pick('Mobile instead')
+    expect(describedBy(screen.getByRole('textbox', { name: 'Your mobile number' }))[0]).toBe(refusal)
   })
 
   it('hears the names in Spanish once the page reads in Spanish', async () => {
     mount()
     await screen.findByTestId('signing-code-form')
     fireEvent.click(screen.getByRole('button', { name: 'Español' }))
-    for (const name of ['Su nombre completo', 'Su empresa', 'Su correo electrónico', 'O su número de celular']) expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '¿Firma por una empresa? Agréguela' }))
+    for (const name of ['Su nombre completo', 'Su empresa', 'Su correo electrónico']) expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Mejor celular' }))
+    expect(screen.getByRole('textbox', { name: 'Su número de celular' })).toBeTruthy()
   })
 })
 

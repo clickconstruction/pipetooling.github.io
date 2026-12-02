@@ -66,8 +66,8 @@ export interface ChangeableValueProps {
    * a promise: the field waits on it, and a failure is shown under the field with what was typed still in it.
    */
   onKeep: (value: string, extra: { reason: string }) => void | Promise<void>
-  /** A `choice` field's options. */
-  choices?: ReadonlyArray<{ value: string; label: string }>
+  /** A `choice` field's options. One marked `disabled` is drawn grey and cannot be picked: its label says why. */
+  choices?: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>
   /** The lowest and highest value kept: a day or a number. */
   min?: string
   max?: string
@@ -307,7 +307,7 @@ export function ChangeableValue(props: ChangeableValueProps) {
         >
           {draft === '' ? <option value="">Pick one</option> : null}
           {(choices ?? []).map((c) => (
-            <option key={c.value} value={c.value}>
+            <option key={c.value} value={c.value} disabled={c.disabled === true}>
               {c.label}
             </option>
           ))}

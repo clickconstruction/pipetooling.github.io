@@ -18,6 +18,12 @@ import { BLANK_WORDS, PLAIN_BLANKS, blanksIn, otherBraces, plainBlank, type Plai
  */
 export const ADD_A_BLANK_OPEN_MARK = 'data-add-a-blank-open'
 
+/**
+ * How the list is brought into view when it opens (finding 754): by the least scroll that shows it, and none when it
+ * already shows. A list taller than the screen comes up with its first line at the top.
+ */
+export const ADD_A_BLANK_IN_VIEW: ScrollIntoViewOptions = { block: 'nearest', inline: 'nearest' }
+
 /** True while an **Add a blank** list is open on the page. */
 export function addABlankListIsOpen(doc: Pick<Document, 'querySelector'>): boolean {
   return doc.querySelector(`[${ADD_A_BLANK_OPEN_MARK}]`) != null

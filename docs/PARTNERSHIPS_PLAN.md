@@ -5,7 +5,7 @@ file: docs/PARTNERSHIPS_PLAN.md
 type: Engineering / Feature plan — APPROVED 2026-08-19 (owner signed off with all defaults)
 purpose: Staged plan for the dev-gated /partnerships page (per-partner deal config, job-majority gate, weekly statements, agreements) and the partner-facing ledger surfaces, making the Bryan Helbrow agreement operational and repeatable for future partners. Written 2026-08-19 from a full code/docs audit; companion clickable prototype in the "Partnerships Prototype" artifact.
 audience: Developers, AI Agents
-last_updated: 2026-09-05
+last_updated: 2026-12-02
 ---
 
 ## Status: SHIPPED (v2.1903–v2.2000, 2026-08-20/21); the off-toggle terms were punch list #6 (`to-dos/partnerships-off-toggles.md`) until the owner's cut of 2026-10-26 retired it (#6192)
@@ -27,7 +27,7 @@ Ground rules inherited from CLAUDE.md and prior plans:
 
 - `pay_stubs` (person, period_start/end, hours_total, gross_pay, paid_at) + **`pay_stub_days` already persists the dual-rate split** (job_hours/job_rate/office_hours/office_rate, rate_at_time) + `pay_stub_payments` (installments) + `pay_stub_deductions` (links `person_offsets`).
 - `person_offsets`: type ∈ backcharge / damage / employee_credit, `pay_stub_id` NULL = pending — exactly the contract's §4b model.
-- Kernel `src/lib/people/personMoneyLedger.ts`: settle-up math, uncovered weeks, `buildPayStatementHtml` (shareable statement, no company revenue).
+- Kernel `src/lib/people/personMoneyLedger.ts`: settle-up math, uncovered weeks, `buildPayStatementHtml` (shareable statement, no company revenue; retired in v2.9150, when the printed pay ledger, `buildPayLedgerHtml` over `payLedgerPaper.ts`, took its place).
 - Work-type split: `src/lib/officeJobRateSplit.ts` — office bucket = office job OR `bid_id` OR unassigned; field = real `job_ledger_id`. Estimating hours already classify via `clock_sessions.bid_id`.
 - `people_pay_config`: `hourly_wage` + `office_hourly_wage` per person (name-keyed with person_id FK; the name-join is a documented fragility — partnerships must join by person_id).
 - Own-row precedents: v2.1211 sub own-row SELECT policies; `DashboardSubMoneySection` (sub "Your money" card, fail-soft).
@@ -78,7 +78,7 @@ Office-side writes (dev-gated in-function; controller where noted):
 ## Client surfaces
 
 - **`/partnerships`** route, dev-gated (allowlist + ACCESS_CONTROL.md): roster + five tabs per the prototype — Deal, Agreements, Job review, Statements, Ledger. Kernels in `src/lib/partnerLedger/` (pure, tested): `weekLines.ts`, `profitSplit.ts`, `statementGuard.ts`, `agreementCountdown.ts`.
-- **Partner dashboard section** (extends `DashboardSubMoneySection`): weekly ‹ › ledger card (default = current week in progress, pending-approval hours shown as no-dollar lines, 8 weeks + "Full ledger"), statement view/acknowledge/print (`buildPayStatementHtml` pattern, light-pinned), "Your jobs" (majority only), costing drill-in. Same components desktop/mobile; desktop renders statement + costing inline (prototype behavior).
+- **Partner dashboard section** (extends `DashboardSubMoneySection`): weekly ‹ › ledger card (default = current week in progress, pending-approval hours shown as no-dollar lines, 8 weeks + "Full ledger"), statement view/acknowledge/print (the pattern of `buildPayStatementHtml`, a function retired in v2.9150, light-pinned), "Your jobs" (majority only), costing drill-in. Same components desktop/mobile; desktop renders statement + costing inline (prototype behavior).
 - **Job close split panel** on the existing close flow, mounted only when the job carries a majority flag and the partnership has `profit_shares` on.
 - Partner identity: role stays `subcontractor`; capability comes from the `partnerships` row (the `banking_attributors` pattern) — no tenth role.
 
