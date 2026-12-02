@@ -406,6 +406,15 @@ export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
   }))
 }
 
+/**
+ * Who is offered the day's bids on My time (punch list #469): the roles that work on bids, the same ones the guide
+ * for the clock-out list is written for. Anyone's clock-out sheet still shows the list when their day holds a bid.
+ */
+const BID_DAY_ROLES: ReadonlySet<string> = new Set(['estimator', 'assistant', 'controller', 'primary', 'superintendent', 'master_technician', 'dev'])
+export function worksOnBids(role: string | null | undefined): boolean {
+  return role != null && BID_DAY_ROLES.has(role)
+}
+
 /** The press says what it keeps: 'Complete clock out · 4 bids'. With no bid it is the verb alone. */
 export function bidDayPressLabel(verb: string, kept: number): string {
   if (!(kept > 0)) return verb
