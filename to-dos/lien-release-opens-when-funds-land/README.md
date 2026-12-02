@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: waiting
-status: asked 2026-12-02 by the owner in two answers · the code read the same day · the card written with five calls and a pick on each · nothing built · every call is open
+status: asked 2026-12-02 by the owner in three answers · the code read the same day · one point decided (the office keeps an override of the wait) · five calls open, a pick on each · nothing built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -11,8 +11,9 @@ summary: >
   by itself once the funds have landed, with a week's wait on a check, because checks have
   bounced. The app cannot release a lien by itself. The paper is signed before a notary and
   recorded at the county by hand. So this card asks what should happen by itself, how the app
-  knows funds have landed, what a check waits for, and who may still open it sooner. Five calls
-  are open. Nothing is built until they are answered.
+  knows funds have landed, and what a check waits for. The owner then decided one point. The
+  office, the assistant included, keeps a press that overrides the wait. How far that press
+  reaches is still open. Five calls are open. Nothing is built until they are answered.
 next: Put the five calls to the owner, each with its pick. Build nothing before the answers.
 size: M once answered (one migration for the roles and the wait, the tab and Payoffs in the client)
 blocker: The owner's answers to the five calls.
@@ -31,7 +32,15 @@ Then, the same day:
 
 > Regarding the lien desk, once the funds have landed perhaps it should auto release? and for cheques, perhaps it should be after a waiting period of 1 week because we've had a lot of people bounce cheques on us
 
-*Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. Together the two make one question: what opens a release once a payment is in.
+Then, the same day, after the calls below were put to them:
+
+> the office should still be able to override and release a lien
+
+*Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. The third is a decision. Together the three make one question: what opens a release once a payment is in.
+
+## Decided
+
+- **The office keeps an override.** Whatever opens a release by itself, funds landed or a check's seven days, the office keeps a press that overrides the wait. The office here includes the assistant. The owner, 2026-12-02.
 
 ## What the app does today
 
@@ -74,15 +83,18 @@ Pick: a release opens by itself only on a payment row. A job with no payment nev
 - (b) seven days from the day the bank shows the deposit;
 - (c) the bank's own cleared day, as today, with seven days as the least wait.
 
-In each, a check marked as come back holds the release, whatever the day. Pick: (b). A check sitting in a drawer starts no clock, and a deposit the bank later sends back is caught by the mark. Say also whether a leader, a controller or a dev may still open it sooner with a typed reason (pick: yes, as today).
+In each, a check marked as come back holds the release, whatever the day. Pick: (b). A check sitting in a drawer starts no clock, and a deposit the bank later sends back is caught by the mark. Who may open it sooner is decided above: the office, the assistant included.
 
-**Call 4. The office's funds word.** With calls 1 to 3 built, a release on a check opens by itself after the wait. The funds word is then only the way round the wait. Does the assistant get it? Pick: yes, as the owner's first answer says, with the name and the day kept as today. **Release it anyway…** with money still open stays with the three. The two share one list in the code and can be parted, with one migration.
+**Call 4. How far the office's override reaches.** The override of the wait is decided. Two things about it are not.
+
+- Does it cover the check's wait alone, or also a release with money still open on the job (**Release it anyway…**)? Today both sit on one list of three roles, and the database holds both. Pick: the wait alone. A release with money still open gives up the lien before the bills are paid, and the owner kept that with a leader, a controller and a dev on 2026-11-28. One migration parts the two.
+- Does the override ask for a reason, and is it kept? Pick: yes to both, as today. A typed reason, the name and the day stay on the release.
 
 **Call 5. The wait against the ten days.** A fact to weigh, not advice. The ten days run from a written request for the release. A seven-day wait on a check takes seven of them when the request and the check arrive together. The desk already shows the release's due day. Pick: keep the wait, and let Payoffs say so in one line when the wait ends inside three days of the due day, so a person can ask the bank or the attorney.
 
 ## What it would take
 
-- One migration: the roles the trigger lets through for the funds word, and nothing else in the database if the wait is counted in the client from the bank's rows.
+- One migration: the trigger lets the office through for the override of the wait, and nothing else in the database if the wait is counted in the client from the bank's rows.
 - The client: the tab's gate, Payoffs' card and its press, the To do row.
 - `ACCESS_CONTROL.md`: the rule of 2026-11-25 changes, on the owner's answer of 2026-12-02.
 - A look on a ZZ Test lien. The owner allowed one on 2026-12-02 for the release road.
