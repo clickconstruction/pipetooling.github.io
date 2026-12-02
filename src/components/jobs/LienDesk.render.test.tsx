@@ -1893,6 +1893,42 @@ describe('LienDesk', () => {
     expect(pressOf('affidavit:paid')).toBeNull()
   })
 
+  it('the lapsed end: the office’s press and a chip open the answer window, the answered line opens the answers, and someone outside the office only reads (v2.9201)', async () => {
+    const lapsed = (jobId: string, over: Partial<LienFlow['lapsed'][number]> = {}): LienFlow['lapsed'][number] => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, jobName: `ZZ Test ${jobId}`, bin: 'lapsed', suitYmd: '2026-08-01', daysLeft: -40, tone: 'quiet', note: '', open: 900, ...over })
+    const answer = { answer: 'suit_filed' as const, by: 'u2', name: 'Sam Lee', at: '2026-09-01T15:00:00.000Z' }
+    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed('51'), lapsed('52')], lapsedAnswered: [lapsed('53', { note: 'Suit was filed', answer })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›', releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
+    const pressOfLapsed = () => document.querySelector('[data-lien-board-lapsed-press]') as HTMLButtonElement | null
+    const win = () => screen.queryByTestId('lien-lapsed-window')
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    // The press counts the liens nobody has answered, and opens the window on the first.
+    expect(pressOfLapsed()!.textContent).toBe('Answer 2 ›')
+    fireEvent.click(pressOfLapsed()!)
+    expect(win()!.getAttribute('data-lien-lapsed-lien')).toBe('a51')
+    expect(document.querySelector('[data-lien-lapsed-walk]')!.textContent).toBe('1 of 2')
+    expect(document.querySelector('[data-lien-lapsed-press="suit_filed"]')!.textContent).toBe('Record suit filed on P51')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(win()).toBeNull()
+    // A chip opens it on its own lien.
+    fireEvent.click(document.querySelector('[data-lien-board-bin="affidavit:lapsed"] [data-lien-board-chip="52"]') as HTMLElement)
+    expect(win()!.getAttribute('data-lien-lapsed-lien')).toBe('a52')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    // The line under the bin opens the answered liens, each with its answer and the way back.
+    fireEvent.click(document.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]') as HTMLButtonElement)
+    expect(win()!.getAttribute('data-lien-lapsed-lien')).toBe('a53')
+    expect(document.querySelector('[data-lien-lapsed-kept]')!.textContent).toBe('Sam Lee answered Suit was filed on Sep 1.')
+    expect(document.querySelector('[data-lien-lapsed-press="take_back"]')).toBeTruthy()
+    desk.unmount()
+    // Someone outside the office has no press on the bin. A chip still opens the window, to read.
+    renderWithProviders(<LienDesk {...baseProps} authRole="estimator" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    expect(pressOfLapsed()).toBeNull()
+    fireEvent.click(document.querySelector('[data-lien-board-bin="affidavit:lapsed"] [data-lien-board-chip="51"]') as HTMLElement)
+    expect(win()!.getAttribute('data-lien-lapsed-lien')).toBe('a51')
+    expect(document.querySelectorAll('[data-lien-lapsed-press]').length).toBe(0)
+    expect(document.querySelector('[data-lien-lapsed-read-only]')).toBeTruthy()
+  })
+
   it('the line under Lien released has Show all › while older releases are left off, and its press asks the page (v2.9159)', async () => {
     const onToggleReleasedAll = vi.fn()
     const liens: LienFlow = { inPlace: [], paid: [], released: [{ affidavitId: 'a41', jobId: '41', jobNumber: 'P41', bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: '', open: 0 }], lapsed: [], releasedOlder: 3, inPlaceFoot: '', releasedFoot: 'The last 90 days · 3 older on Payoffs', releasedDoor: 'Show all ›', toRelease: 0, copiesToMail: 0 }
