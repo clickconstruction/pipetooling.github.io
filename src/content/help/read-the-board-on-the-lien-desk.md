@@ -309,7 +309,13 @@ This bin sits under **Sent**. Every month of the job passed its notice day and n
 
 :::card Lien day passed · not filed
 
-This bin sits at the foot of the column, under **Lien released**. A second one, *Suit day passed · lien lapsed*, holds a lien that is still owed after its suit day. It stays until someone records what was decided. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+This bin sits at the foot of the column, under **Lien released**. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+
+:::
+
+:::card Suit day passed · lien lapsed
+
+This bin sits beside it and holds a lien that is still owed after its suit day. The office presses **Answer 1 ›** to say what happened. A window opens with three answers. They are **Suit was filed**, **Released** and **Let it lapse, ask the attorney**. Your name and the day are kept on the lien with the answer. The lien then leaves the bin. An answer files nothing and releases nothing. The line under the bin counts the liens answered in the last 90 days. Press **Show ›** on that line to read an answer or to take it back.
 
 :::
 

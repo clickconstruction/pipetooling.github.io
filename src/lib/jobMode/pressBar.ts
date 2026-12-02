@@ -2,7 +2,7 @@
  * The Job Mode press bar (punch list #189, PR 2, v2.5905).
  *
  * On a phone the day's press leaves the scrolling card for a bar pinned above the tab bar: a row
- * of three 44 px buttons (Turnaway, % done, Clock out) over Leave report and the day's press at
+ * of 44 px buttons (Turnaway, % done, Break since punch list #473, Clock out) over Leave report and the day's press at
  * 56 px. This kernel is the one place the bar's rows are decided — which buttons show, their
  * words, which are disabled — from the card's state, the role, the open session, hourly or
  * salaried, and whether there is a current job. `JobModePressBar` only draws what it returns, and
@@ -14,6 +14,7 @@
  * from here.
  */
 import type { UserRole } from '../../types/userRole'
+import { BACK_TO_WORK_LABEL, BREAK_LABEL, breakOffered } from '../clock/clockBreak'
 import { CLOCK_IN_ACCENT_TEXT, CLOCK_IN_ACCENT_UNDER_WORDS } from '../clock/clockColors'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../deadPress'
 import type { JobModeState } from '../jobModePickCurrentNext'
@@ -39,6 +40,9 @@ export const PRESS_BAR_WORDS = {
   pctDone: '% done',
   clockOut: JOB_MODE_PRESS_WORDS.clockOut,
   leaveReport: 'Leave report',
+  /** The clock bar's own words (punch list #473, step 3), never retyped. */
+  break: BREAK_LABEL,
+  backToWork: BACK_TO_WORK_LABEL,
 } as const
 
 /** The CSS variable the bar sets while mounted; Layout adds it to the page's bottom padding. */
@@ -133,6 +137,16 @@ export function clockOutOffered(input: { sessionOpen: boolean; canClockOut: bool
 }
 
 /**
+ * Break's rule on Job Mode (punch list #473, step 3): the clock bar's own rule, an open session clocked out by hand
+ * (`breakOffered`), once the clock bar is there to take the press. It is not offered on the way to a job: the day's
+ * press there is I'm here, and a break would end the drive's session before it has an arrival. Unlike the quiet
+ * Clock out it stays while Wrap Up Day is the day's press, since a lunch on the last job is still a lunch.
+ */
+export function jobModeBreakOffered(input: { doorOpen: boolean; sessionOpen: boolean; canClockOut: boolean; leg: Leg }): boolean {
+  return input.doorOpen && input.leg !== 'on-the-way' && breakOffered({ sessionOpen: input.sessionOpen, salaried: !input.canClockOut })
+}
+
+/**
  * Turnaway's rule (the owner's word, 2026-11-22): a person turns away from a job only once they are on the clock,
  * on the way to it or on site. Until then the press is not drawn. On the clock with no current job it is not drawn
  * either, where it was drawn dead. The press bar and the desk's grid both read this.
@@ -141,7 +155,7 @@ export function turnawayOffered(input: { sessionOpen: boolean; hasCurrentJob: bo
   return input.sessionOpen && input.hasCurrentJob
 }
 
-export type PressBarButtonId = 'turnaway' | 'pct-done' | 'clock-out' | 'leave-report' | 'day-press'
+export type PressBarButtonId = 'turnaway' | 'pct-done' | 'break' | 'back-to-work' | 'clock-out' | 'leave-report' | 'day-press'
 
 export type PressBarButton = {
   id: PressBarButtonId
@@ -164,8 +178,9 @@ export function oneLine(label: string): string {
  * The bar's rows. Turnaway shows once the person is on the clock with a current job (`turnawayOffered`);
  * Leave report always shows and is dead without a current job (the card's `leaveReportTarget`); %
  * done shows only for the roles that move a job's percent and only
- * with a job clocked in; Clock out shows under the quiet link's rule; the day's press is always
- * the last button, one line.
+ * with a job clocked in; Break shows under `jobModeBreakOffered`, which the card answers, and sits
+ * before Clock out; Clock out shows under the quiet link's rule; the day's press is always
+ * the last button, one line. On a break no session is open, so the small row is Back to work alone.
  */
 export function buildJobModePressBar(input: {
   dayPress: JobModeDayPress
@@ -173,10 +188,18 @@ export function buildJobModePressBar(input: {
   sessionOpen: boolean
   canClockOut: boolean
   hasCurrentJob: boolean
+  /** Break is offered (`jobModeBreakOffered`). Left out, the bar has no Break. */
+  breakOffered?: boolean
+  /** A break is in hand on this device, so the small row offers Back to work. */
+  onBreak?: boolean
+  /** One of the break's two presses is being sent, so neither takes a second press. */
+  breakSending?: boolean
 }): PressBarRows {
   const { dayPress, role, sessionOpen, canClockOut, hasCurrentJob } = input
   const top: PressBarButton[] = turnawayOffered({ sessionOpen, hasCurrentJob }) ? [{ id: 'turnaway', label: PRESS_BAR_WORDS.turnaway, disabled: false }] : []
   if (pctDoneOffered(role) && hasCurrentJob) top.push({ id: 'pct-done', label: PRESS_BAR_WORDS.pctDone, disabled: false })
+  if (input.breakOffered && sessionOpen) top.push({ id: 'break', label: PRESS_BAR_WORDS.break, disabled: input.breakSending === true })
+  if (input.onBreak && !sessionOpen) top.push({ id: 'back-to-work', label: PRESS_BAR_WORDS.backToWork, disabled: input.breakSending === true })
   if (clockOutOffered({ sessionOpen, canClockOut, dayPressKind: dayPress.kind })) {
     top.push({ id: 'clock-out', label: PRESS_BAR_WORDS.clockOut, disabled: false })
   }

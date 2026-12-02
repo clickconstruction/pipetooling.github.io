@@ -27,6 +27,8 @@ Every funnel has the same four steps, in order.
 
 Each step shows its count and one line on what it is for. Press the button in a step to open it. {{button:blue|Skim permits}} opens the Permits skim. {{button:outline|Call the deck}} opens the calling deck.
 
+The **Identify** step of Jobs sorts the permits that wait on the skim into three counts. The counts are **We want it**, **Acceptable** and **Likely not a fit**. The three add up to the permits that wait. The step says one count for a moment while the three are read. [Skim the permits](/help/research-permits-for-work-to-bid#skim-the-permits) says what puts a permit in each.
+
 ## The band and the ratio
 
 A coloured band runs over each funnel. The band is tall where there are many and thin where there are few.

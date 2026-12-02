@@ -2,7 +2,7 @@
 name: "A day on the office job that kept bids: its hours split onto those bids, so a bid shows what it cost to bid"
 number: 475
 group: gated
-status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call is not decided
+status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 are not decided
 summary: >
   An estimator's day is clocked to the office job, so its hours are overhead. The bids of that day
   are kept as a list (card #445) and drawn as labels (card #469), and the list gives a bid no
@@ -11,11 +11,11 @@ summary: >
   the bids the person kept, by the time the app saw each one. Pay and approval do not change.
   Cost reports do: overhead goes down and bid labor goes up. The weak point is the part of the
   day the app did not see, and the rule for those hours is the first call.
-next: The owner picks the rule for the hours the app did not see. Then the walk of the code that costs a bid's labor, and a plan in steps.
-ask: owner · decide · The app saw two of a day's eight hours on its bids. Do the other six stay overhead, or are they shared over those bids too?
-size: M, not broken into steps until the first call is answered
-blocker: The rule for the hours the app did not see.
-opinion: decide the rule first — every figure the split makes rests on it, and the honest rule (only the hours seen move to a bid) also makes the smallest figure
+next: The walk of the code that costs a bid's labor, and a plan in steps. Calls 2 to 5 are put to the person, and nothing that leans on one is built before its answer.
+ask: owner · decide · Four smaller calls on the split: a bid only opened, a bid added by hand, the days already kept, and a salaried estimator's hours.
+size: M, not broken into steps until the code that costs a bid's labor is walked
+blocker: Calls 2 to 5, for the parts that lean on them. The walk of the code does not wait.
+opinion: build to the rule the person picked — only the hours seen move to a bid, so every figure has a reason the app can show, and a bid's cost reads low and says so
 ---
 
 # A day's office hours split onto its bids (#475)
@@ -46,8 +46,8 @@ For a day on the office job with a kept list, share the session's hours over the
 
 ## The calls
 
-1. **The hours the app did not see. Not decided.** The app sees a bid while it is open on the Bids page. Counting in CountTooling and looking over the Bid Board are not seen (card #445's fourth and sixth steps, still to build). So most of a day can be grey. The choices:
-   - **Only the hours seen move to a bid, and the rest stay overhead.** Every figure is one the app can show its reason for. A bid's cost reads low, and says so. This is the pick of the session that wrote the card.
+1. **The hours the app did not see. Decided 2026-12-02: only the hours seen move to a bid, and the rest stay overhead.** It was put to the person as call A9 on the run's sheet, with the first choice below marked as the pick. Their words on the sheet: *every other A call is correct*. So the pick stands. The app sees a bid while it is open on the Bids page. Counting in CountTooling and looking over the Bid Board are not seen (card #445's fourth and sixth steps, still to build). So most of a day can be grey. The choices:
+   - **Only the hours seen move to a bid, and the rest stay overhead.** Every figure is one the app can show its reason for. A bid's cost reads low, and says so. This is the pick of the session that wrote the card, and the person's answer.
    - **The whole day is shared in the proportions of what was seen.** No hour is left as overhead on such a day. A bid that was open for ten minutes in a day of counting another bid elsewhere takes hours it did not have.
    - **The person says.** The clock-out list asks for a share a bid. It is the most exact and the most to ask of a person every day.
 2. **A bid opened and not changed.** Does a kept bid with nothing changed on it take a share, or only a bid that was worked on? Not decided.

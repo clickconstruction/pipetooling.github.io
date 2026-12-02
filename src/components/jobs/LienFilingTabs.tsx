@@ -152,6 +152,7 @@ export default function LienFilingTabs({
   onOpenDeskNotice,
   land = null,
   landRelease = null,
+  releaseLienId = null,
   headSlotRef,
   onServePrinted,
   onClose,
@@ -182,6 +183,8 @@ export default function LienFilingTabs({
   land?: (LienMailProofLanding & { at: number }) | null
   /** The head's release step was pressed (finding 804): land on the Release of record tab's own work, once for each press. `at` tells one press from the next. */
   landRelease?: { at: number } | null
+  /** The filed lien the opener's press was made on (finding 808): the Release of record tab opens on that lien, not on the job's first. Absent, the tab picks. */
+  releaseLienId?: string | null
   /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
   headSlotRef?: (el: HTMLElement | null) => void
   /** The filed lien's copies went to the printer from this window's press. */
@@ -265,7 +268,16 @@ export default function LienFilingTabs({
       ),
     [live],
   )
-  const releaseTarget = pickReleaseTarget(releaseTargetList, releaseTargetId)
+  const releaseTarget = pickReleaseTarget(releaseTargetList, releaseTargetId, releaseLienId)
+  // The tab holds the lien it stands on (finding 813): a release the county has just recorded must not hand the tab to the job's other lien.
+  const releaseOnId = releaseTarget?.affidavit.id ?? null
+  // A door pressed on another lien while the tab is drawn moves it to that lien.
+  useEffect(() => {
+    if (releaseLienId) setReleaseTargetId(releaseLienId)
+  }, [releaseLienId])
+  useEffect(() => {
+    if (releaseOnId && releaseOnId !== releaseTargetId) setReleaseTargetId(releaseOnId)
+  }, [releaseOnId, releaseTargetId])
   /** Open the service step on what the filing already holds, so a day recorded alone can take its receipts later. */
   const openServiceStep = () => {
     if (!filedAffidavit) return

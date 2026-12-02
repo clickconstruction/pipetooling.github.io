@@ -64,7 +64,7 @@ The list under the code fills in by itself. You press nothing.
 {{chip:green|Signed}} Lena Park signed.
 :::
 
-A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name.
+A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name. The paper's signed record shows both names too.
 
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
@@ -89,7 +89,7 @@ A text is in the list in grey. It cannot be picked while the company's texts are
 
 Someone may sign after you close the window. Someone may start a paper and not finish.
 
-Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed.
+Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed. The number on the line counts everyone in both groups.
 
 Press **Open Agreements** on the line to see each paper.
 
@@ -126,6 +126,8 @@ Hand your phone or your computer over. The paper is kept as signed in person.
 After they sign, the page offers **Next person**. Press it for anyone else at the table. The page opens again with its boxes empty.
 
 ## When their phone asks them to sign in
+
+A new code opens on the first scan. A sheet printed before December 3, 2026 can still ask once.
 
 Ask them to scan the code again. The second scan opens the page.
 
