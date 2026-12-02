@@ -213,8 +213,8 @@ export function lienRowWhy(f: LienRowWhyInput): string {
     case 'note_missed':
       return 'A notice window closed with nothing sent and nothing on record. A notice can no longer cover that month.'
     case 'mail_needs_you':
-      if (f.mail) return `The envelope to the ${f.mail.who.trim().toLowerCase()} reads ${val('fact', f.mail.words.trim())}. Open the notice to choose what happens next.`
-      return 'An envelope for this notice came back or was not claimed. Open the notice to choose what happens next.'
+      if (f.mail) return `The envelope to the ${f.mail.who.trim().toLowerCase()} reads ${val('fact', f.mail.words.trim())}. See what came back and choose what happens next.`
+      return 'An envelope for this notice came back or was not claimed. See what came back and choose what happens next.'
     case 'courtesy': {
       const n = f.daysOut ?? 0
       const out = n > 0 ? `The notice went out ${count(n)} ${n === 1 ? 'day' : 'days'} ago and nothing has come in.` : 'The notice went out and nothing has come in.'

@@ -180,7 +180,7 @@ function besideItems(row: Pick<LienNextUpRow, 'action' | 'sub' | 'serveStage'>):
       return {
         items: [
           { state: 'done', title: 'The window closed', detail: 'A notice for a month was never sent. The claim for that month is lost unless a later month covers it.' },
-          { state: 'now', title: 'Note it', detail: 'Record it as missed, so the desk stops asking and the record says why.' },
+          { state: 'now', title: 'Record it closed', detail: 'Record it as missed, so the desk stops asking and the record says why.' },
         ],
         foot: 'Missed',
       }

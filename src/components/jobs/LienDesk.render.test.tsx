@@ -1233,8 +1233,8 @@ describe('LienDesk', () => {
     await settle()
     const row = document.querySelector('[data-lien-next-up-row="mail:p2"]') as HTMLElement
     // Since v2.9134 the row says it as a sentence.
-    expect(row.textContent).toContain('The envelope to the original contractor reads returned to sender. Open the notice to choose what happens next.')
-    fireEvent.click(within(row).getByRole('button', { name: 'Open the notice' }))
+    expect(row.textContent).toContain('The envelope to the original contractor reads returned to sender. See what came back and choose what happens next.')
+    fireEvent.click(within(row).getByRole('button', { name: 'See what came back' }))
     await settle()
     expect(screen.getByRole('tab', { name: /^Monthly notices/ }).getAttribute('aria-selected')).toBe('true')
     const toggle = document.querySelector('[data-lien-pile-head="sent"] [data-lien-pile-deliveries]') as HTMLElement

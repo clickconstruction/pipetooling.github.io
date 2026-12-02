@@ -6,7 +6,7 @@ import type { LetterTwoStatus } from './lienLetterTwo'
 import type { CourtesyStatus } from './lienCourtesyNotice'
 import { plainWordsFailures, plainWordsSentences } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
-import { buildLienNextUp, lienRunEntriesFor, lienRunMailEntriesFor, lienViewerLeadsJob, groupLienNextUp, lienGateHoldWords, lienNextUpCount, lienNextUpNowHead, lienPrintedDaysWords, lienWaitedWords, type LienNextUpInput, type LienNextUpRow } from './lienNextUp'
+import { buildLienNextUp, lienRunEntriesFor, lienRunMailEntriesFor, lienViewerLeadsJob, groupLienNextUp, lienGateHoldWords, lienNextUpCount, lienNextUpNowHead, lienPrintedDaysWords, lienSendToWords, lienWaitedWords, type LienNextUpInput, type LienNextUpRow } from './lienNextUp'
 
 const TODAY = '2026-10-05'
 
@@ -115,7 +115,7 @@ describe('buildLienNextUp — notices', () => {
   it('each pile names its one move and opens the Notices pane on that job and pile', () => {
     const cases: Array<[LienDeskPile, string, string]> = [
       ['needs_owner', 'find_owner', 'Find the owner'],
-      ['to_draft', 'draft', 'Open the notice'],
+      ['to_draft', 'draft', 'Send to the leader'],
       ['printed', 'add_tracking', 'Add tracking'],
       ['held', 'review_hold', 'Review the hold'],
     ]
@@ -192,7 +192,7 @@ describe('buildLienNextUp — notices', () => {
 
   it('an envelope mailed through Docsmit that came back is the office’s red row under Needs you now, opening the notice under Sent (the Docsmit train, 6b-2)', () => {
     const r = one({ mailNeedsYou: [{ jobId: 'j1', pieceId: 'p2', who: 'Original contractor', words: 'returned to sender' }] })
-    expect([r.key, r.kind, r.action, r.button, r.title, r.sub, r.group, r.severity, r.dueOn]).toEqual(['mail:p2', 'notice', 'mail_needs_you', 'Open the notice', 'Job j1', 'Docsmit · original contractor · returned to sender', 'now', 'red', null])
+    expect([r.key, r.kind, r.action, r.button, r.title, r.sub, r.group, r.severity, r.dueOn]).toEqual(['mail:p2', 'notice', 'mail_needs_you', 'See what came back', 'Job j1', 'Docsmit · original contractor · returned to sender', 'now', 'red', null])
     expect(r.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'sent' })
     expect(one({ role: 'estimator', mailNeedsYou: [{ jobId: 'j1', pieceId: 'p2', who: 'Owner of record', words: 'notice left, unclaimed so far' }] }).button).toBeNull()
     // Dated rows of the same group come first; the envelope's row has no day of its own.
@@ -203,7 +203,11 @@ describe('buildLienNextUp — notices', () => {
   it('missed: open months are drafted; a closed window nobody wrote down is noted; a noted one asks nothing', () => {
     expect(one({ notices: [notice('j1', 'missed', { dueMonths: ['2026-08'], missedUnrecorded: ['2026-06'] })] }).action).toBe('draft')
     const note = one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'] })] })
-    expect([note.action, note.button, note.group]).toEqual(['note_missed', 'Note it', 'now'])
+    expect([note.action, note.button, note.group]).toEqual(['note_missed', 'Record it closed', 'now'])
+    // The job's lien day has passed too (v2.9168): the answer is a choice, and the press says so.
+    const gone = one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'], affidavitDaysLeft: -3 })] })
+    expect([gone.action, gone.button]).toEqual(['note_missed', 'Choose how to close it'])
+    expect(one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'], affidavitDaysLeft: 12 })] }).button).toBe('Record it closed')
     expect(build({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: [] })] })).toEqual([])
   })
 })
@@ -212,7 +216,7 @@ describe('buildLienNextUp — affidavits and retainage', () => {
   it('affidavit piles: fix the property, draft, approve, file, review; filed and missed ask nothing', () => {
     const act = (pile: LienAffidavitPile, role = 'assistant') => build({ affidavits: [affidavit('j1', pile)], role }).map((r) => [r.action, r.button])
     expect(act('needs_property')).toEqual([['fix_property', 'Fix the property record']])
-    expect(act('to_draft')).toEqual([['draft', 'Open the affidavit']])
+    expect(act('to_draft')).toEqual([['draft', 'Send to the leader']])
     expect(act('awaiting')).toEqual([['approve', null]])
     expect(act('awaiting', 'dev')).toEqual([['approve', 'Approve']])
     expect(act('ready')).toEqual([['file_affidavit', 'File the affidavit']])
@@ -404,7 +408,7 @@ describe('buildLienNextUp — the printed run is one row (punch list #101)', () 
     const run = rows.find((r) => r.key === 'run:printed')!
     expect([run.kind, run.jobId, run.gcId, run.title, run.dueOn, run.daysLeft, run.severity, run.group]).toEqual(['notice', null, null, '3 notices printed Oct 7', '2026-10-15', 5, 'red', 'now'])
     expect(run.sub).toBe('A checklist: tick Printed, Signed and Mailed on each. Mailed? Type each envelope’s number. Not mailing them? Take the print back.')
-    expect([run.action, run.button]).toEqual(['record_mailing', 'Enter mail numbers'])
+    expect([run.action, run.button]).toEqual(['record_mailing', 'Enter 3 mail numbers'])
     expect(run.target).toEqual({ open: 'run', gcId: null })
     expect(run.secondary).toEqual({ words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } })
     expect(run.jobs).toEqual([
@@ -609,7 +613,7 @@ describe('buildLienNextUp — a notice on record that still owes a month (punch 
   it('the To draft row names the owed month beside the months on record, and offers the two ways it may be wrong', () => {
     const r = one({ notices: [notice('j1', 'to_draft', { dueMonths: ['2026-09'] })], noticeMonthsByJob: named })
     expect(r.sub).toBe('September 2026 has no notice. The one on record names April, June, July and August 2026.')
-    expect([r.action, r.button]).toEqual(['draft', 'Open the notice'])
+    expect([r.action, r.button]).toEqual(['draft', 'Send to the leader'])
     expect(r.doors).toEqual([
       { words: 'The paper named September 2026 too', target: { open: 'notice_record_months', jobId: 'j1', months: ['2026-09'] } },
       { words: 'Change the last day of work…', target: { open: 'lien_window', jobId: 'j1', tab: 'notice', openLastWork: true } },
@@ -817,5 +821,21 @@ describe('an approved affidavit a gate moved to Held (punch list #335)', () => {
     expect(lienNextUpCount(build({ owed, role: 'estimator' }))).toBe(0)
     // With no flow handed in, nothing is added.
     expect(build({})).toEqual([])
+  })
+
+  it('a paper to send for approval says who it goes to, and the leader it goes to reads its own door (v2.9168, punch list #460 call 6)', () => {
+    const papers = { notices: [notice('j1', 'to_draft')], affidavits: [affidavit('j2', 'to_draft')], retainage: [retainage('j3', 'to_draft')] }
+    // The office, with the leader named on each job.
+    const office = build({ ...papers, leaderName: () => 'Sam' })
+    expect(office.map((r) => [r.key, r.action, r.button])).toEqual(expect.arrayContaining([['notice:j1', 'draft', 'Send to Sam'], ['affidavit:j2', 'draft', 'Send to Sam'], ['retainage:j3', 'draft', 'Send to Sam']]))
+    // No name the desk can read: the leader.
+    expect(build({ notices: papers.notices, leaderName: () => '  ' })[0]!.button).toBe('Send to the leader')
+    expect(lienSendToWords(null)).toBe('Send to the leader')
+    // The leader himself does not send it to himself.
+    const leader = build({ ...papers, role: 'master_technician', leaderName: () => 'Sam' })
+    expect(leader.find((r) => r.key === 'notice:j1')!.button).toBe('Open the notice')
+    expect(leader.find((r) => r.key === 'affidavit:j2')!.button).toBe('Open the affidavit')
+    // A viewer with no press has none.
+    expect(build({ ...papers, role: 'estimator' }).every((r) => r.button === null)).toBe(true)
   })
 })

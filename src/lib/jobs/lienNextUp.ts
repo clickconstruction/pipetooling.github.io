@@ -10,6 +10,7 @@
  */
 import { lienServeClock, lienServeRowWords } from './lienServeClock'
 import { LIEN_SERVE_STAGE_WORDS, type LienServeStage } from './lienServeStage'
+import { countedLabel } from '../batchWords'
 import { isLienLeader, isLienOffice, type LienDeskEntry, type LienDeskPile, type LienDeskSeverity } from './lienDesk'
 import type { LienFlowOwed } from './lienInPlace'
 import { lienOtherScreen } from './lienCodeSigner'
@@ -141,6 +142,18 @@ export type LienNextUpRow = {
 /** A row inside this many days, or past its day, is *Needs you now*. */
 export const LIEN_NEXT_UP_NOW_DAYS = 7
 
+/**
+ * The press on a row whose window closed (v2.9168, punch list #460's call 6). `month`: a month's notice window closed
+ * and the lien is still open, so the month is recorded closed. `gone`: the job's lien day has passed too, and the
+ * answer is a choice (`lienClosedEnd.ts`). Both read *Note it* before.
+ */
+export const LIEN_CLOSE_PRESS = { month: 'Record it closed', gone: 'Choose how to close it' } as const
+
+/** The press on a paper to send for approval (v2.9168): *Send to Sam*, by the leader's name as the desk has it, and *Send to the leader* with none. *Open the notice* before. */
+export function lienSendToWords(leader: string | null | undefined): string {
+  return `Send to ${leader?.trim() || 'the leader'}`
+}
+
 /** The presses on a release row (v2.9163). `open` is never drawn: a lien at the bank has no press. */
 export const LIEN_RELEASE_ROW_WORDS = { make: 'Make the release ›', copy: 'Mail the copy ›', open: 'Open Payoffs ›' } as const
 
@@ -159,7 +172,8 @@ const BUTTON: Record<LienNextUpAction, string> = {
   letter_two: 'Send the attorney’s letter',
   courtesy: COURTESY_BUTTON,
   promise: PROMISE_BUTTON,
-  note_missed: 'Note it',
+  // *Note it* until v2.9168 (punch list #460's call 6). A job whose lien day has passed too reads `LIEN_CLOSE_PRESS.gone`.
+  note_missed: LIEN_CLOSE_PRESS.month,
   fix_property: 'Fix the property',
   send_notice: 'Send the notice first',
   draft_late: 'Draft it late',
@@ -167,7 +181,8 @@ const BUTTON: Record<LienNextUpAction, string> = {
   // The copies of a filed lien (punch list #366). *Record service* until v2.7497, *Mail the copies* until v2.7798: a row reads its
   // stage's name (`lienServeStage.ts`), and this one stands for a row with no stage handed in, which has printed nothing.
   record_service: LIEN_SERVE_STAGE_WORDS.print,
-  mail_needs_you: 'Open the notice',
+  // *Open the notice* until v2.9168: the press says what the row is for.
+  mail_needs_you: 'See what came back',
   record_retainage: 'Record the retainage',
   // Each opens Payoffs, where the act is done on the lien's own row (v2.9163): a door, so it ends with ›.
   make_release: LIEN_RELEASE_ROW_WORDS.make,
@@ -287,7 +302,9 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
     lienRowWhy({ paper: r.kind, action: r.action, canMove: Boolean(button), leader: r.jobId ? input.leaderName?.(r.jobId) ?? null : null, dueOn: r.dueOn, serveStage: r.serveStage ?? null, ...facts })
   const push = (r: Omit<LienNextUpRow, 'group' | 'button' | 'why'> & { button?: string | null; facts?: WhyFacts }) => {
     const { facts, ...row } = r
-    const button = row.button !== undefined ? row.button : canAct ? BUTTON[row.action] : null
+    // A paper to send for approval names who it goes to. The leader it would go to reads the paper's own door: he does not send it to himself.
+    const own = row.action === 'draft' && row.jobId && !leads(row.jobId) ? lienSendToWords(input.leaderName?.(row.jobId)) : BUTTON[row.action]
+    const button = row.button !== undefined ? row.button : canAct ? own : null
     rows.push({ ...row, button, group: groupOf(row.daysLeft, row.severity), why: whyOf(row, button, facts) })
   }
   /** Awaiting Master approval: the leader approves; the office waits on him by name, with no button. */
@@ -420,7 +437,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
           const aff = input.affidavits.find((a) => a.jobId === e.jobId)
           const lateOpen = aff && aff.pile !== 'filed' && aff.deadline && aff.deadline >= input.todayYmd && e.missedMonths.length > 0
           if (lateOpen) push({ ...base, key: `notice:${e.jobId}`, sub: 'Late notice to send · the window closed, the affidavit is still open', dueOn: aff.deadline, daysLeft: aff.daysLeft, severity: aff.severity, action: 'draft_late', button: office ? BUTTON.draft_late : null, target: pane('missed') })
-          else if (e.missedUnrecorded.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', action: 'note_missed', button: office ? BUTTON.note_missed : null, target: pane('missed') })
+          else if (e.missedUnrecorded.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', action: 'note_missed', button: office ? (e.affidavitDaysLeft != null && e.affidavitDaysLeft < 0 ? LIEN_CLOSE_PRESS.gone : LIEN_CLOSE_PRESS.month) : null, target: pane('missed') })
         }
         break
     }
@@ -465,7 +482,8 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       daysLeft: first?.daysLeft ?? null,
       severity: printed.some((e) => e.severity === 'red') ? 'red' : printed.some((e) => e.severity === 'amber') ? 'amber' : 'quiet',
       action: 'record_mailing',
-      button: office ? BUTTON.record_mailing : null,
+      // The press says how many (v2.9168): *Enter 6 mail numbers*.
+      button: office ? countedLabel('Enter', printedCount, 'mail number') : null,
       target: { open: 'run', gcId: null },
       secondary: office ? { words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } } : null,
       facts: { count: printedCount },
@@ -523,7 +541,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         pushHold(false)
         break
       case 'to_draft':
-        push({ ...base, key, sub: 'Affidavit to send', detail: '', action: 'draft', button: canAct ? 'Open the affidavit' : null })
+        push({ ...base, key, sub: 'Affidavit to send', detail: '', action: 'draft', ...(canAct && leads(e.jobId) ? { button: 'Open the affidavit' } : null) })
         break
       case 'awaiting': {
         const a = awaiting(e.jobId, e.item)
