@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+/**
+ * Render smoke for Print ledger… (punch list #467, step 3): the window reads one person's lines, shows the paper as
+ * its preview, opens on the day pay is counted from, and redraws when a date is changed.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+
+const TABLE_ROWS: Record<string, unknown[]> = {
+  pay_stub_payments: [{ pay_stub_id: 'w2', amount: 350, paid_at: '2026-07-29T17:00:00Z', memo: 'an office note', source_kind: 'cashapp', source_id: '#D-4KX2M7QPL' }],
+  pay_stub_deductions: [{ pay_stub_id: 'w1', description: 'Backcharge: Overnight loan', amount: 648, created_at: null }],
+  pay_stub_additional_lines: [],
+  people_hours: [{ work_date: '2026-11-10', hours: 6 }],
+  people_pay_config: [],
+}
+
+vi.mock('../../lib/supabase', () => {
+  function makeBuilder(rows: unknown[]): Record<string, unknown> {
+    const builder: Record<string, unknown> = {}
+    for (const m of ['select', 'eq', 'in', 'order', 'range', 'limit', 'is']) builder[m] = () => builder
+    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(onFulfilled, onRejected)
+    return builder
+  }
+  return { supabase: { from: (table: string) => makeBuilder(TABLE_ROWS[table] ?? []), rpc: () => Promise.resolve({ data: [], error: null }) } }
+})
+
+vi.mock('../../hooks/useAuth', async () => {
+  const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
+  return useAuthModuleMock()
+})
+
+afterEach(cleanup)
+
+const STUBS = [
+  { id: 'old', period_start: '2026-03-01', period_end: '2026-03-07', hours_total: 10, gross_pay: 180 },
+  { id: 'w1', period_start: '2026-06-28', period_end: '2026-07-04', hours_total: 36, gross_pay: 648 },
+  { id: 'w2', period_start: '2026-07-19', period_end: '2026-07-25', hours_total: 40, gross_pay: 720 },
+]
+const frameDoc = () => (screen.getByTestId('pay-ledger-frame') as HTMLIFrameElement).getAttribute('srcdoc') ?? ''
+
+describe('PayLedgerPrintWindow', () => {
+  it('opens on the day pay is counted from, with the paper as its preview', async () => {
+    renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom="2026-04-01" onClose={() => {}} />)
+    expect(screen.getByText('Reading the ledger…')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Print' }) as HTMLButtonElement).disabled).toBe(true)
+
+    await screen.findByTestId('pay-ledger-frame')
+    expect(document.querySelector('[data-pay-ledger-range]')?.getAttribute('data-pay-ledger-range')?.startsWith('2026-04-01..')).toBe(true)
+    const doc = frameDoc()
+    expect(doc).toContain('Pay ledger — Dana Whitfield')
+    // The week a Less line closed by itself is on the paper, and the report before the start day is not.
+    expect(doc).toContain('Less: Backcharge: Overnight loan')
+    expect(doc).toContain('Jun 28')
+    expect(doc).not.toContain('Mar 1 –')
+    // How a payment was sent, never the office's note on it.
+    expect(doc).toContain('Cash App #D-4KX2M7QPL')
+    expect(doc).not.toContain('an office note')
+    expect((screen.getByRole('button', { name: 'Print' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('redraws the paper when the first day is changed, and refuses a day before the start', async () => {
+    renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom="2026-04-01" onClose={() => {}} />)
+    await screen.findByTestId('pay-ledger-frame')
+    fireEvent.click(screen.getByRole('button', { name: /the ledger's first day/i }))
+    const field = document.querySelector('input[type="date"]') as HTMLInputElement
+    fireEvent.change(field, { target: { value: '2026-03-01' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    // The field's own floor answers first, in the changeable value's words.
+    expect(await screen.findByText('Pick Apr 1 or later.')).toBeTruthy()
+
+    fireEvent.change(field, { target: { value: '2026-07-10' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await vi.waitFor(() => expect(document.querySelector('[data-pay-ledger-range]')?.getAttribute('data-pay-ledger-range')?.startsWith('2026-07-10..')).toBe(true))
+    expect(frameDoc()).not.toContain('Jun 28')
+    expect(frameDoc()).toContain('Jul 19')
+  })
+
+  it('starts at the first report when no start day is set', async () => {
+    renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom={null} onClose={() => {}} />)
+    await screen.findByTestId('pay-ledger-frame')
+    expect(document.querySelector('[data-pay-ledger-range]')?.getAttribute('data-pay-ledger-range')?.startsWith('2026-03-01..')).toBe(true)
+    expect(frameDoc()).toContain('Mar 1 –')
+  })
+})

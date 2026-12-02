@@ -20,6 +20,7 @@ import {
 import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
 import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
+import { useLibraryCloseAsk } from './LibraryCloseAsk'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -203,20 +204,27 @@ export function ContractLibraryModal({
   // Escape closes the library only when it is the window on top and nothing above it took the key (finding 595: one
   // Escape on the send window, opened over the library by Save and send…, closed the library under it too).
   const isTopmost = useModalStackEntry(open)
+  // The Documents tab's Add or Edit form holds words that are not saved (finding 755): the window asks before it
+  // closes, by Escape or by **Close**. With nothing changed it closes at once.
+  const [formUnsaved, setFormUnsaved] = useState(false)
+  const closeAsk = useLibraryCloseAsk(open, formUnsaved, onClose)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || !isTopmost()) return
+      // The ask about unsaved words takes the key itself and keeps editing.
+      if (closeAsk.asking) return
       if (packetDeleteConfirmOpen) {
         e.preventDefault()
         setPacketDeleteConfirmOpen(false)
         return
       }
-      if (!packetSaving && !packetDeleting) onClose()
+      if (!packetSaving && !packetDeleting) closeAsk.askClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `closeAsk` is a new object each draw; its two parts are named
+  }, [open, closeAsk.askClose, closeAsk.asking, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
 
   // The window takes the cursor as it opens and hands it back to the press that opened it (finding 651). The
   // packet's delete confirm opens on **Cancel** and hands the cursor back to **Delete…**, or to the tab once the
@@ -482,7 +490,7 @@ export function ContractLibraryModal({
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeAsk.askClose}
             disabled={packetSaving || packetDeleting}
             className="contractLibraryPress"
             style={{
@@ -522,6 +530,7 @@ export function ContractLibraryModal({
               onQuickSend={onQuickSend}
               onOpenPackets={() => setTab('packets')}
               onPaperPage={setPaperPageOpen}
+              onUnsaved={setFormUnsaved}
             />
             {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
             {adHocDocNames.length > 0 && !paperPageOpen ? (
@@ -937,6 +946,7 @@ export function ContractLibraryModal({
           </div>
         </div>
       ) : null}
+      {closeAsk.ask}
     </div>
   )
 }

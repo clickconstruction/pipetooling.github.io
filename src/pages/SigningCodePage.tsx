@@ -2,22 +2,28 @@ import { useEffect, useId, useState, type CSSProperties, type FormEvent, type Re
 import { useLocation, useNavigate } from 'react-router-dom'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { LockMark, SignerSteps } from '../components/contracts/SignerPagePieces'
+import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from '../components/contracts/signerFieldStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import {
   CODE_PAGE_WORDS,
   codeAnswer,
-  codeAskLine,
+  codeAskedLine,
   codeBoxIsMarked,
+  codeHandOver,
   codeInPersonFromSearch,
   codeInPersonLine,
   codeLoad,
   codeMarkAfterTyping,
+  codePaperCardLine,
   codePaperName,
+  codeReachOfMark,
   codeTokenFromSearch,
   walkUpEntry,
   type CodeLang,
   type CodeLoad,
+  type CodeReach,
   type WalkUpBox,
 } from '../lib/contracts/signingCodePage'
 import { keepNextPerson } from '../lib/contracts/codeNextPerson'
@@ -42,10 +48,16 @@ import { openSigningCode, readSigningCode } from '../lib/contracts/signingCodePa
 const TITLE = 'Click Plumbing and Electrical'
 const TITLE_ARIA = 'Visit Click Plumbing and Electrical (opens in new tab)'
 
-const label: CSSProperties = { display: 'grid', gap: '0.25rem', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-strong)' }
-const box: CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '0.5rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-base)', fontFamily: 'inherit', fontSize: '1rem', fontWeight: 400 }
+const label = SIGNER_FIELD
+const box = SIGNER_BOX
 const boxWrong: CSSProperties = { ...box, border: '2px solid var(--text-red-700)' }
-const hint: CSSProperties = { margin: 0, fontSize: '0.8125rem', fontWeight: 400, color: 'var(--text-muted)' }
+const hint = SIGNER_HINT
+/** The paper's card: its name and one line under it. */
+const card: CSSProperties = { display: 'grid', gap: '0.2rem', padding: '0.7rem 0.8rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-subtle)' }
+/** The quiet line that opens the company's box: words to press, a fingertip tall. */
+const quiet: CSSProperties = { justifySelf: 'start', minHeight: 44, padding: 0, border: 'none', background: 'transparent', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.9rem', fontWeight: 600, textAlign: 'left', textDecoration: 'underline', cursor: 'pointer' }
+/** One side of the Email or Mobile switch. */
+const side = (on: boolean): CSSProperties => ({ minHeight: 44, padding: '0 0.75rem', border: on ? '1px solid #2563eb' : '1px solid var(--border-strong)', borderRadius: 8, background: on ? '#2563eb' : 'var(--surface)', color: on ? 'white' : 'var(--text-700)', fontFamily: 'inherit', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' })
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
 const go: CSSProperties = { minHeight: 48, padding: '0.6rem 1rem', border: '1px solid #2563eb', borderRadius: 8, background: '#2563eb', color: 'white', fontFamily: 'inherit', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }
 const goDead: CSSProperties = { ...go, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
@@ -77,6 +89,10 @@ export default function SigningCodePage() {
   const [title, setTitle] = useState('')
   const [email, setEmail] = useState('')
   const [mobile, setMobile] = useState('')
+  /** Which of the two the one box asks for. What was typed in the other is kept, and is not sent. */
+  const [reach, setReach] = useState<CodeReach>('email')
+  /** The company's box, behind its quiet line until it is asked for. */
+  const [companyOpen, setCompanyOpen] = useState(false)
   const [marked, setMarked] = useState<WalkUpBox | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
   const [sendFailure, setSendFailure] = useState<PortalFailureCause | null>(null)
@@ -112,11 +128,13 @@ export default function SigningCodePage() {
     setSaid(null)
     setSendFailure(null)
     const asksTitle = load?.kind === 'facts' && load.facts.asksTitle
-    const entry = { name, company, email, mobile, ...(title.trim() ? { title } : {}) }
+    // The one box sends the email or the mobile, and the other empty: the same two values as before, one of them.
+    const entry = { name, company, email: reach === 'email' ? email : '', mobile: reach === 'mobile' ? mobile : '', ...(title.trim() ? { title } : {}) }
     // The function's own rule, asked here first: a box that reads wrong is marked with no call made.
     const read = walkUpEntry(entry)
     if (!read.ok) {
       setMarked(read.box)
+      setReach((was) => codeReachOfMark(read.box, was))
       return
     }
     // A paper that prints the signer's title needs one: the function would ask for it too.
@@ -132,11 +150,15 @@ export default function SigningCodePage() {
       if (answer.kind === 'go') {
         // On our own device the thank-you offers the next person this page again (finding 726).
         if (inPerson) keepNextPerson(answer.path, token)
-        navigate(answer.path)
+        // The signing page lights its third step and may say the name as it was given here. It never fills it in.
+        navigate(answer.path, { state: codeHandOver(name) })
         return
       }
       if (answer.kind === 'ended') setLoad({ kind: 'ended' })
-      else if (answer.kind === 'box') setMarked(answer.box)
+      else if (answer.kind === 'box') {
+        setMarked(answer.box)
+        setReach((was) => codeReachOfMark(answer.box, was))
+      }
       else if (answer.kind === 'failed') setSendFailure(portalFailureCause(res.status, res.json, 'send'))
       else setSaid(answer.kind)
     } catch (err) {
@@ -152,11 +174,17 @@ export default function SigningCodePage() {
     setMarked((was) => codeMarkAfterTyping(was, box))
   }
 
-  const frame = (children: ReactNode) => (
+  // The head of every state: the company's mark and name on the left, the other language on the right. The mark is
+  // the app's own icon, the one a browser draws on the tab.
+  const frame = (children: ReactNode, company?: string) => (
     <AuthPublicLandingLayout titleLinkText={TITLE} titleLinkAriaLabel={TITLE_ARIA} compact>
       <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
         <div className="auth-public-landing__signin-box" data-testid="signing-code-page" lang={lang}>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+            <div data-testid="signing-code-company" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, textAlign: 'left' }}>
+              <img src="/favicon.svg" alt="" width={28} height={28} style={{ flex: '0 0 auto' }} />
+              <b style={{ minWidth: 0, color: 'var(--text-strong)', fontSize: '0.95rem', overflowWrap: 'anywhere' }}>{company || TITLE}</b>
+            </div>
             <button type="button" style={langPress} lang={lang === 'en' ? 'es' : 'en'} onClick={() => setLang(lang === 'en' ? 'es' : 'en')} data-testid="signing-code-lang">
               {words.other}
             </button>
@@ -202,18 +230,24 @@ export default function SigningCodePage() {
   const fill = (kind: string): string => (inPerson ? 'off' : kind)
   const sendFailed = sendFailure ? portalFailure(sendFailure, 'send', lang) : null
   const saidWords = said === 'signed' ? words.alreadySigned : said === 'full' ? words.full : said === 'notReady' ? words.notReady : said === 'slow' ? words.slow : null
+  const reachMarked = codeBoxIsMarked(marked, reach)
+  const companyShown = companyOpen || company.trim() !== ''
   return frame(
-    <form onSubmit={(e) => void send(e)} noValidate data-testid="signing-code-form" style={{ display: 'grid', gap: '0.85rem' }}>
+    <form onSubmit={(e) => void send(e)} noValidate data-testid="signing-code-form" style={{ display: 'grid', gap: '0.85rem', textAlign: 'left' }}>
+      <p data-testid="signing-code-asked" style={{ margin: 0, color: 'var(--text-700)' }}>
+        {codeAskedLine(facts, lang)}
+      </p>
       {inPerson ? (
         <p data-testid="signing-code-in-person" style={{ margin: 0, padding: '0.55rem 0.7rem', borderRadius: 8, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber)', fontSize: '0.9rem', fontWeight: 600 }}>
           {codeInPersonLine(facts, lang)}
         </p>
       ) : null}
-      <div style={{ display: 'grid', gap: '0.2rem' }}>
-        <p style={{ margin: 0, color: 'var(--text-700)' }}>{codeAskLine(facts, lang)}</p>
+      <div style={card} data-testid="signing-code-paper">
         <h1 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-strong)' }}>{codePaperName(facts, lang)}</h1>
+        {/* The first page holds the paper's name and not its words, so it says no minutes: it never guesses. */}
+        <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-700)' }}>{codePaperCardLine(null, lang)}</p>
       </div>
-      <p style={{ margin: 0, color: 'var(--text-700)' }}>{words.first}</p>
+      <SignerSteps steps={words.steps} current={0} label={words.stepsLabel} />
 
       <div style={label}>
         <label htmlFor={`${ids}-name`}>{words.name}</label>
@@ -225,13 +259,19 @@ export default function SigningCodePage() {
         ) : null}
       </div>
 
-      <div style={label}>
-        <label htmlFor={`${ids}-company`}>{words.company}</label>
-        <input id={`${ids}-company`} value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} aria-describedby={`${ids}-company-hint`} style={box} />
-        <span id={`${ids}-company-hint`} style={hint}>
-          {words.companyHint}
-        </span>
-      </div>
+      {companyShown ? (
+        <div style={label}>
+          <label htmlFor={`${ids}-company`}>{words.company}</label>
+          <input id={`${ids}-company`} value={company} onChange={(e) => setCompany(e.target.value)} autoComplete={fill('organization')} maxLength={200} aria-describedby={`${ids}-company-hint`} style={box} autoFocus={companyOpen && company === ''} />
+          <span id={`${ids}-company-hint`} style={hint}>
+            {words.companyHint}
+          </span>
+        </div>
+      ) : (
+        <button type="button" style={quiet} onClick={() => setCompanyOpen(true)} data-testid="signing-code-company-add">
+          {words.companyAdd}
+        </button>
+      )}
 
       {facts.asksTitle || marked === 'title' ? (
         <div style={label}>
@@ -245,32 +285,48 @@ export default function SigningCodePage() {
         </div>
       ) : null}
 
-      <div style={label}>
-        <label htmlFor={`${ids}-email`}>{words.email}</label>
-        <input id={`${ids}-email`} value={email} onChange={(e) => typed('email', setEmail, e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={codeBoxIsMarked(marked, 'email')} aria-describedby={described(marked === 'email' ? `${ids}-email-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-reach-hint`)} style={codeBoxIsMarked(marked, 'email') ? boxWrong : box} />
-        {marked === 'email' ? (
-          <span id={`${ids}-email-wrong`} role="alert" style={wrong}>
-            {words.box.email}
+      <div style={{ display: 'grid', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span id={`${ids}-copy-ask`} style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-strong)' }}>
+            {words.copyAsk}
           </span>
-        ) : null}
-      </div>
-
-      <div style={label}>
-        <label htmlFor={`${ids}-mobile`}>{words.mobile}</label>
-        <input id={`${ids}-mobile`} value={mobile} onChange={(e) => typed('mobile', setMobile, e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={codeBoxIsMarked(marked, 'mobile')} aria-describedby={described(marked === 'mobile' ? `${ids}-mobile-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-reach-hint`)} style={codeBoxIsMarked(marked, 'mobile') ? boxWrong : box} />
-        {marked === 'mobile' ? (
-          <span id={`${ids}-mobile-wrong`} role="alert" style={wrong}>
-            {words.box.mobile}
-          </span>
-        ) : null}
+          <div role="radiogroup" aria-labelledby={`${ids}-copy-ask`} data-testid="signing-code-reach" style={{ display: 'flex', gap: '0.35rem' }}>
+            {(['email', 'mobile'] as const).map((way) => (
+              <button key={way} type="button" role="radio" aria-checked={reach === way} style={side(reach === way)} onClick={() => setReach(way)}>
+                {way === 'email' ? words.byEmail : words.byMobile}
+              </button>
+            ))}
+          </div>
+        </div>
+        {reach === 'email' ? (
+          <div style={label}>
+            <label htmlFor={`${ids}-email`}>{words.email}</label>
+            <input id={`${ids}-email`} value={email} onChange={(e) => typed('email', setEmail, e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={reachMarked} aria-describedby={described(marked === 'email' ? `${ids}-email-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-lock`)} style={reachMarked ? boxWrong : box} />
+            {marked === 'email' ? (
+              <span id={`${ids}-email-wrong`} role="alert" style={wrong}>
+                {words.box.email}
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <div style={label}>
+            <label htmlFor={`${ids}-mobile`}>{words.mobile}</label>
+            <input id={`${ids}-mobile`} value={mobile} onChange={(e) => typed('mobile', setMobile, e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={reachMarked} aria-describedby={described(marked === 'mobile' ? `${ids}-mobile-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-mobile-hint`, `${ids}-lock`)} style={reachMarked ? boxWrong : box} />
+            {marked === 'mobile' ? (
+              <span id={`${ids}-mobile-wrong`} role="alert" style={wrong}>
+                {words.box.mobile}
+              </span>
+            ) : null}
+            <span id={`${ids}-mobile-hint`} style={hint}>
+              {words.mobileHint}
+            </span>
+          </div>
+        )}
         {marked === 'reach' ? (
           <span id={`${ids}-reach-wrong`} role="alert" style={wrong}>
             {words.box.reach}
           </span>
         ) : null}
-        <span id={`${ids}-reach-hint`} style={hint}>
-          {words.reachHint}
-        </span>
       </div>
 
       {saidWords ? (
@@ -286,9 +342,14 @@ export default function SigningCodePage() {
         </div>
       ) : null}
 
+      <p id={`${ids}-lock`} data-testid="signing-code-lock" style={{ ...hint, display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
+        <LockMark />
+        <span>{words.lock}</span>
+      </p>
       <button type="submit" disabled={sending} style={sending ? goDead : go} data-testid="signing-code-go">
         {sending ? words.going : words.go}
       </button>
     </form>,
+    facts.company,
   )
 }

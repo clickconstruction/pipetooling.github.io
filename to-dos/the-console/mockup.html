@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Console, and the Bridge in three tabs (mock-up)</title>
+<style>
+/* The Console, a sister page to the Bridge, under one row of three tabs. Every number, day and card on this page is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1180px;margin:0 auto}
+h1.t{margin:0 0 6px;font-size:24px}
+h2.t{margin:36px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:14px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;margin-top:10px}
+.cap{font-size:12.5px;margin-top:6px}
+.cap b.bad{color:#b91c1c}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.fact{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:3px 12px;font-size:12.5px}
+.fact .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.wrap{overflow-x:auto;padding-bottom:4px}
+.ph{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.ph .say{flex:1;min-width:240px}
+.ph .say li{margin:6px 0}
+
+/* A browser window */
+.win{background:#f9fafb;border:2px solid #9ca3af;border-radius:10px;overflow:hidden;font-size:13px}
+.win.lap{min-width:760px}
+.win.fon{width:375px;flex:none;border-radius:22px}
+.adr{background:#e5e7eb;padding:5px 10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#374151}
+.adr .url{flex:1;background:#fff;border-radius:999px;padding:2px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+.adr .url b{color:#1d4ed8}
+.app{background:#fff;border-bottom:1px solid #e5e7eb;padding:6px 14px;display:flex;align-items:center;gap:14px;color:#1d4ed8;font-size:12.5px}
+.app .sp{flex:1}
+.app .ic{width:24px;height:22px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#374151}
+.app .ic.on{background:#2563eb;color:#fff}
+.app .ic.was{outline:2px dashed #dc2626;outline-offset:2px}
+.fon .app .lk{display:none}
+.tabs{display:flex;align-items:center;gap:2px;padding:8px 14px 0}
+.fon .tabs{padding:6px 6px 0}
+.tab{border:0;background:transparent;border-radius:6px;padding:6px 18px;font:inherit;font-size:14px;color:#5b6472;cursor:pointer;white-space:nowrap}
+.fon .tab{padding:10px 11px;font-size:13.5px;min-height:44px}
+.tab.on{background:#2563eb;color:#fff;font-weight:700}
+.tab:focus-visible{outline:2px solid #111827;outline-offset:2px}
+.body{padding:10px 14px 16px;min-height:300px}
+.fon .body{padding:8px 10px 14px}
+.hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hd h3{margin:0;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.hd .sp{flex:1}
+.q{border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:3px 10px;font-size:12.5px;white-space:nowrap}
+.q.mark{outline:2px dashed #dc2626;outline-offset:3px}
+.det{font-size:12px;color:#5b6472}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fon .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px}
+.tile .k{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#6b7280;text-transform:uppercase}
+.tile b{display:block;font-size:22px;line-height:1.15}
+.tile .r{color:#b91c1c}
+.tile span{font-size:11.5px;color:#5b6472}
+.now{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #b91c1c;border-radius:8px;padding:8px 12px;margin-top:8px}
+.now .k{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#6b7280}
+.col{max-width:820px;margin:0 auto}
+.plh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 0 8px;border-bottom:2px solid #111827}
+.plh h3{margin:0;font-size:26px;line-height:1.1}
+.plh .eb{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6b7280;margin:0 0 2px}
+.plh .meta{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#5b6472;text-align:right;line-height:1.6}
+.card{display:flex;gap:10px;align-items:baseline;background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:7px 10px;margin-top:6px}
+.card .n{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#6b7280;font-size:12px}
+.card .sz{margin-left:auto;font-size:11px;border:1px solid #d1d5db;border-radius:4px;padding:0 6px}
+.empty{border:2px dashed #cbd5e1;border-radius:10px;padding:34px 18px;text-align:center;color:#5b6472;margin-top:6px;background:#fff}
+.empty b{display:block;color:#111827;font-size:16px;margin-bottom:4px}
+
+/* The Console: the chain as one flowchart, a column for robots and a column for people */
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.fon .sum{grid-template-columns:1fr}
+.sm{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px}
+.sm .k{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.sm b{font-size:20px;line-height:1.15;display:block}
+.sm span{font-size:11.5px;color:#5b6472}
+.sm.rb{border-top:3px solid #6d28d9}.sm.rb .k{color:#6d28d9}
+.sm.hu{border-top:3px solid #b45309}.sm.hu .k{color:#b45309}
+.sm.nw{border-top:3px solid #b91c1c}.sm.nw .k{color:#b91c1c}
+.flow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 168px minmax(0,1fr);gap:0 14px;align-items:stretch}
+.fon .flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 6px}
+.flow:before{content:"";position:absolute;left:50%;top:34px;bottom:10px;width:2px;margin-left:-1px;background:#cbd5e1}
+.fon .flow:before{display:none}
+.ch2{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 0 6px;position:relative;z-index:1}
+.ch2.rb{color:#6d28d9;text-align:right}.ch2.hu{color:#b45309}.ch2.md{text-align:center;color:#6b7280;background:#f9fafb}
+.fon .ch2.md{display:none}.fon .ch2.rb{text-align:left}
+.band{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;background:#111827;color:#fff;border-radius:7px;padding:5px 10px;margin:10px 0 6px;position:relative;z-index:1}
+.band b{font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.band span{font-size:11.5px;color:#d1d5db}
+.band.lit{background:#b91c1c}.band.lit span{color:#fee2e2}
+.band.pre{background:#374151}
+.cell{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:7px 10px;margin:4px 0;position:relative;z-index:1;min-width:0}
+.cell.rb{border-right:3px solid #6d28d9}.cell.hu{border-left:3px solid #b45309}
+.cell.no{background:transparent;border:1px dashed #d1d5db;color:#9ca3af;font-size:11.5px;display:flex;align-items:center}
+.cell.rb.no{justify-content:flex-end;text-align:right}
+.cell .top{display:flex;align-items:baseline;gap:7px}
+.cell .n{font-size:20px;font-weight:700;line-height:1.1}
+.cell .w{font-weight:600;min-width:0}
+.cell .m{font-size:11.5px;color:#5b6472;margin-top:1px}
+.cell .ft{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.bar2{flex:1;min-width:40px;height:5px;border-radius:3px;background:#eef0f2;overflow:hidden}
+.bar2 i{display:block;height:100%;border-radius:3px}
+.rb .bar2 i{background:#6d28d9}.hu .bar2 i{background:#b45309}
+.go{border:1px solid #bfdbfe;background:#fff;color:#1d4ed8;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.st{display:inline-block;border-radius:4px;padding:0 6px;font-size:10px;font-weight:700;line-height:16px;white-space:nowrap}
+.st.run{background:#ede9fe;color:#5b21b6}.st.idle{background:#f3f4f6;color:#4b5563}.st.stop{background:#fee2e2;color:#b91c1c}.st.late{background:#fef3c7;color:#92400e}
+.hand{font-size:11.5px;color:#92400e;margin-top:3px}
+.node{display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.node span{background:#fff;border:2px solid #94a3b8;border-radius:999px;padding:4px 12px;font-weight:700;font-size:12px;text-align:center;line-height:1.2}
+.fon .node{grid-column:1/-1;justify-content:flex-start;margin-top:6px}
+.fon .node span{border-radius:6px;border-width:0 0 0 3px;padding:2px 8px;background:transparent}
+.fon .cell .m,.fon .cell .bar2{display:none}
+.fon .cell .n{font-size:17px}
+.fon .cell{padding:6px 8px}
+.fon .go{white-space:normal}
+.fon .cell.rb.no{justify-content:flex-start;text-align:left}
+.src{grid-column:1/-1;background:#fff;border:1px solid #e5e7eb;border-radius:7px;padding:5px 10px;font-size:12px;color:#374151;margin-bottom:2px;position:relative;z-index:1}
+.cell.nt{background:#faf5ff;border:1px solid #e9d5ff;border-right:3px solid #6d28d9}
+.cell.nt .m{color:#374151;margin:0}
+.fon .cell.nt .m{display:block}
+.st.ok{background:#dcfce7;color:#166534}
+.node{flex-direction:column;gap:3px}
+.node em{font-style:normal;font-size:10.5px;color:#475569;background:#f9fafb;padding:0 4px;white-space:nowrap}
+.fon .node{flex-direction:row;align-items:baseline;gap:8px}
+.fon .node em{background:transparent}
+.band.side{background:#fff;color:#0f766e;border:2px dashed #0f766e}
+.band.side span{color:#115e59}
+.node.sd span{border-style:dashed;border-color:#0f766e}
+.join{grid-column:1/-1;text-align:center;position:relative;z-index:1;margin:6px 0 0}
+.join span{background:#ccfbf1;color:#115e59;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:600}
+.band{font:inherit;text-align:left;cursor:pointer;border:0;width:100%}
+.band.side{border:2px dashed #0f766e}
+.band:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.band .bt{margin-left:auto;display:flex;gap:6px;align-items:center;font-style:normal}
+.band .bt u{text-decoration:none;font-size:11px;border-radius:4px;padding:0 6px;white-space:nowrap}
+.band .tr{background:#ede9fe;color:#5b21b6}
+.band .th{background:#fef3c7;color:#92400e}
+.band .tf{color:inherit;opacity:.85}
+.fon .band .bt{margin-left:0;width:100%;flex-wrap:wrap}
+.folds{display:flex;gap:8px;justify-content:flex-end;margin:0 0 4px}
+.folds .q{font:inherit;font-size:11.5px;cursor:pointer}
+.endn{grid-column:1/-1;text-align:center;font-size:11.5px;color:#5b6472;padding:10px 0 2px;position:relative;z-index:1}
+.endn b{background:#15803d;color:#fff;border-radius:999px;padding:3px 14px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1 class="t">The Console, and the Bridge in three tabs</h1>
+<p class="mu">Punch list #463. Every number, day and card on this page is made up.</p>
+
+<h2 class="t">1 · Today</h2>
+<p>The Bridge and the Punch list are two pages. One press joins them, and it goes one way.</p>
+<div class="two">
+  <div><div class="win" id="t1"></div><p class="cap">The Bridge. The only way across is the <b class="bad">Punch list</b> press in its corner.</p></div>
+  <div><div class="win" id="t2"></div><p class="cap">The Punch list. <b class="bad">No way back</b> to the Bridge on the page, and the Bridge's mark in the app's bar is not lit.</p></div>
+</div>
+
+<h2 class="t">2 · The pick: three tabs, and the Console between the two</h2>
+<div class="note"><b>The Console is open. Press the other tabs to see the row work.</b> The Console is the company's chain as one long flowchart, from Prospects to Paid. The dark bands are the Bridge's five steps, with Prospects in front. The two dashed bands are Hires and Subs, side roads that join at Build. Each step has two sides: what waits on a robot, on the left, and what waits on a person, on the right. A bar shows how much waits there against the fullest step. A press on the right opens the page where the work is done. <b>Press a band’s bar to hide its steps</b>, or use the two presses above the chart.</div>
+<div class="facts">
+  <span class="fact"><i class="sw" style="background:#6d28d9"></i>Robots: the digital twins and the computer's own timed work</span>
+  <span class="fact"><i class="sw" style="background:#b45309"></i>People: the office, the leader and the field</span>
+  <span class="fact"><i class="sw" style="background:#b91c1c"></i>The Bridge's narrowest step</span>
+  <span class="fact"><i class="sw" style="background:#fff;border:2px dashed #0f766e"></i>A side road: Hires and Subs, which feed Build</span>
+  <span class="fact">A line that ends in → is work a robot handed to a person</span>
+  <span class="fact">↓ 12:1 under a step: twelve go in for each one that goes on</span>
+</div>
+<div class="wrap"><div class="win lap" id="p1"></div></div>
+
+<h2 class="t">3 · The same row on a phone</h2>
+<div class="ph">
+  <div class="win fon" id="p2"></div>
+  <div class="say">
+    <ul>
+      <li>Three tabs fit a 375 px screen in one line, each 44 px tall.</li>
+      <li>The open tab is the page's name, so a page does not say its name a second time under the row.</li>
+      <li>The Bridge's mark in the app's bar stays lit on all three.</li>
+      <li>The <b>Punch list</b> press in the Bridge's corner is gone. The tab is the one door.</li>
+      <li>On a phone each step of the Console is a heading with its two sides under it, robots on the left and people on the right. A side shows its count and its words. The whole side is the press.</li>
+      <li>Press a band’s dark bar to hide its steps. The bar keeps the band’s two totals, so a folded page is still the whole chain on one screen.</li>
+      <li>Prospects is drawn in its own four steps: Identify, Decide, Contact, Ours. The ratio beside a step says how many go in for each one that goes on.</li>
+      <li>Market says where the asks come from and who is asking, then follows a bid from the invitation to the robot’s own bid. Sending it is the first step of Sales.</li>
+      <li>Hires and Subs are bands of their own, in the same four steps. They are drawn dashed, as side roads, since they bring people into Build and not work into Market.</li>
+    </ul>
+  </div>
+</div>
+
+</div></div>
+
+<script>
+(function () {
+  var PAGES = [
+    { key: 'bridge', label: 'The Bridge', path: '/bridge' },
+    { key: 'console', label: 'The Console', path: '/console' },
+    { key: 'punch', label: 'The Punch list', path: '/punch-list' }
+  ]
+  function tiles() {
+    return '<div class="tiles">' +
+      '<div class="tile"><div class="k">Made last week</div><b>$31.2k</b><span>28 hours still wait on approval.</span></div>' +
+      '<div class="tile"><div class="k">Narrowest step</div><b class="r">Sales</b><span>Growth waits on Sales.</span></div>' +
+      '<div class="tile"><div class="k">Cash balance</div><b>$24.8k</b><span>19 days of runway.</span></div>' +
+      '<div class="tile"><div class="k">Accrual balance</div><b class="r">−$12.4k</b><span>Adds what you are owed, takes off what you owe.</span></div>' +
+      '</div><div class="now"><div class="k">WHAT TO DO NOW</div><b>Keep cash above the floor.</b><div class="det">Cash goes under the floor on Dec 21. Sales is still the narrowest step.</div></div>'
+  }
+  function bridge(today) {
+    return '<div class="hd">' + (today ? '<h3>The Bridge</h3>' : '') +
+      '<span class="det">Tuesday, Dec 1, 2026 · pay week Nov 29 – Dec 5 · reads the last 8 weeks</span><span class="sp"></span>' +
+      '<span class="q">Refresh</span>' + (today ? '<span class="q mark">☑ Punch list</span>' : '') + '</div>' + tiles()
+  }
+  function punch(today) {
+    return '<div class="col"><div class="plh"><div>' + (today ? '<p class="eb">to-dos/ · read against main</p><h3>Punch list</h3>' : '<p class="eb" style="margin:0">to-dos/ · read against main</p>') + '</div>' +
+      '<div class="meta">Validated against main <b>2026-12-01</b><br>118 open items · shipped work lives in the release notes</div></div>' +
+      '<div class="tiles" style="margin-top:10px">' +
+      '<div class="tile"><b>21</b><span>READY TO BUILD</span></div><div class="tile"><b>37</b><span>CLOSE OUT</span></div>' +
+      '<div class="tile"><b>30</b><span>OWNER DECISION</span></div><div class="tile"><b>30</b><span>WAITING</span></div></div>' +
+      '<div class="card"><span class="n">#902</span><b>The yard count as one sheet</b><span class="sz">S</span></div>' +
+      '<div class="card"><span class="n">#901</span><b>A crew lead closes the day from the truck</b><span class="sz">M</span></div>' +
+      '<div class="card"><span class="n">#899</span><b>The gate code on the day card</b><span class="sz">XS</span></div></div>'
+  }
+  // The Console: every step of the chain, what waits on a robot and what waits on a person. All made up.
+  var CHAIN = [
+    { name: 'Prospects', say: 'Jobs: work we could win · before the Bridge’s first step', cls: 'pre',
+      src: 'Where the leads come from today: <b>building permits</b>, read from 5 cities each morning. It is the one source. The four steps are the ones on Prospects → Overview.',
+      steps: [
+      ['Identify', { note: 'Reads 5 cities’ permits each morning at 5:30. <b>212</b> came in today.', st: 'ok' }, { n: 46, w: 'permits to skim', m: 'Pick the ones worth a look. The oldest has waited since Nov 24.', go: 'Skim permits' }, '12:1'],
+      ['Decide', { note: 'Looks up the lot and its owner when a permit is opened. Nothing waits.' }, { n: 7, w: 'permits being looked at', m: 'Go after the builder, or pass. 3 are marked Pursue.', go: 'Open Investigating' }, '2:1'],
+      ['Contact', null, { n: 18, w: 'builders to call', m: '6 answered before. 2 wait on us in Messages.', go: 'Call the deck' }, '6:1'],
+      ['Ours', null, { n: 2, w: 'builders to make customers', m: 'Each sent plans. Their bid starts in Market.', go: 'Make a customer' }]
+    ] },
+    { name: 'Market', say: 'asked · $26.4k a week',
+      src: 'Where the asks come from today: <b>invitations from GCs</b>, read out of the company’s mail, and <b>estimate requests from customers</b>. Who is asking this quarter: <b>6</b> GCs feeding, <b>2</b> fading, <b>1</b> new name, <b>3</b> with no answers.',
+      steps: [
+      ['The ask arrives', { note: 'Reads each mail as it comes in and marks an invitation to bid. <b>5</b> came this week.', st: 'ok' }, { n: 3, w: 'invitations to answer', m: 'Each reads Bid it? in Messages. The oldest is due Thursday.', go: 'Open Messages' }, '1.3:1'],
+      ['Start the bid', null, { n: 4, w: 'new bids nobody has started', m: 'In an estimator’s inbox. The oldest is due in 6 days.', go: 'Open the Working board' }, '1.5:1'],
+      ['Plans', { n: 4, w: 'plan questions to answer', m: 'A person asked each. About 40 minutes at today’s pace.', st: 'run' }, { n: 2, w: 'bids with no plans filed', m: 'A robot cannot start these.', go: 'File the plans' }],
+      ['Count, take off and labor', { note: 'A robot does these inside its own bid, two steps down.' }, { n: 6, w: 'bids being worked', m: '2 are due this week.', go: 'Open Counts' }],
+      ['Price', { n: 7, w: 'price sheets to build', m: '2 wait on a supply house’s quote.', st: 'late', hand: '2 need a person to ask for the quote →' }, { n: 4, w: 'price requests to chase', m: 'A supply house has not answered. Oldest 6 days.', go: 'Open price requests' }],
+      ['The robot’s own bid', { n: 6, w: 'bids in line for a blind bid', m: '1 running. Oldest 5 hours.', st: 'run', hand: '3 stopped and ask a person a question →' }, { n: 3, w: 'robot bids to audit', m: 'A person’s look, before the real number goes out.', go: 'Open Audits' }],
+      ['Estimate for a customer', null, { n: 5, w: 'estimates asked for and not sent', m: 'The short road: no plans and no count.', go: 'Open Estimates' }]
+    ] },
+    { name: 'Sales', say: 'sold · $13.1k a week · the narrowest step', cls: 'lit',
+      src: 'What is out today: <b>14</b> bids and <b>6</b> estimates wait on an answer. They ask <b>$212k</b> and are worth about <b>$58k</b>, each at its asker’s own win rate. The call that protects the most this week is to Ridgeway Builders.',
+      steps: [
+      ['Send the bid', null, { n: 5, w: 'bids ready to send', m: 'Priced and not sent. Oldest 3 days.', go: 'Open Bids' }],
+      ['Chase the answer', { n: 9, w: 'reminders in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 11, w: 'GCs to call', m: '3 said call again today.', go: 'Open the call queue' }, '4:1'],
+      ['Record the answer', null, { n: 4, w: 'bids past their answer day', m: 'Mark each won or lost. 2 lost bids have no reason.', go: 'Open Waiting to hear' }],
+      ['Estimate: wait for the yes', null, { n: 6, w: 'estimates sent with no answer', m: 'Customers answer the same day or not at all. Oldest 5 days.', go: 'Open Estimates' }, '2:1'],
+      ['Sign the paper', { n: 2, w: 'signing reminders in line', m: 'Go out tomorrow at 8 am.', st: 'idle' }, { n: 2, w: 'papers waiting on a signature', m: 'Sent 5 and 8 days ago.', go: 'Open Agreements' }],
+      ['Make it a job', null, { n: 3, w: 'won bids with no job yet', m: 'A won bid feeds Build once it is a job.', go: 'Open Bids' }],
+      ['Open the supply-house account', null, { n: 2, w: 'won jobs with no account', m: 'One email to each supply house.', go: 'Open Job accounts' }]
+    ] },
+    { name: 'Hires', say: 'Prospects: people we could bring on · a side road into Build', cls: 'side', steps: [
+      ['Identify', { note: 'Reads the State’s roll of licensed plumbers each Monday.', st: 'ok' }, { n: 14, w: 'plumbers new on the roll', m: 'Find the ones worth a call. 9 are journeymen.', go: 'Open the State roll' }, '7:1'],
+      ['Decide', null, { n: 6, w: 'candidates on Screen', m: 'Rank them, advance one, or pass.', go: 'Open Screen' }, '2:1'],
+      ['Contact', null, { n: 3, w: 'in Interview or on a Try-out', m: '2 in Interview. 1 on a Try-out.', go: 'Open Interview' }, '3:1'],
+      ['Ours', null, { n: 1, w: 'hire to put on the roster', m: 'With their first-day list.', go: 'Open Hire' }]
+    ] },
+    { name: 'Subs', say: 'Prospects: trade companies for the bench · a side road into Build', cls: 'side', join: 'Hires and Subs join the chain here ↓', steps: [
+      ['Identify', null, { n: 4, w: 'trades with no company listed', m: 'What GC mode needs comes first.', go: 'Open the list by trade' }, '3:1'],
+      ['Decide', null, { n: 9, w: 'companies to rank', m: 'Drag the best of a trade to the top. Pass the rest.', go: 'Open the Board' }, '2:1'],
+      ['Contact', null, { n: 5, w: 'companies never called', m: '3 answered before. 1 waits on us in Messages.', go: 'Call the deck' }, '4:1'],
+      ['Ours', null, { n: 2, w: 'companies to add to the bench', m: 'Each said yes. Trade partners is where they quote from.', go: 'Open Trade partners' }]
+    ] },
+    { name: 'Build', say: 'built · $27.9k a week',
+      src: 'What Build holds today: <b>23</b> open jobs. In the last 14 days <b>9</b> moved, <b>4</b> took hours and moved nothing, <b>5</b> sat with nobody on them, and <b>3</b> wait with a reason. <b>6</b> have no percent, so the Bridge reads them as half done.',
+      steps: [
+      ['Put a crew on it', null, { n: 4, w: 'requests for a crew', m: 'Oldest asked 3 days ago.', go: 'Open the schedule' }],
+      ['Crew it, or say why it waits', null, { n: 5, w: 'jobs with nobody on them', m: 'Quiet for 14 days. $41k of work left on them.', go: 'Open the Build desk' }],
+      ['Clear what it waits on', null, { n: 3, w: 'jobs waiting with a reason', m: '2 on materials. 1 on an inspection.', go: 'Open the Build desk' }],
+      ['Submittals', { n: 3, w: 'submittal tasks in line', m: 'Oldest 1 day.', st: 'idle' }, { n: 2, w: 'answers to chase', m: 'The GC has had them 9 days.', go: 'Open submittals' }],
+      ['Do the work', null, { quiet: '6 crews are out today. Nothing waits here.' }],
+      ['File the day’s photos', { n: 14, w: 'photos to file', m: 'Each goes to its job’s folder. About 5 minutes.', st: 'run', hand: '2 would not file and say why →' }, { n: 2, w: 'photos that would not file', m: 'Each says why.', go: 'Open the job' }],
+      ['Say how far along', null, { n: 6, w: 'jobs with no percent', m: 'And 4 that took hours and moved nothing.', go: 'Set the percents' }],
+      ['Approve the hours', null, { n: 9, w: 'time cards to approve', m: '28 hours, held out of last week’s number.', go: 'Open Hours' }]
+    ] },
+    { name: 'Bill', say: 'billed · $24.2k a week',
+      src: 'How fast work becomes a bill: <b>61%</b> of the bills in the last 8 weeks went out the day the work finished. A week of sitting costs about <b>$1.1k</b>.',
+      steps: [
+      ['Price the work', null, { n: 2, w: 'jobs with hours and no price', m: 'Nothing can be billed until each has one.', go: 'Open the Bill desk' }],
+      ['Bill the day it finishes', null, { n: 7, w: 'jobs ready to bill', m: '$38.6k. The oldest has sat 9 days.', go: 'Open Bill customer' }, '1.6:1'],
+      ['Bill what was missed', null, { n: 4, w: 'jobs with work not billed', m: '2 are at 100% with no bill. 2 have a remainder behind a part-bill.', go: 'Open the Bill desk' }],
+      ['GC review', { n: 3, w: 'review mails in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 3, w: 'bills waiting on a GC’s review', m: 'The oldest was sent 6 days ago.', go: 'Open GC Review' }],
+      ['Send the bill', null, { n: 2, w: 'bills marked billed with no send on file', m: 'Marked by hand. Nobody can say the customer has it.', go: 'Open the Bill desk' }],
+      ['Supply-house bills', { n: 12, w: 'bills to read', m: 'About 20 minutes at today’s pace.', st: 'run', hand: '4 it could not place →' }, { n: 4, w: 'bills held for a person', m: 'Each came from the reader.', go: 'Open the bills' }]
+    ] },
+    { name: 'Collect', say: 'paid · $33.0k a week',
+      src: 'What is owed today: <b>$184k</b> on <b>41</b> bills. By each payer’s own pace <b>22</b> are not due, <b>9</b> are late, <b>3</b> are doubtful, <b>4</b> are promised, <b>2</b> are broken promises and <b>1</b> is in collections.',
+      steps: [
+      ['Send the statement', { n: 14, w: 'statements in line', m: 'Go out Monday at 7 am.', st: 'idle' }, { n: 5, w: 'payers whose next move is a statement', m: 'A statement is a move, not a call.', go: 'Open the Collect desk' }],
+      ['Make the call', null, { n: 9, w: 'payers to call', m: '$22.7k past due. Each row has the words to say.', go: 'Open the Collect desk' }, '3:1'],
+      ['Hold them to their word', null, { n: 2, w: 'broken promises', m: 'A second miss puts the owner on the call. 2 more are due today.', go: 'Open the Collect desk' }],
+      ['Lien notice', { n: 6, w: 'notices in the mail', m: 'The mail check is stopped. It needs a person.', st: 'stop', hand: 'stopped 2 days ago: the mail account needs its key →' }, { n: 12, w: 'notices on the Lien desk', m: '7 wait on the leader to sign. The month closes Dec 15.', go: 'Open the Lien desk' }],
+      ['File the lien', null, { n: 8, w: 'liens to file', m: '3 need the property’s facts first.', go: 'Open the Lien desk' }],
+      ['Match the bank', { n: 5, w: 'deposits to match', m: 'Bank read 12 minutes ago.', st: 'run' }, { n: 3, w: 'payments with no job', m: 'The match could not place them.', go: 'Open payments' }],
+      ['A check comes back', { note: 'Asks the bank each hour for a returned check.', st: 'ok', hand: '1 came back yesterday →' }, { n: 1, w: 'returned check to answer', m: 'Its bill is open again.', go: 'Open the check' }],
+      ['Release the lien', null, { n: 3, w: 'releases owed', m: 'Each is paid. The check has to clear first.', go: 'Open Payoffs' }]
+    ] }
+  ]
+  var ST = { run: 'Running', idle: 'In line', stop: 'Stopped', late: 'Waiting on a person', ok: 'On time' }
+  var MAX = { rb: 1, hu: 1 }
+  CHAIN.forEach(function (g) { g.steps.forEach(function (s) { if (s[1] && s[1].n > MAX.rb) MAX.rb = s[1].n; if (s[2] && s[2].n > MAX.hu) MAX.hu = s[2].n }) })
+  function cell(side, c) {
+    if (!c) return '<div class="cell ' + side + ' no">' + (side === 'rb' ? 'Nothing here for a robot' : 'Nothing here for a person') + '</div>'
+    if (c.quiet) return '<div class="cell ' + side + ' no">' + c.quiet + '</div>'
+    if (c.note) return '<div class="cell ' + side + ' nt"><div class="m">' + c.note + '</div>' + (c.hand ? '<div class="hand">' + c.hand + '</div>' : '') + (c.st ? '<div class="ft"><span class="st ' + c.st + '">' + ST[c.st] + '</span></div>' : '') + '</div>'
+    return '<div class="cell ' + side + '"><div class="top"><span class="n">' + c.n + '</span><span class="w">' + c.w + '</span></div>' +
+      '<div class="m">' + c.m + '</div>' + (c.hand ? '<div class="hand">' + c.hand + '</div>' : '') +
+      '<div class="ft">' + (c.st ? '<span class="st ' + c.st + '">' + ST[c.st] + '</span>' : '') +
+      '<span class="bar2"><i style="width:' + Math.round(100 * c.n / MAX[side]) + '%"></i></span>' + (c.go ? '<span class="go">' + c.go + ' ›</span>' : '') + '</div></div>'
+  }
+  function consolePage(phone, folded) {
+    var t = { rb: 0, hu: 0, steps: 0, run: 0, stop: 0 }
+    CHAIN.forEach(function (g) { g.steps.forEach(function (s) {
+      if (s[1] && s[1].n) t.rb += s[1].n
+      if (s[1] && s[1].st === 'run') t.run++
+      if (s[1] && s[1].st === 'stop') t.stop++
+      if (s[2] && s[2].n) { t.hu += s[2].n; t.steps++ }
+    }) })
+    var out = '<div class="sum">' +
+      '<div class="sm rb"><div class="k">Robots</div><b>' + t.rb + ' in line</b><span>' + t.run + ' running · ' + t.stop + ' stopped · the oldest has waited 2 days</span></div>' +
+      '<div class="sm hu"><div class="k">People</div><b>' + t.hu + ' waiting</b><span>across ' + t.steps + ' steps · the oldest has waited 12 days</span></div>' +
+      '<div class="sm nw"><div class="k">Where it is stuck</div><b>Sales</b><span>The Bridge’s narrowest step. 5 bids are priced and not sent.</span></div></div>' +
+      '<div class="folds"><button type="button" class="q foldall" data-all="1">Hide every band’s steps</button><button type="button" class="q foldall" data-all="0">Show every band’s steps</button></div>' +
+      '<div class="flow"><div class="ch2 rb">Robots · what waits on the computer</div><div class="ch2 md">The step</div><div class="ch2 hu">People · what waits on a person</div>'
+    CHAIN.forEach(function (stage, bi) {
+      var bt = { rb: 0, hu: 0 }
+      stage.steps.forEach(function (s) { if (s[1] && s[1].n) bt.rb += s[1].n; if (s[2] && s[2].n) bt.hu += s[2].n })
+      var shut = !!folded[bi]
+      out += '<button type="button" class="band' + (stage.cls ? ' ' + stage.cls : '') + '" data-b="' + bi + '" aria-expanded="' + !shut + '"><b>' + stage.name + '</b><span>' + stage.say + '</span>' +
+        '<i class="bt"><u class="tr">' + bt.rb + ' in line</u><u class="th">' + bt.hu + ' waiting</u><u class="tf">' + (shut ? 'Show the steps ▾' : 'Hide the steps ▴') + '</u></i></button>'
+      if (shut) return
+      if (stage.src) out += '<div class="src">' + stage.src + '</div>'
+      stage.steps.forEach(function (s) {
+        var node = '<div class="node' + (stage.cls === 'side' ? ' sd' : '') + '"><span>' + s[0] + '</span>' + (s[3] ? '<em>↓ ' + s[3] + '</em>' : '') + '</div>'
+        out += phone ? node + cell('rb', s[1]) + cell('hu', s[2]) : cell('rb', s[1]) + node + cell('hu', s[2])
+      })
+      if (stage.join) out += '<div class="join"><span>' + stage.join + '</span></div>'
+    })
+    return out + '<div class="endn"><b>Paid</b></div></div>'
+  }
+  function app(lit, mark) {
+    return '<div class="app"><span class="ic">♥</span><span class="lk">Estimates</span><span class="lk">Jobs</span><span class="lk">Schedule</span><span class="lk">Bids</span><span class="sp"></span>' +
+      '<span class="ic' + (lit ? ' on' : '') + (mark ? ' was' : '') + '" title="The Bridge">▲</span><span class="ic">✓</span><span class="ic">⚙</span></div>'
+  }
+  function adr(path) { return '<div class="adr"><span>‹ ›</span><span class="url">clicktooling.com<b>' + path + '</b></span></div>' }
+
+  // Today: two fixed windows, no tabs.
+  document.getElementById('t1').innerHTML = adr('/bridge') + app(true, false) + '<div class="body">' + bridge(true) + '</div>'
+  document.getElementById('t2').innerHTML = adr('/punch-list') + app(false, true) + '<div class="body">' + punch(true) + '</div>'
+
+  // The pick: one row, three pages.
+  function build(id) {
+    var win = document.getElementById(id), open = 'console', phone = /\bfon\b/.test(win.className), folded = {}
+    function draw() {
+      var page = PAGES.filter(function (p) { return p.key === open })[0]
+      win.innerHTML = adr(page.path) + app(true, false) +
+        '<div class="tabs" role="tablist" aria-label="The Bridge and its sister pages">' + PAGES.map(function (p) {
+          return '<button type="button" role="tab" class="tab' + (p.key === open ? ' on' : '') + '" aria-selected="' + (p.key === open) + '" data-key="' + p.key + '">' + p.label + '</button>'
+        }).join('') + '</div>' +
+        '<div class="body">' + (open === 'bridge' ? bridge(false) : open === 'console' ? consolePage(phone, folded) : punch(false)) + '</div>'
+      Array.prototype.forEach.call(win.querySelectorAll('.tab'), function (b) {
+        b.addEventListener('click', function () { open = b.getAttribute('data-key'); draw(); win.querySelector('.tab.on').focus() })
+      })
+      Array.prototype.forEach.call(win.querySelectorAll('.band[data-b]'), function (b) {
+        b.addEventListener('click', function () { var i = b.getAttribute('data-b'); folded[i] = !folded[i]; draw(); win.querySelector('.band[data-b="' + i + '"]').focus() })
+      })
+      Array.prototype.forEach.call(win.querySelectorAll('.foldall'), function (b) {
+        b.addEventListener('click', function () { var on = b.getAttribute('data-all') === '1'; CHAIN.forEach(function (g, i) { folded[i] = on }); draw() })
+      })
+    }
+    draw()
+  }
+  build('p1'); build('p2')
+})()
+</script>
+</body>
+</html>

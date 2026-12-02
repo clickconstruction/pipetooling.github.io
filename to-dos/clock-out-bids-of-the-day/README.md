@@ -367,7 +367,7 @@ and the sheet's section.
 | 2 | The beat names the bid and counts only an active person, with its table, its read rule and an index on the ledger by person | M | A migration and its push |
 | 3 | The pick in the sheet: the strip, the two shelves, the tick that takes a bid off or adds it, the chips, the kept list saved at the press | M | A migration and its push |
 | 4 | The Bid Board sets the bid in front | S | Nothing |
-| 5 | The list on the My Time card, and where the office reads it beside the hours | S | Nothing |
+| 5 | The list on the My Time card, and where the office reads it beside the hours. Drawn and planned as punch list #469 (`to-dos/bids-on-my-time`), on the owner's ask of 2026-12-01, which also takes the list out of the session's note | S | Nothing |
 | 6 | CountTooling sends the beat | M | A change in the other app, and a function deploy if it comes through a function |
 
 Each step ships its help guide, release note and docs the usual way. Step 1 stands alone and answers the

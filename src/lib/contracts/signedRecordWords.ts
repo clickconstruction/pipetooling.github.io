@@ -8,7 +8,9 @@
  * The signed file has its own gate (`open-contract-form-pdf`, `_shared/contractFormPdfGate.ts`), and the window says
  * who it opens for.
  */
+import { formatDenverCalendarDayWithYear, formatDenverTimeOnly } from '../../utils/dateUtils'
 import { paperSiteNote, type DevelopmentNames } from '../addresses/paperSite'
+import { val } from '../valuesInPlace'
 
 /**
  * The record's own line for the site its paper names (punch list #439, finding 517): `For the site at 118 Old Quarry
@@ -35,6 +37,22 @@ export const PAPER_CONSENT_RECORD_TYPE = 'person_contract_document'
  */
 export function signedInPersonLine(method: string | null | undefined): string {
   return method === 'in_person' ? SIGNED_IN_PERSON_WORDS : ''
+}
+
+/**
+ * The record's line for a paper someone said they saw signed (finding 748, punch list #458):
+ * `Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.`, the name, the day and the time marked. Whoever shows a signing
+ * code presses **I saw them sign** and the paper keeps who and when (`witnessed_by`, `witnessed_at`). The code's
+ * window showed it as *Signed, seen* and shut, and no screen said it afterwards: the record now does. A name that
+ * does not read, or a person no longer on the list, leaves `Seen signed, Nov 30, 2026 at 2:18 PM.` '' for a paper
+ * nobody marked. The day carries its year, since a record is read long after.
+ */
+export function signedRecordWitnessLine(input: { witnessedAt?: string | null; witnessName?: string | null }): string {
+  const ms = input.witnessedAt ? Date.parse(input.witnessedAt) : NaN
+  if (Number.isNaN(ms)) return ''
+  const when = `${val('day', formatDenverCalendarDayWithYear(ms))} at ${val('time', formatDenverTimeOnly(ms))}`
+  const name = (input.witnessName ?? '').replace(/\s+/g, ' ').trim()
+  return name ? `${val('name', name)} saw it signed, ${when}.` : `Seen signed, ${when}.`
 }
 
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */

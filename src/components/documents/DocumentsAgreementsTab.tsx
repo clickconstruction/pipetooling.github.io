@@ -77,9 +77,14 @@ import { AgreementsSendPaper } from './AgreementsSendPaper'
 import type { SigningLinkRow } from '../../lib/contracts/signingLinkWatch'
 import { SHOW_CODE_AGAIN_LABEL, dropSigningLink, keptLinkBefore, keptSigningLink, keptSigningLinkEntry } from '../../lib/contracts/signingLinkKept'
 import { SigningCodePress } from '../contracts/SigningCodePress'
+import { PrintCodesSection } from '../contracts/PrintCodesSection'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { PhoneSheet } from '../PhoneSheet'
+import { AGREEMENTS_PHONE_WORDS, agreementsFiltersLabel, agreementsFiltersName, agreementsFiltersOn, agreementsListLine } from '../../lib/documents/agreementsPhoneHeader'
+import { BY_ADDRESS_WORDS } from '../../lib/addresses/byAddress'
+import { FIND_BY_ADDRESS_WORDS } from '../../lib/documents/addressGather'
 import { useAddressSort } from '../../hooks/useAddressSort'
 import { addressBands } from '../../lib/addresses/byAddress'
 import { agreementRowAddresses, ledgerRowId } from '../../lib/documents/ledgerRowAddresses'
@@ -185,13 +190,26 @@ function pickChipStyle(pressed: boolean, narrow: boolean): CSSProperties {
   return pressed ? { ...base, background: 'var(--bg-blue-tint)', border: '1px solid #3b82f6', color: 'var(--text-blue-700)' } : base
 }
 
-export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { embedSearch?: string; onClearEmbedSearch?: () => void } = {}) {
+export function DocumentsAgreementsTab({
+  embedSearch,
+  onClearEmbedSearch,
+  onFindByAddress,
+}: {
+  embedSearch?: string
+  onClearEmbedSearch?: () => void
+  /** Opens the page's own **Find by address…**. Given on a phone, where that press stands under **More**. */
+  onFindByAddress?: () => void
+} = {}) {
   const embedded = embedSearch !== undefined
   const { user, role, readOnly } = useAuth()
   /** A phone: every press on the tab stands a fingertip tall (`agreementsPhonePress.ts`). A desk adds nothing. */
   const narrow = useNarrowViewport640()
   const pressFloor = paperPressFloor(narrow)
   const namePress = paperNamePress(narrow)
+  /** A phone's header: five rows, with the chips in one sheet and the quiet presses under **More**. A computer is as it was. */
+  const phoneHeader = narrow && !embedded
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   /** Whose tab this is: the office acts on it, and an estimator reads it (punch list #403, call 8). */
   const reader = agreementsReader(role)
   const canAct = canActOnAgreements(role)
@@ -501,9 +519,56 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
 
   const empty = agreementsEmptyWords(query, reader)
 
+  // The picks for kind, state and sort. At a desk they stand in the page. On a phone they stand in one sheet.
+  const filters = (
+    <>
+      <div role="group" aria-label="Kind of agreement" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+        {agreementKindChips(reader).map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            aria-pressed={kind === c.key}
+            onClick={() => {
+              setKind(c.key)
+              setLimit(AGREEMENTS_PAGE)
+            }}
+            style={pickChipStyle(kind === c.key, narrow)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label="State" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+        {agreementStateChips(notSent, state).map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            aria-pressed={state === c.key}
+            onClick={() => {
+              setState(c.key)
+              setLimit(AGREEMENTS_PAGE)
+            }}
+            style={pickChipStyle(state === c.key, narrow)}
+          >
+            {c.key === 'waiting' ? waitingChipLabel(c.label, waiting) : c.key === 'not_sent' ? waitingChipLabel(c.label, notSent) : c.label}
+          </button>
+        ))}
+      </div>
+      <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+    </>
+  )
+  const filtersOn = agreementsFiltersOn({ kind, state, byAddress: addressSort.on })
+  // *70 agreements · Sent and signed · Newest first*: what a phone's list shows, in words.
+  const listLine = agreementsListLine({
+    count: rows != null && rows.length > 0 ? (more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)) : '',
+    kindLabel: kind === 'all' ? null : (agreementKindChips(reader).find((c) => c.key === kind)?.label ?? null),
+    stateLabel: agreementStateChips(notSent, state).find((c) => c.key === state)?.label ?? '',
+    sortLabel: addressSort.on ? BY_ADDRESS_WORDS.byAddress : BY_ADDRESS_WORDS.newest,
+  })
+
   return (
     <section aria-label="Agreements" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      {!embedded ? (
+      {!embedded && !phoneHeader ? (
         // The bar's presses and its find box stand one height on a line (finding 727): the quiet presses stood 28 px
         // beside Send a paper's 36. Each stretches to the tallest on its line, and keeps its own floor on a phone.
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'stretch' }} data-testid="documents-agreements-bar">
@@ -545,6 +610,113 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
           </button>
         </div>
       ) : null}
+      {phoneHeader ? (
+        <>
+          {/* Row 3: the find box at full width, and one press for every filter, with how many are on. */}
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }} data-testid="documents-agreements-bar">
+            <input
+              type="search"
+              value={typed}
+              onChange={(ev) => {
+                setTyped(ev.target.value)
+                setLimit(AGREEMENTS_PAGE)
+              }}
+              placeholder={findAgreementHint(narrow)}
+              aria-label="Find an agreement"
+              style={{ flex: '1 1 auto', minWidth: 0, padding: '0.5rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', font: 'inherit', boxSizing: 'border-box', ...pressFloor }}
+            />
+            <button type="button" aria-label={agreementsFiltersName(filtersOn)} aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto', fontWeight: filtersOn > 0 ? 700 : 500 }} onClick={() => setFiltersOpen(true)} data-testid="documents-agreements-filters">
+              {agreementsFiltersLabel(filtersOn)}
+            </button>
+          </div>
+          {/* Row 4: Send a paper as the one big press, the signing code beside it, and More for the rest. */}
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }} data-testid="documents-agreements-presses">
+            {canAct ? (
+              <>
+                <div style={{ flex: '1 1 auto', minWidth: 0, display: 'grid' }}>
+                  <AgreementsSendPaper wide onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
+                </div>
+                <SigningCodePress role={role} site={null} askSite bare short buttonStyle={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto' }} testId="agreements-signing-code" onChanged={retry} />
+              </>
+            ) : null}
+            <button type="button" aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: canAct ? '0 0 auto' : '1 1 auto' }} onClick={() => setMoreOpen(true)} data-testid="documents-agreements-more">
+              {AGREEMENTS_PHONE_WORDS.more}
+            </button>
+          </div>
+          {/* Row 5: what the list shows, in words, with the way to change it. */}
+          <p style={{ ...quiet, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', margin: 0 }} data-testid="documents-agreements-line">
+            <span style={{ minWidth: 0 }}>{listLine}</span>
+            <button type="button" aria-haspopup="dialog" style={{ ...documentsLinkButton, ...pressFloor, flex: '0 0 auto' }} onClick={() => setFiltersOpen(true)}>
+              {AGREEMENTS_PHONE_WORDS.change}
+            </button>
+          </p>
+          {filtersOpen ? (
+            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.sheetTitle} title={AGREEMENTS_PHONE_WORDS.sheetTitle} onClose={() => setFiltersOpen(false)} dataAttrs={{ 'data-agreements-filters': '' }}>
+              <div style={{ display: 'grid', gap: '0.75rem', padding: '0.25rem 0 0.5rem' }}>
+                {filters}
+                <button type="button" style={{ ...addPress, ...pressFloor }} onClick={() => setFiltersOpen(false)}>
+                  {AGREEMENTS_PHONE_WORDS.done}
+                </button>
+              </div>
+            </PhoneSheet>
+          ) : null}
+          {moreOpen ? (
+            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.moreTitle} title={AGREEMENTS_PHONE_WORDS.more} onClose={() => setMoreOpen(false)} dataAttrs={{ 'data-agreements-more': '' }}>
+              <div style={{ display: 'grid', gap: '0.5rem', padding: '0.25rem 0 0.5rem' }}>
+                {canAct ? (
+                  <button
+                    type="button"
+                    style={{ ...documentsQuietButton, ...pressFloor, textAlign: 'left' }}
+                    onClick={() => {
+                      setMoreOpen(false)
+                      setLibraryOpen(true)
+                    }}
+                  >
+                    Contract library
+                  </button>
+                ) : null}
+                {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
+                {canAct && canUploadDocuments(role) ? (
+                  <UploadDocument
+                    pressStyle={{ ...documentsQuietButton, textAlign: 'left', width: '100%' }}
+                    reopen={uploadReopen}
+                    onChanged={() => {
+                      retry()
+                      setUploadsVersion((n) => n + 1)
+                    }}
+                    onSend={(documentName) => {
+                      setMoreOpen(false)
+                      setSendStart({ documentName })
+                    }}
+                  />
+                ) : null}
+                {onFindByAddress ? (
+                  <button
+                    type="button"
+                    style={{ ...documentsQuietButton, ...pressFloor, textAlign: 'left' }}
+                    onClick={() => {
+                      setMoreOpen(false)
+                      onFindByAddress()
+                    }}
+                  >
+                    {FIND_BY_ADDRESS_WORDS.find}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  style={{ ...documentsQuietButton, ...pressFloor, textAlign: 'left' }}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    setSitePicking(true)
+                  }}
+                >
+                  {AGREEMENTS_SITE_WORDS.find}
+                </button>
+              </div>
+            </PhoneSheet>
+          ) : null}
+        </>
+      ) : null}
       {!embedded && site ? (
         <p style={{ ...quiet, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.15rem 0.6rem' }} data-testid="documents-agreements-site">
           <span>
@@ -567,44 +739,13 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
         </p>
       ) : (
         <>
-          {!embedded ? (
+          {!embedded && !phoneHeader ? (
             <>
-              <div role="group" aria-label="Kind of agreement" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-                {agreementKindChips(reader).map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    aria-pressed={kind === c.key}
-                    onClick={() => {
-                      setKind(c.key)
-                      setLimit(AGREEMENTS_PAGE)
-                    }}
-                    style={pickChipStyle(kind === c.key, narrow)}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <div role="group" aria-label="State" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-                {agreementStateChips(notSent, state).map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    aria-pressed={state === c.key}
-                    onClick={() => {
-                      setState(c.key)
-                      setLimit(AGREEMENTS_PAGE)
-                    }}
-                    style={pickChipStyle(state === c.key, narrow)}
-                  >
-                    {c.key === 'waiting' ? waitingChipLabel(c.label, waiting) : c.key === 'not_sent' ? waitingChipLabel(c.label, notSent) : c.label}
-                  </button>
-                ))}
-              </div>
-              <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+              {filters}
               <AddressSortSentence text={addressSort.sentence} />
             </>
           ) : null}
+          {phoneHeader ? <AddressSortSentence text={addressSort.sentence} /> : null}
           {failure ? <OfflineRetryPanel failure={failure} onRetry={retry} surface="documents-agreements" idempotent busy={reading} /> : null}
           {rows == null && !failure ? (
             <p style={quiet}>Loading…</p>
@@ -614,9 +755,11 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
             </div>
           ) : rows != null ? (
             <>
-              <p style={quiet} data-testid="documents-agreements-count">
-                {more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)}
-              </p>
+              {phoneHeader ? null : (
+                <p style={quiet} data-testid="documents-agreements-count">
+                  {more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)}
+                </p>
+              )}
               {groups.map((g) => (
                 <Fragment key={g.ym || 'no-date'}>
                   <h3 style={band} data-testid="documents-agreements-month">
@@ -822,6 +965,8 @@ export function DocumentsAgreementsTab({ embedSearch, onClearEmbedSearch }: { em
           />
         </Suspense>
       ) : null}
+      {/* Punch list #458, step 8: the printed codes of every site, each with End, and the press that makes one. No job is open here, so the press asks which site first. */}
+      {!embedded && canAct ? <PrintCodesSection role={role} site={null} askSite everySite buttonStyle={{ ...documentsQuietButton, ...pressFloor }} testId="agreements-print-codes" /> : null}
       {!embedded && canAct ? <AgreementsContractLibrary open={libraryOpen} onClose={() => setLibraryOpen(false)} onQuickSend={(documentName) => setSendStart({ documentName })} onChanged={retry} /> : null}
       {sendAgain != null ? (
         <Suspense fallback={null}>

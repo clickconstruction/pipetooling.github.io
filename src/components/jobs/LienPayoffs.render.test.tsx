@@ -50,6 +50,17 @@ const draw = (over: { read?: () => Promise<LienPayoffFacts>; refreshKey?: unknow
   return { onOpenBill, onOpenRelease, read, rerender: (key: unknown) => view.rerender(ui(key)) }
 }
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-lien-payoff-row="${id}"]`)!
+
+describe('LienPayoffs · the Board’s bins open the window (v2.9142)', () => {
+  it('stays shut until the signal rises, and opens each time it does', async () => {
+    const ui = (signal: number) => <LienPayoffs todayYmd="2026-11-24" refreshKey={1} onOpenBill={vi.fn()} onOpenRelease={vi.fn()} read={() => Promise.resolve(facts())} openSignal={signal} />
+    const view = renderWithProviders(ui(0))
+    await screen.findByText(/./, { selector: '[data-lien-payoffs-open]' })
+    expect(document.querySelector('[data-lien-payoffs-window]')).toBeNull()
+    view.rerender(ui(1))
+    expect(document.querySelector('[data-lien-payoffs-window]')).toBeTruthy()
+  })
+})
 /** Wait for a node: `waitFor` only waits on a throw, and a null it is handed back is not one. */
 const found = (selector: string) =>
   waitFor(() => {

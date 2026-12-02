@@ -33,9 +33,16 @@ const world = {
   made: [] as Array<{ bookDocumentId: string; site: PaperSite | null; body?: string | null; format?: string | null }>,
   ended: [] as Array<{ codeId: string; leaving: boolean }>,
   witnessed: [] as string[],
+  /** What each witness press asked for: the papers named, or null for the whole list. */
+  witnessedIds: [] as Array<string[] | null>,
   takenBack: [] as string[],
   failMake: null as string | null,
   failRead: false,
+  /** The pick the function answers a new code with (the one on the code shown last), and each pick kept since. */
+  startTell: null as { push: boolean; email: boolean } | null,
+  told: [] as Array<{ codeId: string; tell: { push: boolean; email: boolean } }>,
+  failTell: null as string | null,
+  textsOn: false,
 }
 
 const io: SigningCodeWindowIo = {
@@ -45,15 +52,18 @@ const io: SigningCodeWindowIo = {
     world.made.push(input)
     const n = world.made.length
     const name = world.book.find((b) => b.id === input.bookDocumentId)?.document_name ?? ''
-    return { codeId: `code-${n}`, url: `https://app.example.com/contract/code?c=token${n}`, endsAt: world.code.ends_at, paperName: name }
+    return { codeId: `code-${n}`, url: `https://app.example.com/contract/code?c=token${n}`, endsAt: world.code.ends_at, paperName: name, ...(world.startTell ? { tell: world.startTell } : {}) }
   },
   end: async (codeId, leaving = false) => {
     world.ended.push({ codeId, leaving })
   },
-  witness: async (codeId) => {
+  witness: async (codeId, documentIds) => {
     world.witnessed.push(codeId)
-    const n = world.papers.filter((p) => p.status === 'signed' && !p.witnessed_at).length
-    world.papers = world.papers.map((p) => (p.status === 'signed' ? { ...p, witnessed_at: '2026-11-30T20:30:00Z' } : p))
+    world.witnessedIds.push(documentIds ? [...documentIds] : null)
+    // With ids, only those papers are marked; with none, every signed paper with no witness, as the function does.
+    const marks = (p: CodePaperRow) => p.status === 'signed' && !p.witnessed_at && (!documentIds || documentIds.includes(p.id))
+    const n = world.papers.filter(marks).length
+    world.papers = world.papers.map((p) => (marks(p) ? { ...p, witnessed_at: '2026-11-30T20:30:00Z' } : p))
     return n
   },
   read: async () => {
@@ -65,6 +75,11 @@ const io: SigningCodeWindowIo = {
     world.papers = world.papers.filter((p) => p.id !== documentId)
     return { kind: 'taken' }
   },
+  tell: async (codeId, tell) => {
+    if (world.failTell) throw new Error(world.failTell)
+    world.told.push({ codeId, tell })
+  },
+  textsOn: async () => world.textsOn,
 }
 
 function open(over: Partial<Parameters<typeof SigningCodeWindow>[0]> = {}) {
@@ -83,11 +98,16 @@ beforeEach(async () => {
   world.book = [SECRECY, NDA]
   world.siteAsksId = null
   world.lastShownId = null
+  world.startTell = null
+  world.told = []
+  world.failTell = null
+  world.textsOn = false
   world.papers = []
   world.code = { ends_at: new Date(Date.now() + 3600_000).toISOString(), ended_at: null, papers_made: 0 }
   world.made = []
   world.ended = []
   world.witnessed = []
+  world.witnessedIds = []
   world.takenBack = []
   world.failMake = null
   world.failRead = false
@@ -102,7 +122,9 @@ describe('one press, then the code', () => {
     const text = win().textContent ?? ''
     expect(text).toContain('Site secrecy agreement')
     expect(text).toContain('118 Old Quarry Trl, Sampleton, TX')
-    expect(text).toContain('Here, by push and by email')
+    // Tell me starts on a push and no email (step 7).
+    expect(text).toContain('Here and by push')
+    expect(text).not.toContain('by email')
     expect(text).toMatch(/The signer reads nothing about the site\. The code ends when you close this window, or at \d{1,2}:\d{2} [AP]M\./)
     // The window knows of a person once they type in, not when they scan, so it says typed in (finding 728).
     expect((await screen.findByTestId('signing-code-empty')).textContent).toBe('Nobody has typed in yet. Turn the screen to them.')
@@ -182,6 +204,56 @@ describe('the paper, changed in place', () => {
   })
 })
 
+describe('Tell me, changed in place (step 7)', () => {
+  const tellPress = () => screen.getByRole('button', { name: /how you are told when someone signs/ })
+
+  it('opens on the pick of the code this person showed last', async () => {
+    world.startTell = { push: true, email: true }
+    open()
+    await shown()
+    expect(tellPress().textContent).toContain('Here, by push and by email')
+  })
+
+  it('keeps a new pick on the code, and the line reads it', async () => {
+    open()
+    await shown()
+    fireEvent.click(tellPress())
+    const list = screen.getByRole('combobox')
+    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Here and by push', 'Here, by push and by email', 'Here and by email', 'Here only', 'By text. The company’s texts are off.'])
+    // A text is drawn grey: it cannot be picked.
+    expect((within(list).getByRole('option', { name: /By text/ }) as HTMLOptionElement).disabled).toBe(true)
+    expect(screen.getByText('With no device for a push, you get the email instead.')).toBeTruthy()
+    fireEvent.change(list, { target: { value: 'email' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(world.told).toEqual([{ codeId: 'code-1', tell: { push: false, email: true } }]))
+    await waitFor(() => expect(tellPress().textContent).toContain('Here and by email'))
+    // The code that shows is the same one: a pick ends nothing and makes nothing.
+    expect(world.made).toHaveLength(1)
+    expect(world.ended).toEqual([])
+  })
+
+  it('a pick the function refuses stays as it was, with the reason under the field', async () => {
+    world.failTell = 'Only the person who showed the code can change how they are told.'
+    open()
+    await shown()
+    fireEvent.click(tellPress())
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'here' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('Only the person who showed the code can change how they are told.')).toBeTruthy()
+    expect(world.told).toEqual([])
+  })
+
+  it('with the company’s texts on, the text pick is still grey and says it is not built', async () => {
+    world.textsOn = true
+    open()
+    await shown()
+    await new Promise((r) => setTimeout(r, 5))
+    fireEvent.click(tellPress())
+    const text = within(screen.getByRole('combobox')).getByRole('option', { name: 'By text. Not built yet.' }) as HTMLOptionElement
+    expect(text.disabled).toBe(true)
+  })
+})
+
 describe('the list under the code', () => {
   it('fills in by itself: started, reading, signed', async () => {
     const { onChanged } = open()
@@ -201,6 +273,22 @@ describe('the list under the code', () => {
     await waitFor(() => expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('signed'))
     expect(screen.getByTestId('signing-code-counts').textContent).toBe('1 signed.')
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps a line’s name when the paper is signed, and adds the signature’s name when it differs (finding 743)', async () => {
+    world.papers = [row({ id: 'p1', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    const line = await screen.findByTestId('signing-code-line')
+    expect(within(line).getByText('Omar Reyes')).toBeTruthy()
+    expect(screen.queryByTestId('signing-code-signed-as')).toBeNull()
+    // He signs as O. J. Reyes: the line is still his by the name he typed in, and says how he signed.
+    world.papers = [{ ...world.papers[0]!, status: 'signed', signer_printed_name: 'O. J. Reyes', signer_consented_at: '2026-11-30T20:21:00Z' }]
+    await waitFor(() => expect(screen.getByTestId('signing-code-line').getAttribute('data-state')).toBe('signed'))
+    expect(within(screen.getByTestId('signing-code-line')).getByText('Omar Reyes').tagName).toBe('B')
+    expect(screen.getByTestId('signing-code-signed-as').textContent).toBe('signed as O. J. Reyes')
+    // The press names the person by the line's own name.
+    expect(screen.getByRole('button', { name: 'I saw Omar Reyes sign' })).toBeTruthy()
   })
 
   it('keeps who saw them sign, at one press that names its count', async () => {
@@ -227,6 +315,58 @@ describe('the list under the code', () => {
     fireEvent.click(press)
     expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 1 person sign.')
     await waitFor(() => expect(screen.queryByTestId('signing-code-witness')).toBeNull())
+  })
+
+  it('gives each signed line its own press, which marks that one person and nobody else (finding 734)', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' }),
+      row({ id: 'p3', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' }),
+    ]
+    open()
+    await shown()
+    // Two signed lines wait: each has its own press, named for a screen reader, and the reading line has none.
+    const own = await screen.findAllByTestId('signing-code-witness-line')
+    expect(own.map((b) => [b.textContent, b.getAttribute('aria-label')])).toEqual([
+      ['I saw them sign', 'I saw Dana Whitfield sign'],
+      ['I saw them sign', 'I saw Lena Park sign'],
+    ])
+    for (const b of own) expect(Number.parseFloat(b.style.minHeight)).toBeGreaterThanOrEqual(44)
+    // The press for the whole list is still under them, for a Leader who saw everyone.
+    expect(screen.getByRole('button', { name: 'I saw these 2 sign' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'I saw Dana Whitfield sign' }))
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 1 person sign.')
+    // The function was asked for that one paper, and the other signed line still waits.
+    expect(world.witnessedIds).toEqual([['p2']])
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-witness-line')).toHaveLength(1))
+    expect(screen.getByRole('button', { name: 'I saw Lena Park sign' })).toBeTruthy()
+    // One line waits now: its own press is the same act, so the press for the whole list is gone.
+    expect(screen.queryByTestId('signing-code-witness')).toBeNull()
+  })
+
+  it('drops Kept. You saw 1 person sign. once the next person signs (finding 744)', async () => {
+    world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p3', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    fireEvent.click(await screen.findByRole('button', { name: 'I saw Lena Park sign' }))
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 1 person sign.')
+    await waitFor(() => expect(screen.queryByTestId('signing-code-witness-line')).toBeNull())
+    // The note stands while the list only reads again, with nobody new to mark.
+    expect(screen.getByTestId('signing-code-said').textContent).toBe('Kept. You saw 1 person sign.')
+    // Omar signs: his line has its own press, and the note about Lena no longer stands under it.
+    world.papers = world.papers.map((p) => (p.id === 'p3' ? { ...p, status: 'signed', signer_printed_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:21:00Z' } : p))
+    expect(await screen.findByRole('button', { name: 'I saw Omar Reyes sign' })).toBeTruthy()
+    await waitFor(() => expect(screen.queryByTestId('signing-code-said')).toBeNull())
+  })
+
+  it('still marks the whole list at the one press under it, asking for no papers by name', async () => {
+    world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' })]
+    open()
+    await shown()
+    fireEvent.click(await screen.findByRole('button', { name: 'I saw these 2 sign' }))
+    expect((await screen.findByTestId('signing-code-said')).textContent).toBe('Kept. You saw 2 people sign.')
+    expect(world.witnessedIds).toEqual([null])
+    await waitFor(() => expect(screen.queryAllByTestId('signing-code-witness-line')).toHaveLength(0))
   })
 
   it('says which lines the press marks when it is for several and the list holds others', async () => {
