@@ -214,7 +214,7 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
   })
 
-  it('on a computer the header folds once the paper is scrolled and by its own press, and folded it keeps the next step and its press (v2.9088)', async () => {
+  it('on a computer the header folds by its own press and never under a scroll, and folded it keeps the next step and its press (v2.9088, finding 803)', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
     await waitFor(() => expect(document.querySelector('[data-lien-window-timeline]')).toBeTruthy())
     const card = document.querySelector('[data-lien-window-card]') as HTMLElement
@@ -240,9 +240,16 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     Object.defineProperty(paper, 'scrollHeight', { value: 4000, configurable: true })
     Object.defineProperty(paper, 'clientHeight', { value: 300, configurable: true })
     const scrollTo = (el: HTMLElement, top: number) => fireEvent.scroll(el, { target: { scrollTop: top } })
+    // A scroll of the paper folds nothing (finding 803): the fold gave the paper the header's height and everything under the pointer leapt.
     scrollTo(paper, 30)
     expect(head.getAttribute('data-folded')).toBeNull()
     scrollTo(paper, 60)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    scrollTo(paper, 2400)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(fold.textContent).toContain('Hide the steps')
+    // Its own press folds it.
+    fireEvent.click(fold)
     expect(head.getAttribute('data-folded')).toBe('yes')
     expect(fold.textContent).toContain('Show the steps')
     expect(fold.getAttribute('aria-expanded')).toBe('false')
@@ -260,17 +267,19 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     scrollTo(inner, 0)
     expect(head.getAttribute('data-folded')).toBe('yes')
     paper.removeChild(inner)
-    // Back at the paper's top the header returns.
+    // The paper's top does not bring it back either. The press does.
     scrollTo(paper, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    // The fold holds from one paper's tab to the next: the reader hid the steps, and a tab is not a reason to bring them back.
+    const tabs = [...card.querySelectorAll<HTMLButtonElement>('button')].filter((b) => /§ 53\.056 notice|Demand letter/.test(b.textContent ?? ''))
+    expect(tabs.length).toBeGreaterThan(1)
+    fireEvent.click(tabs[1]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(tabs[0]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(fold)
     expect(head.getAttribute('data-folded')).toBeNull()
     expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
-    // Folded by its own press, a scroll to the top does not bring it back. The press does.
-    fireEvent.click(fold)
-    expect(head.getAttribute('data-folded')).toBe('yes')
-    scrollTo(paper, 0)
-    expect(head.getAttribute('data-folded')).toBe('yes')
-    fireEvent.click(fold)
-    expect(head.getAttribute('data-folded')).toBeNull()
   })
 
   it('on a phone the window is the whole screen, and its header folds to the title line once the paper is scrolled and by its own press (punch list #352, PR 7)', async () => {

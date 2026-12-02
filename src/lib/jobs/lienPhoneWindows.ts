@@ -27,6 +27,18 @@ export function lienWindowHeadFolded(i: { folded: boolean; scrollTop: number; sc
   return i.scrollHeight - i.clientHeight - Math.max(0, i.foldable) >= LIEN_WINDOW_FOLD_AT_PX
 }
 
+/**
+ * Whether a scroll of the paper folds the header and brings it back (finding 803): on a phone alone since v2.9177.
+ *
+ * On a computer the fold gave the paper the header's height in one draw, so the words under the pointer leapt by
+ * that much as the paper passed 48 px, and leapt back at its top. A computer's
+ * header now folds and returns by its own press alone (*Hide the steps*, *Show the steps*), and keeps its fold from
+ * one paper's tab to the next. A phone keeps the fold on scroll: its header leaves the paper 168 px of the screen.
+ */
+export function lienWindowScrollFoldsHead(isMobile: boolean): boolean {
+  return isMobile
+}
+
 /** The least room the paper should open with, in px: under this the header starts folded. */
 export const LIEN_WINDOW_PAPER_MIN_PX = 140
 

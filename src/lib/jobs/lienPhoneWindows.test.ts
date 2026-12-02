@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIEN_WINDOW_FOLD_PRESS_MIN_PX, lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
+import { LIEN_WINDOW_FOLD_PRESS_MIN_PX, lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowScrollFoldsHead, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
 import type { LienRunNode } from './lienRunParts'
 
 const node = (step: LienRunNode['step'], label: string, over: Partial<LienRunNode> = {}): LienRunNode => ({ step, label, count: '0 of 7', state: 'todo', ...over })
@@ -25,6 +25,13 @@ describe('lienWindowHeadFolded', () => {
     expect(lienWindowHeadFolded({ folded: false, scrollTop: 120, scrollHeight: 520, clientHeight: 300, foldable: 275 })).toBe(false)
     // 700 of content: 125 px of scroll left after the fold, enough.
     expect(lienWindowHeadFolded({ folded: false, scrollTop: 120, scrollHeight: 700, clientHeight: 300, foldable: 275 })).toBe(true)
+  })
+})
+
+describe('lienWindowScrollFoldsHead (finding 803)', () => {
+  it('lets a scroll fold the header on a phone, and never on a computer', () => {
+    expect(lienWindowScrollFoldsHead(true)).toBe(true)
+    expect(lienWindowScrollFoldsHead(false)).toBe(false)
   })
 })
 

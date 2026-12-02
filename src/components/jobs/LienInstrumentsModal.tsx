@@ -68,7 +68,7 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
 import { LIEN_WINDOW_HELD_WORDS, lienWindowBackdropAction, lienWindowEscapeAction } from '../../lib/jobs/lienWindowEscape'
-import { lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
+import { lienWindowFoldPressBox, lienWindowHeadFolded, lienWindowHeadFoldWords, lienWindowHeadStartsFolded, lienWindowScrollFoldsHead, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
 import { useScrollEdgeFade } from '../../hooks/useScrollEdgeFade'
 import { useLienJobSuppliers } from '../../hooks/useLienJobSuppliers'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
@@ -868,15 +868,20 @@ export default function LienInstrumentsModal({
   const suppliers = useLienJobSuppliers(supplierJobIds, open && job != null)
   const supplierJob = job ? suppliers.byJob.get(job.id) : undefined
   const papersBar = useScrollEdgeFade<HTMLDivElement>()
-  // The header folds to its title line once the paper under it is scrolled, and comes back at the paper's top: a phone since punch list #352 (PR 7),
-  // a computer since v2.9088, where the timeline took two thirds of a laptop's window and the paper scrolled in the strip left under it.
+  // The header folds to its title line. On a phone (punch list #352, PR 7) a scroll of the paper folds it and the paper's top brings it back.
+  // On a computer (v2.9088) its own press folds it, and since v2.9177 only that press: the fold on scroll made the paper leap (finding 803).
   const headRef = useRef<HTMLDivElement | null>(null)
   const [headFolded, setHeadFolded] = useState(false)
   // Folded because the screen is too small for the header, or by its own press: a scroll does not bring it back.
   const headHeld = useRef(false)
   // The reader pressed the fold on this paper: the window stops deciding for them.
   const headTouched = useRef(false)
+  // A computer's fold is its press's alone (finding 803, v2.9177), so it holds from one paper's tab to the next. A phone starts each paper unfolded.
+  const foldWasMobile = useRef(isMobile)
   useLayoutEffect(() => {
+    const crossed = foldWasMobile.current !== isMobile
+    foldWasMobile.current = isMobile
+    if (!lienWindowScrollFoldsHead(isMobile) && !crossed) return
     headHeld.current = false
     headTouched.current = false
     setHeadFolded(false)
@@ -896,8 +901,8 @@ export default function LienInstrumentsModal({
     const t = ev.target
     const head = headRef.current
     if (!(t instanceof HTMLElement) || !head) return
-    // On a computer the paper is the card's own pane: a list or a box that scrolls inside it is not the paper.
-    if (!isMobile && t.parentElement !== head.parentElement) return
+    // A computer's header never folds or returns under a scroll (finding 803): the fold moved everything under the pointer by the header's height.
+    if (!lienWindowScrollFoldsHead(isMobile)) return
     if (!lienWindowScrollIsPaper({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, insideHead: head.contains(t) })) return
     const titleLine = head.firstElementChild instanceof HTMLElement ? head.firstElementChild.offsetHeight : 0
     setHeadFolded((folded) => lienWindowHeadFolded({ folded, held: headHeld.current, scrollTop: t.scrollTop, scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, foldable: folded ? 0 : Math.max(0, head.offsetHeight - titleLine) }))
