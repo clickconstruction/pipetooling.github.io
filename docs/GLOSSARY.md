@@ -7948,6 +7948,8 @@ Since v2.7165 a press on Worth shows the chips **No price**, **An old price** (o
 Since v2.9127 the **Ledger value** tile sits beside Worth: Worth times the site's **multiplier** (`on_site_multipliers`), a number a dev or a controller sets for the site with the reason for it in words.
 The ledger value is the office's own working figure: it is worked out after the Worth total (`ledgerValue` in `src/lib/materials/siteLedgerValue.ts`), no price and no shortfall reads the multiplier, and only the office roles read it.
 Since v2.9127 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
+Since v2.9209 **Print materials at our price** on the site's screen opens the paper a customer sees (`OurPricePaperModal`, kernel `src/lib/materials/ourPricePaper.ts`): each part with its count and our price, adding up to the Ledger value to the cent, with no cost, no price of one and no multiplier on it.
+A print of that paper keeps its copy under Sent copies as `materials_our_price`, in the *Statements and reports* group.
 Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)
