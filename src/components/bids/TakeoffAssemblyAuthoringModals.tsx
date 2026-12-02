@@ -13,6 +13,17 @@ import type { Database } from '../../types/database'
 import type { MaterialTemplateWithAssemblyType, TakeoffRoughPartLineRow } from '../../lib/bids/bidPricingEngineTypes'
 import { EmptyState } from '../EmptyState'
 import { MoneyText } from '../Money'
+import {
+  BUNDLE_KEEP_PART_LINES_LABEL,
+  BUNDLE_USE_UNSET,
+  bundleKeepPicked,
+  bundlePriceInUse,
+  bundleSaveLabel,
+  bundleUseAfterRemove,
+  bundleUseLine,
+  type BundlePriceDraft,
+  type BundleUseChoice,
+} from '../../lib/bids/bundleUseChoice'
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']
 
@@ -53,8 +64,8 @@ export type TakeoffAssemblyAuthoringModalsProps = {
   setTakeoffNewItemPartId: Dispatch<SetStateAction<string>>
   saveAsAssemblyCountRowId: string | null
   setSaveAsAssemblyCountRowId: Dispatch<SetStateAction<string | null>>
-  takeoffNewTemplateApplyPriceIndex: number | null
-  setTakeoffNewTemplateApplyPriceIndex: Dispatch<SetStateAction<number | null>>
+  takeoffNewTemplateBundleUse: BundleUseChoice
+  setTakeoffNewTemplateBundleUse: Dispatch<SetStateAction<BundleUseChoice>>
   takeoffRoughPartLines: TakeoffRoughPartLineRow[]
   setTakeoffRoughPartLines: Dispatch<SetStateAction<TakeoffRoughPartLineRow[]>>
   insertRoughBundleLine: (countRowId: string, templateId: string, unitPrice: number) => Promise<TakeoffRoughPartLineRow>
@@ -78,7 +89,7 @@ export type TakeoffAssemblyAuthoringModalsProps = {
  * Parent-owned (passed as props): the modal open pointers, the picker states
  * `handleBidsPartFormSave` routes into after a PartFormModal save, the
  * Save-as-Assembly bridge (`saveAsAssemblyCountRowId` +
- * `takeoffNewTemplateApplyPriceIndex`), the Add Assembly name/items drafts
+ * `takeoffNewTemplateBundleUse`), the Add Assembly name/items drafts
  * (seeded by the rough region's `openSaveAsAssemblyFromRough`), and the parts
  * catalog + its load effects. The Add Parts to Template modal and the parts-preview
  * cache went with By Stage, the only editor that opened or read them (v2.4389).
@@ -106,8 +117,8 @@ export function TakeoffAssemblyAuthoringModals({
   setTakeoffNewItemPartId,
   saveAsAssemblyCountRowId,
   setSaveAsAssemblyCountRowId,
-  takeoffNewTemplateApplyPriceIndex,
-  setTakeoffNewTemplateApplyPriceIndex,
+  takeoffNewTemplateBundleUse,
+  setTakeoffNewTemplateBundleUse,
   takeoffRoughPartLines,
   setTakeoffRoughPartLines,
   insertRoughBundleLine,
@@ -127,7 +138,7 @@ export function TakeoffAssemblyAuthoringModals({
   // because every close path runs closeTakeoffAddTemplateModal)
   const [takeoffNewTemplateDescription, setTakeoffNewTemplateDescription] = useState('')
   // Draft supply-house bundle prices for the new assembly (saved together on "Save").
-  const [takeoffNewTemplatePrices, setTakeoffNewTemplatePrices] = useState<Array<{ supplyHouseId: string; supplyHouseName: string; price: number }>>([])
+  const [takeoffNewTemplatePrices, setTakeoffNewTemplatePrices] = useState<BundlePriceDraft[]>([])
   const [takeoffNewTemplatePriceSupplyHouseId, setTakeoffNewTemplatePriceSupplyHouseId] = useState('')
   const [takeoffNewTemplatePriceValue, setTakeoffNewTemplatePriceValue] = useState('')
   const [savingTakeoffNewTemplate, setSavingTakeoffNewTemplate] = useState(false)
@@ -146,6 +157,10 @@ export function TakeoffAssemblyAuthoringModals({
   const [editTemplateNameDraft, setEditTemplateNameDraft] = useState('')
   const [editTemplateNameSaving, setEditTemplateNameSaving] = useState(false)
 
+  // The bundle price this save puts on the fixture: only when the window came from Save as Assembly.
+  const bundlePriceForFixture = saveAsAssemblyCountRowId ? bundlePriceInUse(takeoffNewTemplatePrices, takeoffNewTemplateBundleUse) : null
+  const bundleUseWords = saveAsAssemblyCountRowId ? bundleUseLine(takeoffNewTemplatePrices, takeoffNewTemplateBundleUse) : null
+
   function closeTakeoffAddTemplateModal() {
     setTakeoffAddTemplateModalOpen(false)
     setTakeoffNewTemplateName('')
@@ -156,7 +171,7 @@ export function TakeoffAssemblyAuthoringModals({
     setTakeoffNewTemplatePriceSupplyHouseId('')
     setTakeoffNewTemplatePriceValue('')
     setSaveAsAssemblyCountRowId(null)
-    setTakeoffNewTemplateApplyPriceIndex(null)
+    setTakeoffNewTemplateBundleUse(BUNDLE_USE_UNSET)
   }
 
   async function saveTakeoffNewTemplate(e: React.FormEvent) {
@@ -215,14 +230,11 @@ export function TakeoffAssemblyAuthoringModals({
     }
     await loadMaterialTemplates()
 
-    // Save-as-Assembly override: if launched from a rough count row and the user picked
-    // a bundle price with "Use for takeoff", collapse that fixture's individual part lines
-    // into one bundle line at the chosen price.
+    // Save-as-Assembly override: if launched from a rough count row and a bundle price is
+    // in use ("Use for takeoff": a lone price by the rule, else her own pick), collapse that
+    // fixture's individual part lines into one bundle line at that price.
     const overrideCountRowId = saveAsAssemblyCountRowId
-    const overridePrice =
-      takeoffNewTemplateApplyPriceIndex != null
-        ? takeoffNewTemplatePrices[takeoffNewTemplateApplyPriceIndex]?.price
-        : undefined
+    const overridePrice = bundlePriceForFixture?.price
     if (overrideCountRowId && overridePrice != null) {
       const existingForRow = takeoffRoughPartLines.filter((l) => l.countRowId === overrideCountRowId)
       const savedIds = existingForRow.filter((l) => l.isSaved).map((l) => l.id)
@@ -596,20 +608,20 @@ export function TakeoffAssemblyAuthoringModals({
                 <div style={{ padding: '0.75rem 0.9rem' }}>
                   <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                     {saveAsAssemblyCountRowId
-                      ? 'A bundle price a supply house quotes for this whole assembly. Pick one below with “Use for takeoff” to replace this fixture’s part lines with a single bundle line at that price.'
+                      ? 'A bundle price a supply house quotes for this whole assembly. The one marked “Use for takeoff” replaces this fixture’s part lines with a single bundle line when you save. A lone price starts marked.'
                       : 'A bundle price a supply house quotes for this whole assembly. Saved with the assembly and usable later via Add assembly → Add as bundle.'}
                   </p>
                   {takeoffNewTemplatePrices.length > 0 && (
                     <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
-                      {takeoffNewTemplatePrices.map((p, idx) => (
+                      {takeoffNewTemplatePrices.map((p) => (
                         <div key={p.supplyHouseId} style={{ display: 'grid', gridTemplateColumns: saveAsAssemblyCountRowId ? 'auto minmax(0, 1fr) 90px 26px' : 'minmax(0, 1fr) 90px 26px', gap: '0.5rem', alignItems: 'center' }}>
                           {saveAsAssemblyCountRowId && (
                             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>
                               <input
                                 type="radio"
                                 name="takeoff-apply-bundle-price"
-                                checked={takeoffNewTemplateApplyPriceIndex === idx}
-                                onChange={() => setTakeoffNewTemplateApplyPriceIndex(idx)}
+                                checked={bundlePriceForFixture?.supplyHouseId === p.supplyHouseId}
+                                onChange={() => setTakeoffNewTemplateBundleUse({ kind: 'price', supplyHouseId: p.supplyHouseId })}
                               />
                               Use for takeoff
                             </label>
@@ -619,12 +631,8 @@ export function TakeoffAssemblyAuthoringModals({
                           <button
                             type="button"
                             onClick={() => {
-                              setTakeoffNewTemplatePrices((prev) => prev.filter((_, i) => i !== idx))
-                              setTakeoffNewTemplateApplyPriceIndex((cur) => {
-                                if (cur == null) return cur
-                                if (cur === idx) return null
-                                return cur > idx ? cur - 1 : cur
-                              })
+                              setTakeoffNewTemplatePrices((prev) => prev.filter((x) => x.supplyHouseId !== p.supplyHouseId))
+                              setTakeoffNewTemplateBundleUse((cur) => bundleUseAfterRemove(cur, p.supplyHouseId))
                             }}
                             tabIndex={-1}
                             aria-label={`Remove ${p.supplyHouseName} bundle price`}
@@ -635,6 +643,22 @@ export function TakeoffAssemblyAuthoringModals({
                           </button>
                         </div>
                       ))}
+                      {saveAsAssemblyCountRowId && (
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', justifySelf: 'start' }}>
+                          <input
+                            type="radio"
+                            name="takeoff-apply-bundle-price"
+                            checked={bundleKeepPicked(takeoffNewTemplateBundleUse)}
+                            onChange={() => setTakeoffNewTemplateBundleUse({ kind: 'keep' })}
+                          />
+                          {BUNDLE_KEEP_PART_LINES_LABEL}
+                        </label>
+                      )}
+                      {bundleUseWords && (
+                        <p role="status" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                          <MoneyText text={bundleUseWords} />
+                        </p>
+                      )}
                     </div>
                   )}
                   {(() => {
@@ -688,7 +712,7 @@ export function TakeoffAssemblyAuthoringModals({
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
                 <button type="button" onClick={closeTakeoffAddTemplateModal} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer' }}>Cancel</button>
-                <button type="submit" disabled={savingTakeoffNewTemplate} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{savingTakeoffNewTemplate ? 'Saving…' : 'Save assembly'}</button>
+                <button type="submit" disabled={savingTakeoffNewTemplate} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{savingTakeoffNewTemplate ? 'Saving…' : <MoneyText text={bundleSaveLabel(bundlePriceForFixture)} />}</button>
               </div>
             </form>
         </ModalShell>
