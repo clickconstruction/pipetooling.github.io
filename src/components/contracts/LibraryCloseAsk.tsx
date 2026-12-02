@@ -10,13 +10,17 @@ import { LIBRARY_CLOSE_ASK_WORDS } from '../../lib/contracts/libraryUnsaved'
  * Escape on the confirm keeps editing: it is the confirm's own, so the window's listener leaves the key while
  * `asking` is true.
  *
+ * `readUnsaved` is asked at the press itself, never kept from a draw (finding 771). The library used to hold the
+ * form's answer in its own state, one draw behind the form, and its key listener one more behind that, so Escape
+ * pressed right after a letter read the answer from before the letter and closed with no ask.
+ *
  * `askBefore` is the same ask before any other press that would replace the form (finding 757): another tab of the
  * library, **Edit** or **Make a copy** on another row, **Add Contract** over an Edit form. With nothing changed the
  * press acts at once. **Close without saving** then does what the press was for, and **Keep editing** drops it.
  */
 export function useLibraryCloseAsk(
   open: boolean,
-  unsaved: boolean,
+  readUnsaved: () => boolean,
   onClose: () => void,
 ): { asking: boolean; askClose: () => void; askBefore: (act: () => void) => void; ask: ReactNode } {
   const [asking, setAsking] = useState(false)
@@ -27,7 +31,7 @@ export function useLibraryCloseAsk(
 
   const askBefore = useCallback(
     (act: () => void) => {
-      if (!unsaved) {
+      if (!readUnsaved()) {
         act()
         return
       }
@@ -35,7 +39,7 @@ export function useLibraryCloseAsk(
       waiting.current = act
       setAsking(true)
     },
-    [unsaved],
+    [readUnsaved],
   )
   const askClose = useCallback(() => askBefore(onClose), [askBefore, onClose])
 

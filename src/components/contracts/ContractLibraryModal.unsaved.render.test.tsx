@@ -7,7 +7,7 @@
  * same way. Placeholder words and made-up names only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -178,6 +178,31 @@ describe('the Contract library, closing on unsaved words (finding 755)', () => {
     escape()
     expect(ask()).toBeNull()
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('Escape pressed with no draw since the last letter still asks (finding 771)', async () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    const box = editBox()
+    box.focus()
+    // The letter and the key go straight to the page, as a browser sends them. `fireEvent` would wrap each in `act`,
+    // which lets every draw the letter set off finish before the key: the gap this finding is about.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    const before = env.IS_REACT_ACT_ENVIRONMENT
+    env.IS_REACT_ACT_ENVIRONMENT = false
+    try {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+      setValue?.call(box, 'Placeholder words. More of them.')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      expect(onClose).not.toHaveBeenCalled()
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = before
+    }
+    await waitFor(() => expect(ask()).not.toBeNull())
+    expect(onClose).not.toHaveBeenCalled()
+    expect(editBox().value).toBe('Placeholder words. More of them.')
   })
 
   it('with no form open the window closes at once, as it always did', () => {
