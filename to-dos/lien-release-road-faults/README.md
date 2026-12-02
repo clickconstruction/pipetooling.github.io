@@ -156,6 +156,8 @@ The owner answered on 2026-12-02 (UTC), relayed by the managing session of run 1
 
 **Call 2, the window once the county has recorded the release (asked as S5-1, answered 2026-12-02).** The owner pressed *Offer a press*, not Close alone. Asked where it leads, the owner typed: *Either the lane draws it first, or The press opens the lien and its release so the person sees the county's record. I'm not sure.* So it is drawn first: [`mockup.html`](mockup.html) gives that window the press **Go to the release of record ›**, which opens the lien's release with the county's day and number lit and voids nothing. Nothing of the window is built until the owner answers on the drawing.
 
+**Answered on the drawing, 2026-12-02.** Asked *Card #479: is the release of record the right place for the press to lead?*, the owner pressed *Yes, build it*. So the window for a release the county has already recorded carries **Go to the release of record ›** beside Close, it leads where the drawing's step 4 shows, and it voids nothing. The whole drawing is the build: the refused void, **Take me there ›**, the lit **Void**, the way back, and this window.
+
 ## Where each lives
 
 Files and lines are `main`'s at `c7cdafa95c`. Read them again before a step: five PRs on these
