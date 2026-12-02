@@ -437,7 +437,10 @@ export function ContractLibraryModal({
       type="button"
       role="tab"
       aria-selected={tab === key}
-      onClick={() => setTab(key)}
+      // Another tab takes the Documents tab's form away, so a changed form is asked about first (finding 757).
+      onClick={() => {
+        if (key !== tab) closeAsk.askBefore(() => setTab(key))
+      }}
       className="contractLibraryTab"
       style={{
         fontWeight: 600,
@@ -528,9 +531,10 @@ export function ContractLibraryModal({
               sentCountByDocName={sentCountByDocName}
               companyHoldersByDocName={companyHoldersByDocName}
               onQuickSend={onQuickSend}
-              onOpenPackets={() => setTab('packets')}
+              onOpenPackets={() => closeAsk.askBefore(() => setTab('packets'))}
               onPaperPage={setPaperPageOpen}
               onUnsaved={setFormUnsaved}
+              askBefore={closeAsk.askBefore}
             />
             {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
             {adHocDocNames.length > 0 && !paperPageOpen ? (

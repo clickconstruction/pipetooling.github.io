@@ -78,6 +78,12 @@ type ContractBookModalProps = {
    * window around the library asks before it closes.
    */
   onUnsaved?: (held: boolean) => void
+  /**
+   * The window round the library's own ask (finding 757). A press here that would replace a changed form, **Edit**
+   * or **Make a copy** on another row or **Add Contract**, goes through it, so the one window asks for the tab
+   * presses and for these. Opened by itself, this window asks with its own.
+   */
+  askBefore?: (act: () => void) => void
 }
 
 /** The Add form's heading, and its name for a screen reader when the form takes the cursor. */
@@ -161,6 +167,7 @@ export function ContractBookModal({
   onOpenPackets,
   onPaperPage,
   onUnsaved,
+  askBefore,
 }: ContractBookModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -391,6 +398,9 @@ export function ContractBookModal({
   }, [unsaved])
   // Opened by itself, this window asks before it closes on a changed form. Inside the library the window round it asks.
   const closeAsk = useLibraryCloseAsk(open && !embedded, unsaved, onClose)
+  // A press that opens another form over a changed one asks first (finding 757), through the library's ask when
+  // this list stands inside it. With nothing changed the press acts at once.
+  const beforeReplacing = embedded && askBefore ? askBefore : closeAsk.askBefore
 
   useEffect(() => {
     if (!open) return
@@ -717,7 +727,7 @@ export function ContractBookModal({
       <button
         type="button"
         data-add-contract-press=""
-        onClick={openAddPanel}
+        onClick={() => beforeReplacing(openAddPanel)}
         disabled={busy}
         style={{
           padding: '0.45rem 0.9rem',
@@ -1251,7 +1261,7 @@ export function ContractBookModal({
                           type="button"
                           aria-label={pressName('Edit', row)}
                           data-edit-press={row.id}
-                            onClick={() => startEdit(row)}
+                            onClick={() => beforeReplacing(() => startEdit(row))}
                           style={{
                             padding: '0.25rem 0.55rem',
                             fontSize: '0.8125rem',
@@ -1271,7 +1281,7 @@ export function ContractBookModal({
                             type="button"
                             aria-label={pressName(`${MAKE_A_COPY_PRESS} of`, row)}
                             data-make-a-copy-press={row.id}
-                            onClick={() => openCopyPanel(row)}
+                            onClick={() => beforeReplacing(() => openCopyPanel(row))}
                             disabled={busy}
                             title="Start a new paper with these words. This paper stays as it is."
                             style={{
@@ -1664,18 +1674,21 @@ export function ContractBookModal({
         returnFocusTo.current = `[data-paper-history-press="${historyRow.id}"]`
         setHistoryId(null)
       }}
-      onEdit={() => {
-        setHistoryId(null)
-        startEdit(historyRow)
-      }}
+      onEdit={() =>
+        beforeReplacing(() => {
+          setHistoryId(null)
+          startEdit(historyRow)
+        })
+      }
       onSend={onQuickSend && (historyRow.book_body_html?.trim() || historyRow.canonical_document_url?.trim()) ? () => onQuickSend(historyRow.document_name) : undefined}
       // A form and a paper built from settings are never copied, from today's words or an earlier version's.
       onCopyVersion={
         copyRefusal(historyRow) == null
-          ? (version) => {
-              setHistoryId(null)
-              openCopyPanel(historyRow, version)
-            }
+          ? (version) =>
+              beforeReplacing(() => {
+                setHistoryId(null)
+                openCopyPanel(historyRow, version)
+              })
           : undefined
       }
     />
