@@ -214,7 +214,7 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
   })
 
-  it('on a computer the header folds once the paper is scrolled and by its own press, and folded it keeps the next step and its press (v2.9088)', async () => {
+  it('on a computer the header folds by its own press and never under a scroll, and folded it keeps the next step and its press (v2.9088, finding 803)', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
     await waitFor(() => expect(document.querySelector('[data-lien-window-timeline]')).toBeTruthy())
     const card = document.querySelector('[data-lien-window-card]') as HTMLElement
@@ -240,11 +240,41 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     Object.defineProperty(paper, 'scrollHeight', { value: 4000, configurable: true })
     Object.defineProperty(paper, 'clientHeight', { value: 300, configurable: true })
     const scrollTo = (el: HTMLElement, top: number) => fireEvent.scroll(el, { target: { scrollTop: top } })
+    // Way 2 of finding 803: the steps' band and the papers' bar are drawn inside the paper's own scroll, so they slide away with it. The title line stays.
+    const band = card.querySelector('[data-lien-window-band]') as HTMLElement
+    expect(paper.contains(band)).toBe(true)
+    expect(head.contains(band)).toBe(false)
+    expect(band.contains(card.querySelector('[data-lien-window-timeline]'))).toBe(true)
+    expect(paper.firstElementChild!.hasAttribute('data-lien-window-head-slot')).toBe(true)
+    expect(paper.firstElementChild!.contains(band)).toBe(true)
+    // The slot draws no box of its own: a sticky bar cannot leave its parent's box, and a 343 px slot let the bar scroll away with the band (seen in a browser, 2026-12-02).
+    expect((paper.firstElementChild as HTMLElement).style.display).toBe('contents')
+    expect(band.style.flexShrink).toBe('0')
+    // The pane is a column: the band, the bar, then the paper's two columns in one row that takes the rest, so a short paper shows no gap between them.
+    expect(paper.style.flexDirection).toBe('column')
+    expect((paper.lastElementChild as HTMLElement).hasAttribute('data-lien-window-paper-columns')).toBe(true)
+    const stuck = card.querySelector('[data-lien-window-papers-stuck]') as HTMLElement
+    expect(paper.contains(stuck)).toBe(true)
+    expect(stuck.style.position).toBe('sticky')
+    expect(stuck.style.top).toBe('0px')
+    expect(stuck.style.flexShrink).toBe('0')
+    expect(stuck.textContent).toContain('Demand letter')
+    expect(band.style.display).toBe('')
+    // A scroll of the paper folds nothing (finding 803): the fold gave the paper the header's height and everything under the pointer leapt.
     scrollTo(paper, 30)
     expect(head.getAttribute('data-folded')).toBeNull()
     scrollTo(paper, 60)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    scrollTo(paper, 2400)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(fold.textContent).toContain('Hide the steps')
+    // Its own press folds it.
+    fireEvent.click(fold)
     expect(head.getAttribute('data-folded')).toBe('yes')
     expect(fold.textContent).toContain('Show the steps')
+    // Folded by its press, the band is hidden where it stands and the papers' bar stays.
+    expect(band.style.display).toBe('none')
+    expect(paper.contains(stuck)).toBe(true)
     expect(fold.getAttribute('aria-expanded')).toBe('false')
     // Folded, the next step and its press sit under the title, inside the part that stays.
     const line = card.querySelector('[data-lien-window-next-line]') as HTMLElement
@@ -260,17 +290,19 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     scrollTo(inner, 0)
     expect(head.getAttribute('data-folded')).toBe('yes')
     paper.removeChild(inner)
-    // Back at the paper's top the header returns.
+    // The paper's top does not bring it back either. The press does.
     scrollTo(paper, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    // The fold holds from one paper's tab to the next: the reader hid the steps, and a tab is not a reason to bring them back.
+    const tabs = [...card.querySelectorAll<HTMLButtonElement>('button')].filter((b) => /§ 53\.056 notice|Demand letter/.test(b.textContent ?? ''))
+    expect(tabs.length).toBeGreaterThan(1)
+    fireEvent.click(tabs[1]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(tabs[0]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(fold)
     expect(head.getAttribute('data-folded')).toBeNull()
     expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
-    // Folded by its own press, a scroll to the top does not bring it back. The press does.
-    fireEvent.click(fold)
-    expect(head.getAttribute('data-folded')).toBe('yes')
-    scrollTo(paper, 0)
-    expect(head.getAttribute('data-folded')).toBe('yes')
-    fireEvent.click(fold)
-    expect(head.getAttribute('data-folded')).toBeNull()
   })
 
   it('on a phone the window is the whole screen, and its header folds to the title line once the paper is scrolled and by its own press (punch list #352, PR 7)', async () => {
