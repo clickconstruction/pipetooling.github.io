@@ -25,7 +25,7 @@ import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedOnPaperSentence, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -635,7 +635,7 @@ export function PersonContractSignedRecordModal({
                   ) : null}
                   {row.form_source === 'paper' ? (
                     <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                      Signed on paper{row.signed_at ? ` on ${row.signed_at}` : ''}{row.signer_printed_name ? ` by ${row.signer_printed_name}` : ''}; the signature is on the scan, not typed.
+                      {signedOnPaperSentence({ signedAt: row.signed_at, printedName: row.signer_printed_name })}
                       {paperMissing.length > 0 ? ` Blank on the paper (required): ${paperMissing.map((m) => m.label).join(', ')}.` : ''}
                     </p>
                   ) : null}
