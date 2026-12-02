@@ -11,7 +11,7 @@ file: PROJECT_DOCUMENTATION.md
 type: Technical Reference
 purpose: Deep technical reference — schema, RLS, auth, DB functions, client patterns, gotchas; feature surfaces route to specialist docs
 audience: Developers, AI Agents, Technical Staff
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 key_sections:
   - name: "Database Schema"
   - name: "Authentication & Authorization"
@@ -2990,7 +2990,7 @@ The page behind any modal, sheet, or dialog is frozen **app-wide without per-mod
 - `RESEND_API_KEY` - Resend API key (set as Supabase secret for Edge Functions)
 
 ### Edge Functions
-There are **~200** Edge Functions in `supabase/functions/` (203 function folders on 2026-11-29; `npm run check:edge-drift` counts them, and `npm run check:edge-bundles` links every one on each PR and holds its upload under 4.5 MB, v2.7256) — see [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the full annotated reference (an inline list here goes stale). Frequently referenced examples:
+There are **~200** Edge Functions in `supabase/functions/` (206 function folders on 2026-12-02; `npm run check:edge-drift` counts them, and `npm run check:edge-bundles` links every one on each PR and holds its upload under 4.5 MB, v2.7256) — see [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the full annotated reference (an inline list here goes stale). Frequently referenced examples:
 - `create-user` - Manually create user; **role** must be one of the 9 valid roles: `dev`, `master_technician`, `assistant`, `subcontractor`, `helpers`, `estimator`, `primary`, `superintendent`, `controller`
 - `invite-user`, `archive-user`, `restore-user`, `set-user-password`, `login-as-user` - Account lifecycle
 - `claim-dev` - Break-glass dev promotion (audited; see Security Considerations)

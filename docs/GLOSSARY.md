@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -2594,6 +2594,8 @@ Two states beyond Pay run's unpaid / partial / paid: **residue** (short of net b
 *Move extra* trims the newest payment and records the extra on the oldest open week).
 An off-report charge has *Take out of a week…*, which opens that report's Less modal with the charge under Apply pending offset.
 Kernel `src/lib/people/openReports.ts`.
+Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the view with its day in plain bold, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
+Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
 Sibling view: **Pay run**.
 
@@ -6155,7 +6157,7 @@ A database trigger prevents the sum of installment amounts from exceeding **Net 
 `PROJECT_DOCUMENTATION.md` → People (**Payroll** tab).
 
 ### Pay ledger (printed)
-One person's pay as a paper, a week at a time, for two dates the office picks (punch list #467): **Print ledger…** on a person's ledger window and on Payroll → Ledger.
+One person's pay as a paper, a week at a time, for two dates the office picks (punch list #467): **Print ledger…** on a person's ledger window and on Payroll → **Balances**, over *Show as a statement*.
 A week is on it because its pay report falls in the dates, whatever was paid, so a week a Less line closed is there with the line.
 It shows what was earned, each Additional and Less line, each payment with how it was sent, what is left on the week, and a totals box.
 A payment's memo is never printed.
@@ -7298,6 +7300,7 @@ Since v2.9102 (finding 716) the **Signing link** window opened from the Send win
 Either one ends the link sent before, and the app says so first.
 Since v2.9086 (finding 691) a signing page whose link was replaced since it opened says at **Submit signature** that the link no longer works and to ask the office for a new one, where it said to try again later (`contractLinkErrorWords` in [`contractAcceptLink.ts`](../src/lib/contractAcceptLink.ts)).
 Since v2.9089 (finding 715) the signing page sends a signature once more by itself when the first send got no answer, and after an unanswered send a 404 or a 409 with no code of its own reads that the signature may already be on file (`sendOnceMore`, `signGoneWords` in [`contractSignResend.ts`](../src/lib/contractSignResend.ts)).
+Since v2.9097 (finding 714) the signing page draws **Reload** under the form when `accept-contract` answers `409 paper_changed`: the press reads the paper again in place, keeps the link, the language and the typed name, and brings **I agree** back unticked (`reloadKey` in `ContractAccept.tsx`, `CLAUSE_SIGN_WORDS.reload`).
 Since v2.9096 (finding 698) a signature keeps the link on its row, so a signed paper's link opened again reads *Thank you* and a signature sent twice answers `alreadySigned`.
 A paper signed before v2.9096's deploy keeps its emptied link and still reads as a dead link.
 Since v2.9110 that thank-you offers no way into the app to an outside signer or a customer, as the page says right after a signature (`signedLinkAudience`).
@@ -7323,6 +7326,7 @@ Since v2.9126 the same section stands at the foot of Documents → Agreements fo
 Since v2.9073 a signing code opens a page of its own with no sign-in, `/contract/code`, where the person types a full name, a company and an email or a mobile number and goes on to the signing page ([`SigningCodePage.tsx`](../src/pages/SigningCodePage.tsx)).
 Since v2.9144 that page opens on *Morgan asked you to sign* by first name, the paper's card, three steps (*Your name*, *Read*, *Sign*), the company behind a quiet line that adds its box and one question, where the signed copy should go, with **Email** and **Mobile instead** over one box, and the signing page shows a signer the code sent on the steps and *As you gave it* with the name, its name box still empty (`codeAskedLine` and `codeHandOver` in [`signingCodePage.ts`](../src/lib/contracts/signingCodePage.ts), [`SignerPagePieces.tsx`](../src/components/contracts/SignerPagePieces.tsx)).
 Since v2.9109 (findings 735, 737) the code's page sends **Read the paper** once more by itself when the first send got no answer (`openSigningCode` in [`signingCodePageIo.ts`](../src/lib/contracts/signingCodePageIo.ts), over `sendOnceMore`), and typing in a marked box takes its mark off (`codeMarkAfterTyping`).
+Since v2.9098 (finding 721) each box on the code's page has a label of its own that holds its name alone, and its hint and its refusal are tied to it with `aria-describedby`, so a screen reader says the name first.
 Since v2.9078 a job's Documents tab has **Show a signing code**, for the four roles that send a paper: one press puts a code on the screen for everyone at the table, for the job's own address ([`SigningCodeWindow.tsx`](../src/components/contracts/SigningCodeWindow.tsx), [`signingCodeWindow.ts`](../src/lib/contracts/signingCodeWindow.ts)).
 Since v2.9115 the same press also stands at the top of a job's Documents tab, over the plans, for a job with an address, and the **Signing code** section is where it was (finding 719).
 The **Signing code** window lists each person who typed in on its page as *Started*, *Reading* or *Signed*, by itself, and **I saw these N sign** keeps whoever showed the code as the witness of each signed paper.
