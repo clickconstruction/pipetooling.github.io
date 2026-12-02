@@ -5,6 +5,8 @@ const reads: Array<{ table: string; filters: Row }> = []
 const writes: string[] = []
 /** What each table answers a read with. A write on any table throws, so a held send is seen to write nothing. */
 let tables: Record<string, (filters: Row) => Row | null> = {}
+/** What a table answers a read of several rows with. */
+let lists: Record<string, Row[]> = {}
 
 vi.mock('../supabase', () => ({
   supabase: {
@@ -20,6 +22,15 @@ vi.mock('../supabase', () => ({
         is: (col: string, value: unknown) => {
           filters[`${col}:is`] = value
           return q
+        },
+        in: (col: string, value: unknown) => {
+          filters[`${col}:in`] = value
+          return q
+        },
+        // A read of several rows is awaited as it stands: the company's two values.
+        then: (done: (v: { data: Row[]; error: null }) => unknown) => {
+          reads.push({ table, filters })
+          return done({ data: lists[table] ?? [], error: null })
         },
         maybeSingle: async () => {
           reads.push({ table, filters })
@@ -52,6 +63,7 @@ beforeEach(() => {
   reads.length = 0
   writes.length = 0
   tables = {}
+  lists = {}
   vi.unstubAllGlobals()
 })
 
@@ -76,8 +88,22 @@ describe('writing the row of a paper that holds a blank', () => {
   })
 
   it('is refused for a blank nothing fills yet', async () => {
-    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{company_name}</p>') })).rejects.toThrow('Our company’s name has no value. Nothing fills this blank yet.')
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{base_signed_on}</p>') })).rejects.toThrow('The day the base was signed has no value. Nothing fills this blank yet.')
     expect(writes).toEqual([])
+  })
+
+  it('is refused before anything is written when the company’s name is not set, with where it is set', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>By {company_name}.</p>') })).rejects.toThrow(
+      'This paper is not sent yet. Our company’s name has no value. The owner or a dev sets it on Settings, Company, under The company on our secrecy papers.',
+    )
+    expect(writes).toEqual([])
+    expect(reads.map((r) => r.table)).toEqual(['app_settings'])
+  })
+
+  it('is not held for the company’s blanks once Settings, Company holds both values', async () => {
+    lists = { app_settings: [{ key: 'secrecy_company_legal_name_v1', value_text: 'ZZ Test Plumbing, LLC' }, { key: 'secrecy_outside_paper_goes_to_v1', value_text: 'The office manager' }] }
+    // The hold is passed, so the write is reached: this stand-in throws on any write.
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>By {company_name}. Take it to {outside_paper_goes_to}.</p>') })).rejects.toThrow('the row was written')
   })
 
   it('goes on to its write when the site fills every blank, and leaves the signer’s to the send', async () => {
