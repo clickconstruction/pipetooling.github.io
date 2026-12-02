@@ -3,7 +3,7 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDateShown, releasePaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -336,6 +336,22 @@ describe('the payment date follows the job, and a day before the lien is asked a
   it('keeps an answer for one lien and one day', () => {
     expect(releasePaymentDayKey('a1', '2026-11-05')).toBe('a1:2026-11-05')
     expect(releasePaymentDayKey('a1', '2026-11-05')).not.toBe(releasePaymentDayKey('a2', '2026-11-05'))
+  })
+})
+
+describe('a saved release is corrected in place until the county records it (v2.9219)', () => {
+  it('is open to a correction with no county day, and closed once it has one or is voided', () => {
+    expect(releaseCorrectable({ filed_at: null })).toBe(true)
+    expect(releaseCorrectable({ filed_at: '2026-11-24' })).toBe(false)
+    expect(releaseCorrectable({ filed_at: null, voided_at: '2026-11-25T10:00:00Z' })).toBe(false)
+  })
+  it('reads the saved payment day, and patches it alone', () => {
+    const fields = { releasesFilingId: 'a1', paymentDate: '2026-11-20', releaseInstrument: '2026-0431955' }
+    expect(releaseSavedPaymentDay(fields)).toBe('2026-11-20')
+    expect(releaseSavedPaymentDay(null)).toBe('')
+    expect(releasePaymentDatePatch(fields, ' 2026-11-19 ')).toEqual({ releasesFilingId: 'a1', paymentDate: '2026-11-19', releaseInstrument: '2026-0431955' })
+    expect(fields.paymentDate).toBe('2026-11-20')
+    expect(releasePaymentDatePatch(null, '2026-11-19')).toEqual({ paymentDate: '2026-11-19' })
   })
 })
 

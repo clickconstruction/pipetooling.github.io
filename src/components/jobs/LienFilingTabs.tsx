@@ -87,7 +87,8 @@ import type { JobWorkMonths } from '../../lib/jobs/forecastWorkMonths'
 import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { plainSentence } from '../../lib/valuesInPlace'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseFacts } from '../../lib/jobs/lienReleaseFacts'
 
@@ -978,6 +979,33 @@ export default function LienFilingTabs({
     onChanged()
   }
 
+  /**
+   * Correct a saved release's payment date where it stands (v2.9219, punch list #479 step 4): until then the only way
+   * was to void the release and make it again. The row is read fresh first, so a release the county has recorded since,
+   * or one voided in another window, takes no change, and the write carries the row's facts as they stand now.
+   */
+  const keepReleasePaymentDate = async (day: string) => {
+    const release = releaseTarget?.release
+    if (!release) return
+    const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'correct the release: read it first')
+    const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+    if (!row || !releaseCorrectable(row)) throw new Error(RELEASE_OF_RECORD_WORDS.releaseGone)
+    await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releasePaymentDatePatch(row.fields, day) } as never).eq('id', release.id), 'correct the release’s payment date')
+    showToast(RELEASE_OF_RECORD_WORDS.paperCorrected, 'success')
+    onChanged()
+  }
+  /** A corrected date before the lien was filed is asked about once: the first Keep says so, the second takes it. */
+  const releaseCorrectAsked = useRef<string | null>(null)
+  const checkReleaseCorrection = (draft: string): string | null => {
+    const why = releasePaymentDayCheck(draft, todayYmd())
+    if (why) return why
+    const key = releasePaymentDayKey(releaseTarget?.affidavit.id ?? '', draft)
+    const ask = releasePaymentDayAsk(draft, releaseTarget?.affidavit.filed_at, releaseCorrectAsked.current === key)
+    if (!ask) return null
+    releaseCorrectAsked.current = key
+    return plainSentence(ask)
+  }
+
   /** The saved-copy inputs on every record step (v2.3763): a Drive link and a line, both optional. */
   const savedCopyRow = (
     <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(160px, 2fr) minmax(110px, 1fr)', gap: '0.35rem 0.5rem', alignItems: 'center', fontSize: '0.75rem', margin: '0.45rem 0' }} data-testid="filing-saved-copy">
@@ -1820,6 +1848,25 @@ export default function LienFilingTabs({
                     </ValueLine>
                   </ValueLines>
                   <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>The stamped copy is saved on the release’s line, under Filings on this job.</p>
+                </div>
+                {/* The paper's own date, corrected where it stands until the county records the release (v2.9219). */}
+                <div data-lien-release-paper={releaseCorrectable(savedRelease) ? 'open' : 'county'} style={{ margin: '0 0 0.8rem', padding: '0.55rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 8, fontSize: '0.8125rem' }}>
+                  <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>{RELEASE_OF_RECORD_WORDS.paperHead}</div>
+                  <ValueLines>
+                    <ValueLine label={RELEASE_OF_RECORD_WORDS.payDayLabel}>
+                      <ChangeableValue
+                        text={releaseSavedPaymentDay(savedRelease.fields) ? demandDate(releaseSavedPaymentDay(savedRelease.fields)) : RELEASE_OF_RECORD_WORDS.notYet}
+                        label={RELEASE_OF_RECORD_WORDS.payDayLabel}
+                        type="date"
+                        value={releaseSavedPaymentDay(savedRelease.fields)}
+                        max={todayYmd()}
+                        check={checkReleaseCorrection}
+                        locked={releaseCorrectable(savedRelease) ? undefined : { tag: RELEASE_OF_RECORD_WORDS.countyRecordTag, why: RELEASE_OF_RECORD_WORDS.countyRecord }}
+                        onKeep={(value) => keepReleasePaymentDate(value)}
+                      />
+                    </ValueLine>
+                  </ValueLines>
+                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{releaseCorrectable(savedRelease) ? RELEASE_OF_RECORD_WORDS.paperHint : RELEASE_OF_RECORD_WORDS.countyRecord}</p>
                 </div>
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button type="button" onClick={printDoc} style={releaseOutline}>

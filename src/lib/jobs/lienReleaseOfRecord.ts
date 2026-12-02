@@ -72,6 +72,14 @@ export const RELEASE_OF_RECORD_WORDS = {
   /** The press that takes a payment date before the lien was filed (v2.9216, the owner's answer: asked once, then taken). */
   payDayKeep: 'Keep this date',
   payDayKept: 'Kept. This date is before the lien was filed.',
+  /** A saved release's paper, corrected where it stands until the county records it (v2.9219, the owner's answer of 2026-12-02). */
+  paperHead: 'The paper',
+  payDayLabel: 'Payment / satisfaction date',
+  paperHint: 'You can correct this date until the county records the release.',
+  paperCorrected: 'The release has the new payment date.',
+  countyRecordTag: 'the county’s record',
+  countyRecord: 'The county recorded this release. Its paper stays as it was saved.',
+  releaseGone: 'This release is no longer open to a change. Close the window and read the job again.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'
@@ -265,6 +273,24 @@ export function releasePaymentDayAsk(day: string, lienFiledYmd: string | null | 
 /** Whether a payment date stands before its lien's filed day, kept or not: the tab says so under a kept date. */
 export function releasePaymentDayBeforeLien(day: string, lienFiledYmd: string | null | undefined): boolean {
   return releasePaymentDayAsk(day, lienFiledYmd, false) != null
+}
+
+/** Whether a saved release's paper may still be corrected: until the county's day is kept on its row (v2.9219). */
+export function releaseCorrectable(release: { filed_at?: string | null; voided_at?: string | null }): boolean {
+  return !release.filed_at && !release.voided_at
+}
+
+/** The payment date a saved release's paper swears, as its row keeps it. */
+export function releaseSavedPaymentDay(fields: unknown): string {
+  const kept = fields && typeof fields === 'object' && !Array.isArray(fields) ? (fields as Record<string, unknown>).paymentDate : null
+  return typeof kept === 'string' ? kept.slice(0, 10) : ''
+}
+
+/** A corrected payment date as the row's new `fields`: every other fact the row keeps is left as it is. */
+export function releasePaymentDatePatch(fields: unknown, day: string): Record<string, unknown> {
+  const base = fields && typeof fields === 'object' && !Array.isArray(fields) ? { ...(fields as Record<string, unknown>) } : {}
+  base.paymentDate = day.trim()
+  return base
 }
 
 /** Why a recorded day cannot be kept, or null. */

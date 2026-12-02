@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · the owner answered the three calls on 2026-12-02 · twelve steps are left
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · the first half of step 4 is built (v2.9219) · the owner answered the three calls on 2026-12-02 · twelve steps are left
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -58,7 +58,7 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | 809 | A release that is only saved reads *Released* in five places. They are the window's head, its suit stop, the stop's window, the desk's path and the Accounts Receivable chip. The day its row was made stands in for the county's day. The tab, Payoffs and the Board still say it waits for the county. The chip also shows the lien's own number as the release's. On a job with two liens, one release makes the whole job read released. | seen | Not started. Step 2. |
 | 810 | A job has nothing open and no payment. It reads *The bills read paid. The release is owed.* A filed lien whose bill goes back to draft is one such job. The tab then prints a paper that swears payment as of today. | seen | Decided on card #477, call 2. Not built. Not a step here. |
 | 811 | **Payment / satisfaction date** is not checked. Cleared, the paper prints *as of —*. A day still to come is taken. A day before the lien was filed is taken. The date is set once, from the window's kept copy of the job. So it can show today while the money line shows the real day. | read | Mended in part by v2.9179 (PR #10639), on `main`. It stops an empty day and a day still to come. The rest is mended by v2.9216, step 3: the date follows the job as it stands, and a day before the lien was filed is asked about once. |
-| 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Not started. Step 4. |
+| 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Mended in part by v2.9219, step 4's first half: a saved release's payment date is corrected in place until the county's day is kept. Left: the facts drawn from the records, and the printed copy. |
 | 813 | A job has two liens. Keeping **Recorded on** throws the tab onto the other lien before **Instrument number** is typed. | read | Built in step 1, v2.9190. The tab holds the lien it stands on. |
 | 814 | A release is saved and the county has not recorded it. The job's bills owe again. The tab still says *Sign it before a notary. Then record it at the county.* Its print is live. Payoffs and the day's run hold the same release. | read | Not started. Step 5. |
 | 815 | **Download PDF** files no copy. Neither press marks the release as printed for the notary. When a check then comes back, the app says no release has left the office. The day's run prints it again. | read | Not started. Step 6. |
@@ -114,9 +114,13 @@ Lien desk lane's note of run 17 and are not on this card.
    number. On a job with two liens each lien reads for itself.
 3. **Built, v2.9216. The rest of the payment date (S). 811.** The date follows the payment's own day, not the
    window's kept copy. A day before the lien was filed is asked about once and then taken (call 3).
-4. **A saved release, and the paper that was printed (S). 812.** A saved release is corrected in
+4. **First half built, v2.9219. A saved release, and the paper that was printed (S). 812.** A saved release is corrected in
    place until the county's day is kept (call 1). After that the tab says it is the county's
    record. The tab also says when the facts on the screen differ from the last printed copy.
+   Built: the payment date, the one fact a person types, is a value in place under **The paper**,
+   and is locked once the county's day is kept. Left, as a second PR: a press that reads the
+   facts drawn from the records again (the owner, the legal description, the county), and the
+   line that says the screen differs from the last printed copy.
 5. **Bills that owe again hold the print (S). 814.** The tab reads the same hold as Payoffs and
    the run, and says why.
 6. **A download is a copy, and a print is marked (S). 815.** **Download PDF** files a copy as the
