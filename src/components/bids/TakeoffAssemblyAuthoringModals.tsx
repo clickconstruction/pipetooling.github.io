@@ -911,7 +911,7 @@ export function TakeoffAssemblyAuthoringModals({
                     : 'Bundle prices a supply house quotes for this whole assembly. Used when adding this assembly as a bundle and shown in the bundle breakdown.'}
                 </p>
                 {editTemplatePrices.length > 0 && (
-                  <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.4rem', marginBottom: '0.75rem' }}>
                     {editTemplatePrices.map((p) => {
                       const editingVal = editTemplatePriceEditing[p.id]
                       const isEditing = editingVal !== undefined
@@ -927,7 +927,8 @@ export function TakeoffAssemblyAuthoringModals({
                         else cancelEdit()
                       }
                       return (
-                        <div key={p.id} style={{ display: 'grid', gridTemplateColumns: editLine ? 'auto minmax(0, 1fr) 7rem 26px' : 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
+                        // With the radio in the row it wraps: in a narrow window the price drops under the house's name, which keeps its room.
+                        <div key={p.id} style={editLine ? { display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.5rem', alignItems: 'center' } : { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
                           {editLine && (
                             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>
                               <input
@@ -942,7 +943,8 @@ export function TakeoffAssemblyAuthoringModals({
                               Use for takeoff
                             </label>
                           )}
-                          <span style={{ fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supply_house_name}</span>
+                          <span style={{ flex: '1 1 5rem', minWidth: 0, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supply_house_name}</span>
+                          <span style={{ flex: '0 0 7rem', marginLeft: 'auto', minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>
                           {isEditing ? (
                             <input
                               type="number"
@@ -974,13 +976,14 @@ export function TakeoffAssemblyAuthoringModals({
                               <MoneyText text={`$${p.price.toFixed(2)}`} />
                             </button>
                           )}
+                          </span>
                           <button
                             type="button"
                             onClick={() => void removeEditTemplatePrice(p.id)}
                             tabIndex={-1}
                             aria-label={`Remove ${p.supply_house_name} bundle price`}
                             title="Remove bundle price"
-                            style={{ width: 26, height: 26, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer' }}
+                            style={{ flex: '0 0 26px', width: 26, height: 26, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer' }}
                           >
                             ×
                           </button>
