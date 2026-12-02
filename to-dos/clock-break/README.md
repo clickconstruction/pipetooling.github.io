@@ -1,0 +1,136 @@
+---
+name: "The clock: a break in one press"
+number: 473
+group: ready
+status: asked 2026-12-02 by an estimator · the clock read in the code and two ways drawn the same day · the person decided every call that day · the card and the mock-up written · nothing built
+summary: >
+  An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
+  clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
+  again. The pick is a quick clock out and in. Break ends the session with no window. Back to
+  work starts the next one on the same job or bid with the same plan. The time between is not on
+  the clock, so it is not paid, and nothing new is stored: a break is the gap between two sessions.
+  It needs no database change. People → Hours and My time then draw any gap between two sessions
+  of a day as one quiet line.
+next: Step 1. The kernel and the Break and Back to work presses on the Dashboard clock bar, once punch list #469's step 2 has left `ClockInOutButton.tsx`.
+size: M as a train of four (M · S · S · S)
+blocker: Nothing. Step 1 waits only for #469's step 2 to merge, since both edit the clock button's file.
+opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
+---
+
+# The clock: a break in one press (#473)
+
+## The ask, in the estimator's words
+
+2026-12-02:
+
+> CAN WE ADD A BREAK BUTTON THAT STOPS MY TIME THROUGHOUT THE SHIFT SO THAT ITS ONE CLICK
+
+## What a lunch costs today
+
+Read in the code on 2026-12-02 (`src/components/ClockInOutButton.tsx`).
+
+An hourly person stops for lunch by clocking out and clocking in again.
+
+1. **Clock Out** runs the card check (`handleClockOutClick`), then opens the review window.
+2. The review asks for a note, or for an estimator the day's bids to tick (punch list #445 and #469).
+3. The press in the window sends a `clock-out` press (`pressThroughOutbox` to `land_field_press`).
+4. Some days the crew review, a trial verdict or the week's sheet opens after it.
+5. **Clock In** opens its own window. The job or bid is picked again and the plan is typed again.
+6. The press in the window sends a `clock-in` press.
+
+That is about eight presses and two things typed, twice a day for a person who takes two breaks.
+
+**Nothing like a break exists on the clock.** `clock_sessions` holds a start, an end, a job or a bid, a note and the approval stamps. There is no pause, no break column and no press kind for one. Three near things exist:
+
+- **Update Focus** is a clock out and a clock in behind one window. It is the proof that two sessions with no review between them are an ordinary thing.
+- Job Mode's card has a quiet **Clock out** whose tooltip says *lunch, leaving early*. It opens the same review.
+- Working hours (punch list #429) lets a set week hold two ranges in a day with the break between, *not paid and not on the clock*. That is for the schedule that clocks a salaried person in. It is not a press.
+
+**Pay needs no rule.** An hourly person is paid the hours of approved sessions, so the time between two sessions is unpaid by itself. A salaried person is paid the day's hours of their week, and pay never reads their sessions (`docs/SALARY_CLOCK_SESSIONS.md`). Their bar has no Clock Out at all.
+
+## The mock-up
+
+[`mockup.html`](mockup.html). What a lunch costs today and after, the bar on a computer in both states (the two presses work), the bar on a phone, People → Hours with the gap line, My time, and the way not picked.
+
+**The mock-up is the look to build.** Where the app's own rules and the drawing differ, the app's rules win and the step's pull request says the difference: the theme's colours, the press sizes, the words' rules.
+
+Made up in the drawing, and not to be copied: the person, the bid, every time and every length.
+
+## The decisions (the person, 2026-12-02, in the thread that wrote this card)
+
+Each was put with a pick marked. The answers:
+
+| The call | The answer |
+|---|---|
+| The shape | **A quick clock out and in.** Break ends the session with no window. Back to work starts the next one on the same job or bid with the same plan. Not picked: a pause held inside one open session, which needs a new table and every reader of a session's length changed. |
+| Paid or not | **Unpaid, nothing marked.** Every break stops the clock. Hours shows the gap and its length with no mark on a short one. |
+| Who, and where | **Everyone who has Clock Out today, on the Dashboard clock bar**, on a computer and a phone. Job Mode's own bar is a later step. A salaried person gets no Break. |
+| Kept, or a gap | **A gap, drawn as a line.** Nothing new is stored. My time and Hours draw *off the clock 12:00 PM to 12:30 PM · 30 min* between two sessions of a day. The bar says *On a break* on the device that pressed it. |
+
+**One thing said to the person with the second call, and kept here.** It is a caution and not legal advice. The federal wage rule counts a short rest, about twenty minutes or less, as paid time, and a meal of thirty minutes or more as unpaid. The person chose that every break stops the clock and that Hours marks nothing. The office can still add time back to a day by editing a session, as it can today. If that choice is ever looked at again, the place for a mark is step 2's gap line.
+
+## Is this the best we can do?
+
+- **It is the least that gives her the ask.** Both presses exist. The work is a press that sends a clock out with nothing asked, and a press that sends a clock in with nothing asked.
+- **Nothing downstream changes.** Pay, job cost, the approvals and the crew's split of a day read two sessions as they always have.
+- **What it gives up.** The app does not know a gap was a break. A person who walks off at noon and clocks in again at one reads the same as a person who pressed Break. The decision was that this is the honest reading: the line says *off the clock*, never *break*.
+- **What would change the answer.** If the office needs to tell a break from any other gap, or needs *On a break* on every device, a session has to remember why it ended. That is a column and a change to `land_field_press`, the function every clock press goes through. It can be added later without undoing any of this.
+
+## Where it plugs in
+
+| What | Where | New or there |
+|---|---|---|
+| The clock out press | `pressThroughOutbox({ kind: 'clock-out', … })`, with the session's own job or bid and note | there |
+| The clock in press | `pressThroughOutbox({ kind: 'clock-in', … })`, with the job or bid and the note of the session the break ended | there |
+| A press with no signal | The outbox keeps it and sends it in order (`dependsOn`), as for any clock press | there |
+| The rule and the words | `src/lib/clock/clockBreak.ts`: what a break sends, what Back to work sends, whether the bar is on a break, the labels and the line | **new** |
+| What the bar remembers | The break in hand, on this device: the session it ended, when, its job or bid and its note. Kept in `localStorage` by user, as the last job or bid is today | **new** |
+| The bar | `ClockInOutButton.tsx`: `topRowContent` and `oneLineRow` | changed |
+| The gap line | A kernel that reads a person's sessions of a day and answers the gaps, then `ClockSessionsTable.tsx` and the My time card | **new**, step 2 |
+| Job Mode | `DashboardJobModeCard.tsx` and `src/lib/jobMode/pressBar.ts` | changed, step 3 |
+
+**What a break skips, on purpose.** The card check, the review window, the note, the crew review, the week's sheet and the day's bids (`saveMyBidDay`). All of them still come once, at the Clock Out that ends the day. The day's bids are read for the whole day at that clock out, so a break loses none of them.
+
+**What Back to work keeps.** The same checks a clock in has: a job closed to this person for papers still turns her aside (`turnedAsideForPapers`), and the location patch still runs. The first clock in of a day tells the daily goals gate (`notifyFirstClockInOfDay`); step 1 reads whether a second one that day is quiet there, and keeps it quiet if it is not.
+
+**When the bar stops saying On a break.**
+
+- She presses **Back to work**.
+- She presses **Clock In…** and clocks in on something else.
+- She presses *Done for the day*.
+- A session opens some other way: the office clocks her in, or she clocks in on another device.
+- The day turns over in the company's time zone.
+
+## The plan
+
+| Step | What | Size |
+|---|---|---|
+| 1 | **The kernel and the bar.** `clockBreak.ts` with tests. **Break** beside Clock Out in both layouts of the Dashboard bar, and the *On a break* state with **Back to work**, **Clock In…** and *Done for the day*. A render test of the two presses. The clock guides say it. Client only. | M |
+| 2 | **The gap line.** A kernel for the gaps of a day, with tests. The line on People → Hours and on My time. Drawn for any gap of a minute or more between two sessions of one person's day, and never for a change of focus. Settled first with whoever holds #469's files. | S |
+| 3 | **Job Mode.** Break beside its quiet Clock out, on the card and in the phone's press row, through the same kernel. | S |
+| 4 | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review. A person who ends the day from a break never sees it. This step opens that list from *Done for the day*. It waits for #469 to finish. | S |
+
+Each step is one pull request with its release note, its fragment and its guide.
+
+## How to verify
+
+Step 1, on the live site, on a ZZ Test person who clocks by the hour, with the live-write slot:
+
+1. Clock in on a ZZ Test bid with a plan typed.
+2. Press **Break**. No window opens. The bar says *On a break* and counts up.
+3. Read People → Hours: one closed session on the ZZ Test bid, with the plan as its note.
+4. Press **Back to work**. No window opens. The bar is on the clock again.
+5. Read People → Hours: a second session, open, on the same bid with the same note.
+6. Press **Clock Out**. The review opens as it always has.
+7. With the phone offline, press **Break** and then **Back to work**. Both are kept and both land in order when the signal is back.
+8. Delete the ZZ Test sessions.
+
+A salaried sample account shows no Break.
+
+## What this card leaves alone
+
+- **Pay.** No rule is added and none is changed.
+- **The database.** No migration and no function.
+- **A salaried person's day.** A set lunch for them is the two ranges of working hours.
+- **A limit on breaks.** None is counted and none is refused.
+- **Telling a break from any other gap.** See *What would change the answer*.
