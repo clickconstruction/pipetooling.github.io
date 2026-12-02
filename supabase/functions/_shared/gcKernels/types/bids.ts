@@ -60,7 +60,7 @@ export type Bid = {
   include_materials_by_stage: boolean
   include_payment_schedule: boolean
   include_schedule_of_values: boolean
-  itb_links: Json
+  itb_links: NonNullable<Json>
   last_contact: string | null
   loss_category: string | null
   loss_reason: string | null
@@ -118,6 +118,7 @@ export type Bid = {
   updated_at: string | null
   working_board_archived_at: string | null
   working_board_archived_by: string | null
+  superintendent_can_access_bid: boolean | null
 }
 export type BidCountRow = {
   bid_id: string
