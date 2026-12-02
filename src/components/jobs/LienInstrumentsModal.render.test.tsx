@@ -249,12 +249,15 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(paper.firstElementChild!.contains(band)).toBe(true)
     // The slot draws no box of its own: a sticky bar cannot leave its parent's box, and a 343 px slot let the bar scroll away with the band (seen in a browser, 2026-12-02).
     expect((paper.firstElementChild as HTMLElement).style.display).toBe('contents')
-    expect(band.style.flex).toBe('1 0 100%')
+    expect(band.style.flexShrink).toBe('0')
+    // The pane is a column: the band, the bar, then the paper's two columns in one row that takes the rest, so a short paper shows no gap between them.
+    expect(paper.style.flexDirection).toBe('column')
+    expect((paper.lastElementChild as HTMLElement).hasAttribute('data-lien-window-paper-columns')).toBe(true)
     const stuck = card.querySelector('[data-lien-window-papers-stuck]') as HTMLElement
     expect(paper.contains(stuck)).toBe(true)
     expect(stuck.style.position).toBe('sticky')
     expect(stuck.style.top).toBe('0px')
-    expect(stuck.style.flex).toBe('1 0 100%')
+    expect(stuck.style.flexShrink).toBe('0')
     expect(stuck.textContent).toContain('Demand letter')
     expect(band.style.display).toBe('')
     // A scroll of the paper folds nothing (finding 803): the fold gave the paper the header's height and everything under the pointer leapt.

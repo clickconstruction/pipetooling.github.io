@@ -1349,8 +1349,9 @@ export default function LienFilingTabs({
     return (
       <>
       {recordSheet}
-      <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
         {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+        <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1478,6 +1479,7 @@ export default function LienFilingTabs({
           )}
         </div>
         {isSub ? preview : null}
+        </div>
       </div>
       </>
     )
@@ -1552,8 +1554,9 @@ export default function LienFilingTabs({
     return (
       <>
       {recordSheet}
-      <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
         {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+        <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1686,6 +1689,7 @@ export default function LienFilingTabs({
           )}
         </div>
         {affidavitReady ? preview : null}
+        </div>
       </div>
       </>
     )
@@ -1703,8 +1707,9 @@ export default function LienFilingTabs({
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
       {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+      <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
       <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
         {historyBox}
         {voidedBoxes}
@@ -1832,6 +1837,7 @@ export default function LienFilingTabs({
         )}
       </div>
       {releaseLien ? preview : null}
+      </div>
     </div>
   )
 }

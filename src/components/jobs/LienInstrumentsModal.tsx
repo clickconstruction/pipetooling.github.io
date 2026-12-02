@@ -1613,10 +1613,10 @@ export default function LienInstrumentsModal({
         {bandInPaper && headSlot
           ? createPortal(
               <>
-                <div data-lien-window-band style={{ display: headFolded ? 'none' : undefined, flex: '1 0 100%', minWidth: 0, alignSelf: 'flex-start', padding: '0.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border)' }}>
+                <div data-lien-window-band style={{ display: headFolded ? 'none' : undefined, flexShrink: 0, padding: '0.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border)' }}>
                   {headBand}
                 </div>
-                <div data-lien-window-papers-stuck style={{ position: 'sticky', top: 0, zIndex: 3, flex: '1 0 100%', minWidth: 0, alignSelf: 'flex-start', background: 'var(--surface)' }}>
+                <div data-lien-window-papers-stuck style={{ position: 'sticky', top: 0, zIndex: 3, flexShrink: 0, background: 'var(--surface)' }}>
                   {papersRow}
                 </div>
               </>,
@@ -1626,8 +1626,9 @@ export default function LienInstrumentsModal({
 
         {activeTab === 'demand' ? (
           <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
           <div ref={setHeadSlot} data-lien-window-head-slot style={{ display: 'contents' }} />
+          <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
           <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
             {liveHistory.length > 0 && (
               <div style={{ marginBottom: '0.9rem', padding: '0.5rem 0.6rem', borderRadius: 8, background: 'var(--bg-amber-tint)', border: '1px solid var(--border-strong)' }}>
@@ -1959,6 +1960,7 @@ export default function LienInstrumentsModal({
                 </div>,
               )
             })}
+          </div>
           </div>
         </div>
 
