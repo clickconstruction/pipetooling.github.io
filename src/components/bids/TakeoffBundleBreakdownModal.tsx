@@ -13,7 +13,8 @@ export type TakeoffBundleBreakdownModalProps = {
   setBundleBreakdownModal: Dispatch<SetStateAction<BundleBreakdownModalTarget | null>>
   /** Writes the rough line's unitPrice (parent-owned handler). */
   applyBundleQuoteToLine: (lineId: string, price: number, supplyHouseName: string) => void
-  openEditTemplateModal: (templateId: string, templateName: string) => void
+  /** The line the breakdown is open on goes with it, so Edit Assembly can say which price that line is at (punch list #474). */
+  openEditTemplateModal: (templateId: string, templateName: string, lineId?: string) => void
 }
 
 /**
@@ -70,9 +71,9 @@ export function TakeoffBundleBreakdownModal({
                 <button
                   type="button"
                   onClick={() => {
-                    const { templateId, assemblyName } = bundleBreakdownModal
+                    const { templateId, assemblyName, lineId } = bundleBreakdownModal
                     setBundleBreakdownModal(null)
-                    void openEditTemplateModal(templateId, assemblyName)
+                    void openEditTemplateModal(templateId, assemblyName, lineId)
                   }}
                   style={{ padding: '0.35rem 0.75rem', background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', border: '1px solid var(--border-blue)', borderRadius: 4, cursor: 'pointer', fontWeight: 500, whiteSpace: 'nowrap' }}
                 >

@@ -17,13 +17,20 @@ import {
   BUNDLE_KEEP_PART_LINES_LABEL,
   BUNDLE_USE_UNSET,
   bundleKeepPicked,
+  bundleLineWords,
+  bundlePriceAddedGoesOnLine,
   bundlePriceInUse,
+  bundlePriceLineIsAt,
   bundleSaveLabel,
   bundleUseAfterRemove,
   bundleUseLine,
   type BundlePriceDraft,
+  type BundlePriceOnFile,
   type BundleUseChoice,
 } from '../../lib/bids/bundleUseChoice'
+
+/** A bundle price row of Edit Assembly, as the rule reads it. */
+const priceOnFile = (p: { id: string; supply_house_name: string; price: number }): BundlePriceOnFile => ({ id: p.id, supplyHouseName: p.supply_house_name, price: p.price })
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']
 
@@ -78,6 +85,10 @@ export type TakeoffAssemblyAuthoringModalsProps = {
   setEditTemplateModalName: Dispatch<SetStateAction<string | null>>
   editTemplateNewItemPartId: string
   setEditTemplateNewItemPartId: Dispatch<SetStateAction<string>>
+  /** The bundle line Edit Assembly was opened from, with its fixture's name (punch list #474). Null from any other door. */
+  editTemplateLine?: { lineId: string; fixture: string } | null
+  /** Puts a bundle price on that line: the write the breakdown's Use this price makes. */
+  putBundlePriceOnLine?: (lineId: string, price: number) => void
 }
 
 /**
@@ -130,6 +141,8 @@ export function TakeoffAssemblyAuthoringModals({
   setEditTemplateModalName,
   editTemplateNewItemPartId,
   setEditTemplateNewItemPartId,
+  editTemplateLine = null,
+  putBundlePriceOnLine,
 }: TakeoffAssemblyAuthoringModalsProps) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -152,6 +165,8 @@ export function TakeoffAssemblyAuthoringModals({
   const [editTemplateNewPriceSupplyHouseId, setEditTemplateNewPriceSupplyHouseId] = useState('')
   const [editTemplateNewPriceValue, setEditTemplateNewPriceValue] = useState('')
   const [editTemplatePriceSaving, setEditTemplatePriceSaving] = useState(false)
+  /** The price the last add put on the open line by itself, so the line of words says that it did. */
+  const [editTemplateLineMovedId, setEditTemplateLineMovedId] = useState<string | null>(null)
   const [editTemplatePriceEditing, setEditTemplatePriceEditing] = useState<Record<string, string>>({})
   // Editable assembly name (material_templates.name) draft + in-flight save flag.
   const [editTemplateNameDraft, setEditTemplateNameDraft] = useState('')
@@ -306,11 +321,22 @@ export function TakeoffAssemblyAuthoringModals({
     setEditTemplateNewPriceValue('')
     setEditTemplatePriceEditing({})
     setEditTemplatePrices([])
+    setEditTemplateLineMovedId(null)
     void Promise.all([loadEditTemplateItems(editTemplateModalId), loadEditTemplatePrices(editTemplateModalId)])
     // Deliberately NOT keyed on editTemplateModalName: renaming via
     // saveEditTemplateName must not reset/reload the open modal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editTemplateModalOpen, editTemplateModalId])
+
+  // Edit Assembly opened from a bundle line (punch list #474, step 1): the line it came from, while that line is
+  // still this assembly's bundle line on the bid. The radios say which price the line is at, and a press moves it.
+  const editLine =
+    editTemplateModalOpen && editTemplateLine && putBundlePriceOnLine
+      ? (takeoffRoughPartLines.find((l) => l.id === editTemplateLine.lineId && l.partId == null && l.sourceTemplateId === editTemplateModalId) ?? null)
+      : null
+  const editPricesOnFile = editTemplatePrices.map(priceOnFile)
+  const editLineAt = editLine ? bundlePriceLineIsAt(editPricesOnFile, editLine.unitPrice) : null
+  const editLineWords = editLine ? bundleLineWords({ fixture: editTemplateLine?.fixture ?? '', lineUnitPrice: editLine.unitPrice, prices: editPricesOnFile, movedPriceId: editTemplateLineMovedId }) : null
 
   function closeEditTemplateModal() {
     setEditTemplateModalOpen(false)
@@ -356,7 +382,7 @@ export function TakeoffAssemblyAuthoringModals({
     if (error) {
       setError(`Failed to load bundle prices: ${error.message}`)
       setEditTemplatePrices([])
-      return
+      return []
     }
     type Row = { id: string; supply_house_id: string; price: number; supply_houses?: { name: string } | { name: string }[] | null }
     const rows = ((data ?? []) as Row[]).map((r) => {
@@ -364,6 +390,7 @@ export function TakeoffAssemblyAuthoringModals({
       return { id: r.id, supply_house_id: r.supply_house_id, supply_house_name: sh?.name ?? '—', price: Number(r.price) || 0 }
     })
     setEditTemplatePrices(rows)
+    return rows
   }
 
   async function addEditTemplatePrice() {
@@ -381,7 +408,11 @@ export function TakeoffAssemblyAuthoringModals({
     } else {
       setEditTemplateNewPriceSupplyHouseId('')
       setEditTemplateNewPriceValue('')
-      await loadEditTemplatePrices(editTemplateModalId)
+      const rows = await loadEditTemplatePrices(editTemplateModalId)
+      // Opened from a bundle line, a lone price goes onto that line by itself (the person, 2026-12-02). A second price moves nothing.
+      const goes = editLine ? bundlePriceAddedGoesOnLine(rows.map(priceOnFile), editLine.unitPrice) : null
+      if (goes && editLine) putBundlePriceOnLine?.(editLine.id, goes.price)
+      setEditTemplateLineMovedId(goes?.id ?? null)
     }
     setEditTemplatePriceSaving(false)
   }
@@ -875,7 +906,9 @@ export function TakeoffAssemblyAuthoringModals({
               </div>
               <div style={{ padding: '0.75rem 0.9rem' }}>
                 <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                  Bundle prices a supply house quotes for this whole assembly. Used when adding this assembly as a bundle and shown in the bundle breakdown.
+                  {editLine
+                    ? 'Bundle prices a supply house quotes for this whole assembly. The one marked “Use for takeoff” is the price this fixture’s line is at. Pick another to put it on the line. A lone price you add goes on the line by itself.'
+                    : 'Bundle prices a supply house quotes for this whole assembly. Used when adding this assembly as a bundle and shown in the bundle breakdown.'}
                 </p>
                 {editTemplatePrices.length > 0 && (
                   <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
@@ -894,7 +927,21 @@ export function TakeoffAssemblyAuthoringModals({
                         else cancelEdit()
                       }
                       return (
-                        <div key={p.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
+                        <div key={p.id} style={{ display: 'grid', gridTemplateColumns: editLine ? 'auto minmax(0, 1fr) 7rem 26px' : 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
+                          {editLine && (
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>
+                              <input
+                                type="radio"
+                                name="edit-assembly-line-bundle-price"
+                                checked={editLineAt?.id === p.id}
+                                onChange={() => {
+                                  setEditTemplateLineMovedId(null)
+                                  putBundlePriceOnLine?.(editLine.id, p.price)
+                                }}
+                              />
+                              Use for takeoff
+                            </label>
+                          )}
                           <span style={{ fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supply_house_name}</span>
                           {isEditing ? (
                             <input
@@ -940,6 +987,11 @@ export function TakeoffAssemblyAuthoringModals({
                         </div>
                       )
                     })}
+                    {editLineWords && (
+                      <p role="status" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                        <MoneyText text={editLineWords} />
+                      </p>
+                    )}
                   </div>
                 )}
                 {(() => {
