@@ -91,6 +91,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useBookPrices } from '../../hooks/useTakeoffPriceDrift'
 import { roughCountMultiplier } from '../../lib/bids/bidTakeoffHelpers'
+import { BUNDLE_USE_UNSET, type BundleUseChoice } from '../../lib/bids/bundleUseChoice'
 import { formatSentDay, pricingLockState, readRevisedBids } from '../../lib/bids/pricingLock'
 import { gapWords, takeoffPriceDrift } from '../../lib/bids/takeoffPriceDrift'
 import { TakeoffPriceDriftLine } from './TakeoffPriceDrift'
@@ -304,8 +305,9 @@ export function BidsTakeoffTab({
   // row, this holds that count row id. On save, if a bundle price is selected below,
   // the row's individual part lines are collapsed into one bundle line at that price.
   const [saveAsAssemblyCountRowId, setSaveAsAssemblyCountRowId] = useState<string | null>(null)
-  // Index into takeoffNewTemplatePrices chosen to override the takeoff line (null = none).
-  const [takeoffNewTemplateApplyPriceIndex, setTakeoffNewTemplateApplyPriceIndex] = useState<number | null>(null)
+  // What the person chose with the window's "Use for takeoff" radios. No press yet leaves it to the rule in
+  // bundleUseChoice.ts: a lone bundle price is in use, two or more wait for her.
+  const [takeoffNewTemplateBundleUse, setTakeoffNewTemplateBundleUse] = useState<BundleUseChoice>(BUNDLE_USE_UNSET)
 
   type MaterialPartWithType = MaterialPart & { part_types?: PartType | null }
   // One at a time / Sheet (v2.2768; Old retired v2.3588, docs/TAKEOFFS_REFRESH_PLAN.md): per-device, default One at a time.
@@ -841,7 +843,7 @@ export function BidsTakeoffTab({
     setTakeoffNewTemplateItems(merged)
     setTakeoffNewTemplateName(saveAsAssemblyDefaultName(row.fixture, selectedBidForTakeoff?.project_name))
     setSaveAsAssemblyCountRowId(countRowId)
-    setTakeoffNewTemplateApplyPriceIndex(null)
+    setTakeoffNewTemplateBundleUse(BUNDLE_USE_UNSET)
     setTakeoffNewItemPartId('')
     // The cluster-internal fields (description, bundle-price drafts) are
     // guaranteed default here: every close path runs the cluster's
@@ -2101,8 +2103,8 @@ export function BidsTakeoffTab({
         setTakeoffNewItemPartId={setTakeoffNewItemPartId}
         saveAsAssemblyCountRowId={saveAsAssemblyCountRowId}
         setSaveAsAssemblyCountRowId={setSaveAsAssemblyCountRowId}
-        takeoffNewTemplateApplyPriceIndex={takeoffNewTemplateApplyPriceIndex}
-        setTakeoffNewTemplateApplyPriceIndex={setTakeoffNewTemplateApplyPriceIndex}
+        takeoffNewTemplateBundleUse={takeoffNewTemplateBundleUse}
+        setTakeoffNewTemplateBundleUse={setTakeoffNewTemplateBundleUse}
         takeoffRoughPartLines={takeoffRoughPartLines}
         setTakeoffRoughPartLines={setTakeoffRoughPartLines}
         insertRoughBundleLine={insertRoughBundleLine}
