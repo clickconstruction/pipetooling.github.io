@@ -14,7 +14,7 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { emptyWordsWithPress } from '../../lib/emptyWords'
 import { useFunnelCounts } from '../../hooks/useFunnelCounts'
-import { readFunnelPart, shownFunnelParts, type FunnelPartState } from '../../lib/prospects/funnelCountsStore'
+import { readFunnelBands, readFunnelPart, shownFunnelParts, type FunnelPartState } from '../../lib/prospects/funnelCountsStore'
 import {
   OVERVIEW_INTRO,
   STEP_NAMES,
@@ -281,11 +281,15 @@ export function ProspectsOverview({ doors, hideZz, isMobile, userId }: { doors: 
   const read = useCallback((part: OverviewPart) => void readFunnelPart(part, { userId, hideZz }), [userId, hideZz])
 
   useEffect(() => {
-    if (doors.permits) read('permits')
+    if (doors.permits) {
+      read('permits')
+      // The skim's wait by band, read by itself: the three counts follow the one when they are in.
+      void readFunnelBands({ userId, hideZz })
+    }
     if (doors.deck) read('deck')
     if (doors.roll) read('roll')
     if (doors.hiring) read('hiring')
-  }, [doors.permits, doors.deck, doors.roll, doors.hiring, read])
+  }, [doors.permits, doors.deck, doors.roll, doors.hiring, read, userId, hideZz])
 
   const shownParts: Parts = useMemo(() => shownFunnelParts(snapshot), [snapshot])
 

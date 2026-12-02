@@ -250,6 +250,11 @@ last_updated: 2026-12-02
 > Since v2.9180 (finding 776) the card a chip shows names the year of any day that is not this year too (`dayYear` in [`lienBoardChipCard.ts`](../src/lib/jobs/lienBoardChipCard.ts)).
 > Since v2.9156 that line ends with counsel's count when it is none too, *· counsel is due on none* (finding 766), and a paid lien with a written request on its Payoffs row (`askedYmd`) carries `releaseDueYmd` and `releaseDaysLeft` from `releaseDue` in `lienPayoffCard.ts`: `paidLienNote` writes the chip's words, the chip takes the day with `releaseDay`, its card says *Release due*, and `toRelease` counts by Payoffs' stop `release`, never by the chip's words.
 > Since v2.9159 `lienFlowOf` takes `keepAll` and answers `releasedAll` and `releasedDoor` (`LIEN_RELEASED_DOOR_WORDS`), `buildLienBoard` puts the door on the released bin as `footDoor`, `LienBoard` draws it at the end of the bin's line (`data-lien-board-bin-foot-door`, `onFootDoor`) and keeps a bin with a door open when it holds no chip, and `LienDeskPage` holds `releasedAll` and hands `LienDesk` `onToggleReleasedAll`.
+> Since v2.9201 a lien past its suit day is answered (punch list #472 step 7): the answer is `fields.lapsedAnswer` on the affidavit row, `{ answer, by, name, at }` with `answer` one of `suit_filed`, `released` and `let_lapse` (`lienLapsedAnswer.ts`, no migration).
+> `lienFlowOf` reads it: an answered lien leaves `lapsed` and stands in `lapsedAnswered` for ninety days from its answer (`LAPSED_ANSWER_KEEP_DAYS`), with `lapsedFoot` and `lapsedDoor` for the line under the closed end.
+> A lapsed chip's destination is `{ kind: 'lapsed', jobId, affidavitId }`, and `LienDesk` holds `lapsedWalk` and draws `LienLapsedWindow`, which walks liens by affidavit as `LienClosedWindow` walks papers by job.
+> `keepLapsedAnswer` (`lienLapsedAnswerIo.ts`) reads the row's `fields` fresh before it writes, so a fact kept on the lien in between is not taken off, and refuses a row that is gone, voided or not an affidavit.
+> `lienBoardBinsShown` draws a closed end that holds no chip while its line has a door, and `LienBoard` takes `footDoorKeys`, the bins whose door the caller can open.
 > `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
 > `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
 > with `liens` absent none of the three is drawn.
@@ -1070,6 +1075,10 @@ last_updated: 2026-12-02
 > A job with clock hours keeps a worked month the reader no longer returns.
 > The two panes hand `job`.
 > The By job book and the firm's grid hand none, since their job read (`LIEN_BOOK_JOB_COLUMNS`) carries no bills.
+> **v2.9195 (saved is not released, finding 809):** [`lienReleaseStanding.ts`](../src/lib/jobs/lienReleaseStanding.ts) (5 tests) is the one reading of where a job's release stands: `none`, `saved` (the row is made, the county has not recorded it) or `recorded` (the row's `filed_at` is kept).
+> `jobReleaseStanding` stands a job on its newest filed lien whose release the county has not recorded, so on a job with two liens one release does not make the job read released.
+> Both timeline builders in `lienTimelineDesk.ts` hand `buildLienTimeline` the county's day as `releasedAt` and a saved release's day as `releaseSavedAt`, the Accounts Receivable chip (`lienArChip.ts`) reads the same standing, and the three stop windows word their line with `releaseStopWords`.
+> A saved release keeps the suit stop counting, its Next line is Payoffs' own sentence, and the path's press reads **Record the county’s stamp ›**.
 > **v2.8554 (the path reads the notices on record, punch list #415):** `lienTimelineMonthsWithNoticeRecords` in the same file adds every month a live § 53.056 record names to the path's months as sent, on the day its packet left.
 > Until then a notice recorded by hand on a job with no live desk paper dropped off the path once the reader stopped returning its month, and the § 53.056 stop read *no work month yet*.
 > `lienDeskDatingMonth` still reads the desk's own months, so a month only a record names dates nothing, and `lienTimelineBook.ts` reads its rows' months the same way.

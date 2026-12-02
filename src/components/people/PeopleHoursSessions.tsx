@@ -86,6 +86,7 @@ export function PeopleHoursSessions({
 }: PeopleHoursSessionsProps) {
   // The bids of each day as labels (punch list #469): one read for the three lists together, before any search, since
   // a person's whole day says which bid fell in which session. A rejected session keeps its note as it was written.
+  // The gap line (punch list #473) reads the same three lists: a day's sessions sit in lists by status.
   const bidDaySessions = useMemo(
     () => [...activeClockSessions, ...pendingApprovalClockSessions, ...approvedClockSessions],
     [activeClockSessions, pendingApprovalClockSessions, approvedClockSessions],
@@ -217,6 +218,7 @@ export function PeopleHoursSessions({
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : ON_THE_CLOCK_EMPTY}
               bidDayOf={bidDayOf}
+              gapsAmong={bidDaySessions}
               renderNotesSecondary={(s) => {
                 const job = formatClockSessionJobOrBidLabel(s, prefixMap)
                 // On the office job a day of bids says Bids in the job's place; the job stays a hover away.
@@ -293,6 +295,7 @@ export function PeopleHoursSessions({
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : PENDING_EMPTY}
               bidDayOf={bidDayOf}
+              gapsAmong={bidDaySessions}
               renderNotesSecondary={(s) => {
                 const job = formatClockSessionJobOrBidLabel(s, prefixMap)
                 const label = bidDayOf(s.id)?.jobWords ?? job
@@ -379,6 +382,7 @@ export function PeopleHoursSessions({
             enableDurationColumnSort
             onDurationClick={openHoursMyTimeFromSession}
             bidDayOf={bidDayOf}
+            gapsAmong={bidDaySessions}
             headerCountLabel={
               hoursClockSessionsSearching
                 ? `${approvedClockSessionsFiltered.length} of ${approvedClockSessions.length} matching`

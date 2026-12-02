@@ -152,7 +152,9 @@ describe("Pay run, a payment's Delete asks first", () => {
     await settle()
     await settle()
     expect(db.deletes).toEqual([{ table: 'pay_stub_payments', id: 'pay-1' }])
-    expect(loadPayStubs.mock.calls.length).toBe(readsBefore + 1)
+    // At least once: on a slow runner a read the tab's own mount started lands after `readsBefore` was counted, so an
+    // exact count failed a merge-queue build of a change that touched none of this (2026-12-02).
+    expect(loadPayStubs.mock.calls.length).toBeGreaterThan(readsBefore)
     expect(askWindow()).toBeNull()
   })
 })

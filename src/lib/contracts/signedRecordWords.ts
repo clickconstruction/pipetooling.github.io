@@ -88,6 +88,27 @@ export function signedRecordRecordedDay(signedAt: string | null | undefined): st
   return Number.isNaN(ms) ? '' : formatDenverCalendarDayWithYear(ms)
 }
 
+/** The record's label for the name a person typed on a signing code's page. */
+export const SIGNED_RECORD_TYPED_ON_CODE_LABEL = 'Typed on the signing code’s page:'
+
+/**
+ * The name a person typed on a signing code's page, for the record's **Typed on the signing code's page:** (finding
+ * 792, punch list #482). A paper off a signing code keeps two names: the one typed on the code's page
+ * (`signer_name`), which the Leader was told at the table, and the one typed as the signature
+ * (`signer_printed_name`). The record drew the signature's alone, so a person who typed in as *Lena Park* and signed
+ * as *Lena M. Park* was on the record by a name the Leader never heard. The code's window shows both (`codeLines`,
+ * finding 743), and the record now does, read the same way: spaces closed up, and case not counted. '' when the paper
+ * did not come off a code, when it keeps either name alone, or when the two are the same. On any other paper
+ * `signer_name` is the signer the office named, which is not a name the signer typed, so it is never drawn here.
+ */
+export function signedRecordTypedOnCodeName(row: { signing_code_id?: string | null; signer_name?: string | null; signer_printed_name?: string | null }): string {
+  if (!(row.signing_code_id ?? '').trim()) return ''
+  const word = (v: string | null | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim()
+  const typed = word(row.signer_name)
+  const signedAs = word(row.signer_printed_name)
+  return typed && signedAs && typed.toLowerCase() !== signedAs.toLowerCase() ? typed : ''
+}
+
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */
 export const SIGNED_RECORD_LAYOUT_DID_NOT_READ = 'The form’s layout did not read, so its answers are not listed here. The PDF holds them.'
 
