@@ -11,6 +11,7 @@ import { LienRulesDoor } from './LienRulesDoor'
 import { lienRulesJobFrom } from '../../lib/jobs/lienRulesDates'
 import { buildLienGcPickerOptions } from '../../lib/jobs/lienDeskGcPicker'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import { lienPropertyOwnerDisplayName, resolveLienProperty } from '../../lib/jobs/lienProperty'
@@ -2378,8 +2379,9 @@ export default function LienDesk({
       return { pages, envelope: kind === 'serve' ? `A copy of the filed affidavit to ${ownerName || 'the owner of record'} and ${gc?.name || 'the original contractor'}, within five days of filing` : null, before: [], record: null, act: pages.length ? go('affidavit', 'Open it on Lien affidavits ›') : null, note: pages.length ? (kind === 'serve' ? 'Served as filed: the same affidavit, a copy in each envelope.' : null) : 'The affidavit window has not opened on this job yet.' }
     }
     if (kind === 'release') {
-      const filed = filings.find((f) => f.kind === 'release_of_record' && !f.voided_at)
-      if (filed) return asSent(filed, filedWords('Released', filed.filed_at, filed.created_at))
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(filings.filter((f) => !f.voided_at))
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, note: 'The release of record is made in the Release of Lien window once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, note: 'The demand letter is sent from the job’s Lien window; its reply day is on the strip.' }
