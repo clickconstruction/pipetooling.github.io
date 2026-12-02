@@ -33,6 +33,7 @@ import {
 import { openHtmlPreviewWindow, openHtmlPrintWindow } from '../../lib/jobsDocuments/printWindow'
 import { fileSentCopy, printAndFile } from '../../lib/sent/sentCopiesIo'
 import { lienAffidavitPrintPaper, lienNoticePrintFields, lienPrintSourceSnapshot } from '../../lib/jobs/lienPrintSworn'
+import { LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
 import { lienWindowPrintNote } from '../../lib/jobs/lienWindowPrintNote'
 import type { LienTimelineNoticeState } from '../../lib/jobs/lienTimeline'
 import { LIEN_HELP_STYLES, lienHelpCoverSheetHtml, lienHelpGuideCopyHtml, lienHelpNoticeMailBy, lienHelpNoticeSheetHtml, lienHelpPaperFromFields, lienHelpPrintHtml, type LienHelpNotice } from '../../lib/jobs/lienHelpSheet'
@@ -150,6 +151,7 @@ export default function LienFilingTabs({
   deskNoticeState = '',
   onOpenDeskNotice,
   land = null,
+  landRelease = null,
   onServePrinted,
   onClose,
 }: {
@@ -177,6 +179,8 @@ export default function LienFilingTabs({
   noticeMonths?: string[] | null
   /** A stop window's card (`lienMailProofDoor.ts`): the copy to land on, scrolled to and lit for a moment. `at` tells one press from the next. */
   land?: (LienMailProofLanding & { at: number }) | null
+  /** The head's release step was pressed (finding 804): land on the Release of record tab's own work, once for each press. `at` tells one press from the next. */
+  landRelease?: { at: number } | null
   /** The filed lien's copies went to the printer from this window's press. */
   onServePrinted?: (filingId: string) => void
   /** The unpaid bills as documents (v2.3437) — enclosed behind the § 53.056 notice (§ 53.056(a-3)). */
@@ -323,11 +327,13 @@ export default function LienFilingTabs({
   const landedAt = useRef(0)
   const landedWhen = useRef(0)
   const landUndo = useRef<(() => void) | null>(null)
+  const releaseLandedAt = useRef(0)
   // The undo also forgets the press, so a second mount of the same tabs (React's strict mode draws twice) lands again.
   useEffect(
     () => () => {
       landUndo.current?.()
       landedAt.current = 0
+      releaseLandedAt.current = 0
     },
     [],
   )
@@ -360,6 +366,15 @@ export default function LienFilingTabs({
     landUndo.current = landOnWhenThere(() => (spot === 'copy' ? document.querySelector<HTMLElement>(lienMailProofSelectors.filingCopy(land.filingId, land.recipient)) : null) ?? document.querySelector<HTMLElement>(lienMailProofSelectors.filingRow(land.filingId)), { focus })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openServiceStep reads the filing this effect already waits for
   }, [land, filedAffidavitId, activeTab, job.id, property.county])
+
+  // The head's release step (finding 804) lands on this tab's own work, so the press shows where to go on a tab already picked.
+  const releaseSpot = lienReleaseTabSpot({ saved: Boolean(releaseTarget?.release), held: releaseGate.hold })
+  useEffect(() => {
+    if (!landRelease || activeTab !== 'release_record' || releaseLandedAt.current === landRelease.at) return
+    releaseLandedAt.current = landRelease.at
+    landUndo.current?.()
+    landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_RELEASE_TAB_SPOT_SELECTOR[releaseSpot]))
+  }, [landRelease, activeTab, releaseSpot])
 
   // The desk holds this job's approved notice (v2.7516): this tab's print is a new, unsigned copy, and the tab says which paper to print.
   const deskPrintNote = useMemo(() => lienWindowPrintNote(deskNoticeState), [deskNoticeState])

@@ -338,6 +338,35 @@ describe('Release of record: a job with two filed liens', () => {
   })
 })
 
+describe('Release of record: the head’s release step lands on the tab’s own work (finding 804)', () => {
+  const lit = () => [...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => Object.keys(el.dataset).filter((k) => k.startsWith('lienRelease')))
+
+  it('lights nothing until the step is pressed', () => {
+    draw({ job: paid() })
+    expect(lit()).toEqual([])
+  })
+
+  it('lights the print and save presses of a release that can go', () => {
+    draw({ job: paid(), landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseActions']])
+  })
+
+  it('lights what holds it while money holds the release', () => {
+    draw({ landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseMoney']])
+  })
+
+  it('lights the county’s stamp once a release is saved', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never], landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseStamp']])
+  })
+
+  it('stays off the other papers’ tabs', () => {
+    draw({ job: paid(), activeTab: 'affidavit', landRelease: { at: 1 } })
+    expect(lit()).toEqual([])
+  })
+})
+
 describe('Release of record: the payment date is held before the print and the save (v2.9179)', () => {
   it('holds all three presses on a cleared date, says why, and writes nothing', () => {
     draw({ job: paid() })
