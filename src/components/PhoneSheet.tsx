@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useMatchMedia } from '../hooks/useMatchMedia'
 import { useModalStackEntry } from '../hooks/useModalStackEntry'
 import { useVisualViewportBox } from '../hooks/useVisualViewportBox'
@@ -41,6 +41,7 @@ export function PhoneSheet({
   maxHeight = '90vh',
   zIndex = 1300,
   dataAttrs,
+  titleRef,
   onClose,
   children,
 }: {
@@ -55,6 +56,11 @@ export function PhoneSheet({
   zIndex?: number
   /** The window's own marks, `data-message-window` and the like. */
   dataAttrs?: Readonly<Record<`data-${string}`, string>>
+  /**
+   * Given, the title can take the cursor: a caller that moves the cursor into its sheet as it opens puts it here
+   * (finding 774). Left out, the title is as it was and the sheet moves no cursor.
+   */
+  titleRef?: RefObject<HTMLHeadingElement>
   onClose: () => void
   children: ReactNode
 }) {
@@ -106,7 +112,9 @@ export function PhoneSheet({
         {phone && <span aria-hidden="true" style={{ width: 38, height: 4, borderRadius: 2, background: 'var(--border-strong)', margin: '0.5rem auto 0.1rem', flex: 'none' }} />}
         {title !== undefined && (
           <div style={{ padding: phone ? '0.35rem 1rem 0.6rem' : '0.7rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', gap: '0.6rem', alignItems: 'center', flex: 'none' }}>
-            <h2 style={{ margin: 0, fontSize: '1.05rem', minWidth: 0 }}>{title}</h2>
+            <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined} style={{ margin: 0, fontSize: '1.05rem', minWidth: 0, ...(titleRef ? { outline: 'none' } : null) }}>
+              {title}
+            </h2>
             <span style={{ flex: 1 }} />
             <button type="button" onClick={onClose} aria-label="Close" style={phone ? CLOSE_PRESS_PHONE : CLOSE_PRESS}>
               ×

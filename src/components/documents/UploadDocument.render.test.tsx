@@ -11,7 +11,7 @@
  * Every name here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { emptyFormSchema, type FormSchema } from '../../lib/forms/formSchema'
 import { placeKind } from '../../lib/forms/formKinds'
 import type { UploadRead } from '../../lib/documents/uploadFileIo'
@@ -316,6 +316,24 @@ describe('UploadDocument', () => {
     renderWithProviders(<UploadDocument reopen={{ row }} />)
     expect(await screen.findByText(/Object not found/)).toBeTruthy()
     expect(screen.queryByTestId('editor')).toBeNull()
+  })
+
+  it('with no press of its own, a new ask opens the window and one already there as it is drawn does not (finding 772)', () => {
+    // A phone's More sheet draws the press and closes first. This copy stands in the page and is asked to open.
+    const first = {}
+    const r = renderWithProviders(<UploadDocument noPress openAsk={null} />)
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Upload a document' })).toBeNull()
+    r.rerender(<UploadDocument noPress openAsk={first} />)
+    const window = screen.getByRole('dialog', { name: 'Upload a document' })
+    fireEvent.click(within(window).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Upload a document' })).toBeNull()
+    r.rerender(<UploadDocument noPress openAsk={{}} />)
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
+    r.unmount()
+    // Drawn again with the old ask still set, as when a phone is turned on its side and back: nothing opens by itself.
+    renderWithProviders(<UploadDocument noPress openAsk={first} />)
+    expect(screen.queryByRole('dialog', { name: 'Upload a document' })).toBeNull()
   })
 
   it('Escape and the × close the window and forget the file', async () => {

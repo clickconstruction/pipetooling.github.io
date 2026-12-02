@@ -13,27 +13,47 @@ import { LIBRARY_CLOSE_ASK_WORDS } from '../../lib/contracts/libraryUnsaved'
  * `readUnsaved` is asked at the press itself, never kept from a draw (finding 771). The library used to hold the
  * form's answer in its own state, one draw behind the form, and its key listener one more behind that, so Escape
  * pressed right after a letter read the answer from before the letter and closed with no ask.
+ *
+ * `askBefore` is the same ask before any other press that would replace the form (finding 757): another tab of the
+ * library, **Edit** or **Make a copy** on another row, **Add Contract** over an Edit form. With nothing changed the
+ * press acts at once. **Close without saving** then does what the press was for, and **Keep editing** drops it.
  */
-export function useLibraryCloseAsk(open: boolean, readUnsaved: () => boolean, onClose: () => void): { asking: boolean; askClose: () => void; ask: ReactNode } {
+export function useLibraryCloseAsk(
+  open: boolean,
+  readUnsaved: () => boolean,
+  onClose: () => void,
+): { asking: boolean; askClose: () => void; askBefore: (act: () => void) => void; ask: ReactNode } {
   const [asking, setAsking] = useState(false)
   /** What held the cursor when the ask opened. */
   const from = useRef<HTMLElement | null>(null)
+  /** What the press that opened the ask was for: the window's close, or the act that replaces the form. */
+  const waiting = useRef<(() => void) | null>(null)
 
-  const askClose = useCallback(() => {
-    if (!readUnsaved()) {
-      onClose()
-      return
-    }
-    from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setAsking(true)
-  }, [readUnsaved, onClose])
+  const askBefore = useCallback(
+    (act: () => void) => {
+      if (!readUnsaved()) {
+        act()
+        return
+      }
+      from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      waiting.current = act
+      setAsking(true)
+    },
+    [readUnsaved],
+  )
+  const askClose = useCallback(() => askBefore(onClose), [askBefore, onClose])
 
-  const keep = useCallback(() => setAsking(false), [])
+  const keep = useCallback(() => {
+    waiting.current = null
+    setAsking(false)
+  }, [])
   const drop = useCallback(() => {
+    const act = waiting.current
+    waiting.current = null
     from.current = null
     setAsking(false)
-    onClose()
-  }, [onClose])
+    act?.()
+  }, [])
 
   // The cursor goes back once the confirm is gone, so a person who kept editing types on where they were.
   useEffect(() => {
@@ -47,6 +67,7 @@ export function useLibraryCloseAsk(open: boolean, readUnsaved: () => boolean, on
   useEffect(() => {
     if (open) return
     from.current = null
+    waiting.current = null
     setAsking(false)
   }, [open])
 
@@ -54,5 +75,5 @@ export function useLibraryCloseAsk(open: boolean, readUnsaved: () => boolean, on
     open && asking ? (
       <ConfirmDialog title={LIBRARY_CLOSE_ASK_WORDS.title} body={LIBRARY_CLOSE_ASK_WORDS.body} confirmLabel={LIBRARY_CLOSE_ASK_WORDS.confirm} cancelLabel={LIBRARY_CLOSE_ASK_WORDS.cancel} onConfirm={drop} onCancel={keep} />
     ) : null
-  return { asking, askClose, ask }
+  return { asking, askClose, askBefore, ask }
 }

@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+/**
+ * Punch list #473, step 1: a break in one press. An estimator asked for a Break button that stops her time in one
+ * click. **Break** is a clock out with no window, and **Back to work** a clock in on the same job or bid with the same
+ * plan (`lib/clock/clockBreak.ts`). These smokes cut the signal, so each press is kept on the phone, and read what the
+ * kept press carries. Every name here is made up.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { todayYmdInAppTz } from '../utils/dateUtils'
+
+const net = { up: true }
+const salary = { on: false }
+const clockedInAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+const session = { id: 's1', user_id: 'user-1', clocked_in_at: clockedInAt, clocked_out_at: null, work_date: todayYmdInAppTz(), notes: 'Takeoff at ZZ Test', job_ledger_id: null as string | null, bid_id: 'bid-1' as string | null, origin: 'user_punch' }
+
+/** Every read answers while the signal is up and fails at the fetch layer while it is down. */
+function table(rows: () => unknown[]) {
+  const make = (single: boolean): Record<string, unknown> => {
+    const b: Record<string, unknown> = {}
+    for (const m of ['select', 'eq', 'neq', 'is', 'in', 'gte', 'lte', 'lt', 'gt', 'or', 'not', 'order', 'limit', 'range', 'update', 'insert', 'upsert', 'delete']) b[m] = () => b
+    b.single = () => make(true)
+    b.maybeSingle = () => make(true)
+    const result = () => {
+      if (!net.up) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch', details: '', hint: '', code: '' }, status: 0 })
+      const list = rows()
+      return Promise.resolve(single ? { data: list[0] ?? null, error: null, status: 200 } : { data: list, error: null, status: 200 })
+    }
+    b.then = (ok?: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => result().then(ok, bad)
+    return b
+  }
+  return make(false)
+}
+
+vi.mock('../lib/supabase', async () => {
+  const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
+  const stub = makeSupabaseStub()
+  return {
+    supabase: {
+      ...stub,
+      from: (t: string) => (t === 'clock_sessions' ? table(() => [session]) : table(() => [])),
+      rpc: () => table(() => []),
+    },
+  }
+})
+vi.mock('../utils/errorHandling', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/errorHandling')>()
+  return { ...actual, withSupabaseRetry: ((op: never, name: string) => actual.withSupabaseRetry(op, name, { maxRetries: 0, logRetries: false })) as typeof actual.withSupabaseRetry }
+})
+vi.mock('../lib/selfSalaryClockState', () => ({
+  fetchSelfSalaryClockState: async () => ({ isSalary: salary.on, hasTemplate: salary.on, week: [0, 8, 8, 8, 8, 8, 0] }),
+}))
+vi.mock('../hooks/useAuth', async () => {
+  const { useAuthModuleMock } = await import('../test/renderSmokeMocks')
+  return useAuthModuleMock({ role: 'estimator', user: { id: 'user-1', email: 'dana@example.com' }, profileName: 'Dana' })
+})
+vi.mock('../contexts/DailyGoalsGateContext', () => ({ useDailyGoalsGate: () => ({ notifyFirstClockInOfDay: vi.fn() }) }))
+vi.mock('../contexts/UpdateFocusOpenerBridgeContext', () => ({
+  useUpdateFocusOpenerBridge: () => ({ registerUpdateFocusOpener: () => () => {}, registerUpdateFocusApplyDirect: () => () => {}, registerClockOutOpener: () => () => {}, notifySessionChanged: () => {} }),
+}))
+vi.mock('../contexts/LedgerDisplayPrefixContext', () => ({ useLedgerDisplayPrefixes: () => ({ prefixMap: new Map() }) }))
+vi.mock('../lib/navClickTelemetry', () => ({ recordNavClick: () => {} }))
+
+import ClockInOutButton from './ClockInOutButton'
+import { renderWithProviders } from '../test/renderSmokeMocks'
+import { outbox } from '../lib/offline/outboxState'
+import type { ClockInPayload, ClockOutPayload } from '../lib/offline/outbox'
+import { clockBreakStorageKey, parseStoredBreak } from '../lib/clock/clockBreak'
+
+function signal(up: boolean) {
+  net.up = up
+  if (up) delete (window.navigator as { onLine?: boolean }).onLine
+  else Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false })
+  window.dispatchEvent(new Event(up ? 'online' : 'offline'))
+}
+
+const kept = (kind: 'clock-in' | 'clock-out') => outbox.presses().filter((p) => p.kind === kind)
+
+async function onTheClockWithNoSignal() {
+  renderWithProviders(<ClockInOutButton userId="user-1" userName="Dana" />)
+  await screen.findByRole('button', { name: /Clock Out/i })
+  await act(async () => {
+    signal(false)
+  })
+}
+
+async function press(name: string | RegExp) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }))
+  })
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20))
+  })
+}
+
+beforeEach(() => {
+  salary.on = false
+  session.job_ledger_id = null
+  session.bid_id = 'bid-1'
+  localStorage.clear()
+})
+
+afterEach(async () => {
+  cleanup()
+  signal(true)
+  await outbox.clear()
+})
+
+describe('a break in one press (punch list #473)', () => {
+  it('Break sends one clock out on the session’s own bid, with no words and no window', async () => {
+    await onTheClockWithNoSignal()
+    await press('Break')
+    expect(screen.queryByRole('heading', { name: 'Clock out' })).toBeNull()
+    const outs = kept('clock-out')
+    expect(outs).toHaveLength(1)
+    // No words: the server keeps the session's own note when a clock out sends none.
+    expect(outs[0]!.payload as ClockOutPayload).toMatchObject({ sessionId: 's1', jobLedgerId: null, bidId: 'bid-1', notes: '' })
+    expect(kept('clock-in')).toHaveLength(0)
+    // The bar says so, and the device remembers what Back to work goes back to.
+    expect(document.querySelector('[data-clock-on-break] [role="status"]')?.textContent).toMatch(/^On a break since .+ · \d+:\d\d:\d\d · not on the clock$/)
+    expect(screen.getByRole('button', { name: 'Back to work' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Clock Out/i })).toBeNull()
+    expect(parseStoredBreak(localStorage.getItem(clockBreakStorageKey('user-1')))).toMatchObject({ sessionId: 's1', bidId: 'bid-1', jobLedgerId: null, notes: 'Takeoff at ZZ Test' })
+  })
+
+  it('Back to work sends one clock in on the same bid with the same plan, and no window', async () => {
+    await onTheClockWithNoSignal()
+    await press('Break')
+    await press('Back to work')
+    expect(screen.queryByRole('heading', { name: /Clock in/i })).toBeNull()
+    const ins = kept('clock-in')
+    expect(ins).toHaveLength(1)
+    expect(ins[0]!.payload as ClockInPayload).toEqual({ jobLedgerId: null, bidId: 'bid-1', notes: 'Takeoff at ZZ Test', travel: null })
+    // On the clock again: Break is back beside Clock Out, and the break is forgotten.
+    expect(screen.getByRole('button', { name: /Clock Out/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Break' })).toBeTruthy()
+    expect(localStorage.getItem(clockBreakStorageKey('user-1'))).toBeNull()
+  })
+
+  it('Done for the day puts the bar back to plain Clock In and sends nothing more', async () => {
+    await onTheClockWithNoSignal()
+    await press('Break')
+    await press('Done for the day')
+    expect(screen.queryByRole('button', { name: 'Back to work' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Clock In' })).toBeTruthy()
+    expect(kept('clock-in')).toHaveLength(0)
+    expect(kept('clock-out')).toHaveLength(1)
+    expect(localStorage.getItem(clockBreakStorageKey('user-1'))).toBeNull()
+  })
+
+  it('on the phone’s one line, Break sits with Focus and Clock out', async () => {
+    renderWithProviders(<ClockInOutButton userId="user-1" userName="Dana" oneLine />)
+    await screen.findByRole('button', { name: 'Clock out' })
+    expect(screen.getByRole('button', { name: 'Break' })).toBeTruthy()
+  })
+
+  it('a salaried person has no Clock Out, and no Break', async () => {
+    salary.on = true
+    renderWithProviders(<ClockInOutButton userId="user-1" userName="Dana" />)
+    await screen.findByRole('button', { name: 'Update Focus' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(screen.queryByRole('button', { name: /Clock Out/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Break' })).toBeNull()
+  })
+})

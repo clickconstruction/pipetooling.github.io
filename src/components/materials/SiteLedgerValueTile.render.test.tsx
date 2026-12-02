@@ -31,7 +31,7 @@ describe('SiteLedgerValueTile', () => {
     const tile = screen.getByTestId('site-ledger-value')
     expect(screen.getByTestId('site-ledger-value-amount').textContent).toBe('$295,653.03')
     expect(tile.textContent).toContain(WHY)
-    expect(tile.textContent).toContain('Set by Dana, Nov 30.')
+    expect(tile.textContent).toContain('Set by Dana, Nov 30, 2026.')
     expect(tile.textContent).toContain('The office reads this figure and no one else.')
   })
 
@@ -85,6 +85,34 @@ describe('SiteLedgerValueTile', () => {
     render(<SiteLedgerValueTile worth={{ known: 100, pricedLines: 2 }} state={s} canSet byName="Dana" />)
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(s.undo).toHaveBeenCalledTimes(1))
+  })
+
+  it('while the boxes are read it says so, and never that the site has no price (finding 800)', () => {
+    render(<SiteLedgerValueTile worth={{ known: 0, pricedLines: 0 }} state={state()} canSet byName="Dana" reading />)
+    const tile = screen.getByTestId('site-ledger-value')
+    expect(tile.textContent).toContain('Reading…')
+    expect(tile.textContent).toContain('The boxes are still being read.')
+    expect(tile.textContent).not.toMatch(/Not set|no Worth to multiply|has a price yet/)
+    // The multiplier is known already, so it is still drawn and still a press.
+    expect(screen.getByRole('button', { name: /the multiplier for this site/ })).toBeTruthy()
+    expect(screen.queryByTestId('site-ledger-value-amount')).toBeNull()
+  })
+
+  it('while the multiplier is read it says so, and never Not set (finding 800)', () => {
+    render(<SiteLedgerValueTile worth={{ known: 100, pricedLines: 2 }} state={state({ current: null, available: false })} canSet byName="Dana" />)
+    const tile = screen.getByTestId('site-ledger-value')
+    expect(tile.textContent).toContain('Reading…')
+    expect(tile.textContent).toContain('The multiplier is still being read.')
+    expect(tile.textContent).not.toMatch(/Not set|not set|a multiplier you set/)
+  })
+
+  it('Undo stands on a line of its own, as tall as the multiplier’s press (finding 801)', () => {
+    render(<SiteLedgerValueTile worth={{ known: 100, pricedLines: 2 }} state={state()} canSet byName="Dana" />)
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    expect(undo.style.minHeight).toBe('20px')
+    expect(undo.style.lineHeight).toBe('20px')
+    // Its line holds nothing else: the sentence that names who set it ends on the line above.
+    expect(undo.parentElement?.textContent).toBe('Undo')
   })
 
   it('says why the multiplier did not load, with a press to read it again and no figure', () => {
