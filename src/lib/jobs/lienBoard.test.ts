@@ -934,6 +934,19 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardChipCard(bin(flowBoard, 'affidavit:served').chips.find((c) => c.label === 'P23')!, flowBoard, facts).day).toBeNull()
   })
 
+  it('a paid lien whose release was asked for in writing carries the day it is due, and its card names that day (v2.9156)', () => {
+    const facts = { todayYmd: TODAY, jobName: 'ZZ Test job', address: '', customer: '', gc: '', detail: '' }
+    const due: LienFlow = { ...liens, paid: [lien('31', 'paid', { note: 'release owed' }), lien('32', 'paid', { note: 'release due in 4 days', tone: 'amber', releaseDueYmd: '2026-11-19', releaseDaysLeft: 4 }), lien('33', 'paid', { note: 'release 2 days late', tone: 'red', releaseDueYmd: '2026-11-13', releaseDaysLeft: -2 })] }
+    const chips = bin(build({ liens: due }), 'affidavit:paid').chips
+    const of = (label: string) => chips.find((c) => c.label === label)!
+    expect([of('P32').dueYmd, of('P32').daysLeft, of('P32').releaseDay, of('P32').suitDay]).toEqual(['2026-11-19', 4, true, undefined])
+    expect(lienBoardChipCard(of('P32'), flowBoard, facts).day).toBe('Release due Thu Nov 19 · 4 days left')
+    expect(lienBoardChipCard(of('P33'), flowBoard, facts).day).toBe('The release was due Fri Nov 13 · 2 days late')
+    // A paid lien with no written request has no day of its own.
+    expect([of('P31').dueYmd, of('P31').releaseDay]).toEqual([null, undefined])
+    expect(lienBoardChipCard(of('P31'), flowBoard, facts).day).toBeNull()
+  })
+
   it('the tiles do not count a lien past its filing: nothing there is still to file or send', () => {
     const plain = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }] })
     expect(flowBoard.tiles.map((t) => [t.key, t.figure])).toEqual(plain.tiles.map((t) => [t.key, t.figure]))
