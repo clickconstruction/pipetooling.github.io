@@ -38,6 +38,8 @@ import { clockOutJob, clockOutPickOf } from '../lib/clock/clockOutJob'
 import { bidDayPressLabel } from '../lib/clock/bidDay'
 import { saveMyBidDay } from '../lib/clock/bidDayIo'
 import { useClockOutBidDay } from '../hooks/useClockOutBidDay'
+import { useClockBreak } from '../hooks/useClockBreak'
+import { BreakPress, OnBreakRow } from './clock/ClockBreakPresses'
 import ClockOutBidDay from './clock/ClockOutBidDay'
 import {
   fetchDispatchScheduledJobsForAssigneeDay,
@@ -1097,6 +1099,41 @@ export default function ClockInOutButton({
 
   useBodyScrollLock(updateFocusModalOpen || clockOutReviewOpen || tallyPreClockOutOpen)
 
+  // A break in one press (punch list #473): Break is a clock out with no window, and Back to work a clock in on the
+  // same job or bid with the same plan. The rule is `lib/clock/clockBreak.ts`. `useClockBreak` sends the two presses.
+  const clockPressBusy = actionLoading || updateFocusLoading || clockOutSaving || clockOutTallyGateLoading
+  const clockBreak = useClockBreak({
+    userId,
+    session: openSession,
+    salaried: salaryUiActive,
+    about: lastSelectedJobBid && lastSelectedJobBid.id === (lastSelectedJobBid.source === 'job' ? openSession?.job_ledger_id : openSession?.bid_id) ? associationWords(lastSelectedJobBid) : '',
+    busy: clockPressBusy,
+    turnedAside: turnedAsideForPapers,
+    onSending: setActionLoading,
+    onBreakSent: async ({ session, outcome, pressedAtMs }) => {
+      setOpenSession(null)
+      if (outcome.kind === 'queued') {
+        const outAt = new Date(pressedAtMs).toISOString()
+        setTodaySessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, clocked_out_at: outAt } : s)))
+        return
+      }
+      scheduleClockOutLocationPatch(supabase, session.id)
+      await fetchSessions()
+    },
+    // A second clock in of a day is never the day's first, so the daily goals gate is not asked.
+    onBackSent: async ({ outcome }) => {
+      if (outcome.kind === 'queued') {
+        const pending = pendingOpenSession(outcome.press as Parameters<typeof pendingOpenSession>[0])
+        setOpenSession(pending)
+        setTodaySessions((prev) => (prev.some((s) => s.id === pending.id) ? prev : [...prev, pending]))
+        return
+      }
+      const backId = outcome.kind === 'landed' ? (outcome.result as { session_id?: string } | null)?.session_id : null
+      if (backId) scheduleClockInLocationPatch(supabase, backId)
+      await fetchSessions()
+    },
+  })
+
   function handleOpenClockInModal() {
     if (!userId || !userName?.trim() || openSession) return
     setClockInModalOpen(true)
@@ -2006,6 +2043,7 @@ export default function ClockInOutButton({
       <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         <strong>Clocked in</strong> <span style={{ color: 'var(--text-muted)' }}>· {formatElapsed(totalSecondsToday)}</span>
       </span>
+      {clockBreak.offered ? <BreakPress compact disabled={clockPressBusy} busy={clockBreak.sending === 'break'} onPress={() => void clockBreak.takeBreak()} /> : null}
       <button
         type="button"
         onClick={handleOpenUpdateFocusModal}
@@ -2059,6 +2097,7 @@ export default function ClockInOutButton({
         {clockOutTallyGateLoading ? 'Checking…' : `${formatElapsed(totalSecondsToday)} Clock Out`}
       </button>
       )}
+      {clockBreak.offered ? <BreakPress compact={false} disabled={clockPressBusy} busy={clockBreak.sending === 'break'} onPress={() => void clockBreak.takeBreak()} /> : null}
       <button
         type="button"
         onClick={handleOpenUpdateFocusModal}
@@ -2089,6 +2128,18 @@ export default function ClockInOutButton({
     </>
   ) : salaryUiActive ? (
     myTimePreviewButton
+  ) : clockBreak.inHand ? (
+    <OnBreakRow
+      brk={clockBreak.inHand}
+      nowMs={clockBreak.nowMs}
+      compact={oneLine}
+      disabled={actionLoading}
+      busy={clockBreak.sending === 'back'}
+      onBack={() => void clockBreak.backToWork()}
+      onClockIn={handleOpenClockInModal}
+      onDone={clockBreak.endBreak}
+      trailing={<>{quickAddDoor}{myTimePreviewButton}</>}
+    />
   ) : (
     <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.5rem', width: '100%' }}>
       <button
