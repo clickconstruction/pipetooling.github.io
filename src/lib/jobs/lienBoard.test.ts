@@ -13,6 +13,10 @@ import {
   LIEN_BOARD_WORDS,
   LIEN_RUN_TILE_LABEL,
   lienBoardArrows,
+  lienBoardColumnOf,
+  lienBoardColumns,
+  LIEN_BOARD_COLUMN_WORDS,
+  LIEN_BOARD_RECORD_STAGES,
   lienBoardStagesLeft,
   lienBoardAtRisk,
   lienBoardBinCount,
@@ -1028,6 +1032,36 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     // A paid lien's bin names no counsel row, and a counsel row is not a release row.
     expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:paid']), { jobId: '31', gcId: null, kind: 'suit' })).toBe(false)
     expect(lienBoardRowInPick(inPlace, { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
+  })
+
+  it('a wide Board gives the bins after the filing, and the lapsed end, a column of their own: Liens on record (v2.9244, punch list #483)', () => {
+    const three = lienBoardColumns(flowBoard, true)
+    expect(three.map((c) => [c.key, c.title])).toEqual([['notice', 'Monthly notices'], ['affidavit', 'Lien affidavits'], ['record', 'Liens on record']])
+    expect(three[1]!.bins.map((b) => b.stage)).toEqual(['needs_property', 'needs_notice', 'to_send', 'awaiting', 'ready', 'filed', 'missed'])
+    expect(three[2]!.bins.map((b) => [b.key, b.label, b.closed])).toEqual([
+      ['affidavit:served', 'Lien in place', false],
+      ['affidavit:paid', 'Paid awaiting release', false],
+      ['affidavit:released', 'Lien released', false],
+      ['affidavit:lapsed', 'Suit day passed · lien lapsed', true],
+    ])
+    // No bin is made, dropped or changed: the same bins, the same keys, the same chips, in the same order.
+    expect(three.slice(1).flatMap((c) => c.bins).sort((x, y) => flowBoard.affidavits.indexOf(x) - flowBoard.affidavits.indexOf(y))).toEqual(flowBoard.affidavits)
+    expect(three[0]!.bins).toBe(flowBoard.notices)
+    expect([...LIEN_BOARD_RECORD_STAGES]).toEqual(['served', 'paid', 'released', 'lapsed'])
+    expect(plainWordsFailures(LIEN_BOARD_COLUMN_WORDS.record)).toEqual([])
+  })
+
+  it('a narrower Board keeps two columns, every affidavit bin in the one as before', () => {
+    const two = lienBoardColumns(flowBoard, false)
+    expect(two.map((c) => c.key)).toEqual(['notice', 'affidavit'])
+    expect(two[1]!.bins).toEqual(flowBoard.affidavits)
+    for (const b of flowBoard.affidavits) expect(lienBoardColumnOf(b, false)).toBe('affidavit')
+    for (const b of flowBoard.notices) expect(lienBoardColumnOf(b, true)).toBe('notice')
+  })
+
+  it('before the liens are read the third column holds Lien in place alone', () => {
+    const plain = build({ affidavits: [affidavit('3', 'filed')], liens: null })
+    expect(lienBoardColumns(plain, true)[2]!.bins.map((b) => b.stage)).toEqual(['served'])
   })
 
   it('until the liens are read the column is as it was: no new bin, and Lien in place holds what the desk’s own papers say', () => {

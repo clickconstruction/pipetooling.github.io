@@ -1,8 +1,8 @@
 ---
 name: "Lien desk Board: shorter than a laptop's screen"
 number: 483
-group: waiting
-status: found 2026-12-02 on the live desk at 1,440 by 900 (finding 822) · measured the same day on made-up rows · the card and the mock-up written · one call waits on the owner · nothing built
+group: close
+status: found 2026-12-02 on the live desk at 1,440 by 900 (finding 822) · measured the same day on made-up rows · the owner's *Yes, third column* the same day · built: the third column and the shorter arrows (v2.9244) · left: a read of the live Board's height
 summary: >
   On a 1,440 by 900 laptop the Lien desk's To do view shows the Board and no row of the list. The
   Board stood 930 px in a 675 px frame, so the list starts under the bottom of the screen. This is
@@ -12,10 +12,11 @@ summary: >
   third column, **Liens on record**, and the arrows between bins get shorter. On made-up rows that
   takes the Board from 798 px to 592 px. A second step, a press that folds the Board to its tiles,
   is drawn only if the live desk still hides the list after the first.
-next: The owner's answer to the one call. Then step 1.
-ask: owner · decide · May the bins after the filing stand in a third column, Liens on record, so the Board is shorter?
-size: S as a train of two (S · S); step 2 only if step 1 is not enough
-blocker: The owner's look at the mock-up, since it changes a picture the owner approved.
+next: A read of the live desk at 1280 by 800 and at 1,440 by 900, the Board whole with the list's first row in sight. Step 2 only if the list is still under the screen.
+ask: owner · look · Look at the Board's three columns on the live Lien desk, and say whether the list under it is in sight on your screen.
+size: S as a train of two (S · S); step 1 built, step 2 only if step 1 is not enough
+blocker: Nothing. The one call is answered.
+ver: v2.9244
 opinion: build — the Board's own height is what hides the list, and a third column takes a quarter off it and changes no bin
 ---
 
@@ -73,6 +74,8 @@ No bin changes its name, its chips, its press or its line. A pressed bin still n
 |---|---|---|
 | 1 | May the bins after the filing stand in a third column, **Liens on record**, with shorter arrows between bins? | Yes |
 
+**Answered 2026-12-02.** The owner pressed *Yes, third column*.
+
 ## What the pick does not promise
 
 On made-up rows the list gets one row at 1,440 by 900. The live Board is taller, so the live list may still start at the bottom edge. Step 2 is for that: a press on the Board's head that folds it to its four tiles, kept for the login. It is not drawn yet and is built only if the live read after step 1 asks for it, on a call of its own.
@@ -87,7 +90,7 @@ On made-up rows the list gets one row at 1,440 by 900. The live Board is taller,
 
 ## Steps
 
-1. **A third column and shorter arrows (S).** The Board's kernel gives the bins after the filing a column; the component draws three columns at a width that holds them and two under it; the arrows' paths follow. Kernel tests, the render test, the map's lines, the guide [read the Board on the Lien desk](../../src/content/help/read-the-board-on-the-lien-desk.md). A read of the live Board's height after it.
+1. **A third column and shorter arrows (S). Built, v2.9244.** The Board draws three columns from a grid 1,100 px wide, where a column is 329 px, and two under it. On made-up rows in a 675 px frame it stands 607 px at 1,232 wide, and 661 px with twice the rows at 1,140. Left: the read of the live Board's height. As planned: the Board's kernel gives the bins after the filing a column; the component draws three columns at a width that holds them and two under it; the arrows' paths follow. Kernel tests, the render test, the map's lines, the guide [read the Board on the Lien desk](../../src/content/help/read-the-board-on-the-lien-desk.md). A read of the live Board's height after it.
 2. **Fold to the tiles (S), only if step 1 leaves the live list under the screen.** A mock-up and a call first.
 
 ## Not in this card

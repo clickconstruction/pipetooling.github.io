@@ -266,6 +266,12 @@ last_updated: 2026-12-02
 > `buildLienNextUp` makes each a To do row of a kind of its own, `suit`, with the action `call_counsel` and the target `{ open: 'counsel', affidavitId }`, which `LienDesk` answers with `LienCounselWindow`.
 > `keepCounselCalled` writes through `patchAffidavitFields` (`lienLapsedAnswerIo.ts`), the one fresh-read write a stated fact on a filed lien goes through.
 > The line under *Lien in place* counts the liens with no call and says the called ones beside it, *counsel is due on 2 · called on 1*.
+> Since v2.9244 (punch list #483, the owner's *Yes, third column* of 2026-12-02) a wide Board draws three columns: `lienBoardColumns` in `lienBoard.ts` puts the bins of `LIEN_BOARD_RECORD_STAGES` (`served`, `paid`, `released` and the closed end `lapsed`) in a column `record`, *Liens on record*, and leaves the affidavit column ending at *Filed · copies to mail*.
+> A bin keeps its key there (`affidavit:served` and the rest), so `lienBoardPick`, the presses and every door read it as before, and `board.affidavits` is unchanged.
+> `LienBoard` draws three from a grid as wide as `LIEN_BOARD_THREE_COLUMNS_FROM_PX`, 1,100 px, measured with the arrows, and two under it with those bins under the filing as before (`data-lien-board-columns`, `data-lien-board-column="record"`).
+> Under `LIEN_BOARD_STACK_UNDER_PX` it stacks as before.
+> `lienBoardArrowPaths` draws a down arrow whose next bin stands in the column to the right as a crossing one along the gutter between the two, so *Filed · copies to mail* crosses into *Lien in place* as *Sent* crosses into *Waiting on its notice*.
+> Two bins of a flow stand `LIEN_BOARD_BIN_GAP_PX` apart, 12 px (22 px until then), in every layout.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;
