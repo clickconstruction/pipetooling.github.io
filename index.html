@@ -11,6 +11,181 @@
         if (m) window.location.replace('/show.html#' + m[1])
       })()
     </script>
+    <script>
+      // entry-load-guard:start
+      // The page's own script or stylesheet did not come (finding 767). A client deploy takes the old build's
+      // files away, and a page handed the old build's address list in that minute asked for a script that
+      // answered 404 and stayed white, with no words and no code running to mend it. This is here, in the
+      // page itself, because it is the only code such a page has. It hears the failed file, says so in words,
+      // and loads the page again from the network: at once, then after a wait that grows, four tries in three
+      // minutes, then words and a press. `src/lib/entryLoadGuard.ts` holds the same keys and words, and
+      // `src/main.tsx` tells it when the app's own code has run, after which a lost file is the app's to mend.
+      ;(function () {
+        var TRIES_KEY = 'pipetooling-entry-load-tries'
+        var RESTORE_KEY = 'pipetooling-hard-reload-restore'
+        var WAITS_MS = [0, 3000, 8000, 20000]
+        var TRIES_HELD_MS = 180000
+        var WIPE_DEADLINE_MS = 3000
+        var LOADING = 'Loading…'
+        var LOST = 'This page did not load. Check your signal, then try again.'
+        var OFFLINE = 'You are offline. This page will load when you are back online.'
+        var TRY_AGAIN = 'Try again'
+        var heard = false
+
+        function store() {
+          try {
+            return window.sessionStorage
+          } catch (e) {
+            return null
+          }
+        }
+
+        function draw(words, press) {
+          var root = document.getElementById('root') || document.body
+          if (!root) return
+          var box = document.createElement('div')
+          box.setAttribute('role', 'status')
+          box.setAttribute('data-entry-load-guard', '')
+          box.style.cssText = 'padding:2rem;text-align:center;font-family:system-ui,sans-serif;font-size:1rem;line-height:1.5'
+          var line = document.createElement('div')
+          line.textContent = words
+          box.appendChild(line)
+          if (press) {
+            var button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = TRY_AGAIN
+            button.style.cssText = 'margin-top:1rem;min-height:44px;padding:0.5rem 1.25rem;border:1px solid currentColor;border-radius:0.375rem;background:transparent;color:inherit;font-family:inherit;font-size:1rem;cursor:pointer'
+            button.onclick = function () {
+              button.disabled = true
+              line.textContent = LOADING
+              press()
+            }
+            box.appendChild(button)
+          }
+          root.textContent = ''
+          root.appendChild(box)
+        }
+
+        // The worker first, then the caches, as `hardReload.ts` and fix-cache.html do: a worker left in charge of
+        // an empty cache answers nothing.
+        function wipe() {
+          var gone = Promise.resolve()
+          try {
+            if ('serviceWorker' in navigator) {
+              gone = navigator.serviceWorker.getRegistrations().then(function (list) {
+                return Promise.all(
+                  list.map(function (one) {
+                    return one.unregister().catch(function () {})
+                  })
+                )
+              })
+            }
+          } catch (e) {
+            /* no worker to end */
+          }
+          return gone
+            .catch(function () {})
+            .then(function () {
+              if (typeof caches === 'undefined') return
+              return caches.keys().then(function (keys) {
+                return Promise.all(
+                  keys.map(function (key) {
+                    return caches.delete(key)
+                  })
+                )
+              })
+            })
+            .catch(function () {})
+        }
+
+        // To the site's root with a mark no kept copy can answer, the page kept for the script in the body to
+        // put back. The same road as the app's own hard reload.
+        function leave() {
+          var s = store()
+          try {
+            if (s) {
+              s.setItem(
+                RESTORE_KEY,
+                JSON.stringify({ pathname: window.location.pathname, search: window.location.search, hash: window.location.hash })
+              )
+            }
+          } catch (e) {
+            /* the page then comes back on the site's start */
+          }
+          var left = false
+          var go = function () {
+            if (left) return
+            left = true
+            window.location.replace('/?nocache=' + Date.now())
+          }
+          setTimeout(go, WIPE_DEADLINE_MS)
+          try {
+            wipe().then(go, go)
+          } catch (e) {
+            go()
+          }
+        }
+
+        function pressed() {
+          var s = store()
+          try {
+            if (s) s.removeItem(TRIES_KEY)
+          } catch (e) {
+            /* ignore */
+          }
+          if (navigator.onLine === false) window.location.reload()
+          else leave()
+        }
+
+        function lost() {
+          if (heard) return
+          heard = true
+          // A reload with no network empties the caches and lands on the browser's own error page.
+          if (navigator.onLine === false) return draw(OFFLINE, pressed)
+          var s = store()
+          var framed = false
+          try {
+            framed = window.self !== window.top
+          } catch (e) {
+            framed = true
+          }
+          // With nowhere to count the tries, or inside a frame, nothing reloads by itself.
+          if (!s || framed) return draw(LOST, pressed)
+          var now = Date.now()
+          var tries = 0
+          try {
+            var kept = JSON.parse(s.getItem(TRIES_KEY) || 'null')
+            if (kept && typeof kept.n === 'number' && typeof kept.at === 'number' && now - kept.at < TRIES_HELD_MS && now >= kept.at) tries = kept.n
+          } catch (e) {
+            tries = 0
+          }
+          if (tries >= WAITS_MS.length) return draw(LOST, pressed)
+          try {
+            s.setItem(TRIES_KEY, JSON.stringify({ n: tries + 1, at: now }))
+          } catch (e) {
+            return draw(LOST, pressed)
+          }
+          draw(LOADING, null)
+          setTimeout(leave, WAITS_MS[tries])
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (window.__entryLoaded) return
+            var el = event && event.target
+            if (!el || el === window || !el.tagName) return
+            var tag = String(el.tagName).toUpperCase()
+            var url = tag === 'SCRIPT' ? el.src : tag === 'LINK' && /stylesheet/i.test(el.rel || '') ? el.href : ''
+            // The build's own files alone. A font sheet from another host, or the dev server's own module, is not a lost build.
+            if (!url || String(url).indexOf(window.location.origin + '/assets/') !== 0) return
+            lost()
+          },
+          true
+        )
+      })()
+      // entry-load-guard:end
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // iOS Safari auto-zooms the page when focusing an input whose font-size is

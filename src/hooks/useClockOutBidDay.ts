@@ -22,6 +22,8 @@ export type ClockOutBidDay = {
   add: (pick: BidDayPick) => void
   /** The rows the press keeps. */
   entries: () => BidDayEntry[]
+  /** True when the day could not be read. The clock-out sheet draws no list then; My time says so. */
+  failed: boolean
 }
 
 /**
@@ -42,6 +44,7 @@ export function useClockOutBidDay(opts: {
   const [added, setAdded] = useState<string[]>([])
   const [extraNames, setExtraNames] = useState<Map<string, BidDayPick>>(() => new Map())
   const [jobs, setJobs] = useState<Map<string, string>>(() => new Map())
+  const [failed, setFailed] = useState(false)
   const readGen = useRef(0)
 
   useEffect(() => {
@@ -52,13 +55,21 @@ export function useClockOutBidDay(opts: {
       setAdded([])
       setExtraNames(new Map())
       setJobs(new Map())
+      setFailed(false)
       return
     }
     const gen = ++readGen.current
+    setFailed(false)
+    let got = false
     void (async () => {
       try {
         const data = await fetchMyBidDay()
-        if (gen !== readGen.current || !data) return
+        if (gen !== readGen.current) return
+        if (!data) {
+          setFailed(true)
+          return
+        }
+        got = true
         setPayload(data)
         setMarks(bidDayMarksFromKept(data.kept))
         const ids = (data.bids ?? []).map((b) => b.id)
@@ -71,6 +82,7 @@ export function useClockOutBidDay(opts: {
         setJobs(byBid)
       } catch {
         /* no list: the sheet asks for the note as it always has */
+        if (gen === readGen.current && !got) setFailed(true)
       }
     })()
   }, [open, userId])
@@ -119,5 +131,5 @@ export function useClockOutBidDay(opts: {
   )
   const show = payload != null && (!list.empty || role === 'estimator')
   const entries = useCallback(() => bidDayEntries(list), [list])
-  return { show, list, workDate: payload?.day ?? '', board, toggle, add, entries }
+  return { show, list, workDate: payload?.day ?? '', board, toggle, add, entries, failed }
 }

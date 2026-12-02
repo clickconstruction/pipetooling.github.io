@@ -2,7 +2,7 @@
 title: see the time I have added up
 category: Field Work
 roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
-keywords: my time, time this week, today, hours this week, last week, eight weeks, days, on the clock, clock stopped at midnight, forgot to clock out, how many hours
+keywords: my time, your bids today, keep my list, bids of the day, time this week, today, hours this week, last week, eight weeks, days, on the clock, clock stopped at midnight, forgot to clock out, how many hours
 order: 43
 where: /dashboard
 ---
@@ -24,6 +24,16 @@ A pay week runs Sunday to Saturday.
 The lower row is your last eight weeks. Each column shows that week's time, with its Sunday under it.
 
 Press a week and the seven columns change to that week. The arrows beside the week's name step one week at a time. Press {{button:outline|Back to this week}} to return.
+
+## Keep the bids you worked on today
+
+If you work on bids, My Time has a line under the picture named **Your bids today**. Press the line to open your list.
+
+The list is the same one you see when you clock out. The strip shows where each bid fell in your day. Take a bid off, put one back, or add one the app missed.
+
+Press {{button:green|Keep my list · 2 bids}} to keep the list. The office reads the list you keep beside your hours.
+
+You can keep the list more than once a day. If you are on salary and never clock out, keep the list here before you stop. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
 
 ## When a day is marked
 
