@@ -7,6 +7,7 @@
  *
  * Pure: the words and the count. The rows are `DocumentsAgreementsTab.tsx`.
  */
+import type { CSSProperties } from 'react'
 import type { KindPick, StatePick } from './agreementsLedger'
 
 export const AGREEMENTS_PHONE_WORDS = {
@@ -22,6 +23,12 @@ export const AGREEMENTS_PHONE_WORDS = {
   /** The signing code's press, shortened beside **Send a paper**. Its full name is what a screen reader says. */
   code: 'Code',
 } as const
+
+/**
+ * A sheet's body (finding 773): the chips and presses ran to the screen's edge while the title stood 1rem in. The
+ * body keeps the title's gutter on both sides, and scrolls inside the sheet when its presses are taller than the room.
+ */
+export const AGREEMENTS_SHEET_BODY: CSSProperties = { display: 'grid', padding: '0.75rem 1rem', overflowY: 'auto', minHeight: 0 }
 
 /** The picks the list opens on: every kind, sent and signed, newest first. */
 export const AGREEMENTS_OPENING_PICKS: { kind: KindPick; state: StatePick; byAddress: boolean } = { kind: 'all', state: 'live', byAddress: false }

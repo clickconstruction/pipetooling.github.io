@@ -1008,7 +1008,7 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     fireEvent.click(screen.getByTestId('documents-agreements-more'))
     const more = screen.getByRole('dialog', { name: 'More for agreements' })
     expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent)).toEqual(expect.arrayContaining(['Contract library', 'Find by site…']))
-    for (const el of Array.from(more.querySelectorAll<HTMLElement>('button')).filter((el) => el.textContent !== '×' && el.textContent !== 'Upload a document')) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    for (const el of Array.from(more.querySelectorAll<HTMLElement>('button')).filter((el) => el.textContent !== '×')) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
     // A name's words sit in the middle of the press, as a button's and as a link's.
@@ -1016,6 +1016,60 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     expect(screen.getByRole('link', { name: 'Referral partner agreement' }).style.display).toBe('inline-flex')
     // A job's name inside the sentence stays the height of its words: growing it is a layout call (v2.8430's fragment).
     expect(screen.getByRole('link', { name: /^J2418/ }).style.minHeight).toBe('')
+  })
+
+  it('a phone’s sheets keep the title’s gutter, take the cursor and hand it back, and More closes on Upload a document (findings 772 to 774)', async () => {
+    stubPhoneWidth(true)
+    io.role = 'dev'
+    io.rows = rows()
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    // Finding 774: the cursor moves onto the sheet's title. It stood on the press behind the sheet.
+    const filtersPress = screen.getByTestId('documents-agreements-filters')
+    fireEvent.click(filtersPress)
+    const sheet = screen.getByRole('dialog', { name: 'What the list shows' })
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(sheet.contains(document.activeElement)).toBe(true)
+    // Finding 773: the body stands in from the screen's edge as far as the title does.
+    expect(within(sheet).getByTestId('documents-agreements-sheet-body').style.padding).toBe('0.75rem 1rem')
+    // Done hands the cursor back to the press that opened the sheet. It rested on no press.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(document.activeElement).toBe(filtersPress)
+    // Change opens the same sheet, and Escape hands the cursor back to Change.
+    const change = screen.getByRole('button', { name: 'Change' })
+    fireEvent.click(change)
+    expect(screen.getByRole('dialog', { name: 'What the list shows' }).contains(document.activeElement)).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(change)
+    // More takes the cursor the same way, with the same gutter.
+    const morePress = screen.getByTestId('documents-agreements-more')
+    fireEvent.click(morePress)
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(more.contains(document.activeElement)).toBe(true)
+    expect(within(more).getByTestId('documents-agreements-sheet-body').style.padding).toBe('0.75rem 1rem')
+    // Finding 772: Upload a document closes More, and its window opens alone. It opened inside the sheet.
+    fireEvent.click(within(more).getByRole('button', { name: 'Upload a document' }))
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+    const upload = screen.getByRole('dialog', { name: 'Upload a document' })
+    expect(document.activeElement).toBe(morePress)
+    fireEvent.click(within(upload).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // The press opens the window again: each press is a new ask.
+    fireEvent.click(morePress)
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+  })
+
+  it('a desk draws Upload a document’s own press in the bar, as it was', async () => {
+    stubPhoneWidth(false)
+    io.role = 'dev'
+    io.rows = rows()
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
   })
 
   it('adds no floor at a desk width: the look there is as it was', async () => {

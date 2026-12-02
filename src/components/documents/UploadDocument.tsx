@@ -57,6 +57,8 @@ export function UploadDocument({
   onChanged,
   onSend,
   reopen = null,
+  noPress = false,
+  openAsk = null,
 }: {
   /** The look of the tab's own quiet presses, so this one stands with them. */
   pressStyle?: CSSProperties
@@ -66,6 +68,13 @@ export function UploadDocument({
   onSend?: (documentName: string) => void
   /** A document the tab's list asked to open again. A new object opens it at the marking. */
   reopen?: { row: FormTemplateRow } | null
+  /**
+   * Draws no press of its own: a phone's **More** sheet draws the press and closes before the window opens (finding
+   * 772). Drawn inside the sheet, this window opened over it and the sheet was still open after.
+   */
+  noPress?: boolean
+  /** With `noPress`: a new object opens the upload window, as this component's own press does. */
+  openAsk?: object | null
 }) {
   const { user } = useAuth()
   const narrow = useNarrowViewport640()
@@ -162,6 +171,11 @@ export function UploadDocument({
     }
   }
 
+  // Another press asked for the upload window (`noPress`).
+  useEffect(() => {
+    if (openAsk) setOpen(true)
+  }, [openAsk])
+
   // The tab's list asked for a document again: read its file and the Book, and open it at the marking.
   useEffect(() => {
     if (!reopen) return
@@ -211,9 +225,11 @@ export function UploadDocument({
 
   return (
     <>
-      <button type="button" style={{ ...(pressStyle ?? quiet), ...floor }} onClick={() => setOpen(true)}>
-        {UPLOAD_A_DOCUMENT_LABEL}
-      </button>
+      {noPress ? null : (
+        <button type="button" style={{ ...(pressStyle ?? quiet), ...floor }} onClick={() => setOpen(true)}>
+          {UPLOAD_A_DOCUMENT_LABEL}
+        </button>
+      )}
       {open ? (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 714, paddingTop: 'var(--app-top-chrome, 0px)' }} onClick={() => (keeping ? undefined : close())}>
           <div

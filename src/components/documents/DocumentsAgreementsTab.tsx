@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -82,7 +82,7 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
 import { PhoneSheet } from '../PhoneSheet'
-import { AGREEMENTS_PHONE_WORDS, agreementsFiltersLabel, agreementsFiltersName, agreementsFiltersOn, agreementsListLine } from '../../lib/documents/agreementsPhoneHeader'
+import { AGREEMENTS_PHONE_WORDS, AGREEMENTS_SHEET_BODY, agreementsFiltersLabel, agreementsFiltersName, agreementsFiltersOn, agreementsListLine } from '../../lib/documents/agreementsPhoneHeader'
 import { BY_ADDRESS_WORDS } from '../../lib/addresses/byAddress'
 import { FIND_BY_ADDRESS_WORDS } from '../../lib/documents/addressGather'
 import { useAddressSort } from '../../hooks/useAddressSort'
@@ -96,7 +96,7 @@ import { useDevelopmentNames } from '../../hooks/useDevelopmentNames'
 import { UploadDocument } from './UploadDocument'
 import { UploadedDocumentsList } from './UploadedDocumentsList'
 import type { FormTemplateRow } from '../../lib/forms/formTemplateRepo'
-import { canUploadDocuments } from '../../lib/documents/uploadFile'
+import { UPLOAD_A_DOCUMENT_LABEL, canUploadDocuments } from '../../lib/documents/uploadFile'
 import { EmptyState } from '../EmptyState'
 import JobContractModal from '../jobs/JobContractModal'
 import { buildJobContractRecordHtml } from '../jobs/JobContractRecordModal'
@@ -185,6 +185,24 @@ const addPress: CSSProperties = { ...documentsQuietButton, background: '#2563eb'
 /** Take back deletes a paper, so its words are red: the one press on a line that removes something. */
 const takeBackPress: CSSProperties = { ...documentsQuietButton, color: 'var(--text-red-700)' }
 
+/**
+ * A phone's sheet takes the cursor on its title as it opens, and hands it back to the press that opened it (finding
+ * 774: the cursor stood on the press behind an open sheet, and on no press after **Done**). The press is kept by
+ * hand in `opener`, never read from where the cursor is: a phone's Safari moves no cursor when a button is tapped,
+ * so the cursor may still be where the last sheet left it.
+ */
+function useSheetCursor(open: boolean, title: RefObject<HTMLElement | null>, opener: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    if (!open) return
+    // Read as the sheet opens: the press that opened this sheet, whatever opens next.
+    const back = opener.current
+    title.current?.focus()
+    return () => {
+      if (back?.isConnected) back.focus()
+    }
+  }, [open, title, opener])
+}
+
 function pickChipStyle(pressed: boolean, narrow: boolean): CSSProperties {
   const base: CSSProperties = { ...documentsQuietButton, borderRadius: 999, fontWeight: pressed ? 700 : 500, ...paperChipFloor(narrow) }
   return pressed ? { ...base, background: 'var(--bg-blue-tint)', border: '1px solid #3b82f6', color: 'var(--text-blue-700)' } : base
@@ -210,6 +228,14 @@ export function DocumentsAgreementsTab({
   const phoneHeader = narrow && !embedded
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  // A sheet takes the cursor as it opens, on its title, and hands it back to the press that opened it (finding 774).
+  const sheetOpener = useRef<HTMLElement | null>(null)
+  const filtersTitle = useRef<HTMLHeadingElement>(null)
+  const moreTitle = useRef<HTMLHeadingElement>(null)
+  useSheetCursor(phoneHeader && filtersOpen, filtersTitle, sheetOpener)
+  useSheetCursor(phoneHeader && moreOpen, moreTitle, sheetOpener)
+  /** A new object opens the upload window: a phone's **More** closes first, then asks (finding 772). */
+  const [uploadAsk, setUploadAsk] = useState<object | null>(null)
   /** Whose tab this is: the office acts on it, and an estimator reads it (punch list #403, call 8). */
   const reader = agreementsReader(role)
   const canAct = canActOnAgreements(role)
@@ -558,6 +584,11 @@ export function DocumentsAgreementsTab({
     </>
   )
   const filtersOn = agreementsFiltersOn({ kind, state, byAddress: addressSort.on })
+  /** Opens a phone's sheet and keeps the press that opened it, where the cursor goes back to. */
+  const openSheet = (press: HTMLElement, open: (on: boolean) => void) => {
+    sheetOpener.current = press
+    open(true)
+  }
   // *70 agreements · Sent and signed · Newest first*: what a phone's list shows, in words.
   const listLine = agreementsListLine({
     count: rows != null && rows.length > 0 ? (more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)) : '',
@@ -625,7 +656,7 @@ export function DocumentsAgreementsTab({
               aria-label="Find an agreement"
               style={{ flex: '1 1 auto', minWidth: 0, padding: '0.5rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', font: 'inherit', boxSizing: 'border-box', ...pressFloor }}
             />
-            <button type="button" aria-label={agreementsFiltersName(filtersOn)} aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto', fontWeight: filtersOn > 0 ? 700 : 500 }} onClick={() => setFiltersOpen(true)} data-testid="documents-agreements-filters">
+            <button type="button" aria-label={agreementsFiltersName(filtersOn)} aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto', fontWeight: filtersOn > 0 ? 700 : 500 }} onClick={(ev) => openSheet(ev.currentTarget, setFiltersOpen)} data-testid="documents-agreements-filters">
               {agreementsFiltersLabel(filtersOn)}
             </button>
           </div>
@@ -639,20 +670,20 @@ export function DocumentsAgreementsTab({
                 <SigningCodePress role={role} site={null} askSite bare short buttonStyle={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto' }} testId="agreements-signing-code" onChanged={retry} />
               </>
             ) : null}
-            <button type="button" aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: canAct ? '0 0 auto' : '1 1 auto' }} onClick={() => setMoreOpen(true)} data-testid="documents-agreements-more">
+            <button type="button" aria-haspopup="dialog" style={{ ...documentsQuietButton, ...pressFloor, flex: canAct ? '0 0 auto' : '1 1 auto' }} onClick={(ev) => openSheet(ev.currentTarget, setMoreOpen)} data-testid="documents-agreements-more">
               {AGREEMENTS_PHONE_WORDS.more}
             </button>
           </div>
           {/* Row 5: what the list shows, in words, with the way to change it. */}
           <p style={{ ...quiet, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', margin: 0 }} data-testid="documents-agreements-line">
             <span style={{ minWidth: 0 }}>{listLine}</span>
-            <button type="button" aria-haspopup="dialog" style={{ ...documentsLinkButton, ...pressFloor, flex: '0 0 auto' }} onClick={() => setFiltersOpen(true)}>
+            <button type="button" aria-haspopup="dialog" style={{ ...documentsLinkButton, ...pressFloor, flex: '0 0 auto' }} onClick={(ev) => openSheet(ev.currentTarget, setFiltersOpen)}>
               {AGREEMENTS_PHONE_WORDS.change}
             </button>
           </p>
           {filtersOpen ? (
-            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.sheetTitle} title={AGREEMENTS_PHONE_WORDS.sheetTitle} onClose={() => setFiltersOpen(false)} dataAttrs={{ 'data-agreements-filters': '' }}>
-              <div style={{ display: 'grid', gap: '0.75rem', padding: '0.25rem 0 0.5rem' }}>
+            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.sheetTitle} title={AGREEMENTS_PHONE_WORDS.sheetTitle} titleRef={filtersTitle} onClose={() => setFiltersOpen(false)} dataAttrs={{ 'data-agreements-filters': '' }}>
+              <div style={{ ...AGREEMENTS_SHEET_BODY, gap: '0.75rem' }} data-testid="documents-agreements-sheet-body">
                 {filters}
                 <button type="button" style={{ ...addPress, ...pressFloor }} onClick={() => setFiltersOpen(false)}>
                   {AGREEMENTS_PHONE_WORDS.done}
@@ -661,8 +692,8 @@ export function DocumentsAgreementsTab({
             </PhoneSheet>
           ) : null}
           {moreOpen ? (
-            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.moreTitle} title={AGREEMENTS_PHONE_WORDS.more} onClose={() => setMoreOpen(false)} dataAttrs={{ 'data-agreements-more': '' }}>
-              <div style={{ display: 'grid', gap: '0.5rem', padding: '0.25rem 0 0.5rem' }}>
+            <PhoneSheet label={AGREEMENTS_PHONE_WORDS.moreTitle} title={AGREEMENTS_PHONE_WORDS.more} titleRef={moreTitle} onClose={() => setMoreOpen(false)} dataAttrs={{ 'data-agreements-more': '' }}>
+              <div style={{ ...AGREEMENTS_SHEET_BODY, gap: '0.5rem' }} data-testid="documents-agreements-sheet-body">
                 {canAct ? (
                   <button
                     type="button"
@@ -677,18 +708,16 @@ export function DocumentsAgreementsTab({
                 ) : null}
                 {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
                 {canAct && canUploadDocuments(role) ? (
-                  <UploadDocument
-                    pressStyle={{ ...documentsQuietButton, textAlign: 'left', width: '100%' }}
-                    reopen={uploadReopen}
-                    onChanged={() => {
-                      retry()
-                      setUploadsVersion((n) => n + 1)
-                    }}
-                    onSend={(documentName) => {
+                  <button
+                    type="button"
+                    style={{ ...documentsQuietButton, ...pressFloor, textAlign: 'left' }}
+                    onClick={() => {
                       setMoreOpen(false)
-                      setSendStart({ documentName })
+                      setUploadAsk({})
                     }}
-                  />
+                  >
+                    {UPLOAD_A_DOCUMENT_LABEL}
+                  </button>
                 ) : null}
                 {onFindByAddress ? (
                   <button
@@ -714,6 +743,20 @@ export function DocumentsAgreementsTab({
                 </button>
               </div>
             </PhoneSheet>
+          ) : null}
+          {/* The upload window stands in the page, not in **More** (finding 772): the sheet closes on the press and
+              the window opens alone. It is also here when the list under asks for a kept document again. */}
+          {canAct && canUploadDocuments(role) ? (
+            <UploadDocument
+              noPress
+              openAsk={uploadAsk}
+              reopen={uploadReopen}
+              onChanged={() => {
+                retry()
+                setUploadsVersion((n) => n + 1)
+              }}
+              onSend={(documentName) => setSendStart({ documentName })}
+            />
           ) : null}
         </>
       ) : null}
