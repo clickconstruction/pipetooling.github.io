@@ -1408,16 +1408,16 @@ export default function People() {
     }
   }, [activeTab, isDev])
 
-  /** Contracts groups archived people at the bottom (v2.1409) and Offsets folds them into an Archived users section (v2.1669) — both need the archived-name set, which otherwise only loads for pay/hours/review surfaces. */
+  /** Contracts groups archived people at the bottom (v2.1409), Offsets folds them into an Archived users section (v2.1669) and so does Payroll → Balances (punch list #470) — all three need the archived-name set, which otherwise only loads for pay/hours/review surfaces. */
   useEffect(() => {
-    if ((activeTab === 'contracts' && canAccessContracts) || activeTab === 'offsets') {
+    if ((activeTab === 'contracts' && canAccessContracts) || activeTab === 'offsets' || (activeTab === 'pay_stubs' && payrollView === 'ledger')) {
       const t = setTimeout(() => {
         void loadRosterPeople()
       }, 80)
       return () => clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadRosterPeople is a stable page-level loader (same convention as the review-tab effect above)
-  }, [activeTab, canAccessContracts])
+  }, [activeTab, canAccessContracts, payrollView])
 
   // ---- Inline Team Summary callbacks (replace the old iframe postMessage handlers) ----
   //
