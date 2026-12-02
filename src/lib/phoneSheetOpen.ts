@@ -91,7 +91,9 @@ export type UpdatePillStand = 'bottom' | 'top' | 'wait'
  * free. The cost is the one a thread already has: with a window open on a phone, a new version is not told until it
  * closes.
  */
-export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; pageHeld?: boolean; held?: boolean }): UpdatePillStand {
+export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; pageHeld?: boolean; held?: boolean; signing?: boolean }): UpdatePillStand {
+  // A paper open to be signed (finding 836, `updatePillSigningHold.ts`): the pill waits on that page at every width.
+  if (input.signing && !input.held) return 'wait'
   if (input.windowOpen && !input.held) return 'wait'
   if (input.sheetOpen) return 'top'
   if (input.pageHeld && !input.held) return 'wait'
