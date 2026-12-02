@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-ins: a leader's standing ask to look in on a teammate (mock-up)</title>
+<style>
+/* A leader asks named people to check in on one teammate for a stretch of days. Every person, time, need and count is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1080px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+h3{margin:0 0 6px;font-size:15px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:10px;align-items:start}
+.ln{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #eef0f2}
+.ln:first-of-type{border-top:0}
+.ln .k{width:92px;flex:none;color:#5b6472;font-size:12.5px}
+.v{font-weight:700}
+.chg{font-weight:700;color:#1d4ed8;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.face{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;border-radius:999px;padding:2px 10px 2px 3px;background:#fff;font-size:12.5px;margin:0 4px 4px 0}
+.face i{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:10.5px;font-weight:700}
+.btn{border:1px solid #d1d5db;border-radius:7px;background:#fff;color:#1d4ed8;font-weight:600;font-size:13px;padding:6px 12px;font-family:inherit;cursor:pointer}
+.go{border:0;border-radius:7px;background:#15803d;color:#fff;font-weight:700;font-size:13px;padding:7px 14px;font-family:inherit;cursor:pointer}
+.blue{border:0;border-radius:7px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;padding:7px 14px;font-family:inherit;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.box{border:1px solid #d1d5db;border-radius:7px;padding:7px 9px;background:#fff;font:inherit;width:100%;min-height:54px;color:#111827}
+.slot{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eef0f2}
+.slot .t{width:74px;flex:none;font-weight:700}
+.ok{color:#15803d;font-weight:700}
+.wait{color:#b45309;font-weight:700}
+.seg{display:inline-flex;border:1px solid #d1d5db;border-radius:7px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;border-left:1px solid #d1d5db}
+.seg button:first-child{border-left:0}
+.seg button.on{background:#2563eb;color:#fff;font-weight:700}
+.phone{max-width:340px;border:1px solid #d1d5db;border-radius:22px;padding:16px 14px;background:#fff}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:16px 12px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
+.big.g{background:#15803d;color:#fff}
+.big.o{background:#fff;color:#1d4ed8;border:1px solid #d1d5db}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-top:1px solid #eef0f2;vertical-align:top}
+th{color:#5b6472;font-weight:600;font-size:12.5px;border-top:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.d-ok{background:#15803d}.d-self{background:#2563eb}.d-no{background:#e5e7eb;border:1px solid #9ca3af}.d-miss{background:#b45309}
+.need{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #eef0f2}
+.need:first-of-type{border-top:0}
+.need .r{margin-left:auto;color:#5b6472;white-space:nowrap;font-size:12.5px}
+.hide{display:none}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Check-ins: a leader's standing ask to look in on a teammate</h1>
+<p class="mu">Punch list #476. Every person, time, need and count on this page is made up.</p>
+
+<div class="note">
+<b>The ask in one line.</b> A leader who is away wants named people to look in on one teammate, a few times a day, for a stretch of days. He wants each of them to say they got it and what they will do. He wants to see, from afar, that it is happening and what the teammate needs.
+<p class="sm mu">The aim is that the teammate does not feel alone. So the mock-up counts <b>contact</b>, not calls, and it lets the teammate answer first.</p>
+</div>
+
+<h2>1 · The leader sends the ask</h2>
+<p class="mu">One window, from the top bar's ＋ Task, as a new kind beside a task. The values are pressed and changed in place.</p>
+<div class="cols">
+<div class="wh">
+  <h3>Ask for check-ins</h3>
+  <div class="ln"><span class="k">On</span><span><span class="face"><i style="background:#0f766e">TA</i>Tobin Arkwright</span><span class="sm mu">field lead</span></span></div>
+  <div class="ln"><span class="k">By</span><span>
+    <span class="face"><i style="background:#2563eb">MV</i>Marlo Venn</span>
+    <span class="face"><i style="background:#6d28d9">PC</i>Priya Castellan</span>
+    <span class="face"><i style="background:#b45309">JO</i>June Okafor</span></span></div>
+  <div class="ln"><span class="k">From</span><span><span class="chg">Mon, Dec 7</span> until <span class="chg">Fri, Dec 18</span>, on <span class="chg">work days</span></span></div>
+  <div class="ln"><span class="k">Each day</span><span><span class="chg">2</span> check-ins from each person</span></div>
+  <div class="ln"><span class="k">Spread</span><span><span class="chg">Spread them over the day</span><div class="sm mu">The app gives each person their own times, so Tobin hears from someone about every 90 minutes and never from three people at once.</div></span></div>
+  <div class="ln"><span class="k">Your words</span><span style="flex:1"><textarea class="box" style="min-height:84px" readonly>Tobin is carrying the field while I am away. Ask what he needs, or only keep him company. Tell me what you will do.</textarea></span></div>
+  <div class="row"><button class="go" type="button">Send to 3 people</button><span class="sm mu">Tobin is told too, in the same words.</span></div>
+</div>
+<div class="wh">
+  <h3>What the app works out</h3>
+  <div class="ln"><span class="k">A day</span><span><span class="v">6</span> check-ins, one about every <span class="v">90 minutes</span></span></div>
+  <div class="ln"><span class="k">Marlo</span><span><span class="v">8:00 AM</span> and <span class="v">12:30 PM</span></span></div>
+  <div class="ln"><span class="k">Priya</span><span><span class="v">9:30 AM</span> and <span class="v">2:00 PM</span></span></div>
+  <div class="ln"><span class="k">June</span><span><span class="v">11:00 AM</span> and <span class="v">3:30 PM</span></span></div>
+  <p class="sm mu" style="margin-top:10px">A person can move their own time. Nobody is marked late for a call made an hour either side.</p>
+</div>
+</div>
+
+<h2>2 · Each person says got it, and what they will do</h2>
+<p class="mu">The ask lands at the top of the Dashboard and on the phone. It stays there until it is answered.</p>
+<div class="wh" style="max-width:560px">
+  <h3>Hale asks you to check in on Tobin</h3>
+  <p>"Tobin is carrying the field while I am away. Ask what he needs, or only keep him company. Tell me what you will do."</p>
+  <p class="sm mu">Mon, Dec 7 until Fri, Dec 18 · 2 a day · your times are 9:30 AM and 2:00 PM</p>
+  <p style="margin-top:10px"><b>What will you do?</b></p>
+  <textarea class="box" id="plan" placeholder="I will call him before the crews roll out and again after lunch."></textarea>
+  <div class="row"><button class="go" type="button" id="gotit">Got it</button><span class="sm mu" id="gotmsg">Hale sees your answer beside your name.</span></div>
+</div>
+
+<h2>3 · A check-in is one press</h2>
+<p class="mu">At each of their times a person gets a reminder that opens here. A call from the app's phone line to Tobin could fill it in by itself.</p>
+<div class="cols">
+<div class="wh">
+  <h3>Check in on Tobin · 9:30 AM</h3>
+  <div class="row"><button class="btn" type="button">Call Tobin</button><button class="btn" type="button">Text Tobin</button></div>
+  <p style="margin-top:12px"><b>How did you reach him?</b></p>
+  <div class="seg" id="how"><button type="button" class="on">Called</button><button type="button">Texted</button><button type="button">In person</button><button type="button">No answer</button></div>
+  <p style="margin-top:12px"><b>Does he need anything?</b></p>
+  <div class="seg" id="needs"><button type="button" class="on">Nothing, only support</button><button type="button">Yes</button></div>
+  <div id="needbox" class="hide" style="margin-top:10px">
+    <textarea class="box">Two more press fittings boxes at the Alder Street job by Thursday.</textarea>
+    <div class="ln"><span class="k">Who owns it</span><span><span class="chg">June Okafor</span></span></div>
+    <div class="ln"><span class="k">Due by</span><span><span class="chg">Thu, Dec 10</span></span></div>
+    <p class="sm mu">The need becomes a task for its owner. It stays on the leader's page until it is marked done.</p>
+  </div>
+  <div class="row"><button class="go" type="button" id="logbtn">Log the check-in</button></div>
+</div>
+<div class="wh">
+  <h3>Your check-ins today</h3>
+  <div class="slot"><span class="t">9:30 AM</span><span class="ok">Called, 9:41 AM</span><span class="sm mu">Nothing needed</span></div>
+  <div class="slot"><span class="t">2:00 PM</span><span class="wait">Not yet</span><span class="sm mu">A reminder comes at 2:00 PM</span></div>
+  <p class="sm mu" style="margin-top:10px">A reminder goes to a person at their time, and once more an hour later. Nobody else is told on the first miss.</p>
+</div>
+</div>
+
+<h2>4 · Tobin can answer first</h2>
+<p class="mu">Six calls a day land on a person who is working. So he gets one press of his own. When he has pressed it, the next check-in is counted as made, and that caller is told there is no need to ring.</p>
+<div class="cols">
+<div class="phone">
+  <div class="sm mu">Tobin's phone · 10:52 AM</div>
+  <h3 style="margin-top:6px">The office is checking in on you</h3>
+  <p class="sm">Marlo, Priya and June look in through the day while Hale is away. Next: June, about 11:00 AM.</p>
+  <button class="big g" type="button" id="allgood">All good, nothing needed</button>
+  <button class="big o" type="button" id="ineed">I need something</button>
+  <div id="ineedbox" class="hide" style="margin-top:10px"><textarea class="box" placeholder="What do you need?"></textarea><div class="row"><button class="blue" type="button">Send to the office</button></div></div>
+  <p class="sm mu" id="tobmsg" style="margin-top:10px">Pressing either one takes the place of the next call.</p>
+</div>
+<div class="wh">
+  <h3>What the caller sees</h3>
+  <div class="slot"><span class="t">11:00 AM</span><span class="ok" style="color:#1d4ed8">Tobin answered first, 10:52 AM</span></div>
+  <p>"All good, nothing needed."</p>
+  <p class="sm mu">June's 11:00 AM check-in is counted. June can still call.</p>
+</div>
+</div>
+
+<h2>5 · The leader sees a day at a time</h2>
+<p class="mu">One page, read from afar. Who checked in, how, and what is open. No figure here is a score of a person.</p>
+<div class="wh">
+  <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0">Check-ins on Tobin · Wed, Dec 9</h3><span class="sm mu" style="margin-left:auto"><span class="v">5</span> of <span class="v">6</span> made · <span class="v">2</span> needs open</span></div>
+  <div class="wrap"><table style="margin-top:8px">
+    <tr><th>Person</th><th>First</th><th>Second</th><th>Their answer to the ask</th></tr>
+    <tr><td><b>Marlo Venn</b></td><td><span class="dot d-ok"></span>Called, 8:06 AM</td><td><span class="dot d-ok"></span>Texted, 12:40 PM</td><td>"I will call before the crews roll out and text at lunch."</td></tr>
+    <tr><td><b>Priya Castellan</b></td><td><span class="dot d-ok"></span>Called, 9:41 AM</td><td><span class="dot d-no"></span>2:00 PM, not yet</td><td>"Morning and after lunch, and I will take his supply runs."</td></tr>
+    <tr><td><b>June Okafor</b></td><td><span class="dot d-self"></span>Tobin answered first, 10:52 AM</td><td><span class="dot d-ok"></span>Called, 3:22 PM</td><td><span class="wait">Has not answered the ask</span> <button class="btn" type="button" style="padding:2px 8px;font-size:12px">Ask again</button></td></tr>
+  </table></div>
+  <p class="sm mu"><span class="dot d-ok"></span>made <span class="dot d-self" style="margin-left:10px"></span>Tobin answered first <span class="dot d-no" style="margin-left:10px"></span>not yet <span class="dot d-miss" style="margin-left:10px"></span>missed</p>
+  <h3 style="margin-top:14px">What Tobin needs</h3>
+  <div class="need"><span><b>Two more press fittings boxes at the Alder Street job</b><div class="sm mu">Said to Priya, Wed 9:41 AM</div></span><span class="r">June Okafor · due Thu</span></div>
+  <div class="need"><span><b>A second hand on the Birchfield rough-in Friday</b><div class="sm mu">Sent by Tobin, Tue 4:15 PM</div></span><span class="r">Marlo Venn · due Fri</span></div>
+  <div class="need"><span class="mu"><s>The inspection at Corran Lane moved to the afternoon</s><div class="sm">Done by Marlo, Tue 1:05 PM</div></span><span class="r">closed</span></div>
+  <div class="row"><button class="btn" type="button">‹ Tue, Dec 8</button><button class="btn" type="button">Thu, Dec 10 ›</button><button class="btn" type="button">End the ask early</button></div>
+</div>
+
+<h2>What this page does not draw</h2>
+<p class="mu">A ranking of the three people, a count against a person's name on their HR file, or a recording of a call. The card says why.</p>
+
+</div></div>
+<script>
+(function () {
+  function seg(id, onPick) {
+    var el = document.getElementById(id)
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return
+      Array.prototype.forEach.call(el.children, function (c) { c.classList.toggle('on', c === b) })
+      if (onPick) onPick(b.textContent)
+    })
+  }
+  seg('how')
+  seg('needs', function (t) { document.getElementById('needbox').classList.toggle('hide', t !== 'Yes') })
+  document.getElementById('gotit').addEventListener('click', function () {
+    var said = document.getElementById('plan').value.trim()
+    document.getElementById('gotmsg').textContent = said ? 'Got it. Hale sees: "' + said + '"' : 'Say what you will do first. One line is enough.'
+  })
+  document.getElementById('logbtn').addEventListener('click', function () { this.textContent = 'Logged, 9:41 AM'; this.disabled = true })
+  document.getElementById('allgood').addEventListener('click', function () { document.getElementById('tobmsg').textContent = 'Sent, 10:52 AM. June is told there is no need to ring at 11:00.' })
+  document.getElementById('ineed').addEventListener('click', function () { document.getElementById('ineedbox').classList.remove('hide') })
+})()
+</script>
+</body>
+</html>
