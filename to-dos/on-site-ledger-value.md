@@ -2,17 +2,17 @@
 name: "Materials on site: a Ledger value beside Worth, site prices for the office alone, and a paper that shows our price"
 number: 461
 group: ready
-status: asked 2026-11-30 · step 1 shipped as v2.9127, its migration pushed 2026-12-02 · step 2's calls were decided 2026-12-02 and it is not started
+status: asked 2026-11-30 · step 1 shipped as v2.9127, its migration pushed 2026-12-02 · step 2, the paper, built as v2.9209 · its live look owed
 summary: >
   A site's Worth is what the material in its cages and boxes cost, at the price of one for each
   row. The office asked for a second figure beside it, the Ledger value: Worth times a number the
   company sets for the site, with the reason for it written down. It also asked that the
   client-side login read no site price, and for a paper that could show the figure to a customer.
-  Step 1, the tile and the access change, is shipped. Step 2, the paper, is drawn only in words.
+  Step 1, the tile and the access change, is shipped. Step 2, the paper, is built.
   Its calls were decided 2026-12-02: a paper a customer sees shows our price alone.
-next: Step 2, the paper. Each part with its count and our price, adding up to the Ledger value, and nothing on it that reads as cost.
+next: The live look of step 2 on a ZZ Test site, then the owner's own look at a printed paper.
 ask: owner · look · Calls 4 and 5 were read from your words of 2026-12-02 by the managing session of run 17. Say so if one should go the other way.
-size: M as two steps (S · M); left: the paper (M)
+size: M as two steps (S · M); left: none to build
 blocker: none
 opinion: build step 2 as decided — a list of parts at our price. Name the figure our price on the paper, and write nothing on it that says what the material cost.
 ---
@@ -59,7 +59,7 @@ All of it shipped with v2.9127.
 4. Open the PR. `check:calls-ahead` will label it *push right after the merge*. Arm it only with the person who pushes at hand.
 5. After the push, write the page's `Applied` line, then regenerate the types in a PR of their own and drop the cast in `siteLedgerValueIo.ts`.
 
-**Step 2, a paper that shows our price (M, not started).** The material location report on the Development page prints every cage and box by job, by location or by part, with no money. The paper asked for is a second version of it: each part with its count and our price for it, adding up to the Ledger value. Its calls were decided 2026-12-02, under *Calls*: the paper shows our price alone, and the price of one is left off it.
+**Step 2, a paper that shows our price (M, built as v2.9209).** The material location report on the Development page prints every cage and box by job, by location or by part, with no money. The paper asked for is a second version of it: each part with its count and our price for it, adding up to the Ledger value. Its calls were decided 2026-12-02, under *Calls*: the paper shows our price alone, and the price of one is left off it.
 
 ## Calls
 
@@ -73,6 +73,7 @@ All of it shipped with v2.9127.
    So a paper a customer sees shows our price alone. The price of one, where it came from and the multiplier are left off it. The figure is still named for what it is, our price, never a name that reads as cost or as worth.
 4. **One number, or named parts.** The multiplier is one number and a reason in words. The pick offered was named parts, each with a record behind it. *Read from the owner's words by the managing session of run 17 on 2026-12-02, and told to the owner: nothing but our price reaches a customer's paper, so no named parts are printed on one. The multiplier stays one number and its reason, as step 1 ships it, and no parts are built.*
 5. **Where a typed price came from.** The pricing window keeps who typed a price and the day, and offers no field for the invoice, the quote or the web listing it was read from. The column is there: `on_site_prices.source_words` holds a bill's supply house today. *Read the same way on 2026-12-02: a typed price may carry one line of source words for the office's own record, in the pricing window and on the office's screen. It is never printed on a paper a customer sees.*
+6. **Where the paper opens from.** The Development page's report reads its own rows and never the price store, and a paper that must add up to the tile has to be fed by the tile's own read. The pick put to the owner was a press on the site's screen, Jobs → Materials → the site, beside **Print the material location report**, for the readers of the money alone. **Decided 2026-12-02, relayed by the managing session of run 18, in the owner's words on that sheet:** *"every other A call is correct"*. So the pick stands, and step 2 is built that way.
 
 ## How to verify
 

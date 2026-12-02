@@ -71,8 +71,10 @@ export function OnBreakRow({
   disabled: boolean
   /** Back to work is being sent. */
   busy: boolean
-  onBack: () => void
-  onClockIn: () => void
+  /** Left out where another press on the screen is Back to work: the phone's bar on Job Mode. */
+  onBack?: () => void
+  /** Left out where the screen has its own way to clock in on something else: Job Mode's day press. */
+  onClockIn?: () => void
   onDone: () => void
   /** The bar's own doors beside Clock In, drawn after the presses. */
   trailing?: ReactNode
@@ -94,28 +96,34 @@ export function OnBreakRow({
       <p role="status" style={{ margin: 0, fontSize: '0.9375rem', fontVariantNumeric: 'tabular-nums', color: 'var(--text-700)' }}>
         <ValueSentence text={onBreakLine(brk, nowMs)} />
       </p>
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.5rem', flexWrap: 'wrap', width: '100%' }}>
-        <button
-          type="button"
-          data-clock-back-to-work
-          onClick={onBack}
-          disabled={disabled}
-          title={brk.about ? `Clock in again on ${brk.about}` : 'Clock in again on what you left'}
-          style={{ ...press, flex: '1 1 200px', overflow: 'hidden', textOverflow: 'ellipsis', border: '2px solid #15803d', background: '#15803d', color: 'white' }}
-        >
-          {busy ? BACK_TO_WORK_BUSY_LABEL : compact ? BACK_TO_WORK_LABEL : backToWorkLabel(brk)}
-        </button>
-        <button
-          type="button"
-          onClick={onClockIn}
-          disabled={disabled}
-          title={BREAK_CLOCK_IN_TITLE}
-          style={{ ...press, flex: '0 1 auto', border: '2px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)' }}
-        >
-          {BREAK_CLOCK_IN_LABEL}
-        </button>
-        {trailing}
-      </div>
+      {onBack || onClockIn || trailing ? (
+        <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.5rem', flexWrap: 'wrap', width: '100%' }}>
+          {onBack ? (
+            <button
+              type="button"
+              data-clock-back-to-work
+              onClick={onBack}
+              disabled={disabled}
+              title={brk.about ? `Clock in again on ${brk.about}` : 'Clock in again on what you left'}
+              style={{ ...press, flex: '1 1 200px', overflow: 'hidden', textOverflow: 'ellipsis', border: '2px solid #15803d', background: '#15803d', color: 'white' }}
+            >
+              {busy ? BACK_TO_WORK_BUSY_LABEL : compact ? BACK_TO_WORK_LABEL : backToWorkLabel(brk)}
+            </button>
+          ) : null}
+          {onClockIn ? (
+            <button
+              type="button"
+              onClick={onClockIn}
+              disabled={disabled}
+              title={BREAK_CLOCK_IN_TITLE}
+              style={{ ...press, flex: '0 1 auto', border: '2px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)' }}
+            >
+              {BREAK_CLOCK_IN_LABEL}
+            </button>
+          ) : null}
+          {trailing}
+        </div>
+      ) : null}
       <div>
         <button
           type="button"

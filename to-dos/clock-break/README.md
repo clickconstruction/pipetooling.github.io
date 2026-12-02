@@ -2,7 +2,7 @@
 name: "The clock: a break in one press"
 number: 473
 group: ready
-status: asked 2026-12-02 by an estimator · the clock read in the code and two ways drawn the same day · the person decided every call that day · the card and the mock-up written · nothing built
+status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · steps 2 and 4 not built · the live looks of steps 1 and 3 owed
 summary: >
   An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
   clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
@@ -11,9 +11,9 @@ summary: >
   the clock, so it is not paid, and nothing new is stored: a break is the gap between two sessions.
   It needs no database change. People → Hours and My time then draw any gap between two sessions
   of a day as one quiet line.
-next: Step 1. The kernel and the Break and Back to work presses on the Dashboard clock bar, once punch list #469's step 2 has left `ClockInOutButton.tsx`.
-size: M as a train of four (M · S · S · S)
-blocker: Nothing. Step 1 waits only for #469's step 2 to merge, since both edit the clock button's file.
+next: Step 2, the gap line on People → Hours and My time. Then step 4, Done for the day opening the day's list of bids.
+size: M as a train of four (M · S · S · S); left: two (S · S)
+blocker: Nothing for step 2. Its My time mount is settled by message with the thread that holds punch list #469's files before it is written.
 opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
 ---
 
@@ -109,12 +109,19 @@ Each was put with a pick marked. The answers:
 
 | Step | What | Size |
 |---|---|---|
-| 1 | **The kernel and the bar.** `clockBreak.ts` with tests. **Break** beside Clock Out in both layouts of the Dashboard bar, and the *On a break* state with **Back to work**, **Clock In…** and *Done for the day*. A render test of the two presses. The clock guides say it. Client only. | M |
+| 1 — **done, v2.9178** | **The kernel and the bar.** `clockBreak.ts` with tests. **Break** beside Clock Out in both layouts of the Dashboard bar, and the *On a break* state with **Back to work**, **Clock In…** and *Done for the day*. A render test of the two presses. The clock guides say it. Client only. | M |
 | 2 | **The gap line.** A kernel for the gaps of a day, with tests. The line on People → Hours and on My time. Drawn for any gap of a minute or more between two sessions of one person's day, and never for a change of focus. Settled first with whoever holds #469's files. | S |
-| 3 | **Job Mode.** Break beside its quiet Clock out, on the card and in the phone's press row, through the same kernel. | S |
+| 3 — **done, v2.9203** | **Job Mode.** Break beside its quiet Clock out, on the card and in the phone's press row, through the same kernel. The card also draws the break in hand, since the clock bar is out of sight there. | S |
 | 4 | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review, so a day that ends on a break keeps none. Punch list #469's step 3 gives a person the day's list on My time, to keep or fix with no clock out, and `save_my_bid_day` takes today and yesterday. So this step is small: *Done for the day* opens that list for a person who has one. It waits for #469's step 3. | S |
 
 Each step is one pull request with its release note, its fragment and its guide.
+
+## Left to do
+
+- **Step 2, the gap line.** Not built. The files, as settled with the thread on punch list #469 on 2026-12-02: `ClockSessionsTable.tsx` and `PeopleHoursSessions.tsx` are free. On My time, `MyTimeDayTimelineBody.tsx` already draws a strip between two sessions (*Off clock*), so read it first: it may be the place.
+- **Step 4, Done for the day.** Not built. `MyTimeBidDay.tsx`, `useClockOutBidDay` and `saveMyBidDay` are on main since v2.9165, so it no longer waits.
+- **The live look of step 1** (v2.9178) and **of step 3** (v2.9203). Each is in its fragment under *The look owed*, on a ZZ Test person with the live-write slot.
+- **What step 3 chose that the card did not say.** On Job Mode, Back to work is in a band under the card's header at a desk and on the bar's small row on a phone. Break is not offered there on the way to a job. A phone bar of six presses keeps two rows.
 
 ## How to verify
 

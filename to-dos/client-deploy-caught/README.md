@@ -12,7 +12,6 @@ summary: >
   a PR fails on it, makes a failed deploy on main reach a person or a session, and gives a way to
   read which commit is live. Step 1 measures what a build would add to the merge queue.
 next: Step 2, the deploy's checks as one script. Step 3 waits on call 1, which now has step 1's numbers under it.
-ask: owner · decide · Four picks are on the card's table. Who is told when a deploy on main fails, and how?
 size: M as a train of six (XS · S · S · S · S · XS); left: steps 2 to 6
 blocker: Step 1 is made. Step 2 has none. Step 3 waits on call 1. Step 4 waits on calls 2 and 3. Step 5 waits on call 4.
 opinion: build — twenty-nine merges went unseen on the live site for two hours, and the same hole is open for any change to the page's shell
@@ -84,7 +83,7 @@ Times are UTC and were read on GitHub that night.
    thread which merges a client change reads the deploy, by step 5's check, and not the merge
    alone.
 
-## The calls left open
+## The four calls as they were asked, all answered
 
 | # | Question | Your pick | The other way |
 | --- | --- | --- | --- |
@@ -92,6 +91,21 @@ Times are UTC and were read on GitHub that night.
 | 2 | Who is told when a deploy on `main` fails? | **One GitHub issue,** opened by the failed run and closed by the next green one. A session reads it with `gh`, and a person gets GitHub's own mail. | A push to the devs' phones from the app. Faster to a person, and it needs a function and a secret in the workflow. |
 | 3 | Does a failed deploy stop the merge queue? | **No.** The issue says how many merges wait. A stop would hold every thread for one red run. | Yes. Nothing more piles up behind a broken deploy. |
 | 4 | How is the live commit read? | **A small file beside the page,** with the commit and the time. | From the file names in the live `sw.js`. It changes nothing in the build, and it names no commit. |
+
+## The owner's answers, 2026-12-02 (UTC)
+
+The managing session of run 18 put the card's four calls to the owner, each with its pick. The owner's words are quoted as that session relayed them:
+
+> e. all your picks
+
+So all four picks stand.
+
+1. **The build runs on the merge queue's build alone.** The pick was made on the condition that step 1 says it adds little. *Step 1's measurement*, below, says it stands on its numbers.
+2. **One GitHub issue tells of a failed deploy.** A failed deploy opens it and the next green one closes it.
+3. **A failed deploy does not stop the merge queue.**
+4. **The live commit is read from a small file beside the page,** with the commit and the time.
+
+Steps 3, 4 and 5 wait on no call now.
 
 ## Step 1's measurement, made 2026-12-02 (UTC)
 

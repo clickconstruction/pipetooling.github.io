@@ -212,7 +212,7 @@ export type LienBoardBinPress = { label: string; onPress: () => void; title?: st
 
 const LINE_DOOR: CSSProperties = { border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', borderRadius: 3 }
 
-function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press, onFootDoor }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onFootDoor?: (key: LienBoardBinKey) => void; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
+function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press, onFootDoor, footDoorKeys }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onFootDoor?: (key: LienBoardBinKey) => void; footDoorKeys?: ReadonlyArray<LienBoardBinKey>; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
   // What the bin counts is what can move (v2.7783): a held paper stands here with its mark and is left out, so the count is the press's own number.
   const n = lienBoardBinCount(bin)
   const all = bin.chips.length
@@ -223,7 +223,7 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
   const edge = Boolean(act && !act.dead && !act.quiet)
   // A bin with no paper and no press folds to one quiet line.
   // A door on the bin's line (v2.9159, *Show all ›* on Lien released) keeps the bin open, so an empty bin's door can be reached.
-  const footDoor = bin.footDoor && onFootDoor ? bin.footDoor : null
+  const footDoor = bin.footDoor && onFootDoor && (!footDoorKeys || footDoorKeys.includes(bin.key)) ? bin.footDoor : null
   const folded = all === 0 && !act && !footDoor
   // A folded bin's name and count go quiet with its edge (v2.7845), from the one flag, so the dashed edge and the grey name cannot disagree.
   const quiet = folded ? LIEN_BOARD_QUIET_HEAD : null
@@ -464,6 +464,7 @@ export default function LienBoard({
   underAffidavits,
   binPress,
   onFootDoor,
+  footDoorKeys,
   onLayout,
   cardFor,
   prints,
@@ -494,6 +495,8 @@ export default function LienBoard({
   binPress?: Partial<Record<LienBoardBinKey, LienBoardBinPress>>
   /** The door at the end of a bin's line (v2.9159): *Show all ›* on *Lien released*. Absent, no bin draws one. */
   onFootDoor?: (key: LienBoardBinKey) => void
+  /** The bins whose line's door this caller can open (v2.9201). Absent, every bin with a door. A bin left out draws its line with no door. */
+  footDoorKeys?: ReadonlyArray<LienBoardBinKey>
   /** Told when the columns stack or stand side by side, so the desk can make To do one page while the Board is taller than the screen. */
   onLayout?: (stacked: boolean) => void
   /** What a chip says when it is pointed at (v2.7381): the job and where its paper stands. Absent, a chip keeps the browser's one-line tip. */
@@ -665,12 +668,12 @@ export default function LienBoard({
           <h3 style={{ margin: 0, flex: '1 1 auto', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: LIEN_BOARD_COLUMN_HEAD_COLOR }}>{title}</h3>
         </div>
         <div data-lien-board-flow={kind} style={{ display: 'grid', gap: 22 }}>
-          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} />)}
+          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} footDoorKeys={footDoorKeys} />)}
         </div>
         {/* The closed end, at the foot and apart from the flow: no arrow runs into it. */}
         {closed.length > 0 ? (
           <div data-lien-board-closed={kind} style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} />)}
+            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} footDoorKeys={footDoorKeys} />)}
           </div>
         ) : null}
         {under}

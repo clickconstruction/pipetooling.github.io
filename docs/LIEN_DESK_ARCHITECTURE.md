@@ -250,6 +250,11 @@ last_updated: 2026-12-02
 > Since v2.9180 (finding 776) the card a chip shows names the year of any day that is not this year too (`dayYear` in [`lienBoardChipCard.ts`](../src/lib/jobs/lienBoardChipCard.ts)).
 > Since v2.9156 that line ends with counsel's count when it is none too, *· counsel is due on none* (finding 766), and a paid lien with a written request on its Payoffs row (`askedYmd`) carries `releaseDueYmd` and `releaseDaysLeft` from `releaseDue` in `lienPayoffCard.ts`: `paidLienNote` writes the chip's words, the chip takes the day with `releaseDay`, its card says *Release due*, and `toRelease` counts by Payoffs' stop `release`, never by the chip's words.
 > Since v2.9159 `lienFlowOf` takes `keepAll` and answers `releasedAll` and `releasedDoor` (`LIEN_RELEASED_DOOR_WORDS`), `buildLienBoard` puts the door on the released bin as `footDoor`, `LienBoard` draws it at the end of the bin's line (`data-lien-board-bin-foot-door`, `onFootDoor`) and keeps a bin with a door open when it holds no chip, and `LienDeskPage` holds `releasedAll` and hands `LienDesk` `onToggleReleasedAll`.
+> Since v2.9201 a lien past its suit day is answered (punch list #472 step 7): the answer is `fields.lapsedAnswer` on the affidavit row, `{ answer, by, name, at }` with `answer` one of `suit_filed`, `released` and `let_lapse` (`lienLapsedAnswer.ts`, no migration).
+> `lienFlowOf` reads it: an answered lien leaves `lapsed` and stands in `lapsedAnswered` for ninety days from its answer (`LAPSED_ANSWER_KEEP_DAYS`), with `lapsedFoot` and `lapsedDoor` for the line under the closed end.
+> A lapsed chip's destination is `{ kind: 'lapsed', jobId, affidavitId }`, and `LienDesk` holds `lapsedWalk` and draws `LienLapsedWindow`, which walks liens by affidavit as `LienClosedWindow` walks papers by job.
+> `keepLapsedAnswer` (`lienLapsedAnswerIo.ts`) reads the row's `fields` fresh before it writes, so a fact kept on the lien in between is not taken off, and refuses a row that is gone, voided or not an affidavit.
+> `lienBoardBinsShown` draws a closed end that holds no chip while its line has a door, and `LienBoard` takes `footDoorKeys`, the bins whose door the caller can open.
 > `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
 > `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
 > with `liens` absent none of the three is drawn.
@@ -731,7 +736,11 @@ last_updated: 2026-12-02
 > The stamp is two `ChangeableValue`s, and each Keep is one update of the release row through `keepReleaseStamp`.
 > A saved release prints from its own saved fields, and a lien with a release draws no save press.
 > Since v2.9179 `releasePaymentDayCheck` in `lienReleaseOfRecord.ts` holds the three presses of a release not yet saved while the payment date is cleared or still to come (`payDayMissing`, `payDayFuture`), with the reason under the date (`data-lien-release-day-why`), and a saved release's two presses are left alone.
-> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508 and 22 since v2.9179.
+> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179 and 25 since v2.9190.
+> **v2.9190 (a door names its lien, findings 808 and 813):** `pickReleaseTarget` takes a third value, the lien the door named, read after the lien the tab holds and before the rule.
+> The doors are a lien's row in Payoffs and a release's line on the day's run: each `onOpenRelease` hands the job and its `affidavitId`, `LienDeskPage` keeps it as `releaseLienId` on the window it opens, and `LienInstrumentsModal` hands it to `LienFilingTabs`.
+> The tab holds the lien it stands on: an effect writes the picked lien's id into `releaseTargetId`, so a release the county has just recorded no longer hands the tab to the job's other lien.
+> A door that names no lien (the Accounts Receivable chip, a deep link, the head's step) leaves the rule to pick, as before.
 > **v2.8510 (one check over many bills, piece 3):** `PayoffsWindow` holds `checkKey`, and a place whose liened jobs still have an open bill hands `PlaceCard` an `onCheck`, the press *One check for this place ›*.
 > [`LienPayoffCheck`](../src/components/jobs/LienPayoffCheck.tsx) then stands in for the list, with three inputs for the check, a `ChangeableValue` for what each bill gets, three totals, the sentence and the batch press.
 > Its rule is [`lienPayoffCheck.ts`](../src/lib/jobs/lienPayoffCheck.ts), whose `checkBills`, `spreadCheck` and `checkPlan` are held by 14 tests.
