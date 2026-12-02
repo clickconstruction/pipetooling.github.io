@@ -2,7 +2,7 @@
 name: "Pay: three things the looks found and nobody built (a settled row that will not go, a Delete that asks nothing, a date's words with no year)"
 number: 481
 group: ready
-status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built · step 1 merged (v2.9185) · steps 2 and 3 open, not merged · none walked on the live site
+status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built · steps 1 and 2 merged (v2.9185, v2.9198) · step 3 in the merge queue, not merged · the looks on the live site not all made
 summary: >
   A walker made hours, a pay report and a part payment for a ZZ Test person, then deleted all
   three. It found three things. The person keeps a Settle up row that reads settled, with a dash
@@ -10,10 +10,10 @@ summary: >
   nothing. And when a day is too early, the field says to pick a day or later and names no year.
   Each was checked against the code. The first two are small and client only. The third is the
   sentence of a shared field that every date value in place across the app reads.
-next: The merges of PR #10682 and PR #10685. Then the three redeploys step 3 owes (`customer-portal`, `submit-portal-request`, `dev-mcp`), and the three looks under How to verify.
-size: S as a train of three (XS · S · S); left: two merges, three redeploys and the looks (XS)
-blocker: Nothing waits on a person's word. Steps 2 and 3 are open PRs. Step 3 owes three redeploys once it merges.
-opinion: build — every step is built and both calls are answered. What is left is two merges, three redeploys and the looks.
+next: The merge of PR #10685. Then the three redeploys step 3 owes (`customer-portal`, `submit-portal-request`, `dev-mcp`), and the three looks under How to verify.
+size: S as a train of three (XS · S · S); left: one merge, three redeploys and the looks (XS)
+blocker: Nothing waits on a person's word. Step 3 is an open PR in the merge queue. It owes three redeploys once it merges.
+opinion: build — every step is built and both calls are answered. What is left is one merge, three redeploys and the looks.
 mockup: not required — a confirm window of the house shape, a row that is no longer drawn, and one sentence.
 ---
 
@@ -72,10 +72,16 @@ None. Both calls were answered on 2026-12-02 (UTC). They are under *The owner's 
 Written on 2026-12-02 (UTC).
 
 - **Step 1, finding 807: built.** v2.9185, PR #10659, merged on 2026-12-02 (UTC). A payment's **Delete** opens a confirm window whose button says **Delete payment**. Its words name the amount, the day paid, the person and the week. Nothing is deleted before the press. Held by a kernel test and a render test of the real tab. Not yet walked on the live site: the check under *How to verify* is still to do.
-- **Step 2, finding 805: built.** v2.9198, PR #10682, open and not merged. `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. Not walked on the live site.
-- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, open and not merged. The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. Not walked on the live site.
+- **Step 2, finding 805: built.** v2.9198, PR #10682, merged on 2026-12-02 (UTC). `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. A walker saw the row once more on the live site before this was live. The look after it is still to do.
+- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, in the merge queue when this was written, not merged. The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. Not walked on the live site.
 - **Step 3 owes three redeploys** once it merges: `customer-portal`, `submit-portal-request` and `dev-mcp`. The kernel is copied into the edge functions, so their copy changes. What they do does not change.
-- **Left:** the two merges, the three redeploys, and the three looks under *How to verify*.
+- **Left:** the one merge, the three redeploys, and the looks under *How to verify*.
+
+### More from run 18's looks on Pay
+
+- **Finding 845: built.** v2.9241, PR #10723, in the merge queue when this was written. On a phone, the five icon presses on Offsets and a payment's **Delete** take the 44 px floor. A desk takes none.
+- **Finding 847: read, nothing built.** A walker saw a count of weeks unreported that did not change after a charge. Read in the code: a charge never enters that count. The likely cause is that Balances keeps one scan a person and does not drop it when the pay reports change. A walker's look is asked first. The mend, if the look agrees, drops the scan when the pay reports change.
+- **Finding 854: mended.** One test of step 1 pressed **Delete** before the payment's window had drawn, and it dropped PRs from the merge queue. PR #10737 makes it wait for the window. Tests only.
 
 ## The owner's answers, 2026-12-02 (UTC)
 

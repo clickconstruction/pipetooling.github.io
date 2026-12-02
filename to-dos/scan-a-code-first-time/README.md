@@ -2,7 +2,7 @@
 name: "Scanning a signing code for the first time: no sign-in page, no blank page, a smaller code with the logo, contact asked after reading, and the office's number on a dead link"
 number: 471
 group: ready
-status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · the owner said yes to every pick on 2026-12-02 · steps 1 to 4 are on main and on prod since 2026-12-02 (v2.9154, v2.9162, v2.9176, v2.9182, and v2.9171 for finding 798), with the four functions deployed · step 5's docs written · the looks on the live site not made yet
+status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · the owner said yes to every pick on 2026-12-02 · steps 1 to 4 are on main and on prod since 2026-12-02 (v2.9154, v2.9162, v2.9176, v2.9182, and v2.9171 for finding 798), with the four functions deployed · step 5's docs merged · a walker's looks on the live site made and passed 2026-12-02 · what only the owner's own phone can prove is left
 summary: >
   Five things about one moment: a person scans a signing code for the first time. Two are faults the
   owner hit. A phone that opened the site before lands on the sign-in page on the first scan, because
@@ -14,10 +14,10 @@ summary: >
   mend, in the client alone. Step 2 prints an address that older kept copies already pass to the
   network, which is the only mend that reaches a sheet already hung and a phone already holding an
   old copy.
-next: The looks on the live site. The signing road on a new code, Call the office on an ended code and a dead link, and finding 798. Then the card is retired.
+next: The owner's own scan, under *What only the owner's own phone and camera can prove*. Then the card is retired.
 ask: owner · look · Scan a new signing code with your own phone's camera, on a screen and on a printed sheet, once step 2 is deployed. Does it open on the first scan?
-size: M as a train of five (S · M · M · S · XS); left: the looks and the close
-blocker: None on the build, and nothing is owed on prod. The close waits on the looks, and on the owner's own phone for what only a camera can prove.
+size: M as a train of five (S · M · M · S · XS); left: the owner's own scan and the close
+blocker: None on the build, and nothing is owed on prod. The close waits on the owner's own phone for what only a camera can prove.
 opinion: build — the owner met both faults on the first printed code, and every signer who is crew or a regular sub meets the first one
 mockup: not required — step 1 changes no screen, and the code with its mark is pictured in `docs/recent-features/v2.9162.md`. The owner said yes to the page's new order in words (pick 8).
 ---
@@ -263,10 +263,13 @@ page, sign once, end the code and read the ended page.
   four functions' sections. The guide's section *When their phone asks them to sign in* says a
   new code opens on the first scan. The Glossary, the edge docs and the guide were read against
   what shipped, and nothing else was out of step.
-- **Left: the looks, then the close.** None is made. On ZZ Test rows on the live site: a new
+- **2026-12-02 (UTC), a walker's looks.** On ZZ Test rows on the live site, a walker passed the
+  signing road on a new code, an ended code's page, **End the code** from the window, and
+  finding 798. Not reported to this card when this was written: a dead signing link's page.
+- **Left: the owner's own scan, then the close.** What the looks covered, on the live site: a new
   code reads `HTTPS://PRTS.CO/G/S/` and 15 letters with the mark, opens signed out at phone
   width, asks a name alone, asks where the copy goes under the paper, and signs. The same name
   on the same browser reads as already signed. An ended code's address and a dead signing link
   each show **Call the office**. With the **Signing code** window open, View as in a second tab
   ends the code (finding 798). What only the owner's own phone can prove is under *How to
-  verify*. This card is retired when the looks are in.
+  verify*. This card is retired when the owner's own scan is in.
