@@ -1,8 +1,8 @@
 ---
 name: "Lien release: what opens it once a payment is in"
 number: 477
-group: gated
-status: asked 2026-12-02 by the owner in four answers · the code read the same day · the override decided (the office, behind a strong prompt and a typed reason) · calls 1, 2 and 3 answered at their picks · call 5 open · the prompt's mock-up goes to the owner first · nothing built
+group: ready
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the override's prompt is drawn and shown to the owner before it is built · nothing built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -14,11 +14,12 @@ summary: >
   knows funds have landed, and what a check waits for. The owner then decided the override. The
   office, the assistant included, keeps a press that overrides anything. That press opens a
   strong prompt that says to wait, and going on takes a typed note and a reason saved with the
-  job. The owner then took the picks on calls 1, 2 and 3. Call 5 is open.
-next: Put call 5 to the owner with its pick. Draw the override's prompt and show it to the owner. Then build calls 1, 2 and 3 as answered.
+  job. The owner then took the picks on calls 1, 2, 3 and 5. Every call is answered. Nothing is
+  built yet, and the prompt is drawn for the owner first.
+next: Draw the override's prompt as a mock-up and show it to the owner. Then build the calls as answered, the migration and the client together.
 size: M once answered (one migration for the roles and the wait, the tab and Payoffs in the client)
-blocker: The owner's answer to call 5, and their yes on the prompt's mock-up.
-opinion: decide first — two of the owner's sentences point different ways, and the change moves a rule of theirs that the database enforces
+blocker: The owner's yes on the prompt's mock-up, before the build.
+opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
 ---
 
 # Lien release: what opens it once a payment is in (#477)
@@ -47,15 +48,21 @@ Then, on the calls below as they were put with their picks:
 
 > R1-4 your picks are good
 
+> r5 your pick too
+
+And asked which stands on call 4, the override covering anything for the office, or **Release it anyway…** staying with the leader, the controller and the dev:
+
+> Covers anything
+
 *Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. The ones after it are decisions. Together they make one question: what opens a release once a payment is in.
 
 ## Decided
 
 - **The office keeps an override.** Whatever opens a release by itself, funds landed or a check's seven days, the office keeps a press that overrides the wait. The office here includes the assistant. The owner, 2026-12-02.
-- **The override covers anything.** The check's wait and money still open on the job alike. This changes the owner's rules of 2026-11-25, 2026-11-27 and 2026-11-28, which kept those presses with a leader, a controller and a dev.
+- **The override covers anything.** The check's wait and money still open on the job alike. Asked a second time which stands, the owner said: "Covers anything". This changes the owner's rules of 2026-11-25, 2026-11-27 and 2026-11-28, which kept those presses with a leader, a controller and a dev.
 - **The override's press opens a prompt.** The prompt tells the person to wait until the funds land, unless there is a legal reason. Going on takes a typed note and a reason. Both are saved with the job.
 - **The prompt is strong.** A person who is only clicking must not be able to hurt themselves or the company with it. For the builder to draw: a reason that cannot be blank, a button that names the act, and no press chosen for them. The mock-up goes to the owner before it is built.
-- **Calls 1, 2 and 3 stand at their picks.** The owner, 2026-12-02: "R1-4 your picks are good". Funds in open the three presses with no word from anyone, and a To do row *Make the release ›* appears. Funds are known only from a payment row, and a job with nothing open and no payment stops reading paid. A check waits seven days from the day the bank shows the deposit, and a check marked as come back holds the release. A leader, a controller or a dev may still open a check sooner with a typed reason.
+- **Calls 1, 2, 3 and 5 stand at their picks.** The owner, 2026-12-02: "R1-4 your picks are good" and "r5 your pick too". Funds in open the three presses with no word from anyone, and a To do row *Make the release ›* appears. Funds are known only from a payment row, and a job with nothing open and no payment stops reading paid. A check waits seven days from the day the bank shows the deposit, and a check marked as come back holds the release. A leader, a controller or a dev may still open a check sooner with a typed reason. The seven-day wait is kept against the ten days, and Payoffs says so in one line when the wait ends within three days of the release's due day.
 
 ## What the app does today
 
@@ -69,7 +76,7 @@ Then, on the calls below as they were put with their picks:
 - **The ten days.** A release is due ten days after a written request (Tex. Prop. Code § 53.152(a)). Payoffs and the Board count them since v2.9156.
 - **No To do row.** A paid lien that owes its release has no row in the desk's To do list today. A walker saw this on 2026-12-02 (finding 824). A PR that adds the rows is open and held.
 
-## The calls
+## The calls, as they were put, each now answered
 
 **Call 1. What "auto release" means.** *Answered: the pick.* The app cannot release a lien. A person signs the paper before a notary and the county records it. What the app can do by itself once funds are in:
 
@@ -102,7 +109,7 @@ In each, a check marked as come back holds the release, whatever the day. Pick: 
 
 **Call 4. How far the office's override reaches.** Answered by the owner on 2026-12-02. It is under *Decided* above.
 
-**Call 5. The wait against the ten days.** *Open.* A fact to weigh, not advice. The ten days run from a written request for the release. A seven-day wait on a check takes seven of them when the request and the check arrive together. The desk already shows the release's due day. Pick: keep the wait, and let Payoffs say so in one line when the wait ends inside three days of the due day, so a person can ask the bank or the attorney.
+**Call 5. The wait against the ten days.** *Answered: the pick.* A fact to weigh, not advice. The ten days run from a written request for the release. A seven-day wait on a check takes seven of them when the request and the check arrive together. The desk already shows the release's due day. Pick: keep the wait, and let Payoffs say so in one line when the wait ends inside three days of the due day, so a person can ask the bank or the attorney.
 
 ## What it would take
 
