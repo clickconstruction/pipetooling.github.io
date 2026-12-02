@@ -1618,6 +1618,7 @@ the bar sets `--job-mode-press-bar` on the root so Layout's `<main>` pads by its
 a phone only until v2.6092, since it opened nothing in Job Mode at a desk either).
 Since v2.8287 **Turnaway** is in the bar only on the clock with a current job (`turnawayOffered` in `lib/jobMode/pressBar.ts`), where the row drew it dead before **On my way**;
 clocked onto a bid the small row holds **Clock out** alone, the desk grid's long press reads the same rule, and **Leave report** is always drawn, dead with its reason without a current job.
+Since v2.9203 the small row also holds **Break** before Clock out, and **Back to work** alone while a break is in hand (see *Break (the clock bar's press)*).
 Since v2.8055 the card's Job updates thread draws its filter pills on one row that slides when the row carries **Customer** (`activityPillsOnOneRow` in `lib/phonePress.ts`, drawn in `ScrollableTabStrip` with the `ONE_ROW_PILLS` trims), so a field hand's five pills stand whole at 390 px and Customer never sits alone on a second row;
 a row without Customer, and a desk, wrap as before.
 On the clocked-in job the card carries **✍ Hand the phone to the customer to sign** (v2.4159, `jobContractInPerson.ts`): one tap opens the job's agreement on the phone in person — the live one reused, or one minted from the job's facts — for the roles that speak for the company on site, until the job is signed.
@@ -4491,9 +4492,13 @@ A break is a clock out and a clock in with no window between them: Break ends th
 The time between is off the clock, so it is not paid, and nothing new is stored on the server.
 The device that pressed Break remembers the break and draws **On a break** until a session opens or the company's day turns.
 Break is drawn wherever Clock Out is, so a salaried person has none.
+On Job Mode the clock bar is mounted out of sight, so since v2.9203 the card draws both presses and asks the bar through the break's door (`ClockBreakDoorContext`, inside the clock's bridge).
+There **Break** is a quiet press beside the quiet Clock out at a desk and a small press before Clock out on the phone's bar, and it is not offered on the way to a job (`jobModeBreakOffered`).
+On a break the card draws the bar's own row in a band under its header (`JobModeOnBreak`), and on a phone **Back to work** is the bar's small row.
+A phone bar that would hold six presses keeps its two rows, since six do not fit one row at 375 px (`ONE_ROW_MOST`).
 The card check, the review and the day's bids come once, at the Clock Out that ends the day.
 
-**Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx`
+**Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx` · the door `lib/clock/clockBreakDoor.ts`, `contexts/ClockBreakDoorContext.tsx` · Job Mode `lib/jobMode/pressBar.ts`, `components/jobMode/JobModeOnBreak.tsx`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
