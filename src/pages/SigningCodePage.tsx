@@ -4,8 +4,9 @@ import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { SignerReachBox } from '../components/contracts/SignerReachBox'
 import { SignerSteps } from '../components/contracts/SignerPagePieces'
-import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from '../components/contracts/signerFieldStyles'
+import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT, SIGNER_LANG_PRESS } from '../components/contracts/signerFieldStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
+import { useDocumentLang } from '../hooks/useDocumentLang'
 import { deadLinkCall, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import {
   CODE_PAGE_WORDS,
@@ -65,7 +66,7 @@ const quiet: CSSProperties = { justifySelf: 'start', minHeight: 44, padding: 0, 
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
 const go: CSSProperties = { minHeight: 48, padding: '0.6rem 1rem', border: '1px solid #2563eb', borderRadius: 8, background: '#2563eb', color: 'white', fontFamily: 'inherit', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }
 const goDead: CSSProperties = { ...go, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
-const langPress: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 0.75rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }
+const langPress = SIGNER_LANG_PRESS
 
 
 /** A refusal the page words itself, in the page's language. */
@@ -80,13 +81,7 @@ export default function SigningCodePage() {
   const words = CODE_PAGE_WORDS[lang]
   // The page says which language it reads in (finding 829), so a screen reader speaks Spanish words as Spanish.
   // The next page reads in its own language, so leaving puts back what was there.
-  useEffect(() => {
-    const before = document.documentElement.lang
-    document.documentElement.lang = lang
-    return () => {
-      document.documentElement.lang = before
-    }
-  }, [lang])
+  useDocumentLang(lang)
   /** Each box is named by a label of its own, so a screen reader says the box's name and nothing else (finding 721). */
   const ids = useId()
 
