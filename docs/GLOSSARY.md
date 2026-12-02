@@ -2584,6 +2584,7 @@ Kernel `lib/pay/draftPayrollBars.ts`;
 guide `run-the-pay-week`.
 The salaried chip names the person's own set week (`salaryFlatHoursShortChip`, v2.7829): *salary 8h* on the default week, *salary 6h* when every paid day is that long and *salary 36h wk* when the days differ.
 Unit = the pay report, clock = the week.
+Since v2.9185 (punch list #481, finding 807) **Delete** beside a payment in a row's **Payment details** asks first: the confirm window *Delete this payment?* names the amount, the day paid, the person and the week, opens on **Cancel**, and its button reads **Delete payment** (`payStubPaymentDeleteAsk` in `lib/pay/payStubPaymentDeleteAsk.ts`).
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)
@@ -2595,7 +2596,7 @@ Two states beyond Pay run's unpaid / partial / paid: **residue** (short of net b
 *Move extra* trims the newest payment and records the extra on the oldest open week).
 An off-report charge has *Take out of a week…*, which opens that report's Less modal with the charge under Apply pending offset.
 Kernel `src/lib/people/openReports.ts`.
-Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the view with its day in plain bold, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
+Since v2.9149 (punch list #467) the sentence *Counting pay from* stood over the view with its day in plain bold until v2.9151 moved the day into the header's one line, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
 Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
@@ -4413,6 +4414,8 @@ Installing visible fixtures, trim kits, faucets, toilets, sinks, etc.
 ### Takeoff
 Process of calculating material quantities from fixture counts.
 Maps counts to material templates to generate purchase orders.
+Since v2.9161 a lone bundle price typed in the Add Assembly window that **Save as Assembly** opens starts as **Use for takeoff**, with **Keep the part lines** as the last choice and a save button that names what it will do (*Save and use $2,544.60* or *Save assembly*), and with two or more prices none is picked (`bundlePriceInUse` and `bundleSaveLabel` in `lib/bids/bundleUseChoice.ts`).
+Since v2.9183 (punch list #474, step 1) Edit Assembly opened from a bundle line's breakdown has the same radio, marked on the price the line is at, and a lone price added there goes onto that line by itself with the words that say so (`bundlePriceLineIsAt`, `bundlePriceAddedGoesOnLine`, `bundleLineWords`).
 
 **Tab**: Third tab in Bids system
 
@@ -6597,6 +6600,7 @@ Since v2.4693 the band under the timeline is folded on a computer: the next step
 a phone keeps its own box.
 Called *Lien instruments* until v2.4585 (the component is still `LienInstrumentsModal`).
 Since v2.4585 a card under the timeline reads *Your next step* with the days left and one button: a notice or a retainage notice opens the Lien desk on the job, the affidavit, its service and the release of record switch this window's tab (`lienWindowNextStep.ts`).
+Since v2.9175 (finding 804) that button on a paid lien, **Go to the release of record ›**, also brings the place to work into view and lights it for a second and a half, on every press: the print and save presses, the line that says what holds the release, or the county's stamp (`lienReleaseTabSpot` in `lienWindowNextStep.ts`).
 Since v2.8478 every button that opens the Lien desk names the job, so an affidavit to draft, approve or review and a retainage notice open on the job's row, as a notice did (`lienWindowDeskDoor.ts`).
 Since v2.8523 the Lien window opened from a job's Documents tab is handed the job's place on the desk too, read while the window is open (`useJobLienDeskEntry`), so its header names the desk's step and carries the desk's door.
 *Open Release of Lien ›* under it opens the waiver window over this one.
@@ -6935,6 +6939,7 @@ the second name since v2.7434, to print and to mail two bins since v2.7448) and 
 since v2.9141 the three bins past the filing hold every lien on record as Payoffs reads them (`lienFlowOf` in `lienInPlace.ts` over `lienPayoffStep`), not the desk's own papers of the last 30 days: **Lien in place** a lien still owed, its chip amber with the days left from 90 days before its § 53.158 suit day and red from 30, **Paid awaiting release** a lien paid with no release recorded, its chip saying *release owed*, *at the bank* or *at the county*, and **Lien released** a lien for the 90 days after the county recorded its release;
 since v2.9156 a paid lien whose release was asked for in writing counts the ten days on its chip (`releaseDue`, `paidLienNote`), amber as *release due in 4 days* and red as *release 2 days late*, and the line under Lien in place says how many liens counsel is due on when that is *none* too (finding 766);
 since v2.9159 the line under Lien released ends with the door **Show all ›** while a released lien is older than the 90 days, which lists every one (`keepAll`), and **The last 90 days ›** goes back;
+since v2.9180 (finding 776) the card a chip shows when it is pointed at names the year of a day that is not this year, so a suit day a year off no longer reads as two weeks off;
 a lien still owed past its suit day stands at a second closed end, *Suit day passed · lien lapsed*;
 since v2.9173 a pressed bin narrows To do by paper, the bin's own papers and no other paper of the same jobs, where it narrowed by job before (`papers` on `lienBoardPick`, the owner's yes of 2026-12-02);
 since v2.9168 a To do row's press says more (punch list #460's call 6): **Send to** the leader's name on a paper to send for approval (*Open the notice* before, which the leader himself still reads), **Record it closed** on a closed notice window and **Choose how to close it** once the job's lien day has passed too (*Note it* on both before), **See what came back** on a returned envelope, and **Enter N mail numbers** with its count on the printed run (`LIEN_CLOSE_PRESS`, `lienSendToWords`);
@@ -7034,6 +7039,7 @@ Each row has one sentence and the one press for its step: *Record the payment �
 The rule is `lienPayoff.ts`, the screen `LienPayoffs.tsx`.
 Since **v2.8508** (piece 2) the Release of record tab is the other half: **the county's stamp** is the day the clerk recorded a release (the release row's `filed_at`) and the release's own instrument number (`fields.releaseInstrument`), each changed where it sits.
 A saved release names its affidavit (`fields.releasesFilingId`), and **the money hold** keeps the tab's print and save dead while the job's sent bills still owe, until a reason is typed under *Release it anyway…* (`lienReleaseOfRecord.ts`).
+Since v2.9179 the tab checks the **Payment / satisfaction date** before the paper goes out: while it is cleared or a day still to come, **Print for notarization**, **Download PDF** and **Save release record** are dead and the reason stands under the date (`releasePaymentDayCheck` in `lienReleaseOfRecord.ts`).
 Since **v2.8510** (piece 3) a place has **One check for this place ›**, the **check pane**: one check's amount, number and day typed once, placed on the liened bills first and oldest first, with three totals, *The check*, *Placed* and *Left to place*.
 A **held line** there pays part of a Stripe bill and goes through the bill's own window, and **money open with no lien** is a job at the place with open bills and no filed lien, shown under the place and never part of what pays the liens off (`lienPayoffCheck.ts`).
 Since **v2.8525** (punch list #437, piece 1) a release waits for the bank: a check has **cleared** once the bank has posted it and the day the bank names for it has come (`checkCleared.ts`, over the bank's own row).
@@ -7417,6 +7423,7 @@ Since v2.9080 (punch list #459) both forms offer **Add a blank** under the box, 
 Since v2.9103 (finding 730) Escape with the **Add a blank** list open shuts the list alone and leaves the form and its window, in the library and in the Contract Book opened by itself (`ADD_A_BLANK_OPEN_MARK`, `addABlankListIsOpen`).
 Since v2.9135 (finding 754) the list is brought into view with the least scroll each time it opens (`ADD_A_BLANK_IN_VIEW`).
 Since v2.9139 (finding 755) the library and the Contract Book opened by itself ask **Close without saving?** before Escape or **Close** drops a form whose boxes changed, with **Keep editing** and **Close without saving**, and the form's own **Cancel** asks nothing (`libraryFormUnsaved` in [`libraryUnsaved.ts`](../src/lib/contracts/libraryUnsaved.ts), `useLibraryCloseAsk` in [`LibraryCloseAsk.tsx`](../src/components/contracts/LibraryCloseAsk.tsx)).
+Since v2.9166 (finding 771) that ask reads whether the form changed at the press itself (`readUnsaved`, a ref the form writes inside its own commit), so Escape pressed right after a letter asks too.
 Since v2.9169 (finding 757) the same ask stands before a press that replaces a changed form, another tab of the library, **Edit** or **Make a copy** on another row and **Add Contract**, and **Close without saving** then does what the press was for (`askBefore` of `useLibraryCloseAsk`, `beforeReplacing` in `ContractBookModal.tsx`).
 Since v2.8911 (punch list #453) **Upload a document**, beside those two, takes a PDF or a photo of a page, turns away a file it cannot mark with what to do next, keeps the file as a draft form and opens the Form Studio's editor on it in place ([`UploadDocument.tsx`](../src/components/documents/UploadDocument.tsx) over [`uploadFile.ts`](../src/lib/documents/uploadFile.ts)).
 Since v2.8925 that window is four steps on a strip, *Upload · Mark the places · Check · Send*: **Check it** reads the marking back and holds a document with nothing marked for the other side (`documentCheck` in [`uploadedDocument.ts`](../src/lib/documents/uploadedDocument.ts)), **See it as they will** draws the signer's page with nothing sent, and **Keep it and send…** keeps the document in the packet *Uploaded documents* and starts **Send a paper** on its name.
@@ -7427,6 +7434,7 @@ Since v2.8430 the tab's presses, chips and line names stand 44 px tall at 640 px
 Since v2.8872 (finding 439) the boxes a person types in there stand 44 px and type at 16 px on a phone: **Send a paper**'s two find boxes and the *Send for signature* window's boxes (`paperBoxFloor` in `agreementsPhonePress.ts`).
 Since v2.9105 (finding 727) the bar over the list stretches its find box and its presses to one height at a desk.
 Since v2.9146 the tab's header on a phone is five rows: the page's tabs and the pills each as one row that slides sideways, the find box with **Filters**, **Send a paper** with the signing code as *Code* and **More**, and one line that says what the list shows with **Change**, where **Filters** and **Change** open the sheet *What the list shows* with the kind chips, the state chips and the sort, and **More** holds **Contract library**, **Upload a document**, **Find by address…** and **Find by site…** ([`agreementsPhoneHeader.ts`](../src/lib/documents/agreementsPhoneHeader.ts)).
+Since v2.9167 (findings 772 to 775) the phone's **Filters** and **More** sheets pad their bodies as their titles are padded (`AGREEMENTS_SHEET_BODY`), take the cursor on their title and hand it back to the press that opened them (`useSheetCursor`, `PhoneSheet`'s `titleRef`), and **Upload a document** in More closes the sheet before its window opens (`UploadDocument`'s `noPress` and `openAsk`).
 Since v2.8834 (punch list #376, findings 405, 434, 435) the Contract library's four tabs fit a phone, their row, padding and type size in `index.css` under `contractLibraryTabs` and `contractLibraryTab`, each tab 44 px on one line at 640 px and under and the strip wrapping rather than scrolling ([`ContractLibraryModal.tsx`](../src/components/contracts/ContractLibraryModal.tsx)), the find box's hint reads *Customer, job, person or paper* at a phone's width (`findAgreementHint`), and a signed paper's window gives **Close** and **Open the PDF** the same 44 px floor (`paperPressFloor`, [`PersonContractSignedRecordModal.tsx`](../src/components/contracts/PersonContractSignedRecordModal.tsx)).
 Since v2.8845 (findings 419 and 420) a library row's **Send to…**, **Preview**, **View** and **Edit** each carry their paper in the name a screen reader says (`libraryPressName` in [`libraryPressName.ts`](../src/lib/contracts/libraryPressName.ts)), and a paper's Edit form stands **Delete…** alone at the left of **Cancel** and **Save**.
 Since v2.8857 (findings 460 and 461) a paper the list draws more than once says its packet after its name (`repeatedPaperNames`), and each **Send to…** under *Outside the library* carries its paper.
@@ -7922,6 +7930,7 @@ Since v2.7165 a press on Worth shows the chips **No price**, **An old price** (o
 Since v2.9127 the **Ledger value** tile sits beside Worth: Worth times the site's **multiplier** (`on_site_multipliers`), a number a dev or a controller sets for the site with the reason for it in words.
 The ledger value is the office's own working figure: it is worked out after the Worth total (`ledgerValue` in `src/lib/materials/siteLedgerValue.ts`), no price and no shortfall reads the multiplier, and only the office roles read it.
 Since v2.9127 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
+Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)
 

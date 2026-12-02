@@ -9,7 +9,7 @@ covers:
   - src/components/settings/SettingsDashboardTab.tsx
 mapped_at: 871e06336
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-12-02
 ---
 
 > **Line numbers are exact as of `871e06336`** (from `npm run map -- <file>` fact sheets) and rot with the next edit — search the symbol; the range is only a hint. Re-run `npm run map -- src/pages/Settings.tsx` (or the tab file) before trusting a range.
@@ -193,7 +193,7 @@ Nine runtime roles. `isAssistantLike` = assistant | controller; `isSubcontractor
 
 ### 0. Page shell (stays in parent)
 
-- **Render:** impersonation banner 1064–1104 (`impersonating` 631; `handleBackToMyAccount` calls `leaveViewAsHere` (`impersonationExit.ts`, v2.8241; v2.8176 first had the stash come off only once `auth.setSession` answered): the stashed session back and `impersonationReturnPath`, v2.3606, or this browser signed out); `ViewAsPanel` 1105 while `viewAsOpen`; `<div className="settingsShell">` 1107 → `SettingsRail` 1108–1158 (`groups`, `activeId`, `onSelect`, `doors` 1112–1128 — one `Link` per door with a `to`, the View as… button setting `viewAsOpen`; v2.4041 · v2.4061 —, `recent`, `hiddenNote`, `search`, `footer`); content column 1159.
+- **Render:** impersonation banner 1064–1104 (`impersonating` 631; `handleBackToMyAccount` calls `leaveViewAsHere` (`impersonationExit.ts`, v2.8241; v2.8176 first had the stash come off only once `auth.setSession` answered): the stashed session back and `impersonationReturnPath`, v2.3606, or this browser signed out); `ViewAsPanel` 1105 while `viewAsOpen`; `<div className="settingsShell">` 1107 → `SettingsRail` 1108–1158 (`groups`, `activeId`, `onSelect`, `doors` 1112–1128 — one `Link` per door with a `to`, the View as… button setting `viewAsOpen`; v2.4041 · v2.4061 —, `recent`, `hiddenNote`, `search`, `footer`); content column 1159. Since v2.9174 the rail's narrow layout, under 900 px (`SETTINGS_RAIL_MEDIA`), draws [`SettingsSectionPick`](../src/components/settings/SettingsSectionPick.tsx), one press that opens the app's own `PhoneSheet` with the wide rail's list, where it drew a native `<select>`; both read the zones from `settingsRailZones` in `settingsGroups.ts`.
 - **Owned state:** `myRole`, `activeSettingsTab`, `recentTabs`, `viewAsOpen`, `loading`, `error`, `impersonating`; ref `appliedDeepLinkRef`. The `#view-as` effect (1029–1033) opens the panel for a dev who is not imitating and drops the hash.
 - **Supabase:** `handleSignOut` (572–580: `auth.signOut` + `sb-*` localStorage sweep), `handleBackToMyAccount` (`leaveViewAsHere`: `auth.setSession`, or a local `auth.signOut` when the swap is refused).
 - **Coupling:** the rail footer's *Change password* calls `openPasswordChange` from `useSettingsAccount`; the search pick calls `setFinancialPinsSectionOpen`. `handleBackToMyAccount` and `Layout.tsx`'s (469–485) are two thin callers of `leaveViewAsHere` since v2.8241, one exit over the same `impersonationSession` kernel.
