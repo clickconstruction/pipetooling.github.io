@@ -12,7 +12,7 @@ const pick = (price: number, from: PricePick['from'] = 'site'): PricePick => ({ 
 
 function job(names: Array<[string, number, string?]>): SiteRollupJob {
   const containers: Container[] = names.map((_, i) => ({ id: `b${i}`, jobId: 'ja', label: `R${i + 1}`, kind: 'cage', where: '', locationId: null, lat: null, lng: null, retiredAt: null, createdAt: '2026-10-01T00:00:00Z' }))
-  const movements: Movement[] = names.map(([name, quantity, partId], i) => ({ id: `m${i}`, jobId: 'ja', partId: partId ?? null, partName: name, manufacturer: null, quantity, reason: 'delivered', fromContainerId: null, toContainerId: `b${i}`, unitPrice: null, note: null, byUserId: 'u1', byName: 'Dana', at: '2026-10-02T00:00:00Z' }) as Movement)
+  const movements: Movement[] = names.map(([name, quantity, partId], i) => ({ id: `m${i}`, jobId: 'ja', partId: partId ?? null, partName: name, manufacturer: null, quantity, reason: 'delivered', fromContainerId: null, toContainerId: `b${i}`, note: '', byUserId: null, byName: 'Dana', at: '2026-10-02T00:00:00Z', source: null, itemId: null }))
   return { jobId: 'ja', label: 'J1042', containers, places: [], lines: containerLines(movements) }
 }
 const rows = sitePartRows([job([['Copper tee', 300, 'book-1'], ['Wax ring', 7], ['Hanger strap', 3], ['Old valve', 5], ['Scrap bin', 1]])], NOW)
