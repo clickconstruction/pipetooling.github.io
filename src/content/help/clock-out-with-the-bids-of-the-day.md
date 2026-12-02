@@ -56,6 +56,10 @@ The box may open on the plan you typed at clock in. A line under the box says **
 The sheet says **The app saw no bid today.** Add the bids you worked on, or type what you did under **What did you work on?** Then clock out.
 :::
 
+## Keep the list without clocking out
+
+My Time on your dashboard has the same list under **Your bids today**. Keep the list there if you are on salary, or if your day ended without the clock-out sheet. See [Keep the bids you worked on today](/help/see-the-time-i-have-added-up#keep-the-bids-you-worked-on-today).
+
 ## What the app can see
 
 The app sees a bid you change. The app also sees a bid you have open on the Bids page while you press, type or scroll.

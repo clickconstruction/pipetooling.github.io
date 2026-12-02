@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPayLedgerPaper, defaultLedgerRange, earnedLineWords, ledgerDayWords, ledgerRangeCheck, ledgerUnreportedWords, paymentSentWords } from './payLedgerPaper'
+import { buildLedgerPaperOffReport, buildPayLedgerPaper, ledgerBalanceWords, ledgerOffKindWords, ledgerOffMarkWords, ledgerPaperSequence, defaultLedgerRange, earnedLineWords, ledgerDayWords, ledgerRangeCheck, ledgerUnreportedWords, paymentSentWords } from './payLedgerPaper'
 
 const paidDay = (iso: string) => iso.slice(0, 10)
 const stubs = [
@@ -126,5 +126,98 @@ describe('the range', () => {
     expect(ledgerUnreportedWords({ weeks: 2, hours: 39, dollars: 702 })).toBe('Hours not yet on a pay report: 2 weeks, 39 h, about $702.00. They are not in the totals above.')
     expect(ledgerUnreportedWords({ weeks: 1, hours: 8.2, dollars: null })).toBe('Hours not yet on a pay report: 1 week, 8.2 h. They are not in the totals above.')
     expect(ledgerUnreportedWords({ weeks: 0, hours: 0, dollars: 0 })).toBeNull()
+  })
+})
+
+describe('charges and credits on no pay report', () => {
+  // Made-up rows. `taken` was taken from week w1, so it is that week's Less line and is not counted again here.
+  const offsets = [
+    { id: 'o1', type: 'damage', amount: 120.1, occurred_date: '2026-07-08', description: 'Cracked a tub on the made-up job' },
+    { id: 'o2', type: 'backcharge', amount: 75.2, occurred_date: '2026-07-22', description: null },
+    { id: 'o3', type: 'employee_credit', amount: 40, occurred_date: '2026-09-02', description: '  Bought fittings  ' },
+    { id: 'o4', type: 'damage', amount: 30, occurred_date: '2026-05-11', description: 'Before the range' },
+    { id: 'o5', type: 'backcharge', amount: 999, occurred_date: '2026-10-01', description: 'After the range' },
+    { id: 'taken', type: 'backcharge', amount: 800, occurred_date: '2026-06-30', description: 'Overnight loan', pay_stub_id: 'w1' },
+    { id: 'zero', type: 'damage', amount: 0, occurred_date: '2026-07-09', description: null },
+  ]
+  const off = buildLedgerPaperOffReport({ offsets, from: '2026-06-01', to: '2026-09-30', owed: 500 })
+
+  it('puts the open ones inside the two dates in line, oldest first, each named by its kind', () => {
+    expect(off.lines.map((l) => [l.id, l.label, l.amount])).toEqual([
+      ['o1', 'Damage · Jul 8 · Cracked a tub on the made-up job', -120.1],
+      ['o2', 'Back-charge · Jul 22', -75.2],
+      ['o3', 'Credit · Sep 2 · Bought fittings', 40],
+    ])
+    expect(off.lines.map((l) => l.credit)).toEqual([false, false, true])
+  })
+
+  it('leaves off one taken from a week, one of nothing and one dated after the last date', () => {
+    const ids = off.lines.map((l) => l.id)
+    expect(ids).not.toContain('taken')
+    expect(ids).not.toContain('zero')
+    expect(ids).not.toContain('o5')
+  })
+
+  it('carries one dated before the first date in as a sum', () => {
+    expect(off.broughtForward).toEqual({ count: 1, amount: -30 })
+    expect(off.lines.map((l) => l.id)).not.toContain('o4')
+  })
+
+  it('adds up each kind that has any, to the cent, with what was brought forward in it', () => {
+    expect(off.kinds).toEqual([
+      { kind: 'Damage', credit: false, count: 2, amount: -150.1 },
+      { kind: 'Back-charge', credit: false, count: 1, amount: -75.2 },
+      { kind: 'Credit', credit: true, count: 1, amount: 40 },
+    ])
+    expect(off.net).toBe(-185.3)
+  })
+
+  it('ends in the balance: what is owed on the weeks with every open charge and credit taken in', () => {
+    expect(off.balance).toBe(314.7)
+    // The kinds, the lines and the sum brought forward are the same money counted three ways.
+    const cents = (n: number) => Math.round(n * 100)
+    expect(off.kinds.reduce((a, k) => a + cents(k.amount), 0)).toBe(cents(off.net))
+    expect(off.lines.reduce((a, l) => a + cents(l.amount), 0) + cents(off.broughtForward.amount)).toBe(cents(off.net))
+  })
+
+  it('goes under zero when the person owes more than the weeks owe them', () => {
+    const under = buildLedgerPaperOffReport({ offsets: [{ id: 'x', type: 'damage', amount: 650, occurred_date: '2026-07-01', description: null }], from: '2026-06-01', to: '2026-09-30', owed: 500 })
+    expect(under.balance).toBe(-150)
+  })
+
+  it('is nothing at all for a person with none, and the balance is what the weeks owe', () => {
+    expect(buildLedgerPaperOffReport({ offsets: [], from: '2026-06-01', to: '2026-09-30', owed: 500 })).toEqual({ lines: [], broughtForward: { count: 0, amount: 0 }, kinds: [], net: 0, balance: 500 })
+  })
+
+  it('names a kind it was never told about by its own word', () => {
+    const odd = buildLedgerPaperOffReport({ offsets: [{ id: 'y', type: 'tool_loss', amount: 10, occurred_date: '2026-07-01', description: null }], from: '2026-06-01', to: '2026-09-30', owed: 0 })
+    expect(odd.lines[0]?.label).toBe('Tool loss · Jul 1')
+    expect(odd.balance).toBe(-10)
+  })
+
+  it('rides on the paper with the balance worked from what its weeks owe, and is null with nothing open', () => {
+    const paper = buildPayLedgerPaper({ ...base, from: '2026-06-01', to: '2026-09-30', offsets })
+    expect(paper.off?.lines.map((l) => l.id)).toEqual(['o1', 'o2', 'o3'])
+    expect(paper.off?.balance).toBe(Math.round((paper.totals.owed - 185.3) * 100) / 100)
+    expect(buildPayLedgerPaper(base).off).toBeNull()
+    expect(buildPayLedgerPaper({ ...base, offsets: [] }).off).toBeNull()
+    expect(buildPayLedgerPaper({ ...base, offsets: offsets.filter((o) => o.id === 'taken') }).off).toBeNull()
+  })
+
+  it('words the mark, a kind’s count and the last line', () => {
+    expect(ledgerOffMarkWords(false)).toBe('Not yet taken from pay')
+    expect(ledgerOffMarkWords(true)).toBe('Not yet paid')
+    expect(ledgerOffKindWords({ kind: 'Damage', credit: false, count: 2 })).toBe('Damage, 2 not yet taken from pay')
+    expect(ledgerOffKindWords({ kind: 'Credit', credit: true, count: 1 })).toBe('Credit, 1 not yet paid')
+    expect([ledgerBalanceWords(12), ledgerBalanceWords(-12), ledgerBalanceWords(0)]).toEqual(['Balance, still owed', 'Balance, owed back', 'Balance, even'])
+  })
+
+  it('stands each one where its date falls among the weeks', () => {
+    const paper = buildPayLedgerPaper({ ...base, from: '2026-06-01', to: '2026-09-30' })
+    const seq = ledgerPaperSequence(paper.weeks, off.lines).map((b) => (b.kind === 'week' ? `week ${b.week.periodStart}` : `line ${b.line.id}`))
+    // w1 is Jun 28 to Jul 4, w2 Jul 19 to 25, w3 Aug 30 to Sep 5. Jul 8 is between w1 and w2, Jul 22 is in w2, Sep 2 is in w3.
+    expect(seq).toEqual(['week 2026-06-28', 'line o1', 'week 2026-07-19', 'line o2', 'week 2026-08-30', 'line o3'])
+    expect(ledgerPaperSequence([], off.lines).map((b) => b.kind)).toEqual(['offset', 'offset', 'offset'])
+    expect(ledgerPaperSequence(paper.weeks, []).every((b) => b.kind === 'week')).toBe(true)
   })
 })

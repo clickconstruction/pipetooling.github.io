@@ -11,6 +11,7 @@ import {
   buildBidDayList,
   readBidDay,
   type BidDayPayload,
+  worksOnBids,
 } from './bidDay'
 
 // A made-up day, 2026-11-25 in the company's zone: clocked in at 7:00 (13:00 UTC), read at 15:00 (21:00 UTC).
@@ -284,5 +285,14 @@ describe('bidDayPressLabel', () => {
     expect(bidDayPressLabel('Complete clock out', 4)).toBe('Complete clock out · 4 bids')
     expect(bidDayPressLabel('Complete clock out', 1)).toBe('Complete clock out · 1 bid')
     expect(bidDayPressLabel('Complete clock out', 0)).toBe('Complete clock out')
+  })
+})
+
+describe('worksOnBids', () => {
+  it('offers the day on My time to the roles that work on bids', () => {
+    expect(worksOnBids('estimator')).toBe(true)
+    expect(worksOnBids('assistant')).toBe(true)
+    expect(worksOnBids('helper')).toBe(false)
+    expect(worksOnBids(null)).toBe(false)
   })
 })

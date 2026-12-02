@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · asked the same day and not answered yet: may the office read when in the day each kept bid was in front, which step 2a's bar needs · step 2, the labels on People → Hours, is v2.9158
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · asked the same day and not answered yet: may the office read when in the day each kept bid was in front, which step 2a's bar needs · step 2, the labels on People → Hours, is v2.9158 · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,10 +13,10 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: My time, which needs no answer. Step 2a, the day's stretches kept with the list so the Hours row can draw its bar, is written and waits on the owner's answer.
+next: The rest of My time: the day editor's header with the day's labels, the Job Mode card, and the week's office-job row reading as bids. Step 2a, the stretches kept with the list so the Hours row can draw its bar, is written and waits on the owner's answer.
 ask: owner · decide · May the office read when in the day each kept bid was in front, for the bids a person kept and no others, so the Hours row can draw its bar?
 size: M as a train of five (S · S · M · S · S); steps 1 and 2 are built
-ver: v2.9158
+ver: v2.9165
 blocker: Step 2a and the bar wait on the owner's answer. The labels, My time and a bid's own page do not.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
@@ -160,7 +160,9 @@ Two things changed from the first plan while building it.
 
 **Step 2a waits on the owner.** On 2026-11-25 he picked that the office reads the kept list and not the trace of when a bid was in front. A column of times on the kept list is a slice of that trace, for the bids a person kept and no others, handed in by the person at clock out. So it is asked before it is pushed: may the office read it? The step is written and held, with no pull request. If the answer is no, the Hours row keeps its labels and draws no bar, and My time can still draw the person's own bar from their own trace.
 
-**Left, in order:** My time, a bid's own page, and step 2a with the read that turns the bar on once it has its answer.
+**Step 3's first piece is built (v2.9165, 2026-12-02).** The Dashboard's My Time section has *Your bids today* on the current week, for the person and for the roles that work on bids: the clock-out list as it is, with its strip of the day, and *Keep my list · N bids*. It is closed until pressed and reads the day when it opens. The strip is the person's own trace, which they read already, so it does not wait on the owner's answer. A salaried estimator keeps the day's list there. A bid is added from the board's chips. The search for any bid stays on the clock-out sheet for now.
+
+**Left, in order:** the rest of My time (the day editor's header, the Job Mode card, the week's office-job row reading as bids), a bid's own page, and step 2a with the read that turns the bar on once it has its answer.
 
 **Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 
