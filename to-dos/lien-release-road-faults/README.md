@@ -17,7 +17,7 @@ ask: owner · decide · A look at one drawing, still to be made. The window that
 size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: steps 2 to 14
 blocker: Steps 2 to 6 and 10 to 14 have none. Step 7 waits on the owner's look at its drawing. Step 8 owes a migration. Step 9 is built after card #477.
 opinion: build — step 2 next. With step 1 it is the pair that can mislead on a real lien, and a release cannot be taken back once the county records it.
-mockup: not required — each step mends a press, a line or a guard on a screen that is already drawn. A step that redraws a screen draws it then.
+mockup: mockup.html — the window that refuses the void of an affidavit with a live release, and where Take me there lands (call 2, step 7). Every other step mends a press, a line or a guard on a screen that is already drawn.
 ---
 
 # The release road: the faults, and the ones left to mend (#479)
@@ -123,8 +123,9 @@ Lien desk lane's note of run 17 and are not on this card.
    print does. Either press marks the release as out for the notary.
 7. **Voids that leave nothing behind (M). 816.** The void of an affidavit with a live release
    is refused by a window with a **Take me there** press, which brings the person to the release
-   and shows where to press (call 2). The window and its flow are drawn first, and the owner
-   looks at the drawing before this half is built. The other half does not wait: a release's line
+   and shows where to press (call 2). The window and its flow are drawn in
+   [`mockup.html`](mockup.html), *Now* beside the suggestion, and the owner looks at the drawing
+   before this half is built. The other half does not wait: a release's line
    under **Filings on this job** names its lien, its number and its day, and voiding a release
    the county recorded takes words.
 8. **One release a lien (M). 817.** The save is guarded in the client. A rule in the database
