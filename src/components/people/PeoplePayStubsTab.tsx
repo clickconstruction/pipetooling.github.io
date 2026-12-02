@@ -11,6 +11,8 @@ import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling
 import { formatCurrency } from '../../lib/format'
 import { loadUpcomingClockSessions } from '../../lib/upcomingPayrollSessions'
 import { useToastContext } from '../../contexts/ToastContext'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
+import { payStubPaymentDeleteAsk } from '../../lib/pay/payStubPaymentDeleteAsk'
 import type { PayConfigRow } from '../../types/peoplePayConfig'
 import type { UserRow } from '../../hooks/usePeopleRoster'
 import {
@@ -190,6 +192,7 @@ export default function PeoplePayStubsTab({
   const headerShort = headerInLine && !isMobile
   const headerPress: CSSProperties = headerShort ? { padding: '0.25rem 0.7rem', fontSize: '0.8125rem', lineHeight: 1.4, minHeight: 28, boxSizing: 'border-box' } : { padding: '0.5rem 1rem', fontSize: '0.9375rem' }
   const { showToast } = useToastContext()
+  const confirmDialog = useConfirmDialog()
 
   const [payStubsLoading, setPayStubsLoading] = useState(false)
   const [payStubLessModalStub, setPayStubLessModalStub] = useState<PayStubRow | null>(null)
@@ -418,6 +421,22 @@ export default function PeoplePayStubsTab({
 
   function closePayStubNoteDetail() {
     setPayStubNoteDetail(null)
+  }
+
+  /**
+   * A payment's Delete asks first (punch list #481, finding 807). The window names the amount, the person and the
+   * week, and nothing is deleted until **Delete payment** is pressed.
+   */
+  async function askDeletePayStubPayment(stub: PayStubRow, payment: PayStubPaymentRow) {
+    const ask = payStubPaymentDeleteAsk({
+      amount: Number(payment.amount),
+      paidAt: payment.paid_at,
+      personName: stub.person_name,
+      periodStart: stub.period_start,
+      periodEnd: stub.period_end,
+    })
+    if (!(await confirmDialog(ask))) return
+    await deletePayStubPayment(payment.id)
   }
 
   async function deletePayStubPayment(paymentId: string) {
@@ -1260,7 +1279,7 @@ export default function PeoplePayStubsTab({
                       {p.memo?.trim() ? ` — ${p.memo.trim()}` : ''}
                       <button
                         type="button"
-                        onClick={() => void deletePayStubPayment(p.id)}
+                        onClick={() => void askDeletePayStubPayment(payStubNoteDetail, p)}
                         disabled={deletingPayStubPaymentId === p.id}
                         style={{ marginLeft: '0.5rem', padding: '1px 6px', fontSize: '0.75rem', border: '1px solid #fecaca', background: 'var(--surface)', color: 'var(--text-red-600)', borderRadius: 4, cursor: deletingPayStubPaymentId === p.id ? 'not-allowed' : 'pointer' }}
                       >
