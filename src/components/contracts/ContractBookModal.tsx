@@ -34,7 +34,7 @@ import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { AddABlank } from './AddABlank'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
-import { libraryFormMark, libraryFormUnsaved, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
+import { libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
 import { SaveChangesNote } from './SaveChangesNote'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -75,13 +75,15 @@ type ContractBookModalProps = {
   onPaperPage?: (open: boolean) => void
   /**
    * Told when the Add or Edit form holds words that are not saved, and when it no longer does (finding 755), so the
-   * window around the library asks before it closes.
+   * window around the library asks before it closes. `lost` reads what the form would lose, for that ask to list
+   * (finding 793): it is read at the press, never kept from a draw.
    */
-  onUnsaved?: (held: boolean) => void
+  onUnsaved?: (held: boolean, lost: () => LibraryFormChange[]) => void
   /**
    * The window round the library's own ask (finding 757). A press here that would replace a changed form, **Edit**
    * or **Make a copy** on another row or **Add Contract**, goes through it, so the one window asks for the tab
-   * presses and for these. Opened by itself, this window asks with its own.
+   * presses and for these. Opened by itself, this window asks with its own. The form's own **Cancel** goes through
+   * it too (finding 793).
    */
   askBefore?: (act: () => void) => void
 }
@@ -391,21 +393,29 @@ export function ContractBookModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once as a form opens: what it holds later is the change
   }, [formKey])
   const unsaved = open && libraryFormUnsaved(formStart, formKey, formMark)
+  // What the form would lose, for the ask to list (finding 793). Worked out at the press, from what the last draw
+  // held, so no letter typed pays for reading a whole paper back out of its mark.
+  const lostNow = useRef<() => LibraryFormChange[]>(() => [])
+  useLayoutEffect(() => {
+    const start = unsaved ? formStart?.mark : null
+    lostNow.current = () => (start != null && formMark != null ? libraryFormChanges(start, formMark, { packetName: (id) => templateById.get(id)?.name }) : [])
+  })
+  const readLost = useCallback(() => lostNow.current(), [])
   // Told as the draw lands, not after it (finding 771): a close pressed right after a letter reads this answer, so
   // it has to be the one the letter made. A layout effect runs inside the draw's own commit.
   const unsavedNow = useRef(false)
   useLayoutEffect(() => {
     unsavedNow.current = unsaved
-    onUnsaved?.(unsaved)
+    onUnsaved?.(unsaved, readLost)
     return () => {
       unsavedNow.current = false
-      onUnsaved?.(false)
+      onUnsaved?.(false, readLost)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's handler is its own to keep steady
   }, [unsaved])
   const readUnsaved = useCallback(() => unsavedNow.current, [])
   // Opened by itself, this window asks before it closes on a changed form. Inside the library the window round it asks.
-  const closeAsk = useLibraryCloseAsk(open && !embedded, readUnsaved, onClose)
+  const closeAsk = useLibraryCloseAsk(open && !embedded, readUnsaved, onClose, readLost)
   // A press that opens another form over a changed one asks first (finding 757), through the library's ask when
   // this list stands inside it. With nothing changed the press acts at once.
   const beforeReplacing = embedded && askBefore ? askBefore : closeAsk.askBefore
@@ -463,7 +473,7 @@ export function ContractBookModal({
   }
 
   /**
-   * The form's own **Cancel**: back where it was opened from. A copy made from a version goes back to that paper's
+   * The form's own **Cancel**, once the ask has passed it (finding 793): back where it was opened from. A copy made from a version goes back to that paper's
    * page, which it was pressed from (finding 609: it landed on the library's list). A copy made from a row hands the
    * cursor back to that row's press (finding 608).
    */
@@ -555,7 +565,7 @@ export function ContractBookModal({
     setError(null)
   }
 
-  /** The Edit form's **Cancel**, and its save: the cursor goes back to the **Edit** of the row it was (finding 655). */
+  /** The Edit form's **Cancel**, once the ask has passed it (finding 793), and its save: the cursor goes back to the **Edit** of the row it was (finding 655). */
   function leaveEdit() {
     if (editingId) returnFocusTo.current = `[data-edit-press="${editingId}"]`
     cancelEdit()
@@ -1025,7 +1035,7 @@ export function ContractBookModal({
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
                   <button
                     type="button"
-                    onClick={() => cancelAddForm()}
+                    onClick={() => beforeReplacing(cancelAddForm)}
                     disabled={addSaving}
                     style={{
                       padding: '0.4rem 0.85rem',
@@ -1632,7 +1642,7 @@ export function ContractBookModal({
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                           <button
                             type="button"
-                            onClick={leaveEdit}
+                            onClick={() => beforeReplacing(leaveEdit)}
                             disabled={saving || deleting}
                             style={{
                               padding: '0.4rem 0.85rem',
