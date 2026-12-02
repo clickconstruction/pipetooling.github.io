@@ -108,3 +108,6 @@ export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimeli
     button,
   }
 }
+
+/** A reload of the window's lien records that failed (finding 817, v2.9240): the window keeps what it holds and says so. */
+export const LIEN_WINDOW_FILINGS_UNREAD = 'The job’s lien records could not be read again. Close this window and open it again before you save.'

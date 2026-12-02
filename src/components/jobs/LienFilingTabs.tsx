@@ -88,7 +88,7 @@ import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
 import { countedLabel } from '../../lib/batchWords'
@@ -830,7 +830,11 @@ export default function LienFilingTabs({
         setDocNote('')
         onChanged()
       } catch (e) {
-        showToast(formatErrorMessage(e, 'Could not save the record.'), 'error')
+        // The database's rule refused a second live release for a lien (finding 817, v2.9240): read the job again, so the saved one draws.
+        if (isOneLiveReleaseRefusal(e)) {
+          showToast(RELEASE_OF_RECORD_WORDS.alreadyReleased, 'error')
+          onChanged()
+        } else showToast(formatErrorMessage(e, 'Could not save the record.'), 'error')
       } finally {
         setBusy(false)
       }
@@ -951,10 +955,34 @@ export default function LienFilingTabs({
   }, [filedAffidavit, busy, serviceDate, ownerProof, ocProof, isSub, showToast, onChanged])
 
   /** Save the release of the lien the tab is on. It names its affidavit, and a lien that has a release takes no second one. */
-  const recordRelease = () => {
+  /** One save at a time (finding 817, v2.9240): a second press while the first is still asking the database does nothing. */
+  const releaseSaving = useRef(false)
+  const recordRelease = async () => {
     if (!releaseTarget || releaseTarget.release || releaseGate.hold || releasePaymentDayCheck(releasePaymentDate, todayYmd())) return
     // A date before the lien was filed waits for its one answer (v2.9216).
     if (releasePaymentDayAsk(releasePaymentDate, releaseTarget.affidavit.filed_at, releaseDayKept === releasePaymentDayKey(releaseTarget.affidavit.id, releasePaymentDate))) return
+    if (releaseSaving.current) return
+    releaseSaving.current = true
+    try {
+      // One live release a lien: asked of the database, since the window's own list can be old or unread.
+      const live = await withSupabaseRetry(
+        () => supabase.from('job_lien_filings').select('id').eq('job_id', job.id).eq('kind', 'release_of_record').is('voided_at', null).eq('fields->>releasesFilingId', releaseTarget.affidavit.id).limit(1),
+        'save the release: look for one already saved',
+      )
+      if (((live ?? []) as unknown[]).length > 0) {
+        showToast(RELEASE_OF_RECORD_WORDS.alreadyReleased, 'error')
+        onChanged()
+        return
+      }
+      await saveRelease()
+    } catch (e) {
+      showToast(formatErrorMessage(e, 'Could not save the record.'), 'error')
+    } finally {
+      releaseSaving.current = false
+    }
+  }
+  const saveRelease = () => {
+    if (!releaseTarget) return
     return insertFiling(
       {
         kind: 'release_of_record',
