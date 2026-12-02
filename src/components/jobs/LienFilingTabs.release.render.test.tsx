@@ -366,3 +366,31 @@ describe('Release of record: the head’s release step lands on the tab’s own 
     expect(lit()).toEqual([])
   })
 })
+
+describe('Release of record: the payment date is held before the print and the save (v2.9179)', () => {
+  it('holds all three presses on a cleared date, says why, and writes nothing', () => {
+    draw({ job: paid() })
+    expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '' } })
+    expect(document.querySelector('[data-lien-release-day-why]')!.textContent).toBe('Set the payment date. It prints on the release.')
+    expect(actions().map((b) => b.disabled)).toEqual([true, true, true])
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toEqual([])
+  })
+
+  it('holds a day still to come, and opens again on a day that has been', () => {
+    draw({ job: paid() })
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2999-01-01' } })
+    expect(document.querySelector('[data-lien-release-day-why]')!.textContent).toBe('The payment date cannot be a day still to come.')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-20' } })
+    expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('leaves a saved release’s print alone', () => {
+    draw({ job: paid(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '' } }) as never] })
+    expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+})
