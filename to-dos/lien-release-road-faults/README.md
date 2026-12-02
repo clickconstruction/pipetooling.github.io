@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · thirteen steps are left
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · the owner answered the three calls on 2026-12-02 · thirteen steps are left
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -13,9 +13,9 @@ summary: >
   county's stamp can land on the wrong release. And a release that is only saved already reads
   Released.
 next: Step 2, finding 809. A release that is only saved stops reading Released, and one reading says where a release stands.
-ask: owner · decide · Three picks are on the card. May a saved release be corrected before the county's day is kept?
+ask: owner · decide · A look at one drawing, still to be made. The window that refuses the void of an affidavit with a live release, and where its Take me there press lands.
 size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: steps 2 to 14
-blocker: Steps 2, 5, 6 and 10 to 14 have none. Step 3 is clear for the payment's own day, and its day before the lien was filed waits on call 3. Steps 4 and 7 wait on the owner's picks. Step 8 owes a migration. Step 9 is built after card #477.
+blocker: Steps 2 to 6 and 10 to 14 have none. Step 7 waits on the owner's look at its drawing. Step 8 owes a migration. Step 9 is built after card #477.
 opinion: build — step 2 next. With step 1 it is the pair that can mislead on a real lien, and a release cannot be taken back once the county records it.
 mockup: not required — each step mends a press, a line or a guard on a screen that is already drawn. A step that redraws a screen draws it then.
 ---
@@ -113,17 +113,20 @@ Lien desk lane's note of run 17 and are not on this card.
    recorded with the county's day. The five places read it. The chip shows the release's own
    number. On a job with two liens each lien reads for itself.
 3. **The rest of the payment date (S). 811.** The date follows the payment's own day, not the
-   window's kept copy. A day before the lien was filed waits on call 3.
-4. **A saved release, and the paper that was printed (S). 812.** Waits on call 1. At the least,
-   the tab says before the save that a saved release cannot be changed. It also says when the
-   facts on the screen differ from the last printed copy.
+   window's kept copy. A day before the lien was filed is asked about once and then taken (call 3).
+4. **A saved release, and the paper that was printed (S). 812.** A saved release is corrected in
+   place until the county's day is kept (call 1). After that the tab says it is the county's
+   record. The tab also says when the facts on the screen differ from the last printed copy.
 5. **Bills that owe again hold the print (S). 814.** The tab reads the same hold as Payoffs and
    the run, and says why.
 6. **A download is a copy, and a print is marked (S). 815.** **Download PDF** files a copy as the
    print does. Either press marks the release as out for the notary.
-7. **Voids that leave nothing behind (M). 816.** Waits on call 2. A release's line under
-   **Filings on this job** names its lien, its number and its day. Voiding a release the county
-   recorded takes words.
+7. **Voids that leave nothing behind (M). 816.** The void of an affidavit with a live release
+   is refused by a window with a **Take me there** press, which brings the person to the release
+   and shows where to press (call 2). The window and its flow are drawn first, and the owner
+   looks at the drawing before this half is built. The other half does not wait: a release's line
+   under **Filings on this job** names its lien, its number and its day, and voiding a release
+   the county recorded takes words.
 8. **One release a lien (M). 817.** The save is guarded in the client. A rule in the database
    ties one live release to one lien. This step is a migration and owes a push.
 9. **The desk's path knows the wait, and one chip a lien (S). 818.** Built after card #477, since
@@ -136,13 +139,19 @@ Lien desk lane's note of run 17 and are not on this card.
 14. **The slow link (S). 827.** Measure what the nine seconds are first. Then mend what the
     measure shows.
 
-## The calls left open
+## The calls, each answered
 
-| # | Question | Your pick | The other way |
-| --- | --- | --- | --- |
-| 1 | May a saved release be corrected in place? | **Yes, until the county's day is kept.** After that it is the county's record. | Never. Keep void and make again, and say so on the tab. |
-| 2 | What happens when a person voids an affidavit that has a live release? | **The void is refused, with words that say to void the release first.** | Both are voided in one press, the release first. |
-| 3 | A payment day before the day the lien was filed: refused, or asked about? | **Asked once, then taken.** The app counts days and does not judge the law. | Refused, with the reason under the date. |
+The owner answered on 2026-12-02 (UTC), relayed by the managing session of run 18. Their words:
+
+> d. yes to all except "Refused, with words to void the release first" should make it easy to bring
+> a user to where they need to do that and show them where to click. we'll need to come up with a
+> modal and then a flow if they click "take me there" on the modal
+
+| # | Question | The answer |
+| --- | --- | --- |
+| 1 | May a saved release be corrected in place? | **Yes, until the county's day is kept.** After that it is the county's record. |
+| 2 | What happens when a person voids an affidavit that has a live release? | **The void is refused, by a window with a Take me there press.** The press brings the person to the release and shows where to press. The window and its flow are to be drawn and looked at before they are built. |
+| 3 | A payment day before the day the lien was filed: refused, or asked about? | **Asked once, then taken.** The app counts days and does not judge the law. |
 
 ## Where each lives
 
