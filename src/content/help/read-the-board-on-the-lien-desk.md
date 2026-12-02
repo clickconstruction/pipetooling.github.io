@@ -154,8 +154,8 @@ On a computer the list under the Board is sorted by what you do. Each section is
 - **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
 - **Answer what the app found** holds papers stopped on one question, like a missing owner.
 - **Close out what passed** holds papers whose day went by.
-- **Follow up on a sent notice** holds the reminders on a mailed notice that is still unpaid.
-- **Waiting on someone else** comes last. It holds what you cannot move.
+- **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs.
+- **Waiting on someone else** comes last. It holds what you cannot move. A paid lien the bank has not cleared waits here.
 
 Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
 

@@ -2,7 +2,7 @@
 name: "Lien desk Board: the flow after a lien is filed"
 number: 472
 group: ready
-status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145) · left: the ten days on a paid chip, Show all, the To do rows, and two calls
+status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163) · left: two calls
 summary: >
   The Board's last affidavit bin, *Served*, held a lien only for the 30 days after the desk marked
   it filed, so two chips stood beside ten filed liens on Payoffs. The owner renamed it *Lien in
@@ -82,7 +82,7 @@ In this order. Steps 4 to 6 lean on no open call.
 
 4. **The ten days, and counsel's count (S).** A paid lien whose release was asked for in writing says its days on its chip, like *release due in 4 days*, amber, and red once the day has passed. The request's day is `askedYmd` on a Payoffs row, and `releaseDue` in [`lienPayoffCard.ts`](../../src/lib/jobs/lienPayoffCard.ts) already counts the ten days (`RELEASE_DUE_DAYS`). The same step mends a finding of the first look: the line under *Lien in place* says how many liens counsel is due on only when that is one or more. It should say so when it is none too.
 5. **Show all on *Lien released* (S).** `lienFlowOf` already counts `releasedOlder`. It needs a `keepAll` option, a state on the desk, and a door on the bin's line. A bin's line can carry a door with no button (`LienBoardBinPress.lines` with `linesOnly`).
-6. **Two To do rows (M).** A release owed, with **Make the release ›**, and a recorded release whose stamped copy has not gone out, with **Mail the copy ›**. Each opens Payoffs. Each counts in the tab's number, as punch list #460's call 3 says. New values of `LienNextUpAction` touch every table that lists them all: `BUTTON` in [`lienNextUp.ts`](../../src/lib/jobs/lienNextUp.ts), `ACT_OF` in [`lienNextUpViews.ts`](../../src/lib/jobs/lienNextUpViews.ts), [`lienRowWhy.ts`](../../src/lib/jobs/lienRowWhy.ts) with its test of every action, and the row's step. This step is also punch list #460's *Releases in the list*, so it is built once, there or here. The section's name becomes *Follow up and release*.
+6. **Two To do rows (M). Built, v2.9163.** A release owed, with **Make the release ›**, and a recorded release whose stamped copy has not gone out, with **Mail the copy ›**. Each opens Payoffs. Each counts in the tab's number, as punch list #460's call 3 says. New values of `LienNextUpAction` touch every table that lists them all: `BUTTON` in [`lienNextUp.ts`](../../src/lib/jobs/lienNextUp.ts), `ACT_OF` in [`lienNextUpViews.ts`](../../src/lib/jobs/lienNextUpViews.ts), [`lienRowWhy.ts`](../../src/lib/jobs/lienRowWhy.ts) with its test of every action, and the row's step. This step is also punch list #460's *Releases in the list*, so it is built once, there or here. The section's name becomes *Follow up and release*.
 7. **The lapsed lien's answer (S).** The press on *Suit day passed · lien lapsed*. Waits on call 1.
 8. **The counsel row (S).** A To do row for a lien inside the 90 days. Waits on call 2.
 
