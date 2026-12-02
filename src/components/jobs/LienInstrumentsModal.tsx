@@ -1471,11 +1471,14 @@ export default function LienInstrumentsModal({
     </>
   )
   const papersRow = (
-        <div style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+        // The lit paper is said, not only coloured (finding 833): the same tab roles the phone's bar carries.
+        <div role="tablist" aria-label="Paper" data-lien-window-papers-row style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
           {paperTabs.map(([value, label]) => (
             <button
               key={value}
               type="button"
+              role="tab"
+              aria-selected={activeTab === value}
               onClick={() => setActiveTab(value)}
               style={{
                 padding: '0.4rem 0.75rem',
