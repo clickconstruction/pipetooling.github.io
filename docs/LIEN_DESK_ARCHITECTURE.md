@@ -463,9 +463,11 @@ last_updated: 2026-12-01
 > No date, bucket rule or paper changed.
 
 > **v2.7196 (To do scrolls as one page on a phone, punch list #352 PR 0):** the To do view's box takes its style from [`lienDoNowFrame.ts`](../src/lib/jobs/lienDoNowFrame.ts): `pinned` (the grid `auto auto minmax(0, 1fr)`, the list its own scroller) and `one-page` (the box scrolls, `LienDeskNextUp` gets `scrolls={false}`), so exactly one thing scrolls.
-> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both keeps `pinned`.
+> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both kept `pinned` until v2.9152.
+> Since v2.9152 (punch list #462, step 1) `lienDoNowFrame` answers `one-page` on every screen, so nothing in To do is locked at the top on a tall window;
+> `PINNED` (`LIEN_DO_NOW_PINNED_FRAME`), the room and `useLienDoNowRoom` stay unused by the frame until that card's step 3.
 > There the find box sits in [`LienDoNowBar`](../src/components/jobs/LienDoNowBar.tsx) (`data-lien-do-now-bar`, `data-pins`, `data-stuck`), sticky at the top of the frame: stuck (`lienDoNowBarStuck`) it draws the Board's counts from [`lienDoNowBar.ts`](../src/lib/jobs/lienDoNowBar.ts) with the tiles' presses (`openBoardTile`), or the pick's words with *Show every row*, and *↑ The Board*;
-> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge.
+> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge, unless the list's start is on screen with 320 px or more under it (`lienDoNowListInView`, `lienDoNowPressBringsList`, v2.9152).
 > A pressed bin (`pickBoardBins`;
 > `pickMonthZone` over `setMonthZone` until the Board took the month bar's place in v2.7332) brings, one-page where the bar does not pin, the first `[data-lien-next-up-group]` to the top (`LIEN_DO_NOW_ROWS_SELECTOR`).
 > `LienDeskPage` reads its top edge through [`useTopEdge`](../src/hooks/useTopEdge.ts), which reads again when anything above the page changes.
