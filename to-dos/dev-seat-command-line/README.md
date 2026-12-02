@@ -2,7 +2,7 @@
 name: "A command line for the dev seat: a second way in for an agent, which costs no room until a command is run"
 number: 478
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · read in the code on main the same night · nothing is built · step 1 is a measurement
+status: asked 2026-12-02 (UTC) by the owner · step 1, the measurement, made the same day · both savings read small · nothing is built · the owner decides whether steps 2 to 6 are built
 summary: >
   Today an agent reaches the app through the dev seat, a connector. The names of its verbs and its
   instructions ride in the agent's window on every call, used or not, and every reply lands in the
@@ -12,11 +12,11 @@ summary: >
   reply can go to a file, so an agent counts or filters a read before any of it enters the window.
   Step 1 builds nothing. It measures what the seat's connector costs a session today, so the rest
   is built on a number.
-next: Step 1, the measurement. One fresh session with the dev seat's connector on, one with it off, and the weight of the seat's replies in one recent thread.
-ask: owner · decide · Five picks are on the card's table. What is the command called, and does its first version only read and plan?
-size: M as a train of six (XS · S · S · S · S · XS); left: all six
-blocker: Step 1 has none. Steps 2 to 6 wait on step 1's numbers and the owner's five picks. Step 2 owes a deploy of the dev seat.
-opinion: your call — the saving is real only if step 1 says so, and step 1 costs one short session
+next: The owner's word on the measurement. By the card's own rule it is dropped. The other way is to build steps 2 to 4 for scripts and CI, not for room in the window.
+ask: owner · decide · Step 1 read both savings small. Drop the card, or build the read and plan half anyway for scripts and CI? The five picks matter only if it is built.
+size: M as a train of six (XS · S · S · S · S · XS); left: five, if the owner says build
+blocker: The owner's word on the measurement. Step 2 owes a deploy of the dev seat.
+opinion: drop — the seat's fixed cost is under one part in a hundred of a window, and its replies are heavy in a few threads only, where two small mends in the seat save more
 mockup: not required — a command line changes no screen. A sample session is on the card.
 ---
 
@@ -159,6 +159,82 @@ One thing is lost and the card says so. An ask on `seat write plans/plan_job-3f9
 path, where today's ask shows the arguments. The plan file's name carries the verb and the first
 letters of the hash. Whether that reads well enough is the walk's question.
 
+## Step 1, the measurement (2026-12-02, 19:10 to 19:30 UTC)
+
+Made by the `estimator` thread of run 18. Nothing was built. Every figure is a count of tokens or
+characters. No reply's words were read: the transcripts were counted by a script that prints sizes.
+
+### The fixed floor, read from three live threads
+
+`get_usage` gives a thread's window by kind. Everything but *Messages* is the floor: it rides in
+every call whatever the thread does.
+
+| Thread, when read | MCP tools | System tools | Memory files | System prompt | Skills | The floor |
+| --- | --- | --- | --- | --- | --- | --- |
+| `android`, 19:25 UTC | 18,138 | 16,483 | 15,476 | 14,286 | 6,105 | 70,488 |
+| `estimator`, 19:10 UTC | 18,944 | 18,187 | 15,476 | 14,286 | 6,105 | 72,998 |
+| `docs`, 19:25 UTC | 20,350 | 18,187 | 15,476 | 14,286 | 6,105 | 74,404 |
+
+- The window is 400,000 tokens. The floor is 18 parts in a hundred of it.
+- *MCP tools* is every connector together: six servers and 430 tools on this account. It grows as a
+  thread looks up a tool's shape, which is why the three differ.
+
+### The dev seat's own share of the floor
+
+The app loads the seat's verbs by name alone and cuts its instructions short. Counted from the
+seat's source at server version 0.137.0:
+
+- 209 names with their prefix, one a line: 6,449 characters.
+- The instructions as the app cuts them: 4,096 characters of the 30,728 in the source.
+- Together 10,545 characters, which is **2,600 to 3,500 tokens** at four to three characters a token.
+
+That is about **4 parts in a hundred of the floor and under 1 in a hundred of the window**. With
+the seat off, a thread's floor would be about 67,000 to 71,000 tokens. That figure is worked out,
+not read: see *What was not read*.
+
+### The weight of the seat's replies
+
+Every transcript of this account's threads on this repo from the last three weeks, 477 files:
+
+- 130 threads called the seat. Together they made **753 calls**.
+- The replies add up to 665,399 characters, about **166,000 tokens**. A reply is 884 characters on
+  the average, about 220 tokens.
+- A thread that used the seat paid about 1,300 tokens for its replies on the average.
+- **The heaviest thread** made 123 calls and took 150,191 characters, about 37,500 tokens. The next
+  took 138,580 characters over 38 calls. The third took 61,034. No other passed 23,000 characters.
+- **The heavy replies are few and of three kinds.** One `get_bid` was 31,205 characters, about
+  7,800 tokens. A person's HR file and its brief were 16,000 to 21,000. A run of `read_rows` adds up.
+- **`whoami` is 3,600 to 5,200 characters a call**, about 1,300 tokens, and the seat tells every
+  thread to call it first.
+- The ten threads of run 18, twenty minutes in: 15 calls and 35,754 characters between them.
+
+### What the numbers say
+
+- **The floor.** A command line would take about 3,000 tokens out of a floor of 70,000. The rest
+  of the floor is not the seat's: the other connectors' names, the memory files, the system prompt.
+- **The replies.** A reply to a file would have saved tens of thousands of tokens in two or three
+  threads in three weeks, and about a thousand in the rest. A thread's own messages run 80,000 to
+  240,000 tokens, so in most threads the seat's replies are under one part in a hundred.
+- **By this card's own rule** (*If step 1 finds both small, the card is dropped and says so*) both
+  are small, and the card is dropped. That is the owner's call and not this thread's.
+- **Two mends inside the seat would save more, for every client.** A short `whoami`, and `get_bid`
+  and the HR file answering a summary first with the whole on asking. Neither is on a card yet.
+- **What a command line still gives** has nothing to do with room: a script or CI can read the seat
+  with no connector, and a read can be counted or filtered before it is looked at.
+
+### What was not read
+
+- **A fresh thread with the seat off.** The seat is a connector of the project (`.mcp.json`). The
+  switch a thread has for one session's connectors works on the account's connectors only, and it
+  is saved for the whole account, so trying it would have reached every thread of the run. A true
+  reading needs a thread started in a folder with no `.mcp.json`, which is the owner's to start.
+- **A thread before its first act.** The three readings were taken twenty to twenty-five minutes
+  in. Only *MCP tools* and *System tools* move with work, and the lowest reading is the nearest.
+- **A walker's thread.** Run 17's walkers ran on another account, whose transcripts this thread
+  did not open. The two heaviest threads here are of the same kind: long reads of bids and people.
+- **The seat's own answer to `tools/list`.** A read of it from a script hung past two minutes and
+  was stopped. The sizes above are from the source on `main`.
+
 ## The plan, one PR a step
 
 1. **Measure. Nothing is built. (XS)** Three numbers, each written on this card.
@@ -261,5 +337,6 @@ entered it.
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC) at the owner's word. Nothing is built and nothing is measured past the
-numbers above. Step 1 is next and waits on nobody.
+Written on 2026-12-02 (UTC) at the owner's word. Step 1, the measurement, was made the same day and
+is written above. Both savings read small. Nothing is built, and nothing is until the owner says
+whether the card is dropped or its read and plan half is built for scripts and CI.
