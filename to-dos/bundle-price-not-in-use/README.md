@@ -2,7 +2,7 @@
 name: "Takeoffs: a bundle price that is not in use"
 number: 474
 group: ready
-status: asked 2026-12-02 by an estimator · the first piece, a lone bundle price starting as Use for takeoff, built apart the same day · the person asked for these two pieces after it · the card and the mock-up written · nothing here built
+status: asked 2026-12-02 by an estimator · the first piece, a lone bundle price starting as Use for takeoff, built apart the same day · the person asked for these two pieces after it and answered both of their calls · the card and the mock-up written · nothing here built
 summary: >
   An estimator asked for Use for takeoff to be the default in the Add Assembly window. The first
   piece does that for a lone bundle price in the window opened by Save as Assembly. Asked what else
@@ -10,10 +10,9 @@ summary: >
   so the window says which price a line uses and can change it. And the bid should list the
   fixtures whose assembly has a bundle price that is not in use, each with a press. Neither moves
   a price by itself. Both are client only.
-next: Step 1. Edit Assembly's radio, once the two calls under it are answered.
-ask: owner · decide · In Edit Assembly, does a price added while a line is open go onto that line by itself when it is the only price, or only on a press?
+next: Step 1. Edit Assembly's radio, once the first piece is on main, since both edit the same window.
 size: M as a train of two (S · M)
-blocker: The two calls in *The calls, each with a pick*. Either answer is close to the same work.
+blocker: Nothing. Both calls are answered.
 opinion: build — the writes exist already, and the list finds money a bid is leaving on the table or adding to it without saying
 ---
 
@@ -59,7 +58,7 @@ Made up in the drawing, and not to be copied: the bid, every fixture, every supp
 
 ## The pick
 
-**Step 1. Edit Assembly says which price the line uses.** The breakdown hands the window the line it was opened from. Each bundle price then has the radio **Use for takeoff**. The picked one is the price the line is at now. A press on another puts that price on the line, the same write the breakdown makes. A line at a figure no house quoted shows none picked. A line under the radios says which fixture's line it is and what it is at.
+**Step 1. Edit Assembly says which price the line uses.** The breakdown hands the window the line it was opened from. Each bundle price then has the radio **Use for takeoff**. The picked one is the price the line is at now. A press on another puts that price on the line, the same write the breakdown makes. A line at a figure no house quoted shows none picked. A line under the radios says which fixture's line it is and what it is at. **A price added there goes onto the line by itself when it is the only price** (the person, 2026-12-02), and the line of words says that it did.
 
 **Step 2. The list.** On the bid's Takeoffs tab, one quiet row when any fixture qualifies: *3 fixtures have a bundle price that is not in use*. It opens the list. Each row names the fixture, what its part lines add up to, the assembly they match and the house's price, with one press: **Use $2,544.60**. A fixture qualifies when its part lines match an assembly on file exactly and that assembly has a bundle price. The batch press takes the ones with a single price and holds the rest with the reason (`batchWords`, `batchOutcomeWords`).
 
@@ -70,10 +69,10 @@ Made up in the drawing, and not to be copied: the bid, every fixture, every supp
 - **Step 2 can raise a bid as well as lower it.** A house's whole price is often above the parts' sum when a part has no price yet. The row shows both figures so the press is a choice and not a tidy-up.
 - **Not built: remembering the pick.** A column that ties a fixture to its assembly would make the list exact. It is a migration for a list that the match already serves.
 
-## The calls, each with a pick
+## The calls, answered (the person, 2026-12-02)
 
-1. **In Edit Assembly, a price added while a line is open.** Does it go onto that line by itself when it is the only price, as in the first piece, or only on a press? **Pick: only on a press.** Edit Assembly saves each change as it is made, so there is no save to stand behind. A price that moves a bid's line should follow a press there.
-2. **The list's batch press.** Does it take every fixture with a single price, or only the ones where the bundle price is lower than the parts? **Pick: every one with a single price**, with both figures on each row. She asked for the bundle price to be the default.
+1. **In Edit Assembly, a price added while a line is open.** Does it go onto that line by itself when it is the only price, or only on a press? **Answered: by itself when it is the only price**, the same rule as the first piece. The pick put to them was *only on a press*, because Edit Assembly saves each change as it is made and has no save to stand behind. So step 1 says in words what it did: the line under the radios reads that the fixture's line is now at the new price, and a second price added later moves nothing.
+2. **The list's batch press.** Does it take every fixture with a single price, or only the ones where the bundle price is lower than the parts? **Answered: every fixture with one bundle price**, with both figures on each row. A fixture with two prices is held for her to pick.
 
 ## Where it plugs in
 
