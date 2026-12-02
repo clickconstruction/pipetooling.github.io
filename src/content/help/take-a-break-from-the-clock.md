@@ -32,6 +32,14 @@ A break is a clock out and a clock in. Your hours show two entries with the brea
 
 The time between them is off the clock. It is not paid.
 
+Your day shows that time as a quiet line between the two entries. The line names the start, the end and the length.
+
+:::example The line between two entries
+off the clock **12:00 PM** to **12:30 PM** · **30 min**
+:::
+
+Any time away of a minute or more draws the same line. You do not have to press Break for it. The office reads the line on People, Hours.
+
 A break asks you nothing. The questions at clock out come once, when you press {{button:red|Clock Out}} at the end of the day.
 
 ## The other presses on the row
