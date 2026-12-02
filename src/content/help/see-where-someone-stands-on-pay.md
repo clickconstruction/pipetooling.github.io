@@ -79,7 +79,7 @@ Nothing is recorded on this view. Record payment stays on the Pay run row and on
 
 ## Printing a pay ledger
 
-{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. It is also on **Payroll → Ledger**, under the person's weeks.
+{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. It is also on **Payroll → Balances**, under the person's weeks.
 
 The ledger lists every pay report in the dates you pick. Each week shows what was earned, with the hours and the rate. Under it sits every Additional line and every Less line on that week. Then comes each payment, with its day and how it was sent. The last line says what is left on the week.
 
