@@ -1815,8 +1815,9 @@ describe('LienDesk', () => {
       renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" layout="stacked" leaderNameFor={() => 'Sam'} />)
       await settle()
       const subOf = (key: string) => (document.querySelector(`[data-lien-next-up-row="${key}"] [data-lien-next-up-sub]`) as HTMLElement).textContent ?? ''
-      expect(subOf('notice:j651')).toContain('Approved · to print · not signed, waits on Sam')
-      expect(subOf('notice:j652').startsWith('Approved · to print')).toBe(true)
+      expect(subOf('notice:j651')).toContain('The notice is approved and not signed. It cannot print until Sam signs it.')
+      // Since v2.9137 a phone's row says its sentence, the day in front, as a computer's does.
+      expect(subOf('notice:j652')).toContain('The notice is approved and signed, ready for the printer.')
       expect(subOf('notice:j652')).not.toMatch(/not printed|not signed/)
     } finally {
       window.matchMedia = before

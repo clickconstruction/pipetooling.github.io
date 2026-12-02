@@ -181,7 +181,7 @@ An affidavit row also says where its notice stands. It reads like *Notice sent O
 
 A row in **Waiting on its notice** says where the notice stands in a sentence. Its press goes to the notice's next step. For an approved notice that step is the run.
 
-On a computer each row says in one or two sentences why it is here and what happens next. The facts in the sentence are bold. Point at **Steps** after the sentence to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with no bin, like a retainage notice, keeps its dots.
+Each row says in one or two sentences why it is here and what happens next. The facts in the sentence are bold. A phone's row says the same sentence. On a computer, point at **Steps** after the sentence to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with no bin, like a retainage notice, keeps its dots.
 
 On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
 
