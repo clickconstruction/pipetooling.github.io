@@ -1,8 +1,8 @@
 ---
 name: "Lien release: what opens it once a payment is in"
 number: 477
-group: waiting
-status: asked 2026-12-02 by the owner in four answers · the code read the same day · the override decided (the office, behind a strong prompt and a typed reason) · four calls open, a pick on each · the prompt's mock-up goes to the owner first · nothing built
+group: gated
+status: asked 2026-12-02 by the owner in four answers · the code read the same day · the override decided (the office, behind a strong prompt and a typed reason) · calls 1, 2 and 3 answered at their picks · call 5 open · the prompt's mock-up goes to the owner first · nothing built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -14,10 +14,10 @@ summary: >
   knows funds have landed, and what a check waits for. The owner then decided the override. The
   office, the assistant included, keeps a press that overrides anything. That press opens a
   strong prompt that says to wait, and going on takes a typed note and a reason saved with the
-  job. Four calls are open. Nothing is built until they are answered.
-next: Put calls 1, 2, 3 and 5 to the owner, each with its pick. Draw the override's prompt and show it to the owner. Build nothing before the answers.
+  job. The owner then took the picks on calls 1, 2 and 3. Call 5 is open.
+next: Put call 5 to the owner with its pick. Draw the override's prompt and show it to the owner. Then build calls 1, 2 and 3 as answered.
 size: M once answered (one migration for the roles and the wait, the tab and Payoffs in the client)
-blocker: The owner's answers to the five calls.
+blocker: The owner's answer to call 5, and their yes on the prompt's mock-up.
 opinion: decide first — two of the owner's sentences point different ways, and the change moves a rule of theirs that the database enforces
 ---
 
@@ -43,7 +43,11 @@ Then, asked how far that override reaches:
 
 > assistants likely won't be thinking when they decide what to do and will be clicking so we need a strong enough prompt that they can't hurt them selves or the company
 
-*Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. The third and the fourth are decisions. Together they make one question: what opens a release once a payment is in.
+Then, on the calls below as they were put with their picks:
+
+> R1-4 your picks are good
+
+*Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. The ones after it are decisions. Together they make one question: what opens a release once a payment is in.
 
 ## Decided
 
@@ -51,6 +55,7 @@ Then, asked how far that override reaches:
 - **The override covers anything.** The check's wait and money still open on the job alike. This changes the owner's rules of 2026-11-25, 2026-11-27 and 2026-11-28, which kept those presses with a leader, a controller and a dev.
 - **The override's press opens a prompt.** The prompt tells the person to wait until the funds land, unless there is a legal reason. Going on takes a typed note and a reason. Both are saved with the job.
 - **The prompt is strong.** A person who is only clicking must not be able to hurt themselves or the company with it. For the builder to draw: a reason that cannot be blank, a button that names the act, and no press chosen for them. The mock-up goes to the owner before it is built.
+- **Calls 1, 2 and 3 stand at their picks.** The owner, 2026-12-02: "R1-4 your picks are good". Funds in open the three presses with no word from anyone, and a To do row *Make the release ›* appears. Funds are known only from a payment row, and a job with nothing open and no payment stops reading paid. A check waits seven days from the day the bank shows the deposit, and a check marked as come back holds the release. A leader, a controller or a dev may still open a check sooner with a typed reason.
 
 ## What the app does today
 
@@ -66,7 +71,7 @@ Then, asked how far that override reaches:
 
 ## The calls
 
-**Call 1. What "auto release" means.** The app cannot release a lien. A person signs the paper before a notary and the county records it. What the app can do by itself once funds are in:
+**Call 1. What "auto release" means.** *Answered: the pick.* The app cannot release a lien. A person signs the paper before a notary and the county records it. What the app can do by itself once funds are in:
 
 - (a) open the three presses with no word from anyone;
 - (b) put a row in To do, *Make the release ›*, and count it on the tab;
@@ -75,7 +80,7 @@ Then, asked how far that override reaches:
 
 Pick: (a) and (b). They are what the owner's sentence asks for and they send nothing. (c) saves a row nobody chose to make, and a saved release cannot be corrected today. (d) can follow once (b) is in use.
 
-**Call 2. How the app knows funds have landed.** By the way it was paid:
+**Call 2. How the app knows funds have landed.** *Answered: the pick.* By the way it was paid:
 
 | Paid by | What the app knows today | What it would need |
 |---|---|---|
@@ -87,17 +92,17 @@ Pick: (a) and (b). They are what the owner's sentence asks for and they send not
 
 Pick: a release opens by itself only on a payment row. A job with no payment never reads paid. Cash and a transfer with no bank row open at once, as today.
 
-**Call 3. Checks.** The owner's thought is a week's wait. Three ways to count it:
+**Call 3. Checks.** *Answered: the pick, and the three roles may still open a check sooner with a typed reason.* The owner's thought is a week's wait. Three ways to count it:
 
 - (a) seven days from the check's day on the payment row;
 - (b) seven days from the day the bank shows the deposit;
 - (c) the bank's own cleared day, as today, with seven days as the least wait.
 
-In each, a check marked as come back holds the release, whatever the day. Pick: (b). A check sitting in a drawer starts no clock, and a deposit the bank later sends back is caught by the mark. Who may open it sooner is decided above: the office, the assistant included.
+In each, a check marked as come back holds the release, whatever the day. Pick: (b). A check sitting in a drawer starts no clock, and a deposit the bank later sends back is caught by the mark. Who may open it sooner is under *Decided* above.
 
 **Call 4. How far the office's override reaches.** Answered by the owner on 2026-12-02. It is under *Decided* above.
 
-**Call 5. The wait against the ten days.** A fact to weigh, not advice. The ten days run from a written request for the release. A seven-day wait on a check takes seven of them when the request and the check arrive together. The desk already shows the release's due day. Pick: keep the wait, and let Payoffs say so in one line when the wait ends inside three days of the due day, so a person can ask the bank or the attorney.
+**Call 5. The wait against the ten days.** *Open.* A fact to weigh, not advice. The ten days run from a written request for the release. A seven-day wait on a check takes seven of them when the request and the check arrive together. The desk already shows the release's due day. Pick: keep the wait, and let Payoffs say so in one line when the wait ends inside three days of the due day, so a person can ask the bank or the attorney.
 
 ## What it would take
 
