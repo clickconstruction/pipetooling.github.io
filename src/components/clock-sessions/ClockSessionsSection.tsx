@@ -25,6 +25,8 @@ type ClockSessionsSectionProps = {
   onDurationClick?: (session: ClockSessionRow) => void
   /** The bids of a session's day as labels, where the page reads them (punch list #469). */
   bidDayOf?: (sessionId: string) => SessionBidDay | undefined
+  /** Every session the gaps of a day are measured in (punch list #473): handed straight to the table. */
+  gapsAmong?: readonly ClockSessionRow[]
 }
 
 export function ClockSessionsSection({
@@ -42,6 +44,7 @@ export function ClockSessionsSection({
   enableDurationColumnSort = false,
   onDurationClick,
   bidDayOf,
+  gapsAmong,
 }: ClockSessionsSectionProps) {
   const [internalOpen, setInternalOpen] = useState(!collapsedByDefault)
   const isControlled = controlledOpen !== undefined && controlledOnToggle !== undefined
@@ -68,6 +71,7 @@ export function ClockSessionsSection({
         enableDurationColumnSort={enableDurationColumnSort}
         onDurationClick={onDurationClick}
         bidDayOf={bidDayOf}
+        gapsAmong={gapsAmong}
       />
     </CollapsibleSection>
   )

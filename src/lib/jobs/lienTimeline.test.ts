@@ -237,6 +237,20 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(released.next.words).toBe('Released Sep 1 — the clock stopped.')
     expect(released.steps.find((s) => s.kind === 'suit')?.state).toBe('done')
   })
+  it('a release that is saved and not recorded is not released (finding 809)', () => {
+    const saved = buildLienTimeline({ ...filed, paid: true, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(saved.next).toMatchObject({ kind: 'release', tone: 'green', words: 'The release was made Aug 28. Sign it before a notary. Then record it at the county.' })
+    expect(saved.next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    expect(saved.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'due', words: 'saved Aug 28 · record it at the county', move: 'ours' })
+    // The lien stands on the county's record: the suit stop keeps counting.
+    expect(saved.steps.find((s) => s.kind === 'suit')?.words).not.toContain('released')
+    expect(saved.waitingOn).toEqual({ who: 'ours', words: 'the release to be recorded at the county' })
+    // Money open again, or a release let go with money open: the path says so and points at Payoffs.
+    const owing = buildLienTimeline({ ...filed, paid: false, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(owing.next).toMatchObject({ kind: 'release', tone: 'amber', words: 'The release was made Aug 28. The bills show money still open.' })
+    // The county's day wins over the saved day.
+    expect(buildLienTimeline({ ...filed, paid: true, releasedAt: '2026-09-01', releaseSavedAt: '2026-08-28' }).next.words).toBe('Released Sep 1 — the clock stopped.')
+  })
   it('the § 53.101 hold dates from the original contract’s completion once known', () => {
     const t = buildLienTimeline({ ...filed, originalContractCompletedOn: '2026-08-31', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     const hold = t.steps.find((s) => s.kind === 'hold')!

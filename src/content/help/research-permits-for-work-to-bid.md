@@ -2,7 +2,7 @@
 title: research the permits a city issues and find work to bid
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
+keywords: market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, bands, we want it, acceptable, likely not a fit, fits, missing, watch for, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
 where: /prospects?tab=permits
 order: 73
 ---
@@ -71,7 +71,23 @@ San Marcos and Seguin name no one on a permit. Open the building there and press
 
 Open **Prospects** and press **Jobs**. It opens on **1 Identify**, which is Permits on **Skim**. **2 Decide** holds Investigating, Pursuing and Closed. Estimators see both steps, with or without the Prospects flag.
 
-Skim shows one permit at a time. The best ones come first. A green line on the card says why it sits where it does.
+Skim shows one permit at a time. The best ones come first.
+
+Every permit sits in one of three bands. {{chip:green|We want it}} is the work we go after. {{chip:yellow|Acceptable}} is work we would take. {{chip:gray|Likely not a fit}} is work we would mostly pass. A permit lands in the lowest band any one rule puts it in.
+
+Three presses stand over the deck, one for each band. A press says how many permits its band holds. Press a band to see only its permits, best first. Press it again to see every permit.
+
+The card says its band beside the title. Three lines under it say why. **Fits** names what we want about it. **Missing** names where it falls short, and what the permit does not say. **Watch for** names a warning about the builder. A line reads *None* when it has nothing to say.
+
+:::example A card in Acceptable
+**Fits.** A new building. 12 miles out. Applied, not yet issued. No plumber yet.
+
+**Missing.** Under $250k. New to us. No bid on file.
+
+**Watch for.** None.
+:::
+
+The rules are the ones that already set the order of the deck. We want a new building of $250k or 5,000 square feet. We want it within 15 miles, from a builder we won with or marked Good. A remodel or an addition is acceptable. A job from $25k is acceptable, and a drive within 50 miles. Site work is likely not a fit. A job under $25k, a longer drive, or a permit older than 45 days is likely not a fit. A builder marked Avoid is likely not a fit. A builder we priced three bids for and never won is likely not a fit.
 
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 

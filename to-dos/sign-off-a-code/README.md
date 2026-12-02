@@ -16,7 +16,7 @@ summary: >
 next: The looks on the live site that are not made yet. The press that emails a signed copy wants an inbox the owner names, and the printed code wants a real camera. The faults of a first scan are card #471.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: the looks alone (S)
-blocker: Nothing on prod. person-paper-pdf is deployed at version 10 and signing-code at version 3. The look of the signed-copy press needs an inbox the owner names.
+blocker: Nothing on prod. person-paper-pdf is deployed at version 11 and signing-code at version 5, moved on 2026-12-02 by cards #457 and #471. The look of the signed-copy press needs an inbox the owner names.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112 · 9126 · 9136
 ---
@@ -373,6 +373,12 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 - **Step 7b, v2.9123.** A **Signing code** line under Needs you for whoever showed a code and walked off. It says who signed after the code ended, stays three days and opens Agreements. Needs you holds one line a kind, so several codes are added up into one line. Client only.
 
 **Answered 2026-12-01 (UTC), call N1, by the person in run 16's managing session:** "Needs you: one line per kind as built". So one line for all of a person's codes stands, where the pick above said one line a code.
+
+**Answered 2026-12-02 (UTC), by the person in run 18's managing session,** three small calls carried since run 16:
+
+- **Finding 761, what the number beside the Needs you line counts.** With one person signed after the code closed and one more started, the number read 1 while the line counted two people. The pick put to them was *people, so it matches the line's words*. Their answer: "1 your pick". Not built yet.
+- **Whether printing a code sheet files a sent copy.** Their answer: "3 no but if someone fills one out it then counts". So **Print the sheet** files nothing. The desk's reading of the second half: a paper someone signs off the printed code is on record as a signed paper, as today. Whether it must also show under Sent copies is not checked.
+- **The look of Email the signed copy… (F15) and the thank-you's copy line (F722).** The pick was to leave both looks at the refused send. They chose the other way, an inbox of their own, "so we can test end to end". The address is theirs to type in the walking thread, and it is written in no note and no card.
 
 - **Call 15, v2.9129.** **Email the signed copy…** on a signed agreement's record, for the four roles that send a paper. It opens **Email it to** on the address the paper kept, shows **Mobile they gave** when a walk-up gave one, and says when a copy last went. **Email the copy** sends the signature's own email and PDF to that address and changes nothing else on the paper. The press is on the record a signed line opens, so every list that opens one has it. One function, `person-paper-pdf`, deployed on 2026-12-01 at 07:19 UTC as version 10. The signing road was walked on it at once and passed. The mail service refuses an `example.com` address, so a send that lands needs an inbox the person names.
 

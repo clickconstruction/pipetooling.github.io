@@ -152,7 +152,37 @@ describe("Pay run, a payment's Delete asks first", () => {
     await settle()
     await settle()
     expect(db.deletes).toEqual([{ table: 'pay_stub_payments', id: 'pay-1' }])
-    expect(loadPayStubs.mock.calls.length).toBe(readsBefore + 1)
+    // At least once: on a slow runner a read the tab's own mount started lands after `readsBefore` was counted, so an
+    // exact count failed a merge-queue build of a change that touched none of this (2026-12-02).
+    expect(loadPayStubs.mock.calls.length).toBeGreaterThan(readsBefore)
     expect(askWindow()).toBeNull()
   })
 })
+
+describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
+  /** A window as wide as a phone, or a desk: the tab asks matchMedia once for 640 px and under. */
+  const atWidth = (narrow: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
+  const openDetails = async () => {
+    renderWithProviders(<PeoplePayStubsTab {...props} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }))
+    await settle()
+    return within(details()).getByRole('button', { name: 'Delete' })
+  }
+
+  it('stands a fingertip tall on a phone', async () => {
+    atWidth(true)
+    const press = await openDetails()
+    expect(press.style.minHeight).toBe('44px')
+    expect(press.style.minWidth).toBe('44px')
+    vi.unstubAllGlobals()
+  })
+
+  it('takes no floor at a desk', async () => {
+    atWidth(false)
+    const press = await openDetails()
+    expect(press.style.minHeight).toBe('')
+    vi.unstubAllGlobals()
+  })
+})
+

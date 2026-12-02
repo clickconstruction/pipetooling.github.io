@@ -501,7 +501,9 @@ Press the name on a line.
 
 A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
 
-Someone may have pressed **I saw them sign** under a signing code. The record then names that person, with the day and the time. It reads like *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*
+Someone may have pressed a press such as **I saw Lena Park sign** under a signing code. The record then names that person, with the day and the time. It reads like *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*
+
+Someone may type one name on a signing code's page and sign with another. The record then shows both names. The typed name reads after **Typed on the signing code's page:**, beside **Signed as:**.
 
 Press the green job name to open the job.
 

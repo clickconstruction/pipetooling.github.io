@@ -102,6 +102,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
 import { useBankChecks } from '../../hooks/useBankChecks'
 import { pickReleaseTarget, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { MoneyText } from '../Money'
 
@@ -160,6 +161,7 @@ export default function LienInstrumentsModal({
   onRecorded,
   initialTab,
   land: landOnOpen = null,
+  releaseLienId = null,
   noticeMonths,
   onOpenLienDesk,
   onOpenRelease,
@@ -183,6 +185,8 @@ export default function LienInstrumentsModal({
   initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'
   /** Open landed on one copy of one filing (`lienMailProofDoor.ts`): the press on a stop window's card on the Lien desk. The opener sets `initialTab` to the paper's tab. */
   land?: LienMailProofLanding | null
+  /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on that lien. Absent, the tab picks. */
+  releaseLienId?: string | null
   /** The Lien desk's months for the § 53.056 notice (v2.3405) — recorded as months_covered instead of the last work month alone. */
   noticeMonths?: string[] | null
   /** The next step's door to the Lien desk on this job (punch list #82): notices and retainage are drafted, approved and sent there. Absent, the card has no desk button. */
@@ -217,6 +221,8 @@ export default function LienInstrumentsModal({
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
   // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
   const [landRelease, setLandRelease] = useState<{ at: number } | null>(null)
+  // The affidavit step's press (finding 820), the same way.
+  const [landAffidavit, setLandAffidavit] = useState<{ at: number } | null>(null)
   useEffect(() => {
     setLand(open && landOnOpen ? { ...landOnOpen, at: Date.now() } : null)
   }, [open, landOnOpen])
@@ -1019,8 +1025,9 @@ export default function LienInstrumentsModal({
       return { ...none, act: tab('affidavit', 'Open the Affidavit tab ›'), note: kind === 'serve' ? 'Served as filed: the same affidavit, a copy in each envelope, within five days of filing.' : 'The Affidavit tab here draws the affidavit as it would file today, prints it for notarization and records the filing.' }
     }
     if (kind === 'release') {
-      const filed = live.find((f) => f.kind === 'release_of_record')
-      if (filed) return asSent(filed, `Released ${when(filed.filed_at, filed.created_at)}`)
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(live)
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, act: tab('release_record', 'Open the Release tab ›'), note: 'The release of record is made once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, act: { label: 'Open the Demand letter tab ›', onPress: () => { setStopOpen(null); setActiveTab('demand') } }, note: 'The demand letter is sent from this window; its reply day is on the strip.' }
@@ -1296,6 +1303,8 @@ export default function LienInstrumentsModal({
             if (timeline?.next.kind === 'serve' && job && unservedLien && serveStageNow) setLand({ jobId: job.id, filingId: unservedLien.id, paper: 'affidavit', recipient: 'owner', lack: serveStageNow === 'print' ? 'print' : 'number', at: Date.now() })
             // The release's step lands on the tab's own work: the print and save presses, what holds them, or the county's stamp.
             if (nextDoor.tab === 'release_record') setLandRelease({ at: Date.now() })
+            // The affidavit's step lands on the paper's own presses (v2.9230, finding 820); the copies' step has its own landing above.
+            if (nextDoor.tab === 'affidavit' && timeline?.next.kind !== 'serve') setLandAffidavit({ at: Date.now() })
           } else if (job) onOpenLienDesk?.(job.id, nextDoor.kind)
         }}
         style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', ...(isMobile ? { width: '100%', padding: '9px 14px' } : {}) }}
@@ -1468,11 +1477,14 @@ export default function LienInstrumentsModal({
     </>
   )
   const papersRow = (
-        <div style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+        // The lit paper is said, not only coloured (finding 833): the same tab roles the phone's bar carries.
+        <div role="tablist" aria-label="Paper" data-lien-window-papers-row style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
           {paperTabs.map(([value, label]) => (
             <button
               key={value}
               type="button"
+              role="tab"
+              aria-selected={activeTab === value}
               onClick={() => setActiveTab(value)}
               style={{
                 padding: '0.4rem 0.75rem',
@@ -2082,6 +2094,8 @@ export default function LienInstrumentsModal({
             noticeMonths={noticeMonths ?? null}
             land={land}
             landRelease={landRelease}
+            landAffidavit={landAffidavit}
+            releaseLienId={releaseLienId}
             headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {

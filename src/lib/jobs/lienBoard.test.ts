@@ -494,16 +494,17 @@ describe('the arrows, the day words, the retainage line, the dots and the leader
     expect(lienBoardSignSplit(board, () => true).others).toEqual([])
     expect(lienBoardSignSplit(build({}), () => true)).toEqual({ mine: [], others: [] })
   })
-  it('a pressed bin narrows the list to its jobs, a run row for one of their GCs, and the words say what shows (the picture and the queue)', () => {
+  it('a pressed bin narrows the list to its jobs, and the words say what shows (the picture and the queue)', () => {
     const board = build({ notices: [notice('1', 'to_draft'), notice('2', 'to_draft', { gcCustomerId: 'gc9' }), notice('3', 'awaiting')], affidavits: [affidavit('4', 'awaiting'), affidavit('5', 'ready')] })
     const pick = lienBoardPick(board, ['notice:to_send'])
     expect(pick).toMatchObject({ bins: ['notice:to_send'], label: 'To send for Master approval', count: 2 })
     expect([...pick.jobIds]).toEqual(['1', '2'])
-    expect([...pick.gcIds]).toEqual(['gc1', 'gc9'])
+    // No notice here is approved and still to print, so no GC's run row comes with the bin (finding 823).
+    expect([...pick.gcIds]).toEqual([])
     expect(lienBoardRowInPick(pick, { jobId: '1', gcId: 'gc1' })).toBe(true)
     expect(lienBoardRowInPick(pick, { jobId: '3', gcId: 'gc1' })).toBe(false)
-    // A GC's run row names no job; it is in when one of its notices is. A printed run row lists its jobs.
-    expect(lienBoardRowInPick(pick, { jobId: null, gcId: 'gc9' })).toBe(true)
+    // A GC's run row names no job; a notice still to send is not one of its notices. A printed run row lists its jobs.
+    expect(lienBoardRowInPick(pick, { jobId: null, gcId: 'gc9' })).toBe(false)
     expect(lienBoardRowInPick(pick, { jobId: null, gcId: null, jobs: [{ jobId: '2' }] })).toBe(true)
     expect(lienBoardRowInPick(pick, { jobId: null, gcId: null })).toBe(false)
     // A tile's stage is both columns' bins of that name.
@@ -524,6 +525,30 @@ describe('the arrows, the day words, the retainage line, the dots and the leader
     expect(lienBoardRowInPick(ready, { jobId: null, gcId: null, kind: 'affidavit', jobs: [{ jobId: '5' }] })).toBe(true)
     expect(lienBoardRowInPick(ready, { jobId: null, gcId: null, kind: 'notice', jobs: [{ jobId: '5' }] })).toBe(false)
     expect(plainWordsFailures(lienBoardPickWords(both, 2).head)).toEqual([])
+  })
+  it('a GC’s run row is listed with a bin only when the bin holds one of its own notices, approved and still to sign or to print (finding 823)', () => {
+    // GC 7 has two notices approved and to print, which is its run row, one sent last month, and an affidavit ready to file.
+    const board = build({
+      notices: [notice('1', 'ready', { gcCustomerId: 'gc7' }), notice('2', 'ready', { gcCustomerId: 'gc7' }), notice('3', 'sent', { gcCustomerId: 'gc7' }), notice('4', 'sent', { gcCustomerId: 'gc8' }), notice('5', 'to_draft', { gcCustomerId: 'gc7' })],
+      affidavits: [affidavit('6', 'ready', { gcCustomerId: 'gc7' })],
+    })
+    const run = { jobId: null, gcId: 'gc7', kind: 'notice' }
+    // Sent counts 2 and lists its 2 notices: the GC's Print and mail stack is not a third row.
+    const sent = lienBoardPick(board, ['notice:sent'])
+    expect(sent.count).toBe(2)
+    expect([...sent.gcIds]).toEqual([])
+    expect(lienBoardRowInPick(sent, run)).toBe(false)
+    expect(lienBoardRowInPick(sent, { jobId: '3', gcId: 'gc7', kind: 'notice' })).toBe(true)
+    // Nor with a notice still to send, nor with an affidavit of that GC's.
+    expect(lienBoardRowInPick(lienBoardPick(board, ['notice:to_send']), run)).toBe(false)
+    expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:ready']), run)).toBe(false)
+    // The bin that holds the run's notices lists it.
+    const toPrint = lienBoardPick(board, ['notice:to_print'])
+    expect([...toPrint.gcIds]).toEqual(['gc7'])
+    expect(lienBoardRowInPick(toPrint, run)).toBe(true)
+    expect(lienBoardRowInPick(toPrint, { jobId: null, gcId: 'gc8', kind: 'notice' })).toBe(false)
+    // A row of another paper that names the GC and no job is not the run row.
+    expect(lienBoardRowInPick(toPrint, { jobId: null, gcId: 'gc7', kind: 'affidavit' })).toBe(false)
   })
   it('a job number stands for its chip (v2.7333): the column asked for, or the notice first, and the door words say where the press goes', () => {
     const board = build({ notices: [notice('1', 'needs_owner'), notice('2', 'printed', { item: item('i2', 'approved', { printed_at: '2026-11-14T10:00:00Z' }) })], affidavits: [affidavit('1', 'needs_property', { gates: [gate('owner', true), gate('legal', false)] }), affidavit('3', 'filed')] })
@@ -934,6 +959,19 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(bin(flowBoard, 'affidavit:lapsed').chips.map((c) => c.label)).toEqual(['P51'])
   })
 
+  it('a lapsed chip opens the window that answers it, by its own lien, and the answered ones are a line with a door (v2.9201)', () => {
+    expect(bin(flowBoard, 'affidavit:lapsed').chips.map((c) => c.destination)).toEqual([{ kind: 'lapsed', jobId: '51', affidavitId: 'a51' }])
+    expect(lienBoardDoorWords({ kind: 'lapsed', jobId: '51', affidavitId: 'a51' })).toBe('See the lapsed lien and its answer')
+    expect(bin(flowBoard, 'affidavit:lapsed').foot).toBeUndefined()
+    // Every lapsed lien answered: the closed end holds no chip and is still drawn, so the answers can be reached.
+    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' } })
+    const end = bin(answered, 'affidavit:lapsed')
+    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered in the last 90 days', 'Show ›'])
+    expect(lienBoardBinsShown(answered.affidavits).map((b) => b.stage)).toContain('lapsed')
+    // With none answered and none lapsed the closed end is not drawn.
+    expect(lienBoardBinsShown(build({ liens: { ...liens, lapsed: [] } }).affidavits).map((b) => b.stage)).not.toContain('lapsed')
+  })
+
   it('a chip past the filing names its day as the suit day on its card, never as a day to file by', () => {
     const facts = { todayYmd: TODAY, jobName: 'ZZ Test job', address: '', customer: '', gc: '', detail: '' }
     const [soon] = bin(flowBoard, 'affidavit:served').chips
@@ -980,6 +1018,16 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:released']), { jobId: '41', gcId: null, kind: 'release' })).toBe(true)
     // A bin before the payment names no release row.
     expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:served']), { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
+  })
+
+  it('a lien counsel is due on stands in Lien in place, and that bin’s press lists its row (v2.9207)', () => {
+    const board = build({ liens })
+    expect(lienBoardRowBin(board, { key: 'counsel:a21', kind: 'suit', jobId: '21' })?.key).toBe('affidavit:served')
+    const inPlace = lienBoardPick(board, ['affidavit:served'])
+    expect(lienBoardRowInPick(inPlace, { jobId: '21', gcId: null, kind: 'suit' })).toBe(true)
+    // A paid lien's bin names no counsel row, and a counsel row is not a release row.
+    expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:paid']), { jobId: '31', gcId: null, kind: 'suit' })).toBe(false)
+    expect(lienBoardRowInPick(inPlace, { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
   })
 
   it('until the liens are read the column is as it was: no new bin, and Lien in place holds what the desk’s own papers say', () => {

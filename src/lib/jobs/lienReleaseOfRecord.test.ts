@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { plainSentence } from '../valuesInPlace'
+import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releasePaymentDayCheck, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDateShown, releasePaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -35,6 +35,21 @@ describe('releaseTargets and the pick', () => {
     expect(pickReleaseTarget(targets, 'gone')?.affidavit.id).toBe('a2')
     expect(pickReleaseTarget(releaseTargets([aff()], [rel({ filed_at: '2026-12-03' })]), null)?.affidavit.id).toBe('a1')
     expect(pickReleaseTarget([], null)).toBeNull()
+  })
+
+  it('opens on the lien the door named, and stays on the lien the tab holds (findings 808 and 813)', () => {
+    const second = aff({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+    // Both liens have a saved release: the stamp's door on the second lien's row opens the second.
+    const both = releaseTargets([aff(), second], [rel({ fields: { releasesFilingId: 'a1' } }), rel({ id: 'r2', fields: { releasesFilingId: 'a2' } })])
+    expect(pickReleaseTarget(both, null)?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(both, null, 'a2')?.affidavit.id).toBe('a2')
+    // A lien picked on the tab wins over the door, and a door that names no lien of the job changes nothing.
+    expect(pickReleaseTarget(both, 'a1', 'a2')?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(both, null, 'gone')?.affidavit.id).toBe('a1')
+    // The second lien's release is recorded while the tab is on it: the tab holds it, where the rule alone goes back to the first.
+    const kept = releaseTargets([aff(), second], [rel({ fields: { releasesFilingId: 'a1' } }), rel({ id: 'r2', fields: { releasesFilingId: 'a2' }, filed_at: '2026-12-03' })])
+    expect(pickReleaseTarget(kept, null)?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(kept, 'a2')?.affidavit.id).toBe('a2')
   })
 })
 
@@ -292,6 +307,35 @@ describe('a saved release held on the case’s mark (punch list #435, the return
     expect(plainSentence(releaseMoneyBackWords({ recorded: true, payments: [], bank: undefined, todayYmd: '2026-11-29', mark: MARK, open: 7420 }) ?? '')).toBe('Check 1184 came back Nov 27. The county’s record stands. Ask counsel.')
     expect(releaseMoneyBackWords({ recorded: false, payments: [check({ paid_on: '2026-12-01', payment_type: 'Wire', reference_number: null })], bank: [], todayYmd: '2026-12-02', mark: MARK, open: 0 })).toBeNull()
     expect(releaseMoneyBackWords({ recorded: false, payments: [], bank: [], todayYmd: '2026-11-29', mark: null, open: 7420 })).toBeNull()
+  })
+})
+
+describe('the payment date follows the job, and a day before the lien is asked about once (v2.9216)', () => {
+  // Every day here is made up.
+  const pay = (paid_on: string) => ({ id: paid_on, job_id: 'j1', invoice_id: null, amount: 100, paid_on, payment_type: 'Cash', reference_number: null }) as never
+  it('shows the last payment’s own day as the job stands now, until a person types one', () => {
+    expect(releasePaymentDateShown(null, [], '2026-11-24')).toBe('2026-11-24')
+    expect(releasePaymentDateShown(null, [pay('2026-11-20')], '2026-11-24')).toBe('2026-11-20')
+    expect(releasePaymentDateShown(null, [pay('2026-11-20'), pay('2026-11-22')], '2026-11-24')).toBe('2026-11-22')
+    expect(releasePaymentDateShown('2026-11-18', [pay('2026-11-22')], '2026-11-24')).toBe('2026-11-18')
+    // A cleared field is a typed answer too: the check holds it, and the payment's day does not come back by itself.
+    expect(releasePaymentDateShown('', [pay('2026-11-22')], '2026-11-24')).toBe('')
+  })
+  it('asks about a day before the lien was filed, and asks nothing once it is kept', () => {
+    expect(releasePaymentDayAsk('2026-11-05', '2026-11-09', false)).toBe(`This date is before the lien was filed, ${val('day', 'Nov 9')}. Keep it if it is right.`)
+    expect(releasePaymentDayAsk('2026-11-05', '2026-11-09', true)).toBeNull()
+    expect(releasePaymentDayBeforeLien('2026-11-05', '2026-11-09T00:00:00Z')).toBe(true)
+  })
+  it('asks nothing on the filed day or after it, on a date the check refuses, or with no filed day', () => {
+    expect(releasePaymentDayAsk('2026-11-09', '2026-11-09', false)).toBeNull()
+    expect(releasePaymentDayAsk('2026-11-20', '2026-11-09', false)).toBeNull()
+    expect(releasePaymentDayAsk('', '2026-11-09', false)).toBeNull()
+    expect(releasePaymentDayAsk('2026-11-05', null, false)).toBeNull()
+    expect(releasePaymentDayBeforeLien('2026-11-20', '2026-11-09')).toBe(false)
+  })
+  it('keeps an answer for one lien and one day', () => {
+    expect(releasePaymentDayKey('a1', '2026-11-05')).toBe('a1:2026-11-05')
+    expect(releasePaymentDayKey('a1', '2026-11-05')).not.toBe(releasePaymentDayKey('a2', '2026-11-05'))
   })
 })
 

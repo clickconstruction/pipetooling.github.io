@@ -338,6 +338,45 @@ describe('Release of record: a job with two filed liens', () => {
   })
 })
 
+describe('Release of record: the tab opens on the lien its door named, and stays on it (findings 808 and 813)', () => {
+  const second = lien({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+  const releasing = () => [...document.querySelectorAll<HTMLElement>('div')].find((d) => d.children.length === 1 && d.firstElementChild?.textContent === 'Releasing:')?.textContent ?? ''
+  const ui = (over: Partial<Props>) => (
+    <LienFilingTabs job={paid()} jobNumber="2041" activeTab="release_record" issuer={null} signerNameFallback="R. Castellan, Master Plumber" linkedAddress={address as never} jobOwnerRow={null} filings={[]} clock={{ workMonth: '2026-08', noticeDeadline: '2026-11-16', filingDeadline: '2026-12-15' }} isSub={false} originalContractorName="" ownerEmail="" originalContractorEmail="" onChanged={() => {}} {...over} />
+  )
+
+  it('keeps the county’s stamp on the release of the lien whose row was pressed', async () => {
+    // Both liens have a saved release. Left to pick, the tab takes the first: the second lien's stamp went onto the first's release.
+    draw({ job: paid(), releaseLienId: 'a2', filings: [lien() as never, second as never, release() as never, release({ id: 'r2', fields: { releasesFilingId: 'a2' } }) as never] })
+    expect(releasing()).toContain('instrument #2026-0500001')
+    fireEvent.click(screen.getByRole('button', { name: /the release’s instrument number/ }))
+    fireEvent.change(screen.getByLabelText(/the release’s instrument number/), { target: { value: '2026-0431955' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(writes.updates[0]).toMatchObject({ id: 'r2' })
+  })
+
+  it('takes the door’s lien once the filings are read, and a lien picked on the tab after it', () => {
+    const rows = [lien() as never, second as never, release() as never, release({ id: 'r2', fields: { releasesFilingId: 'a2' } }) as never]
+    const view = renderWithProviders(ui({ releaseLienId: 'a2', filings: [lien({ id: 'old', job_id: 'job-9', recording_number: '2026-0300000' }) as never] }))
+    view.rerender(ui({ releaseLienId: 'a2', filings: rows }))
+    expect(releasing()).toContain('instrument #2026-0500001')
+    fireEvent.click(document.querySelectorAll<HTMLInputElement>('[data-lien-release-which] input[type="radio"]')[0]!)
+    expect(releasing()).toContain('instrument #2026-0412207')
+  })
+
+  it('stays on its lien when the county’s day is kept, with the instrument number still to type', () => {
+    // The first lien is released. The tab opens on the second, whose release is saved and not recorded.
+    const first = release({ filed_at: '2026-11-23' })
+    const view = renderWithProviders(ui({ filings: [lien() as never, second as never, first as never, release({ id: 'r2', fields: { releasesFilingId: 'a2' } }) as never] }))
+    expect(releasing()).toContain('instrument #2026-0500001')
+    // Recorded on is kept on the second: every release is now recorded, and the rule alone went back to the first lien.
+    view.rerender(ui({ filings: [lien() as never, second as never, first as never, release({ id: 'r2', filed_at: '2026-11-24', fields: { releasesFilingId: 'a2' } }) as never] }))
+    expect(releasing()).toContain('instrument #2026-0500001')
+    expect(document.querySelector('[data-lien-release-saved]')!.textContent).toBe('Released. The county recorded it Nov 24.')
+  })
+})
+
 describe('Release of record: the head’s release step lands on the tab’s own work (finding 804)', () => {
   const lit = () => [...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => Object.keys(el.dataset).filter((k) => k.startsWith('lienRelease')))
 
@@ -359,6 +398,14 @@ describe('Release of record: the head’s release step lands on the tab’s own 
   it('lights the county’s stamp once a release is saved', () => {
     draw({ job: paid(), filings: [lien() as never, release() as never], landRelease: { at: 1 } })
     expect(lit()).toEqual([['lienReleaseStamp']])
+  })
+
+  it('lands the affidavit step on the affidavit’s own presses, and only on its tab (v2.9230, finding 820)', () => {
+    draw({ job: paid(), activeTab: 'affidavit', landAffidavit: { at: 1 } })
+    expect([...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => el.hasAttribute('data-lien-paper-actions'))).toEqual([true])
+    cleanup()
+    draw({ job: paid(), landAffidavit: { at: 1 } })
+    expect(document.querySelectorAll('[data-landed]')).toHaveLength(0)
   })
 
   it('stays off the other papers’ tabs', () => {
@@ -386,6 +433,41 @@ describe('Release of record: the payment date is held before the print and the s
     fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-20' } })
     expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
     expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('follows a payment recorded while the tab is up, until a person types a day (v2.9216)', () => {
+    const props = (job: ReturnType<typeof paid>) => ({ job, jobNumber: '2041', activeTab: 'release_record' as const, issuer: null, signerNameFallback: 'R. Castellan, Master Plumber', linkedAddress: address as never, jobOwnerRow: null, filings: [lien() as never], clock: { workMonth: '2026-08', noticeDeadline: '2026-11-16', filingDeadline: '2026-12-15' }, isSub: false, originalContractorName: '', ownerEmail: '', originalContractorEmail: '', onChanged: vi.fn() })
+    const view = renderWithProviders(<LienFilingTabs {...props(paid())} />)
+    const date = () => (screen.getByLabelText('Payment / satisfaction date') as HTMLInputElement).value
+    expect(date()).toBe('2026-11-20')
+    const later = paid()
+    later.payments = [...(later.payments ?? []), { ...(later.payments ?? [])[0]!, id: 'p2', paid_on: '2026-11-22' }]
+    view.rerender(<LienFilingTabs {...props(later)} />)
+    expect(date()).toBe('2026-11-22')
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-21' } })
+    view.rerender(<LienFilingTabs {...props(paid())} />)
+    expect(date()).toBe('2026-11-21')
+  })
+
+  it('asks once about a day before the lien was filed, holds the presses until it is kept, then takes it (v2.9216)', async () => {
+    draw({ job: paid() })
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-05' } })
+    const ask = document.querySelector<HTMLElement>('[data-lien-release-day-ask]')!
+    expect(ask.textContent).toContain('This date is before the lien was filed, Nov 9. Keep it if it is right.')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this date' }))
+    expect(document.querySelector('[data-lien-release-day-ask]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-day-kept]')!.textContent).toBe('Kept. This date is before the lien was filed.')
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+    // Another day before the lien is another question.
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-04' } })
+    expect(document.querySelector('[data-lien-release-day-ask]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this date' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    expect(writes.inserts[0]!.fields).toMatchObject({ releasesFilingId: 'a1', paymentDate: '2026-11-04' })
   })
 
   it('leaves a saved release’s print alone', () => {

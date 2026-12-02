@@ -99,6 +99,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
       leaderName: (jobId) => leaderNameFor?.(data.jobsById[jobId]?.master_user_id ?? null)?.trim() || null,
       userName: (userId) => leaderNameFor?.(userId)?.trim() || null,
       owed: liens?.owed,
+      counsel: liens?.counsel,
       mailNeedsYou: mailNeedsYouRows(data.filingsByJob, data.mailPiecesByFiling ?? {}, formatYmdMonthDay),
       retainageUnrecorded: (data.retainageUnrecorded ?? []).map((r) => ({ jobId: r.jobId, title: r.name ? r.label + ' · ' + r.name : r.label, why: retainageUnrecordedWhy(r) })),
       // The months the live notices name, by job (punch list #353, part 2): a To draft row with a notice on record names the owed month beside them.
@@ -380,7 +381,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
         // A retainage notice has its message since v2.7478: one each, as a notice's.
         const retainage = r.kind === 'retainage' ? data.retainage.entries.find((e) => e.jobId === r.jobId) : undefined
         // A row that waits on an approval is one of the three papers, never a release.
-        return { kind: r.kind === 'release' ? ('affidavit' as const) : r.kind, label: r.title, itemId: notice?.item?.id ?? affidavit?.item?.id ?? retainage?.item?.id ?? null, dueYmd: notice?.earliestDeadline ?? affidavit?.deadline ?? retainage?.deadline ?? null }
+        return { kind: r.kind === 'release' || r.kind === 'suit' ? ('affidavit' as const) : r.kind, label: r.title, itemId: notice?.item?.id ?? affidavit?.item?.id ?? retainage?.item?.id ?? null, dueYmd: notice?.earliestDeadline ?? affidavit?.deadline ?? retainage?.deadline ?? null }
       }),
       ...signWaits.map((e) => ({ kind: 'signature' as const, label: jobLabel(data.jobsById[e.jobId], e.jobId), itemId: e.item?.id ?? null, dueYmd: e.earliestDeadline ?? null })),
     ])

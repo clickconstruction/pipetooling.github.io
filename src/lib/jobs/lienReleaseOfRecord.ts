@@ -69,6 +69,9 @@ export const RELEASE_OF_RECORD_WORDS = {
   /** Under the payment date while it cannot go on the paper (R4 of the release road's read, v2.9179). */
   payDayMissing: 'Set the payment date. It prints on the release.',
   payDayFuture: 'The payment date cannot be a day still to come.',
+  /** The press that takes a payment date before the lien was filed (v2.9216, the owner's answer: asked once, then taken). */
+  payDayKeep: 'Keep this date',
+  payDayKept: 'Kept. This date is before the lien was filed.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'
@@ -84,9 +87,17 @@ export function releaseTargets<A extends LienPayoffAffidavit, R extends LienPayo
   })
 }
 
-/** The lien the tab opens on: the one picked, else the first whose release the county has not recorded, else the first. */
-export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null): T | null {
-  return targets.find((t) => t.affidavit.id === pickedId) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
+/**
+ * The lien the tab is on. First the one the tab holds: the one picked under *Which lien*, or the one it already
+ * stands on. Then the one the door named (`doorId`): a press on a lien's own row in Payoffs or on the day's run
+ * opens the tab on that lien. Then the first whose release the county has not recorded, else the first.
+ *
+ * The tab holds the lien it stands on (v2.9190), so a kept **Recorded on** no longer moves it. The last rule alone
+ * chose before, and a release the county had just recorded handed the tab to the job's other lien, where the
+ * instrument number was then typed onto the wrong release.
+ */
+export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null, doorId: string | null = null): T | null {
+  return targets.find((t) => t.affidavit.id === pickedId) ?? (doorId ? targets.find((t) => t.affidavit.id === doorId) : undefined) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
 }
 
 /** The payment date the paper starts on: the day of the last payment, or today when the job has none. */
@@ -223,6 +234,37 @@ export function releasePaymentDayCheck(day: string, todayYmd: string): string | 
   const ymd = (day ?? '').trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return RELEASE_OF_RECORD_WORDS.payDayMissing
   return ymd > todayYmd ? RELEASE_OF_RECORD_WORDS.payDayFuture : null
+}
+
+/**
+ * The payment date the tab shows (v2.9216, finding 811's rest): the day a person typed, or else the last payment's own
+ * day read from the job as it stands now. Until then the date was set once when the window opened, so a payment
+ * recorded with the window open left it on today while the money line named the real day.
+ */
+export function releasePaymentDateShown(typed: string | null, payments: ReadonlyArray<LienPayoffPayment>, todayYmd: string): string {
+  return typed ?? releasePaymentDay(payments, todayYmd)
+}
+
+/** What marks a payment date as kept for one lien: the question is asked once for a lien and a day. */
+export function releasePaymentDayKey(affidavitId: string, day: string): string {
+  return `${affidavitId}:${(day ?? '').trim()}`
+}
+
+/**
+ * The question a payment date before the lien was filed owes, or null (v2.9216). The owner's answer of 2026-12-02:
+ * asked once, then taken, because the app counts days and does not judge the law. A date the check above refuses
+ * asks nothing, and a date already kept for this lien asks nothing more.
+ */
+export function releasePaymentDayAsk(day: string, lienFiledYmd: string | null | undefined, kept: boolean): string | null {
+  const ymd = (day ?? '').trim()
+  const filed = (lienFiledYmd ?? '').slice(0, 10)
+  if (kept || !filed || !/^\d{4}-\d{2}-\d{2}$/.test(ymd) || ymd >= filed) return null
+  return `This date is before the lien was filed, ${val('day', formatYmdMonthDay(filed))}. Keep it if it is right.`
+}
+
+/** Whether a payment date stands before its lien's filed day, kept or not: the tab says so under a kept date. */
+export function releasePaymentDayBeforeLien(day: string, lienFiledYmd: string | null | undefined): boolean {
+  return releasePaymentDayAsk(day, lienFiledYmd, false) != null
 }
 
 /** Why a recorded day cannot be kept, or null. */

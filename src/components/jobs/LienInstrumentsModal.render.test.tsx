@@ -141,6 +141,18 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('a computer’s paper tabs say which paper is lit, and the press moves it (finding 833, v2.9242)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-papers-row]')).toBeTruthy())
+    const row = document.querySelector<HTMLElement>('[data-lien-window-papers-row]')!
+    expect(row.getAttribute('role')).toBe('tablist')
+    const tabs = [...row.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    expect(tabs.length).toBeGreaterThanOrEqual(3)
+    expect(tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.textContent)).toEqual(['Demand letter'])
+    fireEvent.click(tabs[2]!)
+    expect([...row.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-selected'))).toEqual(tabs.map((_, i) => String(i === 2)))
+  })
+
   it('§ Rules names this job with its notice and lien dates from its last work day (v2.4829)', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ last_work_date: '2026-07-20' })} />)
     // Settle on the timeline the window's load paints, as the cases above do, before pressing the door.
@@ -514,7 +526,9 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(debtor.textContent).toContain('RLC- Dunmere Mallin')
     expect(debtor.textContent).toContain('needs a mailing address')
     expect(debtor.textContent).toContain('The bill was addressed to the GC, so the demand goes there too.')
-    expect(screen.getAllByRole('button', { name: '§ 53.056 notice' }).length).toBe(2) // the tab and the door in the debtor block
+    // the tab and the door in the debtor block: the tab is a tab since v2.9242 (finding 833)
+    expect(screen.getAllByRole('tab', { name: '§ 53.056 notice' }).length).toBe(1)
+    expect(screen.getAllByRole('button', { name: '§ 53.056 notice' }).length).toBe(1)
     // The homeowner is not the debtor.
     expect(debtor.textContent).not.toContain('Rilvo')
 
