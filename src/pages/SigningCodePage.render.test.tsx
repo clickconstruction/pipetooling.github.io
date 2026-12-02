@@ -131,6 +131,20 @@ describe('a code that works', () => {
     expect(screen.getByRole('button', { name: 'Read the paper' })).toBeTruthy()
   })
 
+  it('says the page’s language to the browser, and puts it back on leaving (finding 829)', async () => {
+    document.documentElement.lang = 'en'
+    const { unmount } = mount()
+    await screen.findByTestId('signing-code-form')
+    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('button', { name: 'Español' }))
+    expect(document.documentElement.lang).toBe('es')
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('button', { name: 'Español' }))
+    unmount()
+    expect(document.documentElement.lang).toBe('en')
+  })
+
   it('sends who they are and goes on to the signing page', async () => {
     mount()
     await screen.findByTestId('signing-code-form')
