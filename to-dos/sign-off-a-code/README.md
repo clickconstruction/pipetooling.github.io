@@ -16,7 +16,7 @@ summary: >
 next: The looks on the live site that are not made yet. The press that emails a signed copy wants an inbox the owner names, and the printed code wants a real camera. The faults of a first scan are card #471.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: the looks alone (S)
-blocker: Nothing on prod. person-paper-pdf is deployed at version 10 and signing-code at version 3. The look of the signed-copy press needs an inbox the owner names.
+blocker: Nothing on prod. person-paper-pdf is deployed at version 11 and signing-code at version 5, moved on 2026-12-02 by cards #457 and #471. The look of the signed-copy press needs an inbox the owner names.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
 ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112 · 9126 · 9136
 ---
