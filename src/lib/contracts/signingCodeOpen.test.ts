@@ -257,6 +257,43 @@ describe('a walk-up types who they are', () => {
     expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-by-phone', party_name: 'Dana Ruiz', signing_for: null, signer_email: null, signer_phone: '5125550142', signing_code_person_key: 'phone:5125550142|name:dana ruiz' })
   })
 
+  it('with a name and their device alone, is filed under a contact started by that name, with no email and no mobile (punch list #471, step 3)', async () => {
+    const admin = fakeAdmin(
+      world((q) => (q.op === 'insert' && q.table === 'contacts' ? { data: { id: 'contact-by-name' } } : undefined)),
+      seatAndPlace,
+    )
+    expect((await open(admin, { name: 'Dana Ruiz', device: 'D'.repeat(32) })).status).toBe(200)
+    // A seat, and no address or number to place: the contact is started by name, someone on no list.
+    expect(admin.calls).toEqual([{ fn: 'signing_code_take_seat', args: { p_code_id: CODE_ID } }])
+    expect(admin.queries.find((q) => q.op === 'insert' && q.table === 'contacts')!.payload).toEqual({ kind: 'unknown', name: 'Dana Ruiz' })
+    expect(admin.queries.find((q) => q.op === 'insert' && q.table === 'person_contract_documents')!.payload).toMatchObject({
+      person_name: 'party:contact-by-name',
+      party_contact_id: 'contact-by-name',
+      party_name: 'Dana Ruiz',
+      signer_name: 'Dana Ruiz',
+      signer_email: null,
+      signer_phone: null,
+      signing_code_person_key: `device:${'d'.repeat(32)}|name:dana ruiz`,
+    })
+  })
+
+  it('with a name and their device, is handed the paper that phone and name started', async () => {
+    const admin = fakeAdmin(
+      world((q) => (q.op === 'select' && q.table === 'person_contract_documents' ? { data: { id: 'doc-started', status: 'sent' } } : q.op === 'update' ? { data: [{ id: 'doc-started' }] } : undefined)),
+      seatAndPlace,
+    )
+    expect((await open(admin, { name: 'dana  ruiz', device: 'd'.repeat(32) })).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'select' && q.table === 'person_contract_documents')!.filters).toMatchObject({ signing_code_id: CODE_ID, signing_code_person_key: `device:${'d'.repeat(32)}|name:dana ruiz` })
+    expect(admin.calls).toEqual([])
+    expect(admin.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('is still keyed by the email when a page kept from before sends one with the device', async () => {
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect((await open(admin, { ...WALK_UP, device: 'd'.repeat(32) })).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ signer_email: 'lena@example.com', signing_code_person_key: 'email:lena@example.com|name:lena park' })
+  })
+
   it('is told which box to fix before anything is read of the paper or written', async () => {
     const admin = fakeAdmin(world(), seatAndPlace)
     expect(await open(admin, { name: 'Lena Park' })).toEqual({ status: 400, body: { code: 'bad_entry', box: 'reach', error: SIGNING_CODE_WORDS.reach } })

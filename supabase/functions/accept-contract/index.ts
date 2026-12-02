@@ -16,6 +16,8 @@ import { signedCopyAnswer, type SignedCopyAnswer } from '../_shared/paperSignedN
 import { sendPaperSignedNotice } from '../_shared/paperSignedNoticeSend.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { siteShownAtSigning } from '../_shared/paperSitePrint.ts'
+import { paperAsksReach, signerReach, type SignerReach } from '../_shared/signingCode.ts'
+import { placeSignerReach } from '../_shared/signingCodeReach.ts'
 
 const SIGNATURE_BUCKET = 'contract-signer-signatures'
 // Contract Forms (v2.2797): the uploaded template lives here…
@@ -115,6 +117,9 @@ serve(async (req) => {
       siteAddress?: unknown
       /** What the page showed in a plain paper's blanks, as the signer's function sealed it (punch list #457, step 2d). */
       blankSeal?: unknown
+      /** Where the signed copy goes, for a paper off a signing code that holds neither yet (punch list #471, step 3). */
+      signerEmail?: unknown
+      signerMobile?: unknown
     }
     const raw = body.token?.trim()
     const printedName = body.printedName?.trim() ?? ''
@@ -157,7 +162,7 @@ serve(async (req) => {
     const { data: row, error: fetchErr } = await admin
       .from('person_contract_documents')
       .select(
-        'id, status, public_token_expires_at, signer_printed_name, form_template_id, applied_contract_template_document_id, company_id, document_name, job_required_paper_id, site_address, site_prints_address',
+        'id, status, public_token_expires_at, signer_printed_name, form_template_id, applied_contract_template_document_id, company_id, document_name, job_required_paper_id, site_address, site_prints_address, signing_code_id, signer_email, signer_phone, signer_name, party_contact_id',
       )
       .eq('public_token_hash', tokenHash)
       .maybeSingle()
@@ -180,6 +185,11 @@ serve(async (req) => {
       job_required_paper_id: string | null
       site_address: string | null
       site_prints_address: boolean | null
+      signing_code_id: string | null
+      signer_email: string | null
+      signer_phone: string | null
+      signer_name: string | null
+      party_contact_id: string | null
     }
 
     if (doc.status === 'signed') {
@@ -202,6 +212,21 @@ serve(async (req) => {
         status: 410,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // A paper off a signing code holds no email and no mobile until now (punch list #471, step 3): the code's page
+    // asked a name alone, and the signing page asks where the signed copy goes. One of the two is needed and must read
+    // right. Checked before anything is stored, so a refusal leaves nothing behind. Any other paper is not asked.
+    let reach: SignerReach | null = null
+    if (paperAsksReach(doc)) {
+      const read = signerReach({ email: body.signerEmail, mobile: body.signerMobile })
+      if (!read.ok) {
+        return new Response(JSON.stringify({ error: read.error, code: 'bad_reach', box: read.box }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      reach = read.reach
     }
 
     // A paper that prints its site's address (punch list #439) signs only from a page that showed that address. A page
@@ -384,7 +409,9 @@ serve(async (req) => {
           signer_printed_name: printedName,
           signer_signature_storage_path: null,
         }
-    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate, ...blankUpdate }
+    // Where the copy goes, written with the signature: the copy's own read below then finds the address.
+    const reachUpdate = reach ? { signer_email: reach.email, signer_phone: reach.mobile } : {}
+    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate, ...blankUpdate, ...reachUpdate }
 
     const { data: updatedRows, error: updErr } = await admin
       .from('person_contract_documents')
@@ -433,6 +460,17 @@ serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // The signer said where their copy goes (punch list #471, step 3): the paper is filed under the contact that
+    // address or number belongs to, as a code's page that asked it up front always filed it. Best effort after the
+    // signature commits: a failure is logged, and the paper stays under the contact it was started with.
+    if (reach) {
+      try {
+        await placeSignerReach(admin, { contactId: doc.party_contact_id, name: (doc.signer_name ?? '').trim() || printedName, reach })
+      } catch (e) {
+        console.error('signer reach', doc.id, e)
+      }
     }
 
     // A signed hours statement (punch list #212, v2.6411): the copy belongs to an `hours_statements` row, which now

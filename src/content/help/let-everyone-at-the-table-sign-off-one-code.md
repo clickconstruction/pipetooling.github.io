@@ -33,8 +33,12 @@ Documents → Signatures → Agreements has {{button:outline|Show a signing code
 
 1. The person points a phone's camera at the code.
 2. The person types a full name. For a company, they press **Signing for a company? Add it** and type it.
-3. The person says where the signed copy goes. They type an email, or press **Mobile instead** and type a mobile number.
-4. The person presses **Read the paper**, reads the paper and signs.
+3. The person presses **Read the paper** and reads it.
+4. Under the paper, the person types their name and signs.
+5. The person says where the signed copy goes. They type an email, or press **Mobile instead** and type a mobile number.
+6. The person presses **Submit signature**.
+
+The page asks for the email or the mobile after the paper is read. Before that it asks for a name alone.
 
 The code has our mark in the middle. The camera shows the address *prts.co* before the page opens. That is our own short address.
 

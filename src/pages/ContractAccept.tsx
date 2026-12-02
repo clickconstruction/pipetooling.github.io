@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { publicFunctionHeaders, sampleStateFromToken } from '../lib/customerSampleMode'
 import { SampleModeBanner } from '../components/SampleModeBanner'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { SignerSteps } from '../components/contracts/SignerPagePieces'
-import { CODE_PAGE_WORDS, SIGN_NAME_WORDS, codeHandOverOf, signNameHint, type CodeLang } from '../lib/contracts/signingCodePage'
+import { SignerReachBox } from '../components/contracts/SignerReachBox'
+import { CODE_PAGE_WORDS, SIGN_NAME_WORDS, codeHandOverOf, codeMarkAfterTyping, codeReachOfMark, signNameHint, signReachBoxOf, signReachCheck, signReachPart, type CodeLang, type CodeReach, type WalkUpBox } from '../lib/contracts/signingCodePage'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import EstimateCustomerThankYou from '../components/estimates/EstimateCustomerThankYou'
 import { ContractAcceptSignatureForm } from '../components/contracts/ContractAcceptSignatureForm'
@@ -96,6 +97,11 @@ type LoadPayload = {
    * for a paper with no blank. Sent back with the signature, so the copy keeps only values its signer read.
    */
   blank_seal: string | null
+  /**
+   * True for a paper off a signing code that holds no email and no mobile yet (punch list #471, step 3): the page
+   * asks where the signed copy goes, after the paper, and sends the answer with the signature.
+   */
+  asks_reach: boolean
 }
 
 export default function ContractAccept() {
@@ -134,6 +140,13 @@ export default function ContractAccept() {
   const [thankYouTitle, setThankYouTitle] = useState('Thank you')
   const [thankYouBody, setThankYouBody] = useState('')
   const [printedName, setPrintedName] = useState('')
+  // Where the signed copy goes, asked of a paper off a signing code (punch list #471, step 3): one box, an email or
+  // a mobile. What was typed in the other is kept, and is not sent.
+  const [reach, setReach] = useState<CodeReach>('email')
+  const [reachEmail, setReachEmail] = useState('')
+  const [reachMobile, setReachMobile] = useState('')
+  const [reachMarked, setReachMarked] = useState<WalkUpBox | null>(null)
+  const reachIds = useId()
   const [agreed, setAgreed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -211,7 +224,9 @@ export default function ContractAccept() {
             headers: await publicFunctionHeaders(sample),
           },
         )
-        const json = (await res.json()) as Omit<LoadPayload, 'form' | 'says' | 'site_address' | 'blank_seal'> & {
+        const json = (await res.json()) as Omit<LoadPayload, 'form' | 'says' | 'site_address' | 'blank_seal' | 'asks_reach'> & {
+          /** Absent from a function older than the question: the page then asks nothing. */
+          asks_reach?: unknown
           /** Absent from a function older than blanks: the page then hands none back. */
           blank_seal?: unknown
           form?: FormPayload | null
@@ -257,6 +272,7 @@ export default function ContractAccept() {
           clause_paper: json.clause_paper && typeof json.clause_paper.revision === 'number' ? json.clause_paper : null,
           site_address: typeof json.site_address === 'string' && json.site_address.trim() ? json.site_address.trim() : null,
           blank_seal: typeof json.blank_seal === 'string' && json.blank_seal ? json.blank_seal : null,
+          asks_reach: json.asks_reach === true,
           // Two-party forms (v2.2802): the signer sees only their boxes; the office's half is completed from the record.
           form: json.form && json.form.schema ? { ...json.form, schema: schemaForParty(json.form.schema, 'signer'), officeRegions: partyRegions(json.form.schema, 'office') } : null,
         })
@@ -327,9 +343,11 @@ export default function ContractAccept() {
       // A plain paper's blanks (punch list #457, step 2d): the page says which values it showed, the same way.
       const blankPart = payload?.blank_seal ? { blankSeal: payload.blank_seal } : {}
       const inPersonPart = inPerson ? { inPerson: true as const } : {}
+      // A paper off a signing code says where its signed copy goes with the signature (punch list #471, step 3).
+      const reachPart = payload?.asks_reach ? signReachPart(reach, reach === 'email' ? reachEmail : reachMobile) : {}
       const body =
         p.mode === 'type'
-          ? { token, printedName: p.printedName, agreedTerms: true as const, ...formPart, ...clausePart, ...consentPart, ...inPersonPart, ...sitePart, ...blankPart }
+          ? { token, printedName: p.printedName, agreedTerms: true as const, ...formPart, ...clausePart, ...consentPart, ...inPersonPart, ...sitePart, ...blankPart, ...reachPart }
           : {
               token,
               printedName: p.printedName,
@@ -341,6 +359,7 @@ export default function ContractAccept() {
               ...inPersonPart,
               ...sitePart,
               ...blankPart,
+              ...reachPart,
             }
       // A phone's connection goes idle while the signer reads, and Safari does not send a POST again by itself
       // (finding 715). A send refused before any answer is sent once more; a second refusal shows the words.
@@ -367,6 +386,12 @@ export default function ContractAccept() {
       if (!res.ok) {
         // The page's own words by the answer's code; anything else by its class or the function's own known sentence.
         if (json.code === 'paper_changed') setPaperChanged(true)
+        // The function read the email or the mobile as wrong: its box is marked, in the words the page would use.
+        else if (signReachBoxOf(json)) {
+          const box = signReachBoxOf(json)
+          setReachMarked(box)
+          setReach((was) => codeReachOfMark(box, was))
+        }
         else if (json.code === 'form_invalid') setError(fillString(formLang, 'fixFirst'))
         else if (json.code === 'expired') setError(contractLinkErrorWords(410, 'expired'))
         else if (json.code === 'paper_not_ready') setError(contractLinkErrorWords(res.status, 'paper_not_ready'))
@@ -662,6 +687,34 @@ export default function ContractAccept() {
             formError={paperChanged ? CLAUSE_SIGN_WORDS[paperLang].changed : (error ?? signFailed?.message ?? null)}
             submitting={submitting}
             onSubmit={(p) => void submitAccept(p)}
+            {...(payload.asks_reach
+              ? {
+                  afterSignature: (
+                    <SignerReachBox
+                      ids={reachIds}
+                      words={CODE_PAGE_WORDS[signWordsLang]}
+                      reach={reach}
+                      onReach={setReach}
+                      email={reachEmail}
+                      mobile={reachMobile}
+                      onTyped={(box, value) => {
+                        if (box === 'email') setReachEmail(value)
+                        else setReachMobile(value)
+                        setReachMarked((was) => codeMarkAfterTyping(was, box))
+                      }}
+                      marked={reachMarked}
+                      // On our own device, handed from one person to the next, the box takes nothing the browser remembers.
+                      fill={(kind) => (inPerson ? 'off' : kind)}
+                      disabled={submitting}
+                    />
+                  ),
+                  beforeSubmit: () => {
+                    const box = signReachCheck(reach, reach === 'email' ? reachEmail : reachMobile)
+                    setReachMarked(box)
+                    return box === null
+                  },
+                }
+              : {})}
             consent={esignConsentText({
               audience: payload.audience,
               lang: payload.form ? formLang : payload.clause_paper ? paperLang : 'en',

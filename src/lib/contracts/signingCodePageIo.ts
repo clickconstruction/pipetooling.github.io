@@ -29,13 +29,13 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
  * it, and Safari does not send a POST again: the first press of **Read the paper** read *No connection* three minutes
  * after the page opened. Only a second refusal reaches the page.
  *
- * Sending twice cannot make two papers. A person on a code is their name with their email or mobile, and the
+ * Sending twice cannot make two papers. A person on a code is their name with the device it was typed on, and the
  * function hands that person the paper they started, on a fresh link, whether the first send landed a moment ago or
  * is landing still (`walkUpPlan`, and the unique key behind it in `signingCodeOpen.ts`). An answer of any status is
  * an answer and is never sent again.
  */
 export async function openSigningCode(token: string, entry: WalkUpBody, pause: (ms: number) => Promise<void> = wait): Promise<CodeCallAnswer> {
-  const body = JSON.stringify({ token, name: entry.name, title: entry.title, company: entry.company, email: entry.email, mobile: entry.mobile, public_origin: typeof window !== 'undefined' ? window.location.origin : undefined })
+  const body = JSON.stringify({ token, name: entry.name, title: entry.title, company: entry.company, email: entry.email, mobile: entry.mobile, device: entry.device, public_origin: typeof window !== 'undefined' ? window.location.origin : undefined })
   const send = async (): Promise<CodeCallAnswer> => {
     const res = await fetch(`${supabaseUrl}/functions/v1/signing-code-open`, {
       method: 'POST',

@@ -10,7 +10,8 @@
  *     names nothing.
  *   - `openSigningCode` takes what a walk-up typed and answers their own signing link. It finds the paper they
  *     started off this code, or takes a seat and writes a new one: an ordinary party's paper that is already out,
- *     with whoever showed the code kept as the link's maker.
+ *     with whoever showed the code kept as the link's maker. Since v2.9176 they type a name and no email or mobile:
+ *     the paper is filed under a contact started by that name, and the signing asks where the copy goes.
  *
  * Whoever showed the code must still be allowed to: an account archived, moved to another role or put in training
  * mode since ends its code for everyone.
@@ -209,14 +210,26 @@ export async function companyContact(admin: Admin, company: CompanyOnFile): Prom
   return contactId
 }
 
-/** A walk-up's own contact, by the address or the number they gave: found, else started and named, as mail and texts place one. */
-export async function walkUpContact(admin: Admin, entry: WalkUpEntry): Promise<string> {
-  const fn = entry.channel.kind === 'email' ? 'email_place_address' : 'quo_place_number'
-  const { data, error } = await admin.rpc(fn, { p_value: entry.channel.value, p_name: entry.name })
+/** The contact an address or a number belongs to: found, else started and named, as mail and texts place one. */
+export async function placeChannel(admin: Admin, channel: { kind: 'email' | 'phone'; value: string }, name: string): Promise<string> {
+  const fn = channel.kind === 'email' ? 'email_place_address' : 'quo_place_number'
+  const { data, error } = await admin.rpc(fn, { p_value: channel.value, p_name: name })
   if (error) throw error
   const row = (Array.isArray(data) ? data[0] : data) as { placed_contact?: string | null } | null
   if (!row?.placed_contact) throw new Error('no contact was placed')
   return row.placed_contact
+}
+
+/**
+ * A walk-up's own contact. With an address or a number (a page kept from before v2.9176 sends one), the contact that
+ * holds it, else one started and named. With a name alone, a contact started by that name and nothing else: someone on
+ * no list, with no channel. The signing places it once the signer says where their copy goes (`signingCodeReach.ts`).
+ */
+export async function walkUpContact(admin: Admin, entry: WalkUpEntry): Promise<string> {
+  if (entry.channel) return placeChannel(admin, entry.channel, entry.name)
+  const { data, error } = await admin.from('contacts').insert({ kind: 'unknown', name: entry.name.slice(0, 200) }).select('id').single()
+  if (error) throw error
+  return (data as { id: string }).id
 }
 
 /** Mint a fresh link on a paper that is still out. False when the paper is no longer out: signed or taken back since. */

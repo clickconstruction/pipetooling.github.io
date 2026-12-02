@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { EstimateAcceptSubmitPayload } from '../estimates/EstimateAcceptBody'
 import { EsignConsentLine } from '../EsignConsentLine'
 import { esignConsentPayload, type EsignConsentText } from '../../lib/esignConsent'
@@ -50,6 +50,16 @@ export type ContractAcceptSignatureFormProps = {
    * left over the box, and one line under the label that says what the box is for. Left out, the box is as it was.
    */
   nameField?: { label: string; hint: string }
+  /**
+   * Drawn under the name and the signature, as wide as the name box: the signing page's *Where should your signed
+   * copy go?* for a paper off a signing code (punch list #471, step 3). Left out, nothing is drawn.
+   */
+  afterSignature?: ReactNode
+  /**
+   * Asked on the press that signs, after the name is read and before anything is sent. False holds the signing: the
+   * page has marked its own box. Left out, nothing is asked.
+   */
+  beforeSubmit?: () => boolean
 }
 
 export function ContractAcceptSignatureForm({
@@ -68,6 +78,8 @@ export function ContractAcceptSignatureForm({
   lang,
   lockMode,
   nameField,
+  afterSignature,
+  beforeSubmit,
 }: ContractAcceptSignatureFormProps) {
   const s = signatureFormStrings(lang ?? consent?.lang)
   const [acceptMode, setAcceptMode] = useState<SignatureMode>(lockMode ?? 'type')
@@ -91,6 +103,7 @@ export function ContractAcceptSignatureForm({
       setFieldHint(s.hintName)
       return
     }
+    if (beforeSubmit && !beforeSubmit()) return
     if (consent && !consented) {
       setFieldHint(s.hintConsent)
       return
@@ -220,6 +233,7 @@ export function ContractAcceptSignatureForm({
         lang={lang ?? (consent?.lang === 'es' ? 'es' : 'en')}
         align="center"
       />
+      {afterSignature ? <div style={{ marginTop: '0.9rem', width: '100%', maxWidth: 400 }}>{afterSignature}</div> : null}
       </div>
 
       {consent ? (

@@ -18,9 +18,12 @@
  *   - **When it has ended** (`signingCodeState`). A code that has ended names nothing to whoever scans it.
  *   - **How many papers.** The count is kept on the code's own row and taken one seat at a time in the database, so
  *     two scans at once never pass its limit.
- *   - **Who the walk-up is.** A full name, a company that may stay empty, and an email or a mobile number
- *     (`walkUpEntry`). Their key on a code is that email or mobile with their name, so two people who share a phone,
- *     or one address, each get a paper of their own (the owner's answer to call 12).
+ *   - **Who the walk-up is.** A full name and a company that may stay empty (`walkUpEntry`). Their key on a code is
+ *     their name with the device it was typed on, a random id the page keeps there, so the same phone and name come
+ *     back to the paper they started (punch list #471, step 3). The email or the mobile is asked at the signing,
+ *     after the paper is read (`signerReach`, `paperAsksReach`). A page kept from before that still sends the email
+ *     or the mobile here, and is keyed by it with the name as before, so two people who share a phone or one address
+ *     each get a paper of their own (the owner's answer to call 12).
  *   - **One paper per person per code.** The same key on the same code is handed the paper it started
  *     (`walkUpPlan`). The table's own index holds it when two presses race.
  *   - **A typed company.** It is filed under a company on file only when the cleaned names are equal and exactly one
@@ -308,8 +311,11 @@ export interface WalkUpBody {
   /** Their title, for a paper that prints it. */
   title?: unknown
   company?: unknown
+  /** Sent only by a page kept from before v2.9176, which asked them here. Today the signing page asks. */
   email?: unknown
   mobile?: unknown
+  /** A random id the page keeps on the device, so the same phone and name come back to the paper they started. */
+  device?: unknown
 }
 
 /** The box a refusal is about, so the page can mark it. `reach` is the pair: neither an email nor a mobile was typed. */
@@ -338,13 +344,17 @@ export interface WalkUpEntry {
   title: string | null
   /** The company they typed, or null when they sign for themselves. */
   company: string | null
+  /** Null until the signing asks, unless a page kept from before v2.9176 sent one. */
   email: string | null
   /** Ten digits. */
   mobile: string | null
-  /** Who they are on one code: the email in lower case, else the mobile, then their name cleaned. */
+  /** Who they are on one code: the device's id, else the email in lower case, else the mobile, then their name cleaned. */
   key: string
-  /** The channel their record is found or started by: the email when there is one, else the mobile. */
-  channel: { kind: 'email' | 'phone'; value: string }
+  /**
+   * The channel their record is found or started by: the email when there is one, else the mobile. Null when they
+   * gave neither yet: their record is started by name alone, and the signing places it (`signingCodeReach.ts`).
+   */
+  channel: { kind: 'email' | 'phone'; value: string } | null
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -357,25 +367,68 @@ export function mobileDigits(value: unknown): string | null {
   return ten.length === 10 ? ten : null
 }
 
+/** The device's id as the page sends it: 16 to 64 letters, digits and hyphens. Null for anything else. */
+export function signingDevice(raw: unknown): string | null {
+  const id = text(raw).toLowerCase()
+  return /^[0-9a-z-]{16,64}$/.test(id) ? id : null
+}
+
+/** Where a signed copy goes, as the signer typed it: an email or a mobile, one of the two. */
+export interface SignerReach {
+  email: string | null
+  /** Ten digits. */
+  mobile: string | null
+  /** The channel their record is found or started by: the email when there is one, else the mobile. */
+  channel: { kind: 'email' | 'phone'; value: string }
+}
+
 /**
- * Read what a walk-up typed. A full name is needed, with a letter in it. A company and a title may stay empty. An
- * email or a mobile is needed, one of the two, and one that was typed must read right even when the other is good.
+ * Read the email or the mobile a signer typed. One of the two is needed, and one that was typed must read right even
+ * when the other is good. The rule is one, wherever it is asked: on a code's page kept from before v2.9176, and at the
+ * signing since.
+ */
+export function signerReach(typed: { email?: unknown; mobile?: unknown } | null | undefined): { ok: true; reach: SignerReach } | { ok: false; box: 'reach' | 'email' | 'mobile'; error: string } {
+  const emailTyped = text(typed?.email)
+  const mobileTyped = text(typed?.mobile)
+  if (!emailTyped && !mobileTyped) return { ok: false, box: 'reach', error: SIGNING_CODE_WORDS.reach }
+  const email = emailTyped && emailTyped.length <= SIGNER_EMAIL_MAX && EMAIL.test(emailTyped) ? emailTyped : null
+  if (emailTyped && !email) return { ok: false, box: 'email', error: SIGNING_CODE_WORDS.email }
+  const mobile = mobileTyped ? mobileDigits(mobileTyped) : null
+  if (mobileTyped && !mobile) return { ok: false, box: 'mobile', error: SIGNING_CODE_WORDS.mobile }
+  const channel = email ? { kind: 'email' as const, value: email } : { kind: 'phone' as const, value: mobile! }
+  return { ok: true, reach: { email, mobile, channel } }
+}
+
+/**
+ * True when a paper off a code still wants the email or the mobile its signed copy goes to: the code's page took a
+ * name alone, so the signing page asks and the signing takes it (punch list #471, step 3). Never true of a paper
+ * that came by a link of its own.
+ */
+export function paperAsksReach(paper: { signing_code_id?: unknown; signer_email?: unknown; signer_phone?: unknown } | null | undefined): boolean {
+  return text(paper?.signing_code_id) !== '' && text(paper?.signer_email) === '' && text(paper?.signer_phone) === ''
+}
+
+/**
+ * Read what a walk-up typed. A full name is needed, with a letter in it. A company and a title may stay empty. With
+ * the device's id and no email or mobile, that is all: the signing asks where the copy goes. An email or a mobile that
+ * was sent is read by `signerReach`, and with no device's id one of the two is needed, as it was before v2.9176.
  */
 export function walkUpEntry(body: WalkUpBody | null | undefined): { ok: true; entry: WalkUpEntry } | { ok: false; box: WalkUpBox; error: string } {
   const name = paperWord(body?.name)
   if (!name || name.length < 2 || !/\p{L}/u.test(name)) return { ok: false, box: 'name', error: SIGNING_CODE_WORDS.name }
   const company = paperWord(body?.company)
   const title = paperWord(body?.title)
-  const emailTyped = text(body?.email)
-  const mobileTyped = text(body?.mobile)
-  if (!emailTyped && !mobileTyped) return { ok: false, box: 'reach', error: SIGNING_CODE_WORDS.reach }
-  const email = emailTyped && emailTyped.length <= SIGNER_EMAIL_MAX && EMAIL.test(emailTyped) ? emailTyped : null
-  if (emailTyped && !email) return { ok: false, box: 'email', error: SIGNING_CODE_WORDS.email }
-  const mobile = mobileTyped ? mobileDigits(mobileTyped) : null
-  if (mobileTyped && !mobile) return { ok: false, box: 'mobile', error: SIGNING_CODE_WORDS.mobile }
+  const who = `name:${normalizeIdentityKey(name)}`
+  const device = signingDevice(body?.device)
+  if (device && !text(body?.email) && !text(body?.mobile)) {
+    // The name is part of the key, so two people on one phone each get a paper of their own.
+    return { ok: true, entry: { name, title, company, email: null, mobile: null, key: `device:${device}|${who}`, channel: null } }
+  }
+  const read = signerReach(body)
+  if (!read.ok) return read
+  const { email, mobile, channel } = read.reach
   // The name is part of the key, so two people who share a phone or an address each get a paper of their own.
-  const key = `${email ? `email:${email.toLowerCase()}` : `phone:${mobile}`}|name:${normalizeIdentityKey(name)}`
-  const channel = email ? { kind: 'email' as const, value: email } : { kind: 'phone' as const, value: mobile! }
+  const key = `${email ? `email:${email.toLowerCase()}` : `phone:${mobile}`}|${who}`
   return { ok: true, entry: { name, title, company, email, mobile, key, channel } }
 }
 

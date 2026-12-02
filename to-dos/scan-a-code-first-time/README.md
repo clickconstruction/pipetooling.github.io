@@ -2,7 +2,7 @@
 name: "Scanning a signing code for the first time: no sign-in page, no blank page, a smaller code with the logo, contact asked after reading, and the office's number on a dead link"
 number: 471
 group: ready
-status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · the owner said yes to every pick on 2026-12-02 · step 1 is PR #10612 · step 2 is built and waits on its merge and two deploys · steps 3 and 4 are next
+status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · the owner said yes to every pick on 2026-12-02 · step 1 is PR #10612 · step 2 is built and waits on its merge and two deploys · step 3 is built (v2.9176) and follows step 2 · step 4 is next
 summary: >
   Five things about one moment: a person scans a signing code for the first time. Two are faults the
   owner hit. A phone that opened the site before lands on the sign-in page on the first scan, because
@@ -14,9 +14,9 @@ summary: >
   mend, in the client alone. Step 2 prints an address that older kept copies already pass to the
   network, which is the only mend that reaches a sheet already hung and a phone already holding an
   old copy.
-next: Step 2's merge and its two deploys, then step 3, contact asked after the paper is read.
+next: Step 2's merge and its two deploys, then step 3's merge and its deploys, then step 4, the office's number on a dead link's page.
 ask: owner · look · Scan a new signing code with your own phone's camera, on a screen and on a printed sheet, once step 2 is deployed. Does it open on the first scan?
-size: M as a train of five (S · M · M · S · XS); left: steps 3, 4 and 5 (M · S · XS), and the merges and deploys of 1 and 2
+size: M as a train of five (S · M · M · S · XS); left: steps 4 and 5 (S · XS), and the merges and deploys of 1, 2 and 3
 blocker: None on the build. Steps 2 to 4 each owe function deploys, made on the push slot the moment the PR merges.
 opinion: build — the owner met both faults on the first printed code, and every signer who is crew or a regular sub meets the first one
 mockup: not required — step 1 changes no screen, and the code with its mark is pictured in `docs/recent-features/v2.9162.md`. The owner said yes to the page's new order in words (pick 8).
@@ -176,7 +176,7 @@ Five PRs. Each is alone and leaves the app whole.
 |---|---|---|---|
 | 1 | **The two faults, client only.** The script in `index.html` for a lost script, with `entryLoadGuard.ts` and a test that runs the script itself. `UnknownPath` on the last route, with `unknownPath.ts`. | S | Nothing. |
 | 2 | **The short address that old copies pass, and the mark.** A new route for the short path. `signing-code` makes the short token and address. `signing-code-open` reads either token. `SigningLinkCode` draws the mark. The sheet, the two help guides and the Glossary. | M | Deploys of `signing-code` and `signing-code-open`. The client first, since the new route must be live before a code points at it. |
-| 3 | **Contact after reading.** The code's page asks for the name alone. `signing-code-open` makes the paper with it. The signing page asks where the copy goes, and `accept-contract` keeps it. | M | Deploys of `signing-code-open` and `accept-contract`. |
+| 3 | **Contact after reading.** The code's page asks for the name alone. `signing-code-open` makes the paper with it. The signing page asks where the copy goes, and `accept-contract` keeps it. | M | Deploys of `signing-code-open`, `accept-contract` and `get-contract-for-signer`, which says when a paper still asks. `signing-code` too, since it reads the same shared file. Either order with the client works. |
 | 4 | **The office's number.** `get-contract-for-signer` and `signing-code-open` hand the company's number beside a refusal. `PortalFailureNote` draws **Call the office**. | S | Deploys of `get-contract-for-signer` and `signing-code-open`. |
 | 5 | **The docs and the close.** The Glossary, `docs/EDGE_FUNCTIONS.md` and the guides checked against what shipped. This card retired when the looks are in. | XS | Nothing. |
 
@@ -238,3 +238,10 @@ page, sign once, end the code and read the ended page.
   no way out of the first fault. The way out for a sheet already printed is to scan it again, and
   for every new code it is step 2's address. Whether a real phone keeps the copy the same way is
   for the owner's own phone to say.
+- **2026-12-02 (UTC), step 3 built.** On `claude/471-contact-after-paper` (v2.9176), cut from step
+  2's branch. The code's page asks a name alone and sends an id the device keeps. The signing page
+  asks *Where should your signed copy go?* under the paper, and `accept-contract` takes it, files
+  the paper under the contact that holds the address, and sends the copy as before. It owes one
+  more deploy than the plan said: `get-contract-for-signer` tells the page when a paper still asks.
+  A page and a function out of step still sign a paper, in either order. One cost beyond the pick's
+  own words: two people of one name on one handed-over device read as one person.
