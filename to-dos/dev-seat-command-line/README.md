@@ -250,7 +250,7 @@ Every transcript of this account's threads on this repo from the last three week
 2. **The seat says each verb's kind. (S) Built, v2.9225, server 0.140.0.** `tools/list` marks every verb as read, plan or write,
    from `isWriteVerb` and the verb's own entry. The protocol has a field for it. A test holds that
    no verb is left unmarked. This step owes a deploy of `dev-mcp`.
-3. **The client, reads and help. (S) Built, behind step 2.** One plain Node file, `scripts/seat.mjs`, with no import
+3. **The client, reads and help. (S) Built, v2.9233, behind step 2.** One plain Node file, `scripts/seat.mjs`, with no import
    outside Node. A fresh worktree has no packages until `npm ci`, and this thread's had none.
    - `seat verbs [word]` lists names with one line each.
    - `seat help <verb>` prints one verb's description and arguments.
