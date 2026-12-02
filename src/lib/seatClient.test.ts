@@ -4,10 +4,10 @@ import * as seat from '../../scripts/seat.mjs'
 import source from '../../scripts/seat.mjs?raw'
 
 /**
- * scripts/seat.mjs is the dev seat's command line (punch list #478, steps 3 and 4): reads, help and plans,
+ * scripts/seat.mjs is the dev seat's command line (punch list #478, steps 3 to 5): reads, help, plans and writes,
  * through the seat's own JSON-RPC and its own key. These pin the rules the card gives it. The first word is
  * the kind and the seat itself says each verb's kind. A key on the command line is refused. A plan is a dry
- * run and a file. Nothing is written.
+ * run and a file. A write takes that file and nothing else.
  * The whole command is run here against a made-up seat, with no network, no disk and no key of anyone's.
  */
 
@@ -123,9 +123,12 @@ describe('the command line as a command', () => {
     expect(seat.parseCommand(['plan', 'plan_job', '--count'])).toMatchObject({ ok: false, error: 'A plan has no count. --count and --by go with read.' })
   })
 
-  it('does not write', () => {
-    expect(seat.parseCommand(['write', '.cache/seat-plans/plan_job-3f9a.json'])).toEqual({ ok: false, error: `${seat.NO_WRITES_WORDS} Nothing was sent.` })
-    expect(seat.NO_WRITES_WORDS).toContain('It does not write')
+  it('reads a write line: one plan file and nothing else', () => {
+    expect(seat.parseCommand(['write', '.cache/seat-plans/plan_job-3f9a.json'])).toMatchObject({ ok: true, command: 'write', file: '.cache/seat-plans/plan_job-3f9a.json' })
+    expect(seat.parseCommand(['write', 'p.json', '--timeout', '5'])).toMatchObject({ ok: true, flags: { timeoutSec: 5 } })
+    for (const line of [['write'], ['write', 'a.json', 'b.json'], ['write', 'p.json', 'job={}'], ['write', 'p.json', 'plan_hash=abc'], ['write', 'p.json', '--json', 'x.json'], ['write', 'p.json', '--out', 'x.json'], ['write', 'p.json', '--count']]) {
+      expect(seat.parseCommand(line)).toEqual({ ok: false, error: seat.WRITE_TAKES_A_FILE_WORDS })
+    }
   })
 
   it('refuses a line it does not know, in words', () => {
@@ -309,6 +312,49 @@ describe('a plan, its hash and its file', () => {
   })
 })
 
+describe('a write, read from a plan file', () => {
+  const HASH = '3f9a0c5d7e1b2a4466887799aabbccddeeff00112233445566778899aabbc21b'
+  const file = (over: Record<string, unknown> = {}) => ({ verb: 'plan_job', arguments: { job: { name: 'ZZ Test' } }, plan_hash: HASH, planned_at: '2026-12-02T21:00:00.000Z', plan: { plan_hash: HASH }, ...over })
+
+  it("sends the plan's own arguments with its hash to the plan's apply", () => {
+    expect(seat.writeFromPlanFile(file(), TOOLS)).toEqual({ ok: true, verb: 'apply_job', args: { job: { name: 'ZZ Test' }, plan_hash: HASH }, hash: HASH })
+  })
+
+  it('refuses a file that is not a plan file', () => {
+    expect(seat.writeFromPlanFile(null, TOOLS)).toMatchObject({ ok: false })
+    expect(seat.writeFromPlanFile([file()], TOOLS)).toMatchObject({ ok: false })
+    expect(seat.writeFromPlanFile(file({ verb: 7 }), TOOLS)).toMatchObject({ ok: false })
+    expect(seat.writeFromPlanFile(file({ arguments: 'job' }), TOOLS)).toMatchObject({ ok: false })
+    expect(seat.writeFromPlanFile(file({ plan_hash: 'soon' }), TOOLS)).toMatchObject({ ok: false, error: expect.stringContaining('no plan hash') })
+    expect(seat.writeFromPlanFile(file({ arguments: { job: {}, plan_hash: HASH } }), TOOLS)).toMatchObject({ ok: false })
+  })
+
+  it('refuses a hash that is not the hash of the plan the file holds', () => {
+    expect(seat.writeFromPlanFile(file({ plan: { plan_hash: HASH.replace('3f9a', '0000') } }), TOOLS)).toMatchObject({ ok: false, error: "The file's hash is not the hash of the plan it holds." })
+    expect(seat.writeFromPlanFile(file({ plan: undefined }), TOOLS)).toMatchObject({ ok: false, error: "The file's hash is not the hash of the plan it holds." })
+  })
+
+  it('refuses a plan that was already written', () => {
+    expect(seat.writeFromPlanFile(file({ written_at: '2026-12-02T21:05:00.000Z' }), TOOLS)).toEqual({ ok: false, error: 'This plan was written at 2026-12-02T21:05:00.000Z. Plan again to write again.' })
+  })
+
+  it('applies only a plan verb the seat lists, through a write verb the seat lists', () => {
+    expect(seat.writeFromPlanFile(file({ verb: 'find_job' }), TOOLS)).toMatchObject({ ok: false, error: expect.stringContaining('is not a plan verb') })
+    expect(seat.writeFromPlanFile(file({ verb: 'apply_job' }), TOOLS)).toMatchObject({ ok: false, error: expect.stringContaining('is not a plan verb') })
+    expect(seat.writeFromPlanFile(file({ verb: 'plan_nothing' }), TOOLS)).toMatchObject({ ok: false })
+    const noApply = TOOLS.filter((t) => t.name !== 'apply_job')
+    expect(seat.writeFromPlanFile(file(), noApply)).toMatchObject({ ok: false, error: 'The seat lists no write verb "apply_job" for this plan.' })
+    const applyReads = TOOLS.map((t) => (t.name === 'apply_job' ? { ...t, _meta: { kind: 'read' } } : t))
+    expect(seat.writeFromPlanFile(file(), applyReads)).toMatchObject({ ok: false })
+    const oldSeat = TOOLS.map(({ _meta: _kind, ...tool }) => tool)
+    expect(seat.writeFromPlanFile(file(), oldSeat)).toMatchObject({ ok: false })
+  })
+
+  it('refuses a plan whose apply takes other arguments', () => {
+    expect(seat.writeFromPlanFile(file({ arguments: { job: {}, keep_note: 'x' } }), TOOLS)).toMatchObject({ ok: false, error: expect.stringContaining('takes no argument named "keep_note"') })
+  })
+})
+
 describe('a count, a page at a time', () => {
   it('asks for the key column alone, in order, after the last value read', () => {
     const args = { table: 'clock_sessions', filters: [{ column: 'work_date', op: 'eq', value: '2026-12-01' }], select: '*', limit: 5 }
@@ -427,10 +473,51 @@ describe('the whole command, against a made-up seat', () => {
     expect(s.written).toEqual({})
   })
 
-  it('never applies: the one write word is refused before anything is sent', async () => {
+  it('writes what was planned: the plan file in, the apply out, and nothing from the line', async () => {
+    const hash = '3f9a0c5d7e1b2a4466887799aabbccddeeff00112233445566778899aabbc21b'
+    const s = fakeSeat({
+      answer: (name) => (name === 'plan_job' ? { text: JSON.stringify({ plan_hash: hash, words: 'A new job' }) } : { text: JSON.stringify({ applied: true, job: { id: 'j1', name: 'ZZ Test, 7 Juniper Lane' } }) }),
+    })
+    expect(await seat.runSeat(['plan', 'plan_job', 'job={"name":"ZZ Test, 7 Juniper Lane"}'], s.io)).toBe(0)
+    const path = '.cache/seat-plans/plan_job-3f9a0c5d.json'
+    s.out.length = 0
+    expect(await seat.runSeat(['write', path], s.io)).toBe(0)
+    expect(s.sent()).toHaveLength(2)
+    expect(s.sent()[1]?.body.params).toEqual({ name: 'apply_job', arguments: { job: { name: 'ZZ Test, 7 Juniper Lane' }, plan_hash: hash } })
+    expect(s.out).toEqual(['WRITTEN · apply_job · plan 3f9a…c21b', '  applied: true', '  job: 2 parts'])
+    // The file is marked as spent, so the same line a second time sends nothing.
+    expect(JSON.parse(s.written[path] ?? '{}')).toMatchObject({ verb: 'plan_job', plan_hash: hash, written_at: expect.any(String) })
+    expect(await seat.runSeat(['write', path], s.io)).toBe(2)
+    expect(s.sent()).toHaveLength(2)
+    expect(s.err[s.err.length - 1]).toContain('Plan again to write again.')
+  })
+
+  it('takes nothing but the file: an argument on a write line is refused before anything is sent', async () => {
     const s = fakeSeat()
-    expect(await seat.runSeat(['write', '.cache/seat-plans/plan_job-3f9a0c5d.json'], s.io)).toBe(2)
+    expect(await seat.runSeat(['write', 'p.json', 'job={"name":"another"}'], s.io)).toBe(2)
+    expect(await seat.runSeat(['write', 'p.json', 'plan_hash=abc'], s.io)).toBe(2)
     expect(s.calls).toHaveLength(0)
+  })
+
+  it('calls no verb for a file it cannot read or that is not a plan', async () => {
+    const s = fakeSeat()
+    expect(await seat.runSeat(['write', 'missing.json'], s.io)).toBe(2)
+    s.written['notes.json'] = '{"hello":"there"}'
+    expect(await seat.runSeat(['write', 'notes.json'], s.io)).toBe(2)
+    s.written['read.json'] = JSON.stringify({ verb: 'find_job', arguments: { text: 'a' }, plan_hash: 'a'.repeat(64) })
+    expect(await seat.runSeat(['write', 'read.json'], s.io)).toBe(2)
+    expect(s.sent()).toHaveLength(0)
+    expect(s.err[1]).toContain('not a plan file')
+    expect(s.err[2]).toContain('The verb was not called.')
+  })
+
+  it("says the seat's own refusal when the plan has moved, and reports no write", async () => {
+    const hash = 'b'.repeat(64)
+    const s = fakeSeat({ answer: () => ({ text: 'The plan no longer matches: plan again.', isError: true }) })
+    s.written['p.json'] = JSON.stringify({ verb: 'plan_job', arguments: { job: {} }, plan_hash: hash, plan: { plan_hash: hash } })
+    expect(await seat.runSeat(['write', 'p.json'], s.io)).toBe(1)
+    expect(s.err).toEqual(['The plan no longer matches: plan again.'])
+    expect(s.out).toEqual([])
   })
 
   it('does not keep a plan on the server: keep is the connector\'s', async () => {

@@ -2,7 +2,7 @@
 name: "A command line for the dev seat: a second way in for an agent, which costs no room until a command is run"
 number: 478
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · step 1 read both savings small · the owner then said "Build it anyway", so the card is not dropped · steps 2 to 4 are built and wait to merge · step 5 waits on the owner
+status: asked 2026-12-02 (UTC) by the owner · step 1 read both savings small · the owner then said "Build it anyway", so the card is not dropped · steps 2 to 4 are built and wait to merge · step 5 is built on the owner's "I'll build it now with you" and is held for their walk
 summary: >
   Today an agent reaches the app through the dev seat, a connector. The names of its verbs and its
   instructions ride in the agent's window on every call, used or not, and every reply lands in the
@@ -12,10 +12,10 @@ summary: >
   reply can go to a file, so an agent counts or filters a read before any of it enters the window.
   Step 1 builds nothing. It measures what the seat's connector costs a session today, so the rest
   is built on a number.
-next: Step 2's deploy of the dev seat on the push slot, behind the two mends of punch list #484. Then steps 3 and 4 merge. Step 5 on the owner's word.
-ask: owner · decide · Step 5, seat write, needs three permission rules from you and a ten-minute walk. Build it for that walk, stop at step 4, or leave it?
-size: M as a train of six (XS · S · S · S · S · XS); left: the merges of steps 2 to 4 and one deploy, then step 5 on the owner's word and step 6
-blocker: Step 2 owes a deploy of the dev seat, third in a line of three on the push slot. Step 5 waits on the owner.
+next: Step 2's deploy of the dev seat on the push slot, behind the two mends of punch list #484. Then steps 3 and 4 merge. Step 5 merges only after the owner's walk shows the ask on every line.
+ask: owner · walk · Step 5, seat write, is built and held. Add the three permission rules by your own hand, then walk the ask on a plain line, a chained line and a piped line.
+size: M as a train of six (XS · S · S · S · S · XS); left: the merges of steps 2 to 4 and one deploy, then the owner's walk of step 5, and step 6
+blocker: Step 2 owes a deploy of the dev seat, third in a line of three on the push slot. Step 5 is held for the owner's walk, which needs step 2 live.
 opinion: build — the owner said "Build it anyway" on 2026-12-02, after reading that both savings are small; its worth is a script or CI reading the seat, not room in a window
 mockup: not required — a command line changes no screen. A sample session is on the card.
 ---
@@ -262,7 +262,7 @@ Every transcript of this account's threads on this repo from the last three week
    - `docs/dev-mcp/README.md` gains a section for it.
 4. **Plans. (S) Built, v2.9237, behind step 3.** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
    file. An apply through the connector takes that hash as it does today.
-5. **Writes, behind a walk. (S) Not built: it waits on the owner.** `seat write <plan file>`. Before it merges, a walk in the app
+5. **Writes, behind a walk. (S) Built, v2.9251, behind step 4, and held: it merges only after the owner's walk.** `seat write <plan file>`. Before it merges, a walk in the app
    proves the ask rule on a plain line, a chained line and a piped line, with ZZ Test rows. If one
    line slips past the ask, the step is not merged and writes stay on the connector.
 6. **The hand-off, and the second measurement. (XS)** `AGENTS.md` and the hand-off prompt say
@@ -361,11 +361,15 @@ counted or filtered before it is looked at. It is not room in a window.
 - **Steps 3 and 4 are built**, each on the step below. `scripts/seat.mjs` lists the verbs, prints
   one verb's help, runs a read and runs a plan. They owe no deploy. Until step 2 is live the client
   refuses every read and every plan, since the seat does not yet say a verb's kind.
-- **Step 5 is not built.** `seat write` sits behind a walk of the ask rule on three lines, and the
-  three permission rules that walk needs are the owner's to add. A session does not add them.
-  The owner was asked on 2026-12-02 whether to build it for that walk, stop at step 4, or leave it.
+- **Step 5 is built and held.** The owner was asked on 2026-12-02 whether to build it for the walk,
+  stop at step 4, or leave it, and typed **"I'll build it now with you"**. `seat write <plan file>`
+  is built and tested against a made-up seat only. Its PR is open and not armed. The three
+  permission rules are the owner's to add by their own hand, and a session does not add them.
+  The walk tries the ask on a plain line, a chained line and a piped line, with ZZ Test rows.
+  One line past the ask and the PR is closed, and writes stay on the connector.
 - **Step 6** follows the deploys: the hand-off's words, and step 1's numbers read again.
 - **Where the build differs from the plan above.** A count pages a table by a column that never
   repeats, since the seat's table read takes no offset. A plan file goes to a folder git ignores,
   since a plan can hold a person's facts. A plan kept on the server for a yes is refused by the
-  client and stays the connector's, since it is a row.
+  client and stays the connector's, since it is a row. A plan file is stamped once it is written,
+  so the same line run twice writes once.
