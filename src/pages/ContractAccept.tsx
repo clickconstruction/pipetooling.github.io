@@ -25,11 +25,13 @@ import { useAuth } from '../hooks/useAuth'
 import { useSigningHoldsUpdatePill } from '../hooks/useSigningHoldsUpdatePill'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry } from '../utils/errorHandling'
-import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords, contractLinkOfficePhone } from '../lib/contractAcceptLink'
+import { CONTRACT_DEAD_LINK_HEADING, CONTRACT_PAPER_NOT_READY_WORDS, contractDeadLinkKind, contractDeadLinkWords, contractLinkErrorWords, contractLinkOfficePhone, type ContractDeadLinkKind } from '../lib/contractAcceptLink'
 import { showsUnfilledBlank } from '../lib/contracts/plainPaperBlanks'
 import { deadLinkCall, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { sendOnceMore, signGoneWords } from '../lib/contractSignResend'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { SIGNER_LANG_PRESS } from '../components/contracts/signerFieldStyles'
+import { useDocumentLang } from '../hooks/useDocumentLang'
 import { CARD, HAIR, INK } from '../lib/portal/portalTheme'
 import { PHONE_PRESS_MIN_HEIGHT } from '../lib/phonePress'
 import { isSubPortalPath, jobPapersBackLabel } from '../lib/jobs/jobPapers'
@@ -119,8 +121,15 @@ export default function ContractAccept() {
   const { user, loading: authLoading } = useAuth()
 
   const [loading, setLoading] = useState(true)
-  /** A check the signer can fix, a state the page's own code words (a dead or expired link, a changed paper). */
+  /** A check the signer can fix, or a signature the page's own code words (an expired link, a paper that is not ready). */
   const [error, setError] = useState<string | null>(null)
+  /**
+   * A link with no paper to show, kept as its kind (finding 829): dead, expired, not ready, or an address with no
+   * token. The page words it in the language the signer picked, and reads it again when they pick the other.
+   */
+  const [deadLink, setDeadLink] = useState<ContractDeadLinkKind | null>(null)
+  /** The language of the page with no paper to show. It opens in English, and **Español** turns it. */
+  const [deadLang, setDeadLang] = useState<CodeLang>('en')
   /** A load or a signature that failed, as kept (v2.5965): its class or the function's own known sentence, never other server text. */
   const [failure, setFailure] = useState<{ cause: PortalFailureCause; from: 'load' | 'sign' } | null>(null)
   /** The office's number, when a link that no longer works answered with it: the page offers **Call the office**. */
@@ -175,6 +184,10 @@ export default function ContractAccept() {
   // A page handed over on our own device, off a signing code: the thank-you offers the next person the code's page
   // again (finding 726). Null for a paper opened by its own link.
   const nextPerson = inPerson ? nextPersonPath(token) : null
+  // The page with no paper to show reads in a language of its own, and says so on the document (finding 829). Every
+  // other face of this page leaves the document as it found it.
+  const noPaperPage = !loading && !showThankYou && !payload && (deadLink != null || !!error || failure?.from === 'load')
+  useDocumentLang(noPaperPage ? deadLang : null)
 
   useEffect(() => {
     if (!showThankYou) {
@@ -213,13 +226,14 @@ export default function ContractAccept() {
   useEffect(() => {
     if (!token) {
       setLoading(false)
-      setError('This link is missing required information.')
+      setDeadLink('missing')
       return
     }
     const ac = new AbortController()
     async function load() {
       setLoading(true)
       setError(null)
+      setDeadLink(null)
       setFailure(null)
       setDeadLinkPhone(null)
       try {
@@ -257,9 +271,10 @@ export default function ContractAccept() {
           return
         }
         if (!res.ok) {
-          const own = contractLinkErrorWords(res.status, json.code)
+          // Kept as a kind, never as a finished sentence, so the page can read it in the other language.
+          const own = contractDeadLinkKind(res.status, json.code)
           if (own) {
-            setError(own)
+            setDeadLink(own)
             setDeadLinkPhone(contractLinkOfficePhone(res.status, json.code, json))
           } else setFailure({ cause: portalFailureCause(res.status, json, 'open'), from: 'load' })
           setPayload(null)
@@ -511,13 +526,17 @@ export default function ContractAccept() {
     )
   }
 
-  const loadFailed = failure?.from === 'load' ? portalFailure(failure.cause, 'open') : null
+  const loadFailed = failure?.from === 'load' ? portalFailure(failure.cause, 'open', deadLang) : null
   /** The signer reads the failure in the language of the paper or form they sign. */
   const signLang = payload?.form ? formLang : payload?.clause_paper ? paperLang : 'en'
   const signFailed = failure?.from === 'sign' ? portalFailure(failure.cause, 'send', signLang) : null
   // The language of the steps and the name box's words: the form's or the paper's own, as the consent line reads.
   const signWordsLang: CodeLang = (payload?.form ? formLang : payload?.clause_paper ? paperLang : 'en') === 'es' ? 'es' : 'en'
-  if ((error || loadFailed) && !payload) {
+  if ((deadLink || error || loadFailed) && !payload) {
+    // The signer's own words for the page, in the language they picked (finding 829). The press stays the same
+    // element when the words turn, so it keeps the cursor.
+    const otherLang: CodeLang = deadLang === 'en' ? 'es' : 'en'
+    const said = deadLink ? contractDeadLinkWords(deadLink, deadLang) : (error ?? loadFailed?.message)
     return (
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
@@ -525,10 +544,15 @@ export default function ContractAccept() {
         compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
-          <div className="auth-public-landing__signin-box">
-            <h1 style={{ fontSize: '1.25rem' }}>Contract</h1>
-            <p style={{ color: 'var(--text-red-700)' }}>{error ?? loadFailed?.message}</p>
-            <PortalFailureNote failure={error ? deadLinkCall(deadLinkPhone) : loadFailed} doorsOnly onTryAgain={() => setReloadKey((n) => n + 1)} />
+          <div className="auth-public-landing__signin-box" data-testid="contract-no-paper-page" lang={deadLang}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.85rem' }}>
+              <h1 style={{ margin: 0, minWidth: 0, fontSize: '1.25rem', textAlign: 'left' }}>{CONTRACT_DEAD_LINK_HEADING[deadLang]}</h1>
+              <button type="button" style={{ ...SIGNER_LANG_PRESS, flex: '0 0 auto' }} lang={otherLang} onClick={() => setDeadLang(otherLang)} data-testid="contract-no-paper-lang">
+                {CODE_PAGE_WORDS[deadLang].other}
+              </button>
+            </div>
+            <p style={{ color: 'var(--text-red-700)' }}>{said}</p>
+            <PortalFailureNote failure={(deadLink || error) ? deadLinkCall(deadLinkPhone, deadLang) : loadFailed} lang={deadLang} doorsOnly onTryAgain={() => setReloadKey((n) => n + 1)} />
           </div>
         </div>
       </AuthPublicLandingLayout>
