@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payroll → Balances: a short header, and archived people apart (mock-up)</title>
+<style>
+/* People, Pay, Payroll, Balances. Every person, amount and day on this page is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2.t{margin:36px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wrap{overflow-x:auto;padding-bottom:4px}
+.win{background:#f3f4f6;border:2px solid #9ca3af;border-radius:10px;padding:12px 14px;min-width:780px;position:relative}
+.tabs1{display:flex;gap:14px;font-size:13px;color:#5b6472;align-items:center}
+.tabs1 .on{background:#2563eb;color:#fff;font-weight:700;border-radius:5px;padding:3px 12px}
+.tabs1 .ttl{margin-left:auto;font-weight:800;color:#111827;font-size:17px}
+.tabs2{display:flex;gap:6px;margin-top:8px;padding-bottom:8px;border-bottom:1px solid #d1d5db}
+.tabs2 span{border:1px solid #d1d5db;border-radius:999px;padding:1px 11px;font-size:12.5px;background:#fff}
+.tabs2 .on{background:#111827;color:#fff;border-color:#111827;font-weight:700}
+.seg{display:inline-flex;border:1px solid #9ca3af;border-radius:8px;overflow:hidden;background:#fff}
+.seg span{padding:4px 12px;font-size:12.5px;font-weight:600}
+.seg .on{background:#2563eb;color:#fff}
+.hdr-old{margin-top:8px}
+.hdr-old .r1{display:flex;justify-content:flex-end}
+.hdr-old h3{margin:8px 0 0;font-size:17px}
+.hdr-old p{font-size:12.5px;color:#5b6472;max-width:62ch;margin:3px 0 0}
+.tall{position:absolute;right:-2px;top:74px;width:8px;border:2px solid #dc2626;border-left:0;border-radius:0 4px 4px 0}
+.tallw{position:absolute;right:14px;font-size:11.5px;font-weight:700;color:#dc2626;background:#fff;border-radius:4px;padding:0 6px}
+.hdr-new{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.hdr-new .cnt{font-size:12.5px;color:#374151}
+.val{border:0;border-bottom:1.5px solid #2563eb;background:none;padding:0;font:inherit;font-weight:600;color:#1d4ed8;cursor:pointer}
+.q{margin-left:auto;width:24px;height:24px;border-radius:999px;border:1px solid #9ca3af;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.help{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;font-size:12.5px;margin-top:8px;max-width:70ch}
+.body{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
+.list{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px}
+.list .h{display:flex;align-items:baseline;gap:8px}
+.list .h b{font-size:14px}
+.list .h span{margin-left:auto;font-size:12px;color:#5b6472}
+.tot{font-size:12.5px;text-align:center;margin:4px 0}
+.g{color:#15803d;font-weight:700}.r{color:#b91c1c;font-weight:700}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.chips span{border:1px solid #d1d5db;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;background:#fff}
+.chips .on{border:2px solid #2563eb;color:#1d4ed8}
+.find{border:1px solid #d1d5db;border-radius:7px;padding:5px 9px;color:#9ca3af;font-size:12.5px;margin-bottom:6px}
+.gh{font-size:10px;font-weight:700;letter-spacing:.08em;color:#6b7280;margin:10px 0 2px}
+.p{display:flex;align-items:baseline;gap:8px;padding:6px 2px;border-bottom:1px solid #eef0f2}
+.p b{font-size:13.5px}
+.p .a{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.p .c{display:block;font-size:11.5px;color:#5b6472}
+.fold{width:100%;text-align:left;font:inherit;border:1px dashed #9ca3af;background:#fafafa;border-radius:8px;padding:7px 9px;margin-top:10px;cursor:pointer}
+.fold b{font-size:13px}
+.fold > span{display:block;font-size:12px;color:#374151}
+.arch{background:#fafafa;border:1px dashed #d1d5db;border-top:0;border-radius:0 0 8px 8px;padding:0 9px 6px}
+.arch .p b{color:#374151}
+.pane{background:#fff;border:1px dashed #d1d5db;border-radius:10px;padding:16px;color:#5b6472;font-size:13px}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Payroll → Balances: a short header, and archived people apart</h1>
+<p class="mu">Punch list #470. Every person, amount and day on this page is made up.</p>
+
+<h2 class="t">1 · Today</h2>
+<p>Four things stand one over the other before the first person: the view's switch on a line of its own at the right, the title, two lines that say what the page is, and the line about the day pay is counted from. And the list is one list: a person who left sits among the people who work here.</p>
+<div class="wrap"><div class="win">
+  <div class="tabs1"><span>People</span><span class="on">Pay</span><span>Paperwork</span><span>Fleet &amp; Housing</span><span>Review</span><span class="ttl">People</span></div>
+  <div class="tabs2"><span>Hours</span><span class="on">Payroll</span><span>Offsets</span><span>Employment</span><span>Overhead</span></div>
+  <div class="hdr-old">
+    <div class="r1"><span class="seg"><span>Pay run</span><span class="on">Balances</span><span>Payments</span></span></div>
+    <h3>Balances</h3>
+    <p>What we owe each person on payroll, and which reports are still waiting — oldest week first, with what is paid on each. <b>+</b> means we owe them, <b>−</b> means they owe us.</p>
+    <p>Counting pay from <b>Apr 1, 2026</b>. Hours before that are not counted. The day is changed on the Offsets tab.</p>
+  </div>
+  <span class="tall" style="height:128px"></span><span class="tallw" style="top:128px">about 130 px</span>
+  <div class="body">
+    <div class="list"><div class="h"><b>Balances</b><span>24 people</span></div><div class="gh">WE OWE</div>
+      <div class="p"><div><b>Dana</b><span class="c">8 open · $5,210</span></div><span class="a g">+$5,210.40</span></div>
+      <div class="p"><div><b>Felix</b> <span class="sm mu">left in August</span><span class="c">6 open · $2,640</span></div><span class="a g">+$2,640.00</span></div>
+      <div class="p"><div><b>Marcus</b><span class="c">3 open · $1,120</span></div><span class="a g">+$1,120.75</span></div>
+    </div>
+    <div class="pane">Pick a person to see their open reports.</div>
+  </div>
+</div></div>
+
+<h2 class="t">2 · The pick</h2>
+<div class="note"><b>Press the blue day, the question mark and the Archived fold.</b> The header is one line. The switch stands at its left and is the page's name, since the lit part says <i>Balances</i>. The two lines of words go behind the question mark.</div>
+<div class="wrap"><div class="win">
+  <div class="tabs1"><span>People</span><span class="on">Pay</span><span>Paperwork</span><span>Fleet &amp; Housing</span><span>Review</span><span class="ttl">People</span></div>
+  <div class="tabs2"><span>Hours</span><span class="on">Payroll</span><span>Offsets</span><span>Employment</span><span>Overhead</span></div>
+  <div class="hdr-new">
+    <span class="seg"><span>Pay run</span><span class="on">Balances</span><span>Payments</span></span>
+    <span class="cnt">Counting pay from <button type="button" class="val" id="day">Apr 1, 2026</button></span>
+    <button type="button" class="q" id="q" aria-label="What this page shows">?</button>
+  </div>
+  <div id="say"></div>
+  <span class="tall" style="height:34px"></span><span class="tallw" style="top:82px">about 36 px</span>
+  <div class="body">
+    <div class="list">
+      <div class="h"><b>Working here</b><span>17 people</span></div>
+      <div class="tot">We owe <span class="g">$9,870.15</span> across 9 · owed to us <span class="r">$1,008.13</span> across 3</div>
+      <div class="chips"><span class="on">All 17</span><span>We owe 9</span><span>Owes us 3</span><span>Even 5</span></div>
+      <div class="find">Search people…</div>
+      <div class="gh">WE OWE</div>
+      <div class="p"><div><b>Dana</b><span class="c">8 open · $5,210</span></div><span class="a g">+$5,210.40</span></div>
+      <div class="p"><div><b>Marcus</b><span class="c">3 open · $1,120</span></div><span class="a g">+$1,120.75</span></div>
+      <div class="p"><div><b>Priya</b><span class="c">2 open · $423</span></div><span class="a g">+$422.88</span></div>
+      <div class="p"><span class="mu sm">6 more</span></div>
+      <div class="gh">OWES US</div>
+      <div class="p"><div><b>Owen</b><span class="c">1 open · $641 · 1 charge</span></div><span class="a r">−$1,008.13</span></div>
+      <div class="p"><span class="mu sm">2 more, and 5 who are even</span></div>
+      <button type="button" class="fold" id="fold" aria-expanded="false"></button>
+      <div id="arch"></div>
+    </div>
+    <div class="pane">Pick a person to see their open reports.</div>
+  </div>
+</div></div>
+
+<h2 class="t">3 · What changes, in one table</h2>
+<div class="wrap"><table style="border-collapse:collapse;width:100%;min-width:640px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;font-size:13.5px">
+<thead><tr><th style="text-align:left;padding:8px 12px;background:#fafafa"></th><th style="text-align:left;padding:8px 12px;background:#fafafa">Today</th><th style="text-align:left;padding:8px 12px;background:#f0fdf4">The pick</th></tr></thead>
+<tbody>
+<tr><td style="padding:8px 12px;border-top:1px solid #eef0f2;font-weight:600">Before the first person</td><td style="padding:8px 12px;border-top:1px solid #eef0f2">about 130 px, in five lines</td><td style="padding:8px 12px;border-top:1px solid #eef0f2;background:#f0fdf4">about 36 px, in one</td></tr>
+<tr><td style="padding:8px 12px;border-top:1px solid #eef0f2;font-weight:600">The page's name</td><td style="padding:8px 12px;border-top:1px solid #eef0f2">said twice: on the switch and as a title</td><td style="padding:8px 12px;border-top:1px solid #eef0f2;background:#f0fdf4">said once, on the switch</td></tr>
+<tr><td style="padding:8px 12px;border-top:1px solid #eef0f2;font-weight:600">What the page is, and + and −</td><td style="padding:8px 12px;border-top:1px solid #eef0f2">two lines, always there</td><td style="padding:8px 12px;border-top:1px solid #eef0f2;background:#f0fdf4">behind the question mark</td></tr>
+<tr><td style="padding:8px 12px;border-top:1px solid #eef0f2;font-weight:600">The day pay is counted from</td><td style="padding:8px 12px;border-top:1px solid #eef0f2">a sentence, with a second that sends you to another tab to change it</td><td style="padding:8px 12px;border-top:1px solid #eef0f2;background:#f0fdf4">four words and the day, which is the press to where it is changed</td></tr>
+<tr><td style="padding:8px 12px;border-top:1px solid #eef0f2;font-weight:600">A person who was archived</td><td style="padding:8px 12px;border-top:1px solid #eef0f2">in the same list, counted in the same totals</td><td style="padding:8px 12px;border-top:1px solid #eef0f2;background:#f0fdf4">under their own fold, with their own totals</td></tr>
+</tbody></table></div>
+
+</div></div>
+
+<script>
+(function () {
+  var open = false, help = false, edit = false
+  var ARCH = [['Felix', '6 open · $2,640', '+$2,640.00', 'g'], ['Nora', '1 open · $2,000', '+$2,000.00', 'g'], ['Jonah', '2 open · $335', '+$334.94', 'g'], ['Lena', '4 open · $1,489 · 1 unpaid', '−$5,128.94', 'r'], ['Tobias', '1 charge', '−$1,404.15', 'r']]
+  function draw() {
+    var f = document.getElementById('fold')
+    f.setAttribute('aria-expanded', String(open))
+    f.innerHTML = '<b>Archived users · 7 ' + (open ? '▴' : '▾') + '</b><span>We owe <span class="g">$4,974.94</span> across 3 · owed to us <span class="r">$6,533.09</span> across 2 · 2 even</span>'
+    document.getElementById('arch').innerHTML = open ? '<div class="arch">' + ARCH.map(function (a) { return '<div class="p"><div><b>' + a[0] + '</b><span class="c">' + a[1] + '</span></div><span class="a ' + a[3] + '">' + a[2] + '</span></div>' }).join('') + '<div class="p"><span class="mu sm">2 who are even</span></div></div>' : ''
+    document.getElementById('say').innerHTML = (help ? '<div class="help">What we owe each person on payroll, and which reports are still waiting, oldest week first, with what is paid on each. <b>+</b> means we owe them. <b>−</b> means they owe us. Hours before the day pay is counted from are not counted.</div>' : '') +
+      (edit ? '<div class="help">A press on the day opens <b>Offsets</b>, where a dev or the controller changes it and sees what the change sets aside. It takes the place of the sentence <i>The day is changed on the Offsets tab</i>.</div>' : '')
+  }
+  document.getElementById('fold').addEventListener('click', function () { open = !open; draw() })
+  document.getElementById('q').addEventListener('click', function () { help = !help; draw() })
+  document.getElementById('day').addEventListener('click', function () { edit = !edit; draw() })
+  draw()
+})()
+</script>
+</body>
+</html>
