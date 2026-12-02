@@ -7,6 +7,8 @@ keywords: payments made, payments list, sort payments, pay run payments, payment
 
 **People → Offsets** opens with the **Settle up** table. The table has one row per person, with the whole pay picture priced into columns.
 
+A person with nothing to show has no row. That means no pay report, no charge, no credit and no counted hours.
+
 The columns are these:
 
 - **Unpaid reports** is what's still owed on pay reports. A report owes its net pay. Net pay is its gross, the pay before anything comes off, less its Less lines plus its Additional lines. Recorded payments come off that.
