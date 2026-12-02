@@ -74,3 +74,54 @@ export function bundleUseLine(prices: readonly BundlePriceDraft[], choice: Bundl
   if (choice.kind === 'keep') return 'Saving keeps this fixture’s part lines. The prices are saved with the assembly.'
   return 'No price is picked, so saving keeps this fixture’s part lines. Pick the price to use.'
 }
+
+// ---------- Edit Assembly, opened from a bundle line (punch list #474, step 1) ----------
+
+/**
+ * Edit Assembly reached from a bundle line's breakdown knows the line it came from. There the radio is not an act at
+ * a save, since the window saves each change as it is made. It says which price the line is at now, and a press puts
+ * another price on the line: the write the breakdown's **Use this price** makes.
+ *
+ * The person, 2026-12-02: a price added there goes onto the line by itself when it is the assembly's only price, the
+ * same rule as the Add Assembly window. A second price added later moves nothing.
+ */
+
+/** One bundle price on file for an assembly, as Edit Assembly lists it. */
+export type BundlePriceOnFile = { id: string; supplyHouseName: string; price: number }
+
+const cents = (n: number): number => Math.round((Number(n) || 0) * 100)
+
+/**
+ * The price a bundle line is at: the first house on the list whose quote is the line's figure to the cent. Null when
+ * no house here quotes it, which is a line someone priced by hand or a quote changed since.
+ */
+export function bundlePriceLineIsAt(prices: readonly BundlePriceOnFile[], lineUnitPrice: number): BundlePriceOnFile | null {
+  const at = cents(lineUnitPrice)
+  return prices.find((p) => cents(p.price) === at) ?? null
+}
+
+/**
+ * The price an add puts on the open line by itself, read from the list after the add. Only a lone price goes on, and
+ * only when the line is not at that figure already. Null means the add moves nothing.
+ */
+export function bundlePriceAddedGoesOnLine(pricesAfterAdd: readonly BundlePriceOnFile[], lineUnitPrice: number): BundlePriceOnFile | null {
+  if (pricesAfterAdd.length !== 1) return null
+  const only = pricesAfterAdd[0] ?? null
+  if (!only || cents(only.price) === cents(lineUnitPrice)) return null
+  return only
+}
+
+/**
+ * The line under Edit Assembly's radios: whose line it is and what it is at. `movedPriceId` is the price the last add
+ * put on the line by itself, so the words say that it did. Null with no price on the list.
+ */
+export function bundleLineWords(input: { fixture: string; lineUnitPrice: number; prices: readonly BundlePriceOnFile[]; movedPriceId: string | null }): string | null {
+  if (input.prices.length === 0) return null
+  const name = input.fixture.trim()
+  const figure = moneyWords(input.lineUnitPrice)
+  const at = bundlePriceLineIsAt(input.prices, input.lineUnitPrice)
+  if (at && at.id === input.movedPriceId) return `This is the only price, so ${name ? `${name}’s` : 'this fixture’s'} line is now at ${figure}.`
+  const whose = name ? `${name}’s line` : 'This fixture’s line'
+  if (!at) return `${whose} is at ${figure}, which no supply house here quotes. Pick a price to use it.`
+  return `${whose} is at ${figure}, the price from ${at.supplyHouseName}.`
+}
