@@ -1,27 +1,27 @@
 ---
-name: "Check-ins: a leader's standing ask to look in on a teammate, answered, logged in one press and seen from afar"
+name: "Check-ins: the office looks in on every teammate every day, and a leader can turn that up on one person"
 number: 476
 group: gated
-status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · the card and the mock-up written · nothing built · six calls open
+status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · widened the same day to a standing daily round · the mock-up drawn to six picks and shown before any build · nothing built · the calls stay open until the owner has seen it
 summary: >
-  A leader who is away for a while wrote to three office people. He wants each of them to call
-  the one field lead carrying the field, two or three times a day, to ask what he needs or only
-  to keep him company. He asked each of them to answer that they got it and say what they will
-  do. The owner asked how the app could carry this. A repeating task carries a rough version
-  today with no change. What is missing is small: an ask that names who it is about and how
-  often, a got-it with a plan, a one-press log, a need that becomes a task with an owner, a page
-  of the day for the leader, and one press for the field lead himself. That last one matters
-  most: nine calls a day land on a man who is working.
-next: The owner makes the six calls, the first one first. Then step 1, the ask as a kind of task.
-ask: owner · decide · Is a check-in counted when the teammate presses all good by himself, or only when someone calls him?
-size: M as a train of five (S · S · M · S · S), not started
-blocker: The six calls. The first decides what the whole thing counts.
-opinion: build, after the first call — the task tables, the reminders and the push carry most of it already, and the lead's own press is what serves the aim
+  A leader who is away wrote to three office people. He wants each of them to call the one field
+  lead carrying the field, two or three times a day, and to answer that they got it. The owner
+  asked how the app could carry this, then widened it: other companies check in on each of
+  their teammates every day, inside their working hours, and this should be a standing part of
+  the office's day. So the design is one round. Each work day the office reaches every teammate
+  who is working, once. The app shares the round out, so a teammate hears from one person. A
+  teammate can answer first with one press. A leader can turn the round up on one person for a
+  stretch of days, which is the email. The mock-up is drawn to the session's six picks.
+next: The owner looks at the mock-up and makes the calls. Nothing is built before that.
+ask: owner · decide · The mock-up is drawn to the six picks. Is this what we build, and which pick would you change?
+size: L as a train of six (M · S · S · S · M · S), not started
+blocker: The owner sees the mock-up first, in their own words, and the calls are open until then.
+opinion: build, after the owner has seen the mock-up — the round is the thing to build first, and the leader's heavier ask is then a setting on it
 ---
 
 # Check-ins: a leader's standing ask to look in on a teammate (#476)
 
-The mock-up is beside this file: `mockup.html`. Every name on it is made up.
+The mock-up is beside this file: `mockup.html`. Every name on it is made up. The same page, published private for the owner to look at before any build — https://claude.ai/artifact/SAM3bVrZBCUD2Jff16w9Gg
 
 ## The ask
 
@@ -30,6 +30,13 @@ The owner, 2026-12-02, with an email the office had just been sent:
 - *the office staff just got this email from the leader, how could we support this in the app? what would we need to add?*
 
 The email, in this card's words and with no name. A leader is working out of state for a while. He tells three office people that he wants everybody checking in on the one field lead who is carrying the field at home. Each of them is to call him at least two or three times a day. They ask whether he needs anything, or they only offer support, so that he does not feel alone under a large load. The leader says it bears on the year's collections. He asks each of the three to answer that they got it, and to say what they will do.
+
+The owner again the same day, having read the first answer and its six calls:
+
+- *thinking more about the email, I know other companies that make sure to check in on each of their teammates evey day ideally during their working hours, perhaps we should add this as a perminate feature to the office*
+- *assuming we take your picks on the above, show me a mockup of what we would build before we build anything*
+
+So the card is wider than the email. The office checks in on each teammate every day, and the leader's ask about one person is a heavier setting on that. The mock-up comes before any build. *Assuming* is the owner's word, so no call below is decided.
 
 ## What it asks of an app
 
@@ -40,6 +47,7 @@ The email, in this card's words and with no name. A leader is working out of sta
 5. The leader sees a day at a time from afar: who checked in, how often, what is open.
 6. A nudge to a person who has not yet today.
 7. The field lead's side. Three people at three calls is nine calls a day on a man who is working.
+8. Since the owner widened it: every teammate who is working is reached once a day, inside their own hours, and a person who is off or on leave is left alone.
 
 ## What the office can do this afternoon, with no change
 
@@ -67,26 +75,32 @@ Two places it must not go. People → HR is for devs alone and the person an ent
 
 ## The plan
 
-Smallest first. Each step is one pull request with its release note, its fragment and its guide.
+Drawn in `mockup.html`, section by section. Smallest order that stands up by itself first. Each step is one pull request with its release note, its fragment and its guide. Nothing is started.
 
-1. **The ask, as a kind of task (S).** A check-in ask names who it is about, who is asked, the first and last day and a count a day. The app gives each asked person their own times, spread over the day, and a reminder at each. It rides the task tables and the reminder that runs every fifteen minutes. One migration: the person a task is about, and more than one time a day.
-2. **Got it, and what I will do (S).** The ask sits at the top of the Dashboard until it is answered. The leader sees each answer beside the name, and **Ask again** beside a name with none.
-3. **The one-press log, and a need with an owner (M).** At their time a person presses how they reached him and whether he needs anything. A need becomes a task for its owner with **Due by**, tied to the ask.
-4. **The leader's page of a day (S).** Who checked in, when and how, what he needs and who owns it, a day at a time, with **End the ask early**.
-5. **The field lead's own press (S).** **All good, nothing needed** or **I need something** on his phone. Either one counts as the next check-in, and that caller is told there is no need to ring.
+1. **Today's round (M).** Everyone working today, dealt out evenly to the office people, on a computer and on a phone. A row says who looks in on the teammate, inside what hours, and whether they have been reached. A person who is off, on leave or not started is not asked after. One migration: the round's rows and its log. Where a teammate's working hours are read from (the schedule, the salaried workday or the clock) is not walked in the code yet.
+2. **The one-press log, and a need with an owner (S).** How the teammate was reached, and *Needs nothing* or a need. A need becomes a task for its owner with **Due by**.
+3. **The teammate's own press (S).** **All good, nothing needed** or **I need something** on their phone. Either one counts as the day's check-in, and the office person is told there is no need to ring.
+4. **The leader's page of a day (S).** Who was reached, who answered first, who was tried, what people need and who owns it.
+5. **The heavier ask (M).** On one teammate: who is asked, from a day until a day, a count a day, the leader's words. The app spreads the times. Each asked person says got it and what they will do, and the leader sees who has not.
+6. **The reminders (S).** One to the office person when a teammate's hours are half gone and they are not reached, and one more an hour after a try with no answer.
 
-Later, and not in this train: a call or a text to him on the company phone line fills the log by itself. The app already knows a roster number as a teammate.
+Later, and not in this train: a call or a text on the company phone line fills the log by itself. The app already knows a roster number as a teammate.
 
 ## The calls
 
-None is decided. The first pick on each line is the pick of the session that wrote the card.
+None is decided. The owner asked to see the mock-up drawn to the picks first, and each pick is marked on it with a chip. The first choice on each line is the pick.
 
-1. **What is counted.** Contact, so the lead's own *all good* counts and stands in for the next call · or calls alone. The aim in the email is that he does not feel alone, and a count of calls can work against it.
-2. **Nine calls a day.** The app spreads them, each person at their own times · or each person picks their own.
-3. **Does the lead see the ask?** Yes, in the same words, with who is looking in · or the office alone sees it.
-4. **Where the log lives.** With the ask, and it ends with the ask. It is never on a person's HR file and never a ranking of the three · or it is kept on the file.
-5. **A missed check-in.** One more reminder to that person an hour later, and the leader sees it on his page · or the leader is told at once.
-6. **Who may send such an ask.** The roles that sign off tasks today: dev, master technician, assistant and controller · or anyone who can send a task.
+1. **What is counted.** Contact, so a teammate's own *all good* counts and stands in for a call · or calls alone. The aim is that nobody feels alone, and a count of calls can work against it.
+2. **Who calls whom, and when.** The app shares the round out and spreads the times, so a teammate hears from one person, and under a heavier ask about every ninety minutes · or each office person picks their own.
+3. **Does the teammate see it?** Yes, in the same words, with who is looking in today · or the office alone sees it.
+4. **Where the log lives.** With the round. It is never on a person's HR file and never a ranking of the office · or it is kept on the file.
+5. **A missed check-in.** One more reminder to that office person an hour later, and the leader sees it on the page · or the leader is told at once.
+6. **Who may set a heavier ask.** Dev, master technician, assistant and controller, the roles that sign off tasks today · or anyone who can send a task.
+
+Two more, new with the daily round. The owner has not been asked these yet, and the mock-up shows the pick.
+
+7. **Who is on the round.** Everyone on the roster who works that day, the office included, and no subcontractor · or the field alone.
+8. **Who does the round.** The office roles, assistant and controller, with a dev able to add a person · or named people only.
 
 ## What this card leaves alone
 
@@ -98,8 +112,8 @@ None is decided. The first pick on each line is the pick of the session that wro
 
 On ZZ Test accounts only, and nothing leaves the building.
 
-- A ZZ Test leader sends an ask about one ZZ Test person to two others, two a day, for two days. Each of the two sees it at the top of the Dashboard with their own times.
-- One answers got it with a line. The leader's page shows the line, and **Ask again** beside the other.
-- A check-in is logged with a need. The need is a task for its owner, and the page shows it open, then closed when it is marked done.
-- The ZZ Test person presses **All good, nothing needed**. The next check-in reads as answered first, and its caller gets no reminder.
-- A reader who is none of these sees nothing of the ask.
+- With three ZZ Test teammates working and one marked off, today's round lists the three, dealt to the ZZ Test office accounts, and the fourth as not on the round.
+- A check-in is logged with a need. The need is a task for its owner, and the leader's page shows it open, then closed when it is marked done.
+- A ZZ Test teammate presses **All good, nothing needed**. Their row reads as answered first, and their office person gets no reminder.
+- A heavier ask on one ZZ Test teammate, two a day from two people for two days. Each of the two sees it at the top of the Dashboard with their own times, one says got it with a line, and the leader's page shows the line and **Ask again** beside the other.
+- A reader who is not in the office, and is not the teammate, sees nothing of the round.
