@@ -467,6 +467,12 @@ by line after that day's walk of five of them.
   One price on the ZZ Test development's materials page and one waiting paper on the ZZ Test learner were made and then deleted on the owner's typed lines. One send to an example.com address was refused, so no email left the building.
 - Two kinds of record in the three bullets above are rows 31 and 32 since 2026-12-02: an ended signing code (`signing_codes`), and a paper off a code for someone on no list.
   The code was read first, as *How to add a row* says, and no screen and no seat verb takes either back.
+- From run 18's looks on 2026-12-02 (20:15 to 20:30 UTC), the signing road on the live site. By the walker's reports; nothing was read back by the desk, and nothing was deleted, since a delete waits for the owner's typed line.
+  Two ended signing codes shown in a window for *ZZ Test vendor NDA* at the ZZ Test site (row 31): one that one person signed off and View as ended, and one that nobody typed into, ended with **End the code**.
+  One signed copy of *ZZ Test vendor NDA* off the first code, signed as *ZZ Test Road Eighteen* with an example.com address and marked *Signed, seen* (rows 25 and 32). It reads *Not on a list* on Agreements, and no copy was emailed.
+  One View as row, the sample assistant, looks only (row 17).
+  One paper filed as signed by hand on the person *ZZ Test Hand*, through **Enter from paper** on People → Contracts: *ZZ Test vendor NDA* as a form, the day on the paper 2026-12-01, with one made-up scan of 23 KB. Nothing was sent.
+  The walker did not try a delete on it, and the code was not read for one, so it has no row of its own yet: the next thread to press **Enter from paper** reads the code first and adds the row or names the take-back.
 
 ## When a take-back is built
 
