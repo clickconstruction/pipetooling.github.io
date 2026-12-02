@@ -727,6 +727,10 @@ last_updated: 2026-12-01
 > The stamp is two `ChangeableValue`s, and each Keep is one update of the release row through `keepReleaseStamp`.
 > A saved release prints from its own saved fields, and a lien with a release draws no save press.
 > The tab's six render tests are `LienFilingTabs.release.render.test.tsx`.
+> **v2.9195 (saved is not released, finding 809):** [`lienReleaseStanding.ts`](../src/lib/jobs/lienReleaseStanding.ts) (5 tests) is the one reading of where a job's release stands: `none`, `saved` (the row is made, the county has not recorded it) or `recorded` (the row's `filed_at` is kept).
+> `jobReleaseStanding` stands a job on its newest filed lien whose release the county has not recorded, so on a job with two liens one release does not make the job read released.
+> Both timeline builders in `lienTimelineDesk.ts` hand `buildLienTimeline` the county's day as `releasedAt` and a saved release's day as `releaseSavedAt`, the Accounts Receivable chip (`lienArChip.ts`) reads the same standing, and the three stop windows word their line with `releaseStopWords`.
+> A saved release keeps the suit stop counting, its Next line is Payoffs' own sentence, and the path's press reads **Record the county’s stamp ›**.
 > **v2.8510 (one check over many bills, piece 3):** `PayoffsWindow` holds `checkKey`, and a place whose liened jobs still have an open bill hands `PlaceCard` an `onCheck`, the press *One check for this place ›*.
 > [`LienPayoffCheck`](../src/components/jobs/LienPayoffCheck.tsx) then stands in for the list, with three inputs for the check, a `ChangeableValue` for what each bill gets, three totals, the sentence and the batch press.
 > Its rule is [`lienPayoffCheck.ts`](../src/lib/jobs/lienPayoffCheck.ts), whose `checkBills`, `spreadCheck` and `checkPlan` are held by 14 tests.

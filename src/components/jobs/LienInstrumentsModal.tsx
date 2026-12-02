@@ -102,6 +102,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
 import { useBankChecks } from '../../hooks/useBankChecks'
 import { pickReleaseTarget, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { MoneyText } from '../Money'
 
@@ -1019,8 +1020,9 @@ export default function LienInstrumentsModal({
       return { ...none, act: tab('affidavit', 'Open the Affidavit tab ›'), note: kind === 'serve' ? 'Served as filed: the same affidavit, a copy in each envelope, within five days of filing.' : 'The Affidavit tab here draws the affidavit as it would file today, prints it for notarization and records the filing.' }
     }
     if (kind === 'release') {
-      const filed = live.find((f) => f.kind === 'release_of_record')
-      if (filed) return asSent(filed, `Released ${when(filed.filed_at, filed.created_at)}`)
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(live)
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, act: tab('release_record', 'Open the Release tab ›'), note: 'The release of record is made once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, act: { label: 'Open the Demand letter tab ›', onPress: () => { setStopOpen(null); setActiveTab('demand') } }, note: 'The demand letter is sent from this window; its reply day is on the strip.' }

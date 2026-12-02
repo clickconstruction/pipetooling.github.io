@@ -35,6 +35,7 @@ import { lienActFor, type LienAct } from './lienActWords'
 import { lienAffidavitNoticeStanding } from './lienAffidavitNoticeStanding'
 import type { LienAffidavitGateKey } from './lienDeskAffidavits'
 import { LIEN_RUN_STEP } from './lienRunWords'
+import { jobReleaseStanding } from './lienReleaseStanding'
 
 export type LienArTone = 'red' | 'amber' | 'green' | 'blue' | 'muted'
 
@@ -374,13 +375,18 @@ function mailState(pieces: ReadonlyArray<LienMailPieceRow>): { tone: LienArTone;
 
 function fromPaperOut(input: LienArJobInput, fmt: (ymd: string) => string): ChipDraft | null {
   const live = input.filings.filter((f) => !f.voided_at)
-  const newest = <T extends JobLienFilingRow>(rows: T[]): T | null => rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))[0] ?? null
-  const release = newest(live.filter((f) => f.kind === 'release_of_record'))
-  if (release) {
-    const day = dayOf(release.filed_at ?? release.created_at)
-    return { tone: 'muted', state: 'out', paper: 'release', words: `Released${day ? ` ${fmt(day)}` : ''}`, sentence: `Release of record filed${day ? ` ${fmt(day)}` : ''}${release.recording_number?.trim() ? `, recording no. ${release.recording_number.trim()}` : ''} · the clock stopped`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809). Any live release row read *Released* here, on
+  // the day its row was made, and the sentence gave the lien's own number as the release's.
+  const standing = jobReleaseStanding(live)
+  if (standing.state === 'recorded') {
+    const day = fmt(standing.recordedYmd)
+    return { tone: 'muted', state: 'out', paper: 'release', words: `Released ${day}`, sentence: `Release of record recorded ${day}${standing.instrument ? `, instrument no. ${standing.instrument}` : ''} · the clock stopped`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
   }
-  const affidavit = newest(live.filter((f) => f.kind === 'affidavit' && f.filed_at))
+  if (standing.state === 'saved' && standing.lien) {
+    const day = fmt(standing.savedYmd)
+    return { tone: 'amber', state: 'out', paper: 'release', words: `Release saved ${day} · record it`, lead: 'record it', sentence: `Release of record saved ${day} · not yet recorded at the county · the lien stands until it is`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
+  }
+  const affidavit = standing.lien
   if (affidavit) {
     const filed = dayOf(affidavit.filed_at)
     const served = dayOf(affidavit.served_at)
