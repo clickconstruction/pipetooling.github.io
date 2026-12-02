@@ -139,6 +139,9 @@ export type PeopleContractsTabProps = {
   canUseFormStudio?: boolean
 }
 
+/** Finding 839: why the four filter presses are dead while a search is typed. One line under them, where a phone shows it. */
+const CONTRACTS_FILTER_HELD_WORDS = 'Search looks across everyone. Clear the search to filter.'
+
 export default function PeopleContractsTab({ people, users, archived = NO_ARCHIVED_ROSTER, canDeletePeopleContracts, currentUserId, canUseFormStudio = false }: PeopleContractsTabProps) {
   const { role: authRole } = useAuth()
   const { showToast } = useToastContext()
@@ -328,6 +331,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [contractSignedRecordModalDocId, setContractSignedRecordModalDocId] = useState<string | null>(null)
   const contractAddDocTabBaseId = useId()
   const contractsTabSearchInputId = useId()
+  const contractsFilterHeldLineId = useId()
   /** Assign packets modal (v2.1411): multi-select with a consequences line; Unassign lives behind each assigned row's ⋯ menu. */
   const [assignPacketsSelectedIds, setAssignPacketsSelectedIds] = useState<Set<string>>(new Set())
   const [assignPacketsSaving, setAssignPacketsSaving] = useState(false)
@@ -1946,7 +1950,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </section>
                 )
               })()}
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.75rem' }} role="group" aria-label="Filter people by contract status">
+              {/* Finding 839: the four go dead while a search is typed. One line under them says why, in view on a phone, where a title never shows. */}
+              <div
+                style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: contractsSearchNormalized ? '0.3rem' : '0.75rem' }}
+                role="group"
+                aria-label="Filter people by contract status"
+                aria-describedby={contractsSearchNormalized ? contractsFilterHeldLineId : undefined}
+              >
                 {(
                   [
                     { key: 'attention', label: `Needs attention · ${contractsRosterBuckets.totals.attention}` },
@@ -1962,7 +1972,6 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                       type="button"
                       aria-pressed={active}
                       disabled={!!contractsSearchNormalized}
-                      title={contractsSearchNormalized ? 'Search looks across everyone; clear it to filter' : undefined}
                       onClick={() => setContractsRosterFilter(key)}
                       style={{
                         padding: '0.3rem 0.7rem',
@@ -1990,6 +1999,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </button>
                 ) : null}
               </div>
+              {contractsSearchNormalized ? (
+                <p id={contractsFilterHeldLineId} data-contracts-filter-held-line style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>
+                  {CONTRACTS_FILTER_HELD_WORDS}
+                </p>
+              ) : null}
               {contractsSearchNormalized && contractDocumentSearchLines.length > 0 ? (
                 <div
                   role="region"
