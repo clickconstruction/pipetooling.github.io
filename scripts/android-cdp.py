@@ -22,8 +22,11 @@ PORT = int(os.environ.get("CDP_PORT", "9222"))
 
 
 def tabs():
-    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5) as r:
+            return json.load(r)
+    except OSError:
+        sys.exit("Chrome does not answer on the debugging port. Open a page first, so Chrome is running.")
 
 
 def page_target(match=None):

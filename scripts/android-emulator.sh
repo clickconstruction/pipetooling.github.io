@@ -57,7 +57,12 @@ case "$cmd" in
     booted || die "no boot after four minutes. Read $log"
     adb forward tcp:9222 localabstract:chrome_devtools_remote >/dev/null
     echo "up: $(adb devices | sed -n 2p | cut -f1), log $log" ;;
-  stop) adb emu kill >/dev/null 2>&1 || true; echo "stopped" ;;
+  stop)
+    adb emu kill >/dev/null 2>&1 || true
+    # The emulator saves its state as it leaves. Wait for it to be gone, so a boot right after starts a new one.
+    for _ in $(seq 1 30); do adb get-state >/dev/null 2>&1 || break; adb shell 'sleep 2' >/dev/null 2>&1 || break; done
+    if adb get-state >/dev/null 2>&1; then die "the emulator is still up after a minute"; fi
+    echo "stopped" ;;
   info)
     need_boot
     echo "Android $(adb shell getprop ro.build.version.release | tr -d '\r'), API $(adb shell getprop ro.build.version.sdk_full | tr -d '\r')"
