@@ -4487,7 +4487,9 @@ A session written before v2.9158 draws the same way: the lines the list wrote in
 **Bids · 9** stands in the job's place on a session that sits on the office job, or on no job, and whose day has labels (`bidDayJobWords`, the owner 2026-12-02).
 The session stays on the office job for pay, approval and cost, and the job is a hover away.
 Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
-The bar is not drawn until the read behind the labels takes that column, which is the card's next small step.
+Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
+Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
+A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
