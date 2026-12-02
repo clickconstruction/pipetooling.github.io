@@ -7,9 +7,11 @@ import {
   offsetTypeLabel,
   personKey,
   rosterCaption,
+  rosterTotals,
   type LedgerOffset,
   type LedgerStub,
 } from './personLedger'
+import { isArchivedRosterRef, personIdByName, type ArchivedRoster } from './rosterPeople'
 
 const money = (n: number) => `$${Math.abs(n).toFixed(2)}`
 
@@ -127,6 +129,76 @@ describe('buildAllPersonLedgers + roster', () => {
     expect(r.rows[0]?.caption).toBe('1 unpaid · $2000.00')
     expect(r.rows[1]?.caption).toBe('1 unpaid · $620.06 · 1 charge')
     expect(r.rows[3]?.caption).toBe('1 stub · all paid')
+  })
+
+  // Punch list #470: the roster says who is archived and adds the two sets up apart. Every name here is made up.
+  const fourPeople = () =>
+    buildAllPersonLedgers({
+      stubs: [
+        stub({ id: 'w1', person_name: 'Ada Example', gross_pay: 900.1 }),
+        stub({ id: 'w2', person_name: 'Ben Example', gross_pay: 250.25 }),
+        stub({ id: 'g1', person_name: 'Cy Sample', gross_pay: 400.4 }),
+        stub({ id: 'g2', person_name: 'Dee Sample', gross_pay: 120 }),
+        stub({ id: 'g3', person_name: 'Eli Sample', gross_pay: 80 }),
+      ],
+      payments: [{ pay_stub_id: 'g3', amount: 80, paid_at: '2026-07-28T00:00:00Z', memo: null }],
+      deductions: [],
+      additional: [],
+      offsets: [
+        offset({ id: 'o1', person_name: 'Ben Example', type: 'damage', amount: 300, occurred_date: '2026-06-01' }),
+        offset({ id: 'o2', person_name: 'Dee Sample', type: 'damage', amount: 500.5, occurred_date: '2026-06-01' }),
+      ],
+    })
+
+  it('with no rule nobody is archived, and the people who work here are everyone', () => {
+    const r = buildPeopleLedgerRoster(fourPeople(), money)
+    expect(r.rows.every((x) => !x.archived)).toBe(true)
+    expect(r.working).toEqual({ ...r.totals, count: 5 })
+    expect(r.archived).toEqual({ oweAmount: 0, oweCount: 0, owedAmount: 0, owedCount: 0, evenCount: 0, count: 0 })
+  })
+
+  it('marks the archived rows, keeps the order, and the two sets add up to the one pair of totals', () => {
+    const gone = new Set(['Cy Sample', 'Dee Sample', 'Eli Sample'])
+    const plain = buildPeopleLedgerRoster(fourPeople(), money)
+    const r = buildPeopleLedgerRoster(fourPeople(), money, (p) => gone.has(p.name))
+    // the order is the one the page always had: who is archived moves nobody
+    expect(r.rows.map((x) => x.name)).toEqual(plain.rows.map((x) => x.name))
+    expect(r.rows.filter((x) => x.archived).map((x) => x.name)).toEqual(['Cy Sample', 'Dee Sample', 'Eli Sample'])
+    expect(r.totals).toEqual(plain.totals)
+    expect(r.working).toEqual({ oweAmount: 900.1, oweCount: 1, owedAmount: 49.75, owedCount: 1, evenCount: 0, count: 2 })
+    expect(r.archived).toEqual({ oweAmount: 400.4, oweCount: 1, owedAmount: 380.5, owedCount: 1, evenCount: 1, count: 3 })
+    // every person is in one set, once, and the money adds up to the cent
+    expect(r.working.count + r.archived.count).toBe(r.rows.length)
+    expect(Math.round((r.working.oweAmount + r.archived.oweAmount) * 100)).toBe(Math.round(r.totals.oweAmount * 100))
+    expect(Math.round((r.working.owedAmount + r.archived.owedAmount) * 100)).toBe(Math.round(r.totals.owedAmount * 100))
+    expect(r.working.oweCount + r.archived.oweCount).toBe(r.totals.oweCount)
+    expect(r.working.owedCount + r.archived.owedCount).toBe(r.totals.owedCount)
+    expect(r.working.evenCount + r.archived.evenCount).toBe(r.totals.evenCount)
+    expect(rosterTotals(r.rows).count).toBe(5)
+  })
+
+  it('a person who works here and carries an archived person’s name stays with the people who work here', () => {
+    // An old archived row is named Ben Example. The Ben Example on the pay tables is another, living row.
+    const archived: ArchivedRoster = {
+      byPersonId: new Map([
+        ['p-ben-here', false],
+        ['p-cy-gone', true],
+      ]),
+      byUserId: new Map(),
+      names: new Set(['Ben Example', 'Cy Sample', 'Dee Sample']),
+    }
+    const ids = personIdByName([
+      { name: 'Ben Example', person_id: 'p-ben-here' },
+      { name: 'Cy Sample', person_id: 'p-cy-gone' },
+      { name: 'Dee Sample', person_id: null },
+    ])
+    const r = buildPeopleLedgerRoster(fourPeople(), money, (p) => isArchivedRosterRef(archived, { name: p.name, person_id: ids.get(p.name.trim().toLowerCase()) }))
+    const by = new Map(r.rows.map((x) => [x.name, x.archived]))
+    expect(by.get('Ben Example')).toBe(false) // the id wins over the name
+    expect(by.get('Cy Sample')).toBe(true) // archived by id
+    expect(by.get('Dee Sample')).toBe(true) // no id on file: the name decides
+    expect(by.get('Ada Example')).toBe(false)
+    expect(by.get('Eli Sample')).toBe(false)
   })
 
   it('rosterCaption / ledgerEquationTerms / offsetTypeLabel / personKey', () => {
