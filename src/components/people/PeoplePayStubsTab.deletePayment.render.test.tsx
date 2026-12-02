@@ -6,7 +6,7 @@
  * payment. Every name and amount here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import PeoplePayStubsTab, { type PayStubRow, type PeoplePayStubsTabProps } from './PeoplePayStubsTab'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
@@ -103,9 +103,14 @@ const askWindow = () => screen.queryByRole('alertdialog', { name: 'Delete this p
 /** Open the tab, then the row's Payment details, and press Delete beside the one payment. */
 async function pressDelete() {
   renderWithProviders(<PeoplePayStubsTab {...props} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }))
+  // The tab reads as it mounts, and a loaded runner had drawn no window when this read it at once (the merge queue,
+  // 2026-12-02: *Unable to find … "Payment details"*). So the tab settles first, and each window is waited for.
+  await screen.findByRole('button', { name: 'View payment details' })
   await settle()
-  fireEvent.click(within(details()).getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
+  const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
+  fireEvent.click(within(window).getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(askWindow()).toBeTruthy(), { timeout: 5000 })
   await settle()
 }
 
