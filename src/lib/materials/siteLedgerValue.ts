@@ -68,10 +68,23 @@ export function whyCheck(draft: string): string | null {
 }
 
 /**
+ * What the tile is still waiting on, or null (finding 800): the site's boxes, which Worth is counted from, or the
+ * multiplier's own read. While either is out the tile draws `READING_BIG` and never *Not set* or a site with no price.
+ */
+export type LedgerValueReading = 'boxes' | 'multiplier' | null
+export const READING_BIG = 'Reading…'
+export function ledgerValueReading(input: { boxesReading: boolean; multiplierRead: boolean }): LedgerValueReading {
+  return input.boxesReading ? 'boxes' : input.multiplierRead ? null : 'multiplier'
+}
+
+/**
  * The line under the figure. With no multiplier it says what fills the tile; with no price on the site it says
  * that Worth comes first. Otherwise it is the reason, as it was written.
  */
-export function ledgerValueNote(input: { hasMultiplier: boolean; pricedLines: number; canSet: boolean; why: string }): string {
+export function ledgerValueNote(input: { hasMultiplier: boolean; pricedLines: number; canSet: boolean; why: string; reading?: LedgerValueReading }): string {
+  // While the boxes are read no count is known yet, so the tile never says a site has no price (finding 800).
+  if (input.reading === 'boxes') return 'The boxes are still being read.'
+  if (input.reading === 'multiplier') return 'The multiplier is still being read.'
   if (!input.hasMultiplier) return input.canSet ? 'Worth times a multiplier you set for this site.' : 'A dev or a controller sets the multiplier for this site.'
   if (input.pricedLines === 0) return 'Nothing on this site has a price yet, so there is no Worth to multiply.'
   return input.why

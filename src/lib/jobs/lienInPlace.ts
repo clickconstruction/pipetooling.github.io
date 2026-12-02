@@ -16,7 +16,8 @@
  * - **paid awaiting release**: paid, and the county has recorded no release (`bank`, `release`, `county`). Once a
  *   release was asked for in writing its chip counts the ten days to the day the release is due (v2.9156,
  *   `releaseDue`), amber, and red once that day has passed.
- * - **released**: the county recorded the release (`done`). Kept ninety days from that day.
+ * - **released**: the county recorded the release (`done`). Kept ninety days from that day, and every one of them
+ *   with `keepAll`, which **Show all** on the bin's line turns on (v2.9159).
  *
  * The suit day hangs on the job's filing deadline, which the desk reads only for a job still in its affidavit rows.
  * Where it does not read, the lien stands in place with no day and no colour. The kernel never guesses one.
@@ -69,11 +70,18 @@ export type LienFlow = {
   inPlaceFoot: string
   /** The line under *Lien released*; '' with none. */
   releasedFoot: string
+  /** Every released lien is listed, the older ones too (v2.9159, **Show all**). */
+  releasedAll?: boolean
+  /** The door on that line while a released lien is older than the ninety days: *Show all ›*, or the way back. '' with none. */
+  releasedDoor?: string
   /** Paid liens whose release is owed now: Payoffs' stop `release`. The count on *Make N release ›*. */
   toRelease: number
   /** Released liens whose stamped copy has not gone out. The count on *Mail N copy ›*. */
   copiesToMail: number
 }
+
+/** The door on the line under *Lien released* (v2.9159): every released lien, and the way back to the ninety days. */
+export const LIEN_RELEASED_DOOR_WORDS = { all: 'Show all ›', last: `The last ${LIEN_RELEASED_KEEP_DAYS} days ›` } as const
 
 const RELEASE_OWED = 'release owed'
 const COPY_TO_MAIL = 'copy to mail'
@@ -104,7 +112,7 @@ export function paidLienNote(step: LienPayoffRow['step']['step'], dueDaysLeft: n
 }
 
 /** Where every lien on record stands. One lien a job a list: a job with two filed liens keeps the one with the soonest day. */
-export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd: string; /** The last day the job's affidavit could have been filed, or nothing when the desk does not read one. */ filingDeadline: (jobId: string) => string | null | undefined }): LienFlow {
+export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd: string; /** The last day the job's affidavit could have been filed, or nothing when the desk does not read one. */ filingDeadline: (jobId: string) => string | null | undefined; /** List every released lien, the ones older than the ninety days too (v2.9159). */ keepAll?: boolean }): LienFlow {
   const inPlace: LienFlowLien[] = []
   const paid: LienFlowLien[] = []
   const released: LienFlowLien[] = []
@@ -119,7 +127,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
       const age = recorded ? daysBetweenYmd(recorded, opts.todayYmd) : null
       if (age != null && age > LIEN_RELEASED_KEEP_DAYS) {
         releasedOlder += 1
-        continue
+        if (!opts.keepAll) continue
       }
       released.push({ ...base, bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: row.step.copiesOwed ? COPY_TO_MAIL : '' })
       continue
@@ -168,7 +176,9 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     releasedOlder,
     // The count is said when it is none too (v2.9156, finding 766): a line with no count read as a count not made.
     inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)} · counsel is due on ${counsel > 0 ? counsel : 'none'}` : '',
-    releasedFoot: kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
+    releasedFoot: opts.keepAll && releasedOlder > 0 ? `Every released lien · ${releasedOlder} older than ${LIEN_RELEASED_KEEP_DAYS} days` : kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
+    releasedAll: Boolean(opts.keepAll),
+    releasedDoor: releasedOlder > 0 ? (opts.keepAll ? LIEN_RELEASED_DOOR_WORDS.last : LIEN_RELEASED_DOOR_WORDS.all) : '',
   }
 }
 

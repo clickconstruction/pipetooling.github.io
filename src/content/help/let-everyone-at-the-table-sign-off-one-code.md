@@ -125,6 +125,16 @@ Hand your phone or your computer over. The paper is kept as signed in person.
 
 After they sign, the page offers **Next person**. Press it for anyone else at the table. The page opens again with its boxes empty.
 
+## When their phone asks them to sign in
+
+Ask them to scan the code again. The second scan opens the page.
+
+A phone that opened the app before can still hold an older copy of the app. The first scan brings the newer copy.
+
+A scan in the minute the app updates can read *Loading…* for a moment. The page then loads again by itself.
+
+A page that reads *This page did not load* has a **Try again** press. The person presses it.
+
 ## End the code
 
 The code works while its window is open, for one hour at the most.

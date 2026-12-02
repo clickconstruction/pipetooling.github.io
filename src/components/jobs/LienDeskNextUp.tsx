@@ -16,6 +16,7 @@ import { splitLienJobLabel } from '../../lib/jobs/lienJobLabel'
 import { LienStepCardView, LienStepMark, useLienStepCard } from './LienDeskSteps'
 import { lienStepCardTakesPresses } from '../../lib/jobs/lienStepCardPlace'
 import { type LienRowWindowDoor, lienRowWindowDoor } from '../../lib/jobs/lienRowWindowDoor'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * The Lien desk's To do tab (Next up until v2.4630; punch list #82, PR 2): every lien paper that asks for an act,
@@ -208,6 +209,8 @@ export default function LienDeskNextUp({
     ? acted.map((s) => ({ group: s.key === 'waiting' ? 'waiting' : s.key === 'yours' ? 'mine' : s.key === 'follow' ? 'reminders' : 'now', label: s.label, rows: s.rows, key: `act:${s.key}`, bin: null, papers: s.papers, countWords: s.countWords, total: s.total, act: s.key, sub: s.sub }))
     : null
   const groups: ReadonlyArray<DrawnGroup> = actGroups ?? (binned ? binned.groups : byDay)
+  // The rows that say their sentence (v2.9134): a computer's list by what you do. A stack's fold then leaves its question to the sentence.
+  const sentenceRows = new Set(actGroups && !isMobile ? actGroups.flatMap((g) => g.rows.filter((r) => r.why).map((r) => r.key)) : [])
   const laterOpen = Boolean(foldsOpen) || Boolean(byBin?.narrowed) || (laterPicked ?? !binned?.now)
   if (byDay.length === 0) {
     return (
@@ -329,7 +332,8 @@ export default function LienDeskNextUp({
         {/* …and its quieter button follows the question it answers, so the row's last column keeps one button. */}
         {isMobile ? null : (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginRight: 10 }}>
-            <span data-lien-next-up-run-sub style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{r.sub}</span>
+            {/* Where the row says its sentence (v2.9134) the question is in it, on the row's second line. */}
+            {sentenceRows.has(r.key) ? null : <span data-lien-next-up-run-sub style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{r.sub}</span>}
             {secondary(r)}
           </span>
         )}
@@ -383,7 +387,8 @@ export default function LienDeskNextUp({
     )
   }
   // The bin's name as the door to the row's card (v2.7372): the card the four dots opened, on the word that says the stage.
-  const stageDoor = (r: LienNextUpRow, stage: string) => {
+  // Beside a row's sentence (v2.9134) the door reads *Steps*: the sentence took the stage's place, and a screen reader still hears the stage.
+  const stageDoor = (r: LienNextUpRow, stage: string, words?: string) => {
     const stepCard = lienStepCard(r, factsFor?.(r))
     const show = (el: HTMLElement) => {
       setOpenRow(r)
@@ -403,9 +408,9 @@ export default function LienDeskNextUp({
           e.stopPropagation()
           show(e.currentTarget)
         }}
-        style={{ border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', fontWeight: 600, color: 'var(--text-700)', cursor: 'default', borderRadius: 3 }}
+        style={{ border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', fontWeight: 600, color: 'var(--text-700)', cursor: 'default', borderRadius: 3, ...(words ? { marginLeft: 10, whiteSpace: 'nowrap' as const } : null) }}
       >
-        {stage}
+        {words ?? stage}
       </button>
     )
   }
@@ -593,7 +598,7 @@ export default function LienDeskNextUp({
               // A folded row stands in its group's bin, and owes what its jobs owe (v2.7456).
               const folded = isLienFoldRow(r)
               const underBin = Boolean(g.bin)
-              const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null })
+              const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null, sentence: Boolean(g.act) })
               const foldOwed = folded ? (r.jobs ?? []).reduce((sum, j) => sum + (amountFor?.({ ...r, jobId: j.jobId }) ?? 0), 0) : 0
               const amount = folded ? (foldOwed > 0 ? foldOwed : null) : amountFor?.(r) ?? null
               const windowDoor = lienRowWindowDoor(r)
@@ -613,12 +618,20 @@ export default function LienDeskNextUp({
                   <span data-lien-next-up-line style={{ gridColumn: '2 / 4', gridRow: 2, minWidth: 0, fontSize: '0.8125rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
                     {due ? <span data-lien-next-up-due style={{ fontWeight: 600, color: dueColor(r), whiteSpace: 'nowrap', marginRight: 8 }}>{due}</span> : null}
                     {/* Under a bin's own head (v2.7456) the row does not say the bin again: it says the one thing to know. The name stays where it is all the row has, and under Later, whose rows are of many bins. */}
-                    {line.stage ? (underBin && (r.jobs || line.detail) ? null : stageDoor(r, line.stage)) : <span style={{ marginRight: 8 }}>{mark(r)}</span>}
+                    {line.why ? (
+                      // The row's sentence (v2.9134, punch list #460): why it is here and what happens, its values drawn apart from its words. It takes the place of the stage's word and the one fact.
+                      <>
+                        {line.stage ? null : <span style={{ marginRight: 8 }}>{mark(r)}</span>}
+                        <span data-lien-next-up-why style={{ color: 'var(--text-700)' }}><ValueSentence text={line.why} /></span>
+                      </>
+                    ) : line.stage ? (underBin && (r.jobs || line.detail) ? null : stageDoor(r, line.stage)) : <span style={{ marginRight: 8 }}>{mark(r)}</span>}
                     {/* A run row's question reads in its fold, with the press that answers it (punch list #101). */}
                     {!r.jobs && line.detail ? <span data-lien-next-up-detail>{line.stage && !underBin ? ' · ' : ''}{line.detail}</span> : null}
                     {line.tags.map((t) => (
                       <span key={t.words} data-lien-next-up-tag={t.tone} style={{ ...TAG_TONE[t.tone], display: 'inline-block', marginLeft: 8, padding: '0 6px', borderRadius: 5, fontSize: '0.72rem', fontWeight: 600, lineHeight: '18px', whiteSpace: 'nowrap' }}>{t.words}</span>
                     ))}
+                    {/* The door to the row's steps follows its sentence, a quiet word where the stage's own word stood. */}
+                    {line.why && line.stage && !folded ? stageDoor(r, line.stage, 'Steps') : null}
                     {/* The door to the job's Lien window (v2.9131): words in the link colour at the line's end, so the row keeps its height and its one press. */}
                     {windowDoor && onOpenLienWindow ? (
                       <button

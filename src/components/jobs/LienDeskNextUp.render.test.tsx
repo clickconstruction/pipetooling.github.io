@@ -9,6 +9,7 @@ import LienDeskNextUp, { lienKindTagStyle, lienNextUpDueWords, lienPaperDoorStyl
 import type { LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
 import { LIEN_ROW_PRESS_MIN_HEIGHT_PX, LIEN_ROW_PRESS_WIDTH_PX } from '../../lib/jobs/lienRowPress'
+import { val } from '../../lib/valuesInPlace'
 
 afterEach(cleanup)
 
@@ -754,6 +755,42 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(Array.from(body.querySelectorAll('[data-lien-next-up-fold-amount]')).map((el) => el.textContent)).toEqual(['$9,400', '$6,100', '$5,200'])
     fireEvent.click(within(fold).getByRole('button', { name: 'Print 3 for notarization ›' }))
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
+  })
+
+  it('by what you do a computer’s row says its sentence in place of the stage’s word and the one fact, its values apart from the words (v2.9134, punch list #460)', () => {
+    const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
+    const said = rows.map((r) => (r.key === 'notice:j1' ? { ...r, why } : r))
+    const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
+    const desk = draw({ byAct: true, rows: said })
+    // The sentence, with its value drawn apart from its words. The stage's word and the one fact are gone from the line.
+    const sentence = rowOf('notice:j1').querySelector('[data-lien-next-up-why]') as HTMLElement
+    expect(sentence.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
+    expect([...sentence.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['September 2026'])
+    expect(sentence.closest('[data-lien-next-up-line]')).toBeTruthy()
+    expect(rowOf('notice:j1').querySelector('[data-lien-next-up-detail]')).toBeNull()
+    // The door to its steps follows the sentence as one quiet word, and a screen reader still hears the stage.
+    const steps = rowOf('notice:j1').querySelector('[data-lien-next-up-stage]') as HTMLElement
+    expect(steps.textContent).toBe('Steps')
+    expect(steps.getAttribute('aria-label')).toBe('To send for Master approval: where this stands')
+    expect(sentence.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.mouseEnter(steps)
+    expect(screen.getByTestId('lien-step-card')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    // A row with no sentence reads as it did: its stage, in the Board's word.
+    expect(rowOf('notice:j6').querySelector('[data-lien-next-up-why]')).toBeNull()
+    expect(rowOf('notice:j6').querySelector('[data-lien-next-up-stage]')!.textContent).toBe('To send for Master approval')
+    // A stack says its sentence on its second line, so its fold does not say the question again. It has no door to steps.
+    const fold = rowOf('fold:affidavit:ready:file_affidavit')
+    expect(fold.querySelector('[data-lien-next-up-line] [data-lien-next-up-why]')!.textContent).toMatch(/^3 affidavits /)
+    expect(fold.querySelector('[data-lien-next-up-run-sub]')).toBeNull()
+    expect(fold.querySelector('[data-lien-next-up-stage]')).toBeNull()
+    desk.unmount()
+    // A list by the Board's bins keeps the stage's word and the one fact, and a phone keeps its two columns.
+    const bins = draw({ rows: said })
+    expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
+    bins.unmount()
+    draw({ byAct: true, isMobile: true, rows: said })
+    expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
   it('a computer’s row of one job ends its second line with the door to the Lien window; a fold and a phone have none (v2.9131, punch list #460)', () => {

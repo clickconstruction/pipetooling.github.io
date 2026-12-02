@@ -9,6 +9,7 @@ import { DashboardMyTimeDayEditorModal } from './DashboardMyTimeDayEditorModal'
 import { PersonalTimeOffModal } from './PersonalTimeOffModal'
 import { DashboardMyTimePicture } from './dashboard/DashboardMyTimePicture'
 import { MyTimeCanWorkLine } from './dashboard/MyTimeCanWorkLine'
+import { MyTimeBidDay } from './dashboard/MyTimeBidDay'
 import { MY_TIME_WEEKS, buildMyTimeWeeks, myTimeSessionSeconds, type MyTimeDay, type MyTimeWeek } from '../lib/dashboard/myTimeWeeks'
 import { payWeeksEndingAt } from '../lib/people/utilization'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
@@ -547,6 +548,8 @@ export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disab
             answer, so the card still asks; a salaried person is not asked, their week is on pay. */}
         <MyTimeCanWorkLine userId={userId} displayName={myTimeSubjectDisplayName} asks={!disableDayEditor} />
       </DashboardMyTimePicture>
+      {/* The bids of today, for the person (punch list #469): drawn with this week, since the list is today's. */}
+      {selectedWeek === currentWeek ? <MyTimeBidDay userId={userId} /> : null}
       {/* The job-by-job fold follows the week chosen, for this week and last week. An older week shows its days only. */}
       {shownBreakdown.length > 0 && (
         <>

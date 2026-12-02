@@ -10,6 +10,7 @@
  * company week the money went out or by person — `lib/people/payRunPaymentBands.ts`. No writes.
  */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -81,7 +82,13 @@ const COLUMNS: ReadonlyArray<{ key: PayRunPaymentSortKey; label: string; right?:
   { key: 'recorded', label: 'Recorded' },
 ]
 
-export default function PayRunPaymentsView({ onViewStub }: { onViewStub: (stub: PayStubRow) => void }) {
+export type PayRunPaymentsViewProps = {
+  onViewStub: (stub: PayStubRow) => void
+  /** The place beside the Payroll view's switch, where this view draws its one line of totals (punch list #470). Left out, the view draws its own title and line. */
+  headerSlot?: HTMLElement | null
+}
+
+export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPaymentsViewProps) {
   const { showToast } = useToastContext()
   const [prefs, setPrefs] = useState<Prefs>(readPrefs)
   const [query, setQuery] = useState('')
@@ -221,10 +228,16 @@ export default function PayRunPaymentsView({ onViewStub }: { onViewStub: (stub: 
     )
   }
 
+  const summaryLine = loading ? 'loading…' : payRunPaymentsSummaryLine(totals, prefs.window, (n) => `$${formatCurrency(n)}`, shortDate)
+
   return (
     <div data-testid="pay-run-payments">
-      <h2 style={{ fontSize: '1.05rem', margin: '0 0 0.15rem' }}>Payments</h2>
-      <p style={{ ...muted, fontSize: '0.85rem', margin: '0 0 0.6rem' }}>{loading ? 'loading…' : payRunPaymentsSummaryLine(totals, prefs.window, (n) => `$${formatCurrency(n)}`, shortDate)}</p>
+      <h2 className={headerSlot === undefined ? undefined : 'sr-only'} style={headerSlot === undefined ? { fontSize: '1.05rem', margin: '0 0 0.15rem' } : PAYROLL_TITLE_UNDRAWN}>Payments</h2>
+      {payrollHeaderPlace(
+        headerSlot,
+        <p data-payments-summary style={{ ...muted, fontSize: '0.8125rem', margin: 0, minWidth: 0 }}>{summaryLine}</p>,
+        <p data-payments-summary style={{ ...muted, fontSize: '0.85rem', margin: '0 0 0.6rem' }}>{summaryLine}</p>,
+      )}
       <div role="group" aria-label="Window" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.6rem' }}>
         {PAY_RUN_PAYMENT_WINDOWS.map((w) => (
           <button key={w.key} type="button" aria-pressed={prefs.window === w.key} onClick={() => setPrefs((p) => ({ ...p, window: w.key }))} style={chip(prefs.window === w.key)}>

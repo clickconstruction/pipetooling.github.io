@@ -76,7 +76,9 @@ export function lienBoardChipCard(chip: LienBoardChip, board: Pick<LienBoard, 'n
   // A paid lien's day (v2.9156) is the day its release is due, ten days from a written request.
   const past = chip.daysLeft != null && chip.daysLeft < 0
   const dayLead = chip.suitDay ? (past ? 'The suit day was' : 'Suit day') : chip.releaseDay ? (past ? 'The release was due' : 'Release due') : past ? 'Was due' : 'Due'
-  const day = chip.dueYmd && !done ? `${dayLead} ${lienMonthDayWords(chip.dueYmd)}${chip.daysLeft == null ? '' : ` · ${lienDayLeftWords(chip.daysLeft)}`}` : null
+  // A day in another year says its year (v2.9180, finding 776): a suit day is a year off, and *Suit day Wed Dec 15* read as two weeks off.
+  const dayYear = chip.dueYmd && chip.dueYmd.slice(0, 4) !== facts.todayYmd.slice(0, 4) ? `, ${chip.dueYmd.slice(0, 4)}` : ''
+  const day = chip.dueYmd && !done ? `${dayLead} ${lienMonthDayWords(chip.dueYmd)}${dayYear}${chip.daysLeft == null ? '' : ` · ${lienDayLeftWords(chip.daysLeft)}`}` : null
   const working = chip.dueYmd ? lienBoardWorkingDaysLeft(facts.todayYmd, chip.dueYmd) : 0
   const risk = chip.atRisk ? `Will not make its day as it stands. Still to do, with ${working === 0 ? 'no working days' : `${working} working ${working === 1 ? 'day' : 'days'}`} left:` : null
   // The job's other paper: the chip of the same job in the other column.

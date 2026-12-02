@@ -444,6 +444,27 @@ by line after that day's walk of five of them.
   Read through the dev seat on 2026-11-30: `person_contract_documents` row `9387437a`, signed, made at 16:27 UTC. Its `sent_at` and `link_made_at` both read 16:34:49 UTC, the minute of the second link, and its `signed_copy_sent_at` is empty.
   That signed copy stays for good, the fifth of the day, on the ZZ Test company it was made for.
   By the walker's report, not read back: two links made, the first by the code press and the second by hand, which ended the first; one signature refused on the first link's page, which wrote nothing; and the signer's page opened once on a simulator, signed out, which stamped the copy's last-opened time. No email was typed or sent, no contact was made and no file was saved.
+- From the rest of run 15's looks on 2026-11-30 (16:49 to 23:04 UTC), after the first walk of the QR road. Read through the dev seat that evening where a row id is given, the rest by the walkers' reports.
+  Three `user_imitations` rows of 16:49 to 16:51 UTC, `5b1f7f4e`, `5b857448` and `46a479d4`, three sample accounts (row 17).
+  Signed copies that stay for good (row 25): `ca1140c0` and `d21c86a2` of *ZZ Test vendor NDA*, `03f0369f` of *ZZ Test blank paper* on the ZZ Test learner, and by report nine more, three of them of *ZZ Test B1 paper*, two signed on a phone with ids ending `450f` and `6af1`, and two signed off the first walk-up code.
+  One kept contact, `4a2162df`, made by the send window's own tick, and a contact `95a32a06` named on `d21c86a2` though **Keep** was unticked, never read to its end.
+  The record of the deleted waiting copy `7df271b4`, the history rows of the deleted library papers and of one deleted packet, and the ZZ Test site's secrecy row with its history.
+  One ended signing code, the first of its kind, and whatever contacts the two walk-up signers made.
+- From run 16's looks on 2026-12-01 (02:12 to about 07:00 UTC), the signing code's first night. All of it is by the walkers' reports: that run's desk had no dev seat, and nothing was read back.
+  By the desk's last count: twenty-seven signed ZZ Test copies, of *ZZ Test vendor NDA* and *ZZ Test title paper*, some marked *Signed, seen* by the witness press, which has no press to take it back (row 25).
+  Twenty-three ended signing codes. Changing the paper on a code shown from Agreements ends one each time.
+  One record of a copy taken back with **Take it back**, on the person's typed line. Six View as rows (row 17). A price typed and undone.
+  Two library papers deleted on the person's typed line, *ZZ Test code blank paper* and *ZZ Test title paper*, each leaving its history rows, and a signed copy of the second stays.
+  Two printed codes shown by that run's managing session, and the one paper signed off them.
+- From run 17's looks on 2026-12-02 (12:20 to 13:39 UTC). By the walkers' reports, except the two lien rows, which the walker read back through the dev seat.
+  Six signed copies of *ZZ Test vendor NDA* that stay for good: two off printed codes at the ZZ Test site, three off a window code and marked seen, and one walk-up copy signed on a simulator with no company (row 25).
+  Four ended signing codes: two printed, one of them full at its limit of 2, and two shown in a window.
+  Four View as rows outside the pay look, the sample assistant three times and the sample estimator once, and one `view_as` line on the dev seat (row 17).
+  From the pay look on the standing ZZ Test person (13:10 to 13:18 UTC): hours typed under View as and approved, a pay report and a part payment, all deleted in the same sitting. Seven log lines stay, and so does one Settle up row that reads *settled* with four dashes and has no press to take it away.
+  From the ZZ Test lien taken down the whole release road on the owner's word (13:36 to 13:39 UTC): an affidavit recorded as filed and its release, both voided. The two voided lien rows stay on the ZZ Test job, read back voided through the dev seat. Print was never pressed, so no print copy was filed.
+  One price on the ZZ Test development's materials page and one waiting paper on the ZZ Test learner were made and then deleted on the owner's typed lines. One send to an example.com address was refused, so no email left the building.
+- Two kinds of record in the three bullets above are not rows on the list yet: an ended signing code (`signing_codes`), and a paper signed off a code by someone on no list.
+  Each needs the code read first, as *How to add a row* says, to be sure no screen and no seat verb takes it back.
 
 ## When a take-back is built
 

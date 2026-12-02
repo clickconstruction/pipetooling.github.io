@@ -204,10 +204,40 @@ export type RosterRow = {
   /** the "why" under the name — unpaid stubs · charges · credits */
   caption: string
   lastPostingDate: string | null
+  /** True when the person is archived, by the caller's rule (punch list #470). The order of the rows does not turn on it. */
+  archived: boolean
 }
+/** What a set of roster rows adds up to: the money we owe and how many people, the money owed to us and how many, and how many are even. */
+export type RosterTotals = { oweAmount: number; oweCount: number; owedAmount: number; owedCount: number; evenCount: number }
+/** A set's totals with how many people the set holds. */
+export type RosterSetTotals = RosterTotals & { count: number }
 export type Roster = {
   rows: RosterRow[]
-  totals: { oweAmount: number; oweCount: number; owedAmount: number; owedCount: number; evenCount: number }
+  /** Everyone on the roster. */
+  totals: RosterTotals
+  /** The people who work here. With `archived` it adds up to `totals`, person for person and cent for cent. */
+  working: RosterSetTotals
+  /** The people who are archived (punch list #470). */
+  archived: RosterSetTotals
+}
+
+/** Add a set of roster rows up. Money is summed in cents, so two sets add up to the whole to the cent. */
+export function rosterTotals(rows: readonly RosterRow[]): RosterSetTotals {
+  let oweCents = 0
+  let owedCents = 0
+  const t: RosterSetTotals = { oweAmount: 0, oweCount: 0, owedAmount: 0, owedCount: 0, evenCount: 0, count: rows.length }
+  for (const r of rows) {
+    if (r.group === 'owe') {
+      oweCents += Math.round(r.balance * 100)
+      t.oweCount++
+    } else if (r.group === 'owed') {
+      owedCents += Math.round(Math.abs(r.balance) * 100)
+      t.owedCount++
+    } else t.evenCount++
+  }
+  t.oweAmount = oweCents / 100
+  t.owedAmount = owedCents / 100
+  return t
 }
 
 /** One short line under the name — the "why" behind the balance. `money` is
@@ -226,8 +256,16 @@ export function rosterCaption(l: PersonLedger, money: (n: number) => string): st
 /**
  * Rank everyone: we-owe first (largest first), then owes-us (largest first),
  * then even (most recent first). Balances within a cent of zero are even.
+ *
+ * `isArchived` says which people are archived (punch list #470). The roster marks each row and adds the two sets
+ * up apart, and the order of the rows stays the same, so a screen that keeps archived people apart filters the
+ * rows and keeps each set in its order. Left out, nobody is archived and `working` is everyone.
  */
-export function buildPeopleLedgerRoster(ledgers: PersonLedger[], money: (n: number) => string): Roster {
+export function buildPeopleLedgerRoster(
+  ledgers: PersonLedger[],
+  money: (n: number) => string,
+  isArchived: (person: { key: string; name: string }) => boolean = () => false,
+): Roster {
   const group = (b: number): RosterGroup => (b > 0.005 ? 'owe' : b < -0.005 ? 'owed' : 'even')
   const rows: RosterRow[] = ledgers.map((l) => ({
     key: l.key,
@@ -236,6 +274,7 @@ export function buildPeopleLedgerRoster(ledgers: PersonLedger[], money: (n: numb
     group: group(l.balance),
     caption: rosterCaption(l, money),
     lastPostingDate: l.lastPostingDate,
+    archived: isArchived({ key: l.key, name: l.name }),
   }))
   const order: Record<RosterGroup, number> = { owe: 0, owed: 1, even: 2 }
   rows.sort((a, b) => {
@@ -243,17 +282,13 @@ export function buildPeopleLedgerRoster(ledgers: PersonLedger[], money: (n: numb
     if (a.group === 'even') return (b.lastPostingDate ?? '').localeCompare(a.lastPostingDate ?? '') || a.name.localeCompare(b.name)
     return Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name)
   })
-  const totals = { oweAmount: 0, oweCount: 0, owedAmount: 0, owedCount: 0, evenCount: 0 }
-  for (const r of rows) {
-    if (r.group === 'owe') {
-      totals.oweAmount = round2(totals.oweAmount + r.balance)
-      totals.oweCount++
-    } else if (r.group === 'owed') {
-      totals.owedAmount = round2(totals.owedAmount + Math.abs(r.balance))
-      totals.owedCount++
-    } else totals.evenCount++
+  const all = rosterTotals(rows)
+  return {
+    rows,
+    totals: { oweAmount: all.oweAmount, oweCount: all.oweCount, owedAmount: all.owedAmount, owedCount: all.owedCount, evenCount: all.evenCount },
+    working: rosterTotals(rows.filter((r) => !r.archived)),
+    archived: rosterTotals(rows.filter((r) => r.archived)),
   }
-  return { rows, totals }
 }
 
 /** The header equation, zero terms dropped: "earned $X − paid out $Y − charges $Z = −$B". */

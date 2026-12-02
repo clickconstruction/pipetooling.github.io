@@ -88,6 +88,27 @@ describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', (
     expect(binEl('affidavit:paid').querySelector('[data-lien-board-chip]')!.textContent).toBe('P31· release owed')
     expect(binEl('affidavit:released').querySelector('[data-lien-board-chip]')!.textContent).toBe('P41· copy to mail')
     expect(binEl('affidavit:released').querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('The last 90 days')
+    // No released lien is older than the ninety days, so the line has no door.
+    expect(document.querySelector('[data-lien-board-bin-foot-door]')).toBeNull()
+  })
+
+  it('the line under Lien released ends with Show all › while older releases are left off, and an empty bin stays open for it (v2.9159)', () => {
+    const onFootDoor = vi.fn()
+    const older: LienFlow = { ...liens, released: [], copiesToMail: 0, releasedOlder: 2, releasedFoot: 'The last 90 days · 2 older on Payoffs', releasedDoor: 'Show all ›' }
+    const view = render(<LienBoard board={board({ liens: older })} isMobile={false} columnsOnly onFootDoor={onFootDoor} />)
+    const released = binEl('affidavit:released')
+    // The bin holds no chip and has no press, and it is not folded: its line and the door are in reach.
+    expect(released.getAttribute('data-folded')).toBeNull()
+    expect(released.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('The last 90 days · 2 older on Payoffs · Show all ›')
+    const door = released.querySelector('[data-lien-board-bin-foot-door="affidavit:released"]') as HTMLButtonElement
+    expect(door.textContent).toBe('Show all ›')
+    fireEvent.click(door)
+    expect(onFootDoor).toHaveBeenCalledWith('affidavit:released')
+    view.unmount()
+    // A Board handed no door draws the line alone, and the empty bin folds as before.
+    render(<LienBoard board={board({ liens: older })} isMobile={false} columnsOnly />)
+    expect(document.querySelector('[data-lien-board-bin-foot-door]')).toBeNull()
+    expect(binEl('affidavit:released').getAttribute('data-folded')).toBe('yes')
   })
 
   it('a lapsed lien stands at a closed end of its own, dashed and grey', () => {

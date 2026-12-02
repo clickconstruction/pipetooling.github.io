@@ -133,6 +133,8 @@ export type LienBoardBin = {
   closed: boolean
   /** One line under the bin's chips (v2.9141): the next suit day under *Lien in place*, the days kept under *Lien released*. */
   foot?: string
+  /** A door at the end of `foot` (v2.9159): *Show all ›* on *Lien released*. A bin with one is drawn open even when it holds no chip, so the door can be reached. */
+  footDoor?: string
 }
 
 export type LienBoardArrow = { from: LienBoardBinKey; to: LienBoardBinKey; kind: 'down' | 'cross' }
@@ -861,7 +863,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
-    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot } : b))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : b))
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,

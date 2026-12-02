@@ -49,3 +49,18 @@ Individual part lines work the same way. A line normally prices at the **lowest*
 ## Editing an assembly later
 
 The **Edit Assembly** form works the same way. You reach it from a bundle line's breakdown. One search over parts and assemblies sits at the top. Picking a result adds it to the assembly immediately at quantity 1. Adjust quantities right in the items list. Changes save when you leave the field. To change a bundle price, **click the price itself**, type the new number, and press Enter. Escape backs out without saving.
+
+### Which price the line uses
+
+Each bundle price in **Edit Assembly** has a **Use for takeoff** radio. The marked one is the price the fixture's line is at now. A line under the prices says the same in words.
+
+:::steps
+
+1. To put another price on the line, pick its radio. The line changes at once.
+2. To add a price, pick the supply house, type the amount and press **Add**.
+
+:::
+
+When you add the only price, it goes on the line by itself. The line under the prices says that it did. A second price moves nothing. Pick its radio if you want it.
+
+Sometimes no radio is marked. Then the line is at a figure no supply house here quotes. Pick a price to use it.

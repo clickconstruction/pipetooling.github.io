@@ -45,6 +45,10 @@ export type LienRowWhyInput = {
   windowClosed?: boolean
   /** An approval: the day the paper was sent for it (YYYY-MM-DD). */
   sentOn?: string | null
+  /** How many days a paper sent for approval has waited (v2.9134): the row said it beside its stage, and the sentence keeps it. */
+  waitedDays?: number | null
+  /** What the job shows of retainage nobody recorded, a part a string (v2.9134): *$2,460.00 looks held*, *3 bills paid at 90%*. */
+  evidence?: ReadonlyArray<string>
   /** A signature: the approval was the leader's spoken word. */
   onWord?: boolean
   /** A signature to confirm: by his code on someone's screen, or by pen as someone recorded it. */
@@ -82,6 +86,8 @@ const dayOf = (ymd: string | null | undefined): string => (ymd && YMD.test(ymd) 
 const count = (n: number): string => val('count', String(n))
 const usd = (n: number): string => val('amount', `$${Math.round(n).toLocaleString('en-US')}`)
 const on = (ymd: string | null | undefined): string => (dayOf(ymd) ? ` on ${dayOf(ymd)}` : '')
+/** *, 2 days ago* after the day a paper was sent for approval; '' on the day itself or when the day is not known. */
+const ago = (f: Pick<LienRowWhyInput, 'sentOn' | 'waitedDays'>): string => (dayOf(f.sentOn) && f.waitedDays != null && f.waitedDays > 0 ? `, ${val('count', `${f.waitedDays} ${f.waitedDays === 1 ? 'day' : 'days'} ago`)}` : '')
 const PAPER: Record<LienNextUpKind, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice' }
 
 /** Where the paper stands in `lienActWords.ts`'s own words, for an act this file adds nothing to. */
@@ -114,8 +120,8 @@ export function lienRowWhy(f: LienRowWhyInput): string {
     case 'draft_late':
       return `Every notice window closed with nothing sent. ${due ? `A late notice can still go until ${due}, the affidavit’s last day.` : 'A late notice can still go while the affidavit can be filed.'}`
     case 'approve':
-      if (f.canMove) return `The ${paper} was sent for your approval${on(f.sentOn)}. The office cannot ${f.paper === 'affidavit' ? 'file' : 'print'} it until you approve.`
-      return `The ${paper} was sent to ${leader} for approval${on(f.sentOn)}. Nothing moves until ${leader} answers.`
+      if (f.canMove) return `The ${paper} was sent for your approval${on(f.sentOn)}${ago(f)}. The office cannot ${f.paper === 'affidavit' ? 'file' : 'print'} it until you approve.`
+      return `The ${paper} was sent to ${leader} for approval${on(f.sentOn)}${ago(f)}. Nothing moves until ${leader} answers.`
     case 'sign':
       return `The ${paper} is approved${f.onWord ? ' on your word' : ''} and not signed. The office cannot print it until you sign.`
     case 'confirm_pen':
@@ -180,8 +186,12 @@ export function lienRowWhy(f: LienRowWhyInput): string {
       }
       if (f.late && due) return `The lien is filed, and its copies were due ${due}. Print and mail them today.`
       return `The lien is filed with the county. The owner and the GC are each owed a copy${due ? ` by ${due}` : ''}.`
-    case 'record_retainage':
-      return standing(f)
+    case 'record_retainage': {
+      const shown = (f.evidence ?? []).map((e) => e.trim()).filter(Boolean)
+      if (shown.length === 0) return standing(f)
+      // What the job shows, in the records' own words, then what follows from it.
+      return `The job shows ${shown.map((e) => val('fact', e)).join(' and ')}. None is recorded, so no retainage clock runs.`
+    }
     case 'note_missed':
       return 'A notice window closed with nothing sent and nothing on record. A notice can no longer cover that month.'
     case 'mail_needs_you':

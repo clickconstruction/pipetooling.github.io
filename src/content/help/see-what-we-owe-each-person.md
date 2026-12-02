@@ -16,11 +16,13 @@ Beside the switch the line can read *Counting pay from Apr 1, 2026*. Hours befor
 
 A round **?** stands at the right edge. You press it to read what the page shows and what + and − mean. You press it again to shut the words. Escape shuts them too.
 
+The other two views use the same line. On **Pay run** it holds the count of open reports and the presses, with **Draft Payroll** at the right. On a narrower screen the presses take a second row. On **Payments** it holds the totals for the dates you picked.
+
 ## The roster
 
-The left side lists everyone with payroll activity. The list is ranked by what we owe them, then who owes us, then everyone who is even.
+The left side lists the people who work here and have payroll activity. The list's head reads **Working here**. The list is ranked by what we owe them, then who owes us, then everyone who is even.
 
-The two centered lines at the top are the company-wide picture. The top line reads "We owe $X across N". The line under it reads "owed to us $Y across M".
+The two centered lines at the top are the picture for the people who work here. The top line reads "We owe $X across N". The line under it reads "owed to us $Y across M".
 
 Under each name, a short line says *why*. The line reads like one of these:
 
@@ -32,6 +34,14 @@ Under each name, a short line says *why*. The line reads like one of these:
 A small bar for each open week sits under that line. You narrow the list with the chips {{chip:gray|We owe}}, {{chip:gray|Owes us}} and {{chip:gray|Even}}, or with the search box. You tap a name to open that person.
 
 **+ means we owe them, − means they owe us**. The partner card uses the same convention: a green plus and a red minus.
+
+## Archived users
+
+People who are archived stand under the list, in a dashed box named **Archived users**. The box shows how many they are and their own totals. The totals and the chips over the list do not count them.
+
+You press the box to open it. The open box shows the same rows in the same order, a little greyer. You press it again to shut it. Your device remembers how you left it.
+
+A search finds archived people too. The box opens by itself when the search finds someone inside. A link to an archived person opens the box on that person.
 
 ## A person's open reports
 

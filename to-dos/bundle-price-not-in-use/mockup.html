@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takeoffs: a bundle price that is not in use (mock-up)</title>
+<style>
+/* Two later pieces of the Use for takeoff ask. Every bid, fixture, supply house and price is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:920px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:34px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:10px}
+.cap{font-size:12px;color:#5b6472;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.win{max-width:520px;border:1px solid #d1d5db;border-radius:8px;padding:16px}
+.win h3{margin:0 0 10px;font-size:17px}
+.sec{border:1px solid #e5e7eb;border-radius:4px}
+.sec .hd{background:#f9fafb;border-bottom:1px solid #e5e7eb;padding:7px 12px;font-weight:600;font-size:13.5px;display:flex;justify-content:space-between}
+.sec .bd{padding:10px 12px}
+.pr{display:grid;grid-template-columns:auto 1fr 90px;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.pr .amt{text-align:right;font-variant-numeric:tabular-nums}
+.say{font-size:12.5px;color:#5b6472;margin:8px 0 0}
+.list{font-size:13.5px}
+.it{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-top:1px solid #eef0f2;padding:8px 0}
+.it:first-child{border-top:0}
+.it b{font-weight:600}
+.it .sub{color:#5b6472;font-size:12.5px}
+.btn{border:1px solid #2563eb;border-radius:7px;background:#fff;color:#1d4ed8;font-weight:600;font-size:13px;padding:6px 12px;font-family:inherit;white-space:nowrap}
+.btn.all{background:#2563eb;color:#fff}
+.held{color:#92400e;font-size:12.5px}
+.q{font-size:12.5px;color:#5b6472;margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+<h1>Takeoffs: a bundle price that is not in use</h1>
+<p class="mu">Punch-list mock-up, the later work of an estimator's ask: <em>"I WANT IT TO DEFAULT TO “USE FOR TAKEOFF”"</em>. Every bid, fixture, supply house and price here is made up.</p>
+<div class="note">The first piece is built apart: in the window opened by <b>Save as Assembly</b>, a lone bundle price starts as <b>Use for takeoff</b>. These are the two pieces the person asked for after it.</div>
+
+<h2>1 · Edit Assembly says which price the line uses</h2>
+<div class="wh">
+  <p class="cap">Edit Assembly, opened from a bundle line's breakdown</p>
+  <div class="win">
+    <h3>EWC-1 - Maple Clinic</h3>
+    <div class="sec">
+      <div class="hd"><span>Bundle prices <span class="mu" style="font-weight:400">(optional)</span></span><span class="mu" style="font-weight:400;font-size:12px">One quote per supply house</span></div>
+      <div class="bd">
+        <div class="pr"><label><input type="radio" name="e" checked> Use for takeoff</label><span>North Yard Supply</span><span class="amt">$2,544.60</span></div>
+        <div class="pr"><label><input type="radio" name="e"> Use for takeoff</label><span>Cedar Pipe Co</span><span class="amt">$2,410.00</span></div>
+        <p class="say">The line on <b>EWC-1</b> is at <b>$2,544.60</b>. Picking a price changes that line now.</p>
+      </div>
+    </div>
+  </div>
+  <p class="q">Today the same window shows the prices with no word about the line that opened it. The radio is drawn only when the window was opened from a line. A line priced by hand, at a figure no house quoted, shows no radio picked.</p>
+</div>
+
+<h2>2 · The fixtures whose bundle price is not in use</h2>
+<div class="wh">
+  <p class="cap">On the bid's Takeoffs tab</p>
+  <div class="list">
+    <div class="it"><div><b>3 fixtures have a bundle price that is not in use</b><div class="sub">Each one's part lines match an assembly on file that a supply house has quoted whole.</div></div><button class="btn all" type="button">Use 2 bundle prices</button></div>
+    <div class="it"><div><b>EWC-1</b> · 4 part lines · <b>$2,410.69</b><div class="sub">EWC-1 - Maple Clinic · North Yard Supply quotes <b>$2,544.60</b></div></div><button class="btn" type="button">Use $2,544.60</button></div>
+    <div class="it"><div><b>MS-1</b> · 3 part lines · <b>$512.20</b><div class="sub">MS-1 - Maple Clinic · Cedar Pipe Co quotes <b>$498.00</b></div></div><button class="btn" type="button">Use $498.00</button></div>
+    <div class="it"><div><b>L-2</b> · 5 part lines · <b>$388.10</b><div class="sub">L-2 - Maple Clinic · two houses quote it</div><div class="held">Held: two prices. Pick one in the row's breakdown.</div></div><span class="mu" style="font-size:12.5px">not in the batch</span></div>
+  </div>
+  <p class="q">Nothing changes by itself. A press replaces that fixture's part lines with one bundle line, the same write as the window's save. The batch press takes the ones with a single price, names what it held and why, and goes on past a row that fails.</p>
+</div>
+</div></div>
+</body>
+</html>

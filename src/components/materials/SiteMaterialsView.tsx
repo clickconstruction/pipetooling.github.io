@@ -343,8 +343,8 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
         {worth ? (
           <Tile
             label="Worth"
-            big={worthWords(worth).big}
-            small={[worthWords(worth).small, offerRowsWords(offerRows)].filter(Boolean).join(' · ')}
+            big={worthWords(worth, loading).big}
+            small={[worthWords(worth, loading).small, offerRowsWords(offerRows)].filter(Boolean).join(' · ')}
             on={lens != null}
             onPress={() => {
               setLens((cur) => (cur ? null : 'none'))
@@ -352,7 +352,7 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
             }}
           />
         ) : null}
-        {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} /> : null}
+        {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} reading={Boolean(loading) && worth.lines === 0} /> : null}
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
