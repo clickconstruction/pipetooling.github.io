@@ -191,6 +191,7 @@ Kept current by whoever builds. Read this first.
 - **Step 3: waits on call 3.** Steps 4 and 6 wait on calls 4, 5 and 7. Step 5 needs step 2's record of changes.
 - **Two of the sheet's lines read nothing yet.** *The plumber* needs which plumbers a builder uses, which a skim row does not hold. *A payer the Collect desk reads as doubtful* needs a read the skim does not make. Whoever builds step 2 or step 4 gives each its read.
 - **Call 2, the bands' names, has a pick and no answer.** Step 1 is built on the pick. The names are three words in `BAND_WORDS`.
+- **Step 2's table: written** (v2.9223, 2026-12-02). `permit_sheet_changes`, append-only, the newest row of a key is the sheet's value and a key with no row reads `TODAYS_SHEET`. It owes a `supabase db push` after its merge. The screen is the next pull request: `sheetFromChanges` beside `permitBand`, then the mock-up's section 2.
 
 ## How we will know
 
