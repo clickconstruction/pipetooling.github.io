@@ -56,7 +56,7 @@ Nothing is lost from your hours. The questions at clock out are not asked that d
 
 ## On Job Mode
 
-Job Mode has the same two presses. They do the same thing.
+Job Mode has the same two presses. Break and Back to work do the same thing there.
 
 :::cards
 
