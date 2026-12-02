@@ -143,8 +143,9 @@ function barTicks(startMs: number, endMs: number): BidDayBarTick[] {
   const step = marks.length <= 4 ? 1 : marks.length <= 8 ? 2 : marks.length <= 12 ? 3 : 4
   for (const mark of marks) {
     const pct = ((mark.ms - startMs) / span) * 100
-    // An hour that would sit on top of an end's own time is left out.
-    if (pct < 8 || pct > 92) continue
+    // An hour that would sit on top of an end's own time is left out. The bar is narrow in a table's cell, and a
+    // time is about an eighth of it wide, so an hour needs a fifth of the bar between it and an end.
+    if (pct < 20 || pct > 80) continue
     if (step > 1 && (Number.parseInt(mark.label, 10) || 0) % step !== 0) continue
     ticks.push({ pct, label: clockWords(mark.ms) })
   }
@@ -319,6 +320,25 @@ export const LABELS_SHOWN = 3
 export function bidDayMoreLabel(total: number, open: boolean): string {
   if (!(total > LABELS_SHOWN)) return ''
   return open ? 'Fewer' : `All ${total} bids`
+}
+
+/**
+ * What the job's place says on a session whose day reads as its bids. The owner, 2026-12-02: a day spent on bids is
+ * to look like the bids worked on, not like the office job the clock was on. So a session with labels that sits on
+ * the office job, or on no job at all, says 'Bids · 9'. A session clocked onto a bid already names its bid, and one
+ * on a job in the field keeps its job, since that is where its hours go. Null leaves the job's own words. It changes
+ * what the row says and nothing about where the hours are costed.
+ */
+export function bidDayJobWords(input: { bids: number; onBid: boolean; jobId: string | null; officeJobId: string | null }): string | null {
+  if (!(input.bids > 0) || input.onBid) return null
+  if (input.jobId && input.jobId !== input.officeJobId) return null
+  return `Bids · ${input.bids}`
+}
+
+/** The words a session's labels put on the row, for the search of the list: each bid's number, name and job. */
+export function bidLabelsSearchText(labels: SessionBidLabels | null | undefined): string {
+  if (!labels) return ''
+  return labels.labels.map((l) => [l.number, l.name, l.jobLabel ?? '', l.did].join(' ')).join(' ')
 }
 
 const LIST_SIZE = String.raw`\d+(?:\.5)? (?:minute|minutes|hour|hours)`

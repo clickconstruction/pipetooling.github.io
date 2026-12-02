@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useState } from 'react'
+import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
+import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
+import { bidDayJobWords, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
+import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
+import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
+import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
+import type { ClockSessionRow } from '../types/clockSessions'
+
+/** What a session draws in place of its raw note, on a day that has kept bids. */
+export type SessionBidDay = {
+  /** Null when the day's bids all fell on its other sessions. */
+  labels: SessionBidLabels | null
+  /** The note without the lines the clock-out list wrote into it before punch list #469. */
+  typedNote: string
+  /** 'Bids · 9' where the session sits on the office job: the day reads as its bids. Null keeps the job's own words. */
+  jobWords: string | null
+}
+
+type Loaded = { key: string; rows: BidDayKeptDbRow[]; names: BidDayBidNameRow[]; jobs: Map<string, string>; officeJobId: string | null }
+
+const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
+
+/**
+ * The bids of a day as labels, for the sessions on screen (punch list #469). Hand it every session the page shows,
+ * all sections together: a person's whole day is needed to say which bid fell in which session. It makes one read of
+ * the kept rows for those people and days, then one for the bids' names when any row came back, with the office
+ * job's id so a session on it can say Bids in the job's place. A read that fails answers nothing, and every row draws
+ * its note as it always has.
+ */
+export function useSessionsBidDay(sessions: readonly ClockSessionRow[], prefixMap: LedgerPrefixMap): (sessionId: string) => SessionBidDay | undefined {
+  const span = useMemo(() => {
+    const users = [...new Set(sessions.map((s) => s.user_id).filter(Boolean))].sort()
+    const days = sessions.map((s) => s.work_date).filter(Boolean).sort()
+    const from = days[0] ?? ''
+    const to = days[days.length - 1] ?? ''
+    return { users, from, to, key: users.length && from ? `${from}|${to}|${users.join(',')}` : '' }
+  }, [sessions])
+
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  useEffect(() => {
+    if (!span.key) return
+    let stale = false
+    void (async () => {
+      try {
+        const rows = await fetchKeptBidDays(span.users, span.from, span.to)
+        if (stale) return
+        if (rows.length === 0) {
+          setLoaded({ key: span.key, rows, names: [], jobs: new Map(), officeJobId: null })
+          return
+        }
+        const bidIds = [...new Set(rows.map((r) => r.bid_id))]
+        const [names, opened, officeJobId] = await Promise.all([
+          fetchBidLabelNames(bidIds),
+          loadJobsOpenedFromBids(bidIds).catch(() => []),
+          // Not read: a session on a job keeps its job's words.
+          fetchOverheadOfficeJobLedgerIdFromAppSettings().catch(() => null),
+        ])
+        if (stale) return
+        const jobs = new Map<string, string>()
+        // Newest first: a bid that opened two jobs shows the newest.
+        for (const j of opened) if (!jobs.has(j.bidId)) jobs.set(j.bidId, bidBoardJobLinkLabel(j.hcpNumber))
+        setLoaded({ key: span.key, rows, names, jobs, officeJobId })
+      } catch {
+        /* no labels: each row draws its note as it always has */
+      }
+    })()
+    return () => {
+      stale = true
+    }
+  }, [span])
+
+  const bySession = useMemo(() => {
+    const out = new Map<string, SessionBidDay>()
+    if (!loaded || loaded.key !== span.key || loaded.rows.length === 0) return out
+    const nameRow = new Map(loaded.names.map((b) => [b.id, b]))
+    const nameOf = (bidId: string) => {
+      const b = nameRow.get(bidId)
+      if (!b) return { number: 'A bid', name: 'you cannot open', jobLabel: loaded.jobs.get(bidId) ?? null }
+      return {
+        number: formatBidLedgerNumberLabel(resolveBidLedgerPrefix(b.service_type_id, prefixMap), b.bid_number),
+        name: (b.project_name ?? '').trim() || '—',
+        jobLabel: loaded.jobs.get(bidId) ?? null,
+      }
+    }
+    const rowsByDay = new Map<string, BidDayKeptRow[]>()
+    for (const r of loaded.rows) {
+      const key = dayKey(r.user_id, r.work_date)
+      const list = rowsByDay.get(key) ?? []
+      list.push({
+        bidId: r.bid_id,
+        state: r.state === 'off' ? 'off' : 'kept',
+        source: r.source === 'person' ? 'person' : 'app',
+        seenSeconds: r.seen_seconds,
+        tabs: r.tabs ?? [],
+        changes: r.changes ?? 0,
+        // Where in the day each bid was seen is not read yet: a row draws its label and no block on a bar.
+        seen: null,
+      })
+      rowsByDay.set(key, list)
+    }
+    const sessionsByDay = new Map<string, ClockSessionRow[]>()
+    for (const s of sessions) {
+      const key = dayKey(s.user_id, s.work_date)
+      if (!rowsByDay.has(key)) continue
+      const list = sessionsByDay.get(key) ?? []
+      list.push(s)
+      sessionsByDay.set(key, list)
+    }
+    const nowMs = Date.now()
+    for (const [key, daySessions] of sessionsByDay) {
+      const rows = rowsByDay.get(key) ?? []
+      const labels = buildSessionBidLabels({
+        rows,
+        // A rejected or a revoked session is not part of the day the list was kept for.
+        sessions: daySessions
+          .filter((s) => !s.rejected_at && !s.revoked_at)
+          .map((s) => ({ id: s.id, inMs: Date.parse(s.clocked_in_at), outMs: s.clocked_out_at ? Date.parse(s.clocked_out_at) : null })),
+        nowMs,
+        nameOf,
+      })
+      const listNames = rows.map((r) => {
+        const b = nameRow.get(r.bidId)
+        return b ? formatBidLedgerShortLine(prefixMap, b.service_type_id, b.bid_number, b.project_name) : ''
+      })
+      for (const s of daySessions) {
+        const mine = labels.get(s.id) ?? null
+        out.set(s.id, {
+          labels: mine,
+          typedNote: bidDayTypedNote(s.notes, listNames),
+          jobWords: bidDayJobWords({ bids: mine?.labels.length ?? 0, onBid: !!s.bid_id, jobId: s.job_ledger_id, officeJobId: loaded.officeJobId }),
+        })
+      }
+    }
+    return out
+  }, [loaded, span.key, sessions, prefixMap])
+
+  return useMemo(() => (sessionId: string) => bySession.get(sessionId), [bySession])
+}

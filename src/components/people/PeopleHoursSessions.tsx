@@ -10,6 +10,8 @@ import { CollapsibleSection } from '../CollapsibleSection'
 import { approveClockSessions, heldFromApproveResult } from '../../lib/approveClockSessions'
 import { describeHeld, typedStampsVersion } from '../../lib/clock/typedHours'
 import { useTypedStamps } from '../../hooks/useTypedStamps'
+import { useSessionsBidDay } from '../../hooks/useSessionsBidDay'
+import { bidLabelsSearchText } from '../../lib/clock/bidDayLabels'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
 import { TypedHoldNote, TypedHoursStamp } from '../clock/TypedHoursStamp'
@@ -82,18 +84,25 @@ export function PeopleHoursSessions({
   rejectedSectionOpen,
   onToggleRejected,
 }: PeopleHoursSessionsProps) {
+  // The bids of each day as labels (punch list #469): one read for the three lists together, before any search, since
+  // a person's whole day says which bid fell in which session. A rejected session keeps its note as it was written.
+  const bidDaySessions = useMemo(
+    () => [...activeClockSessions, ...pendingApprovalClockSessions, ...approvedClockSessions],
+    [activeClockSessions, pendingApprovalClockSessions, approvedClockSessions],
+  )
+  const bidDayOf = useSessionsBidDay(bidDaySessions, prefixMap)
   const activeClockSessionsFiltered = useMemo(
-    () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [activeClockSessions, hoursClockSessionsSearch, prefixMap],
+    () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [activeClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const pendingApprovalClockSessionsFiltered = useMemo(
     () =>
-      pendingApprovalClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [pendingApprovalClockSessions, hoursClockSessionsSearch, prefixMap],
+      pendingApprovalClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [pendingApprovalClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const approvedClockSessionsFiltered = useMemo(
-    () => approvedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [approvedClockSessions, hoursClockSessionsSearch, prefixMap],
+    () => approvedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [approvedClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const rejectedClockSessionsFiltered = useMemo(
     () => rejectedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
@@ -207,14 +216,17 @@ export function PeopleHoursSessions({
               enableDurationColumnSort
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : ON_THE_CLOCK_EMPTY}
+              bidDayOf={bidDayOf}
               renderNotesSecondary={(s) => {
-                const label = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const job = formatClockSessionJobOrBidLabel(s, prefixMap)
+                // On the office job a day of bids says Bids in the job's place; the job stays a hover away.
+                const label = bidDayOf(s.id)?.jobWords ?? job
                 const typedStamp = typedStamps.get(s.id)
                 if (!label && !typedStamp) return null
                 return (
                   <>
                     {label ? (
-                      <span title={label.replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
+                      <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
                         {label}
                       </span>
                     ) : null}
@@ -280,10 +292,12 @@ export function PeopleHoursSessions({
               enableDurationColumnSort
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : PENDING_EMPTY}
+              bidDayOf={bidDayOf}
               renderNotesSecondary={(s) => {
-                const label = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const job = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const label = bidDayOf(s.id)?.jobWords ?? job
                 return label ? (
-                  <span title={label.replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
+                  <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
                     {label}
                   </span>
                 ) : null
@@ -364,6 +378,7 @@ export function PeopleHoursSessions({
             sessions={approvedClockSessionsFiltered}
             enableDurationColumnSort
             onDurationClick={openHoursMyTimeFromSession}
+            bidDayOf={bidDayOf}
             headerCountLabel={
               hoursClockSessionsSearching
                 ? `${approvedClockSessionsFiltered.length} of ${approvedClockSessions.length} matching`
