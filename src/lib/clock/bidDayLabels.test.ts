@@ -1,0 +1,273 @@
+import { describe, expect, it } from 'vitest'
+import { plainSentence, sentenceParts } from '../valuesInPlace'
+import { BID_DAY_COLORS } from './bidDay'
+import {
+  bidDayDidWord,
+  bidDayLabelSize,
+  bidDayMoreLabel,
+  bidDaySeenWords,
+  bidDayTypedNote,
+  buildSessionBidLabels,
+  sessionLengthWords,
+  type BidDayKeptRow,
+  type BidDaySessionSpan,
+} from './bidDayLabels'
+
+// A made-up day, 2026-11-25 in the company's zone (six hours behind UTC that day). Every bid and time is invented.
+const at = (hhmm: string) => Date.parse(`2026-11-25T${hhmm}:00-06:00`)
+const NAMES: Record<string, { number: string; name: string; jobLabel?: string | null }> = {
+  b905: { number: 'BP905', name: 'ZZ Test Medical Office' },
+  b897: { number: 'BP897', name: 'ZZ Test Office', jobLabel: 'J1007' },
+  b880: { number: 'BP880', name: 'ZZ Test Warehouse' },
+  b891: { number: 'BP891', name: 'ZZ Test School Wing' },
+  b866: { number: 'BP866', name: 'ZZ Test Clinic' },
+}
+const nameOf = (id: string) => NAMES[id] ?? { number: 'B?', name: id }
+const row = (bidId: string, over: Partial<BidDayKeptRow> = {}): BidDayKeptRow => ({
+  bidId,
+  state: 'kept',
+  source: 'app',
+  seenSeconds: 0,
+  tabs: [],
+  changes: 0,
+  seen: [],
+  ...over,
+})
+/** Whole five-minute stretches from a time on: stretches('10:30', 3) is 10:30, 10:35 and 10:40, all of each. */
+const stretches = (from: string, count: number, seconds = 300): Array<[number, number]> =>
+  Array.from({ length: count }, (_, i) => [at(from) + i * 300_000, seconds] as [number, number])
+
+const day: BidDaySessionSpan[] = [{ id: 's1', inMs: at('10:26'), outMs: at('17:55') }]
+const build = (rows: BidDayKeptRow[], sessions: BidDaySessionSpan[] = day, nowMs = at('18:00')) => buildSessionBidLabels({ rows, sessions, nowMs, nameOf })
+
+describe('the words a label is made of', () => {
+  it('says what was done from the tab the bid spent the most on', () => {
+    expect(bidDayDidWord('changed', ['pricing', 'counts'])).toBe('priced')
+    expect(bidDayDidWord('changed', ['counts'])).toBe('counted')
+    expect(bidDayDidWord('opened', ['submission-followup'])).toBe('follow-up')
+    expect(bidDayDidWord('opened', ['cover-letter'])).toBe('cover letter')
+    expect(bidDayDidWord('changed', ['edit-bid'])).toBe('edited')
+  })
+  it('spells a tab it does not know from its own letters, and says the kind when there is no tab', () => {
+    expect(bidDayDidWord('opened', ['plan_room'])).toBe('plan room')
+    expect(bidDayDidWord('changed', [])).toBe('changed')
+    expect(bidDayDidWord('opened', [''])).toBe('opened')
+    expect(bidDayDidWord('added', ['pricing'])).toBe('added')
+  })
+  it('says no size under five minutes, and rounds to five from there', () => {
+    expect(bidDayLabelSize(10)).toBe('')
+    expect(bidDayLabelSize(60)).toBe('')
+    expect(bidDayLabelSize(299)).toBe('')
+    expect(bidDayLabelSize(300)).toBe('5 minutes')
+    expect(bidDayLabelSize(7 * 60)).toBe('5 minutes')
+    expect(bidDayLabelSize(8 * 60)).toBe('10 minutes')
+    expect(bidDayLabelSize(55 * 60)).toBe('55 minutes')
+    expect(bidDayLabelSize(58 * 60)).toBe('1 hour')
+    expect(bidDayLabelSize(80 * 60)).toBe('1.5 hours')
+  })
+  it('says the time seen to the minute', () => {
+    expect(bidDaySeenWords(0)).toBe('no time')
+    expect(bidDaySeenWords(20)).toBe('under a minute')
+    expect(bidDaySeenWords(60)).toBe('1 minute')
+    expect(bidDaySeenWords(35 * 60)).toBe('35 minutes')
+    expect(bidDaySeenWords(60 * 60)).toBe('1 hour')
+    expect(bidDaySeenWords(80 * 60)).toBe('1 hour 20 minutes')
+    expect(bidDaySeenWords(125 * 60)).toBe('2 hours 5 minutes')
+  })
+  it('says a session length as hours and minutes', () => {
+    expect(sessionLengthWords(at('17:55') - at('10:26'))).toBe('7h 29m')
+    expect(sessionLengthWords(45 * 60_000)).toBe('45m')
+    expect(sessionLengthWords(2 * 3_600_000)).toBe('2h')
+  })
+  it('names the press that opens the rest with the real count', () => {
+    expect(bidDayMoreLabel(9, false)).toBe('All 9 bids')
+    expect(bidDayMoreLabel(9, true)).toBe('Fewer')
+    expect(bidDayMoreLabel(3, false)).toBe('')
+  })
+})
+
+describe('buildSessionBidLabels, one session', () => {
+  const rows = [
+    row('b880', { tabs: ['submission-followup'], seenSeconds: 120, seen: [[at('15:25'), 120]] }),
+    row('b905', { tabs: ['pricing', 'counts'], changes: 45, seenSeconds: 3300, seen: [...stretches('10:40', 8), ...stretches('13:55', 3)] }),
+    row('b897', { tabs: ['counts'], changes: 118, seenSeconds: 900, seen: stretches('12:00', 3) }),
+    row('b866', { source: 'person', seenSeconds: null }),
+    row('b891', { state: 'off', tabs: ['pricing'], changes: 2, seenSeconds: 600, seen: stretches('16:00', 2) }),
+  ]
+  const got = build(rows).get('s1')
+
+  it('puts the changed bids first, then the opened, then the added, most time first', () => {
+    expect(got?.labels.map((l) => [l.number, l.kind, l.did, l.size])).toEqual([
+      ['BP905', 'changed', 'priced', '55 minutes'],
+      ['BP897', 'changed', 'counted', '15 minutes'],
+      ['BP880', 'opened', 'follow-up', ''],
+      ['BP866', 'added', 'added', ''],
+    ])
+  })
+  it('leaves out a bid the person took off the list, on the labels and on the bar', () => {
+    expect(got?.labels.some((l) => l.bidId === 'b891')).toBe(false)
+    expect(got?.bar?.blocks.some((b) => b.bidId === 'b891')).toBe(false)
+  })
+  it('carries the job a bid became', () => {
+    expect(got?.labels.find((l) => l.bidId === 'b897')?.jobLabel).toBe('J1007')
+    expect(got?.labels.find((l) => l.bidId === 'b905')?.jobLabel).toBeNull()
+  })
+  it('gives a bid one colour, by the order each first showed in the day, on its label and on its blocks', () => {
+    const colorOf = (id: string) => got?.labels.find((l) => l.bidId === id)?.color
+    expect(colorOf('b905')).toBe(BID_DAY_COLORS[0])
+    expect(colorOf('b897')).toBe(BID_DAY_COLORS[1])
+    expect(colorOf('b880')).toBe(BID_DAY_COLORS[2])
+    expect(colorOf('b866')).toBe(BID_DAY_COLORS[3])
+    for (const b of got?.bar?.blocks ?? []) expect(b.color).toBe(colorOf(b.bidId))
+  })
+  it('writes one sentence with its values marked', () => {
+    expect(plainSentence(got?.sentence ?? '')).toBe('4 bids. 2 changed, 1 opened, 1 added. Seen in Bids for 1 hour 12 minutes of 7h 29m.')
+    expect(sentenceParts(got?.sentence ?? '').filter((p) => typeof p !== 'string')).toEqual([
+      { kind: 'bids', text: '4 bids' },
+      { kind: 'changed', text: '2' },
+      { kind: 'opened', text: '1' },
+      { kind: 'added', text: '1' },
+      { kind: 'seen', text: '1 hour 12 minutes' },
+    ])
+  })
+  it("makes the sentence's time the sum of the bar's blocks", () => {
+    const span = at('17:55') - at('10:26')
+    const blockSeconds = (got?.bar?.blocks ?? []).reduce((sum, b) => sum + (b.widthPct / 100) * span, 0) / 1000
+    expect(Math.round(blockSeconds)).toBe(72 * 60)
+    expect(Math.round(got?.seenSeconds ?? 0)).toBe(72 * 60)
+  })
+  it('draws stretches that touch as one block, and marks a changed bid solid', () => {
+    const b905 = (got?.bar?.blocks ?? []).filter((b) => b.bidId === 'b905')
+    expect(b905).toHaveLength(2)
+    expect(b905.every((b) => b.changed)).toBe(true)
+    expect(b905[0]?.title).toBe('BP905 · ZZ Test Medical Office')
+    const b880 = (got?.bar?.blocks ?? []).filter((b) => b.bidId === 'b880')
+    expect(b880).toHaveLength(1)
+    expect(b880[0]?.changed).toBe(false)
+    // Two minutes seen is a block two minutes wide, not the whole five.
+    expect(Math.round(((b880[0]?.widthPct ?? 0) / 100) * (at('17:55') - at('10:26')))).toBe(120_000)
+  })
+  it('puts the hours under the bar: the two ends and even hours between', () => {
+    expect(got?.bar?.ticks.map((t) => t.label)).toEqual(['10:26', '12:00', '2:00', '4:00', '5:55'])
+    expect(got?.bar?.ticks[0]?.pct).toBe(0)
+    expect(got?.bar?.ticks[got.bar.ticks.length - 1]?.pct).toBe(100)
+  })
+  it('says what a pressed label says', () => {
+    const detailOf = (id: string) => plainSentence(got?.labels.find((l) => l.bidId === id)?.detail ?? '')
+    expect(detailOf('b905')).toBe('45 changes on Pricing and Counts. In front for about 55 minutes.')
+    expect(detailOf('b880')).toBe('Opened on Followup. Nothing changed.')
+    expect(detailOf('b866')).toBe('Added by hand at clock out. The app saw nothing of it.')
+    expect(plainSentence(build([row('b905', { changes: 1, seen: [[at('11:00'), 60]] })]).get('s1')?.labels[0]?.detail ?? '')).toBe('1 change.')
+  })
+})
+
+describe('buildSessionBidLabels, the honest edges', () => {
+  it('never says more time than the session holds', () => {
+    // Two bids each say the whole of the same five minutes. The stretch holds five minutes and no more.
+    const got = build([row('b905', { changes: 1, seen: stretches('11:00', 1) }), row('b897', { changes: 1, seen: stretches('11:00', 1) })]).get('s1')
+    expect(Math.round(got?.seenSeconds ?? 0)).toBe(300)
+    expect(got?.labels.map((l) => Math.round(l.seconds))).toEqual([150, 150])
+    const short = build([row('b905', { changes: 3, seen: stretches('09:00', 12) })], [{ id: 's1', inMs: at('09:10'), outMs: at('09:20') }]).get('s1')
+    expect(Math.round(short?.seenSeconds ?? 0)).toBe(600)
+    expect(plainSentence(short?.sentence ?? '')).toBe('1 bid. 1 changed. Seen in Bids for 10 minutes of 10m.')
+  })
+  it('starts a block at the clock in when the bid was seen in the same five minutes', () => {
+    const got = build([row('b905', { changes: 1, seen: [[at('10:25'), 240]] })]).get('s1')
+    expect(got?.bar?.blocks[0]?.leftPct).toBe(0)
+    expect(Math.round(got?.seenSeconds ?? 0)).toBe(240)
+  })
+  it('says so when the app saw nothing', () => {
+    const got = build([row('b866', { source: 'person', seenSeconds: null })]).get('s1')
+    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. 1 added. The app saw none of it in Bids.')
+    expect(got?.bar?.blocks).toEqual([])
+  })
+  it('draws labels and no bar for a day kept before the stretches were saved', () => {
+    const got = build([
+      row('b905', { tabs: ['pricing'], changes: 12, seenSeconds: 1500, seen: null }),
+      row('b880', { tabs: ['submission-followup'], changes: 1, seenSeconds: 60, seen: null }),
+    ]).get('s1')
+    expect(got?.bar).toBeNull()
+    expect(got?.labels.map((l) => [l.number, l.did, l.size])).toEqual([
+      ['BP905', 'priced', '25 minutes'],
+      ['BP880', 'follow-up', ''],
+    ])
+    expect(plainSentence(got?.sentence ?? '')).toBe('2 bids. 2 changed. Seen in Bids for about 26 minutes that day.')
+  })
+  it('reads an open session to now', () => {
+    const got = build([row('b905', { changes: 2, seen: stretches('11:00', 2) })], [{ id: 's1', inMs: at('10:26'), outMs: null }], at('12:26')).get('s1')
+    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. 1 changed. Seen in Bids for 10 minutes of 2h.')
+    expect(got?.bar?.endMs).toBe(at('12:26'))
+  })
+  it('answers nothing for a day with no kept bid, or with no session', () => {
+    expect(build([row('b905', { state: 'off', changes: 2, seen: stretches('11:00', 2) })]).size).toBe(0)
+    expect(build([row('b905', { changes: 2, seen: stretches('11:00', 2) })], []).size).toBe(0)
+  })
+})
+
+describe('buildSessionBidLabels, a day in two sessions', () => {
+  const two: BidDaySessionSpan[] = [
+    { id: 'pm', inMs: at('13:00'), outMs: at('17:00') },
+    { id: 'am', inMs: at('08:00'), outMs: at('12:00') },
+  ]
+  const rows = [
+    row('b905', { tabs: ['pricing'], changes: 9, seen: [...stretches('09:00', 4), ...stretches('14:00', 2)] }),
+    row('b897', { tabs: ['counts'], changes: 4, seen: stretches('10:00', 3) }),
+    row('b880', { tabs: ['submission-followup'], seen: [[at('15:00'), 90]] }),
+    row('b891', { tabs: ['pricing'], changes: 1, seenSeconds: 200, seen: [[at('12:30'), 200]] }),
+    row('b866', { source: 'person', seenSeconds: null }),
+  ]
+  const got = build(rows, two)
+
+  it('shows on each session the bids seen inside its own hours, with the time seen there', () => {
+    expect(got.get('am')?.labels.map((l) => [l.number, l.size])).toEqual([
+      ['BP905', '20 minutes'],
+      ['BP897', '15 minutes'],
+    ])
+    expect(got.get('pm')?.labels.map((l) => [l.number, l.kind, l.size])).toEqual([
+      ['BP905', 'changed', '10 minutes'],
+      ['BP891', 'changed', ''],
+      ['BP880', 'opened', ''],
+      ['BP866', 'added', ''],
+    ])
+  })
+  it("puts a bid added by hand, and one seen outside every session, on the day's last session with no block", () => {
+    expect(got.get('am')?.labels.some((l) => l.bidId === 'b866' || l.bidId === 'b891')).toBe(false)
+    expect(got.get('pm')?.bar?.blocks.some((b) => b.bidId === 'b866' || b.bidId === 'b891')).toBe(false)
+  })
+  it('keeps a bid its colour across both sessions', () => {
+    const colorIn = (s: string) => got.get(s)?.labels.find((l) => l.bidId === 'b905')?.color
+    expect(colorIn('am')).toBe(colorIn('pm'))
+  })
+  it("sums each session by its own blocks", () => {
+    expect(plainSentence(got.get('am')?.sentence ?? '')).toBe('2 bids. 2 changed. Seen in Bids for 35 minutes of 4h.')
+    expect(plainSentence(got.get('pm')?.sentence ?? '')).toBe('4 bids. 2 changed, 1 opened, 1 added. Seen in Bids for 12 minutes of 4h.')
+  })
+  it('gives a session with no bid no entry', () => {
+    const quiet = build([row('b905', { changes: 9, seen: stretches('09:00', 4) })], two)
+    expect([...quiet.keys()]).toEqual(['am'])
+  })
+})
+
+describe('bidDayTypedNote', () => {
+  const names = ['BP905 · ZZ Test Medical Office', 'BP897 · ZZ Test Office', 'BP866 · ZZ Test Clinic']
+  it('leaves out the lines the clock-out list wrote, and keeps what the person typed', () => {
+    const note = 'BP905 · ZZ Test Medical Office: 55 minutes, Pricing and Counts\nBP897 · ZZ Test Office (J1007): 1 minute, Followup\nBP866 · ZZ Test Clinic\nWaiting on the supply house.\nBack on it tomorrow.'
+    expect(bidDayTypedNote(note, names)).toBe('Waiting on the supply house.\nBack on it tomorrow.')
+  })
+  it('answers nothing when the note was the list alone', () => {
+    expect(bidDayTypedNote('BP905 · ZZ Test Medical Office: 1.5 hours, Pricing\nBP897 · ZZ Test Office: 1 minute', names)).toBe('')
+  })
+  it('leaves out a line of the list whose bid was renamed since', () => {
+    expect(bidDayTypedNote('BP905 · ZZ Test Old Name: 1 minute, Followup\nSite walk', names)).toBe('Site walk')
+  })
+  it('keeps a typed line that only starts with a bid', () => {
+    const typed = 'BP905 · ZZ Test Medical Office: waiting on the quote'
+    expect(bidDayTypedNote(typed, names)).toBe(typed)
+    expect(bidDayTypedNote(`BP897 · ZZ Test Office: 1 minute, Followup\n${typed}`, names)).toBe(typed)
+  })
+  it('keeps a typed line that names a bid further down, and a note with no list', () => {
+    expect(bidDayTypedNote('Site walk\nBP866 · ZZ Test Clinic', names)).toBe('Site walk\nBP866 · ZZ Test Clinic')
+    expect(bidDayTypedNote('  Calls and plans on paper  ', names)).toBe('Calls and plans on paper')
+    expect(bidDayTypedNote(null, names)).toBe('')
+  })
+})

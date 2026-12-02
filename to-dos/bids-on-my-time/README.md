@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · nothing built
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · nothing on screen yet
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,9 +13,10 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: Step 1. The kernel that turns a day's kept bids into a session's labels, its one line and its bar, with tests. Nothing on screen.
+next: Step 2a. The day's stretches kept with the list at clock out, one column on bid_day_entries and save_my_bid_day taking it, so the office's bar has times to draw. Then step 2, the labels on People → Hours.
 ask: owner · decide · When a day's bids are labels, should a session still say JP000 · Office beside them, or say Bids?
-size: M as a train of four (S · M · S · S)
+size: M as a train of five (S · S · M · S · S); step 1 is built
+ver: v2.9153
 blocker: Nothing. The one call is how a word reads, and either answer is the same work.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
@@ -109,15 +110,15 @@ Three things this card does not claim.
 
 ## Where it plugs in
 
-All of it is client code. No table and no function is new. One read may need a wider door, and step 2 is to check it.
+Almost all of it is client code. No table is new. The card first said one read might need a wider door, and step 1 checked it: the kept rows hold no times, so step 2a adds one column to `bid_day_entries` and `save_my_bid_day` takes it (*Where it stands*).
 
 | File | What it holds | What changes |
 |---|---|---|
-| `src/lib/clock/bidDay.ts` | the day's read, the list, the bar's blocks, a row's line, the size and `bidDayNote` | step 1: `bidDayNote` writes what the person typed and no list · a size under five minutes is not said on a label |
-| new `src/lib/clock/bidDayLabels.ts` and its test | nothing yet | step 1: from a day's kept rows and a session's hours, the labels in order, what each says, the one sentence with its values marked, and the bar. Pure |
-| `src/lib/clock/bidDayIo.ts`, `get_my_bid_day`, `bid_day_entries` | the person's own day, and the kept rows the office may read | step 2: the read of other people's kept rows for the days on screen. To check: the office reads the table today, and whether the bar's blocks can be drawn from it or only from the person's own read |
+| `src/lib/clock/bidDay.ts` | the day's read, the list, the bar's blocks, a row's line, the size and `bidDayNote` | step 2a: a bid's stretches ride with its row · step 2: `bidDayNote` writes what the person typed and no list |
+| `src/lib/clock/bidDayLabels.ts` and its test | built in step 1 (v2.9153) | from a day's kept rows and a session's hours, the labels in order, what each says, the one sentence with its values marked, and the bar. A size under five minutes is not said on a label. `bidDayTypedNote` reads a note without its list. Pure |
+| `src/lib/clock/bidDayIo.ts`, `get_my_bid_day`, `save_my_bid_day`, `bid_day_entries` | the person's own day, and the kept rows the office may read | step 2a: a column for a bid's stretches, written at clock out · step 2: the read of other people's kept rows for the days on screen, one read for the page |
 | `src/components/clock-sessions/ClockSessionsTable.tsx` | a session's row on People → Hours, with the note in one cell | step 2: the labels, the sentence and the bar under the row |
-| `src/hooks/useClockOutBidDay.ts`, `src/components/ClockInOutButton.tsx` | the clock-out sheet, and `noteWith`, which joins the list to what she typed | step 1: the session's note is what she typed. The sheet still draws the list and still saves it as rows |
+| `src/hooks/useClockOutBidDay.ts`, `src/components/ClockInOutButton.tsx` | the clock-out sheet, and `noteWith`, which joins the list to what she typed | step 2: the session's note is what she typed. The sheet still draws the list and still saves it as rows |
 | `src/components/dashboard/DashboardMyTimeCard.tsx`, `DashboardMyTimePicture.tsx`, the day editor under `src/components/my-time-day-editor/` | My time, for the person | step 3: the day's bar and its bids, with *Add a bid* and a way to take one off |
 | `to-dos/clock-out-bids-of-the-day/README.md` | card #445, whose fifth step this is | a line that says so |
 | `src/content/help/` | the guides for Hours, for My time and for the clock-out list | steps 2 and 3 |
@@ -126,21 +127,33 @@ All of it is client code. No table and no function is new. One read may need a w
 
 Smallest first. Each step is one pull request with its release note and its fragment.
 
-1. **The kernel, and the note is a note again (S).** `bidDayLabels.ts` with tests. `bidDayNote` writes no list. Nothing new on screen, and from that day a new session's description is what the person typed.
-2. **The labels on People → Hours (M).** The row's sentence, bar and labels, the pressed label's box, and a session written before step 1 drawn without its list of words.
-3. **My time (S).** The bar and the bids on the Dashboard's card, and in the day editor.
-4. **A bid's own page (S).** The same rows read the other way: who had this bid in front, and on which days. It is the fourth way weighed above, and it is here so it is not lost.
+1. **The kernel (S). Built, v2.9153.** `bidDayLabels.ts` with tests. Nothing new on screen.
+2. **The stretches, kept with the list (S). Step 2a.** One column on `bid_day_entries` for where in the day each bid was seen, and `save_my_bid_day` taking it from the clock-out sheet. Nothing new on screen. A migration, pushed right after its merge.
+3. **The labels on People → Hours, and the note is a note again (M). Step 2.** The row's sentence, bar and labels, the pressed label's box, and a session written before this step drawn without its list of words. `bidDayNote` writes no list from here, so a new session's description is what the person typed.
+4. **My time (S).** The bar and the bids on the Dashboard's card, and in the day editor.
+5. **A bid's own page (S).** The same rows read the other way: who had this bid in front, and on which days. It is the fourth way weighed above, and it is here so it is not lost.
 
 ## How to verify
 
 On a ZZ test bid and a test login. A real person's session is not changed.
 
-- After step 1, clock out with two bids on the list and nothing typed. The session's note is empty, and `bid_day_entries` holds two rows.
-- After step 2, that session's row on People → Hours shows two labels and no run of words. A session from last week shows its labels too, and its note without the list.
+- After step 2a, clock out with two bids on the list. `bid_day_entries` holds two rows, each with its stretches.
+- After step 2, clock out with two bids on the list and nothing typed. The session's note is empty, and its row on People → Hours shows two labels and no run of words. A session from last week shows its labels too, and its note without the list.
 - A bid opened for ten seconds is a dashed label with no size.
 - The sentence's minutes are the sum of the bar's blocks, and never more than the session.
 - A lead signed in sees the hours and no labels.
 - Opening People → Hours for a week adds one read for the labels, not one a row: count the requests for ten seconds after it has drawn.
+
+## Where it stands
+
+**Step 1 is built (v2.9153, 2026-12-02).** The kernel and its tests. No screen reads it.
+
+Two things changed from the first plan while building it.
+
+- **The note changes with the labels, not before them.** The first plan stopped the clock out writing the list into the note in step 1. Between that and step 2 the office would have read an empty note with nothing in its place. So `bidDayNote` changes in the step that draws the labels.
+- **The bar needs the day's stretches kept.** The card said to check whether the bar could be drawn from the rows the office reads. It cannot: `bid_day_entries` holds a bid's rough seconds, its tabs and its count of changes, and no times. The times are in `user_bid_activity`, which the office does not read and this card leaves alone. So step 2a keeps the stretches with the list the person hands in at clock out. A day kept before step 2a draws its labels and no bar, and its sentence says *about … that day*.
+
+**Left, in order:** step 2a (the column, with its push), step 2 (People → Hours, and the note), My time, a bid's own page. The owner's call 1, what the job reads beside the labels, is asked and decides only the job's words on the Hours row.
 
 ## What this card leaves alone
 

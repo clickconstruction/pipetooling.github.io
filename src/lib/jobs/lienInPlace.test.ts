@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, suitDayWords } from './lienInPlace'
+import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, paidLienNote, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -94,7 +94,7 @@ describe('suitDayWords · a suit day says its year when it is not this year (v2.
     // The walk of 2026-12-01: the line read "Next suit day Dec 15" for a lien with 379 days left.
     const far = lienFlowOf([row('1232', 'money')], { todayYmd: TODAY, filingDeadline: () => '2026-12-15' })
     expect(far.inPlace[0]!.daysLeft).toBe(379)
-    expect(far.inPlaceFoot).toBe('Next suit day Dec 15, 2027')
+    expect(far.inPlaceFoot).toBe('Next suit day Dec 15, 2027 · counsel is due on none')
     // A day in this year keeps its short words, with the count of liens counsel is due on.
     expect(flow([row('1203', 'money')]).inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 1')
   })
@@ -103,5 +103,55 @@ describe('suitDayWords · a suit day says its year when it is not this year (v2.
     expect(suitDayWords('2027-01-04', '2026-12-01')).toBe('Jan 4, 2027')
     expect(suitDayWords('2026-12-31', '2026-12-01')).toBe('Dec 31')
     expect(suitDayWords('2025-12-31', '2026-01-02')).toBe('Dec 31, 2025')
+  })
+})
+
+describe('a paid lien counts the ten days from a written request, and counsel’s count is always said (v2.9156)', () => {
+  const asked = (jobId: string, step: LienPayoffStep['step'], askedYmd: string): LienPayoffRow => ({ ...row(jobId, step), askedYmd })
+
+  it('a release asked for in writing says its days on the chip, amber, and red once the day has passed', () => {
+    // Asked Nov 25: due Dec 5, four days off. Asked Nov 21: due today. Asked Nov 19: due Nov 29, two days ago.
+    const f = flow([asked('1122', 'release', '2026-11-25'), asked('1123', 'release', '2026-11-21'), asked('1124', 'release', '2026-11-19'), row('1125', 'release')])
+    expect(f.paid.map((l) => [l.jobId, l.note, l.tone, l.releaseDueYmd, l.releaseDaysLeft])).toEqual([
+      ['1124', 'release 2 days late', 'red', '2026-11-29', -2],
+      ['1123', 'release due today', 'amber', '2026-12-01', 0],
+      ['1122', 'release due in 4 days', 'amber', '2026-12-05', 4],
+      ['1125', 'release owed', 'quiet', null, null],
+    ])
+    // The press still counts every release the office is to make now, whatever its chip says.
+    expect(f.toRelease).toBe(4)
+    expect(lienFlowPresses(f).find((p) => p.bin === 'paid')?.label).toBe('Make 4 releases ›')
+  })
+
+  it('a lien that waits on the bank or the county keeps that place in front of its days, and gives the bin no press', () => {
+    const f = flow([asked('1140', 'bank', '2026-11-25'), asked('1107', 'county', '2026-11-30')])
+    expect(f.paid.map((l) => [l.jobId, l.note, l.tone])).toEqual([
+      ['1140', 'at the bank · due in 4 days', 'amber'],
+      ['1107', 'at the county · due in 9 days', 'amber'],
+    ])
+    expect(f.toRelease).toBe(0)
+  })
+
+  it('the words for each place and each count', () => {
+    expect(paidLienNote('release', null)).toBe('release owed')
+    expect(paidLienNote('bank', null)).toBe('at the bank')
+    expect(paidLienNote('county', null)).toBe('at the county')
+    expect(paidLienNote('release', 1)).toBe('release due in 1 day')
+    expect(paidLienNote('release', -1)).toBe('release 1 day late')
+    expect(paidLienNote('county', 0)).toBe('at the county · due today')
+    expect(paidLienNote('bank', -3)).toBe('at the bank · 3 days late')
+  })
+
+  it('a day that is not a day gives no count: the chip says where the release stands', () => {
+    expect(flow([asked('1122', 'release', '')]).paid[0]!.note).toBe('release owed')
+    expect(flow([asked('1122', 'release', 'soon')]).paid[0]!.releaseDueYmd).toBeNull()
+  })
+
+  it('the line under Lien in place says counsel’s count when it is none (finding 766)', () => {
+    // 1232's suit day is 196 days off, past the ninety: counsel is due on none, and the line says so.
+    expect(flow([row('1232', 'money')]).inPlaceFoot).toBe('Next suit day Jun 15, 2027 · counsel is due on none')
+    expect(flow([row('1232', 'money'), row('1203', 'money')]).inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 1')
+    // No suit day reads: the line is empty, as before. No count is made up.
+    expect(flow([row('1999', 'money')]).inPlaceFoot).toBe('')
   })
 })

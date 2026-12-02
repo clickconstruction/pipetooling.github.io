@@ -247,6 +247,7 @@ last_updated: 2026-12-01
 > Since v2.9141 the Board's bin after *Filed · copies to mail* reads *Lien in place* (`LIEN_BOARD_WORDS.served`, the stage key still `served`), on the owner's words of 2026-12-01, and the statute's word *served* stays on the Lien window's § 53.055 step and a filing's line.
 > The same version draws the flow past the filing from every lien on record: [`lienInPlace.ts`](../src/lib/jobs/lienInPlace.ts) `lienFlowOf` sorts Payoffs' rows (`lienPayoffPlaces`) by Payoffs' own stop (`lienPayoffStep`) into in place, paid, released and lapsed, with each lien's suit day from `suitDeadlineFor` over the job's filing deadline in `data.affidavitRows`, and no day where that does not read.
 > Since v2.9145 (finding 765) the line under *Lien in place* writes the next suit day with its year when that is not this year, *Next suit day Dec 15, 2027* (`suitDayWords` in `lienInPlace.ts`, read by `lienFlowOf`).
+> Since v2.9156 that line ends with counsel's count when it is none too, *· counsel is due on none* (finding 766), and a paid lien with a written request on its Payoffs row (`askedYmd`) carries `releaseDueYmd` and `releaseDaysLeft` from `releaseDue` in `lienPayoffCard.ts`: `paidLienNote` writes the chip's words, the chip takes the day with `releaseDay`, its card says *Release due*, and `toRelease` counts by Payoffs' stop `release`, never by the chip's words.
 > `LienDeskPage.tsx` reads Payoffs' facts once, for the strip (`LienPayoffs`'s `read`) and for the Board (`liens` through `LienDesk` and `useLienDeskBoard` to `LienBoardInput.liens`).
 > `buildLienBoard` then draws `affidavit:served` from those liens (a paper the desk marked filed that Payoffs does not list keeps its chip), adds the bins `affidavit:paid` and `affidavit:released` with their arrows and the closed end `affidavit:lapsed`, gives a chip its `note` and `suitDay` and a bin its `foot`, and leaves the tiles' counts alone;
 > with `liens` absent none of the three is drawn.
@@ -466,9 +467,11 @@ last_updated: 2026-12-01
 > No date, bucket rule or paper changed.
 
 > **v2.7196 (To do scrolls as one page on a phone, punch list #352 PR 0):** the To do view's box takes its style from [`lienDoNowFrame.ts`](../src/lib/jobs/lienDoNowFrame.ts): `pinned` (the grid `auto auto minmax(0, 1fr)`, the list its own scroller) and `one-page` (the box scrolls, `LienDeskNextUp` gets `scrolls={false}`), so exactly one thing scrolls.
-> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both keeps `pinned`.
+> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both kept `pinned` until v2.9152.
+> Since v2.9152 (punch list #462, step 1) `lienDoNowFrame` answers `one-page` on every screen, so nothing in To do is locked at the top on a tall window;
+> `PINNED` (`LIEN_DO_NOW_PINNED_FRAME`), the room and `useLienDoNowRoom` stay unused by the frame until that card's step 3.
 > There the find box sits in [`LienDoNowBar`](../src/components/jobs/LienDoNowBar.tsx) (`data-lien-do-now-bar`, `data-pins`, `data-stuck`), sticky at the top of the frame: stuck (`lienDoNowBarStuck`) it draws the Board's counts from [`lienDoNowBar.ts`](../src/lib/jobs/lienDoNowBar.ts) with the tiles' presses (`openBoardTile`), or the pick's words with *Show every row*, and *↑ The Board*;
-> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge.
+> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge, unless the list's start is on screen with 320 px or more under it (`lienDoNowListInView`, `lienDoNowPressBringsList`, v2.9152).
 > A pressed bin (`pickBoardBins`;
 > `pickMonthZone` over `setMonthZone` until the Board took the month bar's place in v2.7332) brings, one-page where the bar does not pin, the first `[data-lien-next-up-group]` to the top (`LIEN_DO_NOW_ROWS_SELECTOR`).
 > `LienDeskPage` reads its top edge through [`useTopEdge`](../src/hooks/useTopEdge.ts), which reads again when anything above the page changes.
@@ -1321,6 +1324,7 @@ Each dossier says what the desk still holds, what is out, and what a next cut wo
 - **Coupling:** `kind` is written by the tabs, `actOnNextUp`, the calendar's `onDraft`, `openBookRow` and the panes' `onShowNotices`.
   `mobileListShown` is written by every list row, the way back, `openBookRow` and the selection effect.
 - **Next:** the bar's own line is built from the desk's nodes, so a component for it would only pass them through.
+- **The page's height:** `LienDeskPage`'s root is the window less its own top edge, the bottom chrome and the main area's foot pad ([`lienDeskPageHeight.ts`](../src/lib/jobs/lienDeskPageHeight.ts), v2.9155, punch list #462 step 2), so the document never scrolls on any view of the desk.
 
 ### B. Monthly notices list
 

@@ -6,7 +6,15 @@ keywords: payroll, pay run, balances, ledger, balance, owe, back-charge, credit,
 ---
 **Balances** shows where each person on payroll stands with us over all time. The view opens on the pay reports that are still owed.
 
-Balances is one of two views on People → **Payroll**. Only a dev and the controller see the two views. **Pay run** is the other view, for this week's work. On Pay run you draft the reports, record the payments and catch the weeks still waiting.
+Balances is one of three views on People → **Payroll**. Only a dev and the controller see the three views. **Pay run** is the view for this week's work. On Pay run you draft the reports, record the payments and catch the weeks still waiting. **Payments** lists every payment made.
+
+## The line at the top
+
+One line stands under the Pay tabs. The switch is at its left, with **Pay run**, **Balances** and **Payments**. The lit part is the view you are on.
+
+Beside the switch the line can read *Counting pay from Apr 1, 2026*. Hours before that day are not counted. You press the day to open **Offsets**, where the day is changed. The guide [see where someone stands on pay](/help/see-where-someone-stands-on-pay#the-day-pay-is-counted-from) covers that change. With no day set, the line says nothing about it.
+
+A round **?** stands at the right edge. You press it to read what the page shows and what + and − mean. You press it again to shut the words. Escape shuts them too.
 
 ## The roster
 

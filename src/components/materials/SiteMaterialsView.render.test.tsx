@@ -18,6 +18,14 @@ import { moneyText } from '../../test/moneyText'
 vi.mock('../../lib/materials/sitePeopleTrailIo', () => ({ fetchSiteTrail: async () => ({ boxChanges: [], boxRenames: [], removedAnswers: [] }) }))
 vi.mock('../../lib/people/personWatchIo', () => ({ fetchLiveWatches: async () => [], fetchWatchedOpens: async () => [], noteBoxOpen: () => {} }))
 vi.mock('../../lib/materials/pressAnswersIo', () => ({ fetchSiteAnswers: async () => ({ answers: [], takenBack: [] }), giveAnswer: async () => {}, withdrawAnswer: async () => {} }))
+// The site's multiplier (v2.9127): one answer, times three, so the Ledger value tile has a figure to draw.
+vi.mock('../../lib/materials/siteLedgerValueIo', () => ({
+  fetchSiteMultipliers: async () => [{ id: 'm1', multiplier: 3, why: 'Product, transport and margin.', byName: 'Dana', at: '2026-11-30T18:00:00Z' }],
+  insertSiteMultiplier: async () => {
+    throw new Error('not written in this test')
+  },
+  deleteSiteMultiplier: async () => {},
+}))
 
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => makeUseAuthValue({ role: 'dev' }),
@@ -279,6 +287,19 @@ describe('SiteMaterialsView', () => {
     renderWithProviders(<SiteMaterialsView site={{ id: 'dev1', name: 'Juniper Ridge' }} jobs={jobs} showMoney canTie onBack={() => {}} backLabel="Materials desk" boxHref={() => '/'} />)
     await waitFor(() => expect(document.querySelectorAll('[data-site-part-row]')).toHaveLength(3))
     expect(document.querySelector('[data-same-part-ask]')).toBeNull()
+  })
+
+  it('the Ledger value tile sits beside Worth for a reader of the money, and is not drawn without it (v2.9127)', async () => {
+    setup()
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    const tile = await within(glance).findByTestId('site-ledger-value')
+    await waitFor(() => expect(tile.textContent).toContain('Product, transport and margin.'))
+    expect(tile.textContent).toContain('Ledger value')
+    // The office page's reader here is not a dev or a controller: the multiplier is read, not pressed.
+    expect(within(tile).queryByRole('button', { name: /the multiplier for this site/ })).toBeNull()
+    cleanup()
+    setup({ showMoney: false, developmentHref: null })
+    expect(screen.queryByTestId('site-ledger-value')).toBeNull()
   })
 
   it('Worth says what is known with its cover, and a press lists the rows with no price, most pieces first', async () => {
