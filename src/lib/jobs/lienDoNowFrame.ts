@@ -2,7 +2,7 @@
  * How the Lien desk's To do view holds its three parts: the lien month, the find box and the list of rows
  * (punch list #352, PR 0).
  *
- * On a computer the month and the find box stay put and the list scrolls under them (`pinned`). On a phone the
+ * Until v2.9152 a computer kept the month and the find box put and scrolled the list under them (`pinned`). On a phone the
  * month's five cards stand one over the other and are taller than the screen, so a list that took "what is left"
  * got nothing: measured on 2026-11-13, its window was 26 px tall and below the bottom of the panel, and no row
  * could be reached. There the three scroll as one page (`one-page`) and the list does not scroll by itself.
@@ -14,7 +14,13 @@
  * under it had 91 px at 1440 x 900 and started below the bottom of the screen at 1024 x 768. `lienDoNowListRoom`
  * is what is left for the list, from the frame's, the Board's and the find box's measured heights; under
  * `LIEN_DO_NOW_MIN_LIST_PX` the three scroll as one page and the find box pins to the top (`LienDoNowBar`). On a
- * screen tall enough to show the picture and a working list together, the Board stays put as before.
+ * screen tall enough to show the picture and a working list together, the Board stayed put until v2.9152.
+ *
+ * Since v2.9152 (punch list #462, step 1; the owner's words of 2026-12-01, *the user should be able to scroll down
+ * the entire page and not have the top section locked in place*) a computer is one page whatever its height. The
+ * Board had grown to 925 px, so only a window about 1,460 px tall held it, and the list under it got a 406 px strip
+ * for 1,762 px of rows: the biggest screens had the smallest list. `PINNED`, the room and the line stay in this file
+ * until the card's step 3, so this step goes back with one revert.
  */
 import type { CSSProperties } from 'react'
 
@@ -50,15 +56,37 @@ export function lienDoNowListRoom(room: LienDoNowRoom): number | null {
   return Math.max(0, room.frame - room.board - Math.max(0, room.bar ?? 0))
 }
 
+/** The frame the desk had on a tall computer until v2.9152, kept until punch list #462's step 3 takes it out. */
+export const LIEN_DO_NOW_PINNED_FRAME: LienDoNowFrame = PINNED
+
 /**
- * `oneColumn` is the desk drawn in one column: a phone, the stacked layout, or (v2.7332) the Board's columns stacked
- * under 760 px, where the Board is taller than the screen. On a computer `room` decides (v2.7367): one page when the
- * list would have less than `LIEN_DO_NOW_MIN_LIST_PX`, pinned when it has more or nothing is measured yet.
+ * One page on every screen (v2.9152, punch list #462 step 1): the Board, the find box and the list scroll together,
+ * and the list is never its own scroller. `oneColumn` is the desk drawn in one column (a phone, the stacked layout,
+ * or the Board's columns stacked under 760 px) and `room` is what `useLienDoNowRoom` measured. Neither decides the
+ * frame any more. Both stay in the call until step 3.
  */
-export function lienDoNowFrame(oneColumn: boolean, room?: LienDoNowRoom | null): LienDoNowFrame {
-  if (oneColumn) return ONE_PAGE
-  const left = room ? lienDoNowListRoom(room) : null
-  return left != null && left < LIEN_DO_NOW_MIN_LIST_PX ? ONE_PAGE : PINNED
+export function lienDoNowFrame(_oneColumn?: boolean, _room?: LienDoNowRoom | null): LienDoNowFrame {
+  return ONE_PAGE
+}
+
+/**
+ * How much of the list is on screen while its first row still is: the px between the Board's bottom edge, less the
+ * find box under it, and the scroller's bottom, never under 0. Null once the Board's bottom edge has scrolled past
+ * the top, where the reader is somewhere down the list and its start is out of view.
+ */
+export function lienDoNowListInView(at: { boardBottom: number; barHeight: number; scrollerTop: number; scrollerBottom: number }): number | null {
+  if (at.boardBottom < at.scrollerTop) return null
+  return Math.max(0, Math.round(at.scrollerBottom - at.boardBottom - Math.max(0, at.barHeight)))
+}
+
+/**
+ * Whether a pressed bin brings the list up (v2.9152). With one page on every screen a press would scroll the Board
+ * away on a tall window too, where the Board and the first rows already stand together. So the page keeps its place
+ * only when the list's start is on screen with `LIEN_DO_NOW_MIN_LIST_PX` or more under it. A laptop never has that,
+ * and a reader down the list is brought to its top, both as before.
+ */
+export function lienDoNowPressBringsList(listInViewPx: number | null): boolean {
+  return listInViewPx == null || listInViewPx < LIEN_DO_NOW_MIN_LIST_PX
 }
 
 /**

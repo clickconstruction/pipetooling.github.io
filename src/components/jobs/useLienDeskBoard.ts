@@ -29,7 +29,7 @@ import { lienBoardLatePick } from '../../lib/jobs/lienBoardDayLine'
 import type { CourtesyStatus } from '../../lib/jobs/lienCourtesyNotice'
 import { approveLienDeskItem, tellLeaderOfLienAffidavits, tellLeaderOfLienApproval, tellLeaderOfLienSignatures } from '../../lib/jobs/lienDeskIo'
 import { lienDoNowBarParts } from '../../lib/jobs/lienDoNowBar'
-import { LIEN_DO_NOW_ROWS_SELECTOR, lienDoNowFrame, lienDoNowListTop } from '../../lib/jobs/lienDoNowFrame'
+import { LIEN_DO_NOW_ROWS_SELECTOR, lienDoNowFrame, lienDoNowListInView, lienDoNowListTop, lienDoNowPressBringsList } from '../../lib/jobs/lienDoNowFrame'
 import { lienDeskJobLabel as jobLabel, lienDeskJobNumber as jobNumberOf } from '../../lib/jobs/lienJobLabel'
 import { lienReminderOutcome, lienReminderPlan, lienReminderWords } from '../../lib/jobs/lienLeaderReminder'
 import { lienReminderAffidavitLabel, lienReminderSignatureLabel, lienReminderTally, lienReminderTextOf } from '../../lib/jobs/lienLeaderTold'
@@ -254,7 +254,8 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
   const doNowRef = useRef<HTMLDivElement | null>(null)
   // A computer too, wherever the Board leaves the list too little room (v2.7367, punch list #362 step 1): measured
   // on 2026-11-15, the list had 91 px under the Board at 1440 x 900. There the find box pins as the list comes up
-  // (`LienDoNowBar`), with the Board's numbers and the way back; a screen tall enough for both keeps the Board put.
+  // (`LienDoNowBar`), with the Board's numbers and the way back. Since v2.9152 (punch list #462, step 1) every
+  // computer is one page, a tall screen too: the measured room no longer decides the frame.
   const doNowRoom = useLienDoNowRoom(doNowRef, shown && Boolean(board))
   const doNow = lienDoNowFrame(oneColumn || boardStacked, doNowRoom)
   // The bar pins on the wide desk only: a phone and the stacked desk keep their find box in the page, as before.
@@ -329,7 +330,12 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
     // Where the find box pins, the page goes to the Board's bottom edge: the narrowed list starts right under the bar.
     const boardEl = scroller.querySelector<HTMLElement>('[data-lien-board]')
     if (!boardEl) return
-    const top = lienDoNowListTop({ boardBottom: boardEl.getBoundingClientRect().bottom, scrollerTop: scroller.getBoundingClientRect().top, scrollTop: scroller.scrollTop })
+    // A tall window that already shows the Board and a working list together keeps its place (v2.9152): the press narrows the list where it stands.
+    const box = scroller.getBoundingClientRect()
+    const boardBottom = boardEl.getBoundingClientRect().bottom
+    const barHeight = scroller.querySelector<HTMLElement>('[data-lien-do-now-bar]')?.offsetHeight ?? 0
+    if (!lienDoNowPressBringsList(lienDoNowListInView({ boardBottom, barHeight, scrollerTop: box.top, scrollerBottom: box.bottom }))) return
+    const top = lienDoNowListTop({ boardBottom, scrollerTop: box.top, scrollTop: scroller.scrollTop })
     if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top, behavior: 'smooth' })
     else scroller.scrollTop = top
   }, [pickBringsRows, doNow.mode, doNowBarPins])

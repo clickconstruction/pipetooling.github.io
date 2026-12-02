@@ -145,8 +145,6 @@ When a bin is pressed, that line says what the list is showing instead. It reads
 
 Press {{button:outline|↑ The Board}} to go back to the top.
 
-On a very tall screen the Board and the list fit together. There the Board stays put and the list scrolls under it.
-
 ## The list by what you do
 
 On a computer the list under the Board is sorted by what you do. Each section is one kind of act, in the order you would work a stack.
