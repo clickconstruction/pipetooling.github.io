@@ -1893,6 +1893,21 @@ describe('LienDesk', () => {
     expect(pressOf('affidavit:paid')).toBeNull()
   })
 
+  it('a lien counsel is due on is a To do row whose press opens the window that records the call (v2.9207)', async () => {
+    const inPlace = { affidavitId: 'a21', jobId: '21', jobNumber: 'P21', bin: 'in_place' as const, suitYmd: '2026-10-01', daysLeft: 12, tone: 'red' as const, note: '12 days', open: 900 }
+    const liens: LienFlow = { inPlace: [inPlace], paid: [], released: [], lapsed: [], releasedOlder: 0, inPlaceFoot: 'Next suit day Oct 1 · counsel is due on 1', releasedFoot: '', toRelease: 0, copiesToMail: 0, counsel: [{ affidavitId: 'a21', jobId: '21', jobNumber: 'P21', jobName: 'ZZ Test Oak St', suitYmd: '2026-10-01', daysLeft: 12 }] }
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    const call = screen.getByRole('button', { name: 'Call counsel ›' })
+    fireEvent.click(call)
+    const win = screen.getByTestId('lien-counsel-window')
+    expect(win.getAttribute('data-lien-counsel-lien')).toBe('a21')
+    expect(document.querySelector('[data-lien-counsel-sub]')!.textContent).toBe('P21 · ZZ Test Oak St')
+    expect(document.querySelector('[data-lien-counsel-press]')!.textContent).toBe('Record the call on P21')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('lien-counsel-window')).toBeNull()
+  })
+
   it('the lapsed end: the office’s press and a chip open the answer window, the answered line opens the answers, and someone outside the office only reads (v2.9201)', async () => {
     const lapsed = (jobId: string, over: Partial<LienFlow['lapsed'][number]> = {}): LienFlow['lapsed'][number] => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, jobName: `ZZ Test ${jobId}`, bin: 'lapsed', suitYmd: '2026-08-01', daysLeft: -40, tone: 'quiet', note: '', open: 900, ...over })
     const answer = { answer: 'suit_filed' as const, by: 'u2', name: 'Sam Lee', at: '2026-09-01T15:00:00.000Z' }

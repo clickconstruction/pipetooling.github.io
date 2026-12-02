@@ -1020,6 +1020,16 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:served']), { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
   })
 
+  it('a lien counsel is due on stands in Lien in place, and that bin’s press lists its row (v2.9207)', () => {
+    const board = build({ liens })
+    expect(lienBoardRowBin(board, { key: 'counsel:a21', kind: 'suit', jobId: '21' })?.key).toBe('affidavit:served')
+    const inPlace = lienBoardPick(board, ['affidavit:served'])
+    expect(lienBoardRowInPick(inPlace, { jobId: '21', gcId: null, kind: 'suit' })).toBe(true)
+    // A paid lien's bin names no counsel row, and a counsel row is not a release row.
+    expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:paid']), { jobId: '31', gcId: null, kind: 'suit' })).toBe(false)
+    expect(lienBoardRowInPick(inPlace, { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
+  })
+
   it('until the liens are read the column is as it was: no new bin, and Lien in place holds what the desk’s own papers say', () => {
     const plain = build({ affidavits: [affidavit('3', 'filed')], liens: null })
     expect(plain.affidavits.map((b) => b.stage)).not.toContain('paid')

@@ -86,6 +86,7 @@ import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
 import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
 import LienClosedWindow, { type LienClosedPaper } from './LienClosedWindow'
 import LienLapsedWindow from './LienLapsedWindow'
+import LienCounselWindow from './LienCounselWindow'
 import { lapsedAnswerPress } from '../../lib/jobs/lienLapsedAnswer'
 import { buildLienClosedWindow, lienClosedAnswerPress, lienClosedFacts } from '../../lib/jobs/lienClosedEnd'
 import { LIEN_BOARD_USUAL_STACK, lienBoardAffidavitPrint, lienBoardMailNumbersPress, lienBoardNoticePrint, lienBoardSendDoor, lienBoardSignDoor, type LienBoardPrintSide } from '../../lib/jobs/lienBoardPrints'
@@ -1058,7 +1059,7 @@ export default function LienDesk({
     }
   }
   const paperGapCount = (row: LienNextUpRow): number | null => {
-    if (row.kind === 'retainage' || row.kind === 'release') return null
+    if (row.kind === 'retainage' || row.kind === 'release' || row.kind === 'suit') return null
     const f = paperFactsFor(row)
     return f ? lienPaperGaps(row.kind, f).length : null
   }
@@ -1146,6 +1147,9 @@ export default function LienDesk({
     setRetPile(null)
     setFind('')
   }
+  // The lien whose call to counsel is being recorded (v2.9207, `LienCounselWindow`), by affidavit; null with the window shut.
+  const [counselFor, setCounselFor] = useState<string | null>(null)
+  const counselLien = counselFor ? (liens?.counsel ?? []).find((c) => c.affidavitId === counselFor) ?? null : null
   const actOnNextUp = (row: LienNextUpRow) => {
     const t = row.target
     setMobileListShown(false)
@@ -1194,6 +1198,9 @@ export default function LienDesk({
       setAffPile(null)
       setAffHeldOnlyPicked(false)
       setAffSelectedJobId(t.jobId)
+    } else if (t.open === 'counsel') {
+      // A lien counsel is due on (v2.9207): the window that records the day counsel was called.
+      setCounselFor(t.affidavitId)
     } else if (t.open === 'retainage') {
       setKind('retainage')
       setRetPile(null)
@@ -3196,6 +3203,17 @@ export default function LienDesk({
               onClose={() => setLapsedWalk(null)}
               onChanged={onChanged}
               onOpenLien={(jobId) => (onOpenLienAffidavit ?? onOpenLienInstruments)(jobId)}
+            />
+          ) : null}
+          {counselFor ? (
+            <LienCounselWindow
+              key={counselFor}
+              lien={counselLien}
+              todayYmd={todayYmd}
+              who={office && authUserId ? { id: authUserId, name: authName } : null}
+              zIndex={805}
+              onClose={() => setCounselFor(null)}
+              onChanged={onChanged}
             />
           ) : null}
           {paperFix && data ? (() => {
