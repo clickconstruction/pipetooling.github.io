@@ -293,6 +293,7 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
           canTie
           canSeePeople={isOfficeRole(role)}
           canAnswerPresses={role === 'dev'}
+          canSetLedgerValue={role === 'dev' || role === 'controller'}
           byName={byName}
           loading={(desk.loading && !desk.loaded) || !sites.loaded}
         />

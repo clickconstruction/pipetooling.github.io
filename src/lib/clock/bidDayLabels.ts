@@ -1,0 +1,345 @@
+/**
+ * The bids of a day as labels on a session (punch list #469, to-dos/bids-on-my-time). The clock-out list of punch
+ * list #445 keeps a person's day as rows in `bid_day_entries`. This file turns one person's kept rows for one day,
+ * and that day's clock sessions, into what a session draws beside its hours: one label a bid with what was done on
+ * it, one sentence that sums the session with its values marked, and a bar of where the bids fell. Pure.
+ *
+ * What a label claims. *Changed* is a bid the person changed. *Opened* is a bid that was in front with nothing of
+ * theirs changed. *Added* is a bid the person put on the list by hand, with nothing of it seen. A size is rough,
+ * shows only from five minutes up, and is never a figure to bill by or to judge a person by.
+ *
+ * What the bar claims. A block is as wide as the seconds the app saw that bid in front, set at the start of the
+ * five minutes it was seen in. So the blocks of a session add up to the time the sentence says, and never to more
+ * than the session. Grey is time the app did not see.
+ */
+
+import { denverHourMarksBetween, formatDenverTimeOnly } from '../../utils/dateUtils'
+import { val } from '../valuesInPlace'
+import { BID_DAY_COLORS, bidDaySize, bidDayTabLabel } from './bidDay'
+
+const BUCKET_MS = 5 * 60_000
+/** A label says a size only from here up. Under it, *1 minute* may be a few seconds. */
+export const LABEL_SIZE_MIN_SECONDS = 300
+
+/** One row of `bid_day_entries` as a reader holds it. */
+export type BidDayKeptRow = {
+  bidId: string
+  state: 'kept' | 'off'
+  source: 'app' | 'person'
+  /** The rough seconds the clock-out list showed for the whole day. */
+  seenSeconds: number | null
+  /** Tab keys, the most time first. */
+  tabs: readonly string[]
+  changes: number
+  /**
+   * Where in the day the bid was seen: pairs of the start of a five-minute stretch in ms and the seconds seen in it.
+   * Null on a row kept before the stretches were saved with the list, which draws its label and no block.
+   */
+  seen: ReadonlyArray<readonly [number, number]> | null
+}
+
+/** One clock session of the day. Leave out a rejected or a revoked one. */
+export type BidDaySessionSpan = { id: string; inMs: number; outMs: number | null }
+
+/** A bid's number and its name, apart: 'BP905' and 'Ridgeway Medical Office'. */
+export type BidLabelName = { number: string; name: string; jobLabel?: string | null }
+
+export type BidDayLabelKind = 'changed' | 'opened' | 'added'
+
+export type BidDayLabel = {
+  bidId: string
+  number: string
+  name: string
+  /** Shown beside the name when the bid opened a job: 'J1007'. */
+  jobLabel: string | null
+  kind: BidDayLabelKind
+  /** What was done, in a word or two: 'priced', 'follow-up', 'added'. */
+  did: string
+  /** '55 minutes', or '' under five minutes. */
+  size: string
+  color: string
+  /** Seconds seen inside this session, or the day's rough seconds when the stretches were never saved. */
+  seconds: number
+  /** What a pressed label says, with its values marked for `ValueSentence`. */
+  detail: string
+}
+
+export type BidDayBarBlock = { bidId: string; leftPct: number; widthPct: number; color: string; changed: boolean; title: string }
+export type BidDayBarTick = { pct: number; label: string }
+export type BidDayBar = { startMs: number; endMs: number; blocks: BidDayBarBlock[]; ticks: BidDayBarTick[] }
+
+export type SessionBidLabels = {
+  sessionId: string
+  /** Most work first: changed, then opened, then added. */
+  labels: BidDayLabel[]
+  /** The session in one line, its values marked with `val`. */
+  sentence: string
+  /** Null when no row of the day kept its stretches. */
+  bar: BidDayBar | null
+  /** The seconds the sentence says: the sum of the bar's blocks. */
+  seenSeconds: number
+}
+
+const DID: Record<string, string> = {
+  counts: 'counted',
+  takeoffs: 'takeoff',
+  labor: 'labor',
+  pricing: 'priced',
+  'cover-letter': 'cover letter',
+  submittals: 'submittals',
+  rfi: 'RFI',
+  'change-order': 'change order',
+  'lien-release': 'lien release',
+  'submission-followup': 'follow-up',
+  'bid-board': 'Bid Board',
+  'edit-bid': 'edited',
+  versions: 'versions',
+}
+
+/** What was done on a bid, from the tab it spent the most on: 'pricing' -> 'priced'. */
+export function bidDayDidWord(kind: BidDayLabelKind, tabs: readonly string[]): string {
+  if (kind === 'added') return 'added'
+  const tab = tabs.find(Boolean)
+  if (!tab) return kind === 'changed' ? 'changed' : 'opened'
+  return DID[tab] ?? bidDayTabLabel(tab).toLowerCase()
+}
+
+/** A label's size: nothing under five minutes, to five minutes under an hour, to the half hour above. */
+export function bidDayLabelSize(seconds: number): string {
+  if (!(seconds >= LABEL_SIZE_MIN_SECONDS)) return ''
+  const minutes = seconds / 60
+  if (minutes < 57.5) return `${Math.max(5, Math.round(minutes / 5) * 5)} minutes`
+  return bidDaySize(seconds)
+}
+
+/** Time the app saw, to the minute: 'under a minute', '35 minutes', '1 hour 20 minutes'. */
+export function bidDaySeenWords(seconds: number): string {
+  if (!(seconds > 0)) return 'no time'
+  if (seconds < 60) return 'under a minute'
+  const total = Math.round(seconds / 60)
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  const hours = h === 0 ? '' : h === 1 ? '1 hour' : `${h} hours`
+  const minutes = m === 0 ? '' : m === 1 ? '1 minute' : `${m} minutes`
+  return [hours, minutes].filter(Boolean).join(' ')
+}
+
+/** A session's length as the row says it: '7h 29m', '45m'. */
+export function sessionLengthWords(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 60_000))
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m}m`
+  return m === 0 ? `${h}h` : `${h}h ${m}m`
+}
+
+const clockWords = (ms: number): string => formatDenverTimeOnly(ms).replace(/\s?[AP]M$/i, '')
+
+/** The hours under the bar: its two ends, and whole hours between them, few enough to read. */
+function barTicks(startMs: number, endMs: number): BidDayBarTick[] {
+  const span = endMs - startMs
+  const ticks: BidDayBarTick[] = [{ pct: 0, label: clockWords(startMs) }]
+  const marks = denverHourMarksBetween(startMs, endMs)
+  const step = marks.length <= 4 ? 1 : marks.length <= 8 ? 2 : marks.length <= 12 ? 3 : 4
+  for (const mark of marks) {
+    const pct = ((mark.ms - startMs) / span) * 100
+    // An hour that would sit on top of an end's own time is left out.
+    if (pct < 8 || pct > 92) continue
+    if (step > 1 && (Number.parseInt(mark.label, 10) || 0) % step !== 0) continue
+    ticks.push({ pct, label: clockWords(mark.ms) })
+  }
+  ticks.push({ pct: 100, label: clockWords(endMs) })
+  return ticks
+}
+
+function detailWords(kind: BidDayLabelKind, row: BidDayKeptRow, size: string): string {
+  if (kind === 'added') return 'Added by hand at clock out. The app saw nothing of it.'
+  const tabs = row.tabs.map(bidDayTabLabel).filter(Boolean).slice(0, 2).join(' and ')
+  if (kind === 'opened') return tabs ? `Opened on ${val('tabs', tabs)}. Nothing changed.` : 'Opened. Nothing changed.'
+  const count = val('changes', row.changes === 1 ? '1 change' : `${row.changes} changes`)
+  const first = tabs ? `${count} on ${val('tabs', tabs)}.` : `${count}.`
+  return size ? `${first} In front for about ${val('size', size)}.` : first
+}
+
+const KIND_RANK: Record<BidDayLabelKind, number> = { changed: 0, opened: 1, added: 2 }
+
+function sentenceWords(labels: readonly BidDayLabel[], seen: { known: boolean; seconds: number }, lengthMs: number): string {
+  const n = labels.length
+  const count = (kind: BidDayLabelKind) => labels.filter((l) => l.kind === kind).length
+  const kinds = [
+    [count('changed'), 'changed'],
+    [count('opened'), 'opened'],
+    [count('added'), 'added'],
+  ]
+    .filter(([c]) => (c as number) > 0)
+    .map(([c, word]) => `${val(word as string, String(c))} ${word}`)
+    .join(', ')
+  const head = `${val('bids', n === 1 ? '1 bid' : `${n} bids`)}. ${kinds}.`
+  if (!(seen.seconds > 0)) return `${head} The app saw none of it in Bids.`
+  if (!seen.known) return `${head} Seen in Bids for about ${val('seen', bidDaySeenWords(seen.seconds))} that day.`
+  return `${head} Seen in Bids for ${val('seen', bidDaySeenWords(seen.seconds))} of ${sessionLengthWords(lengthMs)}.`
+}
+
+/**
+ * One person's day as labels, a session at a time. A bid shows on each session it was seen in, with the time seen
+ * there. A bid with no block inside any session, one added by hand or one kept before the stretches were saved, shows
+ * on the day's last session. A session with no bid has no entry, and its row draws as it always has.
+ */
+export function buildSessionBidLabels(input: {
+  rows: readonly BidDayKeptRow[]
+  sessions: readonly BidDaySessionSpan[]
+  nowMs: number
+  nameOf: (bidId: string) => BidLabelName
+}): Map<string, SessionBidLabels> {
+  const out = new Map<string, SessionBidLabels>()
+  const byBid = new Map<string, BidDayKeptRow>()
+  for (const r of input.rows) if (r.bidId && r.state === 'kept') byBid.set(r.bidId, r)
+  const sessions = input.sessions
+    .filter((s) => Number.isFinite(s.inMs))
+    .map((s) => {
+      const end = s.outMs != null && Number.isFinite(s.outMs) ? s.outMs : input.nowMs
+      return { id: s.id, inMs: s.inMs, endMs: end > s.inMs ? end : s.inMs + 60_000 }
+    })
+    .sort((a, b) => a.inMs - b.inMs || a.id.localeCompare(b.id))
+  if (byBid.size === 0 || sessions.length === 0) return out
+
+  // The day's order gives a bid its colour: as each first shows in the day, then the ones never seen.
+  const firstSeen = (r: BidDayKeptRow): number => {
+    const starts = (r.seen ?? []).filter((p) => p[1] > 0).map((p) => p[0])
+    return starts.length ? Math.min(...starts) : Number.POSITIVE_INFINITY
+  }
+  const dayOrder = [...byBid.values()].sort(
+    (a, b) => firstSeen(a) - firstSeen(b) || (a.source === b.source ? 0 : a.source === 'app' ? -1 : 1) || a.bidId.localeCompare(b.bidId),
+  )
+  const colorOf = new Map<string, string>()
+  dayOrder.forEach((r, i) => colorOf.set(r.bidId, BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0]))
+  const known = dayOrder.some((r) => r.seen != null)
+
+  // Every five minutes of the day that holds a bid, with what each bid was seen for in it, in the day's order.
+  const buckets = new Map<number, Array<{ bidId: string; ms: number }>>()
+  for (const r of dayOrder) {
+    for (const [at, seconds] of r.seen ?? []) {
+      if (!Number.isFinite(at) || !(seconds > 0)) continue
+      const bucket = Math.floor(at / BUCKET_MS) * BUCKET_MS
+      const list = buckets.get(bucket) ?? []
+      const mine = list.find((x) => x.bidId === r.bidId)
+      if (mine) mine.ms = Math.min(BUCKET_MS, mine.ms + seconds * 1000)
+      else list.push({ bidId: r.bidId, ms: Math.min(BUCKET_MS, seconds * 1000) })
+      buckets.set(bucket, list)
+    }
+  }
+  const bucketStarts = [...buckets.keys()].sort((a, b) => a - b)
+
+  type Laid = { bidId: string; from: number; to: number }
+  const laidBySession = new Map<string, Laid[]>()
+  const secondsBySession = new Map<string, Map<string, number>>()
+  const placed = new Set<string>()
+  for (const s of sessions) {
+    const laid: Laid[] = []
+    const seconds = new Map<string, number>()
+    for (const bucket of bucketStarts) {
+      const from = Math.max(bucket, s.inMs)
+      const room = Math.min(bucket + BUCKET_MS, s.endMs) - from
+      if (!(room > 0)) continue
+      const items = buckets.get(bucket) ?? []
+      const want = items.reduce((sum, x) => sum + x.ms, 0)
+      const scale = want > room ? room / want : 1
+      let cursor = from
+      for (const x of items) {
+        const width = x.ms * scale
+        if (!(width > 0)) continue
+        const last = laid[laid.length - 1]
+        if (last && last.bidId === x.bidId && Math.abs(last.to - cursor) < 1) last.to = cursor + width
+        else laid.push({ bidId: x.bidId, from: cursor, to: cursor + width })
+        seconds.set(x.bidId, (seconds.get(x.bidId) ?? 0) + width / 1000)
+        placed.add(x.bidId)
+        cursor += width
+      }
+    }
+    laidBySession.set(s.id, laid)
+    secondsBySession.set(s.id, seconds)
+  }
+
+  const lastSession = sessions[sessions.length - 1]
+  for (const s of sessions) {
+    const seconds = secondsBySession.get(s.id) ?? new Map<string, number>()
+    const here = dayOrder.filter((r) => seconds.has(r.bidId) || (s === lastSession && !placed.has(r.bidId)))
+    if (here.length === 0) continue
+    const labels: BidDayLabel[] = here.map((r) => {
+      const kind: BidDayLabelKind = r.source === 'person' ? 'added' : r.changes > 0 ? 'changed' : 'opened'
+      const sec = seconds.get(r.bidId) ?? (kind === 'added' ? 0 : Math.max(0, r.seenSeconds ?? 0))
+      const size = bidDayLabelSize(sec)
+      const name = input.nameOf(r.bidId)
+      return {
+        bidId: r.bidId,
+        number: name.number,
+        name: name.name,
+        jobLabel: name.jobLabel ?? null,
+        kind,
+        did: bidDayDidWord(kind, r.tabs),
+        size,
+        color: colorOf.get(r.bidId) ?? BID_DAY_COLORS[0],
+        seconds: sec,
+        detail: detailWords(kind, r, size),
+      }
+    })
+    labels.sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || b.seconds - a.seconds || a.number.localeCompare(b.number) || a.bidId.localeCompare(b.bidId))
+
+    const lengthMs = s.endMs - s.inMs
+    const laid = laidBySession.get(s.id) ?? []
+    const blockSeconds = laid.reduce((sum, b) => sum + (b.to - b.from) / 1000, 0)
+    // With no stretch kept, the day's rough seconds stand in, and never for more than the session.
+    const seenSeconds = known ? blockSeconds : Math.min(lengthMs / 1000, labels.reduce((sum, l) => sum + l.seconds, 0))
+    const changed = new Set(labels.filter((l) => l.kind === 'changed').map((l) => l.bidId))
+    const titleOf = new Map(labels.map((l) => [l.bidId, `${l.number} · ${l.name}`]))
+    const bar: BidDayBar | null = known
+      ? {
+          startMs: s.inMs,
+          endMs: s.endMs,
+          blocks: laid.map((b) => ({
+            bidId: b.bidId,
+            leftPct: ((b.from - s.inMs) / lengthMs) * 100,
+            widthPct: ((b.to - b.from) / lengthMs) * 100,
+            color: colorOf.get(b.bidId) ?? BID_DAY_COLORS[0],
+            changed: changed.has(b.bidId),
+            title: titleOf.get(b.bidId) ?? '',
+          })),
+          ticks: barTicks(s.inMs, s.endMs),
+        }
+      : null
+    out.set(s.id, { sessionId: s.id, labels, sentence: sentenceWords(labels, { known, seconds: seenSeconds }, lengthMs), bar, seenSeconds })
+  }
+  return out
+}
+
+/** How many labels a session shows before the press that opens the rest. */
+export const LABELS_SHOWN = 3
+
+/** The press that opens the rest, and the one that folds them: 'All 9 bids', 'Fewer'. '' when all already show. */
+export function bidDayMoreLabel(total: number, open: boolean): string {
+  if (!(total > LABELS_SHOWN)) return ''
+  return open ? 'Fewer' : `All ${total} bids`
+}
+
+const LIST_SIZE = String.raw`\d+(?:\.5)? (?:minute|minutes|hour|hours)`
+const LIST_REST = new RegExp(String.raw`^(?: \([^)]+\))?(?:: ${LIST_SIZE}(?:, .+)?)?$`)
+const LIST_LINE_RENAMED = new RegExp(String.raw`^.+ · .+: ${LIST_SIZE}(?:, .+)?$`)
+
+/**
+ * The part of a session's note the clock-out list did not write. Until this card the list was written into the note,
+ * one line a kept bid ('BP905 · Ridgeway Clinic (J1007): 5 minutes, Pricing'), with what the person typed after it.
+ * A session whose day has kept rows draws those rows as labels, so its note shows only the typed part: the lines
+ * from the top that name a bid of the list, or read as a line of the list for a bid renamed since, are left out.
+ * Ask it only for a session with kept rows. Nothing in the database is rewritten.
+ */
+export function bidDayTypedNote(note: string | null | undefined, listNames: readonly string[]): string {
+  const lines = (note ?? '').split('\n')
+  const names = listNames.map((n) => n.trim()).filter(Boolean)
+  let i = 0
+  for (; i < lines.length; i++) {
+    const line = (lines[i] ?? '').trim()
+    const named = names.some((n) => line.startsWith(n) && LIST_REST.test(line.slice(n.length)))
+    if (!named && !LIST_LINE_RENAMED.test(line)) break
+  }
+  return lines.slice(i).join('\n').trim()
+}
