@@ -8,8 +8,8 @@ import * as kernel from '../../scripts/lib/builtPage.mjs'
 
 /**
  * scripts/lib/builtPage.mjs holds what a built page must pass before it is deployed (punch list #480, step 2).
- * These pin each refusal on a made-up page, the script's exit on a made-up folder, and that deploy.yml runs the
- * script and no copy of the rules.
+ * These pin each refusal on a made-up page, the script's exit on a made-up folder, that deploy.yml runs the
+ * script and no copy of the rules, and that ci.yml builds the page and runs the script in the merge queue (step 3).
  */
 type Refusal = { code: string; words: string }
 const k = kernel as {
@@ -158,5 +158,40 @@ describe('deploy.yml', () => {
   it('keeps no copy of the rules in shell', () => {
     expect(deploy).not.toContain('grep -q "main.tsx"')
     expect(deploy).not.toContain('dist/.nojekyll')
+  })
+})
+
+describe('ci.yml', () => {
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+  const from = ci.indexOf('\n  build:\n')
+  const to = ci.indexOf('\n  checks:\n')
+  const job = ci.slice(from, to)
+
+  it('has a build job before the gate, in the merge queue alone', () => {
+    expect(from).toBeGreaterThan(-1)
+    expect(to).toBeGreaterThan(from)
+    expect(job).toContain("\n    if: github.event_name == 'merge_group'\n")
+  })
+
+  it('builds with the vite command of package.json, the half of `npm run build` after the typecheck', () => {
+    const [typecheck, vite] = pkg.scripts.build.split(' && ')
+    expect(typecheck).toBe('node scripts/tsc-build.mjs')
+    expect(vite).toContain('vite.js build')
+    expect(job).toContain(`\n        run: ${vite}\n`)
+  })
+
+  it('checks the built page with the deploy\'s own script, after the build', () => {
+    const build = job.indexOf('vite.js build')
+    const check = job.indexOf('\n        run: node scripts/check-built-page.mjs dist\n')
+    expect(check).toBeGreaterThan(build)
+  })
+
+  it('lets the gate take a skipped build on a pull request and nowhere else', () => {
+    const gate = ci.slice(to)
+    expect(gate).toContain('needs: [static, test, build]')
+    expect(gate).toContain("(needs.build.result == 'success' || (github.event_name == 'pull_request' && needs.build.result == 'skipped'))")
+    // The one mention of a skipped leg: no other leg may pass by being skipped.
+    expect(gate.split("== 'skipped'")).toHaveLength(2)
   })
 })
