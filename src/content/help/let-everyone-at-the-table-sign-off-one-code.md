@@ -89,7 +89,7 @@ A text is in the list in grey. It cannot be picked while the company's texts are
 
 Someone may sign after you close the window. Someone may start a paper and not finish.
 
-Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed.
+Your Dashboard then shows one line under **Needs you**, with the kicker **Signing code**. It says how many signed after you closed the code. It also says how many started and have not signed. The number on the line counts everyone in both groups.
 
 Press **Open Agreements** on the line to see each paper.
 
