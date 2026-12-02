@@ -2,7 +2,7 @@
 name: "Bids: a robot bids beside the estimator, and she sees its work by checking it"
 number: 468
 group: ready
-status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and two stages · his answer the same day: every estimator tries it first, on test bids · nothing built
+status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and two stages · his answer the same day: every estimator tries it first, on test bids · his question the same day of how a bid shows whether a robot has it and where the robot is, answered here as one line of words and a bar of five · his answer the same day: the line replaces the ring · nothing built
 summary: >
   The owner has decided to change how the robots work on the Bids page. Today a robot bids a job
   alone and blind, and the estimator is offered its results at the end. From now on the robots
@@ -84,6 +84,7 @@ Set beside the decision, four things.
 | 2 · the fixtures, checked | *The Counts step, open* | Two sides: her counts at the left, the robot's at the right with a violet edge. Shut, the robot's side says how many fixtures it found, that she sees them by checking them, and about how long that takes, with one press, *Check the robot's fixtures*. Open, one row a fixture: its name, the robot's count, the sheet it is on, and three answers, *Right*, *Wrong count* with a field for the right one, *Set aside* with its reason. A bar and a line say how many rows are answered. When all are, the line says how many were right, fixed and set aside, the press reads *Take 7 into my count* with the real number, and one line says the robot's score on the step and what it does next. |
 | 2 · the choice | *The estimator chooses, on each bid* | Three presses side by side, each with its name bold and one sentence under it: *Beside me*, *Blind*, *Leave this one to me*. The chosen one has a violet edge. One line under them says what the choice means for the score. |
 | 2 and 3 · where she meets it | section 5 | Six small drawings. The form's choice of three where the tick is. The card's robot mark with a count. The robot's sheet with the step that is ready, its rows, its minutes and its press. The Dashboard's one line with its press. The step's own tab with the robot's line at its head. And the first time's three sentences on the shut side, with *How this works*. The offer's words are the same in all of them. |
+| 3 · the line on a bid | section 6 | Under a dashed rule on the card: a mark, then one line whose first words are bold and say the state, then the fact, then the press where there is one. Under it, for a bid a robot is on, a bar of five parts in the five colours of the key. Six chips over the board, each with its count, the pressed one dark. The key under the board, one line a colour. |
 | 3 · the strip | *A bid's steps, with the robot under each* | One box a step. In each, her own standing first, then the robot's under a dashed rule in violet, in one short sentence: what it did and when, what it waits on, or that no robot does the step. |
 | 5 · what a fix does | section 3 | One line a fix, starting *Learned, on this bid.* A fix made three times is one question, *Asked once, as a rule*, with two presses. |
 | 6 · the score | section 4 | The bid's name with a violet chip, *Bid side by side*. One bar a step with what it measures in words beside it. A line under them that the two kinds of bid are never mixed in one average. |
@@ -142,6 +143,30 @@ A switch a person stays, set by the owner or a dev and on for every estimator, s
 
 Two things were left out on purpose. **A phone:** the check is rows of presses and would work on one, but a bid is worked at a desk, so the desk comes first and a phone shows the line and opens the tab. **A message or a text when a step is ready:** the Dashboard's line and the mark on the card are enough until someone says they missed one.
 
+## How a bid says its robot, and where the robot is
+
+The owner's words on 2026-12-01:
+
+> I think it is important for a user to be able to identify if a robot has picked up a bid or not
+> and if they have what stage they are at, how could I present this?
+
+**The app knows all of it today, and says it in a code.** The Bid Board card has a robot mark (`src/lib/bids/robotRowState.ts`). Its outline is *queued*, solid is *working*, a ring round it fills in seven parts (`robotProgress.ts`), and a lock or a question mark may ride on it. The meaning is in a key a person has to open (`RobotIconKeyModal.tsx`), in a hover, and in the robot's sheet. Nothing on the card says it in words.
+
+**The pick: one line of words on the card, and a bar of five.** Drawn in the mock-up's section 6, with a card for every state.
+
+- **The line answers two things, in order.** Has a robot picked it up? And if so, where is it? It reads as a sentence: *Robot 2 picked it up at 9:02. Plans: reading sheet 12 of 31.*
+- **A bid no robot has is never blank.** It says why and when: *No robot yet. The next round starts in 4 minutes.* Or what stops it, with the press that mends it: *No robot can start. No plans are filed.* A blank is what makes a person wonder whether the robots are running at all.
+- **The bar is the same five steps as everywhere on this card:** Plans, Counts, Takeoff, Pricing, The number. Five colours of part: done and checked by her, done and the robot went on without her check, done and waiting on her check, the robot is on it now, and not reached yet.
+- **What waits on her is said first and in amber:** *Waits on you. Counts: 8 fixtures found at 9:14.* The press is in the line.
+- **Chips over the board count each state and narrow to it:** *Not picked up*, *Robot working*, *Waits on you*, *Done*, *Blind*, *Left to you*. One look says how many bids no robot has, which is the owner's first question asked of the whole board.
+- **It is the same line wherever a bid is drawn:** the Bid Board card, the Working board, the head of the bid's own tabs, and the Robot Board's row. One kernel writes it, as one kernel decides the mark today.
+- **A press on the line opens the robot's sheet,** as a press on the mark does today.
+- **The line takes the ring's place.** Asked on 2026-12-01, *Should the words-and-bar line replace the robot mark's ring, or sit beside it?*, with the answers *Replace the ring* and *Keep both*, the owner answered *Replace the ring*. So the ring of seven and the key that explains it go. A small mark stays at the head of the line, as the drawing has it, since it is what the eye finds first on a card. It no longer carries meaning in its outline or its fill.
+
+Every fact in the line is read already by `robot_progress()`: when the robot took the bid, which robot (`key_label`), when it read, counted and priced, what it says of the inside of a step (*sheet 12 of 31*), and the usual minutes a run takes (`median_minutes`). What is new is the three states this card adds: waiting on her check, gone on without it, and every step checked.
+
+Two other ways were weighed. **Keep the mark and make its ring five parts.** It is the smallest change, and it keeps the code: a ring a few pixels wide cannot say *waits on you*. The owner's answer is the other way. **A column a step on the board, with a tick in each.** A table reads well on a wide screen and not at all on a card or a phone, and the Bid Board is cards.
+
 ## Is this the best we can do?
 
 Five other ways were weighed.
@@ -177,6 +202,7 @@ Four things this card does not claim.
 | `bids.robot_opt_out`, `src/lib/bids/robotLeftToYou.ts`, the robot's status sheet | the one choice a bid has today: a robot, or *Leave this one to me* | step 2: a choice of three, kept on the bid, and fixed once the robot's first step is shown |
 | `src/components/bids/RobotReadinessLine.tsx`, `RobotStatusSheet.tsx`, `src/lib/bids/robotRowState.ts`, `src/lib/needsYouSources.ts` with `src/hooks/useNeedsYouInputs.ts` | the form's robot line, the robot's sheet, the card's mark, and the Dashboard's *Needs you* sources | step 2: the choice on the form and the sheet · step 3: the count on the mark, the step that is ready on the sheet, and one new *Needs you* source |
 | a switch a person, in the app's settings | nothing yet | step 2: who has *Beside me* at all, set by the owner or a dev, on for every estimator, and whether it reaches live bids yet |
+| `src/lib/bids/robotRowState.ts`, `robotProgress.ts`, `RobotIconKeyModal.tsx`, the Bid Board's card and the Robot Board's row (`robotMirror.ts`) | the robot mark and its states, the ring of seven, the key, and where each is drawn | step 3: one kernel that writes the line and the bar of five from the same `robot_progress()` row, read by every place a bid is drawn. The ring of seven and the key go, the owner's answer of 2026-12-01, in the same change that puts the line on the last place a bid is drawn, so no card ever shows both or neither |
 | `robot_fixture_gate` and the RPCs `take_robot_fixtures`, `set_aside_robot_fixtures`, `put_back_robot_fixtures`, `untake_robot_fixtures` (migration `20261030230000_robot_fixtures.sql`) | the fixtures window's gate: open at the seal, shut once sent | step 2: open once the fixtures are written. A migration, alone, before its client |
 | `src/lib/bids/robotFixtures.ts` and the window on `BidsCountsTab.tsx` | the pairing of her rows to the robot's, the buckets, what starts ticked, the words | step 2: every row needs an answer before the rest shows, and a missed row can be added |
 | `src/lib/bids/robotStage.ts` | the bid's seven stops with the robots: plans, read, fixtures, checked, sealed, sent, scored | step 3: a stop a step, each with her standing and the robot's |
@@ -195,7 +221,7 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 1. **Who can read a robot's copy (S).** Read the live policies. If a person can open the copy's rows, close it for everyone but a dev and the robot, before a condition is built on top.
 2. **The choice, and the fixtures at the fixtures, by checking (M).** The switch a person, on for every estimator and for ZZ bids only at first. The three ways on a bid, on its form and on the robot's sheet, with *Beside me* as what a new bid starts on for a person switched on. Then, for a bid beside her: the gate moved, every row answered, a missed row added. The robot is not changed: it still runs to its seal. This alone is the decision in small, and it can be used the day it ships.
-3. **The strip, and the places she meets it (M).** A bid's steps with the robot under each, on the Counts head and the robot's sheet. The count on the card's mark, the Dashboard's line, and the first time's three sentences.
+3. **The line, the strip, and the places she meets it (M).** One line of words and a bar of five on every card, with the chips over the board. A bid's steps with the robot under each, on the Counts head and the robot's sheet. The Dashboard's line, and the first time's three sentences. The line can ship before the robot can pause: until then it has the states of today, in words.
 4. **A run in steps (M).** The robot stops after its fixtures, reads her check, and goes on from it. A seal a step. The wait and what happens when it runs out.
 5. **Takeoff and pricing, checked (M).** The same window for the next two steps, on the comparisons that exist.
 6. **The score a step, and the Audits tab (S).** The scoreboard's new kind, and no audit for a bid checked along the way.

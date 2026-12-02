@@ -73,6 +73,28 @@ tr.done td{background:#faf5ff}
 .rbic i{position:absolute;top:-6px;right:-9px;background:#6d28d9;color:#fff;border-radius:999px;font-size:10px;font-style:normal;font-weight:700;padding:0 5px;line-height:15px}
 .roll{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
 .roll .wh b{display:block}
+.bchips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.bchips button{font:inherit;font-size:12.5px;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:3px 11px;cursor:pointer}
+.bchips button.on{background:#111827;border-color:#111827;color:#fff;font-weight:700}
+.bchips button b{font-weight:700}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.bc{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px}
+.bc .top{display:flex;gap:8px;align-items:baseline}
+.bc .top b{font-size:14px}
+.bc .top span{margin-left:auto;font-size:12px;color:#5b6472;white-space:nowrap}
+.bc .gc{font-size:12.5px;color:#5b6472}
+.bc .rl{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding-top:8px;border-top:1px dashed #e5e7eb;font-size:12.5px}
+.bc .rl .ic{font-size:15px;line-height:1.2}
+.bc .rl b{font-weight:700}
+.bc .rl.wait b{color:#92400e}.bc .rl.none b{color:#4b5563}.bc .rl.on b{color:#5b21b6}
+.seg5{display:inline-flex;gap:3px;vertical-align:middle}
+.seg5 i{display:block;width:26px;height:7px;border-radius:3px;background:#e5e7eb}
+.seg5 i.d{background:#6d28d9}
+.seg5 i.u{background:#fff;border:2px solid #6d28d9}
+.seg5 i.w{background:#f59e0b}
+.seg5 i.n{background:repeating-linear-gradient(90deg,#6d28d9 0 5px,#c4b5fd 5px 10px)}
+.bc .seg5{margin-top:6px}
+.keyrow{display:flex;gap:10px;align-items:center;font-size:13px;margin-top:5px}
 </style>
 </head>
 <body>
@@ -217,6 +239,22 @@ tr.done td{background:#faf5ff}
   <div class="wh"><b>2 · Their new live bids</b><span class="sm">A bid already under way stays as it is. A new one starts <i>Beside me</i>, and is still hers to set <i>Blind</i> or leave to herself.</span></div>
 </div>
 
+<h2>6 · A bid says whether a robot has it, and where the robot is</h2>
+<p>Today the Bid Board card has a robot mark. Its outline means queued, solid means working, a ring round it fills in seven parts, and a lock or a question mark may ride on it. A person has to open a key to read it.</p>
+<p>The pick: the card says it in words, in one line, and draws the same five steps the rest of this card uses. The line answers two things in order. <b>Has a robot picked it up?</b> And if so, <b>where is it?</b></p>
+<div class="note"><b>Press a chip</b> to narrow the board to the bids in that state. Each card below is one state a bid can be in.</div>
+<div class="bchips" id="bchips"></div>
+<div class="board" id="board"></div>
+<div class="wh" style="margin-top:12px">
+  <h3>The five parts of the bar</h3>
+  <div class="keyrow"><span class="seg5"><i class="d"></i></span> Done, and checked by you</div>
+  <div class="keyrow"><span class="seg5"><i class="u"></i></span> Done, and the robot went on without your check</div>
+  <div class="keyrow"><span class="seg5"><i class="w"></i></span> Done, and waiting on your check</div>
+  <div class="keyrow"><span class="seg5"><i class="n"></i></span> The robot is on this step now</div>
+  <div class="keyrow"><span class="seg5"><i></i></span> Not reached yet</div>
+  <p class="sm mu" style="margin:6px 0 0">The parts are always Plans, Counts, Takeoff, Pricing and The number, left to right. A press on the line opens the robot's sheet, as a press on the mark does today.</p>
+</div>
+
 </div></div>
 
 <script>
@@ -281,6 +319,37 @@ tr.done td{background:#faf5ff}
     Array.prototype.forEach.call(document.querySelectorAll('#pick [data-w]'), function (b) { b.addEventListener('click', function () { way = Number(b.getAttribute('data-w')); pick() }) })
   }
   pick()
+})()
+
+;(function () {
+  // A bid says whether a robot has it, and where the robot is. Every bid here is made up.
+  var BIDS = [
+    { g: 'none', n: 'Tarrow Build · retail shell', due: 'due Mon', cls: 'none', ic: '◌', head: 'No robot yet.', line: 'The next round starts in 4 minutes.', seg: '' },
+    { g: 'none', n: 'Bexley Group · clinic', due: 'due Wed', cls: 'wait', ic: '◌', head: 'No robot can start.', line: 'No plans are filed. <u>File the plans</u>', seg: '' },
+    { g: 'work', n: 'Halden Commercial · office', due: 'due Tue', cls: 'on', ic: '🤖', head: 'Robot 2 picked it up at 9:02.', line: 'Plans: reading sheet 12 of 31.', seg: 'n' },
+    { g: 'wait', n: 'Ridgeway · medical office', due: 'due Thu', cls: 'wait', ic: '🤖', head: 'Waits on you.', line: 'Counts: 8 fixtures found at 9:14. <u>Check them to see them</u>', seg: 'dw' },
+    { g: 'work', n: 'Calder & Finch · warehouse', due: 'due Fri', cls: 'on', ic: '🤖', head: 'Takeoff, from your corrected fixtures.', line: 'About 20 minutes left.', seg: 'ddn' },
+    { g: 'work', n: 'Northgate · school wing', due: 'due Fri', cls: 'on', ic: '🤖', head: 'Pricing.', line: 'It went on without your check of Takeoff. <u>Check it now</u>', seg: 'ddun' },
+    { g: 'done', n: 'Juniper Ridge · bank branch', due: 'due today', cls: 'on', ic: '🤖', head: 'Every step checked.', line: 'The robot’s number is open. <u>See it beside yours</u>', seg: 'ddddd' },
+    { g: 'blind', n: 'Sable Creek · restaurant', due: 'due Wed', cls: 'none', ic: '🔒', head: 'Blind. Sealed at 10:40.', line: 'Its number opens once yours has gone out.', seg: '' },
+    { g: 'left', n: 'Orrin & Vale · tenant finish', due: 'due Tue', cls: 'none', ic: '◌', head: 'Left to you.', line: 'No robot is on this bid. <u>Let the robot back in</u>', seg: '' }
+  ]
+  var GROUPS = [['all', 'Every bid'], ['none', 'Not picked up'], ['work', 'Robot working'], ['wait', 'Waits on you'], ['done', 'Done'], ['blind', 'Blind'], ['left', 'Left to you']]
+  var on = 'all'
+  function bar(seg) { var out = ''; for (var i = 0; i < 5; i++) out += '<i class="' + (seg.charAt(i) || '') + '"></i>'; return '<span class="seg5">' + out + '</span>' }
+  function draw() {
+    document.getElementById('bchips').innerHTML = GROUPS.map(function (g) {
+      var n = g[0] === 'all' ? BIDS.length : BIDS.filter(function (b) { return b.g === g[0] }).length
+      return '<button type="button" data-g="' + g[0] + '" class="' + (on === g[0] ? 'on' : '') + '">' + g[1] + ' <b>' + n + '</b></button>'
+    }).join('')
+    document.getElementById('board').innerHTML = BIDS.filter(function (b) { return on === 'all' || b.g === on }).map(function (b) {
+      var steps = b.g === 'work' || b.g === 'wait' || b.g === 'done'
+      return '<div class="bc"><div class="top"><b>' + b.n + '</b><span>' + b.due + '</span></div>' +
+        '<div class="rl ' + b.cls + '"><span class="ic">' + b.ic + '</span><span><b>' + b.head + '</b> ' + b.line + (steps ? '<br>' + bar(b.seg) : '') + '</span></div></div>'
+    }).join('')
+    Array.prototype.forEach.call(document.querySelectorAll('#bchips [data-g]'), function (x) { x.addEventListener('click', function () { on = x.getAttribute('data-g'); draw() }) })
+  }
+  draw()
 })()
 </script>
 </body>
