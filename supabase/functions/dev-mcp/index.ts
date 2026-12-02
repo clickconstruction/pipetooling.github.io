@@ -7,6 +7,7 @@ import { findBid, findCustomer, findJob, findPerson, getBid, getCustomer, getJob
 import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../_shared/appTimeZone.ts'
 import { getPersonFile, resolvePerson } from '../_shared/devMcpPersonFile.ts'
 import { getCaseBrief } from '../_shared/devMcpCaseBrief.ts'
+import { whoamiReply } from '../_shared/devMcpWhoami.ts'
 import { caseArgsForLog, exhibitAppliedWords, exhibitNoOf, exhibitPlanWords, isCaseVerb } from '../_shared/devMcpCase.ts'
 import { engagementArgsForLog, isEngagementVerb } from '../_shared/devMcpEngagement.ts'
 import { decideBody, hrEntryReplacedKinds, keepAsk, keepBody, keptPlanByHashQuery, keptPlanOffQuery, keptPlanOffWords, keptPlanPersonOfArgs, keptPlanVerbOfApply, keptPlanWholeQuery, keptPlanWholeReply, keptPlansInput, keptPlansListQuery, keptPlansListReply, keptWords, notKeptWords, settledWords, staleCandidates, staleSentence, withReplaces, type KeepAsk, type KeptPlanRead } from '../_shared/devMcpKeptPlans.ts'
@@ -147,7 +148,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.137.0'
+const SERVER_VERSION = '0.138.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -156,8 +157,8 @@ const KEEP_NOTE = ' keep: true with words keeps the plan for a yes after the dry
 const TOOLS: McpTool[] = [
   {
     name: 'whoami',
-    description: 'Who this key reads as (name, email, role) and the limits of the door. Call it first: every other verb sees exactly what this person sees in the app.',
-    inputSchema: { type: 'object', properties: {} },
+    description: 'Who this key reads as (name, email, role) and the limits of the door, in a short reply. Call it first: every other verb sees exactly what this person sees in the app. detail: true also names every write verb and every table the door never reads.',
+    inputSchema: { type: 'object', properties: { detail: { type: 'boolean', description: 'true: the whole reply, with every write verb by name, every table never read, and the write rule whole. Left out, the reply counts them.' } } },
   },
   {
     name: 'find_rpc',
@@ -2083,13 +2084,20 @@ async function jobWordsFor(reader: Reader, job: MailFileJobRef): Promise<{ label
 async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, args: Record<string, unknown>, hooks: Hooks = NO_HOOKS): Promise<Outcome> {
   switch (name) {
     case 'whoami':
-      return ok({
-        reads_as: { name: who.name, email: who.email, role: who.role },
-        door: { method: 'GET only — the database runs it in a read-only transaction', row_limit: ROWS_MAX_LIMIT, secrets: 'token / hash / password columns are redacted', never_read: [...DENIED_TABLES] },
-        writes: { verbs: Object.keys(WRITE_VERBS), rule: 'plan_ first (a dry run), then apply_ quoting the plan_hash; apply re-runs the dry run and writes only when it still matches. Each is one dev-gated RPC as you — or, for a set of drawings and a paper on a plan part, the rows the Plans section writes under the same RLS — audited with your name. Never through view_as.' },
-        catalog: { tables_and_views: Object.keys(CATALOG_TABLES).length, rpcs: Object.keys(CATALOG_RPCS).length },
-        server: `pipetooling-dev-mcp ${SERVER_VERSION}`,
-      })
+      return ok(
+        whoamiReply(
+          {
+            who,
+            rowLimit: ROWS_MAX_LIMIT,
+            neverRead: [...DENIED_TABLES],
+            writeVerbs: Object.keys(WRITE_VERBS),
+            tables: Object.keys(CATALOG_TABLES).length,
+            rpcs: Object.keys(CATALOG_RPCS).length,
+            server: `pipetooling-dev-mcp ${SERVER_VERSION}`,
+          },
+          args.detail === true,
+        ),
+      )
 
     case 'find_rpc': {
       const hits = searchNames(Object.keys(CATALOG_RPCS), String(args.text ?? ''))
