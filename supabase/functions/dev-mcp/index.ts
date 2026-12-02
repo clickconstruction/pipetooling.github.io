@@ -8,6 +8,7 @@ import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../
 import { getPersonFile, resolvePerson } from '../_shared/devMcpPersonFile.ts'
 import { getCaseBrief } from '../_shared/devMcpCaseBrief.ts'
 import { whoamiReply } from '../_shared/devMcpWhoami.ts'
+import { withVerbKind } from '../_shared/devMcpVerbKinds.ts'
 import { caseArgsForLog, exhibitAppliedWords, exhibitNoOf, exhibitPlanWords, isCaseVerb } from '../_shared/devMcpCase.ts'
 import { engagementArgsForLog, isEngagementVerb } from '../_shared/devMcpEngagement.ts'
 import { decideBody, hrEntryReplacedKinds, keepAsk, keepBody, keptPlanByHashQuery, keptPlanOffQuery, keptPlanOffWords, keptPlanPersonOfArgs, keptPlanVerbOfApply, keptPlanWholeQuery, keptPlanWholeReply, keptPlansInput, keptPlansListQuery, keptPlansListReply, keptWords, notKeptWords, settledWords, staleCandidates, staleSentence, withReplaces, type KeepAsk, type KeptPlanRead } from '../_shared/devMcpKeptPlans.ts'
@@ -6627,7 +6628,8 @@ serve(mcpHandler({
   name: 'pipetooling-dev-mcp',
   version: SERVER_VERSION,
   instructions: INSTRUCTIONS,
-  tools: TOOLS,
+  // Punch list #478, step 2: each verb says its kind (read, plan or write), so a client need not guess from a name.
+  tools: TOOLS.map(withVerbKind),
   authHeaders: ['x-dev-token'],
   callTool,
 }))
