@@ -41,6 +41,25 @@ export type LienWindowNextStep = {
   button: { label: string; door: LienWindowNextDoor } | null
 }
 
+/**
+ * Where the release step's press lands on the Release of record tab (finding 804). Until v2.9175 the press only picked
+ * the tab, so on a tab already picked it did nothing a person could see. It now lands on the part of the tab the step's
+ * work is on: the county's stamp once a release is saved, the line that says what holds it while money or a check
+ * holds the release, and the print and save presses otherwise.
+ */
+export type LienReleaseTabSpot = 'stamp' | 'money' | 'actions'
+
+export function lienReleaseTabSpot(i: { saved: boolean; held: boolean }): LienReleaseTabSpot {
+  if (i.saved) return 'stamp'
+  return i.held ? 'money' : 'actions'
+}
+
+export const LIEN_RELEASE_TAB_SPOT_SELECTOR: Record<LienReleaseTabSpot, string> = {
+  stamp: '[data-lien-release-stamp]',
+  money: '[data-lien-release-money]',
+  actions: '[data-lien-release-actions]',
+}
+
 export function lienNextStepDaysWords(daysLeft: number | null): string {
   if (daysLeft == null) return ''
   if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`

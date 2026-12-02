@@ -215,6 +215,8 @@ export default function LienInstrumentsModal({
   }, [open])
   // The copy a stop window's card sent the reader to: from the desk as the window opens, or from this window's own stop window.
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
+  // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
+  const [landRelease, setLandRelease] = useState<{ at: number } | null>(null)
   useEffect(() => {
     setLand(open && landOnOpen ? { ...landOnOpen, at: Date.now() } : null)
   }, [open, landOnOpen])
@@ -1292,6 +1294,8 @@ export default function LienInstrumentsModal({
             setActiveTab(nextDoor.tab)
             // The copies' step lands on the half its name says: the print press, or the form at the owner's number.
             if (timeline?.next.kind === 'serve' && job && unservedLien && serveStageNow) setLand({ jobId: job.id, filingId: unservedLien.id, paper: 'affidavit', recipient: 'owner', lack: serveStageNow === 'print' ? 'print' : 'number', at: Date.now() })
+            // The release's step lands on the tab's own work: the print and save presses, what holds them, or the county's stamp.
+            if (nextDoor.tab === 'release_record') setLandRelease({ at: Date.now() })
           } else if (job) onOpenLienDesk?.(job.id, nextDoor.kind)
         }}
         style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', ...(isMobile ? { width: '100%', padding: '9px 14px' } : {}) }}
@@ -2077,6 +2081,7 @@ export default function LienInstrumentsModal({
             affidavitFormUnread={affidavitFormRead.failed}
             noticeMonths={noticeMonths ?? null}
             land={land}
+            landRelease={landRelease}
             headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {
