@@ -8,7 +8,7 @@ const BODY = '<p>Placeholder words about {code_name}. Call {site_contact_name} a
 
 describe('the blanks a plain paper may hold', () => {
   it('is one short list of keys, each a key the database would take, each named once', () => {
-    expect(PLAIN_BLANKS.map((b) => b.key)).toEqual(['company_name', 'signer_name', 'signer_title', 'code_name', 'site_address', 'site_contact_name', 'site_contact_phone', 'base_signed_on'])
+    expect(PLAIN_BLANKS.map((b) => b.key)).toEqual(['company_name', 'outside_paper_goes_to', 'signer_name', 'signer_title', 'code_name', 'site_address', 'site_contact_name', 'site_contact_phone', 'base_signed_on'])
     for (const b of PLAIN_BLANKS) expect(b.key).toMatch(/^[a-z][a-z0-9_]{0,39}$/)
     expect(new Set(PLAIN_BLANKS.map((b) => b.label)).size).toBe(PLAIN_BLANKS.length)
     expect(blankMark('code_name')).toBe('{code_name}')
