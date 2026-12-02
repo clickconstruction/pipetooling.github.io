@@ -103,7 +103,10 @@ export function AgreementsSendPaper({
   onSent,
   startOn = null,
   onOpenLibrary,
+  wide = false,
 }: {
+  /** The press fills its row: the one big press of a phone's header. */
+  wide?: boolean
   onSent: () => void
   /** A paper another door picked. A new object starts the person step on it. */
   startOn?: { documentName: string } | null
@@ -459,7 +462,7 @@ export function AgreementsSendPaper({
 
   return (
     <>
-      <button type="button" style={{ ...(busy === 'open' ? primaryBusy : primary), ...pressFloor }} disabled={busy != null} onClick={() => void open()}>
+      <button type="button" style={{ ...(busy === 'open' ? primaryBusy : primary), ...pressFloor, ...(wide ? { width: '100%' } : null) }} disabled={busy != null} onClick={() => void open()}>
         {busy === 'open' ? 'Opening…' : SEND_A_PAPER_LABEL}
       </button>
       {step?.at === 'paper' ? (

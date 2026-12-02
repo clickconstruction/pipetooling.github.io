@@ -2,7 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
-import { endSigningCode, makeSigningCode, witnessSigningCode, type MakeCodeBody } from '../_shared/signingCodeDesk.ts'
+import { endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode, type MakeCodeBody } from '../_shared/signingCodeDesk.ts'
 import type { SigningCodeAnswer, SigningCodeDeps } from '../_shared/signingCodeOpen.ts'
 import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
 import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
@@ -15,7 +15,10 @@ import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
  *     document_name }`. The token is in `url` and is kept nowhere, so a code is drawn once. With `kind: 'print'`,
  *     `ends_at` and `paper_cap` it makes a code to be printed, with the end and the limit its maker set.
  *   - `end`: `{ code_id }` ends a code the caller showed.
- *   - `witness`: `{ code_id }` keeps the caller as the witness of every signed paper off a code they showed.
+ *   - `witness`: `{ code_id, document_ids? }` keeps the caller as the witness of every signed paper off a code they
+ *     showed, or of the named papers alone (finding 734).
+ *   - `tell`: `{ code_id, tell: { push, email } }` keeps how the caller is told of a signature, on a code they
+ *     showed (step 7). `make` takes the same `tell`, and without one starts on the pick of their last code.
  *
  * It writes with the service role, which no row policy or fence holds, so it says who its caller may be first: signed
  * in, never an archived account, then the four roles that send a paper, never a training account or a digital twin
@@ -52,14 +55,15 @@ serve(async (req) => {
     const archivedRefusal = await refuseArchivedCaller(admin, user.id, corsHeaders)
     if (archivedRefusal) return archivedRefusal
 
-    const body = (await req.json().catch(() => ({}))) as MakeCodeBody & { action?: unknown; code_id?: unknown }
+    const body = (await req.json().catch(() => ({}))) as MakeCodeBody & { action?: unknown; code_id?: unknown; document_ids?: unknown }
     const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
     const fallbackOrigin = Deno.env.get('ESTIMATE_PUBLIC_ORIGIN') ?? 'https://pipetooling.github.io'
 
     if (body.action === 'make') return json(await makeSigningCode(admin, deps, { userId: user.id, body, fallbackOrigin }))
     if (body.action === 'end') return json(await endSigningCode(admin, deps, { userId: user.id, codeId: body.code_id }))
-    if (body.action === 'witness') return json(await witnessSigningCode(admin, deps, { userId: user.id, codeId: body.code_id }))
-    return json({ status: 400, body: { error: 'action must be make, end or witness' } })
+    if (body.action === 'witness') return json(await witnessSigningCode(admin, deps, { userId: user.id, codeId: body.code_id, documentIds: body.document_ids }))
+    if (body.action === 'tell') return json(await tellSigningCode(admin, deps, { userId: user.id, codeId: body.code_id, tell: body.tell }))
+    return json({ status: 400, body: { error: 'action must be make, end, witness or tell' } })
   } catch (e) {
     console.error(e)
     return json({ status: 500, body: { error: 'Internal error' } })

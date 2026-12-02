@@ -7,6 +7,8 @@ where: /documents?tab=agreements
 ---
 The Agreements tab lists every agreement in one place. It holds job contracts, warranties, a GC's own paper, staff and sub agreements, partner agreements and sub work orders. It also holds a paper sent to a customer or a supply house.
 
+On a phone the top of the tab is short. Press **Filters** for the kind, the state and the sort. Press **More** for **Contract library**, **Upload a document**, **Find by address…** and **Find by site…**. One line over the list says what the list shows. Press **Change** beside it to pick again.
+
 The newest is on top. A press opens the window each agreement already has. A paper that waits on a signature can be sent again from its own line. A new paper can be sent from here too.
 
 ## Open the list
@@ -355,7 +357,7 @@ A line may read *email did not go*, with the day the paper was made. The mail se
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
-**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+**Open the PDF** opens a new tab. The tab reads *Opening the PDF…* until the PDF is ready. That can take a few seconds. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
 
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
@@ -491,12 +493,15 @@ Press the name on a line.
 - A voided contract opens as a preview in its own window.
 - A signed staff, sub or partner agreement opens its signed record.
 - One that is still waiting opens People, on Contracts, at that paper. The person's papers are open and that paper's line is marked. Press **Resend** on the line to send it again.
+- A paper only shown as a code reads *link made* there, not *sent*. Its press reads **Send**, since no email has gone yet.
 - A trade company's paper that waits opens People, on Contracts, too. The paper is marked under the company's row. Press **Send for signature** there to send it again.
 - Maybe no one on your People list works at that company. The tab then says so. That paper is kept in GC mode.
 - A work order opens the work order window.
 - A GC project's paper opens the GC page.
 
 A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
+
+Someone may have pressed **I saw them sign** under a signing code. The record then names that person, with the day and the time. It reads like *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*
 
 Press the green job name to open the job.
 
@@ -516,6 +521,24 @@ A person who signs an agreement you emailed gets their signed copy by email. The
 The copy goes to the address the paper was sent to. A paper signed in person, with no address, emails nobody.
 
 An hours statement, a W-9 and a certificate are never emailed.
+
+## Email a signed copy again
+
+Someone who signed off a signing code may have given a mobile number and no email. They got no copy. You can send one from the paper's signed record.
+
+1. Press the name of the signed agreement.
+2. Press **Email the signed copy…** on its signed record.
+3. Read **Email it to**. It opens on the address the paper kept.
+4. To change it, press the address, type another and press **Keep**.
+5. Press **Email the copy**.
+
+The record then says where the copy went. **Copy last emailed** shows the time.
+
+**Mobile they gave** shows the number a person typed on the code's page. Call or text them to ask for an address. The app sends no text.
+
+The email is the one the signer gets at the signature, with the same PDF. Nothing on the paper changes.
+
+Only the office sees the press. An estimator does not.
 
 ## You are told when an outside company signs
 

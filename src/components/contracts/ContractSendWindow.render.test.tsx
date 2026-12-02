@@ -222,6 +222,17 @@ describe('ContractSendWindow', () => {
     expect(foot.contains(await screen.findByRole('alert'))).toBe(true)
   })
 
+  it('draws Send email as tall as the presses beside it: a filled press keeps a clear border of its own (finding 751)', () => {
+    renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)
+    const send = screen.getByRole('button', { name: 'Send email' })
+    // It stood 34 px beside 36: the outlined presses have a 1 px border and it had none.
+    expect(send.style.borderTopWidth).toBe('1px')
+    expect(send.style.borderBottomWidth).toBe('1px')
+    expect(send.style.borderTopColor).toBe('transparent')
+    // The same padding as its neighbours, so the border was the whole difference.
+    for (const name of ['Cancel', 'Show a code to scan', 'Send email']) expect(screen.getByRole('button', { name }).style.padding, name).toBe('0.5rem 1rem')
+  })
+
   it('says under Signer email that a code needs none for someone on file, and only where the code’s press stands (finding 690)', () => {
     const HINT = 'Leave it empty to show a code to someone on file.'
     const first = renderWithProviders(<ContractSendWindow {...base} onClose={() => {}} onSent={() => {}} />)

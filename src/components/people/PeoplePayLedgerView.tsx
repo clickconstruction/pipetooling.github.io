@@ -31,6 +31,10 @@ import {
   type OpenReportState,
 } from '../../lib/people/openReports'
 import type { UnreportedWeekRow } from '../../lib/unreportedPayrollWeeks'
+import { payWeekCounts } from '../../lib/people/payCountingStart'
+import { usePayCountingStart } from '../../hooks/usePayCountingStart'
+import { PayCountingStartNote } from './PayCountingStartLine'
+import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { sumPayStubAdditionalAmounts, type PayStubAdditionalLineRow, type PayStubDeductionRow } from '../../lib/payStubDeductions'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
@@ -155,6 +159,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   const isMobile = useIsMobile()
   const nowYear = new Date().getFullYear()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { start: countFrom } = usePayCountingStart()
   const [offsets, setOffsets] = useState<LedgerOffset[] | null>(null)
   const [stubsLoaded, setStubsLoaded] = useState(false)
   const [rosterFilter, setRosterFilter] = useState<'all' | RosterGroup>('all')
@@ -162,6 +167,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [statementOpen, setStatementOpen] = useState(false)
   const [statementMode, setStatementMode] = useState<'report' | 'date'>('report')
+  const [ledgerPrintOpen, setLedgerPrintOpen] = useState(false)
   const [showSettled, setShowSettled] = useState(false)
   const [kindFilter, setKindFilter] = useState<RowKind | 'all'>('all')
   const [showAll, setShowAll] = useState(false)
@@ -239,10 +245,10 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     for (const row of r.rows) {
       const o = openByKey.get(row.key)
       const l = ledgerByKey.get(row.key)
-      if (o && l) row.caption = openReportsCaption({ rows: o.rows, offsets: o.offs, unreportedCount: unreportedByKey[row.key]?.length ?? 0, stubCount: l.counts.stubs, money: moneyWhole })
+      if (o && l) row.caption = openReportsCaption({ rows: o.rows, offsets: o.offs, unreportedCount: (unreportedByKey[row.key] ?? []).filter((u) => payWeekCounts(u.weekEnd, countFrom)).length, stubCount: l.counts.stubs, money: moneyWhole })
     }
     return r
-  }, [ledgers, openByKey, ledgerByKey, unreportedByKey])
+  }, [ledgers, openByKey, ledgerByKey, unreportedByKey, countFrom])
 
   const selectedKey = searchParams.get('person') ? personKey(searchParams.get('person') ?? '') : null
   const selected: PersonLedger | null = selectedKey ? (ledgerByKey.get(selectedKey) ?? null) : null
@@ -284,7 +290,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   }, [selectedKey, selectedName, loadUnreportedWeeks, unreportedLoaded, onError])
 
   const open = selected ? (openByKey.get(selected.key) ?? { rows: [], offs: [] }) : { rows: [], offs: [] }
-  const unreported = selectedKey ? (unreportedByKey[selectedKey] ?? []) : []
+  // Weeks before the day pay is counted from are not owed (punch list #467): they leave the strip and the settle line.
+  const unreported = (selectedKey ? (unreportedByKey[selectedKey] ?? []) : []).filter((u) => payWeekCounts(u.weekEnd, countFrom))
   const unreportedEstimate = unreported.reduce((s, r) => s + r.estGross, 0)
   const settle = selected ? settleUp({ rows: open.rows, offsets: open.offs, unreportedEstimate, balance: selected.balance }) : null
   const counts = countOpenReports(open.rows)
@@ -360,7 +367,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
       toast('Nothing to move on this week.', 'info')
       return
     }
-    const ok = await confirmDialog({ message: moveOverpaymentWords(plan, weekOf, money), confirmLabel: plan.to ? 'Move it' : 'File a credit' })
+    const ok = await confirmDialog({ message: moveOverpaymentWords(plan, weekOf, money), confirmLabel: plan.to ? 'Move it' : 'File an advance' })
     if (!ok) return
     setBusy(`move:${row.stubId}`)
     try {
@@ -375,7 +382,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         await loadPayStubs()
       } else {
         await loadPayStubs()
-        setOffsetModal({ editing: null, draft: { personName: selected?.name ?? '', type: 'employee_credit', amount: plan.amount.toFixed(2), description: `Overpaid on week of ${weekOf(plan.from)}`, occurredDate: todayYmdInAppTz() } })
+        setOffsetModal({ editing: null, draft: { personName: selected?.name ?? '', type: 'advance', amount: plan.amount.toFixed(2), description: `Overpaid on week of ${weekOf(plan.from)}`, occurredDate: todayYmdInAppTz() } })
       }
     } catch (e) {
       toast(formatErrorMessage(e, 'Could not move the overpayment'), 'error')
@@ -596,7 +603,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         ))}
         {r.state === 'overpaid' ? (
           <li style={{ color: 'var(--text-link)', padding: '0.2rem 0' }}>
-            Paid {money(-r.balance)} past net. {pickableWeeks.some((x) => x.stubId !== r.stubId) ? `Move extra puts it on the week of ${shortDate(pickableWeeks.find((x) => x.stubId !== r.stubId)!.periodStart, nowYear)}.` : 'Nothing is open to move it to — Move extra files it as a credit.'}
+            Paid <MoneyText text={money(-r.balance)} /> past net. {pickableWeeks.some((x) => x.stubId !== r.stubId) ? `Move extra puts it on the week of ${shortDate(pickableWeeks.find((x) => x.stubId !== r.stubId)!.periodStart, nowYear)}.` : 'Nothing is open to move it to. Move extra files it as an advance, which comes off a later report.'}
           </li>
         ) : null}
         {r.state === 'residue' ? <li style={{ color: 'var(--text-muted)', padding: '0.2rem 0' }}><MoneyText text={money(r.balance)} /> short of net, under the residue line — fees or rounding, not debt. Mark settled closes it with a Less line of that amount.</li> : null}
@@ -811,6 +818,13 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         ) : null}
       </div>
 
+      {/* ── The printed ledger (punch list #467): the same postings as a paper, for two dates the office picks ── */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+        <button type="button" onClick={() => setLedgerPrintOpen(true)} style={BTN}>
+          Print ledger…
+        </button>
+      </div>
+
       {/* ── Statement (folded) ── */}
       <button type="button" onClick={() => setStatementOpen((v) => !v)} aria-expanded={statementOpen} style={{ width: '100%', textAlign: 'left', font: 'inherit', fontSize: '0.76rem', color: 'var(--text-muted)', border: '1px dashed var(--border-strong)', background: 'transparent', borderRadius: 8, padding: '0.45rem 0.6rem', marginTop: '0.9rem', cursor: 'pointer' }}>
         {statementOpen ? '▾ Hide the statement' : '▸ Show as a statement'} — every posting dated, for reconciling against the bank
@@ -916,6 +930,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '62ch' }}>
           What we owe each person on payroll, and which reports are still waiting — oldest week first, with what is paid on each. <b>+</b> means we owe them, <b>−</b> means they owe us.
         </p>
+        <PayCountingStartNote start={countFrom} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '300px minmax(0, 1fr)', gap: '0.9rem', alignItems: 'start' }}>
         {isMobile && selected ? null : rosterPanel}
@@ -961,6 +976,9 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
           }}
           showToast={toast}
         />
+      ) : null}
+      {ledgerPrintOpen && selected ? (
+        <PayLedgerPrintWindow personName={selected.name} payStubs={stubsByKey.get(selected.key) ?? []} countFrom={countFrom} onClose={() => setLedgerPrintOpen(false)} />
       ) : null}
     </section>
   )

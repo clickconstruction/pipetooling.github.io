@@ -11,7 +11,7 @@
  * window that finds the address is the one a paper's site is picked in (`PaperSitePicker`): an address a job or a bid
  * already has, never one typed new.
  */
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { addressesOnFile } from '../../lib/addresses/addressesOnFile'
 import { addressScope, type AddressScope } from '../../lib/addresses/byAddress'
@@ -61,14 +61,25 @@ function chipOf(line: GatherLine): Chip | null {
 }
 
 /** The press over the page's lists. It opens the window that finds an address on file. */
-export function FindByAddressPress({ onPick }: { onPick: (site: PaperSite | null) => void }) {
+/**
+ * `hidden` draws no press of its own: on a phone's Agreements tab the press stands under **More**, and that press
+ * opens this picker by raising `openKey`.
+ */
+export function FindByAddressPress({ onPick, hidden = false, openKey = 0 }: { onPick: (site: PaperSite | null) => void; hidden?: boolean; openKey?: number }) {
   const [picking, setPicking] = useState(false)
   const phone = useNarrowViewport640()
+  const lastKey = useRef(openKey)
+  useEffect(() => {
+    if (openKey !== lastKey.current) setPicking(true)
+    lastKey.current = openKey
+  }, [openKey])
   return (
-    <div style={{ marginBottom: '0.75rem' }}>
-      <button type="button" data-testid="documents-find-by-address" style={{ ...documentsQuietButton, ...paperPressFloor(phone) }} onClick={() => setPicking(true)}>
-        {FIND_BY_ADDRESS_WORDS.find}
-      </button>
+    <div style={hidden ? undefined : { marginBottom: '0.75rem' }}>
+      {hidden ? null : (
+        <button type="button" data-testid="documents-find-by-address" style={{ ...documentsQuietButton, ...paperPressFloor(phone) }} onClick={() => setPicking(true)}>
+          {FIND_BY_ADDRESS_WORDS.find}
+        </button>
+      )}
       {picking ? (
         <PaperSitePicker
           busy={false}
