@@ -7351,6 +7351,7 @@ Since v2.9100 that press names the person when one signed paper waits for it, **
 Since v2.9124 each signed line that nobody has marked carries its own press, **I saw them sign**, which marks that one paper, and **I saw these N sign** stays under the list once two or more wait (`witnessListPress`, finding 734).
 Since v2.9138 a line of that list keeps the name typed on the code's page when the paper is signed and adds *signed as …* when the signature's name differs, where it changed to the signature's name (`codeLineSignedAsWords`, finding 743).
 A signing code ends when its window closes, at **End the code** or after one hour, and everyone who already typed in keeps a signing link of their own.
+Since v2.9171 (finding 798) the window's end is signed by the code's maker, so a **View as** that changes who the tab is still ends the code (`makers` in [`signingCodeIo.ts`](../src/lib/contracts/signingCodeIo.ts)).
 Since v2.9116 (step 7) the window's **Tell me** line is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only, kept on the code's own row (`signing_codes.tell`, [`signingCodeTell.ts`](../supabase/functions/_shared/signingCodeTell.ts)).
 A new signing code opens on the pick of the code that person showed last, a push that finds no device is replaced by the email, and a text is drawn grey and is not sent.
 A paper off no code, a link made by hand, is still told by push and by email both.
