@@ -18,8 +18,9 @@
       // answered 404 and stayed white, with no words and no code running to mend it. This is here, in the
       // page itself, because it is the only code such a page has. It hears the failed file, says so in words,
       // and loads the page again from the network: at once, then after a wait that grows, four tries in three
-      // minutes, then words and a press. `src/lib/entryLoadGuard.ts` holds the same keys and words, and
-      // `src/main.tsx` tells it when the app's own code has run, after which a lost file is the app's to mend.
+      // minutes, then words and a press. `src/lib/entryLoadGuard.ts` holds the same keys and words, and the
+      // app's entry script tells it when the app's own code has run, after which a lost file is the app's to
+      // mend. This comment never names that entry file: the deploy refuses a built page that still names it.
       ;(function () {
         var TRIES_KEY = 'pipetooling-entry-load-tries'
         var RESTORE_KEY = 'pipetooling-hard-reload-restore'
