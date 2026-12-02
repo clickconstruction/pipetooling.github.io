@@ -4516,7 +4516,9 @@ On Job Mode the clock bar is mounted out of sight, so since v2.9203 the card dra
 There **Break** is a quiet press beside the quiet Clock out at a desk and a small press before Clock out on the phone's bar, and it is not offered on the way to a job (`jobModeBreakOffered`).
 On a break the card draws the bar's own row in a band under its header (`JobModeOnBreak`), and on a phone **Back to work** is the bar's small row.
 A phone bar that would hold six presses keeps its two rows, since six do not fit one row at 375 px (`ONE_ROW_MOST`).
-The card check, the review and the day's bids come once, at the Clock Out that ends the day.
+The card check and the review come once, at the Clock Out that ends the day.
+A day that ends on a break has no review, so since v2.9217 **Done for the day** ends the break and then offers the day's bids in a window, **Your bids today**, where a clock out would have drawn them (`lib/clock/doneForTheDay.ts`, `components/clock/DoneForTheDayBidDay.tsx`).
+The window keeps the list with **Keep my list** through `save_my_bid_day`, and it can be closed without keeping: the day is ended either way.
 
 **Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx` · the door `lib/clock/clockBreakDoor.ts`, `contexts/ClockBreakDoorContext.tsx` · Job Mode `lib/jobMode/pressBar.ts`, `components/jobMode/JobModeOnBreak.tsx`
 
