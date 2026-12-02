@@ -148,7 +148,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.138.0'
+const SERVER_VERSION = '0.139.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -239,8 +239,16 @@ const TOOLS: McpTool[] = [
   },
   {
     name: 'get_bid',
-    description: "One bid's stored facts: the row, count rows, pricing assignments, versions, sends, the submission ledger and the account strip. Since v2.6990 `totals` is the Pricing grid's revenue total, to the cent, through the tab's own kernel (scenarioPricingRows): the pricing the tab opens on (its ★ on the active version, else its own copy, else the shared book it falls back on), the count rows priced and not, and the margin the tab last stamped. Cost and margin stay the tab's to compute. `bid` is an id, or text that matches exactly one bid.",
-    inputSchema: { type: 'object', properties: { bid: { type: 'string', description: "Bid id, or a number like 'b482'" } }, required: ['bid'] },
+    description: "One bid's stored facts, short first (0.139.0, punch list #484): the row, the header, the totals, the versions and the account strip whole, and a count of each long list (count_rows, pricing_assignments, sends, submission_ledger). parts: ['count_rows'] answers the lists named whole, and detail: true answers every list, as the reply was. Since v2.6990 `totals` is the Pricing grid's revenue total, to the cent, through the tab's own kernel (scenarioPricingRows): the pricing the tab opens on (its ★ on the active version, else its own copy, else the shared book it falls back on), the count rows priced and not, and the margin the tab last stamped. Cost and margin stay the tab's to compute. `bid` is an id, or text that matches exactly one bid.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        bid: { type: 'string', description: "Bid id, or a number like 'b482'" },
+        parts: { type: 'array', items: { type: 'string', enum: ['count_rows', 'pricing_assignments', 'sends', 'submission_ledger'] }, description: 'The long lists to answer whole. Left out, each is its count of rows.' },
+        detail: { type: 'boolean', description: 'true: every list whole, as the reply was before 0.139.0.' },
+      },
+      required: ['bid'],
+    },
   },
   {
     name: 'get_submittals',
@@ -2159,7 +2167,7 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
     case 'get_customer':
       return composite(await getCustomer(readerAs(await jwt()), String(args.customer ?? ''), todayYmdInAppTz()), 'customers')
     case 'get_bid':
-      return composite(await getBid(readerAs(await jwt()), String(args.bid ?? '')), 'bids')
+      return composite(await getBid(readerAs(await jwt()), String(args.bid ?? ''), { detail: args.detail === true, parts: Array.isArray(args.parts) ? args.parts.map(String) : undefined }), 'bids')
     case 'find_task':
       // v2.7584: Checklist tasks by their words or their person, read as whoever asks (devMcpTasks.ts).
       return composite(await findTask(readerAs(await jwt()), { text: typeof args.text === 'string' ? args.text : '', for: typeof args.for === 'string' ? args.for : '' }), 'checklist_items')

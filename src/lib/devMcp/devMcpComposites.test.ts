@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_ROWS_MAX, findBid, findCustomer, findJob, findPerson, getBid, getCustomer, getJob, getOnSite, jobNumberOf, onSiteBoxCode, readAllRows, readOnSiteMovements, type Reader, type Row, type RowsQuery } from '../../../supabase/functions/_shared/devMcpComposites'
+import { ALL_ROWS_MAX, BID_LISTS, BID_MORE, bidPartsRefusal, shortBidReply, findBid, findCustomer, findJob, findPerson, getBid, getCustomer, getJob, getOnSite, jobNumberOf, onSiteBoxCode, readAllRows, readOnSiteMovements, type Reader, type Row, type RowsQuery } from '../../../supabase/functions/_shared/devMcpComposites'
 import { boxCode } from '../materials/labels'
 import { ADD_COUNT_NOTE, boxCountDue, containerLines, lastCountedAt, linesOf, type Movement } from '../materials/onSite'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
@@ -443,5 +443,61 @@ describe('get_job and get_customer on a job an in-kind deal pays (punch list #30
     const out = (await getCustomer(catalogReader({ rows: { ...base, jobs_ledger: [jobRow({ in_kind_arrangement_id: 'deal-1' })] } }), CUSTOMER, '2026-09-20')) as Record<string, unknown>
     expect(noErrors(out)).toEqual([])
     expect((out.money as { stats: Row }).stats).toMatchObject({ openBalance: 1000, scheduledInKind: 1000, aging: { count90: 0, sum90: 0 } })
+  })
+})
+
+describe('get_bid, short first (punch list #484, mend 2)', () => {
+  const whole = {
+    bid: { label: 'B482', id: 'b1', project_name: 'ZZ Test Ridgeway Clinic' },
+    header: [{ id: 'b1' }],
+    totals: { priced_revenue_usd: 1200 },
+    count_rows: Array.from({ length: 120 }, (_, i) => ({ id: `c${i}`, fixture: `ZZ Test fixture ${i}`, count: i })),
+    pricing_assignments: [{ id: 'p1' }, { id: 'p2' }],
+    versions: [{ id: 'v1' }],
+    sends: [],
+    submission_ledger: { error: 'the ledger could not be read' },
+    account_strip: [{ bid_id: 'b1' }],
+  }
+
+  it('counts each long list and keeps the bid, its header, totals, versions and strip whole', () => {
+    const short = shortBidReply(whole)
+    expect(short.bid).toBe(whole.bid)
+    expect(short.header).toBe(whole.header)
+    expect(short.totals).toBe(whole.totals)
+    expect(short.versions).toBe(whole.versions)
+    expect(short.account_strip).toBe(whole.account_strip)
+    expect(short.count_rows).toEqual({ rows: 120 })
+    expect(short.pricing_assignments).toEqual({ rows: 2 })
+    expect(short.sends).toEqual({ rows: 0 })
+    expect(short.more).toBe(BID_MORE)
+    expect(JSON.stringify(short).length).toBeLessThan(JSON.stringify(whole).length / 5)
+  })
+
+  it('keeps the reason of a list that could not be read', () => {
+    expect(shortBidReply(whole).submission_ledger).toEqual({ error: 'the ledger could not be read' })
+  })
+
+  it('answers the lists asked for whole, and counts the rest', () => {
+    const some = shortBidReply(whole, { parts: ['count_rows'] })
+    expect(some.count_rows).toBe(whole.count_rows)
+    expect(some.pricing_assignments).toEqual({ rows: 2 })
+    expect(some.more).toBe(BID_MORE)
+  })
+
+  it('answers the whole reply on detail, as it was', () => {
+    expect(shortBidReply(whole, { detail: true })).toBe(whole)
+    const all = shortBidReply(whole, { parts: [...BID_LISTS] })
+    expect(all.count_rows).toBe(whole.count_rows)
+    expect(all.more).toBeUndefined()
+  })
+
+  it('refuses a part the bid read does not have, before it reads', async () => {
+    expect(bidPartsRefusal({ parts: ['count_rows'] })).toBeNull()
+    expect(bidPartsRefusal({})).toBeNull()
+    expect(bidPartsRefusal({ parts: ['photos'] })).toBe('No part "photos" on a bid: the parts are count_rows, pricing_assignments, sends, submission_ledger.')
+    const asked: string[] = []
+    const reader = { rows: async (t: string) => (asked.push(t), []), rpc: async (n: string) => (asked.push(n), []) } as unknown as Reader
+    expect(await getBid(reader, 'b482', { parts: ['photos'] })).toEqual({ refused: expect.stringContaining('No part "photos"') })
+    expect(asked).toEqual([])
   })
 })

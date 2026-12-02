@@ -401,7 +401,40 @@ export async function getCustomer(reader: Reader, ref: string, todayYmd: string)
 // get_bid — the Bid window's stored facts
 // ---------------------------------------------------------------------------
 
-export async function getBid(reader: Reader, ref: string) {
+/**
+ * The bid read's long lists (punch list #484, mend 2). One bid's reply was read at 31,205 characters, nearly all of
+ * it these four lists. The short reply counts each and keeps the bid's row, its header, its totals, its versions and
+ * its account strip. `parts` answers the lists named, whole; `detail: true` answers every list, as the reply was.
+ */
+export const BID_LISTS = ['count_rows', 'pricing_assignments', 'sends', 'submission_ledger'] as const
+export type BidReadOpts = { detail?: boolean; parts?: readonly string[] }
+export const BID_MORE = `get_bid { bid, parts: ['count_rows'] } answers a list whole (${BID_LISTS.join(', ')}); detail: true answers every list.`
+
+/** A part asked for that the bid read does not have, in words, or null. */
+export function bidPartsRefusal(opts: BidReadOpts): string | null {
+  const unknown = (opts.parts ?? []).filter((p) => !(BID_LISTS as readonly string[]).includes(p))
+  return unknown.length === 0 ? null : `No part ${unknown.map((p) => `"${p}"`).join(', ')} on a bid: the parts are ${BID_LISTS.join(', ')}.`
+}
+
+/** The short reply: each long list not asked for is its count, and `more` names the call that answers it whole. */
+export function shortBidReply(whole: Record<string, unknown>, opts: BidReadOpts = {}): Record<string, unknown> {
+  if (opts.detail === true) return whole
+  const asked = new Set(opts.parts ?? [])
+  const out: Record<string, unknown> = { ...whole }
+  let counted = false
+  for (const list of BID_LISTS) {
+    const rows = whole[list]
+    // A list that could not be read keeps its reason, and a list asked for is answered whole.
+    if (asked.has(list) || !Array.isArray(rows)) continue
+    out[list] = { rows: rows.length }
+    counted = true
+  }
+  return counted ? { ...out, more: BID_MORE } : out
+}
+
+export async function getBid(reader: Reader, ref: string, opts: BidReadOpts = {}) {
+  const partsRefusal = bidPartsRefusal(opts)
+  if (partsRefusal) return { refused: partsRefusal }
   const resolved = await resolve(ref, () => findBid(reader, ref) as Promise<{ matches: Row[] }>, 'bid')
   if ('refused' in resolved) return resolved
   const id = resolved.id
@@ -425,17 +458,20 @@ export async function getBid(reader: Reader, ref: string) {
     part(() => bidPricedTotal(reader, bid as unknown as BidForPricing)),
   ])
 
-  return {
-    bid: { label: bidLabel(bid, failed(prefixes) ? {} : prefixes), ...bid },
-    header,
-    totals: priced,
-    count_rows: countRows,
-    pricing_assignments: assignments,
-    versions,
-    sends,
-    submission_ledger: ledger,
-    account_strip: strip,
-  }
+  return shortBidReply(
+    {
+      bid: { label: bidLabel(bid, failed(prefixes) ? {} : prefixes), ...bid },
+      header,
+      totals: priced,
+      count_rows: countRows,
+      pricing_assignments: assignments,
+      versions,
+      sends,
+      submission_ledger: ledger,
+      account_strip: strip,
+    },
+    opts,
+  )
 }
 
 // ---------------------------------------------------------------------------
