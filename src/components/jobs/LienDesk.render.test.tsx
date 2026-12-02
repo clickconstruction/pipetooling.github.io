@@ -1858,6 +1858,23 @@ describe('LienDesk', () => {
     expect(pressOf('affidavit:paid')).toBeNull()
   })
 
+  it('the line under Lien released has Show all › while older releases are left off, and its press asks the page (v2.9159)', async () => {
+    const onToggleReleasedAll = vi.fn()
+    const liens: LienFlow = { inPlace: [], paid: [], released: [{ affidavitId: 'a41', jobId: '41', jobNumber: 'P41', bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: '', open: 0 }], lapsed: [], releasedOlder: 3, inPlaceFoot: '', releasedFoot: 'The last 90 days · 3 older on Payoffs', releasedDoor: 'Show all ›', toRelease: 0, copiesToMail: 0 }
+    const doorOf = () => document.querySelector('[data-lien-board-bin-foot-door="affidavit:released"]') as HTMLButtonElement | null
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onToggleReleasedAll={onToggleReleasedAll} />)
+    await settle()
+    expect(doorOf()!.textContent).toBe('Show all ›')
+    fireEvent.click(doorOf()!)
+    expect(onToggleReleasedAll).toHaveBeenCalledTimes(1)
+    desk.unmount()
+    // A desk handed no way to ask draws the line with no door.
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    expect(document.querySelector('[data-lien-board-bin-foot="affidavit:released"]')!.textContent).toBe('The last 90 days · 3 older on Payoffs')
+    expect(doorOf()).toBeNull()
+  })
+
   it('a chip is a zoom (v2.7333): each destination kind opens its own door, and the job number on a To do row and a By paper row is the same press', async () => {
     const onOpenLienInstruments = vi.fn()
     const onZoomAddress = vi.fn()

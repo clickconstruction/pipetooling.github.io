@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, paidLienNote, suitDayWords } from './lienInPlace'
+import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, paidLienNote, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -59,6 +59,31 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     expect(f.releasedFoot).toBe('The last 90 days · 2 older on Payoffs')
     expect(flow([row('1075', 'done', { recordedYmd: '2026-11-18' })]).releasedFoot).toBe('The last 90 days')
     expect(flow([]).releasedFoot).toBe('')
+  })
+
+  it('Show all lists every released lien, the older ones too, and the line offers the way back (v2.9159)', () => {
+    const rows = [row('1075', 'done', { recordedYmd: '2026-11-18', copiesOwed: true }), row('1088', 'done', { recordedYmd: '2026-09-02' }), row('1001', 'done', { recordedYmd: '2026-09-01' }), row('1002', 'done', { recordedYmd: '2025-03-01', copiesOwed: true })]
+    const last = flow(rows)
+    expect([last.releasedAll, last.releasedDoor]).toEqual([false, LIEN_RELEASED_DOOR_WORDS.all])
+    expect(LIEN_RELEASED_DOOR_WORDS).toEqual({ all: 'Show all ›', last: 'The last 90 days ›' })
+    const all = lienFlowOf(rows, { todayYmd: TODAY, filingDeadline: (jobId) => DEADLINES[jobId], keepAll: true })
+    expect(all.released.map((l) => [l.jobId, l.note])).toEqual([['1001', ''], ['1002', 'copy to mail'], ['1075', 'copy to mail'], ['1088', '']])
+    // The count of older ones is still made, so the line can say how many the door added.
+    expect(all.releasedOlder).toBe(2)
+    expect(all.releasedFoot).toBe('Every released lien · 2 older than 90 days')
+    expect([all.releasedAll, all.releasedDoor]).toEqual([true, LIEN_RELEASED_DOOR_WORDS.last])
+    // An older release whose copy has not gone out counts on the press once it is listed.
+    expect([last.copiesToMail, all.copiesToMail]).toEqual([1, 2])
+  })
+
+  it('the line has no door while no released lien is older than the ninety days, whichever way it is asked', () => {
+    const rows = [row('1075', 'done', { recordedYmd: '2026-11-18' })]
+    expect(flow(rows).releasedDoor).toBe('')
+    const all = lienFlowOf(rows, { todayYmd: TODAY, filingDeadline: () => null, keepAll: true })
+    expect([all.releasedDoor, all.releasedFoot]).toEqual(['', 'The last 90 days'])
+    // Only older ones: the bin is empty and its line still offers them.
+    const old = flow([row('1002', 'done', { recordedYmd: '2025-03-01' })])
+    expect([old.released.length, old.releasedFoot, old.releasedDoor]).toEqual([0, 'The last 90 days · 1 older on Payoffs', 'Show all ›'])
   })
 
   it('a job with two filed liens is one chip a bin, the sooner day kept', () => {
