@@ -1,5 +1,4 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -35,6 +34,7 @@ import type { UnreportedWeekRow } from '../../lib/unreportedPayrollWeeks'
 import { payWeekCounts } from '../../lib/people/payCountingStart'
 import { usePayCountingStart } from '../../hooks/usePayCountingStart'
 import { PayBalancesHeaderBits } from './PayBalancesHeaderBits'
+import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
 import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { sumPayStubAdditionalAmounts, type PayStubAdditionalLineRow, type PayStubDeductionRow } from '../../lib/payStubDeductions'
@@ -146,8 +146,6 @@ const TD: CSSProperties = { padding: '0.36rem 0.4rem', borderBottom: '1px solid 
 const BTN: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: '0.22rem 0.6rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', whiteSpace: 'nowrap' }
 const BTN_PRIMARY: CSSProperties = { ...BTN, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }
 const BTN_LINK: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer' }
-/** The page's name, kept for a screen reader: the lit part of the switch says it for the eye (punch list #470). */
-const TITLE_UNDRAWN: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
 /** The header's own line, for a screen that hands in no place beside the switch. */
 const HEADER_LINE: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginBottom: '0.4rem' }
 const CHIP = (on: boolean): CSSProperties => ({ font: 'inherit', fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: 999, border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`, boxShadow: on ? 'inset 0 0 0 1px var(--text-link)' : 'none', background: on ? 'var(--bg-muted)' : 'transparent', color: on ? 'var(--text-strong)' : 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap' })
@@ -940,8 +938,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
 
   return (
     <section>
-      <h2 className="sr-only" style={TITLE_UNDRAWN}>Balances</h2>
-      {headerSlot === undefined ? <div style={HEADER_LINE}>{headerBits}</div> : headerSlot ? createPortal(headerBits, headerSlot) : null}
+      <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Balances</h2>
+      {payrollHeaderPlace(headerSlot, headerBits, <div style={HEADER_LINE}>{headerBits}</div>)}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '300px minmax(0, 1fr)', gap: '0.9rem', alignItems: 'start' }}>
         {isMobile && selected ? null : rosterPanel}
         {isMobile && !selected ? null : detailPanel}

@@ -2,7 +2,7 @@
 name: "Payroll → Balances: a short header, and archived people apart"
 number: 470
 group: ready
-status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · steps 2 and 3 not built
+status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · step 3 built 2026-12-02, v2.9157 (the same line on Pay run and Payments) · step 2 not built
 summary: >
   On People → Pay → Payroll → Balances the owner wants two things. The header should be more
   compact: today the view's switch, a title, two lines of description and a line about the day
@@ -12,7 +12,7 @@ summary: >
   as the page's name and the words behind a question mark, and an *Archived users* fold under the
   list with totals of its own. The Offsets tab beside it already folds archived people the same
   way, and the rule for who is archived is already written.
-next: Step 2. Archived users under a fold of their own, once the owner says whom the totals speak for. Step 3, the same line on Pay run and Payments, does not wait on that.
+next: Step 2. Archived users under a fold of their own, once the owner says whom the totals speak for.
 ask: owner · decide · Do the totals over the Balances list count archived people, or only the people who work here?
 size: S as a train of three (S · S · XS)
 blocker: Nothing. The one call is which people a total speaks for, and both answers are drawn in the same fold.
@@ -123,7 +123,7 @@ Each step is one pull request with its release note and its fragment.
 
 1. **Built, v2.9151. The header in one line (S).** Balances alone. Pay run and Payments keep their own lines under the moved switch until step 3. The page hands the open view the place beside its switch, so step 3 draws the other two headers into the same place.
 2. **Archived users under a fold (S).** The kernel's two sets of totals with tests, the fold, the search and the link.
-3. **The same line on Pay run and Payments (XS).** After a look at each.
+3. **Built, v2.9157. The same line on Pay run and Payments (XS).** Payments draws its line of totals beside the switch. Pay run draws its count and its seven presses there, in one line from about 1,340 px wide and in two rows under that.
 
 ## How to verify
 

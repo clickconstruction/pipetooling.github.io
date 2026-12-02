@@ -63,7 +63,7 @@ Below it, **Needs action** lists every open item with its verb:
 
 ## See every payment made
 
-The Payroll tab's **Payments** pill sits beside *Pay run* and *Balances*. Payments lists one row per payment made, across everyone. The columns are {{chip:gray|Paid on}}, Person, *Period (w#)*, Amount, **Method**, Memo, and who recorded it and when. Each row has a **Stub** link to the pay report it paid.
+The Payroll tab's **Payments** pill sits beside *Pay run* and *Balances*. Payments lists one row per payment made, across everyone. The totals for the dates you picked stand beside the pills. The columns are {{chip:gray|Paid on}}, Person, *Period (w#)*, Amount, **Method**, Memo, and who recorded it and when. Each row has a **Stub** link to the pay report it paid.
 
 Every column header sorts. You click it again to flip the order. The arrow says which way. The choice is remembered on your device.
 

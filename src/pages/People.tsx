@@ -2087,7 +2087,7 @@ export default function People() {
       )}
 
       {activeTab === 'pay_stubs' && canSeePayrollLedgerViews && payrollView === 'payments' && (
-        <PayRunPaymentsView onViewStub={(stub) => void viewPayStubInModal(stub)} />
+        <PayRunPaymentsView onViewStub={(stub) => void viewPayStubInModal(stub)} headerSlot={payrollHeaderSlot} />
       )}
 
       {activeTab === 'pay_stubs' && canAccessPay && !(canSeePayrollLedgerViews && payrollView !== 'reports') && (
@@ -2123,6 +2123,7 @@ export default function People() {
             setDraftPayrollModalOpen(true)
           }}
           draftPayrollDisabled={showPeopleForHours.length === 0}
+          headerSlot={canSeePayrollLedgerViews ? payrollHeaderSlot : undefined}
         />
       )}
 
