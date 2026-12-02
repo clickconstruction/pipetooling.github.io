@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { formatCurrency } from '../../lib/format'
@@ -6,6 +6,9 @@ import { type PersonOffsetInitialDraft, PersonOffsetFormModal } from '../pay/Per
 import { buildSettleUpBoard, payStubNetById, type StubPaymentLike } from '../../lib/people/personMoneyLedger'
 import { fetchLaborPayConfigMap } from '../../utils/teamLabor'
 import PersonMoneyLedgerModal from './PersonMoneyLedgerModal'
+import { PayCountingStartLine } from './PayCountingStartLine'
+import { usePayCountingStart } from '../../hooks/usePayCountingStart'
+import { hoursSetAside, setAsideWords } from '../../lib/people/payCountingStart'
 import { localCalendarDayKey } from '../../utils/dateUtils'
 import { isArchivedRosterRef, NO_ARCHIVED_ROSTER, personIdByName, type ArchivedRoster } from '../../lib/people/rosterPeople'
 import { EmptyState } from '../EmptyState'
@@ -163,6 +166,16 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
     () => payStubNetById(payStubs, payStubDeductionsByStubId, payStubAdditionalByStubId),
     [payStubs, payStubDeductionsByStubId, payStubAdditionalByStubId],
   )
+  // The day pay is counted from (punch list #467): hours before it are not owed, so the board leaves them out
+  // and one quiet line under it says how many were set aside.
+  const counting = usePayCountingStart()
+  const wageForPerson = useCallback(
+    (name: string) => {
+      const wage = wageMap[name.trim()]?.hourly_wage
+      return wage != null && wage > 0 ? wage : null
+    },
+    [wageMap],
+  )
   const settleRows = useMemo(
     () =>
       buildSettleUpBoard({
@@ -171,12 +184,14 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
         payStubs,
         stubPayments: allStubPayments,
         dayHours: allDayHours,
-        wageForPerson: (name) => {
-          const wage = wageMap[name.trim()]?.hourly_wage
-          return wage != null && wage > 0 ? wage : null
-        },
+        wageForPerson,
+        countFrom: counting.start,
       }),
-    [offsets, payStubs, allStubPayments, allDayHours, wageMap, netByStubId],
+    [offsets, payStubs, allStubPayments, allDayHours, wageForPerson, netByStubId, counting.start],
+  )
+  const setAsideLine = useMemo(
+    () => setAsideWords(hoursSetAside({ dayHours: allDayHours, payStubs, start: counting.start, wageForPerson }), counting.start),
+    [allDayHours, payStubs, counting.start, wageForPerson],
   )
   const filteredSettleRows = useMemo(() => {
     const q = offsetsTabSearch.trim().toLowerCase()
@@ -378,14 +393,16 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.4rem' }}>
                 <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>Settle up</span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  unpaid reports + unreported hours + credits − charges, all-time — click a person for the full story
+                  unpaid reports + unreported hours + credits − charges — click a person for the full story
                 </span>
               </div>
+              <PayCountingStartLine counting={counting} dayHours={allDayHours} payStubs={payStubs} wageForPerson={wageForPerson} />
               {filteredSettleRows.length === 0 ? (
                 <EmptyState compact {...settleUpEmptyWords({ anyRows: settleRows.length > 0, query: offsetsTabSearch, clearSearch: () => setOffsetsTabSearch('') })} />
               ) : (
                 <>
                 {settleTable(activeSettleRows)}
+                {setAsideLine ? <p data-pay-set-aside style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{setAsideLine}</p> : null}
                 {archivedSettleRows.length > 0 && (
                   <div style={{ marginTop: '0.5rem' }}>
                     <button
@@ -559,7 +576,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
             </table>
             {offsets.length === 0 && (
               <p style={{ padding: '1rem', color: 'var(--text-muted)', margin: 0 }}>
-                No offsets yet. Add backcharges, damages, or employee credits (e.g. from Record payment) to get started.
+                No offsets yet. Add backcharges, damages, credits or advances (e.g. from Record payment) to get started.
               </p>
             )}
           </div>
@@ -612,6 +629,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
           offsets={offsets.filter((o) => o.person_name.trim().toLowerCase() === ledgerPersonName.trim().toLowerCase())}
           payStubs={payStubs.filter((s) => s.person_name.trim().toLowerCase() === ledgerPersonName.trim().toLowerCase())}
           netByStubId={netByStubId}
+          countFrom={counting.start}
           onClose={() => setLedgerPersonName(null)}
           onApplyOffset={(offsetId) => {
             const o = offsets.find((x) => x.id === offsetId)

@@ -31,6 +31,12 @@ const SEND_WINDOW_PAD = '1.5rem'
  * The window's foot, pinned (finding 688). It sticks to the bottom of the window's scroll, spans the window from edge
  * to edge over the padding, and stands on the window's own surface so the form scrolls under it.
  */
+/**
+ * A filled press of the foot keeps a border of its own, clear, so it stands as tall as the outlined presses beside it
+ * (finding 751). With none, **Send email** stood 34 px beside **Cancel** and **Show a code to scan** at 36.
+ */
+const FILLED_PRESS_BORDER = '1px solid transparent'
+
 const SEND_FOOT: CSSProperties = {
   position: 'sticky',
   bottom: 0,
@@ -698,7 +704,7 @@ export function ContractSendWindow({
                 type="button"
                 onClick={() => setReplacing(false)}
                 disabled={saving}
-                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
+                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: FILLED_PRESS_BORDER, borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }}
               >
                 {SEND_WORDING_WORDS.keepWords}
               </button>
@@ -722,7 +728,7 @@ export function ContractSendWindow({
                 disabled={saving}
                 style={
                   at === 0
-                    ? { padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }
+                    ? { padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: FILLED_PRESS_BORDER, borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }
                     : { padding: '0.5rem 1rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', ...pressFloor }
                 }
               >
@@ -748,7 +754,7 @@ export function ContractSendWindow({
                 type="button"
                 onClick={() => void send()}
                 disabled={saving}
-                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
+                style={{ padding: '0.5rem 1rem', background: SKY_UNDER_WORDS, color: WORDS_ON_SKY, border: FILLED_PRESS_BORDER, borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', ...pressFloor }}
               >
                 {saving ? 'Sending…' : again ? sendAgainPressLabel(firstEmail) : 'Send email'}
               </button>

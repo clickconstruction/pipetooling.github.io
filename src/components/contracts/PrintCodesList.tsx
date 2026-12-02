@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
-import { PRINT_CODE_FULL_WORDS, PRINT_CODE_WORDS as W, printCodeEndConfirm, printCodeEndHold, printCodeLineWords, type PrintCodeLine } from '../../lib/contracts/printCode'
+import { PRINT_CODE_FULL_WORDS, PRINT_CODE_WORDS as W, printCodeEndConfirm, printCodeLineWords, type PrintCodeLine } from '../../lib/contracts/printCode'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
@@ -10,8 +10,9 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * code at once, after a confirm that says every sheet of it stops working. A code that has made every paper it may is
  * marked and stays until its day or **End**.
  *
- * The function ends a code for whoever made it, so another person's line names its maker in place of the press. A
- * press that fails says why and leaves the line: a sheet on a wall works until its code is ended.
+ * Every line has the press: any of the four roles that send a paper may end any printed code (the card's call 28),
+ * and the confirm for a code someone else made names its maker. A press that fails says why and leaves the line: a
+ * sheet on a wall works until its code is ended.
  */
 
 const quietRed: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 0.6rem', border: 'none', background: 'transparent', color: 'var(--text-red-700)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600 }
@@ -60,7 +61,6 @@ export function PrintCodesList({
       {lines.length > 0 ? (
         <ul aria-label={W.listTitle} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.4rem' }}>
           {lines.map((line) => {
-            const hold = printCodeEndHold(line)
             return (
               <li key={line.id} data-testid="print-code-line" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.1rem 0.5rem', alignItems: 'center', padding: '0.5rem 0.65rem', border: '1px solid var(--border)', borderRadius: 8 }}>
                 <div style={{ display: 'grid', gap: '0.15rem', minWidth: 0 }}>
@@ -73,13 +73,10 @@ export function PrintCodesList({
                     <ValueSentence text={printCodeLineWords(line)} />
                   </span>
                   {line.full ? <span style={muted}>{PRINT_CODE_FULL_WORDS}</span> : null}
-                  {hold ? <span style={muted}>{hold}</span> : null}
                 </div>
-                {hold ? null : (
-                  <button type="button" style={quietRed} disabled={busy != null} aria-label={`${W.end} the printed code for ${line.paper}`} onClick={() => void endLine(line)}>
-                    {busy === line.id ? W.ending : W.end}
-                  </button>
-                )}
+                <button type="button" style={quietRed} disabled={busy != null} aria-label={`${W.end} the printed code for ${line.paper}`} onClick={() => void endLine(line)}>
+                  {busy === line.id ? W.ending : W.end}
+                </button>
               </li>
             )
           })}

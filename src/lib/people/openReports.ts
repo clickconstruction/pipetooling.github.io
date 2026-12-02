@@ -225,7 +225,7 @@ export function allocateOldestFirst(amount: number, rows: readonly Splittable[])
  * Move an overpayment off a report: shrink its newest payments by the extra
  * (newest first, never below zero — a payment that would reach zero is deleted)
  * and add one payment for the extra on the oldest open week. `to` is null when
- * nothing is open — the caller offers a credit instead.
+ * nothing is open — the caller offers an advance instead (a charge; a credit would add it to what we owe).
  */
 export type MovePlan = {
   from: string
@@ -308,7 +308,7 @@ export function residueSettlementDeduction(row: OpenReportRow): { amount: number
 /** The confirm-dialog sentence for a move plan. `week` labels a stub id. */
 export function moveOverpaymentWords(plan: MovePlan, week: (stubId: string) => string, money: (n: number) => string): string {
   const shrink = plan.ops.length === 1 ? (plan.ops[0]!.kind === 'delete' ? 'remove the payment that carried it' : 'shorten the newest payment by that much') : `trim ${plan.ops.length} payments by that much`
-  if (!plan.to) return `Week of ${week(plan.from)} was paid ${money(plan.amount)} past net, and nothing is open to move it to. ${shrink[0]!.toUpperCase()}${shrink.slice(1)} and file the ${money(plan.amount)} as a credit?`
+  if (!plan.to) return `Week of ${week(plan.from)} was paid ${money(plan.amount)} past net, and nothing is open to move it to. ${shrink[0]!.toUpperCase()}${shrink.slice(1)} and file the ${money(plan.amount)} as an advance, to come off a later report?`
   return `Move ${money(plan.amount)} from week of ${week(plan.from)} to week of ${week(plan.to)}? This will ${shrink} and record ${money(plan.amount)} on the week of ${week(plan.to)} under the same date and memo.`
 }
 

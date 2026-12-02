@@ -16,6 +16,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import LienDesk from './LienDesk'
+import type { LienFlow } from '../../lib/jobs/lienInPlace'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
 import { buildLienDeskQueue, summarizeLienDeskForNeedsYou, type LienDeskItemRow, type LienNoticeMonthRow } from '../../lib/jobs/lienDesk'
 import { LIEN_DESK_JOB_COLUMNS, type LienDeskData } from '../../hooks/useLienDeskData'
@@ -1827,6 +1828,29 @@ describe('LienDesk', () => {
     expect(screen.queryByTestId('lien-paper-property-window')).toBeNull()
   })
 
+  it('past the filing each Board bin has one press named for its act with its count, and each opens Payoffs (v2.9142)', async () => {
+    const onOpenPayoffs = vi.fn()
+    const lien = (jobId: string, bin: LienFlow['inPlace'][number]['bin'], note = '') => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note, open: 0 })
+    const liens: LienFlow = { inPlace: [lien('21', 'in_place')], paid: [lien('31', 'paid', 'release owed'), lien('32', 'paid', 'at the bank')], released: [lien('41', 'released', 'copy to mail')], lapsed: [], releasedOlder: 0, inPlaceFoot: '', releasedFoot: 'The last 90 days', toRelease: 1, copiesToMail: 1 }
+    const pressOf = (key: string) => document.querySelector(`[data-lien-board-bin-press="${key}"]`) as HTMLButtonElement | null
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onOpenPayoffs={onOpenPayoffs} />)
+    await settle()
+    expect(pressOf('affidavit:served')!.textContent).toBe('Someone paid ›')
+    expect(pressOf('affidavit:paid')!.textContent).toBe('Make 1 release ›')
+    expect(pressOf('affidavit:released')!.textContent).toBe('Mail 1 copy ›')
+    for (const key of ['affidavit:served', 'affidavit:paid', 'affidavit:released']) fireEvent.click(pressOf(key)!)
+    expect(onOpenPayoffs).toHaveBeenCalledTimes(3)
+    // The door to Payoffs is a door, not a task: its bin has no lit edge. A release to make and a copy to mail are tasks.
+    const bin = (key: string) => document.querySelector(`[data-lien-board-bin="${key}"]`) as HTMLElement
+    expect([bin('affidavit:served').getAttribute('data-act'), bin('affidavit:paid').getAttribute('data-act'), bin('affidavit:released').getAttribute('data-act')]).toEqual([null, 'yes', 'yes'])
+    desk.unmount()
+    // A desk handed no door to Payoffs draws the bins and no press on them.
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    expect(bin('affidavit:paid')).toBeTruthy()
+    expect(pressOf('affidavit:paid')).toBeNull()
+  })
+
   it('a chip is a zoom (v2.7333): each destination kind opens its own door, and the job number on a To do row and a By paper row is the same press', async () => {
     const onOpenLienInstruments = vi.fn()
     const onZoomAddress = vi.fn()
@@ -1890,7 +1914,7 @@ describe('LienDesk', () => {
     desk.unmount()
     desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={withAff('sent', { sent_at: '2026-09-12T14:00:00Z' })} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} onZoomAddress={onZoomAddress} />)
     await settle()
-    // A filed affidavit with no copies owed stands in Served (punch list #366); its chip still opens the job's Lien window.
+    // A filed affidavit with no copies owed stands in Lien in place, Served until v2.9141 (punch list #366); its chip still opens the job's Lien window.
     expect(chip('j650', 'affidavit').closest('[data-lien-board-bin]')!.getAttribute('data-lien-board-bin')).toBe('affidavit:served')
     fireEvent.click(chip('j650', 'affidavit'))
     expect(onOpenLienInstruments).toHaveBeenCalledWith('j650')

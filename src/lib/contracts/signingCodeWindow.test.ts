@@ -19,6 +19,7 @@ import {
   codeHasEnded,
   codeInPersonUrl,
   codeIsFullWords,
+  codeLineSignedAsWords,
   codeLineWords,
   codeLines,
   codePaperChoices,
@@ -29,7 +30,12 @@ import {
   codeUnwitnessed,
   jobCodeSite,
   shownCodeOf,
+  WITNESS_LINE_LABEL,
+  lineAwaitsWitness,
   witnessLabel,
+  witnessLineName,
+  witnessListPress,
+  witnessNoteIsStale,
   witnessPress,
   witnessedWords,
   type CodePaperRow,
@@ -181,8 +187,28 @@ describe('the list under the code', () => {
       ['started', 'Sam Ortiz', null, false],
       ['reading', 'Omar Reyes', 'Reyes Drywall', false],
       ['signed', 'Dana Whitfield', 'Northgate Electric', true],
-      ['signed', 'Lena M. Park', 'Tallgrass Supply Co.', false],
+      ['signed', 'Lena Park', 'Tallgrass Supply Co.', false],
     ])
+  })
+
+  it('keeps the name typed on the code’s page, and adds the signature’s name when it differs (finding 743)', () => {
+    // Lena typed in as Lena Park and signed as Lena M. Park: the line is still hers by the name the Leader was told.
+    const lena = lines.find((l) => l.id === 'signed')!
+    expect([lena.name, lena.signedAs]).toEqual(['Lena Park', 'Lena M. Park'])
+    expect(plainSentence(codeLineSignedAsWords(lena))).toBe('signed as Lena M. Park')
+    expect(codeLineSignedAsWords(lena)).not.toBe(plainSentence(codeLineSignedAsWords(lena)))
+    // The same name, in another case or spacing, adds nothing; nor does a line that is not signed.
+    const same = codeLines([row({ id: 'a', status: 'signed', signer_name: 'Lena Park', signer_printed_name: ' lena  park ' }), row({ id: 'b', signer_name: 'Sam Ortiz', signer_printed_name: 'S. Ortiz' })])
+    expect(same.map((l) => [l.name, l.signedAs, codeLineSignedAsWords(l)])).toEqual([
+      ['Lena Park', null, ''],
+      ['Sam Ortiz', null, ''],
+    ])
+    // A row that keeps no typed name shows the name signed with, and adds nothing.
+    const bare = codeLines([row({ id: 'c', status: 'signed', signer_name: null, party_name: null, signer_printed_name: 'Dana Whitfield' })])
+    expect([bare[0]!.name, bare[0]!.signedAs]).toEqual(['Dana Whitfield', null])
+    // A company is never the signer's own name, by either name.
+    const own = codeLines([row({ id: 'd', status: 'signed', signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park', party_name: 'Lena M. Park' })])
+    expect(own[0]!.company).toBeNull()
   })
 
   it('words each line with its time in the company’s zone', () => {
@@ -219,7 +245,7 @@ describe('the list under the code', () => {
 
   it('names the one person the press marks, so it is told from a line already seen (finding 720)', () => {
     // Four lines, one signed and seen, one signed and not: the press says which one it is for.
-    expect(witnessPress(lines)).toEqual({ label: 'I saw Lena M. Park sign', hint: '' })
+    expect(witnessPress(lines)).toEqual({ label: 'I saw Lena Park sign', hint: '' })
     // A row that keeps no name has none to say.
     expect(witnessPress(codeLines([row({ id: 'y', status: 'signed', signer_name: null, party_name: null })]))).toEqual({ label: 'I saw this person sign', hint: '' })
   })
@@ -231,6 +257,22 @@ describe('the list under the code', () => {
     expect(witnessPress(codeLines(seenToo))).toEqual({ label: 'I saw these 2 sign', hint: 'It marks the 2 lines that read Signed.' })
     const readingToo = [...two, row({ id: 'd', signer_name: 'Sam Ortiz', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
     expect(witnessPress(codeLines(readingToo))?.hint).toBe('It marks the 2 lines that read Signed.')
+  })
+
+  it('gives each signed line nobody has marked a press of its own, named for the person (finding 734)', () => {
+    expect(lines.map((l) => lineAwaitsWitness(l))).toEqual([false, false, false, true])
+    expect(WITNESS_LINE_LABEL).toBe('I saw them sign')
+    // By the name typed on the code's page, which is the line's own name (finding 743).
+    expect(witnessLineName(lines[3]!)).toBe('I saw Lena Park sign')
+    expect(witnessLineName({ name: 'Someone' })).toBe('I saw them sign')
+  })
+
+  it('keeps the one press for the whole list once two or more lines wait, and drops it for one', () => {
+    // One line waits: its own press is the same act.
+    expect(witnessListPress(lines)).toBeNull()
+    const two = codeLines([row({ id: 'a', status: 'signed', signer_name: 'Lena Park' }), row({ id: 'b', status: 'signed', signer_name: 'Omar Reyes' })])
+    expect(witnessListPress(two)).toEqual({ label: 'I saw these 2 sign', hint: '' })
+    expect(witnessListPress([])).toBeNull()
   })
 
   it('offers no press when nothing waits for it', () => {
@@ -267,5 +309,59 @@ describe('the words', () => {
   it('are plain', () => {
     const W = SIGNING_CODE_WINDOW_WORDS
     for (const line of [W.whichPaperLead, W.noPaper, W.pressLead, W.empty, W.takeBackWho, W.endedLead, W.notLive, W.seen, codeIsFullWords(25), plainSentence(codeEndsWords('2026-11-30T21:14:00.000Z'))]) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})
+
+describe('Tell me (step 7)', () => {
+  it('a code’s answer carries its pick, and an older function’s answer carries none', async () => {
+    const { shownCodeOf: read } = await import('./signingCodeWindow')
+    const answer = { ok: true, code_id: 'c1', url: 'https://app.example.com/contract/code?c=abc', ends_at: '2026-11-30T21:14:00.000Z', document_name: 'Vendor NDA' }
+    expect(read({ ...answer, tell: { push: false, email: true } })?.tell).toEqual({ push: false, email: true })
+    expect(read(answer)).not.toHaveProperty('tell')
+    expect(read({ ...answer, tell: { push: 'yes' } })).not.toHaveProperty('tell')
+  })
+
+  it('prints each of the four picks, with Here in every one', async () => {
+    const { CODE_TELL_WORDS, CODE_TELL_START, codeTellKey, codeTellOfKey } = await import('./signingCodeWindow')
+    expect(CODE_TELL_WORDS).toEqual({ push: 'Here and by push', push_email: 'Here, by push and by email', email: 'Here and by email', here: 'Here only' })
+    expect(CODE_TELL_WORDS[codeTellKey(CODE_TELL_START)]).toBe('Here and by push')
+    for (const key of Object.keys(CODE_TELL_WORDS)) expect(codeTellKey(codeTellOfKey(key)!)).toBe(key)
+    for (const words of Object.values(CODE_TELL_WORDS)) expect(words.startsWith('Here')).toBe(true)
+  })
+
+  it('lists the four picks and then a text, grey, with why', async () => {
+    const { codeTellChoices, codeTellTextWords, codeTellOfKey, CODE_TELL_TEXT_KEY } = await import('./signingCodeWindow')
+    const off = codeTellChoices(false)
+    expect(off.map((c) => c.value)).toEqual(['push', 'push_email', 'email', 'here', 'text'])
+    expect(off.filter((c) => c.disabled).map((c) => c.label)).toEqual(['By text. The company’s texts are off.'])
+    expect(codeTellChoices(null)[4]!.label).toBe(codeTellTextWords(false))
+    expect(codeTellChoices(true)[4]).toEqual({ value: 'text', label: 'By text. Not built yet.', disabled: true })
+    // The grey value is never a pick the function would keep.
+    expect(codeTellOfKey(CODE_TELL_TEXT_KEY)).toBeNull()
+  })
+
+  it('the words are plain', async () => {
+    const { plainWordsFailures } = await import('../plainWords')
+    const { CODE_TELL_WORDS, codeTellTextWords } = await import('./signingCodeWindow')
+    for (const words of [SIGNING_CODE_WINDOW_WORDS.tellHint, SIGNING_CODE_WINDOW_WORDS.tellFailed, codeTellTextWords(false), codeTellTextWords(true), ...Object.values(CODE_TELL_WORDS)]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('the note of a witness press, once someone else signs (finding 744)', () => {
+  const line = (id: string, state: 'started' | 'reading' | 'signed', witnessed = false) => ({ id, state, witnessed })
+
+  it('stands while no new line awaits a witness', () => {
+    // The list press marked both: nobody waits.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p2', 'signed', true)])).toBe(false)
+    // A line's own press marked one of two: the other waited before and still does.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed'), line('p2', 'signed', true)])).toBe(false)
+    // Someone typing in or reading changes nothing.
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'reading'), line('p4', 'started')])).toBe(false)
+  })
+
+  it('goes once a line awaits a witness that did not before', () => {
+    expect(witnessNoteIsStale(new Set(), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
+    // One marked and one new in the same read: the count is the same, and the note is still stale.
+    expect(witnessNoteIsStale(new Set(['p1']), [line('p1', 'signed', true), line('p3', 'signed')])).toBe(true)
   })
 })

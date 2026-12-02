@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PayStubAdditionalLineRow, PayStubDeductionRow } from '../payStubDeductions'
 import type { PayStubPaymentRow } from '../payStubPayments'
 import {
-  employeeCreditDraftFromPayment,
+  overpaymentAdvanceDraftFromPayment,
   parsePayStubPaymentAmount,
   PAY_STUB_PAYMENT_INVALID_AMOUNT_MESSAGE,
   PAY_STUB_PAYMENT_NO_BALANCE_MESSAGE,
@@ -122,13 +122,13 @@ describe('planPayStubPayment', () => {
   })
 })
 
-describe('employeeCreditDraftFromPayment', () => {
+describe('overpaymentAdvanceDraftFromPayment', () => {
   const base = { stub, remaining: 500, memo: '', paidDateYmd: '2026-09-25', todayYmd: '2026-09-27' }
 
   it('carries the excess as the amount and the pay period as the description', () => {
-    expect(employeeCreditDraftFromPayment({ ...base, amountText: '650' })).toEqual({
+    expect(overpaymentAdvanceDraftFromPayment({ ...base, amountText: '650' })).toEqual({
       personName: 'Alex Rivera',
-      type: 'employee_credit',
+      type: 'advance',
       amount: '150.00',
       description: 'Pay period 2026-09-14 – 2026-09-20',
       occurredDate: '2026-09-25',
@@ -136,16 +136,16 @@ describe('employeeCreditDraftFromPayment', () => {
   })
 
   it('puts the memo ahead of the pay period', () => {
-    const draft = employeeCreditDraftFromPayment({ ...base, amountText: '650', memo: '  Check 1042 ' })
+    const draft = overpaymentAdvanceDraftFromPayment({ ...base, amountText: '650', memo: '  Check 1042 ' })
     expect(draft.description).toBe('Check 1042 · Pay period 2026-09-14 – 2026-09-20')
   })
 
   it('leaves the amount blank when nothing spills over', () => {
-    expect(employeeCreditDraftFromPayment({ ...base, amountText: '500' }).amount).toBe('')
-    expect(employeeCreditDraftFromPayment({ ...base, amountText: '' }).amount).toBe('')
+    expect(overpaymentAdvanceDraftFromPayment({ ...base, amountText: '500' }).amount).toBe('')
+    expect(overpaymentAdvanceDraftFromPayment({ ...base, amountText: '' }).amount).toBe('')
   })
 
   it('falls back to today when the paid date is blank', () => {
-    expect(employeeCreditDraftFromPayment({ ...base, amountText: '650', paidDateYmd: ' ' }).occurredDate).toBe('2026-09-27')
+    expect(overpaymentAdvanceDraftFromPayment({ ...base, amountText: '650', paidDateYmd: ' ' }).occurredDate).toBe('2026-09-27')
   })
 })

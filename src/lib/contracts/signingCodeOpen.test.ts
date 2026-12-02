@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
-import { WITNESS_NOT_YOURS, endSigningCode, makeSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
+import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_MOST_PAPERS, WITNESS_NOT_A_LIST, WITNESS_NOT_YOURS, witnessPapers, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
 import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
 import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
@@ -50,6 +50,13 @@ function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, 
         return chain
       },
       limit() {
+        return chain
+      },
+      order() {
+        return chain
+      },
+      in(column: string, values: unknown) {
+        q.filters[column] = values
         return chain
       },
       maybeSingle: done,
@@ -426,7 +433,7 @@ describe('whoever shows a code', () => {
   it('makes one for a paper and a site, and is handed the address to draw once', async () => {
     const admin = fakeAdmin(desk())
     const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
-    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, document_name: 'Site secrecy agreement' } })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
     const insert = admin.queries.find((q) => q.op === 'insert')!
     expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
     expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
@@ -435,7 +442,7 @@ describe('whoever shows a code', () => {
   it('ends the code they showed before, first', async () => {
     const admin = fakeAdmin(desk())
     await make(admin, { book_document_id: BOOK_ID })
-    const order = admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)
+    const order = admin.queries.filter((q) => q.table === 'signing_codes' && q.op !== 'select').map((q) => q.op)
     expect(order).toEqual(['update', 'insert'])
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER })
@@ -447,7 +454,7 @@ describe('whoever shows a code', () => {
     const ends = new Date(NOW + 30 * 86400000).toISOString()
     const answer = await make(admin, { book_document_id: BOOK_ID, kind: 'print', ends_at: ends, paper_cap: 120 })
     expect(answer.body).toMatchObject({ ok: true, kind: 'print', ends_at: ends, paper_cap: 120 })
-    expect(admin.queries.filter((q) => q.table === 'signing_codes').map((q) => q.op)).toEqual(['insert'])
+    expect(admin.queries.filter((q) => q.table === 'signing_codes' && q.op !== 'select').map((q) => q.op)).toEqual(['insert'])
     expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ kind: 'print', ends_at: ends, paper_cap: 120, shown_by: LEADER })
   })
 
@@ -496,11 +503,41 @@ describe('whoever shows a code', () => {
     expect(admin.queries.some((q) => q.op !== 'select')).toBe(false)
   })
 
-  it('ends a code of their own, and only their own', async () => {
-    const admin = fakeAdmin(desk())
+  it('ends a code of their own with one write, and reads nothing else for it', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'update' ? { data: [{ id: CODE_ID }] } : undefined)))
     expect(await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true } })
+    expect(admin.queries).toHaveLength(1)
     expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', op: 'update', payload: { ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER }, filters: { id: CODE_ID, shown_by: LEADER, ended_at: null } })
     expect((await endSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: 'x' })).status).toBe(400)
+  })
+
+  it('ends a code to print that someone else made, and never a window’s code that someone else showed (call 28)', async () => {
+    // The first write finds no code of their own. The second is held to a code to print, so a window's code is left.
+    const admin = fakeAdmin(desk())
+    expect(await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })).toEqual({ status: 200, body: { ok: true } })
+    const writes = admin.queries.filter((q) => q.op === 'update')
+    expect(writes).toHaveLength(2)
+    expect(writes[0]!.filters).toEqual({ id: CODE_ID, shown_by: LEADER, ended_at: null })
+    expect(writes[1]).toMatchObject({ table: 'signing_codes', payload: { ended_at: '2026-11-30T20:14:00.000Z', ended_by: LEADER }, filters: { id: CODE_ID, kind: 'print', ended_at: null } })
+    expect('shown_by' in writes[1]!.filters).toBe(false)
+    // The role is read between the two, and after the first.
+    expect(admin.queries.map((q) => `${q.op} ${q.table}`)).toEqual(['update signing_codes', 'select users', 'update signing_codes'])
+  })
+
+  it('is refused another person’s code when they may not send a paper, and writes nothing more', async () => {
+    for (const who of [leader({ role: 'estimator' }), leader({ read_only: true }), leader({ is_digital_twin: true }), null]) {
+      const admin = fakeAdmin(desk((q) => (q.table === 'users' ? { data: who } : undefined)))
+      const answer = await endSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID })
+      expect(answer.status, JSON.stringify(who)).toBe(403)
+      expect(admin.queries.filter((q) => q.op === 'update')).toHaveLength(1)
+    }
+  })
+
+  it('throws when either write fails, so the press says the code was not ended', async () => {
+    await expect(endSigningCode(fakeAdmin(desk((q) => (q.op === 'update' ? { error: { message: 'down' } } : undefined))), deps(), { userId: LEADER, codeId: CODE_ID })).rejects.toBeTruthy()
+    let n = 0
+    const second = fakeAdmin(desk((q) => (q.op === 'update' && ++n === 2 ? { error: { message: 'down' } } : undefined)))
+    await expect(endSigningCode(second, deps(), { userId: LEADER, codeId: CODE_ID })).rejects.toBeTruthy()
   })
 
   it('is kept as the witness of every signed paper off a code they showed', async () => {
@@ -509,6 +546,80 @@ describe('whoever shows a code', () => {
     const update = admin.queries.find((q) => q.op === 'update')!
     expect(update.payload).toEqual({ witnessed_by: LEADER, witnessed_at: '2026-11-30T20:14:00.000Z' })
     expect(update.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null })
+  })
+
+  it('a code made with no pick, by someone who never picked, keeps none and answers the start: a push, no email', async () => {
+    const admin = fakeAdmin(desk())
+    const answer = await make(admin, { book_document_id: BOOK_ID })
+    expect(answer.body.tell).toEqual({ push: true, email: false })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).not.toHaveProperty('tell')
+  })
+
+  it('a code made with no pick opens on the pick of the code that person showed last', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'select' ? { data: [{ tell: { push: false, email: true } }] } : undefined)))
+    const answer = await make(admin, { book_document_id: BOOK_ID })
+    expect(answer.body.tell).toEqual({ push: false, email: true })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ tell: { push: false, email: true } })
+    expect(admin.queries.find((q) => q.table === 'signing_codes' && q.op === 'select')!.filters).toEqual({ shown_by: LEADER })
+  })
+
+  it('a code made with a pick keeps it, and a last pick that cannot be read stops nothing', async () => {
+    const admin = fakeAdmin(desk())
+    const answer = await make(admin, { book_document_id: BOOK_ID, tell: { push: true, email: true } })
+    expect(answer.body.tell).toEqual({ push: true, email: true })
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ tell: { push: true, email: true } })
+    expect(admin.queries.some((q) => q.table === 'signing_codes' && q.op === 'select')).toBe(false)
+    const down = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'select' ? { error: { message: 'down' } } : undefined)))
+    expect((await make(down, { book_document_id: BOOK_ID })).body).toMatchObject({ ok: true, tell: { push: true, email: false } })
+    // Something that is no pick is left out, and the code takes the last one.
+    expect((await make(fakeAdmin(desk()), { book_document_id: BOOK_ID, tell: { push: 'yes' } })).body.tell).toEqual({ push: true, email: false })
+  })
+
+  it('changes how they are told on a code of their own', async () => {
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' && q.op === 'update' ? { data: [{ id: CODE_ID }] } : undefined)))
+    expect(await tellSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: false, email: true } })).toEqual({ status: 200, body: { ok: true, tell: { push: false, email: true } } })
+    const update = admin.queries.find((q) => q.op === 'update')!
+    expect(update.payload).toEqual({ tell: { push: false, email: true } })
+    // A code that has ended takes a pick too: its papers may still be signed.
+    expect(update.filters).toEqual({ id: CODE_ID, shown_by: LEADER })
+  })
+
+  it('is refused a pick that is none, a code someone else showed, and any pick when they may not send a paper', async () => {
+    for (const bad of [null, 'push', { push: true }, { push: 'yes', email: false }, []]) {
+      const admin = fakeAdmin(desk())
+      expect(await tellSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, tell: bad })).toEqual({ status: 400, body: { code: 'bad_request', error: TELL_NOT_A_PICK } })
+      expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+    }
+    expect(await tellSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: true, email: true } })).toEqual({ status: 403, body: { code: 'forbidden', error: TELL_NOT_YOURS } })
+    expect((await tellSigningCode(fakeAdmin(desk()), deps(), { userId: LEADER, codeId: 'x', tell: { push: true, email: true } })).status).toBe(400)
+    const training = fakeAdmin(desk((q) => (q.table === 'users' ? { data: leader({ read_only: true }) } : undefined)))
+    expect((await tellSigningCode(training, deps(), { userId: LEADER, codeId: CODE_ID, tell: { push: true, email: true } })).status).toBe(403)
+    expect(training.queries.some((q) => q.op === 'update')).toBe(false)
+  })
+
+  it('is kept as the witness of the papers one press names, and of no other (finding 734)', async () => {
+    const ONE = 'aaaaaaaa-2222-4333-8444-555555555555'
+    const TWO = 'bbbbbbbb-2222-4333-8444-555555555555'
+    const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : q.table === 'person_contract_documents' ? { data: [{ id: ONE }] } : undefined)))
+    expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: [ONE, ` ${ONE} `, TWO] })).toEqual({ status: 200, body: { ok: true, witnessed: 1 } })
+    // The named papers are still held to this code, signed and unwitnessed.
+    expect(admin.queries.find((q) => q.op === 'update')!.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null, id: [ONE, TWO] })
+  })
+
+  it('reads no list, null and an empty list as every paper, and refuses anything that is no list of papers', async () => {
+    expect(witnessPapers(undefined)).toBe('all')
+    expect(witnessPapers(null)).toBe('all')
+    expect(witnessPapers([])).toBe('all')
+    for (const bad of ['all', { id: 'x' }, ['not-a-uuid'], [CODE_ID, 7], Array.from({ length: WITNESS_MOST_PAPERS + 1 }, () => CODE_ID)]) {
+      expect(witnessPapers(bad)).toBeNull()
+      const admin = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : undefined)))
+      expect(await witnessSigningCode(admin, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: bad })).toEqual({ status: 400, body: { code: 'bad_request', error: WITNESS_NOT_A_LIST } })
+      expect(admin.queries.some((q) => q.op === 'update')).toBe(false)
+    }
+    // A whole-list press, as before: no papers named, no filter on the paper.
+    const all = fakeAdmin(desk((q) => (q.table === 'signing_codes' ? { data: { id: CODE_ID, shown_by: LEADER } } : q.table === 'person_contract_documents' ? { data: [] } : undefined)))
+    await witnessSigningCode(all, deps(), { userId: LEADER, codeId: CODE_ID, documentIds: [] })
+    expect(all.queries.find((q) => q.op === 'update')!.filters).toEqual({ signing_code_id: CODE_ID, status: 'signed', witnessed_by: null })
   })
 
   it('is no witness of a code someone else showed', async () => {

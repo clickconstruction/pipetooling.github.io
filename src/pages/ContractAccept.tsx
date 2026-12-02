@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { publicFunctionHeaders, sampleStateFromToken } from '../lib/customerSampleMode'
 import { SampleModeBanner } from '../components/SampleModeBanner'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { SignerSteps } from '../components/contracts/SignerPagePieces'
+import { CODE_PAGE_WORDS, SIGN_NAME_WORDS, codeHandOverOf, signNameHint, type CodeLang } from '../lib/contracts/signingCodePage'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import EstimateCustomerThankYou from '../components/estimates/EstimateCustomerThankYou'
 import { ContractAcceptSignatureForm } from '../components/contracts/ContractAcceptSignatureForm'
@@ -98,6 +100,9 @@ type LoadPayload = {
 
 export default function ContractAccept() {
   const [params] = useSearchParams()
+  // A signer sent on by a signing code's page: the third step is lit, and the name they gave may be said under the
+  // name box. The box is never filled for them (finding 736): the typed name is the signature's own act.
+  const handOver = codeHandOverOf(useLocation().state)
   const token = params.get('t')?.trim() ?? ''
   // Signed on the office's device, handed over in person (`?inperson=1`, punch list #212, v2.6411): the page says so,
   // and the signature's consent is kept as in person.
@@ -398,6 +403,8 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        // The thin band on a phone, as the code's own page has it: the paper is on the first screen (finding 685).
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -413,6 +420,7 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box auth-public-landing__estimate-thankyou-inner">
@@ -474,11 +482,14 @@ export default function ContractAccept() {
   /** The signer reads the failure in the language of the paper or form they sign. */
   const signLang = payload?.form ? formLang : payload?.clause_paper ? paperLang : 'en'
   const signFailed = failure?.from === 'sign' ? portalFailure(failure.cause, 'send', signLang) : null
+  // The language of the steps and the name box's words: the form's or the paper's own, as the consent line reads.
+  const signWordsLang: CodeLang = (payload?.form ? formLang : payload?.clause_paper ? paperLang : 'en') === 'es' ? 'es' : 'en'
   if ((error || loadFailed) && !payload) {
     return (
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -500,6 +511,7 @@ export default function ContractAccept() {
       <AuthPublicLandingLayout
         titleLinkText="Click Plumbing and Electrical"
         titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+        compact
       >
         <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
           <div className="auth-public-landing__signin-box">
@@ -523,6 +535,7 @@ export default function ContractAccept() {
     <AuthPublicLandingLayout
       titleLinkText="Click Plumbing and Electrical"
       titleLinkAriaLabel="Visit Click Plumbing and Electrical (opens in new tab)"
+      compact
     >
       <div className="auth-public-landing__signin-stack auth-public-landing__signin-stack--wide">
         <div className="auth-public-landing__signin-box" style={{ maxWidth: 720 }}>
@@ -635,7 +648,13 @@ export default function ContractAccept() {
               Signing in person with a Click Plumbing team member present.
             </p>
           ) : null}
+          {handOver ? (
+            <div style={{ margin: '0.75rem 0 0.25rem' }}>
+              <SignerSteps steps={CODE_PAGE_WORDS[signWordsLang].steps} current={2} label={CODE_PAGE_WORDS[signWordsLang].stepsLabel} />
+            </div>
+          ) : null}
           <ContractAcceptSignatureForm
+            nameField={{ label: SIGN_NAME_WORDS[signWordsLang].label, hint: signNameHint(signWordsLang, handOver) }}
             printedName={printedName}
             agreed={agreed}
             onPrintedNameChange={setPrintedName}
