@@ -17,6 +17,7 @@ import {
   type LedgerPaperAdditional,
   type LedgerPaperDay,
   type LedgerPaperLess,
+  type LedgerPaperOffset,
   type LedgerPaperPayment,
   type LedgerPaperStub,
 } from '../../lib/people/payLedgerPaper'
@@ -27,6 +28,12 @@ export type PayLedgerPrintWindowProps = {
   payStubs: readonly LedgerPaperStub[]
   /** The day pay is counted from, or null. The ledger never starts before it. */
   countFrom: string | null
+  /**
+   * This person's charges and credits (`person_offsets`), as the screen that opens the window already holds them.
+   * One not yet taken from any pay is put in line on the paper by its own date, and the paper ends on the balance.
+   * Left out, the paper is the pay reports alone.
+   */
+  offsets?: readonly LedgerPaperOffset[]
   zIndex?: number
   onClose: () => void
 }
@@ -41,9 +48,10 @@ const CLOSE: CSSProperties = { fontFamily: 'inherit', fontSize: '0.875rem', font
 /**
  * Print ledger… (punch list #467, step 3): one person's pay ledger as a paper, for two dates the office picks. The
  * preview is the paper itself. The two dates are values in place: a press turns one into its own field. The first
- * cannot go earlier than the day pay is counted from, and the last cannot pass today.
+ * cannot go earlier than the day pay is counted from, and the last cannot pass today. A charge or a credit not yet
+ * taken from any pay is on the paper too, from the offsets the opening screen hands in (the owner, 2026-12-02).
  */
-export function PayLedgerPrintWindow({ personName, payStubs, countFrom, zIndex, onClose }: PayLedgerPrintWindowProps) {
+export function PayLedgerPrintWindow({ personName, payStubs, countFrom, offsets, zIndex, onClose }: PayLedgerPrintWindowProps) {
   const today = todayYmdInAppTz()
   const firstPeriodStart = useMemo(() => payStubs.map((s) => s.period_start).sort()[0] ?? null, [payStubs])
   const [range, setRange] = useState(() => defaultLedgerRange({ countFrom, firstPeriodStart, todayYmd: today }))
@@ -92,9 +100,9 @@ export function PayLedgerPrintWindow({ personName, payStubs, countFrom, zIndex, 
 
   const html = useMemo(() => {
     if (!loaded) return null
-    const paper = buildPayLedgerPaper({ stubs: payStubs, ...loaded, from: range.from, to: range.to, countFrom, paidDay: calendarYmdInAppTzFromIso })
+    const paper = buildPayLedgerPaper({ stubs: payStubs, ...loaded, offsets, from: range.from, to: range.to, countFrom, paidDay: calendarYmdInAppTzFromIso })
     return buildPayLedgerHtml({ paper, personName, printedYmd: today })
-  }, [loaded, payStubs, range, countFrom, personName, today])
+  }, [loaded, payStubs, offsets, range, countFrom, personName, today])
 
   const dead = html == null
   return (

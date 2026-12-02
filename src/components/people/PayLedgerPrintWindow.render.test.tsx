@@ -77,6 +77,22 @@ describe('PayLedgerPrintWindow', () => {
     expect(frameDoc()).toContain('Jul 19')
   })
 
+  it('puts a charge not yet taken from pay on the paper, from the offsets the opening screen hands in', async () => {
+    // Made-up rows. The second one was taken from week w1, so it is that week's Less line and nothing more.
+    const offsets = [
+      { id: 'o1', type: 'damage', amount: 120, occurred_date: '2026-07-08', description: 'Cracked a tub on the made-up job', pay_stub_id: null },
+      { id: 'o2', type: 'backcharge', amount: 648, occurred_date: '2026-06-30', description: 'Overnight loan', pay_stub_id: 'w1' },
+    ]
+    renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom="2026-04-01" offsets={offsets} onClose={() => {}} />)
+    await screen.findByTestId('pay-ledger-frame')
+    const doc = frameDoc()
+    expect(doc).toContain('Damage · Jul 8')
+    expect(doc).toContain('Cracked a tub on the made-up job')
+    expect(doc).toContain('Not yet taken from pay')
+    expect(doc).toContain('Balance, still owed')
+    expect(doc.split('Overnight loan').length - 1).toBe(1)
+  })
+
   it('starts at the first report when no start day is set', async () => {
     renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom={null} onClose={() => {}} />)
     await screen.findByTestId('pay-ledger-frame')

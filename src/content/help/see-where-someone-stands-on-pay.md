@@ -63,7 +63,7 @@ Below it, **Needs action** lists every open item with its verb:
 
 ## See every payment made
 
-The Payroll tab's **Payments** pill sits beside *Pay run* and *Balances*. Payments lists one row per payment made, across everyone. The columns are {{chip:gray|Paid on}}, Person, *Period (w#)*, Amount, **Method**, Memo, and who recorded it and when. Each row has a **Stub** link to the pay report it paid.
+The Payroll tab's **Payments** pill sits beside *Pay run* and *Balances*. Payments lists one row per payment made, across everyone. The totals for the dates you picked stand beside the pills. The columns are {{chip:gray|Paid on}}, Person, *Period (w#)*, Amount, **Method**, Memo, and who recorded it and when. Each row has a **Stub** link to the pay report it paid.
 
 Every column header sorts. You click it again to flip the order. The arrow says which way. The choice is remembered on your device.
 
@@ -79,13 +79,25 @@ Nothing is recorded on this view. Record payment stays on the Pay run row and on
 
 ## Printing a pay ledger
 
-{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. It is also on **Payroll → Balances**, under the person's weeks.
+{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. The same button is on **Payroll → Balances**, under the person's weeks.
 
 The ledger lists every pay report in the dates you pick. Each week shows what was earned, with the hours and the rate. Under it sits every Additional line and every Less line on that week. Then comes each payment, with its day and how it was sent. The last line says what is left on the week.
 
 A week with no payment is still on the paper. So a week that a Less line closed shows that line.
 
 A box at the end adds it up. It shows earned, taken out, paid and still owed.
+
+A back-charge, a damage or a credit can be on file before any pay report takes it. The ledger shows it too. The line stands where its date falls among the weeks. It carries the kind, the date, the amount and the words written on it.
+
+A charge like that is marked *Not yet taken from pay*. A credit is marked *Not yet paid*. A charge already taken from a week is that week's Less line, so the paper shows it once.
+
+The box then goes on. It adds one line for each kind and ends on the **Balance**. The balance is what the weeks owe with every open charge and credit counted.
+
+An open charge can be dated before the ledger's first date. The paper brings it in at the top as *Brought forward*.
+
+:::example A damage that no pay report has taken yet
+{{chip:red|Damage · Jul 8}} −$120.10. Under it: the words written on the charge, then *Not yet taken from pay*.
+:::
 
 :::example The dates at the top of the window
 From {{chip:blue|Apr 1, 2026}} to {{chip:blue|Nov 30, 2026}}. Every pay report in those dates is on the paper.

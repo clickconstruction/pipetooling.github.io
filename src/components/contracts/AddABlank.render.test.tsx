@@ -34,13 +34,13 @@ beforeEach(() => resetModalStackForTests())
 afterEach(cleanup)
 
 describe('Add a blank, in Edit', () => {
-  it('opens a list of the six blanks that fill, each with where its value comes from', () => {
+  it('opens a list of the eight blanks that fill, each with where its value comes from', () => {
     openLibrary()
     fireEvent.click(press('Edit ZZ Test site rules'))
     expect(screen.queryByRole('group', { name: 'Blanks to add' })).toBeNull()
     fireEvent.click(press('Add a blank'))
     const list = screen.getByRole('group', { name: 'Blanks to add' })
-    expect(within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['The signer’s name', 'The signer’s title', 'The code name', 'The site’s address', 'The site contact’s name', 'The site contact’s phone'])
+    expect(within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Our company’s name', 'Who an outside paper goes to', 'The signer’s name', 'The signer’s title', 'The code name', 'The site’s address', 'The site contact’s name', 'The site contact’s phone'])
     expect(list.textContent).toContain('The site’s code name, from the site.')
     expect(list.textContent).toContain('Print the site’s address on the paper')
     expect(press('Add a blank').getAttribute('aria-expanded')).toBe('true')
@@ -78,10 +78,10 @@ describe('Add a blank, in Edit', () => {
   it('says so of a blank typed by hand that nothing fills, and of braces that name no blank', () => {
     openLibrary()
     fireEvent.click(press('Edit ZZ Test site rules'))
-    fireEvent.change(editBox(), { target: { value: 'Placeholder by {company_name} for {party}.' } })
-    expect(screen.getByTestId('contract-book-blanks-no-source').textContent).toBe('Nothing fills Our company’s name yet. A paper that holds it cannot be signed.')
+    fireEvent.change(editBox(), { target: { value: 'Placeholder signed {base_signed_on} for {party}.' } })
+    expect(screen.getByTestId('contract-book-blanks-no-source').textContent).toBe('Nothing fills The day the base was signed yet. A paper that holds it cannot be signed.')
     expect(screen.getByTestId('contract-book-blanks-other').textContent).toBe('The app fills no blank named {party}. It prints as typed.')
-    expect(screen.getByTestId('contract-book-edit-read').querySelector('[data-paper-blank="company_name"]')?.textContent).toBe('Our company’s name, not set')
+    expect(screen.getByTestId('contract-book-edit-read').querySelector('[data-paper-blank="base_signed_on"]')?.textContent).toBe('The day the base was signed, not set')
   })
 
   it('Escape shuts the list alone: the library stays open and the cursor goes back to the press', () => {

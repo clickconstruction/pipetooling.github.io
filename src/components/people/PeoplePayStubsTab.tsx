@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
 import { Link } from 'react-router-dom'
 import { salariedFlatDayHours, salariedWeekOf } from '../../lib/salariedEffectiveHours'
 import { USERS_TAB_PAY_LENS_PATH } from '../../lib/people/usersTabLens'
@@ -133,6 +135,12 @@ export type PeoplePayStubsTabProps = {
   }) => void
   /** Bumped by the parent after a My-Time save so the upcoming-payroll data refetches. */
   upcomingRefreshTick: number
+  /**
+   * The place beside the Payroll view's switch (punch list #470). Handed in for a dev and the controller, who have
+   * the switch: the open count and the presses are drawn there, on the switch's own line. Left out for everyone
+   * else, who have no switch, and the tab draws its title and header as it always did.
+   */
+  headerSlot?: HTMLElement | null
   /** Open the parent-owned People pay config modal (wages/salary setup — moved here from the Hours tab, v2.1257). */
   /** Open the parent-owned Payroll Forecast modal. */
   onOpenForecast: () => void
@@ -167,7 +175,20 @@ export default function PeoplePayStubsTab({
   forecastDisabled,
   onOpenDraftPayroll,
   draftPayrollDisabled,
+  headerSlot,
 }: PeoplePayStubsTabProps) {
+  /** True when the header stands on the switch's line: the title is the switch's lit part, and nothing sits over the count. */
+  const headerInLine = headerSlot !== undefined
+  /** The header's row: on the switch's line when the page hands in the place, where it always stood otherwise. */
+  const payrollHeaderRow = (row: ReactNode) => payrollHeaderPlace(headerSlot, row, row)
+  const isMobile = useIsMobile()
+  /**
+   * A press of the header. On the switch's line at a desk it is the switch's own height, so the count and the
+   * presses fit beside the switch in one line. On a phone, and where the tab draws its own header, it is as tall
+   * as it always was.
+   */
+  const headerShort = headerInLine && !isMobile
+  const headerPress: CSSProperties = headerShort ? { padding: '0.25rem 0.7rem', fontSize: '0.8125rem', lineHeight: 1.4, minHeight: 28, boxSizing: 'border-box' } : { padding: '0.5rem 1rem', fontSize: '0.9375rem' }
   const { showToast } = useToastContext()
 
   const [payStubsLoading, setPayStubsLoading] = useState(false)
@@ -504,19 +525,20 @@ export default function PeoplePayStubsTab({
             {error && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{error}</p>}
             <section>
               <div style={{ marginBottom: '0.75rem' }}>
+                {headerInLine ? <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Pay run</h2> : null}
+                {payrollHeaderRow(
                 <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-end',
-                    gap: '0.75rem',
-                    flexWrap: 'wrap',
-                  }}
+                  data-pay-run-header
+                  style={
+                    headerInLine
+                      ? { display: 'contents' }
+                      : { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }
+                  }
                 >
-                  <div style={{ flex: '1 1 12rem', minWidth: 0 }}>
-                    <h2 style={{ margin: 0, fontSize: '1.125rem' }}>Pay run</h2>
+                  <div style={{ flex: headerInLine ? '0 1 auto' : '1 1 12rem', minWidth: 0 }}>
+                    {headerInLine ? null : <h2 style={{ margin: 0, fontSize: '1.125rem' }}>Pay run</h2>}
                     {payStubs.length > 0 && ledgerFilteredPayStubs.length > 0 ? (
-                      <p style={{ margin: '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }} aria-live="polite">
+                      <p style={{ margin: headerInLine ? 0 : '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }} aria-live="polite">
                         {ledgerOpenBalanceSummary.openCount > 0 ? (
                           <>
                             {ledgerOpenBalanceSummary.openCount} open · <AmountSmallCents value={ledgerOpenBalanceSummary.totalRemaining} /> remaining
@@ -556,7 +578,14 @@ export default function PeoplePayStubsTab({
                       territory — it doesn't write anything, just lets
                       you plan how to allocate incoming cash across
                       unpaid balances when the well is running dry. */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                  <div
+                    data-pay-run-presses
+                    style={
+                      headerInLine
+                        ? { display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginLeft: 'auto', minWidth: 0 }
+                        : { display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }
+                    }
+                  >
                     <div
                       role="group"
                       aria-label="Filter pay reports by payment status"
@@ -577,9 +606,9 @@ export default function PeoplePayStubsTab({
                           title={hint}
                           style={{
                             font: 'inherit',
-                            fontSize: '0.875rem',
+                            fontSize: headerShort ? '0.8125rem' : '0.875rem',
                             fontWeight: 600,
-                            padding: '0.5rem 0.8rem',
+                            padding: headerShort ? '0.25rem 0.6rem' : '0.5rem 0.8rem',
                             border: 'none',
                             background: paidSegment === v ? '#2563eb' : 'var(--surface)',
                             color: paidSegment === v ? '#fff' : 'var(--text-700)',
@@ -596,8 +625,7 @@ export default function PeoplePayStubsTab({
                       onClick={() => setCashAppOpen(true)}
                       title="Upload the Cash App activity export and match sends to staff against recorded payments"
                       style={{
-                        padding: '0.5rem 1rem',
-                        fontSize: '0.9375rem',
+                        ...headerPress,
                         background: 'var(--bg-subtle)',
                         color: 'var(--text-700)',
                         border: '1px solid var(--border-strong)',
@@ -612,7 +640,7 @@ export default function PeoplePayStubsTab({
                     <Link
                       to={USERS_TAB_PAY_LENS_PATH}
                       title="Wages, office rates, salary and the vehicle deal live on People → Users → Pay (v2.3702)"
-                      style={{ padding: '0.5rem 1rem', fontSize: '0.9375rem', background: 'var(--bg-subtle)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 6, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                      style={{ ...headerPress, background: 'var(--bg-subtle)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 6, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
                     >
                       People pay config ↗
                     </Link>
@@ -626,8 +654,7 @@ export default function PeoplePayStubsTab({
                           : 'Plan how upcoming cash bars will be split across unpaid balances'
                       }
                       style={{
-                        padding: '0.5rem 1rem',
-                        fontSize: '0.9375rem',
+                        ...headerPress,
                         background: 'var(--surface)',
                         color: forecastDisabled ? 'var(--text-faint)' : 'var(--text-700)',
                         border: `1px solid ${forecastDisabled ? 'var(--border)' : 'var(--border-strong)'}`,
@@ -648,8 +675,7 @@ export default function PeoplePayStubsTab({
                           : undefined
                       }
                       style={{
-                        padding: '0.5rem 1rem',
-                        fontSize: '0.9375rem',
+                        ...headerPress,
                         background: draftPayrollDisabled ? DEAD_PRESS_FILL : '#2563eb',
                         color: draftPayrollDisabled ? DEAD_PRESS_TEXT : 'white',
                         border: 'none',
@@ -661,7 +687,8 @@ export default function PeoplePayStubsTab({
                       Draft Payroll
                     </button>
                   </div>
-                </div>
+                </div>,
+                )}
                 <input
                   id="ledger-person-search"
                   type="search"

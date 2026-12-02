@@ -519,7 +519,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
           The printed ledger shows the person's own pay and nothing of the company's.
         </p>
       </div>
-      {ledgerOpen ? <PayLedgerPrintWindow personName={personName} payStubs={payStubs} countFrom={countFrom} onClose={() => setLedgerOpen(false)} /> : null}
+      {ledgerOpen ? <PayLedgerPrintWindow personName={personName} payStubs={payStubs} countFrom={countFrom} offsets={offsets} onClose={() => setLedgerOpen(false)} /> : null}
     </div>
   )
 }
