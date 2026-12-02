@@ -241,6 +241,43 @@ describe('settle-up math', () => {
   })
 })
 
+describe('buildSettleUpBoard, a name with nothing under it (finding 805)', () => {
+  const base = { netByStubId: new Map<string, number>(), stubPayments: [], wageForPerson: () => 20 }
+  it('draws no row for a person whose hours were deleted: day rows of zero hours, no offset, no report', () => {
+    const rows = buildSettleUpBoard({
+      ...base,
+      offsets: [],
+      payStubs: [],
+      dayHours: [
+        { personName: 'Robin Vale', workDate: '2026-11-23', hours: 0 },
+        { personName: 'Robin Vale', workDate: '2026-11-24', hours: 0 },
+      ],
+    })
+    expect(rows).toEqual([])
+  })
+  it('draws no row for a person whose only hours are before the day pay is counted from', () => {
+    const args = { ...base, offsets: [], payStubs: [], dayHours: [{ personName: 'Robin Vale', workDate: '2026-02-03', hours: 8 }] }
+    expect(buildSettleUpBoard(args).map((r) => r.personName)).toEqual(['Robin Vale'])
+    expect(buildSettleUpBoard({ ...args, countFrom: '2026-04-01' })).toEqual([])
+  })
+  it('keeps the settled row of a person paid in full, and of a person with an applied charge alone', () => {
+    const rows = buildSettleUpBoard({
+      ...base,
+      netByStubId: new Map([['s1', 800]]),
+      offsets: [offset({ id: 'c', person_name: 'Corin Ash', type: 'backcharge', amount: 50, pay_stub_id: 'applied' })],
+      payStubs: [stub({ id: 's1', person_name: 'Dale Finch', gross_pay: 800 })],
+      stubPayments: [{ id: 'p-s1', pay_stub_id: 's1', amount: 800, paid_at: '2026-09-30', memo: null }],
+      dayHours: [{ personName: 'Robin Vale', workDate: '2026-11-23', hours: 0 }],
+    })
+    expect(rows.map((r) => r.personName).sort()).toEqual(['Corin Ash', 'Dale Finch'])
+    expect(rows.find((r) => r.personName === 'Dale Finch')?.net).toBe(0)
+  })
+  it('keeps a person with counted hours and no wage, whose hours are still to report', () => {
+    const rows = buildSettleUpBoard({ ...base, wageForPerson: () => null, offsets: [], payStubs: [], dayHours: [{ personName: 'Robin Vale', workDate: '2026-11-23', hours: 6 }] })
+    expect(rows.map((r) => [r.personName, r.unreportedWeeks])).toEqual([['Robin Vale', 1]])
+  })
+})
+
 describe('buildWeeklyHistoryGroups', () => {
   it('groups a report, its payments, and same-week offsets into one block', () => {
     const groups = buildWeeklyHistoryGroups({

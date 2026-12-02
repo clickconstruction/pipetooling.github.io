@@ -267,7 +267,7 @@ const SENT_GROUP_PREFIXES: Record<Exclude<SentKindGroup, 'other'>, ReadonlyArray
   lien: ['lien_', 'demand_letter', 'owner_records', 'legal_', 'hazmat_notice'],
   contracts: ['job_contract', 'person_contract', 'estimate', 'work_order', 'sub_labor_sheet', 'insurance_sheet', 'secrecy_builder', 'site_proof'],
   bids: ['bid_', 'rfq', 'submittal_', 'procurement_', 'purchase_order', 'supply_house'],
-  statements: ['gc_statement', 'gc_checks', 'test_report', 'field_report', 'statement_of_charges', 'sub_work_statement', 'sub_payment_record', 'sub_statement_of_account'],
+  statements: ['gc_statement', 'gc_checks', 'test_report', 'field_report', 'statement_of_charges', 'sub_work_statement', 'sub_payment_record', 'sub_statement_of_account', 'materials_our_price'],
 }
 
 export const SENT_KIND_GROUPS: ReadonlyArray<{ key: SentKindGroup | 'all'; label: string }> = [

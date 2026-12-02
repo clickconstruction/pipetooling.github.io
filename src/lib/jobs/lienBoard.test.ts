@@ -938,6 +938,19 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(bin(flowBoard, 'affidavit:lapsed').chips.map((c) => c.label)).toEqual(['P51'])
   })
 
+  it('a lapsed chip opens the window that answers it, by its own lien, and the answered ones are a line with a door (v2.9201)', () => {
+    expect(bin(flowBoard, 'affidavit:lapsed').chips.map((c) => c.destination)).toEqual([{ kind: 'lapsed', jobId: '51', affidavitId: 'a51' }])
+    expect(lienBoardDoorWords({ kind: 'lapsed', jobId: '51', affidavitId: 'a51' })).toBe('See the lapsed lien and its answer')
+    expect(bin(flowBoard, 'affidavit:lapsed').foot).toBeUndefined()
+    // Every lapsed lien answered: the closed end holds no chip and is still drawn, so the answers can be reached.
+    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' } })
+    const end = bin(answered, 'affidavit:lapsed')
+    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered in the last 90 days', 'Show ›'])
+    expect(lienBoardBinsShown(answered.affidavits).map((b) => b.stage)).toContain('lapsed')
+    // With none answered and none lapsed the closed end is not drawn.
+    expect(lienBoardBinsShown(build({ liens: { ...liens, lapsed: [] } }).affidavits).map((b) => b.stage)).not.toContain('lapsed')
+  })
+
   it('a chip past the filing names its day as the suit day on its card, never as a day to file by', () => {
     const facts = { todayYmd: TODAY, jobName: 'ZZ Test job', address: '', customer: '', gc: '', detail: '' }
     const [soon] = bin(flowBoard, 'affidavit:served').chips

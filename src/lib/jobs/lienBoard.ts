@@ -75,6 +75,8 @@ export type LienBoardDestination =
   | { kind: 'lienWindow'; jobId: string }
   /** The window that says what closed and asks what to do (`lienClosedEnd.ts`): a chip at a closed end. */
   | { kind: 'closed'; jobId: string }
+  /** The window that answers a lien past its suit day (v2.9201, `lienLapsedAnswer.ts`): a chip at *Suit day passed · lien lapsed*. */
+  | { kind: 'lapsed'; jobId: string; affidavitId: string }
 
 export type LienBoardChip = {
   jobId: string
@@ -866,7 +868,7 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       stepsLeft: 0,
       urgency: l.tone === 'red' ? 'day' : l.tone === 'amber' ? 'week' : 'later',
       atRisk: false,
-      destination: { kind: 'lienWindow', jobId: l.jobId },
+      destination: l.bin === 'lapsed' ? { kind: 'lapsed', jobId: l.jobId, affidavitId: l.affidavitId } : { kind: 'lienWindow', jobId: l.jobId },
       tip: lienBoardTip({ jobName: input.jobName(l.jobId), gcName: '', openBalance: l.open }),
       pairKey: null,
       openBalance: l.open,
@@ -891,7 +893,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
-    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : b))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,
@@ -906,9 +908,9 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   }
 }
 
-/** The bins the Board draws: the flow's, and the closed end only while a job is in it. */
+/** The bins the Board draws: the flow's, and the closed end only while a job is in it or its line has a door (v2.9201, the answered liens under *Suit day passed · lien lapsed*). */
 export function lienBoardBinsShown(bins: ReadonlyArray<LienBoardBin>): LienBoardBin[] {
-  return bins.filter((b) => !b.closed || b.chips.length > 0)
+  return bins.filter((b) => !b.closed || b.chips.length > 0 || Boolean(b.footDoor))
 }
 
 /** The four dots for the Dashboard's Needs you card: the tiles' figures and a word each. */
@@ -1208,5 +1210,7 @@ export function lienBoardDoorWords(d: LienBoardDestination): string {
       return 'Open the job’s Lien window'
     case 'closed':
       return 'See what closed and answer it'
+    case 'lapsed':
+      return 'See the lapsed lien and its answer'
   }
 }
