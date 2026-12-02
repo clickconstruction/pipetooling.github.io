@@ -171,9 +171,12 @@ export function UploadDocument({
     }
   }
 
-  // Another press asked for the upload window (`noPress`).
+  // Another press asked for the upload window (`noPress`). Only a new ask opens it: one already there as this is
+  // drawn was answered before, by the copy of this window a phone turned on its side put away.
+  const askSeen = useRef(openAsk)
   useEffect(() => {
-    if (openAsk) setOpen(true)
+    if (openAsk && openAsk !== askSeen.current) setOpen(true)
+    askSeen.current = openAsk
   }, [openAsk])
 
   // The tab's list asked for a document again: read its file and the Book, and open it at the marking.
