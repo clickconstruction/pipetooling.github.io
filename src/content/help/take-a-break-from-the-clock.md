@@ -1,0 +1,65 @@
+---
+title: take a break and stop my time in one press
+category: Field Work
+roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
+keywords: break, lunch, stop my time, pause, pause the clock, back to work, one click, one press, clock out for lunch, off the clock, done for the day, clock in again, same bid, same job
+order: 44
+where: /dashboard
+---
+Press **Break** on the Dashboard to stop your time for lunch or a rest. Press **Back to work** to start it again. No window opens and you type nothing.
+
+Break is for anyone who clocks in and out by hand. A person on a set schedule has no Clock Out and no Break.
+
+## Take a break
+
+:::example The clock row while you are clocked in
+{{button:red|3:12:40 Clock Out}} {{button:outline-amber|Break}} {{button:blue|Update Focus}}
+:::
+
+:::steps
+
+1. Press {{button:outline-amber|Break}}. Your time stops at once.
+2. The row now says **On a break**. It shows when the break began and how long it has run.
+3. When you are back, press {{button:green|Back to work}}. Your time starts again.
+
+:::
+
+Back to work puts you on the same job or bid you left. It carries the plan you typed at clock in.
+
+## What a break is
+
+A break is a clock out and a clock in. Your hours show two entries with the break between them.
+
+The time between them is off the clock. It is not paid.
+
+A break asks you nothing. The questions at clock out come once, when you press {{button:red|Clock Out}} at the end of the day.
+
+## The other presses on the row
+
+:::cards
+
+:::card Clock In…
+Opens the Clock In window. Use it to come back on a different job or bid.
+:::
+
+:::card Done for the day
+Ends the break without clocking in again. The row goes back to plain Clock In.
+:::
+
+:::
+
+Your time already stopped when you pressed Break. **Done for the day** changes nothing in your hours.
+
+:::fold What if I end my day from a break?
+Nothing is lost from your hours. The questions at clock out are not asked that day. If you list your bids at clock out, press **Back to work** first and then **Clock Out**.
+:::
+
+## With no signal
+
+Break and Back to work are kept on the phone like any clock press. They go out in order when the signal is back.
+
+## What the row remembers
+
+The phone or computer you pressed Break on remembers the break. Another device shows plain Clock In.
+
+The row stops saying **On a break** when you clock in any way. It also stops when the day ends.
