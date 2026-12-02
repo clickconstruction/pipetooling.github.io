@@ -152,6 +152,14 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 const ENTRY = 'https://app.example.com/assets/index-D1egKxYv.js'
 
 describe('the script in index.html', () => {
+  it('names the entry source file once, in the tag the build rewrites, and nowhere a build keeps (v2.9184)', () => {
+    // `deploy.yml` refuses a built page that still holds the source file's name. The build rewrites the module tag
+    // and keeps an inline script whole, its comments included, so one more mention stops every client deploy.
+    const mentions = index.split('main.tsx').length - 1
+    expect(mentions).toBe(1)
+    expect(index).toContain('<script type="module" src="/src/main.tsx"></script>')
+  })
+
   it('sits between its two marks, before anything in the head that loads a file', () => {
     expect(from).toBeGreaterThan(0)
     expect(to).toBeGreaterThan(from)
