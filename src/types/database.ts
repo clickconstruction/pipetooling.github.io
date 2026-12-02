@@ -32082,6 +32082,61 @@ export type Database = {
           },
         ]
       }
+      on_site_multipliers: {
+        Row: {
+          at: string
+          by_name: string
+          by_user_id: string | null
+          development_id: string | null
+          id: string
+          job_id: string | null
+          multiplier: number
+          why: string
+        }
+        Insert: {
+          at?: string
+          by_name?: string
+          by_user_id?: string | null
+          development_id?: string | null
+          id?: string
+          job_id?: string | null
+          multiplier: number
+          why: string
+        }
+        Update: {
+          at?: string
+          by_name?: string
+          by_user_id?: string | null
+          development_id?: string | null
+          id?: string
+          job_id?: string | null
+          multiplier?: number
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "on_site_multipliers_development_id_fkey"
+            columns: ["development_id"]
+            isOneToOne: false
+            referencedRelation: "developments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "on_site_multipliers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "on_site_multipliers_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       on_site_part_ties: {
         Row: {
           a_key: string
@@ -53765,10 +53820,12 @@ export type Database = {
       }
       on_site_by_name: { Args: never; Returns: string }
       on_site_caller_name: { Args: never; Returns: string }
+      on_site_can_read_money: { Args: never; Returns: boolean }
       on_site_can_read_ties: {
         Args: { p_development_id: string; p_job_id: string }
         Returns: boolean
       }
+      on_site_can_set_multiplier: { Args: never; Returns: boolean }
       on_site_can_tie_parts: { Args: never; Returns: boolean }
       on_site_can_touch_job: { Args: { p_job_id: string }; Returns: boolean }
       on_site_carry_job: {

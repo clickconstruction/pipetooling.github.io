@@ -20,7 +20,7 @@ vi.mock('../../hooks/useAuth', async () => {
 vi.mock('../../lib/supabase', () => {
   function builder(): Record<string, unknown> {
     const b: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'in', 'is', 'or', 'order', 'limit', 'gte', 'lte', 'maybeSingle', 'single']) b[m] = () => b
+    for (const m of ['select', 'eq', 'in', 'is', 'or', 'order', 'limit', 'gte', 'lte', 'range', 'maybeSingle', 'single']) b[m] = () => b
     b.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
       Promise.resolve({ data: [], error: null }).then(res, rej)
     return b

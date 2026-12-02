@@ -185,6 +185,8 @@ Each row says in one or two sentences why it is here and what happens next. The 
 
 On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
 
+On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
+
 A heading carries the day when every row under it shares that day. Then no row repeats it. A row with another day says its own.
 
 ## Get it right, the first step of the run
