@@ -17,7 +17,7 @@ import { lienVoidPaperStuck, lienVoidPaperWords } from '../../lib/jobs/lienFilin
 import { voidLienFiling } from '../../lib/jobs/lienFilingVoidIo'
 import LienRecordSheet from './LienRecordSheet'
 import { LienFiledScanPress } from './LienFiledScanPress'
-import { LIEN_CLERK_SCAN_NOTE } from '../../lib/jobs/lienScanFile'
+import { LIEN_CLERK_SCAN_NOTE, LIEN_RELEASE_SCAN_NOTE, LIEN_RELEASE_SCAN_WORDS } from '../../lib/jobs/lienScanFile'
 import { LIEN_SCANS_DOOR_FROM_FILING } from '../../lib/jobs/lienScanBatch'
 import { lienDeskHref } from '../../lib/lien/lienDeskRoute'
 import { recordSheetField, recordSheetLabel } from './lienRecordSheetStyles'
@@ -1033,18 +1033,24 @@ export default function LienFilingTabs({
       <input type="text" value={docNote} onChange={(e) => setDocNote(e.target.value)} placeholder="note (optional)" aria-label="Saved copy — note" style={{ width: '100%', padding: '0.3rem 0.4rem', fontSize: '0.78rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', color: 'inherit' }} />
     </div>
   )
-  /** A scan uploaded on a filing already recorded (punch list #366) is its saved copy at once: the file is in Drive, so the link is written with no second press. */
+  /**
+   * A scan uploaded on a filing already recorded (punch list #366) is its saved copy at once: the file is in Drive, so
+   * the link is written with no second press. A release's stamped copy goes the same way under its own note (finding
+   * 821, v2.9232). The write names the two copy columns alone, so it leaves the release's other facts as they stand.
+   */
   const saveFilingScan = async (f: JobLienFilingRow, url: string) => {
+    const release = f.kind === 'release_of_record'
     try {
+      const copy = release ? filingDocumentPayload({ url, note: LIEN_RELEASE_SCAN_NOTE }, { clear: true }) : filingDocumentPayload({ url, note: LIEN_CLERK_SCAN_NOTE }, { clear: true })
       await withSupabaseRetry(
-        () => supabase.from('job_lien_filings').update(filingDocumentPayload({ url, note: LIEN_CLERK_SCAN_NOTE }, { clear: true }) as never).eq('id', f.id),
+        () => supabase.from('job_lien_filings').update(copy as never).eq('id', f.id),
         'save lien filing scan',
       )
-      showToast('Scan saved as the filing’s saved copy.', 'success')
+      showToast(release ? LIEN_RELEASE_SCAN_WORDS.kept : 'Scan saved as the filing’s saved copy.', 'success')
       setDocEditId(null)
       onChanged()
     } catch (e) {
-      showToast(formatErrorMessage(e, 'The scan is in the job’s Drive folder, but its link was not saved on the filing.'), 'error')
+      showToast(formatErrorMessage(e, release ? LIEN_RELEASE_SCAN_WORDS.linkFailed : 'The scan is in the job’s Drive folder, but its link was not saved on the filing.'), 'error')
     }
   }
   /** Add or change the saved copy on a recorded filing (v2.3763) — the run's link is often typed later, once the scan is in Drive. */
@@ -1214,6 +1220,12 @@ export default function LienFilingTabs({
                     {f.kind === 'affidavit' && f.filed_at ? (
                       <span style={{ gridColumn: '1 / -1' }}>
                         <LienFiledScanPress jobId={job.id} jobNumber={jobNumber} day={f.filed_at} url="" compact onSaved={(url) => void saveFilingScan(f, url)} />
+                      </span>
+                    ) : null}
+                    {/* A release's stamped copy from this computer too (finding 821, v2.9232): the stamp box sends the office to this line. */}
+                    {f.kind === 'release_of_record' ? (
+                      <span style={{ gridColumn: '1 / -1' }}>
+                        <LienFiledScanPress paper="release" jobId={job.id} jobNumber={jobNumber} day={f.filed_at ?? ''} url="" compact onSaved={(url) => void saveFilingScan(f, url)} />
                       </span>
                     ) : null}
                   </span>
