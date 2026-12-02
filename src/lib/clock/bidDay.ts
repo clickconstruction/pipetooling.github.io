@@ -2,8 +2,9 @@
  * The bids of the day (punch list #445, to-dos/clock-out-bids-of-the-day). At clock out the sheet lists the bids a
  * person worked on, read from what the app already keeps and never typed: their changes in the bid history ledger
  * and the beats a bid in front sends while the person is at work on it. This file turns the day's read
- * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows, the note the office reads and the
- * rows the press keeps. Pure.
+ * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows and the rows the press keeps. The
+ * session's note is what the person typed and nothing else: the office reads the kept rows as labels beside the
+ * hours (punch list #469, `bidDayLabels.ts`). Pure.
  *
  * What a row claims: "worked on" is a bid the person changed. "Opened, nothing changed" is a bid that was in front
  * for a minute or more with no change of the person's. A size is rough and rounded, never a figure to bill by.
@@ -388,23 +389,6 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
 export function bidDayRowLine(row: Pick<BidDayRow, 'size' | 'where'>): string {
   if (!row.size) return row.where
   return row.where ? `${row.size} · ${row.where}` : row.size
-}
-
-/**
- * The note the clock session carries, one line a kept bid, then anything the person typed. It is what the office
- * reads beside the hours, in the place the typed note has always been.
- */
-export function bidDayNote(list: Pick<BidDayList, 'worked'>, extra: string): string {
-  const lines = list.worked
-    .filter((r) => r.kept)
-    .map((r) => {
-      const name = r.jobLabel ? `${r.name} (${r.jobLabel})` : r.name
-      const line = r.source === 'person' ? '' : bidDayRowLine(r).replace(' · ', ', ')
-      return line ? `${name}: ${line}` : name
-    })
-  const typed = extra.trim()
-  if (typed) lines.push(typed)
-  return lines.join('\n')
 }
 
 /** One row of `save_my_bid_day`'s list. */

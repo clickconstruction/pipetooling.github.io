@@ -2597,6 +2597,7 @@ Kernel `src/lib/people/openReports.ts`.
 Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the view with its day in plain bold, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
+Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
 Sibling view: **Pay run**.
 
 ### Write someone up (Dashboard, v2.8160)
@@ -4460,7 +4461,7 @@ The sheet (`ClockOutBidDay.tsx` over `useClockOutBidDay`) shows it to anyone who
 **Opened, nothing changed** holds a bid that was in front a minute or more with nothing of the person's changed, each an empty box a press ticks onto the list.
 **Add a bid the app missed** offers the bids on the person's Working board, and a bid picked in the sheet's own search joins the list too.
 Every row reads the size, then the tab, as *3 hours · Takeoffs and Pricing*.
-With a bid on the list the note is **Anything else?** and may stay empty, the press reads *Complete clock out · 4 bids*, and the note the session carries is the list, one line a bid, then what the person typed.
+With a bid on the list the note is **Anything else?** and may stay empty, the press reads *Complete clock out · 4 bids*, and until v2.9158 the note the session carried was the list, one line a bid, then what the person typed.
 A read that fails shows no list, and the sheet asks for the note as it always has.
 A **beat** is up to 60 seconds added to `user_bid_activity` for the bid in front, in a five-minute bucket, only while the person is at work on it.
 The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&bidId=…`) on a visible tab, read by `bidInFrontFromLocation`.
@@ -4468,9 +4469,14 @@ The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&b
 The **kept list** is the list as the person left it at clock out, in `bid_day_entries`: each bid kept or taken off, read by the app or added by the person.
 A size on the list is rough and is never a figure to bill by.
 Since v2.9153 `lib/clock/bidDayLabels.ts` turns a day's kept rows and its clock sessions into a session's **labels** (*changed*, *opened* or *added*, each with what was done), one sentence and a bar, for punch list #469 (`to-dos/bids-on-my-time/`).
-No screen draws the labels yet.
+Since v2.9158 the note a session carries is what the person typed and nothing else, and People → Hours draws the labels where the note was, in its Active, Pending and Approved lists (`SessionBidLabels.tsx` over `useSessionsBidDay`).
+A session's row shows the sentence, the first three labels with **All 9 bids** for the rest, a pressed label's box with **Open the bid**, and last the typed note as *Dana wrote:*.
+A session written before v2.9158 draws the same way: the lines the list wrote into its note are left out on screen (`bidDayTypedNote`), and nothing in the database is rewritten.
+**Bids · 9** stands in the job's place on a session that sits on the office job, or on no job, and whose day has labels (`bidDayJobWords`, the owner 2026-12-02).
+The session stays on the office job for pay, approval and cost, and the job is a hover away.
+The bar is not drawn until the day's stretches are kept with the list, which is the card's step 2a.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay` · guide `/help/clock-out-with-the-bids-of-the-day`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
@@ -6171,6 +6177,7 @@ The day the firm began counting pay (`app_settings.pay_counting_start`, migratio
 Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
 It sets aside hours only: a charge or a payment dated before it still counts.
 A dev or the controller changes it in place, in the sentence that begins *Counting pay from* above Settle up.
+On Payroll → Balances the day stands in the header's one line as a link to Offsets (`PayCountingStartShort`, v2.9151).
 An empty value means count everything.
 The rule and its words are in `src/lib/people/payCountingStart.ts`.
 
@@ -6906,6 +6913,7 @@ The poll also keeps the account's prepaid balance (`app_settings` `docsmit_credi
 the second name since v2.7434, to print and to mail two bins since v2.7448) and the lien affidavits (Needs the property facts · Waiting on its notice · To send for Master approval · Awaiting Master approval · Ready to file · Filed · copies to mail · Lien in place · Paid awaiting release · Lien released;
 *Lien in place* read *Served* until v2.9141, the owner's words of 2026-12-01, *Use "lien in place"*, while the Lien window's § 53.055 step and a filing's line keep the statute's word, *served*;
 since v2.9141 the three bins past the filing hold every lien on record as Payoffs reads them (`lienFlowOf` in `lienInPlace.ts` over `lienPayoffStep`), not the desk's own papers of the last 30 days: **Lien in place** a lien still owed, its chip amber with the days left from 90 days before its § 53.158 suit day and red from 30, **Paid awaiting release** a lien paid with no release recorded, its chip saying *release owed*, *at the bank* or *at the county*, and **Lien released** a lien for the 90 days after the county recorded its release;
+since v2.9156 a paid lien whose release was asked for in writing counts the ten days on its chip (`releaseDue`, `paidLienNote`), amber as *release due in 4 days* and red as *release 2 days late*, and the line under Lien in place says how many liens counsel is due on when that is *none* too (finding 766);
 a lien still owed past its suit day stands at a second closed end, *Suit day passed · lien lapsed*;
 since v2.9142 each of the three bins has one press that opens Payoffs: **Someone paid ›** on Lien in place, **Make N release ›** on Paid awaiting release while a release is owed now, **Mail N copy ›** on Lien released while a stamped copy has not gone out;
 the last two were one bin, *Filed · Served*, until v2.7497, punch list #366, when a filed lien's copies got a bin of their own with the press that mails them together;

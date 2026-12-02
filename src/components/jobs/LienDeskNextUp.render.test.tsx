@@ -756,6 +756,37 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
   })
 
+  it('a computer’s row of one job ends its second line with the door to the Lien window; a fold and a phone have none (v2.9131, punch list #460)', () => {
+    const onAct = vi.fn()
+    const onOpenLienWindow = vi.fn()
+    const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
+    const desk = draw({ byAct: true, rows: [...rows, retainage], onAct, onOpenLienWindow })
+    const doorOf = (key: string) => document.querySelector(`[data-lien-next-up-window="${key}"]`) as HTMLButtonElement | null
+    // Each row of one job has it, inside its second line, and a row that waits on someone else has it too.
+    expect([...document.querySelectorAll('[data-lien-next-up-window]')].map((el) => el.getAttribute('data-lien-next-up-window')).sort()).toEqual(['notice:j1', 'notice:j2', 'notice:j6', 'retainage:j7'])
+    const door = doorOf('notice:j1')!
+    expect(door.textContent).toBe('Lien window ›')
+    expect(door.closest('[data-lien-next-up-line]')).toBeTruthy()
+    expect(door.getAttribute('aria-label')).toMatch(/^Open the Lien window for /)
+    // The press opens the window on the row's own paper and does not do the row's act.
+    fireEvent.click(door)
+    expect(onOpenLienWindow).toHaveBeenCalledTimes(1)
+    expect(onOpenLienWindow.mock.calls[0]![0]).toMatchObject({ jobId: 'j1', paper: 'notice' })
+    fireEvent.click(doorOf('retainage:j7')!)
+    expect(onOpenLienWindow.mock.calls[1]![0]).toMatchObject({ jobId: 'j7', paper: 'retainage' })
+    expect(onAct).not.toHaveBeenCalled()
+    // Three affidavits in one row stand for three jobs: no door on the fold.
+    expect(document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"] [data-lien-next-up-window]')).toBeNull()
+    desk.unmount()
+    // A phone's row keeps its two columns: its door is on the job's own screen.
+    const phone = draw({ byAct: true, isMobile: true, onOpenLienWindow })
+    expect(document.querySelector('[data-lien-next-up-window]')).toBeNull()
+    phone.unmount()
+    // A list handed no opener draws none.
+    draw({ byAct: true })
+    expect(document.querySelector('[data-lien-next-up-window]')).toBeNull()
+  })
+
   it('by what you do: a section an act in the order a person works, each row saying its stage, the folds and the reminder kept (punch list #460, step D)', () => {
     const onAct = vi.fn()
     const onPress = vi.fn()

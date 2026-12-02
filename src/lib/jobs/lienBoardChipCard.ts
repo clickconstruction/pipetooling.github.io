@@ -73,7 +73,9 @@ export function lienBoardChipCard(chip: LienBoardChip, board: Pick<LienBoard, 'n
   const detail = clean(facts.detail)
   const done = chip.stage === 'sent' || chip.stage === 'filed'
   // Past the filing (v2.9141) the day is the suit day, § 53.158, and the card names it: it is not a day to send or file by.
-  const dayLead = chip.suitDay ? (chip.daysLeft != null && chip.daysLeft < 0 ? 'The suit day was' : 'Suit day') : chip.daysLeft != null && chip.daysLeft < 0 ? 'Was due' : 'Due'
+  // A paid lien's day (v2.9156) is the day its release is due, ten days from a written request.
+  const past = chip.daysLeft != null && chip.daysLeft < 0
+  const dayLead = chip.suitDay ? (past ? 'The suit day was' : 'Suit day') : chip.releaseDay ? (past ? 'The release was due' : 'Release due') : past ? 'Was due' : 'Due'
   const day = chip.dueYmd && !done ? `${dayLead} ${lienMonthDayWords(chip.dueYmd)}${chip.daysLeft == null ? '' : ` · ${lienDayLeftWords(chip.daysLeft)}`}` : null
   const working = chip.dueYmd ? lienBoardWorkingDaysLeft(facts.todayYmd, chip.dueYmd) : 0
   const risk = chip.atRisk ? `Will not make its day as it stands. Still to do, with ${working === 0 ? 'no working days' : `${working} working ${working === 1 ? 'day' : 'days'}`} left:` : null

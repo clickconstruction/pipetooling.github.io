@@ -3,6 +3,7 @@ import { plainSentence, sentenceParts } from '../valuesInPlace'
 import { BID_DAY_COLORS } from './bidDay'
 import {
   bidDayDidWord,
+  bidDayJobWords,
   bidDayLabelSize,
   bidDayMoreLabel,
   bidDaySeenWords,
@@ -84,6 +85,16 @@ describe('the words a label is made of', () => {
     expect(bidDayMoreLabel(9, true)).toBe('Fewer')
     expect(bidDayMoreLabel(3, false)).toBe('')
   })
+  it('says Bids in the place of the office job, and leaves a bid or a job in the field alone', () => {
+    const office = 'job-office'
+    expect(bidDayJobWords({ bids: 9, onBid: false, jobId: office, officeJobId: office })).toBe('Bids · 9')
+    expect(bidDayJobWords({ bids: 2, onBid: false, jobId: null, officeJobId: office })).toBe('Bids · 2')
+    expect(bidDayJobWords({ bids: 2, onBid: true, jobId: null, officeJobId: office })).toBeNull()
+    expect(bidDayJobWords({ bids: 2, onBid: false, jobId: 'job-field', officeJobId: office })).toBeNull()
+    // The office job could not be read: a job keeps its own words.
+    expect(bidDayJobWords({ bids: 2, onBid: false, jobId: office, officeJobId: null })).toBeNull()
+    expect(bidDayJobWords({ bids: 0, onBid: false, jobId: office, officeJobId: office })).toBeNull()
+  })
 })
 
 describe('buildSessionBidLabels, one session', () => {
@@ -150,6 +161,14 @@ describe('buildSessionBidLabels, one session', () => {
   it('puts the hours under the bar: the two ends and even hours between', () => {
     expect(got?.bar?.ticks.map((t) => t.label)).toEqual(['10:26', '12:00', '2:00', '4:00', '5:55'])
     expect(got?.bar?.ticks[0]?.pct).toBe(0)
+    // An hour twenty minutes after the start would print on top of the start's own time.
+    const close = buildSessionBidLabels({
+      rows: [row('b905', { seenSeconds: 300, seen: [[at('13:00'), 300]] })],
+      sessions: [{ id: 's1', inMs: at('12:40'), outMs: at('16:04') }],
+      nowMs: at('17:00'),
+      nameOf: (id) => NAMES[id] ?? { number: 'A bid', name: 'you cannot open' },
+    }).get('s1')
+    expect(close?.bar?.ticks.map((t) => t.label)).toEqual(['12:40', '2:00', '3:00', '4:04'])
     expect(got?.bar?.ticks[got.bar.ticks.length - 1]?.pct).toBe(100)
   })
   it('says what a pressed label says', () => {

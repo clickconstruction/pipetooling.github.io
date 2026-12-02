@@ -868,7 +868,8 @@ describe('LienDesk', () => {
     // Since v2.7372 the row says when the paper was sent and how long it has waited. Under a section named for an act it says its own last day and its stage first (v2.9094): the head no longer says either.
     const line = document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement
     expect(line.querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 15 · 31 days left')
-    expect(line.textContent).toBe('Oct 15 · 31 days leftAwaiting Master approval · Sent for approval Sep 12 · waiting 2 days')
+    // Since v2.9131 the line ends with the door to the job's Lien window.
+    expect(line.textContent).toBe('Oct 15 · 31 days leftAwaiting Master approval · Sent for approval Sep 12 · waiting 2 daysLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
   })
 
@@ -1819,6 +1820,19 @@ describe('LienDesk', () => {
     } finally {
       window.matchMedia = before
     }
+  })
+
+  it('a To do row’s Lien window › opens the job’s Lien window, and the row’s own act is not done (v2.9131, punch list #460)', async () => {
+    const onOpenLienInstruments = vi.fn()
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} />)
+    await settle()
+    const door = document.querySelector('[data-lien-next-up-window="notice:j650"]') as HTMLButtonElement
+    expect(door.textContent).toBe('Lien window ›')
+    fireEvent.click(door)
+    expect(onOpenLienInstruments).toHaveBeenCalledTimes(1)
+    expect(onOpenLienInstruments).toHaveBeenCalledWith('j650')
+    // The row's own press opens the property record; the door did not.
+    expect(screen.queryByTestId('lien-paper-property-window')).toBeNull()
   })
 
   it('past the filing each Board bin has one press named for its act with its count, and each opens Payoffs (v2.9142)', async () => {
@@ -6009,7 +6023,7 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
     expect(titles).toEqual(['Waiting on someone else · 1 paper'])
     expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftAwaiting Master approval · Sent for approval Sep 14 · today')
+    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftAwaiting Master approval · Sent for approval Sep 14 · todayLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
     cleanup()
     // Ready, signed by Malachi's code on Robert's screen and not yet confirmed: Robert's footer draws no Yes, it was me; Malachi's own does.
