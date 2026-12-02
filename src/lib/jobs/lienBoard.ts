@@ -117,6 +117,8 @@ export type LienBoardChip = {
   lateNotice?: true
   /** The chip's day is its lien's § 53.158 suit day, not a day to send or file by (v2.9141): the card says so. */
   suitDay?: true
+  /** The chip's day is the day a paid lien's release is due, ten days from a written request (v2.9156): the card says so. */
+  releaseDay?: true
   /** Words after the number on the chip (v2.9141, `lienInPlace.ts`): the days left to a lien's suit day, or where a paid lien's release stands. */
   note?: string
 }
@@ -131,6 +133,8 @@ export type LienBoardBin = {
   closed: boolean
   /** One line under the bin's chips (v2.9141): the next suit day under *Lien in place*, the days kept under *Lien released*. */
   foot?: string
+  /** A door at the end of `foot` (v2.9159): *Show all ›* on *Lien released*. A bin with one is drawn open even when it holds no chip, so the door can be reached. */
+  footDoor?: string
 }
 
 export type LienBoardArrow = { from: LienBoardBinKey; to: LienBoardBinKey; kind: 'down' | 'cross' }
@@ -829,8 +833,8 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       kind: 'affidavit',
       stage,
       bin: `affidavit:${stage}`,
-      dueYmd: l.suitYmd,
-      daysLeft: l.daysLeft,
+      dueYmd: l.suitYmd ?? l.releaseDueYmd ?? null,
+      daysLeft: l.daysLeft ?? l.releaseDaysLeft ?? null,
       stepsLeft: 0,
       urgency: l.tone === 'red' ? 'day' : l.tone === 'amber' ? 'week' : 'later',
       atRisk: false,
@@ -842,6 +846,7 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       gcId: null,
       ...(l.note ? { note: l.note } : {}),
       ...(l.suitYmd ? { suitDay: true as const } : {}),
+      ...(l.releaseDueYmd ? { releaseDay: true as const } : {}),
     }
   }
   return [...liens.inPlace.filter((l) => !filedJobs.has(l.jobId)), ...liens.paid, ...liens.released, ...liens.lapsed].map(chip)
@@ -858,7 +863,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
-    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot } : b))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : b))
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,

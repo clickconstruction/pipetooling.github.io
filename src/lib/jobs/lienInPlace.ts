@@ -13,8 +13,11 @@
  *   affidavit could have been filed (`suitDeadlineFor`). The days left show on its chip from ninety days, amber, and
  *   are red from thirty.
  * - **lapsed**: still owed and the suit day has passed. A closed end. It stays until someone records a decision.
- * - **paid awaiting release**: paid, and the county has recorded no release (`bank`, `release`, `county`).
- * - **released**: the county recorded the release (`done`). Kept ninety days from that day.
+ * - **paid awaiting release**: paid, and the county has recorded no release (`bank`, `release`, `county`). Once a
+ *   release was asked for in writing its chip counts the ten days to the day the release is due (v2.9156,
+ *   `releaseDue`), amber, and red once that day has passed.
+ * - **released**: the county recorded the release (`done`). Kept ninety days from that day, and every one of them
+ *   with `keepAll`, which **Show all** on the bin's line turns on (v2.9159).
  *
  * The suit day hangs on the job's filing deadline, which the desk reads only for a job still in its affidavit rows.
  * Where it does not read, the lien stands in place with no day and no colour. The kernel never guesses one.
@@ -25,6 +28,7 @@ import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { countedLabel } from '../batchWords'
 import { LIEN_SUIT_COUNSEL_LEAD_DAYS, suitDeadlineFor } from './lienDeadlines'
 import { LIEN_PAYOFF_WORDS, type LienPayoffRow } from './lienPayoff'
+import { releaseDue } from './lienPayoffCard'
 
 export type LienFlowBin = 'in_place' | 'paid' | 'released' | 'lapsed'
 
@@ -49,6 +53,10 @@ export type LienFlowLien = {
   note: string
   /** What the job's sent bills still owe. */
   open: number
+  /** A paid lien whose release was asked for in writing: the day that release is due, ten days on (v2.9156). */
+  releaseDueYmd?: string | null
+  /** Whole days to `releaseDueYmd`, negative once past. */
+  releaseDaysLeft?: number | null
 }
 
 export type LienFlow = {
@@ -58,15 +66,22 @@ export type LienFlow = {
   lapsed: LienFlowLien[]
   /** Released liens older than the ninety days, left off the Board. */
   releasedOlder: number
-  /** The line under *Lien in place*: the soonest suit day and how many liens counsel is due on. '' with no suit day. */
+  /** The line under *Lien in place*: the soonest suit day and how many liens counsel is due on, *none* included. '' with no suit day. */
   inPlaceFoot: string
   /** The line under *Lien released*; '' with none. */
   releasedFoot: string
+  /** Every released lien is listed, the older ones too (v2.9159, **Show all**). */
+  releasedAll?: boolean
+  /** The door on that line while a released lien is older than the ninety days: *Show all ›*, or the way back. '' with none. */
+  releasedDoor?: string
   /** Paid liens whose release is owed now: Payoffs' stop `release`. The count on *Make N release ›*. */
   toRelease: number
   /** Released liens whose stamped copy has not gone out. The count on *Mail N copy ›*. */
   copiesToMail: number
 }
+
+/** The door on the line under *Lien released* (v2.9159): every released lien, and the way back to the ninety days. */
+export const LIEN_RELEASED_DOOR_WORDS = { all: 'Show all ›', last: `The last ${LIEN_RELEASED_KEEP_DAYS} days ›` } as const
 
 const RELEASE_OWED = 'release owed'
 const COPY_TO_MAIL = 'copy to mail'
@@ -82,24 +97,29 @@ export function suitDayWords(suitYmd: string, todayYmd: string): string {
 
 const daysWords = (n: number): string => (n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'}`)
 
-function paidNote(row: Pick<LienPayoffRow, 'step'>): string {
-  switch (row.step.step) {
-    case 'bank':
-      return 'at the bank'
-    case 'county':
-      return 'at the county'
-    default:
-      return RELEASE_OWED
-  }
+/**
+ * The words on a paid lien's chip (v2.9156). With no written request it says where the release stands. With one it
+ * counts the ten days: *release due in 4 days*, *release due today*, *release 2 days late*. A lien that waits on the
+ * bank or the county keeps that place in front, since the day is not the office's alone to meet: *at the bank · due
+ * in 4 days*.
+ */
+export function paidLienNote(step: LienPayoffRow['step']['step'], dueDaysLeft: number | null): string {
+  const where = step === 'bank' ? 'at the bank' : step === 'county' ? 'at the county' : ''
+  if (dueDaysLeft == null) return where || RELEASE_OWED
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+  const due = dueDaysLeft > 0 ? `due in ${days(dueDaysLeft)}` : dueDaysLeft === 0 ? 'due today' : `${days(-dueDaysLeft)} late`
+  return where ? `${where} · ${due}` : `release ${due}`
 }
 
 /** Where every lien on record stands. One lien a job a list: a job with two filed liens keeps the one with the soonest day. */
-export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd: string; /** The last day the job's affidavit could have been filed, or nothing when the desk does not read one. */ filingDeadline: (jobId: string) => string | null | undefined }): LienFlow {
+export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd: string; /** The last day the job's affidavit could have been filed, or nothing when the desk does not read one. */ filingDeadline: (jobId: string) => string | null | undefined; /** List every released lien, the ones older than the ninety days too (v2.9159). */ keepAll?: boolean }): LienFlow {
   const inPlace: LienFlowLien[] = []
   const paid: LienFlowLien[] = []
   const released: LienFlowLien[] = []
   const lapsed: LienFlowLien[] = []
   let releasedOlder = 0
+  // The paid liens whose release is the office's to make now, whatever their chips say (Payoffs' stop `release`).
+  const owedNow = new Set<string>()
   for (const row of rows) {
     const base = { affidavitId: row.affidavitId, jobId: row.jobId, jobNumber: row.jobNumber, open: row.open }
     if (row.step.step === 'done') {
@@ -107,13 +127,16 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
       const age = recorded ? daysBetweenYmd(recorded, opts.todayYmd) : null
       if (age != null && age > LIEN_RELEASED_KEEP_DAYS) {
         releasedOlder += 1
-        continue
+        if (!opts.keepAll) continue
       }
       released.push({ ...base, bin: 'released', suitYmd: null, daysLeft: null, tone: 'quiet', note: row.step.copiesOwed ? COPY_TO_MAIL : '' })
       continue
     }
     if (row.step.step !== 'money') {
-      paid.push({ ...base, bin: 'paid', suitYmd: null, daysLeft: null, tone: row.step.warnTone === 'red' ? 'red' : 'quiet', note: paidNote(row) })
+      if (row.step.step === 'release') owedNow.add(row.affidavitId)
+      const due = releaseDue(row.askedYmd ?? '', opts.todayYmd)
+      const late = Boolean(due && due.daysLeft < 0)
+      paid.push({ ...base, bin: 'paid', suitYmd: null, daysLeft: null, tone: row.step.warnTone === 'red' || late ? 'red' : due ? 'amber' : 'quiet', note: paidLienNote(row.step.step, due ? due.daysLeft : null), releaseDueYmd: due?.dueYmd ?? null, releaseDaysLeft: due ? due.daysLeft : null })
       continue
     }
     const suitYmd = suitDeadlineFor((opts.filingDeadline(row.jobId) ?? '').slice(0, 10)) || null
@@ -136,17 +159,26 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   const next = placed.find((l) => l.suitYmd)
   const counsel = placed.filter((l) => l.daysLeft != null && l.daysLeft <= LIEN_SUIT_AMBER_DAYS).length
   const kept = onePerJob(released, byNumber)
-  const waiting = onePerJob(paid, byNumber)
+  // A release with a due day first, the soonest first, then the rest by job number.
+  const byReleaseDay = (a: LienFlowLien, b: LienFlowLien) => {
+    const x = a.releaseDaysLeft ?? null
+    const y = b.releaseDaysLeft ?? null
+    return x != null && y != null && x !== y ? x - y : (x == null ? 1 : 0) - (y == null ? 1 : 0) || byNumber(a, b)
+  }
+  const waiting = onePerJob(paid, byReleaseDay)
   return {
     inPlace: placed,
     paid: waiting,
-    toRelease: waiting.filter((l) => l.note === RELEASE_OWED).length,
+    toRelease: waiting.filter((l) => owedNow.has(l.affidavitId)).length,
     copiesToMail: kept.filter((l) => l.note === COPY_TO_MAIL).length,
     released: kept,
     lapsed: onePerJob(lapsed, byDay),
     releasedOlder,
-    inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)}${counsel > 0 ? ` · counsel is due on ${counsel}` : ''}` : '',
-    releasedFoot: kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
+    // The count is said when it is none too (v2.9156, finding 766): a line with no count read as a count not made.
+    inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)} · counsel is due on ${counsel > 0 ? counsel : 'none'}` : '',
+    releasedFoot: opts.keepAll && releasedOlder > 0 ? `Every released lien · ${releasedOlder} older than ${LIEN_RELEASED_KEEP_DAYS} days` : kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
+    releasedAll: Boolean(opts.keepAll),
+    releasedDoor: releasedOlder > 0 ? (opts.keepAll ? LIEN_RELEASED_DOOR_WORDS.last : LIEN_RELEASED_DOOR_WORDS.all) : '',
   }
 }
 
