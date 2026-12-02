@@ -4498,6 +4498,18 @@ The card check, the review and the day's bids come once, at the Clock Out that e
 
 **Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx`
 
+### Gap line (off the clock, between two sessions)
+The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).
+A gap is a minute or more with no session open, measured from the latest clock out of the day to the next clock in.
+A change of focus closes one session and opens the next in the same moment, so it leaves no gap and no line.
+The line never says *break*: nothing is stored for a break, so a lunch and any other time away read the same.
+A quick add and a rejected session are left out of the day, and a session still open ends no gap.
+On People → Hours the line sits beside the later session, measured in the active, pending and approved lists together, and a list sorted by length draws none.
+Where the line does not sit between its two sessions, it leads with the person's name.
+In the My Time day editor the strip between two groups of sessions reads the same words.
+
+**Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
+
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
 PR 1 (v2.6707) is the answers table alone, `person_available_hours` — one append-only row per answer: `hours_per_week`, `days` (the week as drawn, seven arrays Sunday first of start–end minute pairs on the company clock, null for a number alone), `effective_from` (the Sunday it holds from), `note`, `set_by`;
