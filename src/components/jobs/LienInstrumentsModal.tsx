@@ -217,6 +217,8 @@ export default function LienInstrumentsModal({
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
   // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
   const [landRelease, setLandRelease] = useState<{ at: number } | null>(null)
+  // The affidavit step's press (finding 820), the same way.
+  const [landAffidavit, setLandAffidavit] = useState<{ at: number } | null>(null)
   useEffect(() => {
     setLand(open && landOnOpen ? { ...landOnOpen, at: Date.now() } : null)
   }, [open, landOnOpen])
@@ -1296,6 +1298,8 @@ export default function LienInstrumentsModal({
             if (timeline?.next.kind === 'serve' && job && unservedLien && serveStageNow) setLand({ jobId: job.id, filingId: unservedLien.id, paper: 'affidavit', recipient: 'owner', lack: serveStageNow === 'print' ? 'print' : 'number', at: Date.now() })
             // The release's step lands on the tab's own work: the print and save presses, what holds them, or the county's stamp.
             if (nextDoor.tab === 'release_record') setLandRelease({ at: Date.now() })
+            // The affidavit's step lands on the paper's own presses (v2.9230, finding 820); the copies' step has its own landing above.
+            if (nextDoor.tab === 'affidavit' && timeline?.next.kind !== 'serve') setLandAffidavit({ at: Date.now() })
           } else if (job) onOpenLienDesk?.(job.id, nextDoor.kind)
         }}
         style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', ...(isMobile ? { width: '100%', padding: '9px 14px' } : {}) }}
@@ -2082,6 +2086,7 @@ export default function LienInstrumentsModal({
             noticeMonths={noticeMonths ?? null}
             land={land}
             landRelease={landRelease}
+            landAffidavit={landAffidavit}
             headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {
