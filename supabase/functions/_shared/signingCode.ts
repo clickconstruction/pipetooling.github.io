@@ -18,9 +18,12 @@
  *   - **When it has ended** (`signingCodeState`). A code that has ended names nothing to whoever scans it.
  *   - **How many papers.** The count is kept on the code's own row and taken one seat at a time in the database, so
  *     two scans at once never pass its limit.
- *   - **Who the walk-up is.** A full name, a company that may stay empty, and an email or a mobile number
- *     (`walkUpEntry`). Their key on a code is that email or mobile with their name, so two people who share a phone,
- *     or one address, each get a paper of their own (the owner's answer to call 12).
+ *   - **Who the walk-up is.** A full name and a company that may stay empty (`walkUpEntry`). Their key on a code is
+ *     their name with the device it was typed on, a random id the page keeps there, so the same phone and name come
+ *     back to the paper they started (punch list #471, step 3). The email or the mobile is asked at the signing,
+ *     after the paper is read (`signerReach`, `paperAsksReach`). A page kept from before that still sends the email
+ *     or the mobile here, and is keyed by it with the name as before, so two people who share a phone or one address
+ *     each get a paper of their own (the owner's answer to call 12).
  *   - **One paper per person per code.** The same key on the same code is handed the paper it started
  *     (`walkUpPlan`). The table's own index holds it when two presses race.
  *   - **A typed company.** It is filed under a company on file only when the cleaned names are equal and exactly one
@@ -49,6 +52,25 @@ export const SIGNING_CODE_PRINT_MIN_MINUTES = 10
 export const SIGNING_CODE_LINK_DAYS = 14
 /** The public page a code opens. The token rides in `c`. */
 export const SIGNING_CODE_PATH = '/contract/code'
+/**
+ * The short path a code is drawn with (punch list #471, step 2): `/g/s/<token>`. Every copy of the app kept since
+ * 2026-09-29 hands a `/g/…` address to the network, so a phone that holds an older copy still gets today's app on the
+ * first scan (finding 762). The app then goes on to `SIGNING_CODE_PATH`.
+ */
+export const SIGNING_CODE_SHORT_PATH = '/g/s'
+/** The short host: prts.co forwards every path, lower-cased, to the app (`scripts/cloudflare/prts-co-redirect.md`). */
+export const SIGNING_CODE_SHORT_HOST = 'prts.co'
+/** The hosts prts.co stands in for. A code made anywhere else, a dev server say, keeps its own origin. */
+export const SIGNING_CODE_APP_HOSTS: readonly string[] = ['clicktooling.com', 'www.clicktooling.com']
+/** How many letters a code's token has: 75 bits, the longest that keeps the code at 29 squares with a mark in it. */
+export const SIGNING_CODE_TOKEN_LENGTH = 15
+/** The letters of a token: digits and capitals with I, L, O and U left out, 32 in all, so a code packs them as letters. */
+export const SIGNING_CODE_TOKEN_LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+/**
+ * A token as it is kept and compared: lower-cased, because prts.co lower-cases the path it forwards. Either a token
+ * of today, or the 64 hex characters of a code made before v2.9162, which works for as long as its code lives.
+ */
+export const SIGNING_CODE_TOKEN = /^(?:[0-9a-f]{64}|[0-9a-hjkmnp-tv-z]{15})$/
 
 /** The words a refusal says. The page that scans and the window that shows read the same ones. */
 export const SIGNING_CODE_WORDS = {
@@ -228,9 +250,57 @@ export function signingCodeIsFull(code: Pick<SigningCodeRow, 'paper_cap' | 'pape
   return (Math.trunc(Number(code.papers_made)) || 0) >= cap
 }
 
-/** The address a code is drawn from: the public page with the token. */
+/** A token as it is kept and compared, or '' when it is not one. */
+export function signingCodeToken(raw: unknown): string {
+  const token = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+  return SIGNING_CODE_TOKEN.test(token) ? token : ''
+}
+
+/**
+ * A new token from random bytes: one letter a byte, and 256 is eight times 32, so every letter is as likely as the
+ * next. Lower-cased, as it is kept.
+ */
+export function signingCodeTokenFrom(bytes: Uint8Array): string {
+  let token = ''
+  for (let i = 0; i < SIGNING_CODE_TOKEN_LENGTH; i += 1) token += SIGNING_CODE_TOKEN_LETTERS[(bytes[i] ?? 0) & 31]
+  return token.toLowerCase()
+}
+
+/**
+ * The address a code is drawn from (punch list #471, step 2). On the app's own host it is the short one in capitals,
+ * `HTTPS://PRTS.CO/G/S/<TOKEN>`: 35 characters a code packs as letters, 29 squares a side with a mark in the middle,
+ * where the address before it was 41 squares with none. Anywhere else it keeps its own origin, so a code made on a
+ * dev server opens that server.
+ */
 export function signingCodeUrl(origin: string, rawToken: string): string {
-  return `${origin.replace(/\/+$/, '')}${SIGNING_CODE_PATH}?c=${encodeURIComponent(rawToken)}`
+  const base = origin.replace(/\/+$/, '')
+  const host = (/^https?:\/\/([^/:?#]+)/i.exec(base)?.[1] ?? '').toLowerCase()
+  const token = rawToken.trim()
+  if (SIGNING_CODE_APP_HOSTS.includes(host)) return `https://${SIGNING_CODE_SHORT_HOST}${SIGNING_CODE_SHORT_PATH}/${encodeURIComponent(token)}`.toUpperCase()
+  return `${base}${SIGNING_CODE_SHORT_PATH}/${encodeURIComponent(token.toLowerCase())}`
+}
+
+/**
+ * The token in a code's address, in either shape: the short path of today or `?c=` on the public page. '' when the
+ * address holds none.
+ */
+export function signingCodeTokenOf(url: string): string {
+  const text = (url ?? '').trim()
+  const short = /\/g\/s\/([^/?#]+)/i.exec(text)?.[1]
+  if (short) {
+    try {
+      return signingCodeToken(decodeURIComponent(short))
+    } catch {
+      return ''
+    }
+  }
+  const query = /[?&]c=([^&#]+)/.exec(text)?.[1]
+  if (!query) return ''
+  try {
+    return signingCodeToken(decodeURIComponent(query))
+  } catch {
+    return ''
+  }
 }
 
 // ── Who the walk-up is ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -241,8 +311,11 @@ export interface WalkUpBody {
   /** Their title, for a paper that prints it. */
   title?: unknown
   company?: unknown
+  /** Sent only by a page kept from before v2.9176, which asked them here. Today the signing page asks. */
   email?: unknown
   mobile?: unknown
+  /** A random id the page keeps on the device, so the same phone and name come back to the paper they started. */
+  device?: unknown
 }
 
 /** The box a refusal is about, so the page can mark it. `reach` is the pair: neither an email nor a mobile was typed. */
@@ -271,13 +344,17 @@ export interface WalkUpEntry {
   title: string | null
   /** The company they typed, or null when they sign for themselves. */
   company: string | null
+  /** Null until the signing asks, unless a page kept from before v2.9176 sent one. */
   email: string | null
   /** Ten digits. */
   mobile: string | null
-  /** Who they are on one code: the email in lower case, else the mobile, then their name cleaned. */
+  /** Who they are on one code: the device's id, else the email in lower case, else the mobile, then their name cleaned. */
   key: string
-  /** The channel their record is found or started by: the email when there is one, else the mobile. */
-  channel: { kind: 'email' | 'phone'; value: string }
+  /**
+   * The channel their record is found or started by: the email when there is one, else the mobile. Null when they
+   * gave neither yet: their record is started by name alone, and the signing places it (`signingCodeReach.ts`).
+   */
+  channel: { kind: 'email' | 'phone'; value: string } | null
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -290,25 +367,68 @@ export function mobileDigits(value: unknown): string | null {
   return ten.length === 10 ? ten : null
 }
 
+/** The device's id as the page sends it: 16 to 64 letters, digits and hyphens. Null for anything else. */
+export function signingDevice(raw: unknown): string | null {
+  const id = text(raw).toLowerCase()
+  return /^[0-9a-z-]{16,64}$/.test(id) ? id : null
+}
+
+/** Where a signed copy goes, as the signer typed it: an email or a mobile, one of the two. */
+export interface SignerReach {
+  email: string | null
+  /** Ten digits. */
+  mobile: string | null
+  /** The channel their record is found or started by: the email when there is one, else the mobile. */
+  channel: { kind: 'email' | 'phone'; value: string }
+}
+
 /**
- * Read what a walk-up typed. A full name is needed, with a letter in it. A company and a title may stay empty. An
- * email or a mobile is needed, one of the two, and one that was typed must read right even when the other is good.
+ * Read the email or the mobile a signer typed. One of the two is needed, and one that was typed must read right even
+ * when the other is good. The rule is one, wherever it is asked: on a code's page kept from before v2.9176, and at the
+ * signing since.
+ */
+export function signerReach(typed: { email?: unknown; mobile?: unknown } | null | undefined): { ok: true; reach: SignerReach } | { ok: false; box: 'reach' | 'email' | 'mobile'; error: string } {
+  const emailTyped = text(typed?.email)
+  const mobileTyped = text(typed?.mobile)
+  if (!emailTyped && !mobileTyped) return { ok: false, box: 'reach', error: SIGNING_CODE_WORDS.reach }
+  const email = emailTyped && emailTyped.length <= SIGNER_EMAIL_MAX && EMAIL.test(emailTyped) ? emailTyped : null
+  if (emailTyped && !email) return { ok: false, box: 'email', error: SIGNING_CODE_WORDS.email }
+  const mobile = mobileTyped ? mobileDigits(mobileTyped) : null
+  if (mobileTyped && !mobile) return { ok: false, box: 'mobile', error: SIGNING_CODE_WORDS.mobile }
+  const channel = email ? { kind: 'email' as const, value: email } : { kind: 'phone' as const, value: mobile! }
+  return { ok: true, reach: { email, mobile, channel } }
+}
+
+/**
+ * True when a paper off a code still wants the email or the mobile its signed copy goes to: the code's page took a
+ * name alone, so the signing page asks and the signing takes it (punch list #471, step 3). Never true of a paper
+ * that came by a link of its own.
+ */
+export function paperAsksReach(paper: { signing_code_id?: unknown; signer_email?: unknown; signer_phone?: unknown } | null | undefined): boolean {
+  return text(paper?.signing_code_id) !== '' && text(paper?.signer_email) === '' && text(paper?.signer_phone) === ''
+}
+
+/**
+ * Read what a walk-up typed. A full name is needed, with a letter in it. A company and a title may stay empty. With
+ * the device's id and no email or mobile, that is all: the signing asks where the copy goes. An email or a mobile that
+ * was sent is read by `signerReach`, and with no device's id one of the two is needed, as it was before v2.9176.
  */
 export function walkUpEntry(body: WalkUpBody | null | undefined): { ok: true; entry: WalkUpEntry } | { ok: false; box: WalkUpBox; error: string } {
   const name = paperWord(body?.name)
   if (!name || name.length < 2 || !/\p{L}/u.test(name)) return { ok: false, box: 'name', error: SIGNING_CODE_WORDS.name }
   const company = paperWord(body?.company)
   const title = paperWord(body?.title)
-  const emailTyped = text(body?.email)
-  const mobileTyped = text(body?.mobile)
-  if (!emailTyped && !mobileTyped) return { ok: false, box: 'reach', error: SIGNING_CODE_WORDS.reach }
-  const email = emailTyped && emailTyped.length <= SIGNER_EMAIL_MAX && EMAIL.test(emailTyped) ? emailTyped : null
-  if (emailTyped && !email) return { ok: false, box: 'email', error: SIGNING_CODE_WORDS.email }
-  const mobile = mobileTyped ? mobileDigits(mobileTyped) : null
-  if (mobileTyped && !mobile) return { ok: false, box: 'mobile', error: SIGNING_CODE_WORDS.mobile }
+  const who = `name:${normalizeIdentityKey(name)}`
+  const device = signingDevice(body?.device)
+  if (device && !text(body?.email) && !text(body?.mobile)) {
+    // The name is part of the key, so two people on one phone each get a paper of their own.
+    return { ok: true, entry: { name, title, company, email: null, mobile: null, key: `device:${device}|${who}`, channel: null } }
+  }
+  const read = signerReach(body)
+  if (!read.ok) return read
+  const { email, mobile, channel } = read.reach
   // The name is part of the key, so two people who share a phone or an address each get a paper of their own.
-  const key = `${email ? `email:${email.toLowerCase()}` : `phone:${mobile}`}|name:${normalizeIdentityKey(name)}`
-  const channel = email ? { kind: 'email' as const, value: email } : { kind: 'phone' as const, value: mobile! }
+  const key = `${email ? `email:${email.toLowerCase()}` : `phone:${mobile}`}|${who}`
   return { ok: true, entry: { name, title, company, email, mobile, key, channel } }
 }
 

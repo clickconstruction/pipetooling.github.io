@@ -1,3 +1,5 @@
+import { refusalPhone } from './portal/portalFailure'
+
 /**
  * The signing page's words when its link does not load (`/contract/accept`, P5b-1 of GC mode's trade portal,
  * to-dos/gc-mode/mockups/portal-p5b.md on spike/gc-mode). A 404 from `get-contract-for-signer` is a link that no longer
@@ -28,4 +30,14 @@ export function contractLinkErrorWords(status: number, code?: string | null): st
   if (code === 'expired') return CONTRACT_LINK_EXPIRED_WORDS
   if (code === 'paper_not_ready') return CONTRACT_PAPER_NOT_READY_WORDS
   return null
+}
+
+/**
+ * The office's number for a link that no longer works (punch list #471, step 4): a dead link (404) or an expired one,
+ * when the answer carried the number. The page then offers **Call the office** under its words. A paper that is not
+ * ready keeps its own sentence and gets no number: the office that sent it is already named there.
+ */
+export function contractLinkOfficePhone(status: number, code: string | null | undefined, body: unknown): string | null {
+  if (status !== 404 && code !== 'expired') return null
+  return refusalPhone(body)
 }

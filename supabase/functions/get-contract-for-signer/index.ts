@@ -10,6 +10,8 @@ import { isPartyPaperName, paperAudience, paperForWords, paperWord } from '../_s
 import { JOB_PAPER_NOT_READY, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { printedSiteAddress } from '../_shared/paperSitePrint.ts'
 import { blankSeal, paperBlanksFor } from '../_shared/paperBlankValues.ts'
+import { paperAsksReach } from '../_shared/signingCode.ts'
+import { officeMainLine } from '../_shared/officePhone.ts'
 
 const FORM_TEMPLATES_BUCKET = 'contract-form-templates'
 
@@ -75,13 +77,14 @@ serve(async (req) => {
     const { data: row, error } = await admin
       .from('person_contract_documents')
       .select(
-        'id, person_name, document_name, signing_body_html, signing_body_format, canonical_document_url, url, status, public_token_expires_at, signer_printed_name, form_template_id, person_id, form_values, company_id, applied_contract_template_document_id, job_required_paper_id, party_contact_id, party_name, signer_name, signer_title, signing_for, site_address, site_prints_address',
+        'id, person_name, document_name, signing_body_html, signing_body_format, canonical_document_url, url, status, public_token_expires_at, signer_printed_name, form_template_id, person_id, form_values, company_id, applied_contract_template_document_id, job_required_paper_id, party_contact_id, party_name, signer_name, signer_title, signing_for, site_address, site_prints_address, signing_code_id, signer_email, signer_phone',
       )
       .eq('public_token_hash', tokenHash)
       .maybeSingle()
 
     if (error || !row) {
-      return new Response(JSON.stringify({ error: 'Not found' }), {
+      // A link that no longer works names the office's number and nothing else (punch list #471, step 4).
+      return new Response(JSON.stringify({ error: 'Not found', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -111,6 +114,9 @@ serve(async (req) => {
       job_required_paper_id: string | null
       site_address: string | null
       site_prints_address: boolean | null
+      signing_code_id: string | null
+      signer_email: string | null
+      signer_phone: string | null
     }
     // A trade partner company's paper (GC mode, B6-b-i) names the company, never its stored name.
     const companyName = r.company_id
@@ -147,7 +153,7 @@ serve(async (req) => {
     }
 
     if (r.status !== 'sent') {
-      return new Response(JSON.stringify({ error: 'Not available' }), {
+      return new Response(JSON.stringify({ error: 'Not available', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -155,7 +161,7 @@ serve(async (req) => {
 
     const exp = r.public_token_expires_at ? Date.parse(String(r.public_token_expires_at)) : NaN
     if (!Number.isNaN(exp) && exp < Date.now()) {
-      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired' }), {
+      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired', phone: await officeMainLine(admin) }), {
         status: 410,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -266,6 +272,9 @@ serve(async (req) => {
         // The site's address, only when the office ticked the box that prints it (punch list #439); else null. Nothing
         // else of a site is read here or handed on: not its key, not its development, not that the paper names one.
         site_address: printedSiteAddress(r),
+        // A paper off a signing code that holds no email and no mobile yet (punch list #471, step 3): the page asks
+        // where the signed copy goes, and the signing takes it. Neither value is ever handed to the page.
+        asks_reach: paperAsksReach(r),
         document_name: r.document_name,
         signing_body_html: signingBody,
         blank_seal: shownBlanks,

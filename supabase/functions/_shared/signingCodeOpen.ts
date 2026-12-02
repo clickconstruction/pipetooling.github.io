@@ -10,7 +10,8 @@
  *     names nothing.
  *   - `openSigningCode` takes what a walk-up typed and answers their own signing link. It finds the paper they
  *     started off this code, or takes a seat and writes a new one: an ordinary party's paper that is already out,
- *     with whoever showed the code kept as the link's maker.
+ *     with whoever showed the code kept as the link's maker. Since v2.9176 they type a name and no email or mobile:
+ *     the paper is filed under a contact started by that name, and the signing asks where the copy goes.
  *
  * Whoever showed the code must still be allowed to: an account archived, moved to another role or put in training
  * mode since ends its code for everyone.
@@ -25,6 +26,7 @@ import {
   signingCodePaperRefusal,
   signingCodePublicFacts,
   signingCodeState,
+  signingCodeToken,
   walkUpEntry,
   walkUpLinkExpiresAt,
   walkUpPaperRow,
@@ -44,7 +46,10 @@ type Admin = { from(table: string): any; rpc(fn: string, args: Record<string, un
 /** What the function hands in: the clock, the token maker and the company's name. */
 export interface SigningCodeDeps {
   nowMs: () => number
+  /** A walk-up's own signing link: 64 hex characters, as every signing link has. */
   randomToken: () => string
+  /** A code's own token: the short one a code is drawn with (`randomCodeToken`). */
+  codeToken: () => string
   sha256Hex: (value: string) => Promise<string>
   uuid: () => string
   /** Our company's name, as the public page says it. */
@@ -97,8 +102,6 @@ const failed = (): SigningCodeAnswer => ({ status: 500, body: { code: 'failed', 
 /** A paper the code can no longer hand out. The page is told only that, never why. */
 const notReady = (): SigningCodeAnswer => ({ status: 409, body: { code: 'paper_not_ready', error: 'This paper cannot be signed right now. Tell the person who showed you the code.' } })
 
-const TOKEN = /^[0-9a-f]{64}$/
-
 /** The signing page's address for a token, on the origin the page asked from. */
 export function acceptUrl(origin: string, rawToken: string): string {
   return `${origin.replace(/\/+$/, '')}/contract/accept?t=${encodeURIComponent(rawToken)}`
@@ -111,8 +114,9 @@ export function linkOrigin(posted: unknown, fallback: string): string {
 
 /** A code by its token, with whoever showed it and its paper, or null when it does not work for any reason. */
 async function liveCode(admin: Admin, deps: SigningCodeDeps, rawToken: unknown): Promise<{ code: SigningCodeRow; shownByName: string | null; paper: CodeLibraryPaper | null } | null> {
-  const token = typeof rawToken === 'string' ? rawToken.trim().toLowerCase() : ''
-  if (!TOKEN.test(token)) return null
+  // Either shape: today's short token, or the 64 hex characters of a code made before v2.9162.
+  const token = signingCodeToken(rawToken)
+  if (!token) return null
   const { data: codeRow, error } = await admin.from('signing_codes').select(CODE_COLUMNS).eq('token_hash', await deps.sha256Hex(token)).maybeSingle()
   if (error) throw error
   const code = codeRow as SigningCodeRow | null
@@ -206,14 +210,26 @@ export async function companyContact(admin: Admin, company: CompanyOnFile): Prom
   return contactId
 }
 
-/** A walk-up's own contact, by the address or the number they gave: found, else started and named, as mail and texts place one. */
-export async function walkUpContact(admin: Admin, entry: WalkUpEntry): Promise<string> {
-  const fn = entry.channel.kind === 'email' ? 'email_place_address' : 'quo_place_number'
-  const { data, error } = await admin.rpc(fn, { p_value: entry.channel.value, p_name: entry.name })
+/** The contact an address or a number belongs to: found, else started and named, as mail and texts place one. */
+export async function placeChannel(admin: Admin, channel: { kind: 'email' | 'phone'; value: string }, name: string): Promise<string> {
+  const fn = channel.kind === 'email' ? 'email_place_address' : 'quo_place_number'
+  const { data, error } = await admin.rpc(fn, { p_value: channel.value, p_name: name })
   if (error) throw error
   const row = (Array.isArray(data) ? data[0] : data) as { placed_contact?: string | null } | null
   if (!row?.placed_contact) throw new Error('no contact was placed')
   return row.placed_contact
+}
+
+/**
+ * A walk-up's own contact. With an address or a number (a page kept from before v2.9176 sends one), the contact that
+ * holds it, else one started and named. With a name alone, a contact started by that name and nothing else: someone on
+ * no list, with no channel. The signing places it once the signer says where their copy goes (`signingCodeReach.ts`).
+ */
+export async function walkUpContact(admin: Admin, entry: WalkUpEntry): Promise<string> {
+  if (entry.channel) return placeChannel(admin, entry.channel, entry.name)
+  const { data, error } = await admin.from('contacts').insert({ kind: 'unknown', name: entry.name.slice(0, 200) }).select('id').single()
+  if (error) throw error
+  return (data as { id: string }).id
 }
 
 /** Mint a fresh link on a paper that is still out. False when the paper is no longer out: signed or taken back since. */

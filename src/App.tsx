@@ -292,6 +292,11 @@ function AppContent() {
         <Route path="/contract/accept" element={<PublicPage tone="landing"><ContractAccept /></PublicPage>} />
         {/* A signing code (punch list #458): whoever scans a Leader's code lands here, says who they are, and goes on to /contract/accept. */}
         <Route path="/contract/code" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
+        {/* Punch list #471, step 2: the short address a code is drawn with, prts.co/g/s/<token>. Every copy of the app kept
+            since 2026-09-29 hands /g/… to the network, so a phone holding an older copy opens this page on the first scan
+            (finding 762). The address stays in the bar. Cut off, it draws the same page, which says so. */}
+        <Route path="/g/s/:token" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
+        <Route path="/g/s" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
         <Route path="/contract/sign" element={<PublicPage tone="landing"><JobContractSign /></PublicPage>} />
         <Route path="/estimate/terms" element={<PublicPage tone="plain"><EstimatePublicTerms /></PublicPage>} />
         <Route path="/hazmat-notice" element={<PublicPage tone="plain"><HazmatNoticePublic /></PublicPage>} />

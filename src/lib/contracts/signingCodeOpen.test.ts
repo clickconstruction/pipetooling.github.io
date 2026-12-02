@@ -5,10 +5,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
+import { SIGNING_CODE_WORDS, signingCodeToken } from '../../../supabase/functions/_shared/signingCode'
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
 import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_MOST_PAPERS, WITNESS_NOT_A_LIST, WITNESS_NOT_YOURS, witnessPapers, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
-import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
+import { randomCodeToken, randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
 import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
 const source = (file: string): string => readFileSync(resolve(__dirname, '../../../supabase', file), 'utf8')
@@ -95,7 +95,7 @@ function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, 
   }
 }
 
-const deps = (over: Partial<SigningCodeDeps> = {}): SigningCodeDeps => ({ nowMs: () => NOW, randomToken: () => 'b'.repeat(64), sha256Hex: async (v) => `hash-of-${v.slice(0, 4)}`, uuid: () => 'lineage-1', company: 'Sample Plumbing', ...over })
+const deps = (over: Partial<SigningCodeDeps> = {}): SigningCodeDeps => ({ nowMs: () => NOW, randomToken: () => 'b'.repeat(64), codeToken: () => '0123456789abcde', sha256Hex: async (v) => `hash-of-${v.slice(0, 4)}`, uuid: () => 'lineage-1', company: 'Sample Plumbing', ...over })
 
 const code = (over: Record<string, unknown> = {}) => ({
   id: CODE_ID,
@@ -161,8 +161,16 @@ describe('the first page', () => {
     }
   })
 
+  it('reads a code by today’s short token, in capitals as the code carries it or lower-cased as prts.co forwards it', async () => {
+    for (const token of ['0123456789abcde', '0123456789ABCDE', ' 0123456789AbCdE ']) {
+      const admin = fakeAdmin(world())
+      expect((await readSigningCodeFacts(admin, deps(), token)).status, token).toBe(200)
+      expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', filters: { token_hash: 'hash-of-0123' } })
+    }
+  })
+
   it('reads no code for a token of the wrong shape', async () => {
-    for (const token of [null, '', 'abc', 'g'.repeat(64), 'a'.repeat(63)]) {
+    for (const token of [null, '', 'abc', 'g'.repeat(64), 'a'.repeat(63), '0123456789abcd', '0123456789abcdef', '0123456789abcdi', '0123456789abcd-']) {
       const admin = fakeAdmin(world())
       expect((await readSigningCodeFacts(admin, deps(), token)).status).toBe(410)
       expect(admin.queries).toEqual([])
@@ -247,6 +255,43 @@ describe('a walk-up types who they are', () => {
     expect((await open(admin, { name: 'Dana Ruiz', mobile: '(512) 555-0142' })).status).toBe(200)
     expect(admin.calls[1]).toEqual({ fn: 'quo_place_number', args: { p_value: '5125550142', p_name: 'Dana Ruiz' } })
     expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ party_contact_id: 'contact-by-phone', party_name: 'Dana Ruiz', signing_for: null, signer_email: null, signer_phone: '5125550142', signing_code_person_key: 'phone:5125550142|name:dana ruiz' })
+  })
+
+  it('with a name and their device alone, is filed under a contact started by that name, with no email and no mobile (punch list #471, step 3)', async () => {
+    const admin = fakeAdmin(
+      world((q) => (q.op === 'insert' && q.table === 'contacts' ? { data: { id: 'contact-by-name' } } : undefined)),
+      seatAndPlace,
+    )
+    expect((await open(admin, { name: 'Dana Ruiz', device: 'D'.repeat(32) })).status).toBe(200)
+    // A seat, and no address or number to place: the contact is started by name, someone on no list.
+    expect(admin.calls).toEqual([{ fn: 'signing_code_take_seat', args: { p_code_id: CODE_ID } }])
+    expect(admin.queries.find((q) => q.op === 'insert' && q.table === 'contacts')!.payload).toEqual({ kind: 'unknown', name: 'Dana Ruiz' })
+    expect(admin.queries.find((q) => q.op === 'insert' && q.table === 'person_contract_documents')!.payload).toMatchObject({
+      person_name: 'party:contact-by-name',
+      party_contact_id: 'contact-by-name',
+      party_name: 'Dana Ruiz',
+      signer_name: 'Dana Ruiz',
+      signer_email: null,
+      signer_phone: null,
+      signing_code_person_key: `device:${'d'.repeat(32)}|name:dana ruiz`,
+    })
+  })
+
+  it('with a name and their device, is handed the paper that phone and name started', async () => {
+    const admin = fakeAdmin(
+      world((q) => (q.op === 'select' && q.table === 'person_contract_documents' ? { data: { id: 'doc-started', status: 'sent' } } : q.op === 'update' ? { data: [{ id: 'doc-started' }] } : undefined)),
+      seatAndPlace,
+    )
+    expect((await open(admin, { name: 'dana  ruiz', device: 'd'.repeat(32) })).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'select' && q.table === 'person_contract_documents')!.filters).toMatchObject({ signing_code_id: CODE_ID, signing_code_person_key: `device:${'d'.repeat(32)}|name:dana ruiz` })
+    expect(admin.calls).toEqual([])
+    expect(admin.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('is still keyed by the email when a page kept from before sends one with the device', async () => {
+    const admin = fakeAdmin(world(), seatAndPlace)
+    expect((await open(admin, { ...WALK_UP, device: 'd'.repeat(32) })).status).toBe(200)
+    expect(admin.queries.find((q) => q.op === 'insert')!.payload).toMatchObject({ signer_email: 'lena@example.com', signing_code_person_key: 'email:lena@example.com|name:lena park' })
   })
 
   it('is told which box to fix before anything is read of the paper or written', async () => {
@@ -433,10 +478,15 @@ describe('whoever shows a code', () => {
   it('makes one for a paper and a site, and is handed the address to draw once', async () => {
     const admin = fakeAdmin(desk())
     const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
-    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: 'https://app.example.com/g/s/0123456789abcde', ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
     const insert = admin.queries.find((q) => q.op === 'insert')!
-    expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
-    expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
+    expect(insert.payload).toEqual({ token_hash: 'hash-of-0123', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
+    expect(JSON.stringify(admin.queries)).not.toContain('0123456789abcde')
+  })
+
+  it('on the app’s own host the address is the short one, in capitals (punch list #471, step 2)', async () => {
+    const answer = await make(fakeAdmin(desk()), { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://clicktooling.com' })
+    expect(answer.body.url).toBe('HTTPS://PRTS.CO/G/S/0123456789ABCDE')
   })
 
   it('ends the code they showed before, first', async () => {
@@ -670,6 +720,13 @@ describe('the token', () => {
     expect(a).toMatch(/^[0-9a-f]{64}$/)
     expect(randomUrlToken()).not.toBe(a)
     expect(await sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  })
+
+  it('a code’s own token is 15 letters a code packs tightly, new each time, kept lower-cased', () => {
+    const a = randomCodeToken()
+    expect(a).toMatch(/^[0-9a-hjkmnp-tv-z]{15}$/)
+    expect(signingCodeToken(a)).toBe(a)
+    expect(randomCodeToken()).not.toBe(a)
   })
 })
 

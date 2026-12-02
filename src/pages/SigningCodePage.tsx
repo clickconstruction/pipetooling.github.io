@@ -2,10 +2,11 @@ import { useEffect, useId, useState, type CSSProperties, type FormEvent, type Re
 import { useLocation, useNavigate } from 'react-router-dom'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
-import { LockMark, SignerSteps } from '../components/contracts/SignerPagePieces'
+import { SignerReachBox } from '../components/contracts/SignerReachBox'
+import { SignerSteps } from '../components/contracts/SignerPagePieces'
 import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from '../components/contracts/signerFieldStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
-import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
+import { deadLinkCall, portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import {
   CODE_PAGE_WORDS,
   codeAnswer,
@@ -18,8 +19,10 @@ import {
   codeMarkAfterTyping,
   codePaperCardLine,
   codePaperName,
+  codeReachEntry,
   codeReachOfMark,
-  codeTokenFromSearch,
+  codeTokenFromAddress,
+  signReachCheck,
   walkUpEntry,
   type CodeLang,
   type CodeLoad,
@@ -28,14 +31,17 @@ import {
 } from '../lib/contracts/signingCodePage'
 import { keepNextPerson } from '../lib/contracts/codeNextPerson'
 import { openSigningCode, readSigningCode } from '../lib/contracts/signingCodePageIo'
+import { signingDeviceId } from '../lib/contracts/signingDevice'
 
 /**
  * The page a signing code opens (punch list #458, step 5). A Leader shows one code, and whoever scans it lands here
- * with no login. The page says who is showing the code and what they ask, takes a full name, a company that may stay
- * empty and an email or a mobile number, and hands on to `/contract/accept`, the signing page every paper uses.
+ * with no login. The page says who is showing the code and what they ask, takes a full name and a company that may
+ * stay empty, and hands on to `/contract/accept`, the signing page every paper uses. Where the signed copy goes is
+ * asked there, after the paper is read (punch list #471, step 3).
  *
  * It names no site, no job and no customer: the function tells it only our company, who shows the code and the paper's
- * name. A code that does not work says *This code has ended* and nothing else. Opened on our own phone to hand over
+ * name. A code that does not work says *This code has ended* and offers **Call the office** when the answer gives the
+ * company's number (punch list #471, step 4), and nothing else. Opened on our own phone to hand over
  * (`&inperson=1`), it says whose device it is, carries the mark on to the signing page, and keeps where it came from so
  * the thank-you there can offer the next person this page again (finding 726).
  *
@@ -56,23 +62,19 @@ const hint = SIGNER_HINT
 const card: CSSProperties = { display: 'grid', gap: '0.2rem', padding: '0.7rem 0.8rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-subtle)' }
 /** The quiet line that opens the company's box: words to press, a fingertip tall. */
 const quiet: CSSProperties = { justifySelf: 'start', minHeight: 44, padding: 0, border: 'none', background: 'transparent', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.9rem', fontWeight: 600, textAlign: 'left', textDecoration: 'underline', cursor: 'pointer' }
-/** One side of the Email or Mobile switch. */
-const side = (on: boolean): CSSProperties => ({ minHeight: 44, padding: '0 0.75rem', border: on ? '1px solid #2563eb' : '1px solid var(--border-strong)', borderRadius: 8, background: on ? '#2563eb' : 'var(--surface)', color: on ? 'white' : 'var(--text-700)', fontFamily: 'inherit', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' })
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
 const go: CSSProperties = { minHeight: 48, padding: '0.6rem 1rem', border: '1px solid #2563eb', borderRadius: 8, background: '#2563eb', color: 'white', fontFamily: 'inherit', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }
 const goDead: CSSProperties = { ...go, border: '1px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
 const langPress: CSSProperties = { minHeight: 44, minWidth: 44, padding: '0 0.75rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }
 
-/** The ids of what says more about a box, for `aria-describedby`: the ones that are drawn, in reading order. */
-const described = (...ids: Array<string | null>): string | undefined => ids.filter(Boolean).join(' ') || undefined
 
 /** A refusal the page words itself, in the page's language. */
 type Said = 'signed' | 'full' | 'notReady' | 'slow'
 
 export default function SigningCodePage() {
-  const { search } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
-  const token = codeTokenFromSearch(search)
+  const token = codeTokenFromAddress(pathname, search)
   const inPerson = codeInPersonFromSearch(search)
   const [lang, setLang] = useState<CodeLang>('en')
   const words = CODE_PAGE_WORDS[lang]
@@ -91,6 +93,11 @@ export default function SigningCodePage() {
   const [mobile, setMobile] = useState('')
   /** Which of the two the one box asks for. What was typed in the other is kept, and is not sent. */
   const [reach, setReach] = useState<CodeReach>('email')
+  /**
+   * True once the function has asked for an email or a mobile here. Only a function older than this page does: the
+   * signing page asks since v2.9176. The box then shows, so a code still works while the two are out of step.
+   */
+  const [reachAsked, setReachAsked] = useState(false)
   /** The company's box, behind its quiet line until it is asked for. */
   const [companyOpen, setCompanyOpen] = useState(false)
   const [marked, setMarked] = useState<WalkUpBox | null>(null)
@@ -128,13 +135,20 @@ export default function SigningCodePage() {
     setSaid(null)
     setSendFailure(null)
     const asksTitle = load?.kind === 'facts' && load.facts.asksTitle
-    // The one box sends the email or the mobile, and the other empty: the same two values as before, one of them.
-    const entry = { name, company, email: reach === 'email' ? email : '', mobile: reach === 'mobile' ? mobile : '', ...(title.trim() ? { title } : {}) }
+    // A name, and the id this device keeps: the same phone and name come back to the paper they started. The email
+    // or the mobile is sent only when an older function asked for it here, one of the two and the other empty.
+    const entry = { name, company, device: signingDeviceId(), ...(reachAsked ? codeReachEntry(reach, reach === 'email' ? email : mobile) : {}), ...(title.trim() ? { title } : {}) }
     // The function's own rule, asked here first: a box that reads wrong is marked with no call made.
     const read = walkUpEntry(entry)
     if (!read.ok) {
       setMarked(read.box)
       setReach((was) => codeReachOfMark(read.box, was))
+      return
+    }
+    // An older function asked where the copy goes here: the one box is read before the call, as it always was.
+    const reachWrong = reachAsked ? signReachCheck(reach, reach === 'email' ? email : mobile) : null
+    if (reachWrong) {
+      setMarked(reachWrong)
       return
     }
     // A paper that prints the signer's title needs one: the function would ask for it too.
@@ -154,8 +168,11 @@ export default function SigningCodePage() {
         navigate(answer.path, { state: codeHandOver(name) })
         return
       }
-      if (answer.kind === 'ended') setLoad({ kind: 'ended' })
-      else if (answer.kind === 'box') {
+      if (answer.kind === 'ended') setLoad(answer)
+      else if (answer.kind === 'box' && answer.box === 'reach' && !reachAsked) {
+        // A function older than this page: it asks where the copy goes here. The box shows, with nothing marked wrong.
+        setReachAsked(true)
+      } else if (answer.kind === 'box') {
         setMarked(answer.box)
         setReach((was) => codeReachOfMark(answer.box, was))
       }
@@ -198,10 +215,14 @@ export default function SigningCodePage() {
   if (!load) return frame(<p role="status">{words.loading}</p>)
 
   if (load.kind === 'ended') {
+    // The office's number, when the answer gave it: somebody to ask once the person who showed the code has gone.
     return frame(
-      <div role="alert" data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.35rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{words.ended}</h1>
-        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{words.endedHint}</p>
+      <div style={{ display: 'grid', gap: '0.75rem' }}>
+        <div role="alert" data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.35rem' }}>
+          <h1 style={{ margin: 0, fontSize: '1.25rem' }}>{words.ended}</h1>
+          <p style={{ margin: 0, color: 'var(--text-muted)' }}>{words.endedHint}</p>
+        </div>
+        <PortalFailureNote failure={deadLinkCall(load.phone, lang)} lang={lang} doorsOnly />
       </div>,
     )
   }
@@ -230,7 +251,6 @@ export default function SigningCodePage() {
   const fill = (kind: string): string => (inPerson ? 'off' : kind)
   const sendFailed = sendFailure ? portalFailure(sendFailure, 'send', lang) : null
   const saidWords = said === 'signed' ? words.alreadySigned : said === 'full' ? words.full : said === 'notReady' ? words.notReady : said === 'slow' ? words.slow : null
-  const reachMarked = codeBoxIsMarked(marked, reach)
   const companyShown = companyOpen || company.trim() !== ''
   return frame(
     <form onSubmit={(e) => void send(e)} noValidate data-testid="signing-code-form" style={{ display: 'grid', gap: '0.85rem', textAlign: 'left' }}>
@@ -285,49 +305,10 @@ export default function SigningCodePage() {
         </div>
       ) : null}
 
-      <div style={{ display: 'grid', gap: '0.4rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <span id={`${ids}-copy-ask`} style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-strong)' }}>
-            {words.copyAsk}
-          </span>
-          <div role="radiogroup" aria-labelledby={`${ids}-copy-ask`} data-testid="signing-code-reach" style={{ display: 'flex', gap: '0.35rem' }}>
-            {(['email', 'mobile'] as const).map((way) => (
-              <button key={way} type="button" role="radio" aria-checked={reach === way} style={side(reach === way)} onClick={() => setReach(way)}>
-                {way === 'email' ? words.byEmail : words.byMobile}
-              </button>
-            ))}
-          </div>
-        </div>
-        {reach === 'email' ? (
-          <div style={label}>
-            <label htmlFor={`${ids}-email`}>{words.email}</label>
-            <input id={`${ids}-email`} value={email} onChange={(e) => typed('email', setEmail, e.target.value)} type="email" inputMode="email" autoComplete={fill('email')} autoCapitalize="none" maxLength={320} aria-invalid={reachMarked} aria-describedby={described(marked === 'email' ? `${ids}-email-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-lock`)} style={reachMarked ? boxWrong : box} />
-            {marked === 'email' ? (
-              <span id={`${ids}-email-wrong`} role="alert" style={wrong}>
-                {words.box.email}
-              </span>
-            ) : null}
-          </div>
-        ) : (
-          <div style={label}>
-            <label htmlFor={`${ids}-mobile`}>{words.mobile}</label>
-            <input id={`${ids}-mobile`} value={mobile} onChange={(e) => typed('mobile', setMobile, e.target.value)} type="tel" inputMode="tel" autoComplete={fill('tel')} maxLength={40} aria-invalid={reachMarked} aria-describedby={described(marked === 'mobile' ? `${ids}-mobile-wrong` : null, marked === 'reach' ? `${ids}-reach-wrong` : null, `${ids}-mobile-hint`, `${ids}-lock`)} style={reachMarked ? boxWrong : box} />
-            {marked === 'mobile' ? (
-              <span id={`${ids}-mobile-wrong`} role="alert" style={wrong}>
-                {words.box.mobile}
-              </span>
-            ) : null}
-            <span id={`${ids}-mobile-hint`} style={hint}>
-              {words.mobileHint}
-            </span>
-          </div>
-        )}
-        {marked === 'reach' ? (
-          <span id={`${ids}-reach-wrong`} role="alert" style={wrong}>
-            {words.box.reach}
-          </span>
-        ) : null}
-      </div>
+      {reachAsked ? (
+        // Only a function older than this page asks here (punch list #471, step 3). Today the signing page asks.
+        <SignerReachBox ids={ids} words={words} reach={reach} onReach={setReach} email={email} mobile={mobile} onTyped={(box, value) => typed(box, box === 'email' ? setEmail : setMobile, value)} marked={marked} fill={fill} />
+      ) : null}
 
       {saidWords ? (
         <p role="alert" data-testid="signing-code-note" style={wrong}>
@@ -342,10 +323,6 @@ export default function SigningCodePage() {
         </div>
       ) : null}
 
-      <p id={`${ids}-lock`} data-testid="signing-code-lock" style={{ ...hint, display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
-        <LockMark />
-        <span>{words.lock}</span>
-      </p>
       <button type="submit" disabled={sending} style={sending ? goDead : go} data-testid="signing-code-go">
         {sending ? words.going : words.go}
       </button>

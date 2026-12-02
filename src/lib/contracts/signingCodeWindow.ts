@@ -29,7 +29,7 @@ import { normalizeAddressKey } from '../developments/notInIt'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
 import { isSecrecyPaper } from './secrecyTag'
-import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, signingCodePaperRefusal, signingCodeState, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
+import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_TOKEN_LENGTH, signingCodePaperRefusal, signingCodeState, signingCodeTokenOf, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
 import { CODE_TELL_KEYS, CODE_TELL_START, codeTellKey, codeTellPosted, type CodeTell, type CodeTellKey } from '../../../supabase/functions/_shared/signingCodeTell'
 
 export { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP }
@@ -228,8 +228,13 @@ export function codeTellChoices(textsOn: boolean | null | undefined): Array<{ va
   return [...CODE_TELL_KEYS.map((key) => ({ value: key as string, label: CODE_TELL_WORDS[key] })), { value: CODE_TELL_TEXT_KEY, label: codeTellTextWords(textsOn), disabled: true }]
 }
 
-/** The same code's address for our own device, handed over: the page then says whose device it is. */
+/**
+ * The same code's address for our own device, handed over: the page then says whose device it is. A code drawn with
+ * the short address (v2.9162) opens on this app's own origin, `/g/s/<token>?inperson=1`, and never by way of prts.co.
+ */
 export function codeInPersonUrl(url: string): string {
+  const token = signingCodeTokenOf(url)
+  if (token.length === SIGNING_CODE_TOKEN_LENGTH) return `${SIGNING_CODE_SHORT_PATH}/${token}?inperson=1`
   return `${url}${url.includes('?') ? '&' : '?'}inperson=1`
 }
 

@@ -5,7 +5,7 @@ import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
 import { endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode, type MakeCodeBody } from '../_shared/signingCodeDesk.ts'
 import type { SigningCodeAnswer, SigningCodeDeps } from '../_shared/signingCodeOpen.ts'
 import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
-import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
+import { randomCodeToken, randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
 
 /**
  * A signing code, for whoever shows it (punch list #458, step 4). One POST with an `action`:
@@ -56,7 +56,7 @@ serve(async (req) => {
     if (archivedRefusal) return archivedRefusal
 
     const body = (await req.json().catch(() => ({}))) as MakeCodeBody & { action?: unknown; code_id?: unknown; document_ids?: unknown }
-    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
+    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, codeToken: randomCodeToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
     const fallbackOrigin = Deno.env.get('ESTIMATE_PUBLIC_ORIGIN') ?? 'https://pipetooling.github.io'
 
     if (body.action === 'make') return json(await makeSigningCode(admin, deps, { userId: user.id, body, fallbackOrigin }))

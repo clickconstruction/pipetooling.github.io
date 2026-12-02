@@ -1,8 +1,10 @@
 /**
  * The page a signing code opens (punch list #458, step 5): what it says and what it does with each answer. A person
- * scans a Leader's code and lands here with no login. The page says who asked and what they ask, takes a full name,
- * a company behind a quiet line, and an email or a mobile number in one box, and hands on to the signing page that
- * every paper uses. Its head, the paper's card and the three steps are the owner's pick of 2026-12-01.
+ * scans a Leader's code and lands here with no login. The page says who asked and what they ask, takes a full name
+ * and a company behind a quiet line, and hands on to the signing page that every paper uses. The email or the mobile
+ * the signed copy goes to is asked there, after the paper is read (punch list #471, step 3): `signReachCheck` and
+ * `signReachPart` are that page's side of it. Its head, the paper's card and the three steps are the owner's pick
+ * of 2026-12-01.
  *
  * The page reads in English or Spanish. A code that does not work says one thing, *This code has ended*, and names no
  * paper, no site and nobody. The rules of what a walk-up must give are the function's own (`walkUpEntry`,
@@ -10,9 +12,10 @@
  *
  * Pure: no React, no network. The calls are `signingCodePageIo.ts` and the page is `pages/SigningCodePage.tsx`.
  */
-import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
+import { refusalPhone } from '../portal/portalFailure'
+import { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_WORDS, signerReach, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
 
-export { SIGNING_CODE_PATH, walkUpEntry }
+export { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, signerReach, walkUpEntry }
 export type { WalkUpBody, WalkUpBox }
 
 /** The languages the page reads in. */
@@ -155,6 +158,24 @@ export function codeTokenFromSearch(search: string): string {
   return (new URLSearchParams(search).get('c') ?? '').trim()
 }
 
+/**
+ * The code's token from either address the page answers (punch list #471, step 2): the short one a code is drawn
+ * with, `/g/s/<token>`, or `?c=<token>` on `/contract/code`, which every code made before v2.9162 carries. The short
+ * address stays in the bar, so loading the page again asks the network again on a phone that holds an older copy of
+ * the app. '' when the address holds none.
+ */
+export function codeTokenFromAddress(pathname: string, search: string): string {
+  const short = new RegExp(`^${SIGNING_CODE_SHORT_PATH}/([^/]+)/?$`, 'i').exec(pathname)?.[1]
+  if (short) {
+    try {
+      return decodeURIComponent(short).trim()
+    } catch {
+      return ''
+    }
+  }
+  return codeTokenFromSearch(search)
+}
+
 /** True when the page was opened on our own phone, to hand over: `&inperson=1`, as the signing page reads it. */
 export function codeInPersonFromSearch(search: string): boolean {
   return new URLSearchParams(search).get('inperson') === '1'
@@ -235,6 +256,28 @@ export function codeReachEntry(reach: CodeReach, value: string): { email: string
   return reach === 'email' ? { email: value, mobile: '' } : { email: '', mobile: value }
 }
 
+/**
+ * The signing page's own check of the one box, before anything is sent (punch list #471, step 3): the box a signer
+ * must mend, or null when it reads right. The rule is the function's (`signerReach`), so the page refuses a box in
+ * the words the function would.
+ */
+export function signReachCheck(reach: CodeReach, value: string): 'reach' | 'email' | 'mobile' | null {
+  const read = signerReach(codeReachEntry(reach, value))
+  return read.ok ? null : read.box
+}
+
+/** What the signing page adds to a signature for a paper that asked: the email or the mobile, never both. */
+export function signReachPart(reach: CodeReach, value: string): { signerEmail: string } | { signerMobile: string } {
+  return reach === 'email' ? { signerEmail: value.trim() } : { signerMobile: value.trim() }
+}
+
+/** The box a signing's refusal names (`bad_reach`), or null for an answer that names none. */
+export function signReachBoxOf(json: unknown): 'reach' | 'email' | 'mobile' | null {
+  const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
+  if (bag.code !== 'bad_reach') return null
+  return bag.box === 'email' || bag.box === 'mobile' ? bag.box : 'reach'
+}
+
 /** The choice a refusal turns the switch to: a mark on the email or the mobile shows that box. Else as it was. */
 export function codeReachOfMark(marked: WalkUpBox | null, reach: CodeReach): CodeReach {
   return marked === 'email' || marked === 'mobile' ? marked : reach
@@ -279,10 +322,22 @@ export function codeInPersonLine(facts: CodePageFacts | null, lang: CodeLang): s
 }
 
 /**
+ * A code that has ended. It carries the office's number when the answer gave one (punch list #471, step 4), and the
+ * page then offers **Call the office**. It still names no paper, no site and nobody.
+ */
+export type CodeEnded = { kind: 'ended'; phone?: string }
+
+/** The *ended* landing for an answer: with the office's number when the answer holds one, bare when it holds none. */
+export function codeEnded(json: unknown): CodeEnded {
+  const phone = refusalPhone(json)
+  return phone ? { kind: 'ended', phone } : { kind: 'ended' }
+}
+
+/**
  * Where the first read lands the page: on the boxes, on *ended*, on a paper that cannot be signed now, or on a
  * failure the public pages' own voice words (`failed`, with the status for it).
  */
-export type CodeLoad = { kind: 'facts'; facts: CodePageFacts } | { kind: 'ended' } | { kind: 'notReady' } | { kind: 'slow' } | { kind: 'failed'; status: number }
+export type CodeLoad = { kind: 'facts'; facts: CodePageFacts } | CodeEnded | { kind: 'notReady' } | { kind: 'slow' } | { kind: 'failed'; status: number }
 
 const codeOf = (json: unknown): string => word((typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : {}).code)
 
@@ -291,7 +346,7 @@ export function codeLoad(status: number, json: unknown): CodeLoad {
     const facts = codePageFacts(json)
     return facts ? { kind: 'facts', facts } : { kind: 'failed', status: 500 }
   }
-  if (status === 410 || status === 404) return { kind: 'ended' }
+  if (status === 410 || status === 404) return codeEnded(json)
   if (status === 409 && codeOf(json) === 'paper_not_ready') return { kind: 'notReady' }
   if (status === 429) return { kind: 'slow' }
   return { kind: 'failed', status }
@@ -314,7 +369,7 @@ export function acceptPathOf(acceptUrl: unknown, inPerson: boolean): string | nu
 export type CodeAnswer =
   | { kind: 'go'; path: string }
   | { kind: 'box'; box: WalkUpBox }
-  | { kind: 'ended' }
+  | CodeEnded
   | { kind: 'signed' }
   | { kind: 'full' }
   | { kind: 'notReady' }
@@ -330,7 +385,7 @@ export function codeAnswer(status: number, json: unknown, inPerson: boolean): Co
     const path = acceptPathOf(bag.accept_url, inPerson)
     return path ? { kind: 'go', path } : { kind: 'failed', status: 500 }
   }
-  if (status === 410) return { kind: 'ended' }
+  if (status === 410) return codeEnded(json)
   if (status === 400 && code === 'bad_entry') {
     const box = BOXES.find((b) => b === bag.box)
     return box ? { kind: 'box', box } : { kind: 'failed', status }

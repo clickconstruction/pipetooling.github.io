@@ -60,6 +60,9 @@ try {
     new NavigationRoute(navigationHandler, {
       // /g/<slug>/ are the static help share pages (v2.3147) — real HTML on the
       // server, not app routes; the shell would 404 them for a signed-in phone.
+      // /g/s/<token> is a signing code's short address (v2.9162, punch list #471): no file on the server, so the
+      // server answers with today's shell. It rides on /g/ so that a phone holding an OLDER copy of this worker,
+      // any copy since v2.3147, also hands it to the network. Never take /g/ off this list.
       // /to-dos/… are the mock-up pages the build copies beside the app (v2.3558) — real
       // files on the server, opened from the Punch list; the shell must not swallow them.
       // /privacy and /terms are the two public pages Google's sign-in screen links to (v2.8672): real

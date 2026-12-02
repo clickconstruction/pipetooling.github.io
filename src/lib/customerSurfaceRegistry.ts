@@ -77,6 +77,9 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'route', ref: '/contract/accept', audience: 'sub', steps: [S('sub-contract'), S('sub-contract-signed')] },
   // A signing code's page (punch list #458): a walk-up says who they are here, then signs on /contract/accept.
   { kind: 'route', ref: '/contract/code', audience: 'sub', steps: [S('sub-contract')] },
+  // The same page at the short address a code is drawn with since v2.9162 (punch list #471), and that address cut off.
+  { kind: 'route', ref: '/g/s/:token', audience: 'sub', steps: [S('sub-contract')] },
+  { kind: 'route', ref: '/g/s', audience: 'sub', steps: [S('sub-contract')] },
   { kind: 'route', ref: '/q/:token', audience: 'house', steps: [HS('quote-page'), HS('quote-submitted')] },
   // The same page with its key cut off (finding 612): it says the link is incomplete.
   { kind: 'route', ref: '/q', audience: 'house', steps: [HS('quote-page')] },

@@ -10,6 +10,7 @@ import {
   SIGNING_CODE_PATH,
   acceptPathOf,
   codeAnswer,
+  codeEnded,
   codeAskLine,
   codeBoxIsMarked,
   codeInPersonFromSearch,
@@ -18,6 +19,7 @@ import {
   codeMarkAfterTyping,
   codePageFacts,
   codePaperName,
+  codeTokenFromAddress,
   codeTokenFromSearch,
   type CodePageFacts,
 } from './signingCodePage'
@@ -32,6 +34,17 @@ describe('the page’s address', () => {
     expect(codeTokenFromSearch(`?c=%20${TOKEN}%20&inperson=1`)).toBe(TOKEN)
     expect(codeTokenFromSearch('')).toBe('')
     expect(codeTokenFromSearch('?t=abc')).toBe('')
+  })
+
+  it('reads the token from the short address a code is drawn with, and from c as before (punch list #471, step 2)', () => {
+    expect(codeTokenFromAddress('/g/s/0123456789abcde', '')).toBe('0123456789abcde')
+    expect(codeTokenFromAddress('/g/s/0123456789abcde/', '?inperson=1')).toBe('0123456789abcde')
+    expect(codeTokenFromAddress('/G/S/0123456789ABCDE', '')).toBe('0123456789ABCDE')
+    expect(codeTokenFromAddress('/contract/code', `?c=${TOKEN}`)).toBe(TOKEN)
+    // Cut off: no token, and the page says the link is incomplete.
+    expect(codeTokenFromAddress('/g/s', '')).toBe('')
+    expect(codeTokenFromAddress('/g/s/', '')).toBe('')
+    expect(codeTokenFromAddress('/g/s/%E0%A4%A', '')).toBe('')
   })
 
   it('says it is our own phone only with inperson=1, as the signing page reads it', () => {
@@ -59,6 +72,16 @@ describe('the first read', () => {
   it('lands on ended for a code that does not work, whatever the answer says', () => {
     expect(codeLoad(410, { code: 'ended', error: 'x' })).toEqual({ kind: 'ended' })
     expect(codeLoad(404, {})).toEqual({ kind: 'ended' })
+  })
+
+  it('keeps the office\u2019s number on ended when the answer gives one, and reads nothing else off it (punch list #471, step 4)', () => {
+    const phone = '(555) 010-0199'
+    expect(codeLoad(410, { code: 'ended', error: 'x', hint: 'y', phone, shown_by: 'Morgan Hale' })).toEqual({ kind: 'ended', phone })
+    expect(codeAnswer(410, { code: 'ended', phone }, false)).toEqual({ kind: 'ended', phone })
+    // An older function sends none: the landing is the bare one, with no phone key at all.
+    expect(Object.keys(codeLoad(410, { code: 'ended' }))).toEqual(['kind'])
+    expect(Object.keys(codeAnswer(410, { code: 'ended', phone: ' ' }, false))).toEqual(['kind'])
+    expect(codeEnded(null)).toEqual({ kind: 'ended' })
   })
 
   it('says the paper cannot be signed now, or to wait a minute', () => {

@@ -104,7 +104,7 @@ export async function makeSigningCode(admin: Admin, deps: SigningCodeDeps, input
   const tell = codeTellPosted(body.tell) ?? (await lastTell(admin, input.userId))
   const nowIso = new Date(deps.nowMs()).toISOString()
   if (life.kind === 'window') await endEarlierCodes(admin, input.userId, nowIso)
-  const rawToken = deps.randomToken()
+  const rawToken = deps.codeToken()
   const { data: made, error } = await admin
     .from('signing_codes')
     .insert({
