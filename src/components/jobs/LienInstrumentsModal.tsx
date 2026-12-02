@@ -160,6 +160,7 @@ export default function LienInstrumentsModal({
   onRecorded,
   initialTab,
   land: landOnOpen = null,
+  releaseLienId = null,
   noticeMonths,
   onOpenLienDesk,
   onOpenRelease,
@@ -183,6 +184,8 @@ export default function LienInstrumentsModal({
   initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'
   /** Open landed on one copy of one filing (`lienMailProofDoor.ts`): the press on a stop window's card on the Lien desk. The opener sets `initialTab` to the paper's tab. */
   land?: LienMailProofLanding | null
+  /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on that lien. Absent, the tab picks. */
+  releaseLienId?: string | null
   /** The Lien desk's months for the § 53.056 notice (v2.3405) — recorded as months_covered instead of the last work month alone. */
   noticeMonths?: string[] | null
   /** The next step's door to the Lien desk on this job (punch list #82): notices and retainage are drafted, approved and sent there. Absent, the card has no desk button. */
@@ -2087,6 +2090,7 @@ export default function LienInstrumentsModal({
             land={land}
             landRelease={landRelease}
             landAffidavit={landAffidavit}
+            releaseLienId={releaseLienId}
             headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {

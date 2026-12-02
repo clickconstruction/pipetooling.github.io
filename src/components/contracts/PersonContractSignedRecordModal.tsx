@@ -25,7 +25,7 @@ import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordTypedOnCodeName, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -51,6 +51,8 @@ type PersonContractDocumentRow = Pick<
   | 'signer_name'
   | 'signer_title'
   | 'signing_for'
+  // The signing code the paper came off, or null (finding 792): its `signer_name` is then the name typed on the code's page.
+  | 'signing_code_id'
   // The site the paper names (punch list #439): an address as written, or a development.
   | 'site_address'
   | 'site_development_id'
@@ -98,6 +100,8 @@ export function PersonContractSignedRecordModal({
   // Who said they saw it signed, and when (finding 748): the press under a signing code, kept on the paper's row.
   const [witness, setWitness] = useState<{ witnessedAt: string | null; witnessName: string | null } | null>(null)
   const witnessLine = row && witness ? signedRecordWitnessLine(witness) : ''
+  // The name typed on a signing code's page, when the signature's name is another (finding 792): the record shows both.
+  const typedOnCodeName = row ? signedRecordTypedOnCodeName(row) : ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signatureSignedUrl, setSignatureSignedUrl] = useState<string | null>(null)
@@ -169,7 +173,7 @@ export function PersonContractSignedRecordModal({
             await supabase
               .from('person_contract_documents')
               .select(
-                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, blank_values, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
+                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, signing_code_id, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, blank_values, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
               )
               .eq('id', id)
               .maybeSingle(),
@@ -420,6 +424,13 @@ export function PersonContractSignedRecordModal({
                 {row.signer_printed_name?.trim() ? (
                   <span style={{ whiteSpace: 'nowrap' }}>
                     <strong>Signed as:</strong> {row.signer_printed_name.trim()}
+                  </span>
+                ) : null}
+                {/* The name typed on the signing code's page, beside the signature's when the two differ (finding 792).
+                    It wraps at its spaces, since its label is long for a phone. */}
+                {typedOnCodeName ? (
+                  <span style={{ overflowWrap: 'anywhere' }} data-testid="signed-record-typed-on-code">
+                    <strong>{SIGNED_RECORD_TYPED_ON_CODE_LABEL}</strong> {typedOnCodeName}
                   </span>
                 ) : null}
                 {/* The day in words and the time to the minute, never the device's slashes and seconds (finding 788). */}
