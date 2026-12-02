@@ -40,12 +40,7 @@ export const ENTRY_LOAD_WORDS = {
 export const ENTRY_LOAD_GUARD_START = '// entry-load-guard:start'
 export const ENTRY_LOAD_GUARD_END = '// entry-load-guard:end'
 
-declare global {
-  interface Window {
-    /** True once the app's own code has run. From then on a lost file is the app's to mend, not `index.html`'s. */
-    __entryLoaded?: boolean
-  }
-}
+// `window.__entryLoaded` is declared in `entryLoadWindow.d.ts`, a declaration file every part of the type check loads.
 
 /**
  * The app's own code has run: every file the page needed to start came. Tells the script in `index.html` to

@@ -191,6 +191,7 @@ export const ROUTES_KEPT_IN_THE_ENTRY: Readonly<Record<string, string>> = {
   '/accept-invite': 'a sign-in page',
   '/task': 'the Add Task icon opens here, and its 6 kB is not worth a wait on a launch',
   '/files/:source/:id': 'a signed-in link that asks for the sign-in itself, 2 kB',
+  '*': 'an unknown address reloads once for a newer build here, and a kept copy of the app cannot fetch a file made after it',
 }
 
 /** The component names an element draws: every `<Name` that starts with a capital. */
@@ -211,7 +212,7 @@ export function publicRoutesNotOnDemand(appSource: string, kept: Readonly<Record
       if (Object.prototype.hasOwnProperty.call(kept, path)) return false
       const code = element.trim()
       if (/^<ProtectedRoute(?=[\s>])/.test(code)) return false
-      // A redirect draws no page of its own: the catch-all below the Layout sends an unknown address to the start.
+      // A redirect draws no page of its own. The catch-all below the Layout was one until v2.9154; it is on `kept` now.
       const drawn = componentsDrawn(code)
       if (drawn.length > 0 && drawn.every((name) => name === 'Navigate')) return false
       if (!/^<PublicPage(?=[\s>])/.test(code) || !/<\/PublicPage\s*>$/.test(code)) return true
