@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, controller
 keywords: board, lien desk, to do, bins, run, this run, get it right, checklist, leave out, left out, put it back, leave out again, off the lien path, not lienable, put it back, chips, hover, point at, card, address, customer, job name, scroll, list, find box, the board, needs you now, on track, will not make, remind, reminder, row, dollars, notice sent, no notice needed, homestead question, print affidavits, zoom, job number, back, tiles, dashboard, needs you, leader, approve, only my bins, every bin, monday, waiting on, in the run, unpaid, needs the owner, to send, awaiting approval, ready to file, filed, held, hold mark, dashed, missed, retainage, reminders, ladder, step, print the run, one stack, divider page
 where: /lien-desk
 ---
-The Lien desk opens on its To do view. The Board sits across the top of that view. The Board is the whole lien month as one picture. Four tiles sit above two columns of bins. Every job is a small chip in the bin of its stage. The list of rows sits under the Board. This guide says what each part means and what a press does.
+The Lien desk opens on its To do view. The Board sits across the top of that view. The Board is the whole lien month as one picture. Four tiles sit above the columns of bins. Every job is a small chip in the bin of its stage. The list of rows sits under the Board. This guide says what each part means and what a press does.
 
 ## The four tiles
 
@@ -25,9 +25,11 @@ The right column is the lien affidavits. Its first two bins are **Needs the prop
 
 **Needs the property facts** holds an affidavit that still needs a fact. The fact is on the property record or on the GC's customer record. **Waiting on its notice** holds an affidavit that needs nothing but its notice. A job with a GC needs a notice mailed and on record before its affidavit can go. An affidavit that needs both a fact and a notice stays in **Needs the property facts**.
 
+A wide window has a third column, **Liens on record**. *Lien in place*, *Paid awaiting release* and *Lien released* stand in it. An arrow crosses from *Filed · copies to mail* into *Lien in place*. A narrower window keeps two columns. There those three bins stand under *Filed · copies to mail*. A bin has the same name, chips and press in either place.
+
 One arrow crosses from Sent on the left to Waiting on its notice on the right. The notice on record is the affidavit's gate. When the notice is mailed and recorded, the affidavit moves down to **To send for Master approval**. On a phone the flow is drawn as counts and keeps that arrow. Read [The flow on a phone](#the-flow-on-a-phone).
 
-A bin with a blue left edge has something to do now. Its press is beside its name. Each bin's count sits at its right. A bin with no paper is one quiet line with a zero. An empty bin's name and zero are grey. The two column headings are grey too. Red on the Board always means a late day.
+A bin with a blue left edge has something to do now. Its press is beside its name. Each bin's count sits at its right. A bin with no paper is one quiet line with a zero. An empty bin's name and zero are grey. The column headings are grey too. Red on the Board always means a late day.
 
 ## What a chip's colour means
 
@@ -309,7 +311,7 @@ This bin sits under **Sent**. Every month of the job passed its notice day and n
 
 :::card Lien day passed · not filed
 
-This bin sits at the foot of the column, under **Lien released**. A second one, *Suit day passed · lien lapsed*, holds a lien that is still owed after its suit day. It stays until someone records what was decided. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+This bin sits at the foot of the lien affidavits. A second one, *Suit day passed · lien lapsed*, holds a lien that is still owed after its suit day. It sits under **Lien released**. It stays until someone records what was decided. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
 
 :::
 

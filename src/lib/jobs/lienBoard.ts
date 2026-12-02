@@ -254,6 +254,34 @@ export const LIEN_BOARD_AFFIDAVIT_STAGES: ReadonlyArray<Exclude<LienBoardAffidav
 const LIEN_FLOW_ONLY_STAGES: ReadonlySet<LienBoardAffidavitStage> = new Set(['paid', 'released', 'lapsed'])
 
 /**
+ * The Board's columns (v2.9244, punch list #483). A wide Board draws three: the bins after the filing, and the lapsed
+ * end, stand in *Liens on record*. A narrower one keeps two, with those bins under the filing as before. A bin keeps
+ * its key in either, `affidavit:served` and the rest, so a pressed bin narrows the list the same way.
+ */
+export type LienBoardColumnKey = LienBoardKind | 'record'
+export type LienBoardColumn = { key: LienBoardColumnKey; title: string; bins: LienBoardBin[] }
+export const LIEN_BOARD_COLUMN_WORDS: Record<LienBoardColumnKey, string> = { notice: 'Monthly notices', affidavit: 'Lien affidavits', record: 'Liens on record' }
+/** The stages that leave the affidavit column for *Liens on record*: Lien in place, Paid awaiting release, Lien released, and the lapsed end. */
+export const LIEN_BOARD_RECORD_STAGES: ReadonlySet<LienBoardAffidavitStage> = new Set(['served', 'paid', 'released', 'lapsed'])
+
+/** The column a bin is drawn in: its paper's, or *Liens on record* for a bin after the filing where the Board draws three. */
+export function lienBoardColumnOf(bin: Pick<LienBoardBin, 'kind' | 'stage'>, three: boolean): LienBoardColumnKey {
+  return three && bin.kind === 'affidavit' && LIEN_BOARD_RECORD_STAGES.has(bin.stage as LienBoardAffidavitStage) ? 'record' : bin.kind
+}
+
+/** The columns in order with their bins. Two as before, or three; a third column with no bin is left out. */
+export function lienBoardColumns(board: Pick<LienBoard, 'notices' | 'affidavits'>, three: boolean): LienBoardColumn[] {
+  const paper = board.affidavits.filter((b) => lienBoardColumnOf(b, three) === 'affidavit')
+  const record = board.affidavits.filter((b) => lienBoardColumnOf(b, three) === 'record')
+  const columns: LienBoardColumn[] = [
+    { key: 'notice', title: LIEN_BOARD_COLUMN_WORDS.notice, bins: board.notices },
+    { key: 'affidavit', title: LIEN_BOARD_COLUMN_WORDS.affidavit, bins: paper },
+  ]
+  if (record.length > 0) columns.push({ key: 'record', title: LIEN_BOARD_COLUMN_WORDS.record, bins: record })
+  return columns
+}
+
+/**
  * The bin a held paper stands in: the stage it is stopped at. An approved affidavit a fact holds is stopped short of
  * the print, so it stands in *Ready to file*. A paper the leader held, a notice or an affidavit, waits on him again,
  * so it stands in *Awaiting Master approval*.
