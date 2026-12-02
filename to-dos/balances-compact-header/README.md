@@ -2,7 +2,7 @@
 name: "Payroll → Balances: a short header, and archived people apart"
 number: 470
 group: ready
-status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · step 3 built 2026-12-02, v2.9157 (the same line on Pay run and Payments) · step 2 not built
+status: asked 2026-12-01 by the owner with a marked-up picture of the page · the page read in the code the same day · the card and the mock-up written · step 1 built 2026-12-02, v2.9151 (the header in one line) · step 3 built 2026-12-02, v2.9157 (the same line on Pay run and Payments) · the owner's yes to all four calls on 2026-12-02 · step 2 not built
 summary: >
   On People → Pay → Payroll → Balances the owner wants two things. The header should be more
   compact: today the view's switch, a title, two lines of description and a line about the day
@@ -12,10 +12,9 @@ summary: >
   as the page's name and the words behind a question mark, and an *Archived users* fold under the
   list with totals of its own. The Offsets tab beside it already folds archived people the same
   way, and the rule for who is archived is already written.
-next: Step 2. Archived users under a fold of their own, once the owner says whom the totals speak for.
-ask: owner · decide · Do the totals over the Balances list count archived people, or only the people who work here?
+next: Step 2. Archived users under a fold of their own, as the card picks: the owner said yes to every pick on 2026-12-02.
 size: S as a train of three (S · S · XS)
-blocker: Nothing. The one call is which people a total speaks for, and both answers are drawn in the same fold.
+blocker: Nothing. Every call is answered.
 opinion: build — both halves reuse what the next tab already does, and the page is one a person reads every pay week
 ---
 
@@ -77,7 +76,7 @@ It comes to about 36 px, where it was about 130.
 - **The list's head says who it holds:** *Working here*, and a count.
 - **Under the last group, a fold:** *Archived users · 7*, with one line of its own totals. It is shut when the page opens.
 - **Open, it holds the same three groups** in the same order, drawn a little greyer.
-- **The totals and the chips over the list speak for the people who work here.** The fold speaks for the archived. This is the open call.
+- **The totals and the chips over the list speak for the people who work here.** The fold speaks for the archived. This was the open call, and the owner said yes to it on 2026-12-02.
 - **Search finds both.** A name typed in the box opens the fold when the match is inside it, so nobody is hidden from a search.
 - **A picked person stays picked.** A link to an archived person's ledger opens the fold on them.
 
@@ -101,6 +100,20 @@ Two things this card does not claim.
 2. **Whether the fold is open or shut.** The pick: shut when the page opens, and the device remembers. It opens by itself for a search or a link.
 3. **The same header on Pay run and Payments.** The switch is drawn once for all three, so moving it moves it on all three. The pick: step 3 gives the other two the same one line, after a look at what each one's own header holds.
 4. **The word.** The pick: *Archived users*, the words Offsets uses, and *Working here* for the rest.
+
+## The calls, answered
+
+All four calls went to the owner on 2026-12-02, on a sheet that showed each one with its pick marked. The owner's answers, typed the same day, whole:
+
+- To calls 1, 2 and 4, shown as B1 to B3: *Yes, every pick on B1 to B3 and L1 to L4*. L1 to L4 were another card's calls on the same sheet.
+- To call 3, shown as B4: *B4 yyes*.
+
+So each call stands as its pick.
+
+1. **Whom the totals speak for.** The two totals and the four chips over the list count only the people who work here. The fold carries the archived people's own totals.
+2. **The fold.** Shut when the page opens, and the device remembers. It opens by itself for a search or a link that lands on an archived person.
+3. **The same header on Pay run and Payments.** Yes, the same one line on all three views. Built, v2.9157.
+4. **The words.** *Archived users* and *Working here*.
 
 ## Where it plugs in
 
