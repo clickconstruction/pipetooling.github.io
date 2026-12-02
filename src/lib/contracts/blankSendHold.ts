@@ -5,7 +5,8 @@
  * A plain paper's blanks are filled when a signer reads it (`plainPaperBlanks.ts`). A blank with no value would leave
  * the signer's page with nothing to offer, so the send stops first and says which blank is empty and where a person
  * sets it. A blank the site fills is set on the site's own block, **Secrecy on this site**. A blank the signer fills
- * is typed in the send window. Two blanks have no source yet, and the hold says so plainly.
+ * is typed in the send window. A blank the company fills is set on Settings → Company by the owner or a dev. One
+ * blank has no source yet, and the hold says so plainly.
  *
  * This file is the app's alone. The blanks' kernel is copied to the edge functions byte for byte, so words kept there
  * would owe three deploys on the signing road each time one changed. These can change with no deploy.
@@ -13,6 +14,7 @@
 import { SITE_PRINT_BOX_LABEL } from '../addresses/paperSite'
 import { SITE_DETAIL_WORDS } from '../addresses/siteDetails'
 import { SITE_SECRECY_WORDS } from '../addresses/siteSecrecy'
+import { COMPANY_PAPER_CARD } from './companyPaperValues'
 import type { PlainBlank } from './plainPaperBlanks'
 
 /** The send window's two boxes that name who signs, as the window labels them. A test holds them to the window. */
@@ -34,6 +36,8 @@ export const BLANK_HOLD_WORDS = {
   noBox: 'Nothing here sets it. Take the blank out of the paper to send it from here.',
   /** A blank the site fills, on a road whose papers name no site (finding 707). */
   noSiteHere: 'This paper names no site, and nothing here names one. Take the blank out of the paper to send it from here.',
+  /** A blank the company's own settings fill. Only the owner or a dev sets one, so the door promises nobody a press. */
+  onCompany: `The owner or a dev sets it on Settings, Company, under ${COMPANY_PAPER_CARD.title}.`,
   /** A blank nothing fills yet. */
   noSource: 'Nothing fills this blank yet. Take the blank out of the paper to send it.',
 } as const
@@ -100,6 +104,9 @@ export function blankDoor(blank: PlainBlank, facts: BlankHoldFacts): string {
       return typed(road.signerBoxes.name)
     case 'signer_title':
       return typed(road.signerBoxes.title)
+    case 'company_name':
+    case 'outside_paper_goes_to':
+      return BLANK_HOLD_WORDS.onCompany
     default:
       return BLANK_HOLD_WORDS.noSource
   }

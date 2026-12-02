@@ -947,6 +947,13 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardChipCard(of('P31'), flowBoard, facts).day).toBeNull()
   })
 
+  it('Lien released carries the door its line ends with, and no other bin does (v2.9159)', () => {
+    const withDoor = build({ liens: { ...liens, releasedDoor: 'Show all ›' } })
+    expect(bin(withDoor, 'affidavit:released').footDoor).toBe('Show all ›')
+    expect(withDoor.affidavits.filter((b) => b.footDoor).map((b) => b.key)).toEqual(['affidavit:released'])
+    expect(bin(flowBoard, 'affidavit:released').footDoor).toBeUndefined()
+  })
+
   it('the tiles do not count a lien past its filing: nothing there is still to file or send', () => {
     const plain = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }] })
     expect(flowBoard.tiles.map((t) => [t.key, t.figure])).toEqual(plain.tiles.map((t) => [t.key, t.figure]))

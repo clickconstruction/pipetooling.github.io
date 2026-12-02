@@ -128,6 +128,14 @@ describe('lienRowWhy (punch list #460): why a row is on To do, and what happens 
 
   it('an approval is the leader’s own on his screen, and a wait by name on the office’s', () => {
     expect(plain({ paper: 'notice', action: 'approve', canMove: true, sentOn: '2026-11-27' })).toBe('The notice was sent for your approval on Nov 27. The office cannot print it until you approve.')
+    // How long it has waited rides in the sentence (v2.9134): the row said it beside its stage, and the sentence took that place.
+    expect(plain({ paper: 'notice', action: 'approve', sentOn: '2026-11-27', waitedDays: 3, leader: 'Sam' })).toBe('The notice was sent to Sam for approval on Nov 27, 3 days ago. Nothing moves until Sam answers.')
+    expect(plain({ paper: 'notice', action: 'approve', canMove: true, sentOn: '2026-11-29', waitedDays: 1 })).toBe('The notice was sent for your approval on Nov 29, 1 day ago. The office cannot print it until you approve.')
+    expect(plain({ paper: 'notice', action: 'approve', sentOn: '2026-11-30', waitedDays: 0, leader: 'Sam' })).toBe('The notice was sent to Sam for approval on Nov 30. Nothing moves until Sam answers.')
+    expect(plain({ paper: 'notice', action: 'approve', waitedDays: 3, leader: 'Sam' })).toBe('The notice was sent to Sam for approval. Nothing moves until Sam answers.')
+    // Retainage nobody recorded says what the job shows, in the records' own words (v2.9134).
+    expect(plain({ paper: 'retainage', action: 'record_retainage', canMove: true, evidence: ['$2,460.00 looks held', '3 bills paid at 90%'] })).toBe('The job shows $2,460.00 looks held and 3 bills paid at 90%. None is recorded, so no retainage clock runs.')
+    expect(plain({ paper: 'retainage', action: 'record_retainage', canMove: true, evidence: [] })).toBe(plain({ paper: 'retainage', action: 'record_retainage', canMove: true }))
     expect(plain({ paper: 'affidavit', action: 'approve', canMove: true })).toBe('The affidavit was sent for your approval. The office cannot file it until you approve.')
     expect(plain({ paper: 'retainage', action: 'approve', leader: 'Sam', sentOn: '2026-11-27' })).toBe('The retainage notice was sent to Sam for approval on Nov 27. Nothing moves until Sam answers.')
     expect(plain({ paper: 'notice', action: 'approve' })).toBe('The notice was sent to the leader for approval. Nothing moves until the leader answers.')

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { BLANK_HOLD_WORDS, COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD, LINK_WINDOW_ROAD, SEND_WINDOW_ROAD, SEND_WINDOW_SIGNER_BOXES, blankDoor, blankHoldLines, blankHoldReasons, blankSendHoldWords } from './blankSendHold'
+import { COMPANY_PAPER_CARD } from './companyPaperValues'
 import { PLAIN_BLANKS, plainBlank, type PlainBlank } from './plainPaperBlanks'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -87,8 +88,15 @@ describe('the door of an empty blank', () => {
     expect(window).toContain(`>${SEND_WINDOW_SIGNER_BOXES.title} (optional)<`)
   })
 
-  it('says plainly that nothing fills the two blanks with no source yet', () => {
-    expect(blankDoor(blank('company_name'), AT_ADDRESS)).toBe(BLANK_HOLD_WORDS.noSource)
+  it('sends the company’s two blanks to Settings, Company, by the card’s own name, and promises nobody a press', () => {
+    expect(blankDoor(blank('company_name'), AT_ADDRESS)).toBe('The owner or a dev sets it on Settings, Company, under The company on our secrecy papers.')
+    expect(blankDoor(blank('outside_paper_goes_to'), NO_SITE)).toBe(BLANK_HOLD_WORDS.onCompany)
+    expect(BLANK_HOLD_WORDS.onCompany).toContain(COMPANY_PAPER_CARD.title)
+    // The same on every road: the value is the company's, whoever sends.
+    for (const road of [COMPANY_PAPER_WINDOW_ROAD, GC_PAPER_ROAD, JOB_PAPER_LINK_ROAD]) expect(blankDoor(blank('company_name'), { ...NO_SITE, road })).toBe(BLANK_HOLD_WORDS.onCompany)
+  })
+
+  it('says plainly that nothing fills the one blank with no source yet', () => {
     expect(blankDoor(blank('base_signed_on'), AT_ADDRESS)).toBe(BLANK_HOLD_WORDS.noSource)
   })
 })
@@ -109,9 +117,11 @@ describe('the hold a send window shows', () => {
     expect(blankSendHoldWords([blank('code_name'), blank('site_contact_name')], NO_SITE)).toBe(
       'This paper is not sent yet. The code name has no value. The site contact’s name has no value. This paper names no site. Name its site first.',
     )
-    expect(blankSendHoldWords([blank('company_name'), blank('base_signed_on')], AT_ADDRESS)).toBe(
-      'This paper is not sent yet. Our company’s name has no value. The day the base was signed has no value. Nothing fills this blank yet. Take the blank out of the paper to send it.',
+    // The company's two share one door, on Settings → Company.
+    expect(blankSendHoldWords([blank('company_name'), blank('outside_paper_goes_to')], AT_ADDRESS)).toBe(
+      'This paper is not sent yet. Our company’s name has no value. Who an outside paper goes to has no value. The owner or a dev sets it on Settings, Company, under The company on our secrecy papers.',
     )
+    expect(blankSendHoldWords([blank('base_signed_on')], AT_ADDRESS)).toBe('This paper is not sent yet. The day the base was signed has no value. Nothing fills this blank yet. Take the blank out of the paper to send it.')
   })
 
   it('reads as plain words for every blank, wherever the paper stands', () => {

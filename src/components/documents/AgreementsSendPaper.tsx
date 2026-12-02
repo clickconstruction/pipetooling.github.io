@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { paperBoxFloor, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperNamePress, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
 import { BUILT_PAPER_SEND_WORDS, KEEPS_THE_KEYBOARD, SEND_A_PAPER_LABEL, SEND_A_PAPER_WORDS, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers, signedDayYmd } from '../../lib/documents/agreementsSend'
 import { KEPT_WINDOW_SETTINGS_HREF } from '../../lib/contracts/keptPaperWindow'
@@ -525,7 +525,8 @@ export function AgreementsSendPaper({
                 )}
                 <p style={{ margin: '0.6rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   A job’s contract is sent from its job. A paper is written and changed in the{' '}
-                  <button type="button" onClick={toLibrary} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600 }}>
+                  {/* Finding 775: the link stood 15 px tall on a phone. There it is a fingertip tall, and its line grows with it. */}
+                  <button type="button" onClick={toLibrary} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600, ...paperNamePress(narrow) }}>
                     Contract library
                   </button>
                   .
