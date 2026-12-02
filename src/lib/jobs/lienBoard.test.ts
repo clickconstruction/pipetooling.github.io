@@ -513,6 +513,16 @@ describe('the arrows, the day words, the retainage line, the dots and the leader
     expect([...both.jobIds]).toEqual(['3', '4'])
     expect(lienBoardPickWords(pick, 2)).toEqual({ head: 'Showing 2 rows in To send for Master approval.', clear: 'Show every row' })
     expect(lienBoardPickWords(pick, 1).head).toBe('Showing 1 row in To send for Master approval.')
+    // By paper (v2.9173): the bin's own papers, and no other paper of the same job.
+    expect(lienBoardRowInPick(pick, { jobId: '1', gcId: 'gc1', kind: 'notice' })).toBe(true)
+    expect(lienBoardRowInPick(pick, { jobId: '1', gcId: 'gc1', kind: 'affidavit' })).toBe(false)
+    expect(lienBoardRowInPick(pick, { jobId: '1', gcId: 'gc1', kind: 'retainage' })).toBe(false)
+    const ready = lienBoardPick(board, ['affidavit:ready'])
+    expect(lienBoardRowInPick(ready, { jobId: '5', gcId: 'gc1', kind: 'affidavit' })).toBe(true)
+    expect(lienBoardRowInPick(ready, { jobId: '5', gcId: 'gc1', kind: 'notice' })).toBe(false)
+    // A row that stands for several papers of the bin's kind is in when it holds one of them.
+    expect(lienBoardRowInPick(ready, { jobId: null, gcId: null, kind: 'affidavit', jobs: [{ jobId: '5' }] })).toBe(true)
+    expect(lienBoardRowInPick(ready, { jobId: null, gcId: null, kind: 'notice', jobs: [{ jobId: '5' }] })).toBe(false)
     expect(plainWordsFailures(lienBoardPickWords(both, 2).head)).toEqual([])
   })
   it('a job number stands for its chip (v2.7333): the column asked for, or the notice first, and the door words say where the press goes', () => {
@@ -958,6 +968,18 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     const plain = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }] })
     expect(flowBoard.tiles.map((t) => [t.key, t.figure])).toEqual(plain.tiles.map((t) => [t.key, t.figure]))
     expect(flowBoard.atRisk).toBe(plain.atRisk)
+  })
+
+  it('a pressed bin past the payment lists its liens’ release rows, each in its own bin (v2.9173)', () => {
+    const board = build({ liens })
+    const paid = lienBoardPick(board, ['affidavit:paid'])
+    expect(lienBoardRowInPick(paid, { jobId: '31', gcId: null, kind: 'release' })).toBe(true)
+    // A release whose copy is to mail stands in Lien released, not here. A notice of the same job is another paper.
+    expect(lienBoardRowInPick(paid, { jobId: '41', gcId: null, kind: 'release' })).toBe(false)
+    expect(lienBoardRowInPick(paid, { jobId: '31', gcId: null, kind: 'notice' })).toBe(false)
+    expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:released']), { jobId: '41', gcId: null, kind: 'release' })).toBe(true)
+    // A bin before the payment names no release row.
+    expect(lienBoardRowInPick(lienBoardPick(board, ['affidavit:served']), { jobId: '21', gcId: null, kind: 'release' })).toBe(false)
   })
 
   it('until the liens are read the column is as it was: no new bin, and Lien in place holds what the desk’s own papers say', () => {

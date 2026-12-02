@@ -996,7 +996,7 @@ export type LienBoardPick = {
   bins: LienBoardBinKey[]
   /** The bins' name: *To send for Master approval*, or *Awaiting Master approval* for the stage on both columns. */
   label: string
-  /** The papers themselves, by `kind:jobId`, when the pick is narrower than a job (the red line, v2.7371); absent, every row of a picked job is in. */
+  /** The papers themselves, by `kind:jobId`: a bin's own papers since v2.9173, and the red line's (v2.7371). Absent on a pick built by hand, where every row of a picked job is in. */
   papers?: ReadonlySet<string>
   /** The day tile's red line this pick came from, at risk or late: that line then says the way back (`lienBoardDayLinePicked`). Absent for a bin's pick and the leader's. */
   line?: 'risk' | 'late'
@@ -1010,14 +1010,22 @@ export type LienBoardPick = {
   count: number
 }
 
+/** The bins whose liens a release row asks for (`lienBoardRowBin`): *Paid awaiting release* and *Lien released*. */
+const LIEN_RELEASE_ROW_BINS: ReadonlySet<LienBoardBinKey> = new Set<LienBoardBinKey>(['affidavit:paid', 'affidavit:released'])
+
 /** The pick for one bin, or for several bins at once. */
 export function lienBoardPick(board: Pick<LienBoard, 'notices' | 'affidavits'>, bins: ReadonlyArray<LienBoardBinKey>): LienBoardPick {
   const picked = [...board.notices, ...board.affidavits].filter((b) => bins.includes(b.key))
   const chips = picked.flatMap((b) => b.chips)
   const labels = [...new Set(picked.map((b) => b.label))]
+  // A pressed bin narrows the list by paper (v2.9173, the owner's yes of 2026-12-02 to punch list #472's third call):
+  // the papers standing in it, and no other paper of the same jobs. A lien past its payment is asked for by a release
+  // row, so the two bins that hold such liens name that row as well.
+  const papers = new Set(picked.flatMap((b) => b.chips.flatMap((c) => [`${c.kind}:${c.jobId}`, ...(LIEN_RELEASE_ROW_BINS.has(b.key) ? [`release:${c.jobId}`] : [])])))
   return {
     bins: picked.map((b) => b.key),
     label: labels.join(' · '),
+    papers,
     jobIds: new Set(chips.map((c) => c.jobId)),
     gcIds: new Set(chips.map((c) => c.gcId).filter((g): g is string => Boolean(g))),
     count: chips.length,
@@ -1068,10 +1076,11 @@ export function lienBoardStageBins(board: Pick<LienBoard, 'notices' | 'affidavit
 
 /** Whether a To do row is in the pick: its job is, or it is a run row for a GC whose notices are, or a run row listing one of the jobs. */
 export function lienBoardRowInPick(pick: LienBoardPick, row: { jobId: string | null; gcId: string | null; kind?: string; jobs?: ReadonlyArray<{ jobId: string }> }): boolean {
-  // A pick of papers (the red line): the row's own paper, or a run row holding one of the notices.
+  // A pick of papers (a bin, or the red line): the row's own paper, or a row that stands for several holding one of them.
   if (pick.papers) {
-    if (row.jobId) return pick.papers.has(`${row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : 'notice'}:${row.jobId}`)
-    if (row.jobs?.some((j) => pick.papers!.has(`notice:${j.jobId}`))) return true
+    const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : 'notice'
+    if (row.jobId) return pick.papers.has(`${paper}:${row.jobId}`)
+    if (row.jobs?.some((j) => pick.papers!.has(`${paper}:${j.jobId}`))) return true
     return Boolean(row.gcId && pick.gcIds.has(row.gcId))
   }
   if (row.jobId) return pick.jobIds.has(row.jobId)
