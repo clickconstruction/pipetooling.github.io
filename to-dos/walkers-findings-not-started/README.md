@@ -2,7 +2,7 @@
 name: "Agreements and signing codes: nine small things the walkers found and nobody started"
 number: 482
 group: ready
-status: found in run 17's looks, 2026-12-01 and 2026-12-02 (UTC) · one line of each kept from the threads' notes · one checked in the code, the rest not read · none started
+status: found in run 17's looks, 2026-12-01 and 2026-12-02 (UTC) · four built the same night (785, 786, 788, 790) · 789 closed as built by the owner · 782 and 783 read as built · 758 and 792 left
 summary: >
   Run 17's walkers found nine small faults on Documents, Agreements, in the signing code's
   window and on the signed record. A thread was opened for them and wound down before it began.
@@ -10,10 +10,10 @@ summary: >
   change, and a cursor that lands nowhere after a window closes. This card keeps one line for
   each: what a person sees, where, and the smallest step that mends it. They fall into four
   small PRs. Two more are questions for the owner and are in the card's table.
-next: Step 1. The signing code's window on a phone, findings 758, 785 and 786.
+next: The owner's word on 792 (call 3), and on closing 782 and 783 as built. Then 758's first half, a phone floor on the shared in-place field.
 ask: owner · decide · Two picks are on the card's table. On a phone, do the code window's two presses stay under the list of signers?
-size: S as a train of four (S · S · XS · XS); left: all four
-blocker: None for the four steps. The two questions wait on the owner.
+size: S as a train of four (S · S · XS · XS); left: 758 of step 1, and 792 if call 3 says to build it
+blocker: 792 waits on call 3. 758's first half wants a change to the shared in-place field. Calls 1 and 2 wait on the owner.
 opinion: build — each is under an hour, and they are the last loose ends of the signing code's first week
 mockup: not required — heights, words and where the cursor lands, on screens that are already drawn.
 ---
@@ -61,6 +61,7 @@ line named was also read in the code on `main` at `edab975514`. Where a thread m
 | --- | --- | --- | --- |
 | 1 | Finding 758's second half. On a phone, **Sign on this phone** and **End the code** are one scroll down, under the list of signers. Do they stay there? | **They stay.** The code standing whole on the first screen was the point of that order. | The two presses move over the list of signers, or are pinned to the window's foot. |
 | 2 | Finding 793. A form's own **Cancel** drops edited words and asks nothing. That is as built, and a test of v2.9139 holds it. Should **Cancel** ask? | **No.** **Cancel** is the press a person makes to drop their words. An ask there is one more press on every cancel. | **Cancel** asks when words were edited, as Escape and the × do. |
+| 3 | Finding 792. When the name typed as the signature differs from the name typed on the code's page, should the signed record and the Agreements row show both? | **Yes, on the signed record only.** It is where a signature is checked long after, and the code's window already shows both. The row stays short. | Leave both as built, or show both names on the row too. |
 
 ## How to verify
 
@@ -70,4 +71,31 @@ line named was also read in the code on `main` at `edab975514`. Where a thread m
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC) from the threads' notes of run 17. Nothing on this card is started.
+Written on 2026-12-02 (UTC) from the threads' notes of run 17. Each finding built was read in the code on `main` first.
+
+| # | Where it stands |
+| --- | --- |
+| 785 | **Built.** v2.9187, PR #10661. A signed line's own witness press reads with the person's name, **I saw Lena Park sign**. |
+| 786 | **Built.** v2.9187, PR #10661. After a witness press the cursor goes to the note that says what was kept, and to no press. The owner kept that pick, below. |
+| 788 | **Built.** v2.9186, PR #10660. *Signed:* reads `Nov 30, 2026 at 2:16 PM`. *Recorded:* reads `Nov 30, 2026`, and it now shows the right day: the paper keeps a calendar day there, and it was read as a moment, so it showed the evening before. |
+| 790 | **Built.** v2.9188, PR #10662. **Close** under **Email the signed copy…** puts the cursor back on that press. |
+| 789 | **Closed as built**, by the owner's answer below. The height floor is for phones, and a desk takes none. |
+| 758 | **Not built.** The **Paper** pick is the shared in-place field, which has no height to set from the code's window. A phone floor there is a change to the field every screen reads, so it is not the one-file mend of step 1. Its second half is call 1. |
+| 782 | **Not built. It reads as built.** Read in `PrintCodesSection.tsx`: the press is 44 px tall by itself. Where it is 28, the Agreements tab hands it that row's own style through `buttonStyle`, and **Contract library** stands in another row. |
+| 783 | **Not built. It reads as built.** Read in `codePaperStart`: the window opens on the paper the site already asks, else the one this person last showed, else the only paper ticked **Secrecy agreement**. With none of those it asks **Which paper?** once. A sample assistant has shown no code before, so on a job whose site asks no paper, with two secrecy papers in the library, the ask is the rule working. |
+| 792 | **Not built. It wants call 3.** Read in `PersonContractSignedRecordModal.tsx`: the record draws *For:* with the party's name and *Signed as:* with the name typed as the signature. The name typed on the code's page is drawn nowhere when the two differ. The code's own window shows both (finding 743). Whether the record and the row should is a choice of what to show, not a fault in the code. |
+
+PRs #10660, #10661 and #10662 were armed and in the merge queue when this was written. None owes anything on prod. None has been walked on the live site.
+
+## The owner's answers, 2026-12-02 (UTC)
+
+The managing session of run 17 showed the owner two findings with a pick on each.
+
+- **786.** Keep the cursor on the note that says what was kept after a witness press, as PR #10661 builds it, or put it on a press. The pick was to keep it. The card's own line had said *the window's next press*. The next press marks another person, and **End the code** ends the code at one press, so a stray Enter there would do either.
+- **789.** Leave the four presses on the signed record as built, since the height floor is for phones, or set a desk height. The pick was to leave them.
+
+The owner's words:
+
+> 786 and 789 keep your picks
+
+So 786 stays as built in PR #10661, and 789 is closed as built.
