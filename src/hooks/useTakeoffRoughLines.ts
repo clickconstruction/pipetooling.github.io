@@ -10,6 +10,7 @@ import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import type { useToastContext } from '../contexts/ToastContext'
 import type { TakeoffRoughPartLineRow } from '../lib/bids/bidPricingEngineTypes'
 import { refusedUpdateMessage, updateRefused } from '../lib/refusedWrite'
+import { replaceLinesWithBundle } from '../lib/bids/bundlePriceNotInUseIo'
 
 const TAKEOFF_LINE_NOT_APPLIED_MESSAGE = refusedUpdateMessage('takeoff line')
 
@@ -396,6 +397,54 @@ export function useTakeoffRoughLines<P extends { id: string; name: string }>(arg
     return newLine
   }
 
+  /**
+   * Replace a fixture's part lines with one bundle line at a price (punch list #474, step 2). One function for the
+   * Add Assembly window's save with **Use for takeoff** and for the press on the list of bundle prices not in use.
+   * The write and its order are `replaceLinesWithBundle`; this holds the screen's lines to what the database says.
+   */
+  async function replaceRowLinesWithBundle(
+    countRowId: string,
+    templateId: string,
+    unitPrice: number,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (!selectedBidForTakeoff?.id) return { ok: false, reason: 'No bid is open.' }
+    const forRow = takeoffRoughPartLines.filter((l) => l.countRowId === countRowId)
+    const sequenceOrder = (forRow.length === 0 ? 0 : Math.max(...forRow.map((l) => l.sequenceOrder), 0)) + 1
+    const price = Math.max(0, Number(unitPrice) || 0)
+    let result: Awaited<ReturnType<typeof replaceLinesWithBundle>>
+    try {
+      result = await replaceLinesWithBundle(supabase, {
+        bidId: selectedBidForTakeoff.id,
+        bidVersionId: selectedBidVersionId,
+        countRowId,
+        templateId,
+        unitPrice: price,
+        savedLineIds: forRow.filter((l) => l.isSaved).map((l) => l.id),
+        sequenceOrder,
+      })
+    } catch (e) {
+      return { ok: false, reason: formatErrorMessage(e, 'The bundle line was not saved') }
+    }
+    if (!result.ok) {
+      const gone = new Set(result.goneLineIds)
+      if (gone.size > 0) setTakeoffRoughPartLines((prev) => prev.filter((l) => !gone.has(l.id)))
+      return { ok: false, reason: result.reason }
+    }
+    const bundleLine: TakeoffRoughPartLineRow = {
+      id: result.lineId,
+      countRowId,
+      partId: null,
+      quantity: 1,
+      unitPrice: price,
+      sourceMaterialPartPriceId: null,
+      sourceTemplateId: templateId,
+      sequenceOrder,
+      isSaved: true,
+    }
+    setTakeoffRoughPartLines((prev) => [...prev.filter((l) => l.countRowId !== countRowId), bundleLine])
+    return { ok: true }
+  }
+
   async function applyRoughAddAssemblyBundle(countRowId: string | null, templateId: string) {
     if (!countRowId || !selectedBidForTakeoff?.id) return
     setRoughAddAssemblyExpanding(true)
@@ -620,6 +669,7 @@ export function useTakeoffRoughLines<P extends { id: string; name: string }>(arg
     reorderingRoughPartLine,
     applyRoughAddAssemblyTemplate,
     insertRoughBundleLine,
+    replaceRowLinesWithBundle,
     applyRoughAddAssemblyBundle,
     fillRowsFromAssemblies,
     copyLinesToRow,

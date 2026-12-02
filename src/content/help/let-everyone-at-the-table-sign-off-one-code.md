@@ -97,7 +97,7 @@ The line goes away by itself three days after the code ended. There is nothing t
 
 ## Say that you saw them sign
 
-Each signed line has its own press, **I saw them sign**. Press it on the line of each person you watched sign.
+Each signed line has its own press. It names the person, such as **I saw Lena Park sign**. Press it on the line of each person you watched sign.
 
 Did you watch everyone sign? Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
 
@@ -126,6 +126,8 @@ Hand your phone or your computer over. The paper is kept as signed in person.
 After they sign, the page offers **Next person**. Press it for anyone else at the table. The page opens again with its boxes empty.
 
 ## When their phone asks them to sign in
+
+A new code opens on the first scan. A sheet printed before December 3, 2026 can still ask once.
 
 Ask them to scan the code again. The second scan opens the page.
 
