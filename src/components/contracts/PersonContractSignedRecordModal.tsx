@@ -25,7 +25,7 @@ import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -422,13 +422,14 @@ export function PersonContractSignedRecordModal({
                     <strong>Signed as:</strong> {row.signer_printed_name.trim()}
                   </span>
                 ) : null}
-                {row.signer_consented_at ? (
-                  <span style={{ whiteSpace: 'nowrap' }}>
-                    <strong>Signed:</strong> {new Date(row.signer_consented_at).toLocaleString()}
+                {/* The day in words and the time to the minute, never the device's slashes and seconds (finding 788). */}
+                {signedRecordSignedWhen(row.signer_consented_at) ? (
+                  <span style={{ whiteSpace: 'nowrap' }} data-testid="signed-record-signed-when">
+                    <strong>Signed:</strong> {signedRecordSignedWhen(row.signer_consented_at)}
                   </span>
-                ) : row.signed_at ? (
-                  <span style={{ whiteSpace: 'nowrap' }}>
-                    <strong>Recorded:</strong> {new Date(row.signed_at).toLocaleString()}
+                ) : signedRecordRecordedDay(row.signed_at) ? (
+                  <span style={{ whiteSpace: 'nowrap' }} data-testid="signed-record-recorded-day">
+                    <strong>Recorded:</strong> {signedRecordRecordedDay(row.signed_at)}
                   </span>
                 ) : null}
               </p>
