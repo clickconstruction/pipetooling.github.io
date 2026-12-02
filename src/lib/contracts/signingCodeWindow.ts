@@ -14,7 +14,8 @@
  *   - **The list.** One line a paper, newest first: *Started*, *Reading* or *Signed*, who, their company and the time
  *     (`codeLines`, `codeLineWords`). Who is the name typed on the code's page, with *signed as …* beside it when
  *     the signature's name differs (`codeLineSignedAsWords`).
- *   - **I saw them sign.** A press on each signed line that has no witness yet, and under the list
+ *   - **I saw Lena Park sign.** A press on each signed line that has no witness yet, its words carrying the
+ *     person's name (finding 785; *I saw them sign* for a line with no name), and under the list
  *     **I saw these N sign**, one press for every such line, once two or more wait (`witnessListPress`).
  *   - **I saw these N sign.** One press for every signed paper on the list that has no witness yet. With one such
  *     paper the press names the person, *I saw Lena Park sign* (`witnessPress`).
