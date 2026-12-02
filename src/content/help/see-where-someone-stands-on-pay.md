@@ -42,7 +42,7 @@ The day sets aside hours only. A loan, a charge or a payment dated before the da
 
 With no day set, the line reads *the first hour on file*. Then every hour on no pay report is counted as owed.
 
-The same line stands on **Payroll → Ledger**. There the date is plain bold. You change it on the Offsets tab.
+**Payroll → Balances** says the day in the line at its top. You press the day there to come to this tab.
 
 ## The person ledger
 
