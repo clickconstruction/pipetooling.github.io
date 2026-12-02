@@ -156,7 +156,7 @@ describe('LienRunReleases', () => {
     const county = await found('[data-lien-run-releases="county"] [data-lien-run-release-open]')
     expect(county.textContent).toBe('Record the county’s stamp ›')
     fireEvent.click(county)
-    expect(onOpenRelease).toHaveBeenCalledWith('j1')
+    expect(onOpenRelease).toHaveBeenCalledWith('j1', 'a1')
     fireEvent.click(screen.getByRole('button', { name: /the day the stamped copies were sent/ }))
     fireEvent.change(screen.getByLabelText(/the day the stamped copies were sent/), { target: { value: '2026-12-01' } })
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
