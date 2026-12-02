@@ -168,11 +168,14 @@ describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
   /** A window as wide as a phone, or a desk: the tab asks matchMedia once for 640 px and under. */
   const atWidth = (narrow: boolean) =>
     vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
+  /** As `pressDelete` does: the tab settles first and the window is waited for, so a loaded runner draws it in time. */
   const openDetails = async () => {
     renderWithProviders(<PeoplePayStubsTab {...props} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }))
+    await screen.findByRole('button', { name: 'View payment details' })
     await settle()
-    return within(details()).getByRole('button', { name: 'Delete' })
+    fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
+    const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
+    return within(window).getByRole('button', { name: 'Delete' })
   }
 
   it('stands a fingertip tall on a phone', async () => {
