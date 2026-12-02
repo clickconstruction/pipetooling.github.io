@@ -4493,6 +4493,7 @@ A day kept before v2.9160 draws its labels on the day's last session with no bar
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
+Since v2.9194 the My Time day editor draws a day's kept list above its timeline (`my-time-day-editor/MyTimeDayBids.tsx`): the same sentence and labels, with no **Open the bid** (`noBidDoor`), and no read on a person's own day unless their role works on bids.
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
