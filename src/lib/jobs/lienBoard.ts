@@ -1004,10 +1004,22 @@ export type LienBoardPick = {
   words?: string
   /** The jobs in those bins. */
   jobIds: ReadonlySet<string>
-  /** The GCs whose notices stand in those bins, for a run row that names a GC and no job. */
+  /**
+   * The GCs whose approved notices, to sign or to print, are among the picked papers. A GC's run row names a GC and no
+   * job, and it stands for those notices alone, so it is listed only with one of them (finding 823: it was every
+   * picked chip's GC, and a pressed *Sent* listed a GC's *Print and mail* stack beside its two sent notices).
+   */
   gcIds: ReadonlySet<string>
   /** How many chips the bins hold. */
   count: number
+}
+
+/** The stages a GC's run row stands for (`run:<gc>` in `lienNextUp.ts`): its approved notices not yet printed, signed or not. */
+const LIEN_RUN_ROW_STAGES: ReadonlySet<LienBoardChip['stage']> = new Set<LienBoardChip['stage']>(['to_sign', 'to_print'])
+
+/** The GCs whose run row holds one of these chips: an approved notice of theirs still to sign or to print. */
+function lienRunRowGcIds(chips: ReadonlyArray<Pick<LienBoardChip, 'kind' | 'stage' | 'gcId'>>): Set<string> {
+  return new Set(chips.filter((c) => c.kind === 'notice' && LIEN_RUN_ROW_STAGES.has(c.stage)).map((c) => c.gcId).filter((g): g is string => Boolean(g)))
 }
 
 /** The bins whose liens a release row asks for (`lienBoardRowBin`): *Paid awaiting release* and *Lien released*. */
@@ -1027,7 +1039,7 @@ export function lienBoardPick(board: Pick<LienBoard, 'notices' | 'affidavits'>, 
     label: labels.join(' · '),
     papers,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
   }
 }
@@ -1040,7 +1052,7 @@ export function lienBoardRiskPick(board: Pick<LienBoard, 'notices' | 'affidavits
     bins: [],
     label: phrase,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.filter((c) => c.kind === 'notice').map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
     papers: new Set(chips.map((c) => `${c.kind}:${c.jobId}`)),
     line: 'risk',
@@ -1081,7 +1093,8 @@ export function lienBoardRowInPick(pick: LienBoardPick, row: { jobId: string | n
     const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : 'notice'
     if (row.jobId) return pick.papers.has(`${paper}:${row.jobId}`)
     if (row.jobs?.some((j) => pick.papers!.has(`${paper}:${j.jobId}`))) return true
-    return Boolean(row.gcId && pick.gcIds.has(row.gcId))
+    // A GC's run row lists no job: it is in when one of the notices it stands for is picked (`gcIds`).
+    return Boolean(row.gcId && paper === 'notice' && pick.gcIds.has(row.gcId))
   }
   if (row.jobId) return pick.jobIds.has(row.jobId)
   if (row.jobs?.some((j) => pick.jobIds.has(j.jobId))) return true
