@@ -7,6 +7,8 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatClockSessionJobOrBidLabel, type ClockSessionRow } from '../../types/clockSessions'
 import type { LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { ClockSessionLocationCell } from './ClockSessionLocationCell'
+import { SessionBidLabels } from './SessionBidLabels'
+import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
 
 const thStyle = { padding: '0.35rem 0.5rem', textAlign: 'left' as const, borderBottom: '1px solid var(--border)' }
 const tdStyle = { padding: '0.35rem 0.5rem' }
@@ -25,6 +27,8 @@ type ClockSessionsTableProps = {
   enableDurationColumnSort?: boolean
   /** People Hours: click bold duration to open My Time day editor for that user/day. */
   onDurationClick?: (session: ClockSessionRow) => void
+  /** The bids of the session's day as labels (punch list #469). Where it answers, they stand in place of the raw note. */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }
 
 const durationLinkButtonStyle: CSSProperties = {
@@ -164,15 +168,19 @@ function ClockSessionNotesJobContent({
   prefixMap,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
 }: {
   s: ClockSessionRow
   prefixMap: LedgerPrefixMap
   renderJob?: (session: ClockSessionRow) => ReactNode
   renderNotesSecondary?: (session: ClockSessionRow) => ReactNode
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }) {
+  const bidDay = bidDayOf?.(s.id)
   const jobLabel = formatClockSessionJobOrBidLabel(s, prefixMap)
   const jobTitle = jobLabel ?? undefined
-  const jobDisplay = jobLabel ?? '—'
+  // On the office job a day of bids says Bids in the job's place. The job itself stays a hover away.
+  const jobDisplay = bidDay?.jobWords ?? jobLabel ?? '—'
   const jobFromRender = renderJob?.(s)
   const jobCellContent = renderJob ? jobFromRender : jobDisplay
   const showInlineJobColumn = !renderJob || jobFromRender != null
@@ -187,9 +195,15 @@ function ClockSessionNotesJobContent({
           gap: '0.5rem',
         }}
       >
-        <div style={{ flex: 1, minWidth: 0 }} title={s.notes || undefined}>
-          {s.notes || '—'}
-        </div>
+        {bidDay ? (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <SessionBidLabels day={bidDay} personName={s.users?.name ?? null} />
+          </div>
+        ) : (
+          <div style={{ flex: 1, minWidth: 0 }} title={s.notes || undefined}>
+            {s.notes || '—'}
+          </div>
+        )}
         {showInlineJobColumn ? (
           <div
             style={{
@@ -278,6 +292,7 @@ function ClockSessionCard({
   locationVariant,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
   showActionsColumn,
   renderActions,
 }: {
@@ -287,6 +302,7 @@ function ClockSessionCard({
   locationVariant: 'compact' | 'full'
   renderJob?: (session: ClockSessionRow) => ReactNode
   renderNotesSecondary?: (session: ClockSessionRow) => ReactNode
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
   showActionsColumn: boolean
   renderActions?: (session: ClockSessionRow) => ReactNode
 }) {
@@ -354,6 +370,7 @@ function ClockSessionCard({
           prefixMap={prefixMap}
           renderJob={renderJob}
           renderNotesSecondary={renderNotesSecondary}
+          bidDayOf={bidDayOf}
         />
         {showStatusBlock ? (
           <div
@@ -400,6 +417,7 @@ export function ClockSessionsTable({
   renderActions,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
   renderDuration: renderDurationProp,
   locationVariant = 'compact',
   empty,
@@ -462,6 +480,7 @@ export function ClockSessionsTable({
               locationVariant={locationVariant}
               renderJob={renderJob}
               renderNotesSecondary={renderNotesSecondary}
+              bidDayOf={bidDayOf}
               showActionsColumn={showActionsColumn}
               renderActions={renderActions}
             />
@@ -551,6 +570,7 @@ export function ClockSessionsTable({
                       prefixMap={prefixMap}
                       renderJob={renderJob}
                       renderNotesSecondary={renderNotesSecondary}
+                      bidDayOf={bidDayOf}
                     />
                   </td>
                   <td style={{ ...tdStyle, fontSize: '0.8125rem', whiteSpace: 'pre-line', color: 'var(--text-muted)' }}>

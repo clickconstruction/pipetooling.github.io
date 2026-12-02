@@ -56,6 +56,7 @@ import LienInstrumentsModal from '../components/jobs/LienInstrumentsModal'
 import { readLienPayoffFacts } from '../lib/jobs/lienPayoffIo'
 import { lienPayoffPlaces, type LienPayoffFacts } from '../lib/jobs/lienPayoff'
 import { lienFlowOf } from '../lib/jobs/lienInPlace'
+import { lienDeskPageHeightCss } from '../lib/jobs/lienDeskPageHeight'
 import { lienMailProofWindowTab, type LienMailProofLanding } from '../lib/jobs/lienMailProofDoor'
 import LienOwnerRecordsModal from '../components/jobs/LienOwnerRecordsModal'
 import GcOnNoticeModal from '../components/jobs/GcOnNoticeModal'
@@ -67,9 +68,6 @@ import { lienDeskRowFromState, lienDeskStageFromState, lienDeskStateForView, lie
 const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent']
 
 const BACK_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none', marginRight: 8 }
-
-/** The room under the page's top edge, so the desk's lists and panes scroll inside the screen and the page itself never does. */
-const PAGE_BOTTOM_GAP_PX = 8
 
 type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null }
 
@@ -352,8 +350,10 @@ export default function LienDeskPage() {
     </button>
   )
 
+  // The root is the window less the main area's own foot pad (v2.9155, `lienDeskPageHeight.ts`): the desk's lists and
+  // panes scroll inside the screen and the document itself never does.
   return (
-    <div ref={rootRef} data-lien-desk-page-root style={{ height: `calc(100dvh - ${top}px - var(--app-bottom-chrome, 0px) - ${PAGE_BOTTOM_GAP_PX}px)`, minHeight: 360, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)' }}>
+    <div ref={rootRef} data-lien-desk-page-root style={{ height: lienDeskPageHeightCss(top), minHeight: 360, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)' }}>
       {/* Payoffs (punch list #435): what waits on a release, and the door for a payer who just paid. Always drawn, so the desk keeps the second row.
           On a phone its strip is drawn at the top of the desk's list and scrolls away with it (punch list #428), so the row here is empty. */}
       <LienPayoffs

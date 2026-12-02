@@ -117,6 +117,8 @@ export type LienBoardChip = {
   lateNotice?: true
   /** The chip's day is its lien's § 53.158 suit day, not a day to send or file by (v2.9141): the card says so. */
   suitDay?: true
+  /** The chip's day is the day a paid lien's release is due, ten days from a written request (v2.9156): the card says so. */
+  releaseDay?: true
   /** Words after the number on the chip (v2.9141, `lienInPlace.ts`): the days left to a lien's suit day, or where a paid lien's release stands. */
   note?: string
 }
@@ -829,8 +831,8 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       kind: 'affidavit',
       stage,
       bin: `affidavit:${stage}`,
-      dueYmd: l.suitYmd,
-      daysLeft: l.daysLeft,
+      dueYmd: l.suitYmd ?? l.releaseDueYmd ?? null,
+      daysLeft: l.daysLeft ?? l.releaseDaysLeft ?? null,
       stepsLeft: 0,
       urgency: l.tone === 'red' ? 'day' : l.tone === 'amber' ? 'week' : 'later',
       atRisk: false,
@@ -842,6 +844,7 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       gcId: null,
       ...(l.note ? { note: l.note } : {}),
       ...(l.suitYmd ? { suitDay: true as const } : {}),
+      ...(l.releaseDueYmd ? { releaseDay: true as const } : {}),
     }
   }
   return [...liens.inPlace.filter((l) => !filedJobs.has(l.jobId)), ...liens.paid, ...liens.released, ...liens.lapsed].map(chip)

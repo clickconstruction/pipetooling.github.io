@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { PayCountingStartLine, PayCountingStartNote } from './PayCountingStartLine'
+import { PayCountingStartLine, PayCountingStartShort } from './PayCountingStartLine'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { PayCountingStart } from '../../hooks/usePayCountingStart'
 
@@ -50,12 +50,19 @@ describe('PayCountingStartLine', () => {
   })
 })
 
-describe('PayCountingStartNote', () => {
-  it('says the day and where it is changed, and is nothing when no day is set', () => {
-    renderWithProviders(<PayCountingStartNote start="2026-04-01" />)
-    expect(document.querySelector('[data-pay-counting-start]')?.textContent).toBe('Counting pay from Apr 1, 2026. Hours before that are not counted. The day is changed on the Offsets tab.')
+describe('PayCountingStartShort', () => {
+  it('says the day in four words with the day a door to Offsets, and is nothing when no day is set', () => {
+    renderWithProviders(<PayCountingStartShort start="2026-04-01" canChange />)
+    expect(document.querySelector('[data-pay-counting-start]')?.textContent).toBe('Counting pay from Apr 1, 2026')
+    expect(screen.getByRole('link', { name: /Change the day pay is counted from, on Offsets/ }).getAttribute('href')).toBe('/people?tab=offsets')
     cleanup()
-    renderWithProviders(<PayCountingStartNote start={null} />)
+    renderWithProviders(<PayCountingStartShort start={null} canChange />)
     expect(document.querySelector('[data-pay-counting-start]')).toBeNull()
+  })
+
+  it('is plain bold for someone who cannot change the day', () => {
+    renderWithProviders(<PayCountingStartShort start="2026-04-01" canChange={false} />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(document.querySelector('[data-value="worked-out"]')?.textContent).toBe('Apr 1, 2026')
   })
 })
