@@ -59,6 +59,30 @@ export type LienFlowLien = {
   releaseDaysLeft?: number | null
 }
 
+/**
+ * What a lien past its payment asks of the office, for To do (v2.9163, punch list #472 step 6). `release`: the release
+ * is owed now, Payoffs' stop `release`. `copy`: the county recorded the release and its stamped copy has not gone out.
+ * `bank`: paid, and the bank has not cleared the money, so nothing is the office's to do yet.
+ */
+export type LienFlowOwed = {
+  owes: 'release' | 'copy' | 'bank'
+  affidavitId: string
+  jobId: string
+  jobNumber: string
+  /** The job's name as Payoffs reads it, or ''. A lien's job may be one the desk no longer lists, so the row is named from here. */
+  jobName: string
+  /** The day of the last payment, or ''. */
+  paidYmd: string
+  /** The day a release was asked for in writing, or ''. */
+  askedYmd: string
+  /** The day that release is due, ten days on; null with no written request. On `release` and `bank` alone. */
+  dueYmd: string | null
+  /** Whole days to `dueYmd`, negative once past. */
+  daysLeft: number | null
+  /** The day the county recorded the release, or ''. On `copy` alone. */
+  recordedYmd: string
+}
+
 export type LienFlow = {
   inPlace: LienFlowLien[]
   paid: LienFlowLien[]
@@ -78,6 +102,8 @@ export type LienFlow = {
   toRelease: number
   /** Released liens whose stamped copy has not gone out. The count on *Mail N copy ›*. */
   copiesToMail: number
+  /** The same liens one by one, for To do's rows: every release owed, every copy to mail, and each paid lien at the bank. In the bins' own order. Absent on a flow built by hand. */
+  owed?: LienFlowOwed[]
 }
 
 /** The door on the line under *Lien released* (v2.9159): every released lien, and the way back to the ninety days. */
@@ -120,7 +146,9 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   let releasedOlder = 0
   // The paid liens whose release is the office's to make now, whatever their chips say (Payoffs' stop `release`).
   const owedNow = new Set<string>()
+  const rowOf = new Map<string, LienPayoffRow>()
   for (const row of rows) {
+    rowOf.set(row.affidavitId, row)
     const base = { affidavitId: row.affidavitId, jobId: row.jobId, jobNumber: row.jobNumber, open: row.open }
     if (row.step.step === 'done') {
       const recorded = row.step.recordedYmd ?? ''
@@ -166,7 +194,18 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     return x != null && y != null && x !== y ? x - y : (x == null ? 1 : 0) - (y == null ? 1 : 0) || byNumber(a, b)
   }
   const waiting = onePerJob(paid, byReleaseDay)
+  // One entry a lien the bins count, so To do's rows and the bins' presses can never disagree.
+  const owedOf = (l: LienFlowLien, owes: LienFlowOwed['owes']): LienFlowOwed => {
+    const row = rowOf.get(l.affidavitId)
+    return { owes, affidavitId: l.affidavitId, jobId: l.jobId, jobNumber: l.jobNumber, jobName: (row?.jobName ?? '').trim(), paidYmd: row?.step.paid?.ymd ?? '', askedYmd: row?.askedYmd ?? '', dueYmd: owes === 'copy' ? null : l.releaseDueYmd ?? null, daysLeft: owes === 'copy' ? null : l.releaseDaysLeft ?? null, recordedYmd: owes === 'copy' ? row?.step.recordedYmd ?? '' : '' }
+  }
+  const owed: LienFlowOwed[] = [
+    ...waiting.filter((l) => owedNow.has(l.affidavitId)).map((l) => owedOf(l, 'release')),
+    ...kept.filter((l) => l.note === COPY_TO_MAIL).map((l) => owedOf(l, 'copy')),
+    ...waiting.filter((l) => rowOf.get(l.affidavitId)?.step.step === 'bank').map((l) => owedOf(l, 'bank')),
+  ]
   return {
+    owed,
     inPlace: placed,
     paid: waiting,
     toRelease: waiting.filter((l) => owedNow.has(l.affidavitId)).length,

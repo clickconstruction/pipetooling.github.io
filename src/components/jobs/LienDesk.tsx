@@ -1055,7 +1055,7 @@ export default function LienDesk({
     }
   }
   const paperGapCount = (row: LienNextUpRow): number | null => {
-    if (row.kind === 'retainage') return null
+    if (row.kind === 'retainage' || row.kind === 'release') return null
     const f = paperFactsFor(row)
     return f ? lienPaperGaps(row.kind, f).length : null
   }
@@ -1176,6 +1176,9 @@ export default function LienDesk({
       else (onOpenLienAffidavit ?? onOpenLienInstruments)(t.jobId)
     } else if (t.open === 'notice_record_months') {
       void correctNoticeMonths(t.jobId, t.months)
+    } else if (t.open === 'payoffs') {
+      // A release owed or a stamped copy to mail (v2.9163): Payoffs, where the act is done on the lien's own row.
+      onOpenPayoffs?.()
     } else if (t.open === 'serve_copies') {
       openServeAll()
     } else if (t.open === 'affidavit_pile') {

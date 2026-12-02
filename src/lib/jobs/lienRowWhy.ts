@@ -79,6 +79,10 @@ export type LienRowWhyInput = {
   paying?: { lastPaidYmd: string; lastAmount: number; promisedYmd: string | null } | null
   /** An envelope that wants a person: who it went to and what the carrier says. */
   mail?: { who: string; words: string } | null
+  /** A filed lien past its payment (v2.9163): the day of the last payment, the day a release was asked for in writing, and the day the county recorded the release (each YYYY-MM-DD). */
+  paidOn?: string | null
+  askedOn?: string | null
+  recordedOn?: string | null
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/
@@ -88,7 +92,7 @@ const usd = (n: number): string => val('amount', `$${Math.round(n).toLocaleStrin
 const on = (ymd: string | null | undefined): string => (dayOf(ymd) ? ` on ${dayOf(ymd)}` : '')
 /** *, 2 days ago* after the day a paper was sent for approval; '' on the day itself or when the day is not known. */
 const ago = (f: Pick<LienRowWhyInput, 'sentOn' | 'waitedDays'>): string => (dayOf(f.sentOn) && f.waitedDays != null && f.waitedDays > 0 ? `, ${val('count', `${f.waitedDays} ${f.waitedDays === 1 ? 'day' : 'days'} ago`)}` : '')
-const PAPER: Record<LienNextUpKind, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice' }
+const PAPER: Record<LienNextUpKind, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice', release: 'release' }
 
 /** Where the paper stands in `lienActWords.ts`'s own words, for an act this file adds nothing to. */
 function standing(f: LienRowWhyInput): string {
@@ -191,6 +195,20 @@ export function lienRowWhy(f: LienRowWhyInput): string {
       if (shown.length === 0) return standing(f)
       // What the job shows, in the records' own words, then what follows from it.
       return `The job shows ${shown.map((e) => val('fact', e)).join(' and ')}. None is recorded, so no retainage clock runs.`
+    }
+    case 'make_release': {
+      const paid = `The lien was paid${on(f.paidOn)}.`
+      if (!due) return `${paid} The release is owed.`
+      const asked = `They asked for the release in writing${on(f.askedOn)}`
+      if (f.late) return `${asked}, and it was due ${due}. Make it today.`
+      return `${paid} ${asked}, so it is due ${due}.`
+    }
+    case 'mail_release_copy':
+      return `The county recorded the release${on(f.recordedOn)}. The stamped copy has not gone out.`
+    case 'await_bank': {
+      const waits = `The lien was paid${on(f.paidOn)}, and the bank has not cleared the money.`
+      if (due) return `${waits} The release they asked for in writing is due ${due}.`
+      return `${waits} The release waits on the bank.`
     }
     case 'note_missed':
       return 'A notice window closed with nothing sent and nothing on record. A notice can no longer cover that month.'

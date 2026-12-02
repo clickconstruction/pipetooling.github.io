@@ -57,7 +57,7 @@ export type LienJobScreenCan = {
 
 /** Whether the row's chip opens its paper: a job's notice or affidavit, never a run row or a retainage notice. The row's chip reads the same rule. */
 export function lienRowHasPaper(row: Pick<LienNextUpRow, 'jobId' | 'kind' | 'jobs'>): boolean {
-  return Boolean(row.jobId) && !row.jobs && row.kind !== 'retainage'
+  return Boolean(row.jobId) && !row.jobs && row.kind !== 'retainage' && row.kind !== 'release'
 }
 
 function paperHint(gaps: number | null): { hint: string; warn: boolean } {

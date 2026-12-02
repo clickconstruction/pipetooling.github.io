@@ -1829,6 +1829,39 @@ describe('LienDesk', () => {
     expect(screen.queryByTestId('lien-paper-property-window')).toBeNull()
   })
 
+  it('a release owed and a copy to mail are To do rows that open Payoffs and count in the tab, and a lien at the bank waits (v2.9163)', async () => {
+    const onOpenPayoffs = vi.fn()
+    const tabCount = () => Number(/· (\d+) to do/.exec(screen.getByRole('tab', { name: /^Lien desk/ }).textContent ?? '')?.[1] ?? NaN)
+    const before = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" />)
+    await settle()
+    const was = tabCount()
+    before.unmount()
+    const lien = (jobId: string, bin: LienFlow['inPlace'][number]['bin'], note = '') => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note, open: 0 })
+    const one = (owes: 'release' | 'copy' | 'bank', jobId: string, jobName: string, over: Partial<NonNullable<LienFlow['owed']>[number]> = {}) => ({ owes, affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, jobName, paidYmd: '', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '', ...over })
+    const owed = [one('release', '31', 'ZZ Test Ash Way', { paidYmd: '2026-09-10' }), one('copy', '41', 'ZZ Test Spruce St', { recordedYmd: '2026-09-08' }), one('bank', '32', 'ZZ Test Elm Ct', { paidYmd: '2026-09-12' })]
+    const liens: LienFlow = { inPlace: [], paid: [lien('31', 'paid', 'release owed'), lien('32', 'paid', 'at the bank')], released: [lien('41', 'released', 'copy to mail')], lapsed: [], releasedOlder: 0, inPlaceFoot: '', releasedFoot: 'The last 90 days', toRelease: 1, copiesToMail: 1, owed }
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onOpenPayoffs={onOpenPayoffs} />)
+    await settle()
+    const inSection = (section: string, key: string) => document.querySelector(`[data-lien-next-up-section="${section}"] [data-lien-next-up-row="${key}"]`) as HTMLElement | null
+    // The two the office can move stand under Follow up and release, each named by Payoffs' own number and name.
+    expect(inSection('follow', 'release:a31')!.textContent).toContain('P31 · ZZ Test Ash Way')
+    expect(inSection('follow', 'release-copy:a41')!.textContent).toContain('P41 · ZZ Test Spruce St')
+    expect(document.querySelector('[data-lien-next-up-section="follow"] h3')!.textContent).toBe('Follow up and release · 2 papers')
+    // The lien at the bank waits: its press is the quiet Open every waiting row has, and it opens Payoffs too.
+    expect(inSection('waiting', 'release-bank:a32')!.querySelector('[data-lien-next-up-press] button')!.textContent).toBe('Open')
+    // The tab counts the two with a press, and not the one that waits.
+    expect(tabCount()).toBe(was + 2)
+    // Each press opens Payoffs.
+    const press = (key: string) => inSection('follow', key)!.querySelector('[data-lien-next-up-press] button') as HTMLButtonElement
+    expect(press('release:a31').textContent).toBe('Make the release ›')
+    expect(press('release-copy:a41').textContent).toBe('Mail the copy ›')
+    fireEvent.click(press('release:a31'))
+    fireEvent.click(press('release-copy:a41'))
+    expect(onOpenPayoffs).toHaveBeenCalledTimes(2)
+    // A release row draws its kind's chip as words, never as a door to a paper: it has no paper on the desk.
+    expect(document.querySelector('[data-testid="lien-next-up-paper-31-release"]')).toBeNull()
+  })
+
   it('past the filing each Board bin has one press named for its act with its count, and each opens Payoffs (v2.9142)', async () => {
     const onOpenPayoffs = vi.fn()
     const lien = (jobId: string, bin: LienFlow['inPlace'][number]['bin'], note = '') => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note, open: 0 })

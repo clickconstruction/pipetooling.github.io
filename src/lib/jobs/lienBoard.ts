@@ -1070,7 +1070,7 @@ export function lienBoardStageBins(board: Pick<LienBoard, 'notices' | 'affidavit
 export function lienBoardRowInPick(pick: LienBoardPick, row: { jobId: string | null; gcId: string | null; kind?: string; jobs?: ReadonlyArray<{ jobId: string }> }): boolean {
   // A pick of papers (the red line): the row's own paper, or a run row holding one of the notices.
   if (pick.papers) {
-    if (row.jobId) return pick.papers.has(`${row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : 'notice'}:${row.jobId}`)
+    if (row.jobId) return pick.papers.has(`${row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : 'notice'}:${row.jobId}`)
     if (row.jobs?.some((j) => pick.papers!.has(`notice:${j.jobId}`))) return true
     return Boolean(row.gcId && pick.gcIds.has(row.gcId))
   }
@@ -1150,6 +1150,8 @@ export function lienBoardRowBin(board: Pick<LienBoard, 'notices' | 'affidavits'>
   }
   // A filed lien's copies to mail (punch list #366) stand in their own bin, whether or not the job has an affidavit on the desk.
   if (row.key.startsWith('serve:')) return of(board.affidavits.find((b) => b.stage === 'filed'))
+  // A filed lien past its payment (v2.9163): a release owed and a lien at the bank stand in *Paid awaiting release*, a copy to mail in *Lien released*.
+  if (row.kind === 'release') return of(board.affidavits.find((b) => b.key === (row.key.startsWith('release-copy:') ? 'affidavit:released' : 'affidavit:paid')))
   if (!row.jobId || (row.kind !== 'notice' && row.kind !== 'affidavit') || row.key !== `${row.kind}:${row.jobId}`) return null
   const chip = lienBoardChipFor(board, row.jobId, row.kind)
   if (!chip) return null

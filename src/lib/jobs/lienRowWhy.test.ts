@@ -27,9 +27,12 @@ const EVERY_ACTION: Record<LienNextUpAction, true> = {
   record_service: true,
   mail_needs_you: true,
   record_retainage: true,
+  make_release: true,
+  mail_release_copy: true,
+  await_bank: true,
 }
 const ACTIONS = Object.keys(EVERY_ACTION) as LienNextUpAction[]
-const PAPERS: LienNextUpKind[] = ['notice', 'affidavit', 'retainage']
+const PAPERS: LienNextUpKind[] = ['notice', 'affidavit', 'retainage', 'release']
 
 /** The facts a branch of the row builder can hand over, each on and off, so every sentence the kernel can write is read. */
 const FACTS: Array<Partial<LienRowWhyInput>> = [

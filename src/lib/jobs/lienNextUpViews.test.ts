@@ -47,7 +47,7 @@ describe('To do by what you do (punch list #460, step C)', () => {
       ['send', 'Send to Sam for approval', 1, 1, 2850, '2026-12-15'],
       ['answer', 'Answer what the app found', 4, 4, 28200, '2026-12-05'],
       ['close', 'Close out what passed', 1, 1, 1310, '2026-11-15'],
-      ['follow', 'Follow up on a sent notice', 1, 1, 2640, null],
+      ['follow', 'Follow up and release', 1, 1, 2640, null],
       ['waiting', 'Waiting on someone else', 1, 1, 6120, '2026-12-15'],
     ])
     // Inside a section the soonest day leads, and a row with no day comes last.
@@ -191,5 +191,23 @@ describe('one list, two views', () => {
       expect(plainWordsFailures(s.sub)).toEqual([])
       expect(plainWordsFailures(`${s.label}.`)).toEqual([])
     }
+  })
+
+  it('a release owed and a copy to mail stand under Follow up and release, and a lien at the bank waits (v2.9163)', () => {
+    const base = { kind: 'release' as const, gcId: null, sub: '', dueOn: null, daysLeft: null, severity: 'quiet' as const, group: 'coming' as const, target: { open: 'payoffs' as const } }
+    const rel: LienNextUpRow[] = [
+      { ...base, key: 'release:a1', jobId: 'j1', title: '1122', action: 'make_release', button: 'Make the release ›' },
+      { ...base, key: 'release-copy:a3', jobId: 'j3', title: '1075', action: 'mail_release_copy', button: 'Mail the copy ›' },
+      { ...base, key: 'release-bank:a4', jobId: 'j4', title: '1126', action: 'await_bank', button: null },
+    ]
+    expect(rel.map((r) => lienActSectionOf(r))).toEqual(['follow', 'follow', 'waiting'])
+    const view = groupLienNextUpByAct(rel, {})
+    expect(view.map((s) => [s.key, s.label, s.rows.map((r) => r.key)])).toEqual([
+      ['follow', 'Follow up and release', ['release-copy:a3', 'release:a1']],
+      ['waiting', 'Waiting on someone else', ['release-bank:a4']],
+    ])
+    // The heads add up to the tab, as every other section's do.
+    expect(view.filter((s) => s.key !== 'waiting').reduce((n, s) => n + s.rows.length, 0)).toBe(lienNextUpCount(rel))
+    for (const s of view) expect(plainWordsFailures(s.sub)).toEqual([])
   })
 })

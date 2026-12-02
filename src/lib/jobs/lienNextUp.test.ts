@@ -780,4 +780,42 @@ describe('an approved affidavit a gate moved to Held (punch list #335)', () => {
     const r = one({ affidavits: [affidavit('j1', 'held', { item: { id: 'a1', status: 'held', fields: {} } as unknown as LienAffidavitEntry['item'] })] })
     expect(r).toMatchObject({ sub: 'Affidavit held', action: 'review_hold' })
   })
+
+  it('a filed lien past its payment is a row: a release owed and a copy to mail have a press and count, a lien at the bank waits (v2.9163)', () => {
+    const owed: LienNextUpInput['owed'] = [
+      { owes: 'release', affidavitId: 'a1', jobId: 'j1', jobNumber: '1122', jobName: 'ZZ Test Ash Way', paidYmd: '2026-09-20', askedYmd: '2026-09-28', dueYmd: '2026-10-08', daysLeft: 3, recordedYmd: '' },
+      { owes: 'release', affidavitId: 'a2', jobId: 'j2', jobNumber: '1125', jobName: '', paidYmd: '2026-09-22', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '' },
+      { owes: 'release', affidavitId: 'a5', jobId: 'j5', jobNumber: '1130', jobName: '', paidYmd: '', askedYmd: '2026-09-20', dueYmd: '2026-09-30', daysLeft: -5, recordedYmd: '' },
+      { owes: 'copy', affidavitId: 'a3', jobId: 'j3', jobNumber: '1075', jobName: '', paidYmd: '', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '2026-09-18' },
+      { owes: 'bank', affidavitId: 'a4', jobId: 'j4', jobNumber: '1126', jobName: '', paidYmd: '2026-10-02', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '' },
+    ]
+    const rows = build({ owed })
+    expect(rows.map((r) => [r.key, r.kind, r.action, r.button, r.group, r.dueOn, r.severity])).toEqual([
+      ['release:a5', 'release', 'make_release', 'Make the release ›', 'now', '2026-09-30', 'red'],
+      ['release:a1', 'release', 'make_release', 'Make the release ›', 'now', '2026-10-08', 'amber'],
+      ['release-bank:a4', 'release', 'await_bank', null, 'coming', null, 'quiet'],
+      ['release-copy:a3', 'release', 'mail_release_copy', 'Mail the copy ›', 'coming', null, 'quiet'],
+      ['release:a2', 'release', 'make_release', 'Make the release ›', 'coming', null, 'quiet'],
+    ])
+    // Each opens Payoffs, and each is named by its job.
+    expect(rows.every((r) => r.target.open === 'payoffs')).toBe(true)
+    expect(rows.find((r) => r.key === 'release:a1')!.title).toBe('1122 · ZZ Test Ash Way')
+    expect(rows.find((r) => r.key === 'release:a2')!.title).toBe('1125')
+    // The tab counts the four with a press. The lien at the bank waits and is not counted.
+    expect(lienNextUpCount(rows)).toBe(4)
+    // Each says why it is here, with its days.
+    const why = (key: string) => plainSentence(rows.find((r) => r.key === key)!.why ?? '')
+    expect(why('release:a1')).toBe('The lien was paid on Sep 20. They asked for the release in writing on Sep 28, so it is due Oct 8.')
+    expect(why('release:a5')).toBe('They asked for the release in writing on Sep 20, and it was due Sep 30. Make it today.')
+    expect(why('release:a2')).toBe('The lien was paid on Sep 22. The release is owed.')
+    expect(why('release-copy:a3')).toBe('The county recorded the release on Sep 18. The stamped copy has not gone out.')
+    expect(why('release-bank:a4')).toBe('The lien was paid on Oct 2, and the bank has not cleared the money. The release waits on the bank.')
+    for (const r of rows) expect(plainWordsFailures(plainSentence(r.why ?? ''))).toEqual([])
+    // A leader has the press too, for an early release. Any other role reads the rows and has none.
+    expect(build({ owed, role: 'master_technician' }).filter((r) => r.button).length).toBe(4)
+    expect(build({ owed, role: 'estimator' }).every((r) => r.button === null)).toBe(true)
+    expect(lienNextUpCount(build({ owed, role: 'estimator' }))).toBe(0)
+    // With no flow handed in, nothing is added.
+    expect(build({})).toEqual([])
+  })
 })

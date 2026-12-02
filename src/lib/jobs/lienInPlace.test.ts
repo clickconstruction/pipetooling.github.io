@@ -179,4 +179,27 @@ describe('a paid lien counts the ten days from a written request, and counsel’
     // No suit day reads: the line is empty, as before. No count is made up.
     expect(flow([row('1999', 'money')]).inPlaceFoot).toBe('')
   })
+
+  it('lists each lien the bins count, one by one, for To do: a release owed, a copy to mail, a lien at the bank (v2.9163)', () => {
+    const f = flow([
+      asked('1122', 'release', '2026-11-25'),
+      { ...row('1125', 'release', { paid: { ymd: '2026-11-12', way: 'check 1041' } }) },
+      row('1126', 'bank', { paid: { ymd: '2026-11-28', way: 'check 1077' } }),
+      row('1127', 'county'),
+      row('1075', 'done', { recordedYmd: '2026-11-18', copiesOwed: true }),
+      row('1076', 'done', { recordedYmd: '2026-11-20' }),
+      row('1203', 'money'),
+    ])
+    expect((f.owed ?? []).map((o) => [o.owes, o.jobId, o.paidYmd, o.askedYmd, o.dueYmd, o.daysLeft, o.recordedYmd])).toEqual([
+      ['release', '1122', '', '2026-11-25', '2026-12-05', 4, ''],
+      ['release', '1125', '2026-11-12', '', null, null, ''],
+      ['copy', '1075', '', '', null, null, '2026-11-18'],
+      ['bank', '1126', '2026-11-28', '', null, null, ''],
+    ])
+    // The rows and the bins' presses count the same liens.
+    expect((f.owed ?? []).filter((o) => o.owes === 'release')).toHaveLength(f.toRelease)
+    expect((f.owed ?? []).filter((o) => o.owes === 'copy')).toHaveLength(f.copiesToMail)
+    // A lien at the county, a release whose copy went out and a lien still owed ask nothing of To do.
+    expect((f.owed ?? []).some((o) => ['1127', '1076', '1203'].includes(o.jobId))).toBe(false)
+  })
 })

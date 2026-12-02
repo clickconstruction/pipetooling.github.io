@@ -162,7 +162,8 @@ export function lienPhoneAmounts(input: { notices: ReadonlyArray<Owed>; affidavi
   const affidavits = map(input.affidavits)
   const retainage = map(input.retainage)
   return (row) => {
-    if (!row.jobId) return null
+    // A release row's job is paid (v2.9163): it shows no amount owed.
+    if (!row.jobId || row.kind === 'release') return null
     const own = row.kind === 'affidavit' ? affidavits : row.kind === 'retainage' ? retainage : notices
     const n = own.get(row.jobId) ?? notices.get(row.jobId) ?? affidavits.get(row.jobId) ?? retainage.get(row.jobId)
     return n != null && n > 0 ? n : null

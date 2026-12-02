@@ -116,6 +116,9 @@ const MOVE_WORDS: Record<LienNextUpAction, string> = {
   file_affidavit: 'File the affidavit',
   record_service: 'Lien filed · serve it',
   record_retainage: 'Retainage not on the job',
+  make_release: 'Release owed',
+  mail_release_copy: 'Release copy to mail',
+  await_bank: 'Paid, at the bank',
 }
 
 const SENT_BY: Record<string, string> = {
@@ -193,6 +196,8 @@ function doorFor(row: LienNextUpRow, jobId: string): LienArDoor {
       return { to: 'desk', jobId, kind: 'notice', pile: 'to_draft' }
     // The folded row that mails every filed lien's copies (punch list #366) never reaches a job's chip either; a job's own row opens its Lien window.
     case 'serve_copies':
+    // A release row (v2.9163) is the Lien desk's own and never reaches a job's chip; the job's Lien window holds the lien.
+    case 'payoffs':
       return { to: 'window', jobId, tab: 'affidavit' }
     // *Not lienable…* (v2.7526) is a quiet door beside a held affidavit's row, never the row's own target; the job's Lien window holds the same press.
     case 'job_path':
