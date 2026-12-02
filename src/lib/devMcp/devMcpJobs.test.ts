@@ -105,7 +105,7 @@ describe('devMcpJobs — the verbs on the allowlist', () => {
     expect(planVerbFor('apply_job')).toBe('plan_job')
     expect(planVerbFor('apply_job_update')).toBe('plan_job_update')
     expect(isJobVerb('plan_bid')).toBe(false)
-    expect(SERVER).toContain('Writes are one hundred and fifty-six verbs and nothing else:')
+    expect(SERVER).toContain('Writes are one hundred and fifty-eight verbs and nothing else:')
     expect(README).toContain('`plan_job(job)` · `apply_job(job, plan_hash)`')
     expect(README).toContain('`plan_job_update(update)` · `apply_job_update(update, plan_hash)`')
   })
@@ -593,7 +593,7 @@ describe('the line item the price rides on (v2.8555, punch list #293)', () => {
     expect(pricePatch).toBeGreaterThan(lineWrite)
     expect(update).toContain('The line item was not written, so nothing was changed')
     expect(update).toContain('jobUpdateAppliedWords(job, landed, status, line)')
-    expect(SERVER).toContain("const SERVER_VERSION = '0.137.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.138.0'")
   })
 })
 
