@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIEN_WINDOW_FOLD_PRESS_MIN_PX, lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowScrollFoldsHead, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
+import { LIEN_WINDOW_FOLD_PRESS_MIN_PX, lienRunJourneyFoldWords, lienRunJourneyLine, lienWindowFoldPressBox, lienWindowHeadFoldWords, lienWindowBandInPaper, lienWindowHeadFolded, lienWindowScrollFoldsHead, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from './lienPhoneWindows'
 import type { LienRunNode } from './lienRunParts'
 
 const node = (step: LienRunNode['step'], label: string, over: Partial<LienRunNode> = {}): LienRunNode => ({ step, label, count: '0 of 7', state: 'todo', ...over })
@@ -32,6 +32,13 @@ describe('lienWindowScrollFoldsHead (finding 803)', () => {
   it('lets a scroll fold the header on a phone, and never on a computer', () => {
     expect(lienWindowScrollFoldsHead(true)).toBe(true)
     expect(lienWindowScrollFoldsHead(false)).toBe(false)
+  })
+})
+
+describe('lienWindowBandInPaper (Way 2 of finding 803)', () => {
+  it('draws the steps’ band inside the paper’s scroll on a computer, and above the paper on a phone', () => {
+    expect(lienWindowBandInPaper(false)).toBe(true)
+    expect(lienWindowBandInPaper(true)).toBe(false)
   })
 })
 

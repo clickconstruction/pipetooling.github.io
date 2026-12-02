@@ -39,6 +39,16 @@ export function lienWindowScrollFoldsHead(isMobile: boolean): boolean {
   return isMobile
 }
 
+/**
+ * Whether the steps' band and the papers' bar are drawn inside the paper's own scroll (Way 2 of finding 803, the
+ * person's pick of 2026-12-02): on a computer. The band then slides away with the paper like the top of any page and
+ * comes back at its top, with no fold and no press, and the papers' bar stays at the top of the pane. A phone keeps
+ * its header above the paper, where a scroll folds it.
+ */
+export function lienWindowBandInPaper(isMobile: boolean): boolean {
+  return !isMobile
+}
+
 /** The least room the paper should open with, in px: under this the header starts folded. */
 export const LIEN_WINDOW_PAPER_MIN_PX = 140
 

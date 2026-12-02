@@ -150,6 +150,7 @@ export default function LienFilingTabs({
   deskNoticeState = '',
   onOpenDeskNotice,
   land = null,
+  headSlotRef,
   onServePrinted,
   onClose,
 }: {
@@ -177,6 +178,8 @@ export default function LienFilingTabs({
   noticeMonths?: string[] | null
   /** A stop window's card (`lienMailProofDoor.ts`): the copy to land on, scrolled to and lit for a moment. `at` tells one press from the next. */
   land?: (LienMailProofLanding & { at: number }) | null
+  /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
+  headSlotRef?: (el: HTMLElement | null) => void
   /** The filed lien's copies went to the printer from this window's press. */
   onServePrinted?: (filingId: string) => void
   /** The unpaid bills as documents (v2.3437) — enclosed behind the § 53.056 notice (§ 53.056(a-3)). */
@@ -1347,6 +1350,7 @@ export default function LienFilingTabs({
       <>
       {recordSheet}
       <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+        {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ flex: '1 0 100%', minWidth: 0 }} /> : null}
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1549,6 +1553,7 @@ export default function LienFilingTabs({
       <>
       {recordSheet}
       <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+        {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ flex: '1 0 100%', minWidth: 0 }} /> : null}
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1699,6 +1704,7 @@ export default function LienFilingTabs({
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+      {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ flex: '1 0 100%', minWidth: 0 }} /> : null}
       <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
         {historyBox}
         {voidedBoxes}

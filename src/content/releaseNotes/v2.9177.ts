@@ -7,8 +7,8 @@ const note: ReleaseNote = {
   kind: 'fix',
   highlights: [
     'On a computer the top of a job’s Lien window folded as soon as you scrolled the paper, and came back at the paper’s top. Each time, everything on the paper jumped.',
-    'The top now stays where it is while you scroll. Press Hide the steps to fold it and give the paper the room, and Show the steps to bring it back.',
-    'A top you folded stays folded when you pick another paper in the window.',
+    'The steps now scroll away with the paper, like the top of any page, and are there again when you scroll back up. Nothing jumps.',
+    'The title line and the row of papers stay in view. Hide the steps and Show the steps still put the steps away and bring them back.',
   ],
 }
 

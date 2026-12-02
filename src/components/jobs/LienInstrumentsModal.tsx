@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { buildPayPageAssets } from '../../lib/jobs/lienNoticePayPageAssets'
 import type { PayPageAssets } from '../../lib/jobs/lienNoticePayPage'
 import { ActionPhaseButton } from '../ActionPhaseButton'
@@ -68,7 +69,7 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
 import { LIEN_WINDOW_HELD_WORDS, lienWindowBackdropAction, lienWindowEscapeAction } from '../../lib/jobs/lienWindowEscape'
-import { lienWindowFoldPressBox, lienWindowHeadFolded, lienWindowHeadFoldWords, lienWindowHeadStartsFolded, lienWindowScrollFoldsHead, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
+import { lienWindowFoldPressBox, lienWindowHeadFolded, lienWindowHeadFoldWords, lienWindowBandInPaper, lienWindowHeadStartsFolded, lienWindowScrollFoldsHead, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
 import { useScrollEdgeFade } from '../../hooks/useScrollEdgeFade'
 import { useLienJobSuppliers } from '../../hooks/useLienJobSuppliers'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
@@ -872,6 +873,8 @@ export default function LienInstrumentsModal({
   // On a computer (v2.9088) its own press folds it, and since v2.9177 only that press: the fold on scroll made the paper leap (finding 803).
   const headRef = useRef<HTMLDivElement | null>(null)
   const [headFolded, setHeadFolded] = useState(false)
+  // The first child of the paper's pane, where a computer draws the steps' band and the papers' bar (Way 2 of finding 803).
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null)
   // Folded because the screen is too small for the header, or by its own press: a scroll does not bring it back.
   const headHeld = useRef(false)
   // The reader pressed the fold on this paper: the window stops deciding for them.
@@ -1311,106 +1314,12 @@ export default function LienInstrumentsModal({
   const rulesLastWork = (lastWorkJob?.lien_last_work_on ?? lastWorkJob?.last_work_date ?? '').slice(0, 7)
   const rulesJob = job && property ? lienRulesJobFrom({ label: `${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`, propertyKind, isSub, months: rulesLastWork ? [{ key: rulesLastWork }] : [], earliestDeadline: clock.noticeDeadline || null }, todayYmdLocal()) : null
 
-  return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lien-instruments-title"
-      data-lien-window=""
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        background: 'rgba(0,0,0,0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        // A phone's window is the whole screen (punch list #352, PR 7): the 1rem all round was 58 px of height and 32 of width.
-        padding: isMobile ? 'env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)' : 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))',
-      }}
-      onClick={onBackdropPress}
-    >
-      {/* Punch list #355 H (v2.7282): a field under 16 px makes an iPhone zoom the page on focus. */}
-      <style>{`@media (max-width: 640px) { [data-lien-window] input, [data-lien-window] select, [data-lien-window] textarea { font-size: 16px !important; } }`}</style>
-      <div
-        style={{
-          background: 'var(--surface)',
-          borderRadius: isMobile ? 0 : 8,
-          maxWidth: 920,
-          width: '100%',
-          maxHeight: isMobile ? '100%' : 'min(92vh, 100%)',
-          // A phone's record sheet is drawn over the card (v2.4414); index.css keeps the card at its full height while one is up.
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-        onClickCapture={heldOverWords ? dropHeldLine : undefined}
-        onInputCapture={heldOverWords ? dropHeldLine : undefined}
-        onScrollCapture={onPaperScroll}
-        {...unsavedWords.watch}
-        data-lien-window-card
-      >
-        {recordSheetOpen ? (
-          <DemandRecordSendSheet
-            headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
-            lines={[`${(job.job_name ?? '').trim() || 'Job'} · ${jobNumber}`, ...(fields.deadlineDate ? [`Pay by ${demandDate(fields.deadlineDate)}`] : [])]}
-            methods={SENT_METHODS}
-            method={recordMethod}
-            onMethod={setRecordMethod}
-            tracking={recordTracking}
-            onTracking={setRecordTracking}
-            sentOn={recordSentOn}
-            onSentOn={setRecordSentOn}
-            note={`Deadline watch: if the covered lines are still unpaid after ${demandDate(fields.deadlineDate)}, a Needs You card hands you the next step.`}
-            busy={recordBusy}
-            onBack={() => setRecordOpen(false)}
-            onClose={onClose}
-            onRecord={() => void recordSend()}
-          />
-        ) : null}
-        {/* The title bar. On a phone (v2.4398) the title, § Rules and × share one line and the steps fold to a strip, so the paper below gets the window; a computer keeps the steps as a row and gains the ×. */}
-        <div ref={headRef} data-lien-window-head data-folded={headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : headFolded ? '0.6rem 1.25rem' : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
-          {isMobile ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: 44 }}>
-              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
-                Liens on job {jobNumber}
-              </h2>
-              <button
-                type="button"
-                data-lien-window-head-fold
-                aria-expanded={!headFolded}
-                aria-label={lienWindowHeadFoldWords(headFolded).label}
-                onClick={toggleHeadFold}
-                style={{ flexShrink: 0, width: 44, height: 44, border: 'none', background: 'none', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, color: 'var(--text-muted)' }}
-              >
-                <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
-              </button>
-              <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ minHeight: 34, padding: '0 0.65rem' }} />
-              <button type="button" onClick={onClose} aria-label="Close" style={{ flexShrink: 0, width: 44, height: 44, marginRight: '-0.6rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
-            </div>
-          ) : (
-            // A computer (v2.9088): the title line carries the fold's press, and folded it keeps the next step with its press under it. All of it is the header's first child, which the fold leaves showing.
-            <div data-lien-window-head-top>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', paddingRight: '2rem' }}>
-                <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
-                  Liens on job {jobNumber}
-                </h2>
-                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', ...lienWindowFoldPressBox() }}>
-                  {lienWindowHeadFoldWords(headFolded).short} <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
-                </button>
-              </div>
-              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: headFolded ? '0.3rem' : '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
-              {headFolded && nextStep ? (
-                <div data-lien-window-next-line data-tone={nextStep.tone} style={{ marginTop: '0.4rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span style={{ flex: '1 1 16rem', minWidth: 0, fontSize: '0.875rem', fontWeight: 700, color: nextStep.tone === 'red' ? 'var(--text-red-700)' : nextStep.tone === 'amber' ? 'var(--text-amber-800)' : nextStep.tone === 'green' ? 'var(--text-green-700)' : undefined }}>{nextStep.words}</span>
-                  {nextStepButton}
-                </div>
-              ) : null}
-            </div>
-          )}
+  // Way 2 of finding 803 (v2.9177): on a computer the steps' band and the papers' bar are drawn inside the paper's own scroll,
+  // so the band slides away with the paper like the top of any page and the bar stays at the top. Nothing folds, so nothing leaps.
+  // Until the paper's pane is drawn (a read still out) there is no slot, and both stand where they always did.
+  const bandInPaper = lienWindowBandInPaper(isMobile) && headSlot != null
+  const headBand = (
+    <>
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             {(job.job_name ?? '').trim() || 'Job'} · {jobNumber} · <MoneyText text={demandMoney(fields.outstanding)} /> open
             {propertyKind ? ` · ${propertyKind === 'residential' ? 'residential' : 'commercial'}` : ''}
@@ -1552,27 +1461,9 @@ export default function LienInstrumentsModal({
               />
             </div>
           ) : null}
-        </div>
-
-        {isMobile ? (
-          // The papers as one bar (v2.4398): three fill the width; a fourth (Release of record) makes the bar scroll, its cut edge faded until the end is in view.
-          <div style={{ padding: '0.5rem 1rem', borderBottom: '1px solid var(--border)' }}>
-            <div
-              ref={papersBar.ref}
-              role="tablist"
-              aria-label="Paper"
-              data-lien-window-papers
-              onScroll={papersBar.onScroll}
-              style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(max-content, 1fr)', minHeight: 40, border: '1px solid var(--border-strong)', borderRadius: 8, overflowX: 'auto', overflowY: 'hidden', ...papersBar.style }}
-            >
-              {paperTabs.map(([value, label]) => (
-                <button key={value} type="button" role="tab" aria-selected={activeTab === value} onClick={() => setActiveTab(value)} style={{ border: 'none', background: activeTab === value ? '#2563eb' : 'var(--surface)', color: activeTab === value ? '#fff' : 'var(--text-700)', font: 'inherit', fontSize: '0.75rem', fontWeight: 600, padding: '0 0.5rem', whiteSpace: 'nowrap', cursor: 'pointer' }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
+    </>
+  )
+  const papersRow = (
         <div style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
           {paperTabs.map(([value, label]) => (
             <button
@@ -1594,11 +1485,149 @@ export default function LienInstrumentsModal({
           ))}
           <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ marginLeft: 'auto', padding: '0.35rem 0.75rem', fontSize: '0.8125rem' }} />
         </div>
+  )
+  return (
+    <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lien-instruments-title"
+      data-lien-window=""
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1100,
+        background: 'rgba(0,0,0,0.45)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        // A phone's window is the whole screen (punch list #352, PR 7): the 1rem all round was 58 px of height and 32 of width.
+        padding: isMobile ? 'env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)' : 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))',
+      }}
+      onClick={onBackdropPress}
+    >
+      {/* Punch list #355 H (v2.7282): a field under 16 px makes an iPhone zoom the page on focus. */}
+      <style>{`@media (max-width: 640px) { [data-lien-window] input, [data-lien-window] select, [data-lien-window] textarea { font-size: 16px !important; } }`}</style>
+      <div
+        style={{
+          background: 'var(--surface)',
+          borderRadius: isMobile ? 0 : 8,
+          maxWidth: 920,
+          width: '100%',
+          maxHeight: isMobile ? '100%' : 'min(92vh, 100%)',
+          // A phone's record sheet is drawn over the card (v2.4414); index.css keeps the card at its full height while one is up.
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+        onClickCapture={heldOverWords ? dropHeldLine : undefined}
+        onInputCapture={heldOverWords ? dropHeldLine : undefined}
+        onScrollCapture={onPaperScroll}
+        {...unsavedWords.watch}
+        data-lien-window-card
+      >
+        {recordSheetOpen ? (
+          <DemandRecordSendSheet
+            headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
+            lines={[`${(job.job_name ?? '').trim() || 'Job'} · ${jobNumber}`, ...(fields.deadlineDate ? [`Pay by ${demandDate(fields.deadlineDate)}`] : [])]}
+            methods={SENT_METHODS}
+            method={recordMethod}
+            onMethod={setRecordMethod}
+            tracking={recordTracking}
+            onTracking={setRecordTracking}
+            sentOn={recordSentOn}
+            onSentOn={setRecordSentOn}
+            note={`Deadline watch: if the covered lines are still unpaid after ${demandDate(fields.deadlineDate)}, a Needs You card hands you the next step.`}
+            busy={recordBusy}
+            onBack={() => setRecordOpen(false)}
+            onClose={onClose}
+            onRecord={() => void recordSend()}
+          />
+        ) : null}
+        {/* The title bar. On a phone (v2.4398) the title, § Rules and × share one line and the steps fold to a strip, so the paper below gets the window; a computer keeps the steps as a row and gains the ×. */}
+        <div ref={headRef} data-lien-window-head data-folded={headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : headFolded ? '0.6rem 1.25rem' : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
+          {isMobile ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: 44 }}>
+              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+                Liens on job {jobNumber}
+              </h2>
+              <button
+                type="button"
+                data-lien-window-head-fold
+                aria-expanded={!headFolded}
+                aria-label={lienWindowHeadFoldWords(headFolded).label}
+                onClick={toggleHeadFold}
+                style={{ flexShrink: 0, width: 44, height: 44, border: 'none', background: 'none', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, color: 'var(--text-muted)' }}
+              >
+                <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
+              </button>
+              <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ minHeight: 34, padding: '0 0.65rem' }} />
+              <button type="button" onClick={onClose} aria-label="Close" style={{ flexShrink: 0, width: 44, height: 44, marginRight: '-0.6rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
+            </div>
+          ) : (
+            // A computer (v2.9088): the title line carries the fold's press, and folded it keeps the next step with its press under it. All of it is the header's first child, which the fold leaves showing.
+            <div data-lien-window-head-top>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', paddingRight: '2rem' }}>
+                <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+                  Liens on job {jobNumber}
+                </h2>
+                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', ...lienWindowFoldPressBox() }}>
+                  {lienWindowHeadFoldWords(headFolded).short} <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
+                </button>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: headFolded ? '0.3rem' : '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
+              {headFolded && nextStep ? (
+                <div data-lien-window-next-line data-tone={nextStep.tone} style={{ marginTop: '0.4rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ flex: '1 1 16rem', minWidth: 0, fontSize: '0.875rem', fontWeight: 700, color: nextStep.tone === 'red' ? 'var(--text-red-700)' : nextStep.tone === 'amber' ? 'var(--text-amber-800)' : nextStep.tone === 'green' ? 'var(--text-green-700)' : undefined }}>{nextStep.words}</span>
+                  {nextStepButton}
+                </div>
+              ) : null}
+            </div>
+          )}
+          {bandInPaper ? null : headBand}
+        </div>
+
+        {isMobile ? (
+          // The papers as one bar (v2.4398): three fill the width; a fourth (Release of record) makes the bar scroll, its cut edge faded until the end is in view.
+          <div style={{ padding: '0.5rem 1rem', borderBottom: '1px solid var(--border)' }}>
+            <div
+              ref={papersBar.ref}
+              role="tablist"
+              aria-label="Paper"
+              data-lien-window-papers
+              onScroll={papersBar.onScroll}
+              style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(max-content, 1fr)', minHeight: 40, border: '1px solid var(--border-strong)', borderRadius: 8, overflowX: 'auto', overflowY: 'hidden', ...papersBar.style }}
+            >
+              {paperTabs.map(([value, label]) => (
+                <button key={value} type="button" role="tab" aria-selected={activeTab === value} onClick={() => setActiveTab(value)} style={{ border: 'none', background: activeTab === value ? '#2563eb' : 'var(--surface)', color: activeTab === value ? '#fff' : 'var(--text-700)', font: 'inherit', fontSize: '0.75rem', fontWeight: 600, padding: '0 0.5rem', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : bandInPaper ? null : (
+          papersRow
         )}
+        {bandInPaper && headSlot
+          ? createPortal(
+              <>
+                <div data-lien-window-band style={{ display: headFolded ? 'none' : undefined, padding: '0.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border)' }}>
+                  {headBand}
+                </div>
+                <div data-lien-window-papers-stuck style={{ position: 'sticky', top: 0, zIndex: 3, background: 'var(--surface)' }}>
+                  {papersRow}
+                </div>
+              </>,
+              headSlot,
+            )
+          : null}
 
         {activeTab === 'demand' ? (
           <>
         <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+          <div ref={setHeadSlot} data-lien-window-head-slot style={{ flex: '1 0 100%', minWidth: 0 }} />
           <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
             {liveHistory.length > 0 && (
               <div style={{ marginBottom: '0.9rem', padding: '0.5rem 0.6rem', borderRadius: 8, background: 'var(--bg-amber-tint)', border: '1px solid var(--border-strong)' }}>
@@ -2046,6 +2075,7 @@ export default function LienInstrumentsModal({
             affidavitFormUnread={affidavitFormRead.failed}
             noticeMonths={noticeMonths ?? null}
             land={land}
+            headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {
               setServePrinted((cur) => [...cur, id])

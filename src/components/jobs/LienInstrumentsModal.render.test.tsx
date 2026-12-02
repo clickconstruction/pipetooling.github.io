@@ -240,6 +240,19 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     Object.defineProperty(paper, 'scrollHeight', { value: 4000, configurable: true })
     Object.defineProperty(paper, 'clientHeight', { value: 300, configurable: true })
     const scrollTo = (el: HTMLElement, top: number) => fireEvent.scroll(el, { target: { scrollTop: top } })
+    // Way 2 of finding 803: the steps' band and the papers' bar are drawn inside the paper's own scroll, so they slide away with it. The title line stays.
+    const band = card.querySelector('[data-lien-window-band]') as HTMLElement
+    expect(paper.contains(band)).toBe(true)
+    expect(head.contains(band)).toBe(false)
+    expect(band.contains(card.querySelector('[data-lien-window-timeline]'))).toBe(true)
+    expect(paper.firstElementChild!.hasAttribute('data-lien-window-head-slot')).toBe(true)
+    expect(paper.firstElementChild!.contains(band)).toBe(true)
+    const stuck = card.querySelector('[data-lien-window-papers-stuck]') as HTMLElement
+    expect(paper.contains(stuck)).toBe(true)
+    expect(stuck.style.position).toBe('sticky')
+    expect(stuck.style.top).toBe('0px')
+    expect(stuck.textContent).toContain('Demand letter')
+    expect(band.style.display).toBe('')
     // A scroll of the paper folds nothing (finding 803): the fold gave the paper the header's height and everything under the pointer leapt.
     scrollTo(paper, 30)
     expect(head.getAttribute('data-folded')).toBeNull()
@@ -252,6 +265,9 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     fireEvent.click(fold)
     expect(head.getAttribute('data-folded')).toBe('yes')
     expect(fold.textContent).toContain('Show the steps')
+    // Folded by its press, the band is hidden where it stands and the papers' bar stays.
+    expect(band.style.display).toBe('none')
+    expect(paper.contains(stuck)).toBe(true)
     expect(fold.getAttribute('aria-expanded')).toBe('false')
     // Folded, the next step and its press sit under the title, inside the part that stays.
     const line = card.querySelector('[data-lien-window-next-line]') as HTMLElement
