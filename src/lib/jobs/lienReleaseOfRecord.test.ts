@@ -3,7 +3,7 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -352,6 +352,22 @@ describe('a saved release is corrected in place until the county records it (v2.
     expect(releasePaymentDatePatch(fields, ' 2026-11-19 ')).toEqual({ releasesFilingId: 'a1', paymentDate: '2026-11-19', releaseInstrument: '2026-0431955' })
     expect(fields.paymentDate).toBe('2026-11-20')
     expect(releasePaymentDatePatch(null, '2026-11-19')).toEqual({ paymentDate: '2026-11-19' })
+  })
+})
+
+describe('releaseSavedHold: a saved release reads the hold Payoffs and the run keep (v2.9222)', () => {
+  const fields = { releasesFilingId: 'a1', paymentDate: '2026-11-20' }
+  it('holds while the bills owe again, and says how much', () => {
+    expect(releaseSavedHold({ recorded: false, open: 1200, fields, cameBack: false })).toEqual({ kind: 'short', why: `Held. ${val('money', '$1,200.00')} is open on this job’s bills again. Record the payment first.` })
+  })
+  it('holds on a check that came back, before the money is read', () => {
+    expect(releaseSavedHold({ recorded: false, open: 0, fields, cameBack: true })).toEqual({ kind: 'came_back', why: 'Held. The check behind it came back.' })
+    expect(releaseSavedHold({ recorded: false, open: 1200, fields, cameBack: true })?.kind).toBe('came_back')
+  })
+  it('does not hold a paid release, one let go with money open on a reason, or one the county recorded', () => {
+    expect(releaseSavedHold({ recorded: false, open: 0, fields, cameBack: false })).toBeNull()
+    expect(releaseSavedHold({ recorded: false, open: 1200, fields: { ...fields, releasedUnpaidReason: 'settled for less' }, cameBack: false })).toBeNull()
+    expect(releaseSavedHold({ recorded: true, open: 1200, fields, cameBack: true })).toBeNull()
   })
 })
 

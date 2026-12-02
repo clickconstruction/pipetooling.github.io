@@ -80,6 +80,10 @@ export const RELEASE_OF_RECORD_WORDS = {
   countyRecordTag: 'the county’s record',
   countyRecord: 'The county recorded this release. Its paper stays as it was saved.',
   releaseGone: 'This release is no longer open to a change. Close the window and read the job again.',
+  /** A saved release that is held (v2.9222, finding 814): the line above its dead presses, in place of *Sign it before a notary*. */
+  savedHeld: 'This release is saved and held. Do not sign it or record it yet.',
+  heldCameBack: 'Held. The check behind it came back.',
+  heldShortNext: 'Record the payment first.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'
@@ -215,6 +219,21 @@ export function releaseMoneyBackWords(input: { recorded: boolean; payments: Read
   const said = byBank ?? byMark
   if (!said) return null
   return input.recorded ? `${said} The county’s record stands. Ask counsel.` : `Do not record this release. ${said}`
+}
+
+/**
+ * Why a saved release's print is held, or null (v2.9222, finding 814). It is the hold Payoffs' row and the day's run
+ * already keep (`lienReleaseRun.ts`), which the tab did not read: its print stayed live and its line still said to
+ * sign and record. A check that came back holds it, and so do bills that owe again, unless the release went out with
+ * money open on a reason. The county's record stands whatever the money does, so a recorded release is never held.
+ */
+export function releaseSavedHold(input: { recorded: boolean; open: number; fields: unknown; cameBack: boolean }): { kind: 'came_back' | 'short'; why: string } | null {
+  if (input.recorded) return null
+  if (input.cameBack) return { kind: 'came_back', why: RELEASE_OF_RECORD_WORDS.heldCameBack }
+  const f = input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields) ? (input.fields as Record<string, unknown>) : {}
+  const anyway = typeof f.releasedUnpaidReason === 'string' && f.releasedUnpaidReason.trim() !== ''
+  if (input.open > 0.004 && !anyway) return { kind: 'short', why: `Held. ${val('money', moneyWords(input.open))} is open on this job’s bills again. ${RELEASE_OF_RECORD_WORDS.heldShortNext}` }
+  return null
 }
 
 /**

@@ -514,6 +514,28 @@ describe('Release of record: the payment date is held before the print and the s
     expect(screen.queryByRole('button', { name: /Payment \/ satisfaction date/ })).toBeNull()
   })
 
+  it('holds a saved release’s print while the bills owe again, and says why (v2.9222)', () => {
+    draw({ job: owing(), filings: [lien() as never, release() as never] })
+    expect(document.querySelector('[data-lien-release-saved]')!.textContent).toBe('This release is saved and held. Do not sign it or record it yet.')
+    const held = document.querySelector<HTMLElement>('[data-lien-release-saved-held]')!
+    expect(held.dataset.lienReleaseSavedHeld).toBe('short')
+    expect(held.textContent).toBe('Held. $7,420.00 is open on this job’s bills again. Record the payment first.')
+    expect(actions().map((b) => [b.textContent, b.disabled])).toEqual([
+      ['Print for notarization', true],
+      ['Download PDF', true],
+    ])
+  })
+
+  it('leaves the print live on a release let go with money open on a reason, and on one the county recorded', () => {
+    draw({ job: owing(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', releasedUnpaidReason: 'settled for less, per the owner' } }) as never] })
+    expect(document.querySelector('[data-lien-release-saved-held]')).toBeNull()
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+    cleanup()
+    draw({ job: owing(), filings: [lien() as never, release({ filed_at: '2026-11-24' }) as never] })
+    expect(document.querySelector('[data-lien-release-saved-held]')).toBeNull()
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
   it('leaves a saved release’s print alone', () => {
     draw({ job: paid(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '' } }) as never] })
     expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()

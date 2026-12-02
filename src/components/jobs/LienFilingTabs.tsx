@@ -88,7 +88,7 @@ import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseFacts } from '../../lib/jobs/lienReleaseFacts'
 
@@ -1765,6 +1765,9 @@ export default function LienFilingTabs({
   const releasedWords = savedRelease ? releaseRecordedSentence(savedRelease) : null
   // A saved release whose check the bank sent back (#435, piece 6): do not record it, or the county's record stands.
   const releaseMoneyBack = savedRelease ? releaseMoneyBackWords({ recorded: Boolean(savedRelease.filed_at), payments: job.payments ?? [], bank: bankChecks, todayYmd: todayYmd(), mark: releaseFacts(savedRelease.fields).moneyBack, open: claim.openBalance }) : null
+  // A saved release reads the hold Payoffs and the day's run keep (v2.9222, finding 814): its print was live while both held it.
+  const releaseSavedHeld = savedRelease ? releaseSavedHold({ recorded: Boolean(savedRelease.filed_at), open: claim.openBalance, fields: savedRelease.fields, cameBack: Boolean(releaseMoneyBack) }) : null
+  const releaseSavedDead: CSSProperties = releaseSavedHeld ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   // The paper's payment date, held before the print and the save (v2.9179): a saved release cannot be corrected.
   const releaseDayWhy = savedRelease ? null : releasePaymentDayCheck(releasePaymentDate, todayYmd())
   // A day before the lien was filed is asked about once, then taken (v2.9216, the owner's answer of 2026-12-02).
@@ -1808,7 +1811,7 @@ export default function LienFilingTabs({
             {savedRelease ? (
               <>
                 <p data-lien-release-saved={savedRelease.filed_at ? 'recorded' : 'made'} style={{ margin: '0 0 0.6rem', fontSize: '0.8125rem', lineHeight: 1.45, color: releasedWords ? 'var(--text-green-700)' : undefined }}>
-                  {releasedWords ? <ValueSentence text={releasedWords} /> : RELEASE_OF_RECORD_WORDS.saved}
+                  {releasedWords ? <ValueSentence text={releasedWords} /> : releaseSavedHeld ? RELEASE_OF_RECORD_WORDS.savedHeld : RELEASE_OF_RECORD_WORDS.saved}
                 </p>
                 {releaseMoneyBack ? (
                   <p data-lien-release-money-back role="alert" style={{ margin: '0 0 0.6rem', padding: '0.5rem 0.7rem', border: '1px solid var(--border-red)', borderRadius: 8, fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-red-700)' }}>
@@ -1857,13 +1860,19 @@ export default function LienFilingTabs({
                   <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{releaseCorrectable(savedRelease) ? RELEASE_OF_RECORD_WORDS.paperHint : RELEASE_OF_RECORD_WORDS.countyRecord}</p>
                 </div>
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} style={releaseOutline}>
+                  <button type="button" onClick={printDoc} disabled={Boolean(releaseSavedHeld)} style={{ ...releaseOutline, ...releaseSavedDead }}>
                     Print for notarization
                   </button>
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer' }}>
+                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || Boolean(releaseSavedHeld)} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseSavedDead }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
                 </div>
+                {/* Why the two presses are dead (v2.9222): the hold Payoffs' row and the day's run keep on the same release. */}
+                {releaseSavedHeld ? (
+                  <p data-lien-release-saved-held={releaseSavedHeld.kind} role="alert" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-red-700)' }}>
+                    <ValueSentence text={releaseSavedHeld.why} />
+                  </p>
+                ) : null}
               </>
             ) : (
               <>
