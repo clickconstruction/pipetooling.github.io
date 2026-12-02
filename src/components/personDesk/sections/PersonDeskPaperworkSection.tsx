@@ -20,7 +20,7 @@ type DocRow = PaperworkDocInput & { person_name: string | null; person_id: strin
  * Paperwork (PR 3): every document lineage on file for the person, the packet
  * assignment, the clock-in nag, and the doors to Contracts for send / upload.
  * Name-keyed like the tab (docs also carry person_id since v2.2667).
- * "Add document" (journey-map Tier-2 #33) files a COI / W-9 / license / paper-
+ * "File a document" (journey-map Tier-2 #33; named Add document until finding 841) files a COI / W-9 / license / paper-
  * signed agreement right here, typed from birth — the same SubDocumentAddForm
  * the Subs row expander mounts. Nothing is written until Save.
  */
@@ -120,7 +120,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
               <>
                 {canEdit && payName && !addingDoc ? (
                   <button type="button" style={deskBtn(BTN)} onClick={() => setAddingDoc(true)} title="File a COI, W-9, license, or a paper-signed agreement — typed from the start">
-                    Add document
+                    File a document
                   </button>
                 ) : null}
                 {summary.unsent > 0 || summary.sent > 0 ? (
@@ -148,7 +148,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
             )}
           </DeskRow>
           {canEdit && payName && addingDoc ? (
-            <DeskRow label="Add document">
+            <DeskRow label="File a document">
               <div style={{ flexBasis: '100%' }}>
                 <SubDocumentAddForm
                   personId={personId}
