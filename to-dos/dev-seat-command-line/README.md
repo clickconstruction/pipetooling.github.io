@@ -2,7 +2,7 @@
 name: "A command line for the dev seat: a second way in for an agent, which costs no room until a command is run"
 number: 478
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · step 1 read both savings small · the owner then said "Build it anyway", so the card is not dropped · steps 2 to 4 are built and wait to merge · step 5 waits on the owner
+status: asked 2026-12-02 (UTC) by the owner · step 1 read both savings small · the owner then said "Build it anyway", so the card is not dropped · steps 2 to 4 are built and wait to merge · step 5 was built and failed its walk on 2026-12-02, so writes stay on the connector
 summary: >
   Today an agent reaches the app through the dev seat, a connector. The names of its verbs and its
   instructions ride in the agent's window on every call, used or not, and every reply lands in the
@@ -12,10 +12,10 @@ summary: >
   reply can go to a file, so an agent counts or filters a read before any of it enters the window.
   Step 1 builds nothing. It measures what the seat's connector costs a session today, so the rest
   is built on a number.
-next: Step 2's deploy of the dev seat on the push slot, behind the two mends of punch list #484. Then steps 3 and 4 merge. Step 5 on the owner's word.
-ask: owner · decide · Step 5, seat write, needs three permission rules from you and a ten-minute walk. Build it for that walk, stop at step 4, or leave it?
-size: M as a train of six (XS · S · S · S · S · XS); left: the merges of steps 2 to 4 and one deploy, then step 5 on the owner's word and step 6
-blocker: Step 2 owes a deploy of the dev seat, third in a line of three on the push slot. Step 5 waits on the owner.
+next: Step 2's deploy of the dev seat on the push slot, behind the two mends of punch list #484. Then steps 3 and 4 merge. Step 5 failed its walk and is closed. Step 6 follows the deploys.
+ask: owner · decide · Step 5 failed its walk: the app asked before no write line. Your settings file in the main checkout still holds the three rules. Keep it or remove it?
+size: M as a train of six (XS · S · S · S · S · XS); left: the merges of steps 2 to 4 and one deploy, then step 6
+blocker: Step 2 owes a deploy of the dev seat, behind the second mend of punch list #484 on the push slot.
 opinion: build — the owner said "Build it anyway" on 2026-12-02, after reading that both savings are small; its worth is a script or CI reading the seat, not room in a window
 mockup: not required — a command line changes no screen. A sample session is on the card.
 ---
@@ -262,7 +262,7 @@ Every transcript of this account's threads on this repo from the last three week
    - `docs/dev-mcp/README.md` gains a section for it.
 4. **Plans. (S) Built, v2.9237, behind step 3.** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
    file. An apply through the connector takes that hash as it does today.
-5. **Writes, behind a walk. (S) Not built: it waits on the owner.** `seat write <plan file>`. Before it merges, a walk in the app
+5. **Writes, behind a walk. (S) Built, and failed its walk on 2026-12-02: closed, PR #10736.** `seat write <plan file>`. Before it merges, a walk in the app
    proves the ask rule on a plain line, a chained line and a piped line, with ZZ Test rows. If one
    line slips past the ask, the step is not merged and writes stay on the connector.
 6. **The hand-off, and the second measurement. (XS)** `AGENTS.md` and the hand-off prompt say
@@ -361,9 +361,17 @@ counted or filtered before it is looked at. It is not room in a window.
 - **Steps 3 and 4 are built**, each on the step below. `scripts/seat.mjs` lists the verbs, prints
   one verb's help, runs a read and runs a plan. They owe no deploy. Until step 2 is live the client
   refuses every read and every plan, since the seat does not yet say a verb's kind.
-- **Step 5 is not built.** `seat write` sits behind a walk of the ask rule on three lines, and the
-  three permission rules that walk needs are the owner's to add. A session does not add them.
-  The owner was asked on 2026-12-02 whether to build it for that walk, stop at step 4, or leave it.
+- **Step 5 was built and failed its walk, so it is closed and writes stay on the connector.** The
+  owner typed "I'll build it now with you" on 2026-12-02. `seat write <plan file>` was built on the
+  branch `claude/478-step5-seat-write` and tested against a made-up seat. The owner added the three
+  permission rules by their own hand, in the main checkout's `.claude/settings.json`. The lines
+  were walked twice against a made-up seat, from a session already open and from a fresh one.
+  **The app asked before no write line in either walk, the plain line included.** The owner's
+  words were "No ask shown" and then "Pressed nothing". By this card's rule PR #10736 was closed.
+  The cause is not known. One guess, not checked: both walks ran in a worktree and the rules sit in
+  the main checkout's file, so they may never have loaded. A later run that wants step 5 must first
+  show the ask firing at all, on any line, before it walks the three. A session cannot see an ask
+  from inside, so the owner says no once and the refusal is the proof.
 - **Step 6** follows the deploys: the hand-off's words, and step 1's numbers read again.
 - **Where the build differs from the plan above.** A count pages a table by a column that never
   repeats, since the seat's table read takes no offset. A plan file goes to a folder git ignores,
