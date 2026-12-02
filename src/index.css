@@ -7202,6 +7202,9 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 .payCountingStart:has(.vipField) .payCountingStartTail { display: none; }
 /* The open field takes the line, so the sentence that says what the change would do reads across, not down. */
 .payCountingStart > .vipField { display: flex; margin-top: 4px; }
+/* Its day is the one press in the sentence, and at the sentence's 13 px it stood 22 px tall (finding 794).
+   Here it keeps a 24 px box at a desk. A phone already gives every such press a 44 px reach. */
+.payCountingStart button.vipChange { min-height: 24px; }
 /* A bid photo's name under its tile (punch list #306): the press keeps to the tile's width and ends in dots, and its open field fills the tile. */
 .bidPhotoName { display: block; overflow: hidden; }
 .bidPhotoName .vipChange { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
