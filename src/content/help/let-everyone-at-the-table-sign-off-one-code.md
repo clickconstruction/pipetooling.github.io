@@ -127,6 +127,8 @@ After they sign, the page offers **Next person**. Press it for anyone else at th
 
 ## When their phone asks them to sign in
 
+A new code opens on the first scan. A sheet printed before December 3, 2026 can still ask once.
+
 Ask them to scan the code again. The second scan opens the page.
 
 A phone that opened the app before can still hold an older copy of the app. The first scan brings the newer copy.
