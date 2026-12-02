@@ -11,7 +11,7 @@ summary: >
   fixtures whose assembly has a bundle price that is not in use, each with a press. Neither moves
   a price by itself. Both are client only.
 next: Step 1. Edit Assembly's radio, once the two calls under it are answered.
-ask: person · decide · In Edit Assembly, does a price added while a line is open go onto that line by itself when it is the only price, or only on a press?
+ask: owner · decide · In Edit Assembly, does a price added while a line is open go onto that line by itself when it is the only price, or only on a press?
 size: M as a train of two (S · M)
 blocker: The two calls in *The calls, each with a pick*. Either answer is close to the same work.
 opinion: build — the writes exist already, and the list finds money a bid is leaving on the table or adding to it without saying
