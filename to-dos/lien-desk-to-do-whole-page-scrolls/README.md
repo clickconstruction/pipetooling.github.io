@@ -2,7 +2,7 @@
 name: "Lien desk To do: the whole page scrolls, on a tall screen too"
 number: 462
 group: ready
-status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · the owner's answer to the one call the same day, the Payoffs line and the tab row stay · nothing built
+status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · the owner's answer to the one call the same day, the Payoffs line and the tab row stay · step 1 built 2026-12-02 (v2.9152): one page on every screen · left: the window stays still (step 2), then the clean-up after a few days of use (step 3)
 summary: >
   On a tall screen the Lien desk's To do view holds the Board in place and scrolls only the list
   under it. The owner does not like this and wants to scroll the whole page with nothing locked at
@@ -12,9 +12,10 @@ summary: >
   every screen. The parts are built and in use on shorter screens. The same look found a second
   fault: the window itself moves 56 px on every view of the desk. The owner answered the one call
   the same day: the Payoffs line and the tab row stay at the top. No call is open.
-next: Step 1. `lienDoNowFrame` answers one page on a computer of any height, so the Board scrolls away with the list on a tall screen as it does on a laptop.
+next: Step 2. The page's height takes off the main area's foot pad, so the window itself no longer moves 56 px.
 size: S as a train of three (S · XS · S)
 blocker: Nothing. The one call is answered.
+ver: v2.9152
 opinion: build — the rule that holds the Board helps no screen today, and what replaces it is already built and used on every laptop
 ---
 
@@ -137,7 +138,7 @@ All of it is client only. No table, no function, no paper and no date changes.
 
 Smallest first. Each step is one pull request with its release note and its fragment.
 
-1. **One page on every screen (S).** The kernel, its tests, the render test, the map's sentence and the guide's two sentences. Look at a pressed bin on a tall window and build the pick above if the jump reads badly.
+1. **One page on every screen (S). Built, v2.9152.** A pressed bin keeps the page's place only where the list's start is on screen with 320 px or more under it, the pick above. The kernel, its tests, the render test, the map's sentence and the guide's two sentences. Look at a pressed bin on a tall window and build the pick above if the jump reads badly.
 2. **The window stays still (XS).** The page's height takes off the main area's foot pad. A render test cannot see layout, so the proof is the measurement in *How to verify*.
 3. **Take out what step 1 left unused (S).** `PINNED`, `LienDoNowRoom`, `lienDoNowListRoom`, `LIEN_DO_NOW_MIN_LIST_PX`, `useLienDoNowRoom.ts` and the `scrolls` prop, with their tests and the map's lines. Wait until the owner has used step 1 for a few days, so that step 1 still goes back with one revert until then.
 

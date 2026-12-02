@@ -145,21 +145,19 @@ When a bin is pressed, that line says what the list is showing instead. It reads
 
 Press {{button:outline|↑ The Board}} to go back to the top.
 
-On a very tall screen the Board and the list fit together. There the Board stays put and the list scrolls under it.
-
 ## The list by what you do
 
 On a computer the list under the Board is sorted by what you do. Each section is one kind of act, in the order you would work a stack.
 
 - **Print and mail** holds the papers that are approved and ready for the printer.
 - **Record what was mailed** holds printed papers that still need their mail numbers.
-- **Send for approval** holds drafted papers the leader has not seen. The heading names the leader.
+- **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
 - **Answer what the app found** holds papers stopped on one question, like a missing owner.
 - **Close out what passed** holds papers whose day went by.
 - **Follow up on a sent notice** holds the reminders on a mailed notice that is still unpaid.
 - **Waiting on someone else** comes last. It holds what you cannot move.
 
-Each heading says how many papers the section holds and what their jobs still owe. A line under it says what the section is for. Inside a section the soonest day comes first.
+Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
 
 Each row names its paper on a chip. It also says the stage it stands in, in the Board's own words. So a row reads like *Window closed · no notice* beside a **Notice** chip. Press a bin on the Board to narrow the list to that bin's papers.
 

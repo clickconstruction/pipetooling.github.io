@@ -465,9 +465,11 @@ last_updated: 2026-12-01
 > No date, bucket rule or paper changed.
 
 > **v2.7196 (To do scrolls as one page on a phone, punch list #352 PR 0):** the To do view's box takes its style from [`lienDoNowFrame.ts`](../src/lib/jobs/lienDoNowFrame.ts): `pinned` (the grid `auto auto minmax(0, 1fr)`, the list its own scroller) and `one-page` (the box scrolls, `LienDeskNextUp` gets `scrolls={false}`), so exactly one thing scrolls.
-> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both keeps `pinned`.
+> It is `one-page` when `oneColumn`, and since v2.7367 (punch list #362, step 1) on a computer wherever the Board leaves the list under `LIEN_DO_NOW_MIN_LIST_PX` (320): [`useLienDoNowRoom`](../src/components/jobs/useLienDoNowRoom.ts) measures the frame, the Board and the bar, `lienDoNowListRoom` is what is left, and a screen tall enough for both kept `pinned` until v2.9152.
+> Since v2.9152 (punch list #462, step 1) `lienDoNowFrame` answers `one-page` on every screen, so nothing in To do is locked at the top on a tall window;
+> `PINNED` (`LIEN_DO_NOW_PINNED_FRAME`), the room and `useLienDoNowRoom` stay unused by the frame until that card's step 3.
 > There the find box sits in [`LienDoNowBar`](../src/components/jobs/LienDoNowBar.tsx) (`data-lien-do-now-bar`, `data-pins`, `data-stuck`), sticky at the top of the frame: stuck (`lienDoNowBarStuck`) it draws the Board's counts from [`lienDoNowBar.ts`](../src/lib/jobs/lienDoNowBar.ts) with the tiles' presses (`openBoardTile`), or the pick's words with *Show every row*, and *↑ The Board*;
-> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge.
+> a pressed bin scrolls the frame to `lienDoNowListTop`, the Board's bottom edge, unless the list's start is on screen with 320 px or more under it (`lienDoNowListInView`, `lienDoNowPressBringsList`, v2.9152).
 > A pressed bin (`pickBoardBins`;
 > `pickMonthZone` over `setMonthZone` until the Board took the month bar's place in v2.7332) brings, one-page where the bar does not pin, the first `[data-lien-next-up-group]` to the top (`LIEN_DO_NOW_ROWS_SELECTOR`).
 > `LienDeskPage` reads its top edge through [`useTopEdge`](../src/hooks/useTopEdge.ts), which reads again when anything above the page changes.
@@ -625,6 +627,8 @@ last_updated: 2026-12-01
 > The grouping by bin stays in the component for a list drawn without `byAct`, with its tests, until the clean-up step.
 > Since v2.9104 (punch list #460) a row says why it is on the list: [`lienRowWhy.ts`](../src/lib/jobs/lienRowWhy.ts) (10 tests) writes one or two plain sentences for every `LienNextUpAction` on every paper, each value marked with `val`, and `buildLienNextUp` and the folds of `lienNextUpByBin.ts` write them on the row as `why`, which no screen draws yet.
 > Since v2.9114 (punch list #460) the tab's count and the list's last section use one rule, `lienRowWaits` in `lienNextUp.ts` (a row with no press waits): `lienNextUpCount` counts the rows with a press, where it left out only an approval with no press, so an affidavit on public property is no longer counted.
+> Since v2.9130 (findings 739 and 740) a section's head counts its rows, as the tab does: `lienViewCountWords` in `lienNextUpViews.ts` says *3 stacks* when a row stands for several papers (`lienRowPapers`: a fold's `jobs`, a GC's run by `LienNextUpRow.papers`) and *5 papers* when each row is one, so the heads outside *Waiting on someone else* add to `lienNextUpCount`.
+> The leader *Send to Sam for approval* names is `lienSendLeaderName`, read from that section's own rows' jobs (`nextUpSendTo` in `useLienDeskBoard.ts`, `LienDeskNextUp`'s `sendTo`), where it was the name the waiting rows shared and so *the leader* for a login with nothing waiting.
 > Since v2.8346 (punch list #428, the owner's pick *One screen, pinned line*) a phone's Board draws no bin: `LienBoard` returns a phone section (`data-lien-board-phone` = `day`, `flow` or `line`) with the switch `LienBoardFlowSwitch`, and on **The flow** `LienBoardFlowDayLine` and `LienBoardFlowGrid` (`data-lien-board-phone-flow`, a press a stage, `data-lien-board-stage`), all in `LienBoardPhoneFlow.tsx` over [`lienBoardFlow.ts`](../src/lib/jobs/lienBoardFlow.ts) (`lienFlowStage`, `lienFlowRail`, `lienFlowDayLine`, `lienFlowCrossPath`, the view kept in `localStorage`).
 > A pick of exactly one bin with no `line` and no `words` is a stage of the flow (`lienFlowPickedStage`): the Board then draws `LienBoardFlowRail` alone (`data-lien-board-line`), sticky on the desk's scroller, and reports its height through `onPinned`, which the desk writes as `--lien-pinned-top` for `LienDeskNextUp`'s day headings.
 > Since v2.8575 `lienFlowUnderLine` says what stands around that line on a phone: with a stage picked the list-top slot, the find box (unless it holds words) and the run's door (`LienGetItRightHost`'s `door`) are not drawn, so the stage's rows start right under the line.
@@ -1318,6 +1322,7 @@ Each dossier says what the desk still holds, what is out, and what a next cut wo
 - **Coupling:** `kind` is written by the tabs, `actOnNextUp`, the calendar's `onDraft`, `openBookRow` and the panes' `onShowNotices`.
   `mobileListShown` is written by every list row, the way back, `openBookRow` and the selection effect.
 - **Next:** the bar's own line is built from the desk's nodes, so a component for it would only pass them through.
+- **The page's height:** `LienDeskPage`'s root is the window less its own top edge, the bottom chrome and the main area's foot pad ([`lienDeskPageHeight.ts`](../src/lib/jobs/lienDeskPageHeight.ts), v2.9155, punch list #462 step 2), so the document never scrolls on any view of the desk.
 
 ### B. Monthly notices list
 

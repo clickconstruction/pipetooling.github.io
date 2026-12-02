@@ -2597,6 +2597,7 @@ Kernel `src/lib/people/openReports.ts`.
 Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the view with its day in plain bold, and the weeks with hours and no report leave out a week before that day (see *Pay counting start*).
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
+Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
 Sibling view: **Pay run**.
 
 ### Write someone up (Dashboard, v2.8160)
@@ -4467,8 +4468,10 @@ The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&b
 **At work** is a press, a key or a scroll in the last five minutes, so a tab left in front on a second screen stops counting.
 The **kept list** is the list as the person left it at clock out, in `bid_day_entries`: each bid kept or taken off, read by the app or added by the person.
 A size on the list is rough and is never a figure to bill by.
+Since v2.9153 `lib/clock/bidDayLabels.ts` turns a day's kept rows and its clock sessions into a session's **labels** (*changed*, *opened* or *added*, each with what was done), one sentence and a bar, for punch list #469 (`to-dos/bids-on-my-time/`).
+No screen draws the labels yet.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay` · guide `/help/clock-out-with-the-bids-of-the-day`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay` · guide `/help/clock-out-with-the-bids-of-the-day`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
@@ -6169,6 +6172,7 @@ The day the firm began counting pay (`app_settings.pay_counting_start`, migratio
 Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
 It sets aside hours only: a charge or a payment dated before it still counts.
 A dev or the controller changes it in place, in the sentence that begins *Counting pay from* above Settle up.
+On Payroll → Balances the day stands in the header's one line as a link to Offsets (`PayCountingStartShort`, v2.9151).
 An empty value means count everything.
 The rule and its words are in `src/lib/people/payCountingStart.ts`.
 
@@ -7876,6 +7880,9 @@ Since v2.7156 (punch list #342) a press on Worth then **Price N rows one at a ti
 Since v2.7159 an answer may be a **price of the site's own** (`on_site_prices`: what a bill paid, a typed price, or since v2.7216 **Just price**, a parts-book part's price taken with no tie so the row keeps the crew's name, each with its day) or **Not a part**, which leaves the row out of Worth's cover;
 an open row lists **Priced here**.
 Since v2.7165 a press on Worth shows the chips **No price**, **An old price** (older than 90 days) and **Left out**, and the window also walks the old prices against newer bills.
+Since v2.9127 the **Ledger value** tile sits beside Worth: Worth times the site's **multiplier** (`on_site_multipliers`), a number a dev or a controller sets for the site with the reason for it in words.
+The ledger value is the office's own working figure: it is worked out after the Worth total (`ledgerValue` in `src/lib/materials/siteLedgerValue.ts`), no price and no shortfall reads the multiplier, and only the office roles read it.
+Since v2.9127 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
 
 ### Documents page tabs (v2.9037)
 
