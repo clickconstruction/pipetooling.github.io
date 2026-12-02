@@ -2599,6 +2599,7 @@ Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
 Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
+Since v2.9157 Pay run and Payments draw their headers into the same place by one rule (`payrollHeaderPlace` in `payrollHeaderLine.tsx`): Pay run its count and its presses, at the switch's height at a desk, and Payments its line of totals, each keeping its title for a screen reader, and Pay run keeping its own title and header for someone who has no switch.
 Sibling view: **Pay run**.
 
 ### Write someone up (Dashboard, v2.8160)
