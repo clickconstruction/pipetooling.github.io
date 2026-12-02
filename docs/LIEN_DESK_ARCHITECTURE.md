@@ -735,6 +735,9 @@ last_updated: 2026-12-02
 > **v2.9216 (the rest of the payment date, finding 811):** the tab's date is `releasePaymentDateShown`, the day a person typed or else the last payment's own day read from the job as it stands, so a payment recorded with the window up moves it.
 > `releasePaymentDayAsk` asks once about a date before the lien's filed day, and the three presses and the save wait for **Keep this date** (`data-lien-release-day-ask`, `data-lien-release-day-kept`).
 > The answer is held for one lien and one day by `releasePaymentDayKey` and is not saved on the row.
+> **v2.9219 (a saved release is corrected in place, finding 812's first half):** a saved release draws **The paper** (`data-lien-release-paper`), its payment date a value in place while `releaseCorrectable` holds, which is until the county's day is kept on the row.
+> The Keep reads the row fresh, refuses a row recorded or voided since (`releaseGone`) and writes `releasePaymentDatePatch` over the row's facts as they stand.
+> Once the county's day is kept the date is locked under the tag *the county’s record*.
 > **v2.9190 (a door names its lien, findings 808 and 813):** `pickReleaseTarget` takes a third value, the lien the door named, read after the lien the tab holds and before the rule.
 > The doors are a lien's row in Payoffs and a release's line on the day's run: each `onOpenRelease` hands the job and its `affidavitId`, `LienDeskPage` keeps it as `releaseLienId` on the window it opens, and `LienInstrumentsModal` hands it to `LienFilingTabs`.
 > The tab holds the lien it stands on: an effect writes the picked lien's id into `releaseTargetId`, so a release the county has just recorded no longer hands the tab to the job's other lien.

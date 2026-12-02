@@ -21,6 +21,8 @@ vi.mock('../../hooks/useBankChecks', () => ({
 }))
 
 const writes = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>, updates: [] as Array<{ patch: Record<string, unknown>; id: string }> }))
+/** The release row as the database holds it now, for the fresh read a correction makes first (v2.9219). */
+const reads = vi.hoisted(() => ({ fresh: null as Record<string, unknown> | null }))
 
 /** Who is on the tab. The office's assistant unless a test says otherwise. */
 const auth = vi.hoisted(() => ({ role: 'assistant' }))
@@ -43,6 +45,7 @@ vi.mock('../../lib/supabase', async () => {
         if (table !== 'job_lien_filings') return from(table)
         return {
           ...(from(table) as object),
+          select: (cols: string) => (cols === 'id, filed_at, voided_at, fields' ? { eq: () => ({ maybeSingle: () => Promise.resolve({ data: reads.fresh, error: null }) }) } : (from(table) as { select: (c: string) => unknown }).select(cols)),
           insert: (row: Record<string, unknown>) => {
             writes.inserts.push(row)
             return { select: () => ({ single: () => Promise.resolve({ data: { id: 'new-release' }, error: null }) }) }
@@ -65,6 +68,7 @@ afterEach(() => {
   auth.role = 'assistant'
   writes.inserts.length = 0
   writes.updates.length = 0
+  reads.fresh = null
   bank.checks = []
   bank.asked.length = 0
 })
@@ -460,6 +464,54 @@ describe('Release of record: the payment date is held before the print and the s
     fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
     await waitFor(() => expect(writes.inserts).toHaveLength(1))
     expect(writes.inserts[0]!.fields).toMatchObject({ releasesFilingId: 'a1', paymentDate: '2026-11-04' })
+  })
+
+  it('corrects a saved release’s payment date where it stands, from the row as it is now (v2.9219)', async () => {
+    // The row gained its instrument number in another window: the correction keeps it.
+    reads.fresh = { filed_at: null, voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', releaseInstrument: '2026-0431955' } }
+    const { onChanged } = draw({ job: paid(), filings: [lien() as never, release() as never] })
+    const paper = document.querySelector<HTMLElement>('[data-lien-release-paper]')!
+    expect(paper.dataset.lienReleasePaper).toBe('open')
+    expect(paper.textContent).toContain('November 20, 2026')
+    expect(paper.textContent).toContain('You can correct this date until the county records the release.')
+    fireEvent.click(screen.getByRole('button', { name: /Payment \/ satisfaction date/ }))
+    fireEvent.change(screen.getByLabelText(/Payment \/ satisfaction date/), { target: { value: '2026-11-19' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(writes.updates[0]).toEqual({ id: 'r1', patch: { fields: { releasesFilingId: 'a1', paymentDate: '2026-11-19', releaseInstrument: '2026-0431955' } } })
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+  })
+
+  it('asks once about a corrected date before the lien was filed: the first Keep says so, the second takes it', async () => {
+    reads.fresh = { filed_at: null, voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20' } }
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: /Payment \/ satisfaction date/ }))
+    fireEvent.change(screen.getByLabelText(/Payment \/ satisfaction date/), { target: { value: '2026-11-05' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('This date is before the lien was filed, Nov 9. Keep it if it is right.')).toBeTruthy()
+    expect(writes.updates).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(writes.updates[0]!.patch).toEqual({ fields: { releasesFilingId: 'a1', paymentDate: '2026-11-05' } })
+  })
+
+  it('writes nothing when the county recorded the release in the meantime, and says so', async () => {
+    reads.fresh = { filed_at: '2026-11-24', voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20' } }
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: /Payment \/ satisfaction date/ }))
+    fireEvent.change(screen.getByLabelText(/Payment \/ satisfaction date/), { target: { value: '2026-11-19' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('This release is no longer open to a change. Close the window and read the job again.')).toBeTruthy()
+    expect(writes.updates).toEqual([])
+  })
+
+  it('locks the date once the county’s day is kept: the paper is the county’s record', () => {
+    draw({ job: paid(), filings: [lien() as never, release({ filed_at: '2026-11-24' }) as never] })
+    const paper = document.querySelector<HTMLElement>('[data-lien-release-paper]')!
+    expect(paper.dataset.lienReleasePaper).toBe('county')
+    expect(paper.textContent).toContain('The county recorded this release. Its paper stays as it was saved.')
+    expect(paper.querySelector('[data-value="locked"]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Payment \/ satisfaction date/ })).toBeNull()
   })
 
   it('leaves a saved release’s print alone', () => {
