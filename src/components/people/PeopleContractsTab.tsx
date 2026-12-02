@@ -51,7 +51,7 @@ import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contra
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
 import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
-import { paperSignedDay } from '../../lib/contracts/signedRecordWords'
+import { paperSignedDay } from '../../lib/contracts/paperSignedDay'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'

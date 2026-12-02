@@ -20,12 +20,13 @@ import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
 import { paperForName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName, paperSaysLine } from '../../lib/contracts/paperParty'
+import { signedOnPaperSentence } from '../../lib/contracts/paperSignedDay'
 import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clauseSign'
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedOnPaperSentence, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
