@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · his word the same day that a build should look like its drawing, so each step is tied to its drawing · step 1's first half built 2026-12-02 (v2.9196): the three bands on the skim, the chip and the three lines · nothing else built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -13,7 +13,7 @@ summary: >
   permit into three bands with what fits, what is missing and what to watch for, lets one press
   pass the last band, has a robot research the first band before a person looks, and lets a
   person's answers correct the sheet. A person still gives every answer.
-next: Step 1. The three bands on the skim and on the Overview's Identify box, worked out from the rules the skim has today. No robot and no table.
+next: Step 1's second half. The three counts on the Overview's Identify box. Then step 2, the sheet.
 size: L as a train of six (S · M · S · L · M · M)
 blocker: Nothing for steps 1 to 3. Step 4, the research, needs the calls on which records a robot may read and how much it may spend.
 opinion: build — steps 1 to 3 use nothing the app does not hold today, and they give the office back the time it spends answering permits nobody would pursue
@@ -180,6 +180,17 @@ Smallest first. Each step is one pull request with its release note and its frag
 4. **The research note (L).** The timed job, its log, the note on the card. The builder's permits and plumbers and our own records first, since they are in the database already. The builder's website last, since it is the only part that reads outside.
 5. **The answers teach the sheet (M).** The count of disagreements and the offered change.
 6. **The call sheet (M).** On a pursued permit, and on the calling deck's card.
+
+## Left to do
+
+Kept current by whoever builds. Read this first.
+
+- **Step 1, the skim: built** (v2.9196, 2026-12-02). `permitBand.ts`, the three presses over the deck, the chip and the three lines. The live look is owed.
+- **Step 1, the Overview: not built.** The Identify box counts with two reads a city and never reads a permit's row. Three counts there need the waiting rows of all five cities, so it is its own pull request.
+- **Step 2, the sheet: not built.** Calls 1 and 6 are answered. A migration, alone, before its client.
+- **Step 3: waits on call 3.** Steps 4 and 6 wait on calls 4, 5 and 7. Step 5 needs step 2's record of changes.
+- **Two of the sheet's lines read nothing yet.** *The plumber* needs which plumbers a builder uses, which a skim row does not hold. *A payer the Collect desk reads as doubtful* needs a read the skim does not make. Whoever builds step 2 or step 4 gives each its read.
+- **Call 2, the bands' names, has a pick and no answer.** Step 1 is built on the pick. The names are three words in `BAND_WORDS`.
 
 ## How we will know
 
