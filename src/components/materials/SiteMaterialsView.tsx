@@ -17,6 +17,8 @@ import SitePeopleView from './SitePeopleView'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePartTies } from '../../hooks/usePartTies'
+import { useSiteMultiplier } from '../../hooks/useSiteMultiplier'
+import SiteLedgerValueTile from './SiteLedgerValueTile'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { recoveryFailureFromError } from '../../lib/offlineRecoveryState'
 import { TIES_NOT_LOADED_WORDS } from '../../lib/materials/onSiteReadFailed'
@@ -61,6 +63,8 @@ type Props = {
   canTie?: boolean
   /** Who an answer is recorded under. */
   byName?: string
+  /** The viewer may set the site's ledger value multiplier (v2.9127): a dev or a controller. Everyone else who reads the money reads the tile and changes nothing. */
+  canSetLedgerValue?: boolean
   /** The viewer reads the site's presses by person: the office's roles, never a crew's. */
   canSeePeople?: boolean
   /** The viewer answers presses on the By person look: a dev. */
@@ -113,7 +117,7 @@ function Tile({ label, big, small, tone, on, onPress }: { label: string; big: Re
   )
 }
 
-export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backLabel, boxHref, developmentHref, loading, canTie = false, byName = '', canSeePeople = false, canAnswerPresses = false, searchBook = searchBookParts }: Props) {
+export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backLabel, boxHref, developmentHref, loading, canTie = false, byName = '', canSeePeople = false, canAnswerPresses = false, canSetLedgerValue = false, searchBook = searchBookParts }: Props) {
   const now = new Date()
   /** By part or by place, as the device remembers it; By person is the office's and is never remembered. */
   const [view, setView] = useState<SiteView | 'person'>(() => readSiteView())
@@ -170,6 +174,8 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
     if (ties.available) setScopeTies(scope, ties.ties)
   }, [scope, ties.available, ties.ties])
   const worth = showMoney ? siteWorth(rows, priceFor, (r) => isLeftOut(r, sitePrices)) : null
+  // The ledger value (v2.9127): Worth times the site's multiplier. Read only for the readers Worth is drawn for.
+  const multiplier = useSiteMultiplier(showMoney ? scope : null)
   const today = todayYmdInAppTz()
   // Same part? is asked of the roles that may answer, and only once the answers so far were read.
   const asks = canTie && ties.available ? samePartAsks(rows, ties.ties, sameWordsKey) : []
@@ -346,6 +352,7 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
             }}
           />
         ) : null}
+        {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} /> : null}
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
