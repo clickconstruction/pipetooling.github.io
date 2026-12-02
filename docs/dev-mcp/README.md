@@ -30,6 +30,8 @@ Settings → Your account → **Dev MCP keys** → *Issue a key* (deep link `/se
 
 ## The verbs
 
+Since v2.9225 / 0.140.0 (punch list #478, step 2) `tools/list` says each verb's kind: `annotations.readOnlyHint` is true for a read alone, and `_meta.kind` is `read`, `plan` or `write`. A plan is a dry run, a write is an apply, the one revert, the one drop and the mint of a twin's setup code. A new verb is marked in `_shared/devMcpVerbKinds.ts`, or its test fails.
+
 | Verb | What it does |
 |---|---|
 | `whoami` | Who the key reads as, and the door's limits, in a short reply (v2.9220 / 0.138.0, punch list #484): the write verbs and the tables never read are counted. `detail: true` names each of them and gives the write rule whole. |
