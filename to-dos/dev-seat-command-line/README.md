@@ -260,7 +260,7 @@ Every transcript of this account's threads on this repo from the last three week
      in the transcript and the shell's history.
    - The argument parser and the one-line summary are pure functions with tests.
    - `docs/dev-mcp/README.md` gains a section for it.
-4. **Plans. (S) Built, behind step 3.** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
+4. **Plans. (S) Built, v2.9237, behind step 3.** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
    file. An apply through the connector takes that hash as it does today.
 5. **Writes, behind a walk. (S) Not built: it waits on the owner.** `seat write <plan file>`. Before it merges, a walk in the app
    proves the ask rule on a plain line, a chained line and a piped line, with ZZ Test rows. If one
