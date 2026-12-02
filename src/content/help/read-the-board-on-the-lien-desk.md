@@ -183,6 +183,8 @@ A row in **Waiting on its notice** says where the notice stands in a sentence. I
 
 Point at a bin's name on a row to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with nothing else to say keeps the name for that. A row with no bin, like a retainage notice, keeps its dots.
 
+On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
+
 A heading carries the day when every row under it shares that day. Then no row repeats it. A row with another day says its own.
 
 ## Get it right, the first step of the run
