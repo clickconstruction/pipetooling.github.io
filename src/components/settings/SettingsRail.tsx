@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
-import { SETTINGS_ZONE_LABELS, SETTINGS_ZONE_ORDER, type SettingsGroupDef } from '../../lib/settingsGroups'
+import { settingsRailZones, type SettingsGroupDef } from '../../lib/settingsGroups'
+import { SettingsSectionPick } from './SettingsSectionPick'
 
 /**
  * The Settings rail (v2.3539): the page's groups as one vertical list beside the setting —
  * search on top, the doors row (Job Parts Tally / View as… / Punch list, v2.4041 · v2.4061), the last tabs opened as chips, the four zones as short headings, and a plain
- * note when the role hides tabs. On a phone the same list is a select. The items keep
+ * note when the role hides tabs. Under 900 px the same list is one press that opens a sheet
+ * (`SettingsSectionPick.tsx`; it was the browser's own select until 2026-12-02). The wide rail's items keep
  * `role="tab"` and their labels, so the smoke suite finds them unchanged.
  */
 
@@ -48,24 +50,7 @@ export function SettingsRail(props: {
         {props.search}
         {props.doors}
         {recent}
-        <label className="settingsRailSelectWrap">
-          <span className="settingsRailSelectLabel">Section</span>
-          <select className="settingsRailSelect" value={activeId} onChange={(e) => props.onSelect(e.target.value)} aria-label="Settings section">
-            {SETTINGS_ZONE_ORDER.map((zone) => {
-              const zoneGroups = groups.filter((g) => g.zone === zone)
-              if (zoneGroups.length === 0) return null
-              return (
-                <optgroup key={zone} label={SETTINGS_ZONE_LABELS[zone]}>
-                  {zoneGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.label}
-                    </option>
-                  ))}
-                </optgroup>
-              )
-            })}
-          </select>
-        </label>
+        <SettingsSectionPick groups={groups} activeId={activeId} onSelect={props.onSelect} />
         {props.hiddenNote ? <p className="settingsRailNote">{props.hiddenNote}</p> : null}
         <div className="settingsRailFooter">{props.footer}</div>
       </nav>
@@ -80,30 +65,26 @@ export function SettingsRail(props: {
       {props.search}
       {props.doors}
       {recent}
-      {SETTINGS_ZONE_ORDER.map((zone) => {
-        const zoneGroups = groups.filter((g) => g.zone === zone)
-        if (zoneGroups.length === 0) return null
-        return (
-          <div key={zone} className="settingsRailZone">
-            <div className="settingsRailZoneLabel">{SETTINGS_ZONE_LABELS[zone]}</div>
-            <div role="tablist" aria-label={SETTINGS_ZONE_LABELS[zone]} aria-orientation="vertical" className="settingsRailList">
-              {zoneGroups.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeId === g.id}
-                  className={`settingsRailItem${activeId === g.id ? ' settingsRailItem--on' : ''}`}
-                  onClick={() => props.onSelect(g.id)}
-                  title={g.pagesHint}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
+      {settingsRailZones(groups).map((z) => (
+        <div key={z.zone} className="settingsRailZone">
+          <div className="settingsRailZoneLabel">{z.label}</div>
+          <div role="tablist" aria-label={z.label} aria-orientation="vertical" className="settingsRailList">
+            {z.groups.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="tab"
+                aria-selected={activeId === g.id}
+                className={`settingsRailItem${activeId === g.id ? ' settingsRailItem--on' : ''}`}
+                onClick={() => props.onSelect(g.id)}
+                title={g.pagesHint}
+              >
+                {g.label}
+              </button>
+            ))}
           </div>
-        )
-      })}
+        </div>
+      ))}
       {props.hiddenNote ? <p className="settingsRailNote">{props.hiddenNote}</p> : null}
       <div className="settingsRailFooter">{props.footer}</div>
     </nav>

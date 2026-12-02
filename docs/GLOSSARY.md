@@ -2599,6 +2599,8 @@ Since v2.9149 (punch list #467) the sentence *Counting pay from* stands over the
 Since v2.9150 **Print ledger…** stands over *Show as a statement* and opens the picked person's printed ledger (see *Pay ledger (printed)*).
 Deep-link `?view=ledger&person=<name>` (the key kept its old name).
 Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
+Since v2.9164 (punch list #470, the owner's yes of 2026-12-02) the roster keeps archived people apart: the list is headed *Working here* and its two totals and four chips count that set alone, and the archived stand under an *Archived users* fold with their own count and totals, shut by default and remembered on the device, opened by a search or a link that lands inside.
+The roster's two sets of totals are `working` and `archived` on `buildPeopleLedgerRoster`, and the rule for who is archived (id first, as on Offsets) and the fold's state are in `people/payLedgerArchived`.
 Since v2.9157 Pay run and Payments draw their headers into the same place by one rule (`payrollHeaderPlace` in `payrollHeaderLine.tsx`): Pay run its count and its presses, at the switch's height at a desk, and Payments its line of totals, each keeping its title for a screen reader, and Pay run keeping its own title and header for someone who has no switch.
 Sibling view: **Pay run**.
 
@@ -4482,6 +4484,16 @@ It is closed until pressed and reads the day when it opens, it shows for the rol
 A salaried estimator, who has no clock out, keeps the day's list there.
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+
+### Break (the clock bar's press)
+One press on the Dashboard clock bar that stops a person's time, and **Back to work**, the press that starts it again (punch list #473, `to-dos/clock-break/`).
+A break is a clock out and a clock in with no window between them: Break ends the open session on its own job or bid, and Back to work starts the next one there with the same plan.
+The time between is off the clock, so it is not paid, and nothing new is stored on the server.
+The device that pressed Break remembers the break and draws **On a break** until a session opens or the company's day turns.
+Break is drawn wherever Clock Out is, so a salaried person has none.
+The card check, the review and the day's bids come once, at the Clock Out that ends the day.
+
+**Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
@@ -7395,6 +7407,7 @@ Since v2.9080 (punch list #459) both forms offer **Add a blank** under the box, 
 Since v2.9103 (finding 730) Escape with the **Add a blank** list open shuts the list alone and leaves the form and its window, in the library and in the Contract Book opened by itself (`ADD_A_BLANK_OPEN_MARK`, `addABlankListIsOpen`).
 Since v2.9135 (finding 754) the list is brought into view with the least scroll each time it opens (`ADD_A_BLANK_IN_VIEW`).
 Since v2.9139 (finding 755) the library and the Contract Book opened by itself ask **Close without saving?** before Escape or **Close** drops a form whose boxes changed, with **Keep editing** and **Close without saving**, and the form's own **Cancel** asks nothing (`libraryFormUnsaved` in [`libraryUnsaved.ts`](../src/lib/contracts/libraryUnsaved.ts), `useLibraryCloseAsk` in [`LibraryCloseAsk.tsx`](../src/components/contracts/LibraryCloseAsk.tsx)).
+Since v2.9169 (finding 757) the same ask stands before a press that replaces a changed form, another tab of the library, **Edit** or **Make a copy** on another row and **Add Contract**, and **Close without saving** then does what the press was for (`askBefore` of `useLibraryCloseAsk`, `beforeReplacing` in `ContractBookModal.tsx`).
 Since v2.8911 (punch list #453) **Upload a document**, beside those two, takes a PDF or a photo of a page, turns away a file it cannot mark with what to do next, keeps the file as a draft form and opens the Form Studio's editor on it in place ([`UploadDocument.tsx`](../src/components/documents/UploadDocument.tsx) over [`uploadFile.ts`](../src/lib/documents/uploadFile.ts)).
 Since v2.8925 that window is four steps on a strip, *Upload · Mark the places · Check · Send*: **Check it** reads the marking back and holds a document with nothing marked for the other side (`documentCheck` in [`uploadedDocument.ts`](../src/lib/documents/uploadedDocument.ts)), **See it as they will** draws the signer's page with nothing sent, and **Keep it and send…** keeps the document in the packet *Uploaded documents* and starts **Send a paper** on its name.
 Since v2.8929 **Documents you uploaded** stands over the ledger: one line a document with its pages, its places and its day, a chip for where it stands (*Draft*, *Ready to send*, *Out with 2*, *Signed by 3*), and **Open**, **Send to…** and, on a draft nobody was sent, **Delete…** ([`UploadedDocumentsList.tsx`](../src/components/documents/UploadedDocumentsList.tsx) over `uploadedLines`).

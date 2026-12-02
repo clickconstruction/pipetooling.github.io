@@ -8,9 +8,9 @@
 import { useState, type CSSProperties } from 'react'
 import { ChangeableValue, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { Money } from '../Money'
-import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
+import { calendarYmdInAppTzFromIso, formatWorkDateYmdFriendly } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { ledgerValue, ledgerValueNote, multiplierCheck, multiplierText, whyCheck, MULTIPLIER_MAX, MULTIPLIER_MIN } from '../../lib/materials/siteLedgerValue'
+import { ledgerValue, ledgerValueNote, ledgerValueReading, multiplierCheck, multiplierText, whyCheck, MULTIPLIER_MAX, MULTIPLIER_MIN, READING_BIG } from '../../lib/materials/siteLedgerValue'
 import type { SiteMultiplierState } from '../../hooks/useSiteMultiplier'
 
 // The glance row's tile, as `SiteMaterialsView` draws its own.
@@ -18,7 +18,8 @@ const tile: CSSProperties = { background: 'var(--surface)', borderWidth: 1, bord
 const key: CSSProperties = { fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const big: CSSProperties = { fontSize: '1.15rem', fontWeight: 800, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }
 const small: CSSProperties = { fontSize: '0.75rem', color: 'var(--text-muted)' }
-const press: CSSProperties = { background: 'none', border: 'none', padding: 0, color: 'var(--text-link)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }
+// A text press of the tile, as tall as the multiplier's own press (finding 801: Undo stood 15 px beside its 20). On a phone the screen's pad gives it a thumb's reach.
+const press: CSSProperties = { background: 'none', border: 'none', padding: 0, minHeight: 20, lineHeight: '20px', color: 'var(--text-link)', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }
 
 type Props = {
   /** The Worth tile's own figure and cover: the money of the lines that have a price, and how many have one. */
@@ -28,13 +29,17 @@ type Props = {
   canSet: boolean
   /** Who an answer is recorded under. */
   byName: string
+  /** The site's boxes are still being read, so Worth has no line to count yet (finding 800). */
+  reading?: boolean
 }
 
-export default function SiteLedgerValueTile({ worth, state, canSet, byName }: Props) {
+export default function SiteLedgerValueTile({ worth, state, canSet, byName, reading: boxesReading = false }: Props) {
   const [undoError, setUndoError] = useState<string | null>(null)
   const [undoing, setUndoing] = useState(false)
   const cur = state.current
-  const value = cur && worth.pricedLines > 0 ? ledgerValue(worth.known, cur.multiplier) : null
+  // Still reading the boxes or the multiplier: the tile says so, and never *Not set* or a site with no price.
+  const reading = state.failed ? null : ledgerValueReading({ boxesReading, multiplierRead: state.available })
+  const value = !reading && cur && worth.pricedLines > 0 ? ledgerValue(worth.known, cur.multiplier) : null
 
   if (state.failed) {
     return (
@@ -70,36 +75,38 @@ export default function SiteLedgerValueTile({ worth, state, canSet, byName }: Pr
   return (
     <div style={tile} data-testid="site-ledger-value">
       <span style={key}>Ledger value</span>
-      <span style={big}>{value == null ? <WorkedOutValue>Not set</WorkedOutValue> : <Money amount={value} data-testid="site-ledger-value-amount" />}</span>
-      <span style={small}>
-        Worth ×{' '}
-        <ChangeableValue
-          text={cur ? multiplierText(cur.multiplier) : 'not set'}
-          label="the multiplier for this site"
-          type="number"
-          value={cur ? multiplierText(cur.multiplier) : ''}
-          min={String(MULTIPLIER_MIN)}
-          max={String(MULTIPLIER_MAX)}
-          check={multiplierCheck}
-          reason={{ label: 'Why this number', required: true }}
-          hint="Worth times this is the ledger value."
-          onKeep={keep}
-          locked={canSet ? undefined : { tag: 'dev or controller', why: 'A dev or a controller sets the multiplier for this site.' }}
-          off={!state.available}
-        />
-      </span>
-      <span style={small}>{ledgerValueNote({ hasMultiplier: Boolean(cur), pricedLines: worth.pricedLines, canSet, why: cur?.why ?? '' })}</span>
+      <span style={big} aria-busy={reading ? true : undefined}>{reading ? <span style={{ color: 'var(--text-muted)' }}>{READING_BIG}</span> : value == null ? <WorkedOutValue>Not set</WorkedOutValue> : <Money amount={value} data-testid="site-ledger-value-amount" />}</span>
+      {reading === 'multiplier' ? null : (
+        <span style={small}>
+          Worth ×{' '}
+          <ChangeableValue
+            text={cur ? multiplierText(cur.multiplier) : 'not set'}
+            label="the multiplier for this site"
+            type="number"
+            value={cur ? multiplierText(cur.multiplier) : ''}
+            min={String(MULTIPLIER_MIN)}
+            max={String(MULTIPLIER_MAX)}
+            check={multiplierCheck}
+            reason={{ label: 'Why this number', required: true }}
+            hint="Worth times this is the ledger value."
+            onKeep={keep}
+            locked={canSet ? undefined : { tag: 'dev or controller', why: 'A dev or a controller sets the multiplier for this site.' }}
+            off={!state.available}
+          />
+        </span>
+      )}
+      <span style={small}>{ledgerValueNote({ hasMultiplier: Boolean(cur), pricedLines: worth.pricedLines, canSet, why: cur?.why ?? '', reading })}</span>
       {cur ? (
         <span style={small}>
-          Set by {cur.byName || 'someone'}, {formatWorkDateYmdMonthDayShort(calendarYmdInAppTzFromIso(cur.at))}. The office reads this figure and no one else.
-          {canSet ? (
-            <>
-              {' '}
-              <button type="button" style={press} onClick={() => (undoing ? undefined : void undo())} aria-busy={undoing} title="Takes this multiplier off. The one set before it, if any, stands again.">
-                Undo
-              </button>
-            </>
-          ) : null}
+          Set by {cur.byName || 'someone'}, {formatWorkDateYmdFriendly(calendarYmdInAppTzFromIso(cur.at))}. The office reads this figure and no one else.
+        </span>
+      ) : null}
+      {cur && canSet ? (
+        // Undo on a line of its own (finding 801): as tall as the multiplier's press, and its pad on a phone clear of that press.
+        <span style={small}>
+          <button type="button" style={press} onClick={() => (undoing ? undefined : void undo())} aria-busy={undoing} title="Takes this multiplier off. The one set before it, if any, stands again.">
+            Undo
+          </button>
         </span>
       ) : null}
       {undoError ? <span style={{ ...small, color: 'var(--text-red-700)' }}>{undoError}</span> : null}

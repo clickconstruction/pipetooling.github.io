@@ -597,6 +597,22 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     for (const c of chips) expect(`${c.textContent}: ${c.style.minHeight}`).toMatch(/: 44px$/)
   })
 
+  it('the Contract library link under the papers stands 44 px on a phone, and as its words at a desk (finding 775: 15 px)', async () => {
+    const link = async () => {
+      renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Send a paper' })
+      return within(dialog).getByRole('button', { name: 'Contract library' })
+    }
+    const desk = await link()
+    expect(desk.style.minHeight).toBe('')
+    cleanup()
+    stubPhoneWidth(true)
+    const phone = await link()
+    expect(phone.style.minHeight).toBe('44px')
+    expect(phone.style.display).toBe('inline-flex')
+  })
+
   it('Who is it with? opens with the cursor in its find box at a desk, and out of it on a phone, so the keyboard stays down (finding 637)', async () => {
     const desk = await openPicker()
     expect(document.activeElement).toBe(within(desk).getByLabelText('Find a person or a company'))

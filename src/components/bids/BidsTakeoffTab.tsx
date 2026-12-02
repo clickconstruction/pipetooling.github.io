@@ -398,6 +398,8 @@ export function BidsTakeoffTab({
   const [editTemplateModalOpen, setEditTemplateModalOpen] = useState(false)
   const [editTemplateModalId, setEditTemplateModalId] = useState<string | null>(null)
   const [editTemplateModalName, setEditTemplateModalName] = useState<string | null>(null)
+  // The bundle line Edit Assembly was opened from, with its fixture's name (punch list #474). Null from any other door.
+  const [editTemplateLine, setEditTemplateLine] = useState<{ lineId: string; fixture: string } | null>(null)
   const [editTemplateNewItemPartId, setEditTemplateNewItemPartId] = useState('')
 
 
@@ -875,7 +877,9 @@ export function BidsTakeoffTab({
 
   // Edit Template Modal Functions (open pointer stays here; the reset + item/
   // price loads moved into TakeoffAssemblyAuthoringModals' open-edge effect)
-  function openEditTemplateModal(templateId: string, templateName: string) {
+  function openEditTemplateModal(templateId: string, templateName: string, lineId?: string) {
+    const line = lineId ? takeoffRoughPartLines.find((l) => l.id === lineId) : undefined
+    setEditTemplateLine(line ? { lineId: line.id, fixture: takeoffCountRows.find((r) => r.id === line.countRowId)?.fixture ?? '' } : null)
     setEditTemplateModalId(templateId)
     setEditTemplateModalName(templateName)
     setEditTemplateNewItemPartId('')
@@ -1214,6 +1218,11 @@ export function BidsTakeoffTab({
     updateTakeoffRoughPartLine(lineId, { unitPrice: Math.max(0, Number(price) || 0), sourceMaterialPartPriceId: null })
     setBundleBreakdownModal(null)
     showToast(`Applied ${supplyHouseName} bundle price ($${(Number(price) || 0).toFixed(2)}).`, 'success')
+  }
+
+  /** Edit Assembly's radio (punch list #474): the breakdown's own write of a line's price, with the window left open and its own line of words as the answer. */
+  function putBundlePriceOnLine(lineId: string, price: number) {
+    updateTakeoffRoughPartLine(lineId, { unitPrice: Math.max(0, Number(price) || 0), sourceMaterialPartPriceId: null })
   }
 
   /** v2.1638: the Prices modal's "Use" button — pin a supply house's catalog price on a part line (bid override; sticks even when it isn't the lowest). */
@@ -2116,6 +2125,8 @@ export function BidsTakeoffTab({
         setEditTemplateModalName={setEditTemplateModalName}
         editTemplateNewItemPartId={editTemplateNewItemPartId}
         setEditTemplateNewItemPartId={setEditTemplateNewItemPartId}
+        editTemplateLine={editTemplateLine}
+        putBundlePriceOnLine={putBundlePriceOnLine}
       />
 
       {/* Bundle breakdown modal (parts-vs-bundle comparison for a rough Assembly line) */}
