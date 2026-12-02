@@ -4465,8 +4465,10 @@ The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&b
 **At work** is a press, a key or a scroll in the last five minutes, so a tab left in front on a second screen stops counting.
 The **kept list** is the list as the person left it at clock out, in `bid_day_entries`: each bid kept or taken off, read by the app or added by the person.
 A size on the list is rough and is never a figure to bill by.
+Since v2.9153 `lib/clock/bidDayLabels.ts` turns a day's kept rows and its clock sessions into a session's **labels** (*changed*, *opened* or *added*, each with what was done), one sentence and a bar, for punch list #469 (`to-dos/bids-on-my-time/`).
+No screen draws the labels yet.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay` · guide `/help/clock-out-with-the-bids-of-the-day`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay` · guide `/help/clock-out-with-the-bids-of-the-day`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
