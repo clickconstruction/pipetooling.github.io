@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bids: a robot bids beside you, and you see its work by checking it (mock-up)</title>
+<style>
+/* A robot bids beside the estimator. Every job, GC, fixture, count and amount is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+h3{margin:0 0 4px;font-size:15px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:10px}
+.btn{border:0;border-radius:7px;background:#2563eb;color:#fff;font-weight:600;font-size:13px;padding:6px 12px;font-family:inherit;cursor:pointer}
+.btn.o{background:#fff;color:#374151;border:1px solid #d1d5db}
+.btn.v{background:#6d28d9}
+.btn:disabled{background:#e5e7eb;color:#6b7280;cursor:default}
+.chip{display:inline-block;padding:0 8px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:19px;white-space:nowrap}
+.cg{background:#dcfce7;color:#166534}.ca{background:#fef3c7;color:#92400e}.cq{background:#f3f4f6;color:#4b5563}.cr{background:#fee2e2;color:#b91c1c}.cv{background:#ede9fe;color:#5b21b6}
+.wrap{overflow-x:auto}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.rules .wh b{display:block}
+/* the strip of steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;min-width:900px}
+.st{border:1px solid #e5e7eb;border-radius:9px;background:#fff;padding:8px 10px}
+.st.on{outline:2px solid #2563eb;outline-offset:1px}
+.st b{display:block;font-size:14px}
+.st .me{font-size:12px;color:#374151;margin-top:2px}
+.st .rb{font-size:12px;margin-top:5px;padding-top:5px;border-top:1px dashed #e5e7eb;color:#5b21b6}
+.st .rb.lock{color:#6b7280}
+/* the two lanes */
+.lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:10px}
+@media (max-width:760px){.lanes{grid-template-columns:1fr}}
+.lane h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lane.rob{border:2px solid #c4b5fd;background:#faf5ff}
+.locked{border:2px dashed #c4b5fd;border-radius:10px;padding:18px 14px;text-align:center;background:#fff}
+.locked b{display:block;font-size:16px;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-top:1px solid #eef0f2;vertical-align:middle}
+thead th{border-top:0;font-size:11.5px;color:#374151}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.ans{display:flex;gap:4px;flex-wrap:wrap}
+.ans button{font:inherit;font-size:12px;border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
+.ans button.on{background:#6d28d9;border-color:#6d28d9;color:#fff;font-weight:600}
+.ans input{width:54px;font:inherit;font-size:12px;font-weight:600;padding:2px 5px;border:2px solid #6d28d9;border-radius:6px}
+tr.done td{background:#faf5ff}
+.prog{height:8px;border-radius:4px;background:#ede9fe;overflow:hidden;margin:8px 0 2px}
+.prog i{display:block;height:100%;background:#6d28d9}
+.learn{border-left:3px solid #6d28d9;padding:4px 10px;margin:6px 0;background:#fff;border-radius:0 6px 6px 0;font-size:13px}
+.score{display:grid;grid-template-columns:120px minmax(0,1fr) 150px;gap:6px 10px;align-items:center;font-size:13px}
+.score .t{height:12px;border-radius:4px;background:#eef0f2;overflow:hidden}
+.score .t i{display:block;height:100%;background:#6d28d9}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:700px){.pick{grid-template-columns:1fr}}
+.pick button{font:inherit;text-align:left;border:1px solid #d1d5db;background:#fff;border-radius:9px;padding:9px 11px;cursor:pointer}
+.pick button b{display:block;font-size:14px}
+.pick button span{font-size:12.5px;color:#374151}
+.pick button.on{border:2px solid #6d28d9;background:#faf5ff}
+.meet{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:10px}
+.tagk{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5b21b6;margin-bottom:2px}
+.mini{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa;margin:6px 0}
+.opt{border:1px solid #d1d5db;border-radius:6px;padding:3px 8px;font-size:12.5px;margin-top:4px;background:#fff}
+.opt.on{border:2px solid #6d28d9;background:#faf5ff}
+.rbic{position:relative;font-size:18px}
+.rbic i{position:absolute;top:-6px;right:-9px;background:#6d28d9;color:#fff;border-radius:999px;font-size:10px;font-style:normal;font-weight:700;padding:0 5px;line-height:15px}
+.roll{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.roll .wh b{display:block}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Bids: a robot bids beside you, and you see its work by checking it</h1>
+<p class="mu">Punch list #468. Every job, GC, fixture, count and amount on this page is made up.</p>
+
+<h2>1 · Today</h2>
+<p>A robot bids every job by itself, on its own copy, start to finish. The estimator sees its work in three pieces, and two of them come at the end.</p>
+<div class="two">
+  <div class="wh"><h3>Early: the plans</h3><p class="sm">The robot's reading of the set shows in the Plans panel as soon as it has read it.</p></div>
+  <div class="wh"><h3>At the seal: the fixtures</h3><p class="sm">Once the robot's whole bid is done and sealed, a window on Counts offers the fixtures it found. She takes what she likes and sets the rest aside. Nothing asks her to answer every row.</p></div>
+  <div class="wh"><h3>At the send: the number</h3><p class="sm">The robot's price opens only after her own bid has a value and has gone out.</p></div>
+  <div class="wh"><h3>Afterwards: the Audits tab</h3><p class="sm">One card a robot bid, with its questions and a box for notes by section. A whole draft, read after the fact, answered in words. Many wait there unread.</p></div>
+</div>
+
+<h2>2 · The pick: beside you, a step at a time</h2>
+<div class="rules">
+  <div class="wh"><b>1 · Sealed before it is shown</b><span class="sm">The robot's step is kept as it was the moment before a person looks. The score is of that.</span></div>
+  <div class="wh"><b>2 · You see it by checking it</b><span class="sm">Each line gets an answer. When every line has one, the robot's step is yours to read and to use.</span></div>
+  <div class="wh"><b>3 · The robot goes on from your corrections</b><span class="sm">Its next step starts from the checked one, so a wrong count is not priced.</span></div>
+  <div class="wh"><b>4 · Your bid stays yours</b><span class="sm">Nothing of the robot's reaches your bid unless you press for it.</span></div>
+  <div class="wh"><b>5 · Every fix teaches</b><span class="sm">A fix is a fact the robot keeps. The same fix three times becomes one question for a rule.</span></div>
+</div>
+
+<h3 style="margin-top:18px">The estimator chooses, on each bid</h3>
+<div class="note"><b>Press one of the three.</b> The first two are new. The third is the press the robot's status sheet has today.</div>
+<div class="wh">
+  <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0">Ridgeway medical office</h3><span class="sm mu">due Thursday</span></div>
+  <div class="pick" id="pick"></div>
+  <p class="sm" id="picksay" style="margin:8px 0 0"></p>
+</div>
+
+<h3 style="margin-top:18px">A bid's steps, with the robot under each</h3>
+<div class="wrap"><div class="steps" id="steps"></div></div>
+
+<h3 style="margin-top:18px">The Counts step, open</h3>
+<p class="sm mu">The window is the one Counts has today. Two things change: it opens when the robot has found the fixtures, not when its whole bid is sealed, and it opens by answering every row.</p>
+<div class="note"><b>Press <i>Check the robot's fixtures</i>, then answer each line.</b> A wrong count takes the right number. A line that is not ours is set aside with its reason, in the words the app uses today: by others, existing, alternate, not sure. When every line has an answer, the robot's side opens.</div>
+<div class="lanes">
+  <div class="wh lane">
+    <h3>Your counts <span class="chip cq">9 lines so far</span></h3>
+    <table><thead><tr><th>Fixture</th><th style="text-align:right">Count</th></tr></thead><tbody>
+    <tr><td>Water closet, floor mount</td><td class="num">14</td></tr>
+    <tr><td>Lavatory, wall hung</td><td class="num">12</td></tr>
+    <tr><td>Floor drain, 3 inch</td><td class="num">9</td></tr>
+    <tr><td>Mop sink</td><td class="num">2</td></tr>
+    <tr><td class="mu">5 more lines</td><td></td></tr>
+    </tbody></table>
+    <p class="sm mu" style="margin-top:8px">Your own work, as it is today. The robot never reads it.</p>
+  </div>
+  <div class="wh lane rob" id="rob"></div>
+</div>
+
+<h2>3 · What a fix does</h2>
+<p>Today a note is words the robot reads later. A fix here is a fact with a place on the plan, so it is kept without anyone writing a sentence.</p>
+<div class="wh">
+  <div class="learn"><b>Learned, on this bid.</b> Floor drain, 3 inch: 9, not 11. Two were in the mechanical room, which is by others on this job.</div>
+  <div class="learn"><b>Learned, on this bid.</b> Hose bibb: one missed on the east wall.</div>
+  <div class="learn"><b>Asked once, as a rule.</b> You have set kitchen equipment hookups aside as <i>by others</i> on 3 bids. <span class="btn v" style="padding:2px 9px;font-size:12px">Make it a rule</span> <span class="btn o" style="padding:2px 9px;font-size:12px">Only these jobs</span></div>
+</div>
+
+<h2>4 · What happens to the score</h2>
+<p>Today one number is scored: the robot's price against ours, with the robot blind to the end. A bid done side by side cannot give that number. It gives a truer one a step: what the robot had before a person looked.</p>
+<div class="wh">
+  <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">Another bid: Northgate clinic</h3><span class="chip cv">Bid side by side</span><span class="sm mu">each step sealed before it was checked</span></div>
+  <div class="score">
+    <div>Counts</div><div class="t"><i style="width:87%"></i></div><div class="sm">27 of 31 lines right</div>
+    <div>Takeoff</div><div class="t"><i style="width:92%"></i></div><div class="sm">within 8% on footage</div>
+    <div>Labor</div><div class="t"><i style="width:78%"></i></div><div class="sm">22% under on hours</div>
+    <div>Pricing</div><div class="t"><i style="width:94%"></i></div><div class="sm">within 6% on material</div>
+  </div>
+  <p class="sm mu" style="margin-top:8px">A bid the robot ran blind to the end still scores as it does today, and the two kinds are never mixed in one average.</p>
+</div>
+
+<h2>5 · Where she meets it, and how it is offered</h2>
+<p>No new page and no new tab. It shows in the five places a robot already shows on a bid today, and each one says the same offer in the same words.</p>
+<div class="meet">
+  <div class="wh">
+    <span class="tagk">1 · When a bid is made</span>
+    <h3>The bid's form</h3>
+    <div class="mini">
+      <div class="sm mu">Robots on this bid</div>
+      <div class="opt on"><b>Beside me</b> · I see each step by checking it</div>
+      <div class="opt"><b>Blind</b> · the robot bids alone</div>
+      <div class="opt"><b>Leave this one to me</b></div>
+    </div>
+    <p class="sm mu">Where the tick <i>Don't let robots shadow this bid</i> is today.</p>
+  </div>
+  <div class="wh">
+    <span class="tagk">2 · On the Bid Board</span>
+    <h3>The card's robot mark</h3>
+    <div class="mini">
+      <div style="display:flex;gap:8px;align-items:center"><b>Ridgeway medical office</b><span class="sm mu">due Thu</span><span style="margin-left:auto" class="rbic">🤖<i>1</i></span></div>
+      <div class="sm mu" style="margin-top:4px">The mark carries a count when a step waits on her check.</div>
+    </div>
+    <p class="sm mu">A press opens the robot's sheet, as it does today.</p>
+  </div>
+  <div class="wh">
+    <span class="tagk">3 · The robot's sheet</span>
+    <h3>Robot on Ridgeway medical office</h3>
+    <div class="mini">
+      <div class="sm">Fixtures found at 9:14. <b>8 rows.</b></div>
+      <div style="margin-top:6px"><span class="btn v" style="font-size:12px;padding:4px 10px">Check the robot's fixtures</span> <span class="sm mu">about 3 minutes</span></div>
+      <div class="sm mu" style="margin-top:8px">Beside me · <u>Change</u></div>
+    </div>
+    <p class="sm mu">The choice of three sits where <i>Leave this one to me</i> is today.</p>
+  </div>
+  <div class="wh">
+    <span class="tagk">4 · On the Dashboard</span>
+    <h3>Needs you</h3>
+    <div class="mini">
+      <div class="sm">The robot found <b>8</b> fixtures on <b>Ridgeway medical office</b>. Check them to see them.</div>
+      <div style="margin-top:6px"><span class="btn o" style="font-size:12px;padding:3px 10px">Check them ›</span></div>
+    </div>
+    <p class="sm mu">One line a step that is ready. It goes when she checks, or when the robot has gone on without her.</p>
+  </div>
+  <div class="wh">
+    <span class="tagk">5 · On the step's own tab</span>
+    <h3>Counts, Takeoffs, Pricing</h3>
+    <div class="mini">
+      <div class="sm"><span class="chip cv">Robot</span> Fixtures found · check them to see them</div>
+      <div class="sm mu" style="margin-top:6px">The robot's side opens on the tab where she does that step, beside her own rows. This is the drawing of section 2.</div>
+    </div>
+    <p class="sm mu">The place she does the work is the place she checks it.</p>
+  </div>
+  <div class="wh" style="border:2px solid #c4b5fd">
+    <span class="tagk">The first time</span>
+    <h3>Three sentences, on the shut side</h3>
+    <div class="mini">
+      <div class="sm">A robot has done this step too. You see its work by checking it, a row at a time. What you fix, it keeps.</div>
+      <div class="sm" style="margin-top:6px"><u>How this works</u></div>
+    </div>
+    <p class="sm mu">No tour and no window to close. The words stay until her first check is done.</p>
+  </div>
+</div>
+
+<h3 style="margin-top:18px">Who gets it, and when</h3>
+<div class="roll">
+  <div class="wh"><b>1 · Every estimator, on test bids</b><span class="sm">All of them from the first day, on ZZ bids only, to prove the check and the robot's pause. A switch a person stays, so one can be turned off.</span></div>
+  <div class="wh"><b>2 · Their new live bids</b><span class="sm">A bid already under way stays as it is. A new one starts <i>Beside me</i>, and is still hers to set <i>Blind</i> or leave to herself.</span></div>
+</div>
+
+</div></div>
+
+<script>
+(function () {
+  var STEPS = [
+    ['Plans', 'Filed. 42 sheets.', 'Read the set at 8:51.', ''],
+    ['Counts', '9 lines so far.', 'Found 8 fixtures at 9:14. Check them to see them.', 'on'],
+    ['Takeoff', 'Not started.', 'Waits on your check of Counts.', 'lock'],
+    ['Labor', 'Not started.', 'No robot does this step today.', 'lock'],
+    ['Pricing', 'Not started.', 'Waits on Takeoff.', 'lock'],
+    ['The number', 'Not started.', 'Opens when every step is checked.', 'lock']
+  ]
+  var ROWS = [['Water closet, floor mount', 14, 'P-201, P-202'], ['Lavatory, wall hung', 12, 'P-201, P-202'], ['Floor drain, 3 inch', 11, 'P-101'], ['Mop sink', 2, 'P-101'], ['Urinal', 4, 'P-201'], ['Drinking fountain, hi-lo', 3, 'P-201, P-202'], ['Kitchen equipment hookup', 6, 'P-301'], ['Water heater, 80 gallon', 1, 'P-401']]
+  var started = false, ans = {}, fix = {}, used = false
+  function steps(done) {
+    document.getElementById('steps').innerHTML = STEPS.map(function (s, i) {
+      var rb = s[2], cls = s[3]
+      if (done && i === 1) { rb = 'Checked by you at 9:31. Open.'; cls = 'on' }
+      if (done && i === 2) { rb = 'Working, from your corrected fixtures.'; cls = '' }
+      return '<div class="st' + (i === 1 ? ' on' : '') + '"><b>' + s[0] + '</b><div class="me">You: ' + s[1] + '</div><div class="rb' + (cls === 'lock' ? ' lock' : '') + '">Robot: ' + rb + '</div></div>'
+    }).join('')
+  }
+  function draw() {
+    var el = document.getElementById('rob'), n = Object.keys(ans).length, all = n === ROWS.length
+    steps(all)
+    if (!started) {
+      el.innerHTML = '<h3>The robot’s fixtures <span class="chip cv">Sealed at 9:14</span></h3><div class="locked"><b>8 fixtures, found on the same sheets.</b><span class="sm">You see them by checking them. About 3 minutes.</span><div style="margin-top:10px"><button type="button" class="btn v" id="start">Check the robot’s fixtures</button></div></div><p class="sm mu" style="margin-top:8px">The robot did not read your counts, and you have not seen its own.</p>'
+      document.getElementById('start').addEventListener('click', function () { started = true; draw() })
+      return
+    }
+    var right = 0, fixed = 0, notours = 0
+    Object.keys(ans).forEach(function (k) { if (ans[k] === 0) right++; else if (ans[k] === 1) fixed++; else notours++ })
+    var head = '<h3>The robot’s fixtures <span class="chip cv">Sealed at 9:14</span>' + (all ? '<span class="chip cg">Checked by you</span>' : '') + '</h3>'
+    var prog = '<div class="prog"><i style="width:' + Math.round(100 * n / ROWS.length) + '%"></i></div><div class="sm">' + (all ? 'Every line answered. <b>' + right + '</b> right, <b>' + fixed + '</b> fixed, <b>' + notours + '</b> set aside.' : '<b>' + n + '</b> of ' + ROWS.length + ' lines answered. The rest of the robot’s work opens when all are.') + '</div>'
+    var rows = '<table><thead><tr><th>Fixture</th><th style="text-align:right">Robot</th><th>On sheet</th><th>Your answer</th></tr></thead><tbody>' + ROWS.map(function (r, i) {
+      var a = ans[i]
+      return '<tr class="' + (a != null ? 'done' : '') + '"><td>' + r[0] + '</td><td class="num">' + (a === 1 ? '<s class="mu">' + r[1] + '</s> ' + (fix[i] || r[1]) : r[1]) + '</td><td class="sm mu">' + r[2] + '</td><td><div class="ans">' +
+        ['Right', 'Wrong count', 'Set aside'].map(function (w, k) { return '<button type="button" data-i="' + i + '" data-k="' + k + '" class="' + (a === k ? 'on' : '') + '">' + w + '</button>' }).join('') +
+        (a === 1 ? '<input type="number" data-f="' + i + '" value="' + (fix[i] || '') + '" placeholder="is" aria-label="The right count">' : '') +
+        (a === 2 ? '<span class="chip ca">by others ▾</span>' : '') + '</div></td></tr>'
+    }).join('') + '</tbody></table>'
+    var foot = all
+      ? '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">' + (used ? '<span class="chip cg">' + (right + fixed) + ' taken into your count.</span>' : '<button type="button" class="btn" id="use">Take ' + (right + fixed) + ' into my count</button>') + '<span class="sm mu">The robot scored <b>' + Math.round(100 * right / ROWS.length) + '%</b> on this step, as sealed. It goes on to Takeoff from the corrected fixtures.</span></div>'
+      : '<p class="sm mu" style="margin-top:8px">A line the robot missed is added at the end, once these are answered.</p>'
+    el.innerHTML = head + prog + rows + foot
+    Array.prototype.forEach.call(el.querySelectorAll('[data-i]'), function (b) { b.addEventListener('click', function () { var i = b.getAttribute('data-i'), k = Number(b.getAttribute('data-k')); ans[i] = k; draw(); var f = el.querySelector('[data-f="' + i + '"]'); if (f) f.focus() }) })
+    Array.prototype.forEach.call(el.querySelectorAll('[data-f]'), function (f) { f.addEventListener('change', function () { fix[f.getAttribute('data-f')] = f.value; draw() }) })
+    var u = document.getElementById('use'); if (u) u.addEventListener('click', function () { used = true; draw() })
+  }
+  draw()
+
+  // The estimator's choice, on each bid.
+  var WAYS = [
+    ['Beside me', 'The robot bids a step at a time. I see each step by checking it.', 'Side by side. Each step is scored as the robot had it before you looked. This bid is left out of the blind score.'],
+    ['Blind', 'The robot bids alone to the end, as it does today.', 'Blind. You see its fixtures at the seal and its number once yours has gone out. This bid counts in the blind score.'],
+    ['Leave this one to me', 'No robot on this bid.', 'No robot. Nothing is scored. Let the robot back in from its status sheet.']
+  ]
+  var way = 0
+  function pick() {
+    document.getElementById('pick').innerHTML = WAYS.map(function (w, i) { return '<button type="button" data-w="' + i + '" class="' + (i === way ? 'on' : '') + '" aria-pressed="' + (i === way) + '"><b>' + w[0] + '</b><span>' + w[1] + '</span></button>' }).join('')
+    document.getElementById('picksay').innerHTML = '<b>' + WAYS[way][2].split('. ')[0] + '.</b> ' + WAYS[way][2].split('. ').slice(1).join('. ')
+    Array.prototype.forEach.call(document.querySelectorAll('#pick [data-w]'), function (b) { b.addEventListener('click', function () { way = Number(b.getAttribute('data-w')); pick() }) })
+  }
+  pick()
+})()
+</script>
+</body>
+</html>
