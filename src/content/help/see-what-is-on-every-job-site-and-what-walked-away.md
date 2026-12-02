@@ -112,14 +112,14 @@ The tile reads *Not set* until someone sets a multiplier. It draws no figure whi
 
 ### Print the paper a customer sees
 
-**Print materials at our price** is at the top of the site's screen. It is beside **Print the material location report**.
+**Print materials at our price** is at the top of the site's screen, beside **Print the material location report**.
 
 The paper lists each part on the site with its count and our price. The lines add up to the ledger value on the tile.
 
-The paper shows our price and nothing else. It does not show what a part cost or the multiplier.
+The paper shows our price and nothing else. The paper does not show what a part cost or the multiplier.
 
 1. Press **Print materials at our price**. A window shows the paper as it prints.
-2. Read the lines over the paper. They say what is not on the paper, such as a part with no price yet.
+2. Read the lines over the paper. Those lines say what is not on the paper, such as a part with no price yet.
 3. Press **Print**.
 
 A copy of each paper you print is kept in Documents, under Sent copies.
