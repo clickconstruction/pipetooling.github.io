@@ -2,19 +2,19 @@
 name: "Materials on site: a Ledger value beside Worth, site prices for the office alone, and a paper that shows our price"
 number: 461
 group: ready
-status: asked 2026-11-30 · step 1 shipped as v2.9127, its migration pushed right after the merge · step 2 is not started and waits on its calls
+status: asked 2026-11-30 · step 1 shipped as v2.9127, its migration pushed 2026-12-02 · step 2's calls were decided 2026-12-02 and it is not started
 summary: >
   A site's Worth is what the material in its cages and boxes cost, at the price of one for each
   row. The office asked for a second figure beside it, the Ledger value: Worth times a number the
   company sets for the site, with the reason for it written down. It also asked that the
   client-side login read no site price, and for a paper that could show the figure to a customer.
-  Step 1, the tile and the access change, is shipped. Step 2, the paper, is drawn only in words
-  and waits on three calls.
-next: Step 2 waits on calls 3, 4 and 5. After step 1's push, regenerate the types in a PR of their own and drop the cast in `siteLedgerValueIo.ts`.
-ask: owner · decide · On a paper for a customer, does the price of one show beside our price, each with where it came from? It is call 3, and step 2 waits on it.
+  Step 1, the tile and the access change, is shipped. Step 2, the paper, is drawn only in words.
+  Its calls were decided 2026-12-02: a paper a customer sees shows our price alone.
+next: Step 2, the paper. Each part with its count and our price, adding up to the Ledger value, and nothing on it that reads as cost.
+ask: owner · look · Calls 4 and 5 were read from your words of 2026-12-02 by the managing session of run 17. Say so if one should go the other way.
 size: M as two steps (S · M); left: the paper (M)
-blocker: Step 2 needs calls 3, 4 and 5.
-opinion: decide the calls before step 2, because a paper that leaves the building has to stand on documents.
+blocker: none
+opinion: build step 2 as decided — a list of parts at our price. Name the figure our price on the paper, and write nothing on it that says what the material cost.
 ---
 
 # Materials on site: a Ledger value beside Worth (#461)
@@ -59,15 +59,20 @@ All of it shipped with v2.9127.
 4. Open the PR. `check:calls-ahead` will label it *push right after the merge*. Arm it only with the person who pushes at hand.
 5. After the push, write the page's `Applied` line, then regenerate the types in a PR of their own and drop the cast in `siteLedgerValueIo.ts`.
 
-**Step 2, a paper that shows our price (M, not started).** The material location report on the Development page prints every cage and box by job, by location or by part, with no money. The paper asked for is a second version of it: each part with its count and our price for it, adding up to the Ledger value. It waits on calls 3, 4 and 5.
+**Step 2, a paper that shows our price (M, not started).** The material location report on the Development page prints every cage and box by job, by location or by part, with no money. The paper asked for is a second version of it: each part with its count and our price for it, adding up to the Ledger value. Its calls were decided 2026-12-02, under *Calls*: the paper shows our price alone, and the price of one is left off it.
 
 ## Calls
 
 1. **Who reads the tile.** Built: the office roles read, a dev or a controller sets. The other pick is dev and controller only for both. *Decided 2026-12-01: as built. The office reads, a dev or a controller sets.*
 2. **A lone job's screen.** The table takes a job on no site, as prices do, and only the site's screen draws the tile. *Decided 2026-12-01: leave it until someone asks.*
-3. **What the paper shows.** A reader outside the company can count the boxes and look up a supply house's price. *Pick: every line shows its count with the day and who counted, the price of one with where it came from, and our price beside it. The figure is named for what it is, our price, never a name that reads as cost or as worth.*
-4. **One number, or named parts.** The multiplier is one number and a reason in words. A paper stands better on parts that each have a record behind them: the product, sales tax, freight, handling, the allowances the bid wrote down, margin. *Pick: named parts before any paper is made, each with a place to cite its record.*
-5. **Where a typed price came from.** The pricing window keeps who typed a price and the day, and offers no field for the invoice, the quote or the web listing it was read from. The column is there: `on_site_prices.source_words` holds a bill's supply house today. *Pick: one line of source words on a typed price, shown on the paper.*
+3. **What the paper shows.** A reader outside the company can count the boxes and look up a supply house's price. The pick offered was the price of one beside our price, each with its source. **Decided 2026-12-02, the other way, in the owner's words:**
+   - *"on a paper a customer sees, they should only see our price, so if there is a merkup they only see the markup"*
+   - *"we want to control what the customer sees in case of an audit"*
+   - *"use this to make your picks"*
+
+   So a paper a customer sees shows our price alone. The price of one, where it came from and the multiplier are left off it. The figure is still named for what it is, our price, never a name that reads as cost or as worth.
+4. **One number, or named parts.** The multiplier is one number and a reason in words. The pick offered was named parts, each with a record behind it. *Read from the owner's words by the managing session of run 17 on 2026-12-02, and told to the owner: nothing but our price reaches a customer's paper, so no named parts are printed on one. The multiplier stays one number and its reason, as step 1 ships it, and no parts are built.*
+5. **Where a typed price came from.** The pricing window keeps who typed a price and the day, and offers no field for the invoice, the quote or the web listing it was read from. The column is there: `on_site_prices.source_words` holds a bill's supply house today. *Read the same way on 2026-12-02: a typed price may carry one line of source words for the office's own record, in the pricing window and on the office's screen. It is never printed on a paper a customer sees.*
 
 ## How to verify
 
@@ -78,7 +83,7 @@ After the migration is pushed, on prod with ZZ Test rows only:
 3. Press the multiplier, type 3 and a reason, and press **Keep**. The figure is Worth times 3, to the cent.
 4. Press **Undo**. The tile reads *Not set* again.
 5. Use View as for an assistant: the tile is read and the multiplier is not a press.
-6. Use View as for a primary and read `on_site_prices` through the dev seat: no row comes back.
+6. A primary reads only the jobs they are the Account Man for, and the sample primary is on none, so no screen proves this step: under View as a primary the Tally still says no jobs are assigned. It stands on the on-site guards bed (`supabase/tests/on_site_guards/`), where a primary who is a job's Account Man reads no price, and on the three policies read back on prod after the push.
 7. Delete the ZZ Test price, and say in the report that it is gone.
 
 ## Gotchas
