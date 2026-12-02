@@ -93,7 +93,8 @@ function job891(over: Record<string, unknown> = {}) {
 
 const props = { open: true, onClose: () => {}, invoice: null, signerNameFallback: 'Malachi Whites, Master Plumber', authEmail: 'office@clickplumbing.test' }
 
-const header = () => document.querySelector('[data-lien-window-head]')?.textContent ?? ''
+// The title line, and under it the steps' band: on a computer the band is drawn inside the paper's own scroll (v2.9177, finding 803).
+const header = () => `${document.querySelector('[data-lien-window-head]')?.textContent ?? ''}${document.querySelector('[data-lien-window-band]')?.textContent ?? ''}`
 const stepText = (key: string) => (document.querySelector(`[data-lien-window-timeline] [data-lien-timeline-step="${key}"]`) as HTMLElement | null)?.textContent ?? ''
 
 beforeEach(() => {

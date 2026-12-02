@@ -152,6 +152,7 @@ export default function LienFilingTabs({
   onOpenDeskNotice,
   land = null,
   landRelease = null,
+  headSlotRef,
   onServePrinted,
   onClose,
 }: {
@@ -181,6 +182,8 @@ export default function LienFilingTabs({
   land?: (LienMailProofLanding & { at: number }) | null
   /** The head's release step was pressed (finding 804): land on the Release of record tab's own work, once for each press. `at` tells one press from the next. */
   landRelease?: { at: number } | null
+  /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
+  headSlotRef?: (el: HTMLElement | null) => void
   /** The filed lien's copies went to the printer from this window's press. */
   onServePrinted?: (filingId: string) => void
   /** The unpaid bills as documents (v2.3437) — enclosed behind the § 53.056 notice (§ 53.056(a-3)). */
@@ -1361,7 +1364,9 @@ export default function LienFilingTabs({
     return (
       <>
       {recordSheet}
-      <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
+        {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+        <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1489,6 +1494,7 @@ export default function LienFilingTabs({
           )}
         </div>
         {isSub ? preview : null}
+        </div>
       </div>
       </>
     )
@@ -1563,7 +1569,9 @@ export default function LienFilingTabs({
     return (
       <>
       {recordSheet}
-      <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
+        {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+        <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
@@ -1696,6 +1704,7 @@ export default function LienFilingTabs({
           )}
         </div>
         {affidavitReady ? preview : null}
+        </div>
       </div>
       </>
     )
@@ -1716,7 +1725,9 @@ export default function LienFilingTabs({
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
+      {headSlotRef ? <div ref={headSlotRef} data-lien-window-head-slot style={{ display: 'contents' }} /> : null}
+      <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
       <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
         {historyBox}
         {voidedBoxes}
@@ -1849,6 +1860,7 @@ export default function LienFilingTabs({
         )}
       </div>
       {releaseLien ? preview : null}
+      </div>
     </div>
   )
 }
