@@ -117,6 +117,8 @@ export type LienNextUpRow = {
   doors?: ReadonlyArray<{ words: string; target: LienNextUpTarget }>
   /** The jobs a run row stands for, in deadline order (punch list #101), for its fold and the find. */
   jobs?: ReadonlyArray<{ jobId: string; title: string; dueOn: string | null }>
+  /** How many papers a row that lists no `jobs` stands for: a GC's run of approved notices (finding 739). Absent, the row is its `jobs`, or one paper. */
+  papers?: number
   /** A courtesy or letter-two row's rung on the REMINDERS ladder (punch list #262), read from the two statuses; null when the desk did not build the courtesy status. */
   reminder?: LienReminderAt | null
   /**
@@ -424,6 +426,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       action: 'send_run',
       button: office ? `${BUTTON.send_run} ${list.length}` : null,
       target: { open: 'run', gcId },
+      papers: list.length,
       facts: { count: list.length, unsignedCount: unsignedIn(list) },
     })
   }

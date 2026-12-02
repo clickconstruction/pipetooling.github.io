@@ -765,7 +765,8 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     draw({ byAct: true, rows: [...rows, retainage, reminder, closed], onAct, remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
     const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
     expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), (s.querySelector('h3') as HTMLElement).textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent])).toEqual([
-      ['print', 'Print and mail · 3 papers', 'Each stack has its own press.'],
+      // One row that stands for three papers (finding 739): the head counts the row, as the tab does.
+      ['print', 'Print and mail · 1 stack', 'Each stack has its own press.'],
       ['send', 'Send to Malachi for approval · 2 papers', 'Drafted and not yet seen by Malachi.'],
       ['answer', 'Answer what the app found · 1 paper', 'Each paper is stopped on one question.'],
       ['close', 'Close out what passed · 1 paper', 'The day went by. Each needs a decision on the record.'],
@@ -798,6 +799,18 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelectorAll('[data-lien-next-up-remind]')).toHaveLength(1)
     // Every row of the list is drawn once.
     expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(7)
+  })
+
+  it('the section to send for approval names the leader its own rows go to (v2.9130, finding 740)', () => {
+    const head = () => document.querySelector('[data-lien-next-up-section="send"] h3')!.textContent
+    // A login that can approve every paper has none waiting on anyone, so the waiting rows name nobody. The head still does.
+    const named = draw({ byAct: true, waitingOn: null, sendTo: 'Sam' })
+    expect(head()).toBe('Send to Sam for approval · 2 papers')
+    expect(document.querySelector('[data-lien-next-up-section="send"] [data-lien-next-up-section-sub]')!.textContent).toBe('Drafted and not yet seen by Sam.')
+    named.unmount()
+    // Rows that go to two leaders name none, whoever the waiting rows share.
+    draw({ byAct: true, sendTo: null })
+    expect(head()).toBe('Send to the leader for approval · 2 papers')
   })
 
   it('a phone reads the same sections in its two columns (punch list #460, step E), and without the word a list keeps its days or its bins', () => {
