@@ -5538,6 +5538,12 @@ It is the first key the part matcher tries (`matchRow` in `src/lib/materials/par
 Punch list #298 calls the same table the crosswalk.
 Not the **model number**, which is the maker's and is read out of the part's name.
 
+### Bundle price not in use
+A fixture on a bid's takeoff whose part lines match an assembly on file exactly, where a supply house has quoted that assembly whole (punch list #474, v2.9191).
+The Takeoffs tab lists them in one quiet row above both views, each with what its part lines add up to beside the house's price, and **Use** puts one bundle line in place of the part lines.
+The match is by parts and never by memory (`bundlePricesNotInUse` in `src/lib/bids/bundlePriceNotInUse.ts`), so a fixture whose lines changed since drops off the list.
+Nothing changes by itself, and a sent bid shows the figures with no press.
+
 ### Price sheet
 A supply house's quote read into rows (punch list #308): a `supply_papers` row of kind `quote` with `came_by = 'sheet'`, its fixtures in `supply_paper_groups` and its rows in `supply_paper_lines`.
 Opened from **Price sheet ▾** on Takeoffs or, with no bid, on the Parts Book (v2.6920, part prices only), by a drop or by a paste, or left as a draft by the pricing twin (`put_price_sheet`, v2.6923, files nothing), and shown in a panel beside the takeoff;
