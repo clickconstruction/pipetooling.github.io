@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
-import { bidDayEntries, bidDayMarksFromKept, bidDayNote, buildBidDayList, readBidDay, type BidDayEntry, type BidDayList, type BidDayPayload } from '../lib/clock/bidDay'
+import { bidDayEntries, bidDayMarksFromKept, buildBidDayList, readBidDay, type BidDayEntry, type BidDayList, type BidDayPayload } from '../lib/clock/bidDay'
 import { fetchMyBidDay } from '../lib/clock/bidDayIo'
 import { formatBidLedgerShortLine, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 
@@ -20,8 +20,6 @@ export type ClockOutBidDay = {
   toggle: (bidId: string) => void
   /** Adds a bid the app missed. A bid the day already holds is ticked instead. */
   add: (pick: BidDayPick) => void
-  /** The note the clock session carries: one line a kept bid, then what the person typed. */
-  noteWith: (typed: string) => string
   /** The rows the press keeps. */
   entries: () => BidDayEntry[]
 }
@@ -120,7 +118,6 @@ export function useClockOutBidDay(opts: {
     [boardPicks, onList, prefixMap],
   )
   const show = payload != null && (!list.empty || role === 'estimator')
-  const noteWith = useCallback((typed: string) => bidDayNote(list, typed), [list])
   const entries = useCallback(() => bidDayEntries(list), [list])
-  return { show, list, workDate: payload?.day ?? '', board, toggle, add, noteWith, entries }
+  return { show, list, workDate: payload?.day ?? '', board, toggle, add, entries }
 }

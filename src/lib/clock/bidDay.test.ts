@@ -3,7 +3,6 @@ import {
   BID_DAY_COLORS,
   bidDayEntries,
   bidDayMarksFromKept,
-  bidDayNote,
   bidDayPressLabel,
   bidDayRowLine,
   bidDaySize,
@@ -271,11 +270,6 @@ describe('what the press keeps', () => {
     }),
   )
   const list = buildBidDayList(read, new Map([[B431, 'off']]), [B420], names)
-
-  it('writes the note one line a kept bid, the job beside its bid, then what the person typed', () => {
-    expect(bidDayNote(list, '  Site walk  ')).toBe('B398 · ZZ Test b398 (J1007): 5 minutes, Pricing\nB420 · ZZ Test b420\nSite walk')
-    expect(bidDayNote(buildBidDayList(null, none, [], names), '')).toBe('')
-  })
 
   it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
     expect(bidDayEntries(list)).toEqual([
