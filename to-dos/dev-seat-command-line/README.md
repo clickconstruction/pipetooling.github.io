@@ -13,7 +13,7 @@ summary: >
   Step 1 builds nothing. It measures what the seat's connector costs a session today, so the rest
   is built on a number.
 next: The owner's word on the measurement. By the card's own rule it is dropped. The other way is to build steps 2 to 4 for scripts and CI, not for room in the window.
-ask: owner · decide · Step 1 read both savings small. Drop the card, or build the read and plan half anyway for scripts and CI? The five picks matter only if it is built.
+ask: owner · decide · Step 1 read both savings small. Drop the card, or build the read and plan half anyway for scripts and CI? The five picks are answered, so nothing else waits.
 size: M as a train of six (XS · S · S · S · S · XS); left: five, if the owner says build
 blocker: The owner's word on the measurement. Step 2 owes a deploy of the dev seat.
 opinion: drop — the seat's fixed cost is under one part in a hundred of a window, and its replies are heavy in a few threads only, where two small mends in the seat save more
@@ -304,9 +304,14 @@ Refused. apply_job is a write. Plan it first, then `seat write <plan file>`.
 The agent's window holds eight short replies. The three jobs' rows and the 412 clock rows never
 entered it.
 
-## The calls left open
+## The five picks, answered
 
-| # | Question | Your pick | The other way |
+On 2026-12-02 at 19:20 UTC the managing session of run 18 passed on the owner's answer to all
+five, in their words: "c. yes to all". Each pick below stands. The answer came before the owner
+had read step 1's measurement, so it settles how the command is built and not whether it is.
+That one call is still open, and it is in *Where it stands*.
+
+| # | Question | The pick, answered yes | The other way, not taken |
 | --- | --- | --- | --- |
 | 1 | What is the command called? | **`seat`**. It names what it talks to, and the docs already say *the dev seat*. | `click`, after the app's name. Not `ct`: the robots' verbs use that for CountTooling. |
 | 2 | Does the first version read only, or also plan and apply? | **It reads and plans.** An apply stays on the connector until step 5's walk passes. | Reads only, which is the smallest. Or all three at once, which puts a write behind an ask nobody has walked. |
@@ -338,5 +343,6 @@ entered it.
 ## Where it stands
 
 Written on 2026-12-02 (UTC) at the owner's word. Step 1, the measurement, was made the same day and
-is written above. Both savings read small. Nothing is built, and nothing is until the owner says
-whether the card is dropped or its read and plan half is built for scripts and CI.
+is written above. Both savings read small. The five picks were answered the same day, yes to
+all. Nothing is built, and nothing is until the owner says whether the card is dropped or its read
+and plan half is built for scripts and CI.
