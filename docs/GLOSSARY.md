@@ -4478,7 +4478,8 @@ A session's row shows the sentence, the first three labels with **All 9 bids** f
 A session written before v2.9158 draws the same way: the lines the list wrote into its note are left out on screen (`bidDayTypedNote`), and nothing in the database is rewritten.
 **Bids · 9** stands in the job's place on a session that sits on the office job, or on no job, and whose day has labels (`bidDayJobWords`, the owner 2026-12-02).
 The session stays on the office job for pay, approval and cost, and the job is a hover away.
-The bar is not drawn until the day's stretches are kept with the list, which is the card's step 2a.
+Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
+The bar is not drawn until the read behind the labels takes that column, which is the card's next small step.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
