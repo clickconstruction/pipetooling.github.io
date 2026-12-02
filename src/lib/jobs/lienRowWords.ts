@@ -23,12 +23,20 @@ export type LienRowLine = {
   /** What follows the stage; '' when the stage says it all. */
   detail: string
   tags: LienRowTag[]
+  /**
+   * The row's sentence, marked with `val` (v2.9134, punch list #460): one or two sentences that say why the row is
+   * here and what happens (`lienRowWhy.ts`). Set only where the list reads by what you do and the row has one. It
+   * takes the place of the stage's word and the one fact, so `detail` is '' beside it. The stage stays, for the door
+   * to the row's steps.
+   */
+  why?: string
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-export function lienRowLine(row: Pick<LienNextUpRow, 'sub' | 'detail' | 'kind'>, facts: { stage: string | null; notice?: LienRowTag | null }): LienRowLine {
+export function lienRowLine(row: Pick<LienNextUpRow, 'sub' | 'detail' | 'kind' | 'why'>, facts: { stage: string | null; notice?: LienRowTag | null; /** The list reads by what you do, so a row says its sentence. */ sentence?: boolean }): LienRowLine {
   const tags = row.kind === 'affidavit' && facts.notice ? [facts.notice] : []
+  if (facts.sentence && row.why) return { stage: facts.stage, detail: '', tags, why: row.why }
   if (!facts.stage) return { stage: null, detail: row.sub, tags }
   const detail = row.detail ?? row.sub
   return { stage: facts.stage, detail: same(detail, facts.stage) ? '' : detail, tags }

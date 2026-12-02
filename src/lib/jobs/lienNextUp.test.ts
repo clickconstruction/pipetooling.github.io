@@ -80,7 +80,7 @@ describe('every row says why it is here (punch list #460, `lienRowWhy.ts`)', () 
 
   it('the sentence reads the row’s own facts: the months, the day it was sent, who it waits on', () => {
     const office = build({ notices: [notice('j1', 'awaiting', { item: { id: 'i1', submitted_at: '2026-10-04T15:00:00Z' } as unknown as LienDeskEntry['item'] })], leaderName: () => 'Sam' })[0]!
-    expect(plainSentence(office.why!)).toBe('The notice was sent to Sam for approval on Oct 4. Nothing moves until Sam answers.')
+    expect(plainSentence(office.why!)).toBe('The notice was sent to Sam for approval on Oct 4, 1 day ago. Nothing moves until Sam answers.')
     const owner = build({ notices: [notice('j1', 'needs_owner')] })[0]!
     expect(plainSentence(owner.why!)).toBe('The notice for August 2026 has no owner to mail to. Find the owner of record and it can be drafted.')
     const ready = build({ notices: [notice('j1', 'ready')] })[0]!
