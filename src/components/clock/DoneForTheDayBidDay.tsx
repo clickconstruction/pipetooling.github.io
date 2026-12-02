@@ -122,7 +122,7 @@ function DoneListWindow({ bidDay, boardPicks, role, onClose }: { bidDay: BidDay;
 
   return createPortal(
     <div
-      style={{ position: 'fixed', inset: 0, zIndex: 720, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '4vh 0.75rem', overflowY: 'auto' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 720, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: 'calc(4vh + var(--app-top-chrome, 0px)) 0.75rem 4vh', overflowY: 'auto' }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose()
       }}
