@@ -113,12 +113,14 @@ export default function LienDeskPage() {
     setPayoffFacts(facts)
     return facts
   }, [])
+  // Show all on the line under Lien released (v2.9159): every released lien, or the last ninety days. Kept while the page is open.
+  const [releasedAll, setReleasedAll] = useState(false)
   const liens = useMemo(() => {
     if (!payoffFacts || !data) return null
     // The last day a job's affidavit could have been filed, where the desk reads one: the suit day hangs on it.
     const deadlineByJob = new Map((data.affidavitRows ?? []).map((r) => [r.job_id, r.deadline] as const))
-    return lienFlowOf(lienPayoffPlaces(payoffFacts).flatMap((p) => p.rows), { todayYmd, filingDeadline: (jobId) => deadlineByJob.get(jobId) })
-  }, [payoffFacts, data, todayYmd])
+    return lienFlowOf(lienPayoffPlaces(payoffFacts).flatMap((p) => p.rows), { todayYmd, filingDeadline: (jobId) => deadlineByJob.get(jobId), keepAll: releasedAll })
+  }, [payoffFacts, data, todayYmd, releasedAll])
   const deskJobs = useMemo(
     () => (data ? Object.values(data.jobsById).map((j) => ({ id: j.id, gc_customer_id: j.gc_customer_id, customer_address_id: j.customer_address_id })) : null),
     [data],
@@ -372,6 +374,7 @@ export default function LienDeskPage() {
       />
       <LienDesk
         liens={liens}
+        onToggleReleasedAll={() => setReleasedAll((v) => !v)}
         onOpenPayoffs={() => setPayoffsSignal((n) => n + 1)}
         layout={isMobile ? 'stacked' : 'columns'}
         onListTop={isMobile ? setPayoffsHome : undefined}
