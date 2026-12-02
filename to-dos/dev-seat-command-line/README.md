@@ -119,7 +119,7 @@ Each line of the managing session's notes is here with what the code said.
 | --- | --- |
 | One road, not two. A thin client over the seat's own verbs. | Holds. The seat is plain JSON-RPC over POST, so the client adds no server code for a read. |
 | Help comes from `catalog.ts`. | Changed. `catalog.ts` is the database's names. Help comes from the seat's `tools/list`. |
-| Output goes to a file or a pipe. | Holds. The seat caps a table read at 200 rows a call, so the client can page a read and print one line. |
+| Output goes to a file or a pipe. | Holds. The seat caps a table read at 200 rows a call. The client can page a read and print one line. |
 | It needs no connector. | Holds. It is one POST with one header. A script or CI can send it. |
 | The plan step stays the safeguard. | Holds on the server. The asking changes shape. See below. |
 | Step 1 is a measurement. | Holds. Two numbers are added to it: the seat's own share, and the weight of its replies. |
