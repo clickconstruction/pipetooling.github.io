@@ -337,3 +337,32 @@ describe('Release of record: a job with two filed liens', () => {
     expect(document.querySelector('[data-lien-release-saved]')!.textContent).toContain('Released. The county recorded it Nov 23.')
   })
 })
+
+describe('Release of record: the head’s release step lands on the tab’s own work (finding 804)', () => {
+  const lit = () => [...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => Object.keys(el.dataset).filter((k) => k.startsWith('lienRelease')))
+
+  it('lights nothing until the step is pressed', () => {
+    draw({ job: paid() })
+    expect(lit()).toEqual([])
+  })
+
+  it('lights the print and save presses of a release that can go', () => {
+    draw({ job: paid(), landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseActions']])
+  })
+
+  it('lights what holds it while money holds the release', () => {
+    draw({ landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseMoney']])
+  })
+
+  it('lights the county’s stamp once a release is saved', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never], landRelease: { at: 1 } })
+    expect(lit()).toEqual([['lienReleaseStamp']])
+  })
+
+  it('stays off the other papers’ tabs', () => {
+    draw({ job: paid(), activeTab: 'affidavit', landRelease: { at: 1 } })
+    expect(lit()).toEqual([])
+  })
+})

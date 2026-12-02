@@ -87,6 +87,8 @@ Other roles do not see the button.
 
 The row reads *Paid*, with the day and how the money came. Press {{button:blue|Make the release ›}}. The job's Lien window opens on **Release of record**.
 
+The window's blue press {{button:blue|Go to the release of record ›}} takes you to the same tab. It scrolls to the print and save buttons and lights them for a moment.
+
 A line at the top says what the money says. Green means the bills read paid. Amber means a check has not cleared, and the buttons wait. Red means money is still open, and the buttons wait.
 
 The payment date is already the day of the last payment. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
