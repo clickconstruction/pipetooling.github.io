@@ -20,6 +20,7 @@ import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
 import { paperForName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName, paperSaysLine } from '../../lib/contracts/paperParty'
+import { signedOnPaperSentence } from '../../lib/contracts/paperSignedDay'
 import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clauseSign'
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
@@ -646,7 +647,7 @@ export function PersonContractSignedRecordModal({
                   ) : null}
                   {row.form_source === 'paper' ? (
                     <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                      Signed on paper{row.signed_at ? ` on ${row.signed_at}` : ''}{row.signer_printed_name ? ` by ${row.signer_printed_name}` : ''}; the signature is on the scan, not typed.
+                      {signedOnPaperSentence({ signedAt: row.signed_at, printedName: row.signer_printed_name })}
                       {paperMissing.length > 0 ? ` Blank on the paper (required): ${paperMissing.map((m) => m.label).join(', ')}.` : ''}
                     </p>
                   ) : null}
