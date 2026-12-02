@@ -2,7 +2,7 @@
 name: "Lien desk Board: the flow after a lien is filed"
 number: 472
 group: ready
-status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163) · left: two calls
+status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163), a pressed bin narrows by paper (v2.9173) · the owner answered every call on 2026-12-02 (*Yes, every pick on B1 to B3 and L1 to L4*) · left: the lapsed lien's three answers (step 7) and the counsel row (step 8), both now clear to build
 summary: >
   The Board's last affidavit bin, *Served*, held a lien only for the 30 days after the desk marked
   it filed, so two chips stood beside ten filed liens on Payoffs. The owner renamed it *Lien in
