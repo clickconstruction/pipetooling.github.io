@@ -2,7 +2,7 @@
 title: create an assembly while doing a takeoff
 category: Office
 roles: dev, master_technician, assistant, estimator
-keywords: assembly, add assembly, save as assembly, takeoff, bundle price, nested assembly, items, parts search
+keywords: assembly, add assembly, save as assembly, takeoff, bundle price, use for takeoff, keep the part lines, nested assembly, items, parts search
 order: 83
 ---
 When a fixture needs an assembly that does not exist yet, you can create one without leaving Bids → Takeoffs. An assembly is a saved bundle of parts.
@@ -32,7 +32,13 @@ Type a part name that isn't in the catalog and the last row of the results offer
 
 You can record what a supply house quotes for the **whole assembly**. That is optional. It is one quote per house, entered with a searchable supply-house picker. Pressing **Enter** in the price field adds the row.
 
-When you arrived via **Save as Assembly**, each bundle price also offers a **Use for takeoff** radio. Pick one and saving replaces that fixture's individual part lines with a single bundle line at that price.
+When you arrived via **Save as Assembly**, each bundle price also has a **Use for takeoff** radio. Saving with one picked replaces that fixture's part lines with a single bundle line at that price.
+
+- **One price** starts picked. You do not press anything.
+- **Two or more prices** start with none picked. Pick the one this fixture should use.
+- **Keep the part lines** is the last choice. Pick it to save the assembly and its prices and leave the fixture as it is.
+
+The line under the choices says what saving will do to the fixture. The button says it too. It reads **Save and use $2,544.60** when a price is picked, and **Save assembly** when the part lines stay.
 
 Individual part lines work the same way. A line normally prices at the **lowest** supply house. The **Catalog prices** link under the price opens the part's price list. There every supply house row has a {{button:blue|Use}} button. Pick the house you are actually buying from, even when it is not the cheapest. The line switches to that price, marked **Bid override**. **Reset to catalog** snaps it back to the lowest.
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { packetDeleteStaysWords, packetDeletedWords, packetSavedWords } from '../../lib/contracts/libraryAddContract'
@@ -206,8 +206,14 @@ export function ContractLibraryModal({
   const isTopmost = useModalStackEntry(open)
   // The Documents tab's Add or Edit form holds words that are not saved (finding 755): the window asks before it
   // closes, by Escape or by **Close**. With nothing changed it closes at once.
-  const [formUnsaved, setFormUnsaved] = useState(false)
-  const closeAsk = useLibraryCloseAsk(open, formUnsaved, onClose)
+  // The form's answer is kept where the key press can read it at once (finding 771). Kept as state it was one draw
+  // behind the form, so Escape pressed right after a letter closed the window with no ask.
+  const formUnsaved = useRef(false)
+  const noteFormUnsaved = useCallback((held: boolean) => {
+    formUnsaved.current = held
+  }, [])
+  const readFormUnsaved = useCallback(() => formUnsaved.current, [])
+  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -530,7 +536,7 @@ export function ContractLibraryModal({
               onQuickSend={onQuickSend}
               onOpenPackets={() => setTab('packets')}
               onPaperPage={setPaperPageOpen}
-              onUnsaved={setFormUnsaved}
+              onUnsaved={noteFormUnsaved}
             />
             {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
             {adHocDocNames.length > 0 && !paperPageOpen ? (

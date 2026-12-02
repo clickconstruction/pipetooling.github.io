@@ -44,4 +44,4 @@ The client reads `on_site_multipliers` on the office's site screen, so **push ri
 - `select polname, pg_get_expr(polqual, polrelid) from pg_policy where polrelid = 'public.on_site_prices'::regclass` names `on_site_can_read_money()` in all three.
 - As a dev on Jobs → Materials, open a site: the Ledger value tile reads *Not set* and offers the multiplier as a press.
 
-Applied: not yet.
+**Applied** to prod on 2026-12-02 at 12:40 UTC by `bash scripts/db-push.sh` from a checkout of `main` at #10561's merge: this file alone was pending and was applied. Read back the same minute: the drift check reads 1,545 local files and 1,545 remote versions, fully applied; `on_site_multipliers` holds 0 rows and carries the same seven restrictive fences as `on_site_prices`; the three policies of `on_site_prices` and the read of `on_site_removed_answers` name `on_site_can_read_money()`.
