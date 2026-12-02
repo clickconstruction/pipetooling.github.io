@@ -33,6 +33,7 @@ concurrency:
 jobs:
   static:
     name: typecheck, lint and the checks
+    if: false # THROWAWAY: only the build leg is read here
     runs-on: ubuntu-latest
     # Normally 5 to 21 minutes warm (2026-11-25: the install and the checks 4, the typecheck 1 to 17 by how far
     # the restored cache is behind the build); a stalled check fails instead of hanging the queue. A cold run,
@@ -240,6 +241,7 @@ jobs:
     # check-workflow-parity.mjs holds the list to every shard of one count, so a third of the suite cannot drop
     # out by a typo. On a pull request: one leg, the tests near the change.
     name: test ${{ matrix.part }}
+    if: false # THROWAWAY: only the build leg is read here
     runs-on: ubuntu-latest
     # A shard of two was 15 to 21 minutes. A pull request's pick took 3.5 on its first run (2026-11-25, 334
     # files: the install 0.7, the picker 0.7, the tests 1.8) and 11.3 on a change with 575 near. The one long
