@@ -51,6 +51,21 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     expect(flow([row('1098', 'release')]).lapsed).toEqual([])
   })
 
+  it('an answered lapsed lien leaves the closed end, stays in reach ninety days with its answer, and the line counts it (v2.9201)', () => {
+    const answered = (jobId: string, answer: string, at: string): LienPayoffRow => ({ ...row(jobId, 'money'), fields: { lapsedAnswer: { answer, by: 'u1', name: 'Alex Rivera', at } } }) as LienPayoffRow
+    const DAYS = { ...DEADLINES, '1097': '2025-10-01', '1096': '2025-09-01' }
+    const f = lienFlowOf([row('1098', 'money'), answered('1097', 'suit_filed', '2026-11-20T15:00:00.000Z'), answered('1096', 'let_lapse', '2026-08-01T15:00:00.000Z')], { todayYmd: TODAY, filingDeadline: (jobId) => DAYS[jobId as keyof typeof DAYS] })
+    expect(f.lapsed.map((l) => [l.jobId, l.jobName, l.answer])).toEqual([['1098', 'ZZ Test 1098', undefined]])
+    // The older answer is past the ninety days and off the Board for good.
+    expect(f.lapsedAnswered!.map((l) => [l.jobId, l.note, l.answer?.answer, l.answer?.name])).toEqual([['1097', 'Suit was filed', 'suit_filed', 'Alex Rivera']])
+    expect([f.lapsedFoot, f.lapsedDoor]).toEqual(['1 answered in the last 90 days', 'Show ›'])
+    // With none answered the line and its door are empty.
+    const none = flow([row('1098', 'money')])
+    expect([none.lapsedAnswered, none.lapsedFoot, none.lapsedDoor]).toEqual([[], '', ''])
+    // An answer on a lien still inside its suit day changes nothing: the lien stands in place.
+    expect(lienFlowOf([answered('1232', 'released', '2026-11-20T15:00:00.000Z')], { todayYmd: TODAY, filingDeadline: (jobId) => DEADLINES[jobId] }).inPlace.map((l) => l.jobId)).toEqual(['1232'])
+  })
+
   it('a released lien stays ninety days from the county’s day, says when its copy is still to mail, and older ones are counted', () => {
     expect(LIEN_RELEASED_KEEP_DAYS).toBe(90)
     const f = flow([row('1075', 'done', { recordedYmd: '2026-11-18', copiesOwed: true }), row('1088', 'done', { recordedYmd: '2026-09-02' }), row('1001', 'done', { recordedYmd: '2026-09-01' }), row('1002', 'done', { recordedYmd: '2025-03-01' })])

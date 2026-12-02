@@ -1093,6 +1093,8 @@ The client draws **Leave out**, **Leave out again** and **Put it back** for the 
 anyone else who opens the desk reads the checklist.
 **A window that has closed** (v2.7801, `LienClosedWindow`): the Board's closed window adds no write and no policy, so its three presses are refused or allowed by the functions they call, *Keep collecting* by `set_job_lien_path_answer`, *Let it go* by `set_job_collections_flag` and `set_job_uncollectible`, *Record it closed* by the insert policy on `job_lien_desk_items`;
 the client draws them live for the lien office alone (`isLienOffice`: dev · master · assistant · controller) and dead with *The office answers this.* for anyone else, who still reads the window.
+**A lapsed lien's answer** (v2.9201, `LienLapsedWindow`): the write is the affidavit row's own `fields` on `job_lien_filings` under that table's existing UPDATE policy, with no new role and no new policy.
+The client draws the bin's press and the window's presses for the lien office alone (`isLienOffice`), and anyone else opens the window from a chip and reads the answer with *The office answers a lapsed lien.*
 The approval guard trigger decides who may approve: `approval_mode = 'leader'` requires the caller to be a **master or dev** (an assistant's update is refused with 42501) — and since v2.5082 (migration `20261010020000`) the same guard decides who may **sign**: a newly set `signed_at` needs `signed_by` with role master or dev, and unless the write is under that signer's own sign-in it must say `signed_on_device_of = auth.uid()` with mode `draw`, so the office can never place his name (`signLienDeskItem`) — or, since v2.5788 (migration `20261023150000`), mode `code`: the leader's own **signing code** (four to six digits, set by himself under Settings → Your account through `set_lien_sign_code`, master / dev only;
 `user_sign_codes` has no policies and no grants, only its five SECURITY DEFINER functions reach it — since v2.5924 `check_lien_sign_code`, the shared checker that owns the counter writes, EXECUTE revoked from clients, which `sign_lien_release_with_code` goes through) typed on the signed-in user's screen and checked by `sign_lien_desk_item_with_code` (callable by the office set, not in training mode;
 five wrong codes lock it fifteen minutes;
@@ -2499,6 +2501,11 @@ A training-mode account cannot sign, since starting a paper is a write.
 - The trace is read by the person, the owner, a dev and only those on the Activity tab's viewer list, so the office does not read it unless granted.
 - The trace is kept with no end date.
 - **The beat's sender** (v2.8609): `useBidActivityBeat` in `Layout.tsx` sends for the bid in the Bids page's address, only while the person pressed, typed or scrolled in the last five minutes, and sends nothing while View as is on.
+- **The stretches kept with the list** (v2.9160, `20261202123544_bid_day_entries_seen.sql`): `bid_day_entries.seen` holds where in the day each kept bid was seen, as five-minute pairs the person hands in at clock out.
+- It is read by whoever reads the row, so the office reads when a bid was in front for the bids a person kept, and for no other bid.
+- The trace itself (`user_bid_activity`) is read by nobody new.
+- **The owner's answer** (2026-12-02, relayed whole by the managing session): asked on 2026-12-02 whether the office may read when in the day each kept bid was in front, and shown the pick *Yes: the times of the kept bids ride with the kept list* beside his answer of 2026-11-25, the owner typed "h3 its pick" in the managing session.
+- It narrows his pick of 2026-11-25 for kept bids alone: the office still does not read the trace, and reads the times of the bids a person kept, as the person handed them in.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)

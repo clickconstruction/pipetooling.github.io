@@ -96,6 +96,17 @@ CREATE FUNCTION bdt.day_changes() RETURNS text LANGUAGE sql AS $$
     SELECT string_agg('B' || right(c ->> 'bid_id', 1) || ' own ' || (c ->> 'own') || ' app ' || (c ->> 'app') || ' ' || (SELECT string_agg(t, ',') FROM jsonb_array_elements_text(c -> 'tables') AS t), '; ' ORDER BY c ->> 'bid_id')
     FROM jsonb_array_elements(public.get_my_bid_day() -> 'changes') AS c), 'none')
 $$;
+-- The first second of the company's day, as seconds since 1970: what a kept stretch's start is counted from.
+CREATE FUNCTION bdt.day_epoch(p_back integer DEFAULT 0) RETURNS bigint LANGUAGE sql AS $$
+  SELECT extract(epoch FROM ((public.app_today() - p_back)::timestamp AT TIME ZONE 'America/Chicago'))::bigint
+$$;
+-- The stretches one of the signed-in reader's rows keeps for today, each as seconds into the day and seconds seen.
+CREATE FUNCTION bdt.seen_of(p_bid uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT CASE WHEN k.seen IS NULL THEN 'null'
+              ELSE coalesce((SELECT string_agg(((p ->> 0)::bigint - bdt.day_epoch())::text || ':' || (p ->> 1), ' ' ORDER BY ord)
+                             FROM jsonb_array_elements(k.seen) WITH ORDINALITY AS t(p, ord)), 'none') END
+  FROM public.bid_day_entries k WHERE k.bid_id = p_bid AND k.work_date = public.app_today()
+$$;
 GRANT USAGE ON SCHEMA bdt TO anon, authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA bdt TO anon, authenticated, service_role;
 
@@ -174,6 +185,25 @@ SELECT bdt.same('she puts the second back as her own add, and a bid named twice 
   {"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person"}]'::jsonb)::text, '1');
 SELECT bdt.same('... the first is untouched and the second is kept', bdt.lists(), 'wendi B1 kept app 300; wendi B2 kept person -');
 SELECT bdt.same('yesterday''s list can be kept', public.save_my_bid_day(public.app_today() - 1, '[{"bid_id": "00000000-0000-0000-0000-0000000bdd01", "state": "kept", "source": "app"}]'::jsonb)::text, '1');
+
+-- 3b) Where in the day each bid was seen, kept with the list (punch list #469)
+SELECT bdt.same('a list that named no stretches reads as kept before them', bdt.seen_of('00000000-0000-0000-0000-0000000bdd01'), 'null');
+SELECT bdt.same('she keeps the list again with its stretches', public.save_my_bid_day(public.app_today(), jsonb_build_array(jsonb_build_object(
+  'bid_id', '00000000-0000-0000-0000-0000000bdd01', 'state', 'kept', 'source', 'app', 'seen_seconds', 420, 'tabs', jsonb_build_array('pricing'), 'changes', 2,
+  'seen', jsonb_build_array(
+    jsonb_build_array(bdt.day_epoch() + 3900, 120),
+    jsonb_build_array(bdt.day_epoch() + 3600, 900),
+    jsonb_build_array(bdt.day_epoch() - 300, 60),
+    jsonb_build_array(bdt.day_epoch() + 90000, 60),
+    jsonb_build_array(bdt.day_epoch() + 7200, 0),
+    jsonb_build_array('ten', 60), jsonb_build_array(1e30, 60), jsonb_build_array(bdt.day_epoch() + 7500), 7, 'x', jsonb_build_object('at', 1)))))::text, '1');
+SELECT bdt.same('... the ones inside the day are kept in order, none over five minutes, and the rest are left out', bdt.seen_of('00000000-0000-0000-0000-0000000bdd01'), '3600:300 3900:120');
+SELECT bdt.same('a page that names no stretches keeps the list', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd01", "state": "kept", "source": "app", "seen_seconds": 420, "tabs": ["pricing"], "changes": 3}]'::jsonb)::text, '1');
+SELECT bdt.same('... and does not wipe the stretches already there', bdt.seen_of('00000000-0000-0000-0000-0000000bdd01'), '3600:300 3900:120');
+SELECT bdt.same('a list that names none says the app saw nothing of the bid', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": []}]'::jsonb)::text, '1');
+SELECT bdt.same('... as an empty list, not as a row from before', bdt.seen_of('00000000-0000-0000-0000-0000000bdd02'), 'none');
+SELECT bdt.refused('a row whose stretches are not a list', $$UPDATE public.bid_day_entries SET seen = '{"at": 1}'::jsonb WHERE work_date = public.app_today()$$, 'bid_day_entries_seen_is_a_short_list');
+
 SELECT bdt.refused('a list for the day before yesterday', $$SELECT public.save_my_bid_day(public.app_today() - 2, '[]'::jsonb)$$, 'today''s list and yesterday''s');
 SELECT bdt.refused('a list for tomorrow', $$SELECT public.save_my_bid_day(public.app_today() + 1, '[]'::jsonb)$$, 'today''s list and yesterday''s');
 SELECT bdt.refused('a list that is not a list', $$SELECT public.save_my_bid_day(public.app_today(), '{}'::jsonb)$$, 'did not arrive as a list');

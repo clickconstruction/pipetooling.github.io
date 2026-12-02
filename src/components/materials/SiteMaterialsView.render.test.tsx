@@ -314,6 +314,23 @@ describe('SiteMaterialsView', () => {
     expect(screen.queryByTestId('site-ledger-value')).toBeNull()
   })
 
+  it('Print materials at our price opens the customer’s paper, adding up to the tile, for a reader of the money alone (punch list #461, step 2)', async () => {
+    setup()
+    const door = await screen.findByTestId('site-our-price-door')
+    expect(door.textContent).toBe('Print materials at our price')
+    fireEvent.click(door)
+    const win = await screen.findByRole('dialog', { name: 'Materials on site at our price' })
+    // The paper's total is the tile's own figure, since both read the same rows, prices and multiplier.
+    const tile = await screen.findByTestId('site-ledger-value-amount')
+    expect(within(win).getByTestId('our-price-total').textContent).toBe(tile.textContent)
+    expect(within(win).getAllByTestId('our-price-line').length).toBeGreaterThan(0)
+    // The paper itself says nothing of the multiplier or its reason.
+    expect(within(win).getByTestId('our-price-paper').textContent).not.toMatch(/Product, transport and margin|multipl|Worth|cost/i)
+    cleanup()
+    setup({ showMoney: false, developmentHref: null })
+    expect(screen.queryByTestId('site-our-price-door')).toBeNull()
+  })
+
   it('Worth says what is known with its cover, and a press lists the rows with no price, most pieces first', async () => {
     setup()
     const glance = screen.getByRole('group', { name: 'This site at a glance' })

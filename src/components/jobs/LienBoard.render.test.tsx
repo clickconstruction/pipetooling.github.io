@@ -121,6 +121,24 @@ describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', (
     expect(chip.getAttribute('data-closed')).toBe('yes')
   })
 
+  it('the lapsed end’s line says how many were answered, with a door the desk can open or leave out (v2.9201)', () => {
+    const onFootDoor = vi.fn()
+    const answered = { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' }
+    const view = render(<LienBoard board={board({ liens: answered })} isMobile={false} columnsOnly onFootDoor={onFootDoor} />)
+    // The closed end holds no chip and is still drawn open, so the door can be reached.
+    const end = binEl('affidavit:lapsed')
+    expect(end.querySelector('[data-lien-board-chip]')).toBeNull()
+    expect(end.getAttribute('data-folded')).toBeNull()
+    expect(end.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('1 answered in the last 90 days · Show ›')
+    fireEvent.click(end.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]') as HTMLButtonElement)
+    expect(onFootDoor).toHaveBeenCalledWith('affidavit:lapsed')
+    view.unmount()
+    // A caller that cannot open this bin's door draws no door: the empty end folds to its one quiet line.
+    render(<LienBoard board={board({ liens: answered })} isMobile={false} columnsOnly onFootDoor={onFootDoor} footDoorKeys={['affidavit:released']} />)
+    expect(binEl('affidavit:lapsed').getAttribute('data-folded')).toBe('yes')
+    expect(document.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]')).toBeNull()
+  })
+
   it('until the liens are read none of the three is drawn', () => {
     render(<LienBoard board={board()} isMobile={false} columnsOnly />)
     expect(binEl('affidavit:paid')).toBeNull()

@@ -110,6 +110,22 @@ The multiplier changes this one figure. Worth stays as it was. A part that comes
 
 The tile reads *Not set* until someone sets a multiplier. It draws no figure while nothing on the site has a price.
 
+### Print the paper a customer sees
+
+**Print materials at our price** is at the top of the site's screen, beside **Print the material location report**.
+
+The paper lists each part on the site with its count and our price. The lines add up to the ledger value on the tile.
+
+The paper shows our price and nothing else. The paper does not show what a part cost or the multiplier.
+
+1. Press **Print materials at our price**. A window shows the paper as it prints.
+2. Read the lines over the paper. Those lines say what is not on the paper, such as a part with no price yet.
+3. Press **Print**.
+
+A copy of each paper you print is kept in Documents, under Sent copies.
+
+The paper needs a multiplier. Until one is set the window says so and **Print** is dead.
+
 ## See what one person did on a site
 
 Open a site and press **By person**. The list turns into every press on the site, newest first, a day at a time.

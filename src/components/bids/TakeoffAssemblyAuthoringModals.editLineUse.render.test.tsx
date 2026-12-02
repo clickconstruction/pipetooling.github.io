@@ -76,9 +76,8 @@ function Harness({ lineAt, fromLine = true }: { lineAt: number; fromLine?: boole
       takeoffNewTemplateBundleUse={BUNDLE_USE_UNSET}
       setTakeoffNewTemplateBundleUse={() => {}}
       takeoffRoughPartLines={lines}
-      setTakeoffRoughPartLines={setLines}
-      insertRoughBundleLine={async () => {
-        throw new Error('the test adds no line')
+      replaceRowLinesWithBundle={async () => {
+        throw new Error('the test replaces no line')
       }}
       editTemplateModalOpen={open}
       setEditTemplateModalOpen={setOpen}
