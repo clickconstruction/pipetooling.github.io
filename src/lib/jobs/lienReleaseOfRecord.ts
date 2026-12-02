@@ -84,9 +84,17 @@ export function releaseTargets<A extends LienPayoffAffidavit, R extends LienPayo
   })
 }
 
-/** The lien the tab opens on: the one picked, else the first whose release the county has not recorded, else the first. */
-export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null): T | null {
-  return targets.find((t) => t.affidavit.id === pickedId) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
+/**
+ * The lien the tab is on. First the one the tab holds: the one picked under *Which lien*, or the one it already
+ * stands on. Then the one the door named (`doorId`): a press on a lien's own row in Payoffs or on the day's run
+ * opens the tab on that lien. Then the first whose release the county has not recorded, else the first.
+ *
+ * The tab holds the lien it stands on (v2.9190), so a kept **Recorded on** no longer moves it. The last rule alone
+ * chose before, and a release the county had just recorded handed the tab to the job's other lien, where the
+ * instrument number was then typed onto the wrong release.
+ */
+export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null, doorId: string | null = null): T | null {
+  return targets.find((t) => t.affidavit.id === pickedId) ?? (doorId ? targets.find((t) => t.affidavit.id === doorId) : undefined) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
 }
 
 /** The payment date the paper starts on: the day of the last payment, or today when the job has none. */

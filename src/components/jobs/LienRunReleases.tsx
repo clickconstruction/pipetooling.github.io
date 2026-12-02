@@ -25,7 +25,7 @@ export type LienRunReleasesProps = {
   /** Who is signed in, kept with each press. Null, or a viewer outside the lien office, sees the list with no press. */
   who: { id: string; name: string } | null
   /** The job's Lien window on its Release of record tab, where the county's stamp is typed. */
-  onOpenRelease?: (jobId: string) => void
+  onOpenRelease?: (jobId: string, affidavitId?: string) => void
   /** A release changed: the desk reads again. */
   onChanged?: () => void
   read?: typeof readLienPayoffFacts
@@ -178,7 +178,7 @@ export default function LienRunReleases({ todayYmd, refreshKey, isMobile, issuer
       ) : null}
       {onOpenRelease && (l.stage === 'county' || l.held) ? (
         <div>
-          <button type="button" data-lien-run-release-open onClick={() => onOpenRelease(l.jobId)} style={{ ...linkBtn, ...tall }}>
+          <button type="button" data-lien-run-release-open onClick={() => onOpenRelease(l.jobId, l.affidavitId)} style={{ ...linkBtn, ...tall }}>
             {l.stage === 'county' && !l.held ? WORDS.countyPress : WORDS.openPress}
           </button>
         </div>
